@@ -21,6 +21,7 @@ local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Art = require(script.Parent.Art)
 local DockLayout = require(script.Parent.DockLayout)
+local HintArrow = require(script.Parent.HintArrow)
 local LevelBars = require(script.Parent.LevelBars)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
@@ -493,21 +494,15 @@ function Hud.setHint(id: string?)
 	local pulse = TweenService:Create(rim, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Size = UDim2.new(1, 20, 1, 20), BackgroundTransparency = 0.35 })
 	pulse:Play()
 	-- The same arrow as on the marker in the world, lying on its side.
-	local arrow = C.label({
+	local arrow = HintArrow.new(HintArrow.ON_SCREEN, {
 		Name = "HintArrow",
-		Text = "▼",
 		Rotation = 90,
-		TextSize = 60,
-		TextColor3 = Colors.gold,
-		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(1, 8, 0.5, 0),
-		Size = UDim2.fromOffset(60, 60),
 		ZIndex = 5,
 		Parent = b.button.Parent,
 	})
-	Theme.textStroke(arrow, Colors.woodEdge, 3, 0)
-	local nudge = TweenService:Create(arrow, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(1, 26, 0.5, 0) })
+	local nudge = TweenService:Create(arrow, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(1, 36, 0.5, 0) })
 	nudge:Play()
 	hint = { id = id, rim = rim, arrow = arrow, pulse = pulse, nudge = nudge }
 end

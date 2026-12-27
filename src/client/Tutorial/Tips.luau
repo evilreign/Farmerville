@@ -66,7 +66,8 @@ Tips.LIST = {
 	roller = {
 		step = "race",
 		say = function()
-			return { text = "Go around it", detail = "It rolls from side to side." }
+			-- No second line: what swings from a bridge reaches high up the screen.
+			return { text = "It moves! Go around it" }
 		end,
 	},
 	bull = {

@@ -1369,7 +1369,7 @@ def build_model(pack, name):
     fns = WP.PROPS[pack]
     site = P.Site(900 + list(fns).index(name[3:]) * 7)
     fns[name[3:]](site)
-    out = {n: kit.to_object(n) for n, kit in site.kits.items()}
+    out = {n: kit.to_object(n) for n, kit in site.kits.items() if len(kit.bm.faces)}
     for part, o in out.items():
         for v in o.data.vertices:
             v.co.z = max(v.co.z, 0.0)

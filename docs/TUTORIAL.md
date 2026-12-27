@@ -1,8 +1,15 @@
-# The tutorial
+# The tutorial for new players
 
-A note at the right edge of the screen says what to do next, a marker floats over the place to go to, and a
-gold arrow on the ground turns towards it. When a button on the left helps (Market, My Farm, Inventory), it
-gets a pulsing gold rim. A step ends when the player has really done it.
+A big note at the top of the screen, marked TUTORIAL, says the one thing to do next. It always shows where:
+
+- in the world, a big gold arrow floats over the place, and another on the ground turns towards it;
+- on the left, the button to press (Market, My Farm, Inventory) beats in gold with a big arrow beside it;
+- once a screen is open, a gold rim and a big arrow go to the button on it: the right tab, then Buy, or Place,
+  and then the spot in the barn. For a trough: walk to Marina, press the key, press Buy, press My Farm, walk into
+  the barn, press Inventory, press Place, click here.
+
+It is written for a child who has never played: one action at a time, in a few plain words. A step ends when the
+player has really done it.
 
 | Step | What the player does |
 |---|---|
@@ -20,16 +27,26 @@ gets a pulsing gold rim. A step ends when the player has really done it.
   coins for feed it sends them to collect and sell, and after a lost ticket to Tilly for the free one.
 - **It can't be skipped.** Steps that are done already are passed over without a word. Should a step somehow be
   impossible, it ends by itself after ten minutes of walking around in it (`GIVE_UP_SECONDS` in `Guide.luau`).
-- **Saved** as `tutorial = { step, replay?, round }` in the player's data. Leaving half way goes on from that step.
-- **Who gets it**: everyone, once for each `Tutorial.ROUND`. Raise that number to give it to all players again.
-- **Players who have been playing already** (`replay`) do the race, the bull, the watering, the market and the
-  feeding once more. The rest counts as done when they have it: a ticket and an animal would cost them coins.
-  Training counts as done at the level limit, where it pays no XP, and so does watering or feeding when the
-  troughs are full, and feeding without a bag when there is feed in a trough. Someone who was half way in the
-  round before only gets the steps they hadn't done.
-- It hides during a chase, a training round and while naming an animal, and on phones in build mode.
-- **To see it again**: Admin menu, Admin perks on, page 2, **Replay the tutorial**. It goes as for any
-  player who has been playing already.
+- **Saved** as `tutorial = { step, replay? }` in the player's data. Leaving half way goes on from that step.
+- **Who gets it**: new players, and older saves that never had an animal, coins or a rebirth. Whoever has finished
+  it, or played before there was one, never sees it.
+- It hides during a chase, a training round and while naming an animal. On phones the note hides in build mode,
+  but the arrows stay.
+- **To see it again**: Admin menu, Admin perks on, page 2, **Replay the tutorial**. What you already have doesn't
+  count then, so every step waits until you do it again. Only what can't be done now is passed over: training at the
+  level limit, and pouring into troughs that are full. Turn the perks off afterwards to use real tickets.
+
+## Tips in the minigames
+
+The first race and the first bull ride stop for a tip when something new comes up: what to do and with which key,
+swipe or button, for the device they play on (`client/Tutorial/Tips.luau`). Any key or tap goes on, after a 3, 2, 1.
+
+- Everything stops together: the run, obstacles, discs, clips, music and score (`client/Training/Lesson.luau`).
+  The server stops the round's clock too (`TrainPause`), so reading never counts as time or as cheating. It allows
+  that only in the tutorial, ten times a round and 70 seconds at a time. After 60 the game goes on by itself.
+- Tips come while the player is at or before the step the minigame belongs to, each once.
+- Catching an animal can't stop half way, because other players see the animal too. Its tip comes before it starts.
+- A tip ends 286 units down the screen, or 252 without a second line, above what comes at the player.
 
 ## Files
 
@@ -38,9 +55,14 @@ gets a pulsing gold rim. A step ends when the player has really done it.
 | the steps and what is saved | `src/shared/Config/Tutorial.luau` |
 | words, where to point, when a step is done | `src/client/Tutorial/Steps.luau` |
 | looks at the game and runs the steps | `src/client/Tutorial/Guide.luau` |
-| marker and arrow | `src/client/Tutorial/Pointer.luau` |
+| which button is next on the open screen | `src/client/Tutorial/Hands.luau` |
+| marker and arrow in the world | `src/client/Tutorial/Pointer.luau` |
+| rim and arrow on a button | `src/client/UI/ButtonHint.luau`, `src/client/UI/HintArrow.luau` |
+| tips in the minigames, and the pause | `src/client/Tutorial/Tips.luau`, `src/client/Training/Lesson.luau` |
 | the note | `src/client/UI/TutorialCard.luau` |
 | saving | `src/server/Services/TutorialService.luau` |
 | test: `lune run tests/tutorial/check.luau` | plays all of it without Roblox |
+| test: `lune run tests/tutorial/buttons.luau` | the buttons that Hands looks for exist |
+| test: `lune run tests/lessons/check.luau` | the pause, with the real server code and a slow network |
 
 To add a step, add its id to `Tutorial.STEPS`, and its view and goal to `Steps.luau`.

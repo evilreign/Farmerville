@@ -32,7 +32,7 @@
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
---     tutorial = { step, replay?, round }   -- Shared/Config/Tutorial.luau
+--     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -368,9 +368,9 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	if not finite(raw.unlockedZone) then
 		data.orders.window = -1 -- made by the older rules: they get a new board
 	end
-	-- isNew: never got an animal or coins.
+	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
-	data.tutorial = Tutorial.load(raw.tutorial, isNew)
+	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end

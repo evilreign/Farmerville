@@ -6,6 +6,8 @@
 -- 3. On Auto the discs of the next ride come down before it starts, and don't jump when it does.
 -- 4. Auto, Leave, the level bar and the loops don't cover each other on a computer or a phone.
 -- 5. The server, stepping the same presses, gets the same ride.
+-- 6. In the tutorial the bull, the discs and the camera stand still for each tip, and a press
+--    just after one is as good as ever.
 -- With a folder and a screen size it also writes what is on the screen, for a picture:
 --   lune run tests/bull_ride/check.luau /tmp/shots 1280 760
 local fs = require("@lune/fs")
@@ -108,6 +110,9 @@ function methods:GetPropertyChangedSignal(key)
 	self.p[name] = self.p[name] or signal()
 	return self.p[name]
 end
+function methods:GetDescendants()
+	return {}
+end
 function methods:GetChildren()
 	return table.clone(self.children)
 end
@@ -150,7 +155,7 @@ services.TweenService = { Create = function(_, object, info, goal)
 	end, Cancel = function() end }
 end }
 local lastInput = Enum.UserInputType.Keyboard
-services.UserInputService = { TouchEnabled = false, LastInputTypeChanged = signal(), GetLastInputType = function()
+services.UserInputService = { TouchEnabled = false, KeyboardEnabled = true, InputBegan = signal(), LastInputTypeChanged = signal(), GetLastInputType = function()
 	return lastInput
 end }
 services.GuiService = { ReducedMotionEnabled = false }
@@ -248,7 +253,7 @@ stubs["src/client/State"] = { current = { levels = { strength = { level = 12, li
 stubs["src/shared/Training/BullModels"] = { LOOKS = setmetatable({}, { __index = function()
 	return { steam = Color3.new(1, 1, 1) }
 end }) }
-local rig = setmetatable({ pad = CFrame.new(), solid = {} }, { __index = function()
+local rig = setmetatable({ pad = CFrame.new(), solid = {}, model = make("Model") }, { __index = function()
 	return function() end
 end }) :: any
 function rig.mount()
@@ -264,6 +269,11 @@ stubs["src/client/Training/BullRig"] = { WHIP_CLIPS = {}, newShow = function()
 	return {}
 end }
 stubs["src/client/Training/Session"] = {}
+local cards = {}
+stubs["src/client/UI/TutorialCard"] = { tip = function(words)
+	table.insert(cards, words.text)
+	return { ready = function() end, close = function() end }
+end }
 
 -- The server: the same rides, stepped from what was sent.
 local BullRide = load("src/shared/Training/BullRide")
@@ -272,7 +282,12 @@ local seeds = { 11, 22, 33, 44, 55, 66 }
 local given = 1
 local server = { sim = nil :: any, done = {} :: { any } }
 local tier = 1
+local pauses = {}
 stubs["src/client/Net"] = { request = function(name, m)
+	if name == "TrainPause" then
+		table.insert(pauses, m.on)
+		return { ok = true }
+	end
 	local sim = server.sim
 	local i = 1
 	while sim.tick < m.tick do
@@ -315,7 +330,7 @@ local function ride(auto: boolean): Ride
 	end })
 	local cleaning = {}
 	local session = {
-		character = {}, root = root, camera = camera, feet = 3,
+		character = make("Model"), folder = make("Folder"), root = root, camera = camera, feet = 3,
 		maid = { give = function(_, f)
 			table.insert(cleaning, f)
 		end },
@@ -623,6 +638,65 @@ do
 	check("the server gets the same three rides", same)
 	playerGui:FindFirstChild("BullRide"):Destroy()
 end
+
+---------------------------------------------------------------------------
+-- 6: the tutorial
+---------------------------------------------------------------------------
+for _, t in { 1, 9, 18 } do
+	tier = t
+	table.clear(cards)
+	table.clear(pauses)
+	table.clear(playerGui.children)
+	local Tips = load("src/client/Tutorial/Tips")
+	Tips.begin("bull")
+	local r = ride(false)
+	local sim = r.link.sim
+	local judged, still, frames, moved, open = 0, 0, 0, false, nil
+	local function picture(): string
+		local out = { sim.tick }
+		for _, n in { camera.CFrame:GetComponents() } do
+			table.insert(out, math.round(n * 1e4))
+		end
+		for _, c in discs(r.hud) do
+			table.insert(out, tostring(c.Position))
+		end
+		return table.concat(out, " ")
+	end
+	while not sim.done and frames < 60 * 200 do
+		frames += 1
+		if Tips.isOpen() then
+			still += 1
+			if open and open ~= picture() then
+				moved = true
+			end
+			open = picture()
+			if still % 200 == 0 then
+				services.UserInputService.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode.Space })
+			end
+			press(1) -- mashing meanwhile
+		else
+			open = nil
+		end
+		local buck = sim.bucks[sim.at]
+		-- Misses the third.
+		if buck and sim.tick == buck.tick and judged ~= sim.at and pauses[#pauses] ~= true then
+			judged = sim.at
+			if sim.at ~= 3 then
+				press(buck.press)
+			end
+		end
+		r.step()
+	end
+	local names = { "A", "D", "W", "S" }
+	local wanted = { "Stay on the bull!", `Press {names[sim.bucks[1].press]} when the disc is in its loop`, "A miss costs you grip" }
+	check(`tier {t} in the tutorial: its three tips`, table.concat(cards, "/") == table.concat(wanted, "/"), table.concat(cards, " / "))
+	check(`tier {t} in the tutorial: nothing moves meanwhile`, not moved and still >= 590, `{still} frames`)
+	check(`tier {t} in the tutorial: the server hears of each pause and its end`, #pauses == 6 and pauses[5] == true and pauses[6] == false, #pauses)
+	check(`tier {t} in the tutorial: every other press is perfect`, sim.won and sim.perfects == 19, sim.perfects)
+	Tips.begin("done")
+	playerGui:FindFirstChild("BullRide"):Destroy()
+end
+tier = 1
 
 ---------------------------------------------------------------------------
 -- 4: what is where, in the pixels of the root

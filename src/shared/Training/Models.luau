@@ -8,7 +8,12 @@
 --        base at cframe, front facing cframe.LookVector. name without "W1_Train_".
 --   Models.race(tier, piece, cframe, parent?) -> Model?
 --        a piece of that tier's course: Hurdle, Bale, Mud, Boost, Roller, Rail,
---        Arch, DecorA or DecorB. nil if the look has no such piece.
+--        Arch, DecorA or DecorB. nil if the look has no such piece. Of what is on bridges:
+--        BridgeTop, BridgeLine, BridgeBoards, BridgeGate, BridgeGantry or BridgeSwing
+--        (W1Pack_RaceBridgeA to C, race_bridge_looks.py). nil until they are imported.
+--   Models.bridge(tier, name, cframe, parent?) -> Model?
+--        a bridge of W1Pack_RaceBridges (race_bridges.py) in that tier's materials, the
+--        middle of its box at cframe. nil until the pack is imported.
 
 local Shared = script.Parent.Parent
 local Assets = require(Shared.Util.Assets)
@@ -82,8 +87,14 @@ local STANDIN = { Boost = "Corn", Arch = "ArchSpeed", Roller = "Roller", DecorA 
 function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instance?): Model?
 	local theme = Themes[tier]
 	local template = Assets.get("World1", "W1_Race_" .. theme.key .. "_" .. piece)
+	local bridge = string.sub(piece, 1, 6) == "Bridge"
 	local model: Model
-	if tier == 1 then
+	if bridge then
+		if not template then
+			return nil
+		end
+		model = Assets.spawn(template, cframe * CFrame.Angles(0, math.pi, 0), nil, nil)
+	elseif tier == 1 then
 		if string.sub(piece, 1, 5) == "Decor" then
 			return nil
 		end
@@ -102,7 +113,7 @@ function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instan
 		if d:IsA("BasePart") then
 			d.CanCollide = false
 			d.CanTouch = false
-			if d.Name == "Glow" and tier > 1 then
+			if d.Name == "Glow" and (bridge or tier > 1) then
 				local skin = d:FindFirstChildOfClass("SurfaceAppearance")
 				if skin then
 					skin:Destroy()
@@ -120,6 +131,33 @@ function Models.race(tier: number, piece: string, cframe: CFrame, parent: Instan
 	model.PrimaryPart = nil
 	model.WorldPivot = cframe
 	model.Parent = parent
+	return model
+end
+
+function Models.bridge(tier: number, name: string, cframe: CFrame, parent: Instance?): Model?
+	local template = Assets.get("World1", name)
+	if not template then
+		return nil
+	end
+	-- It has the farm's materials. The others' come on a tile, on which all of them fit.
+	local tile = if tier > 1 then Assets.get("World1", "W1_Race_" .. Themes[tier].key .. "_BridgeSkin") else nil
+	local from = tile and (if tile:IsA("MeshPart") then tile else tile:FindFirstChildWhichIsA("MeshPart", true)) :: MeshPart?
+	local model = Assets.spawn(template, cframe * CFrame.Angles(0, math.pi, 0), nil, parent)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
+			if from and d:IsA("MeshPart") then
+				local old, new = d:FindFirstChildOfClass("SurfaceAppearance"), from:FindFirstChildOfClass("SurfaceAppearance")
+				if old then
+					old:Destroy()
+				end
+				if new then
+					new:Clone().Parent = d
+				end
+				d.TextureID = from.TextureID
+			end
+		end
+	end
 	return model
 end
 

@@ -276,8 +276,12 @@ local GOALS: { [string]: { string } } = {
 	feed = { "feed", "fed" },
 }
 
--- The steps that a player who has been playing already does once more, unless that can't be
--- done now. The rest would cost them a ticket, coins or a wait for what they already have.
+local function always(): boolean
+	return true
+end
+
+-- When an admin goes through it again: whether what a step asks for can be done once more
+-- now. If not, having it already is enough.
 local ANEW: { [string]: (Look) -> boolean } = {
 	race = function(look)
 		return not look.speedMaxed
@@ -285,9 +289,19 @@ local ANEW: { [string]: (Look) -> boolean } = {
 	bull = function(look)
 		return not look.strengthMaxed
 	end,
+	ticket = function(look)
+		return look.counts.zone < 1
+	end,
+	catch = always,
+	place = function(look)
+		return look.inBag > 0
+	end,
 	water = function(look)
 		return not look.waterFull
 	end,
+	collect = always,
+	sell = always,
+	buy = always,
 	feed = function(look)
 		return look.counts.bags > 0 and not look.feedFull
 	end,
@@ -298,7 +312,7 @@ function Steps.isDone(step: string, look: Look, start: Counts, replay: boolean):
 	if step == "market" then
 		return now.stalls >= #Steps.STALLS
 	end
-	local anew = replay and ANEW[step] ~= nil and ANEW[step](look)
+	local anew = replay and ANEW[step](look)
 	for _, key in GOALS[step] do
 		if now[key] > before[key] or (not anew and now[key] > 0) then
 			return true

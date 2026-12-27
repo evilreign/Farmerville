@@ -8,9 +8,12 @@
 -- The village lies on the runner's right, which is the rooster's side. The track itself is
 -- only on the racer's screen (client/Training/RaceCourse); nothing is built in the world.
 --
+-- It crosses each farm's dirt path on a bridge (Bridges).
+--
 -- To move it, change RADII and run tests/long_race/check.luau: it measures how far the
--- track stays from the houses, the gates and the farms.
+-- track stays from the houses, the gates and the farms, and where it crosses the paths.
 
+local Bridges = require(script.Parent.Bridges)
 local RoosterRace = require(script.Parent.RoosterRace)
 
 local LongCourse = {}
@@ -89,13 +92,25 @@ end
 -- The point `s` studs along, looking the way you run, and `offset` studs to the left of the
 -- middle line: the same lanes and rooster strip as TrainingLayout.trackAt. Its height is above
 -- the ground: whoever puts something there adds the ground's own (about 2 in the farm world).
+-- It never tips, not even on the ramp of a bridge: a runner stays upright.
 function LongCourse.at(s: number, offset: number?): CFrame
 	local along = s / SPACING % POINTS
 	local i = math.floor(along) % POINTS
 	local part = along - math.floor(along)
-	local at = points[i + 1]:Lerp(points[(i + 1) % POINTS + 1], part) + Vector3.new(0, LongCourse.HEIGHT, 0)
+	local at = points[i + 1]:Lerp(points[(i + 1) % POINTS + 1], part) + Vector3.new(0, LongCourse.HEIGHT + Bridges.height(s % LongCourse.LOOP), 0)
 	local way = heading(i):Lerp(heading((i + 1) % POINTS), part)
 	return CFrame.lookAt(at, at + way) * CFrame.new(-(offset or 0), 0, 0)
+end
+
+-- The same for something `length` studs long that lies on the track: it tips with the ramps.
+function LongCourse.lying(s: number, offset: number, length: number): CFrame
+	local back, front = LongCourse.at(s - length / 2, offset).Position, LongCourse.at(s + length / 2, offset).Position
+	return CFrame.lookAt((back + front) / 2, front)
+end
+
+-- Where a race of this seed starts: at the line beside the oval, or at the other one.
+function LongCourse.startOf(seed: number): number
+	return RoosterRace.half(seed) * LongCourse.LENGTH
 end
 
 -- Where (x, z) is along the loop, and how many studs to the left of its middle line.

@@ -40,7 +40,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
-  tutorial = { step, replay?, round },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
+  tutorial = { step, replay? },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -236,4 +236,5 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `TrainStep` | `{ token, tick, inputs }` how far you are, and `tick, input, tick, input...` since the last message. speed: 1 left, 2 right, 3 jump. strength: 1 left, 2 right, 3 forward, 4 back | `gained, level, atLimit` |
 | `TrainResult` | the same for the last part, and `auto`. `again = true` starts the `next` round at once | the same, and `result, stars, total, levelsGained`. With `again`, the `next` after that |
 | `TrainCancel` | `{ token }` | – |
+| `TrainPause` | `{ token, tick, on }` stops the round's clock for a tip, or lets it go on. Only in the tutorial (docs/TUTORIAL.md) | – |
 | `TrainSetTier` | `{ kind, tier }` admins only: switches to any tier for free | – |

@@ -2,9 +2,10 @@
 --   lune run tests/tutorial/check.luau
 -- 1. A new player who only does what the note says gets through every step, in order.
 -- 2. Every look at the game gives something to do, whatever the player has or lacks.
--- 3. Leaving half way goes on from there. Everyone gets it once more in a new round.
--- 4. Players who have been playing get through it too, whatever they have: at the level
---    limit, with full troughs, without coins, with their animals in the bag or run off.
+-- 3. Leaving half way goes on from there. Whoever is done, or played before there was a
+--    tutorial, never sees it.
+-- 4. An admin who replays it does every step again that can be done, whatever they have: at the
+--    level limit, with full troughs, without coins, with their animals in the bag or run off.
 -- 5. A step that can't be done ends by itself, and nothing can be skipped.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -218,7 +219,19 @@ local function newGame()
 	stubs["src/client/Chase/Scout"] = { animals = function()
 		return { model(World1Layout.toWorld(0, 0, -200), { Name = "Turkey_Bronze" }), model(World1Layout.toWorld(30, 0, -230), { Name = "Duck_Mallard" }) }
 	end }
-	stubs["src/client/Training/Controller"] = { isActive = function()
+	stubs["src/client/Build/Prompts"] = { all = function()
+		return {}
+	end }
+	stubs["src/client/UI/ButtonHint"] = { set = function() end }
+	stubs["src/client/Tutorial/Tips"] = { begin = function() end, isOpen = function()
+		return false
+	end }
+	-- No screen is ever open here: tests/tutorial/buttons.luau has those.
+	stubs["src/client/Tutorial/Hands"] = { next = function(want)
+		g.want = want
+		return nil
+	end }
+	stubs["src/client/Training/Controller"] = { isPlaying = function()
 		return g.playing
 	end }
 	stubs["src/client/UI/AnimalPanel"] = { animals = function()
@@ -238,7 +251,9 @@ local function newGame()
 	stubs["src/client/Tutorial/Pointer"] = { set = function(at, label)
 		g.at, g.label = at, label
 	end }
-	services.UserInputService = { TouchEnabled = false, KeyboardEnabled = true }
+	services.UserInputService = { TouchEnabled = false, KeyboardEnabled = true, GetLastInputType = function()
+		return roblox.Enum.UserInputType.Keyboard
+	end }
 	fakeWorkspace.FindFirstChild = function()
 		return nil
 	end
@@ -263,22 +278,28 @@ local function newGame()
 end
 
 -- Does what the note says, like a player who has never seen the game.
+local uids = 0
+local function putOut(g, animal)
+	animal.placed = { x = 0, z = 0 }
+	table.insert(g.farm, model(plot.center, { Variant = "Duck_Mallard", AnimalName = "Duck", Grow = 30 }))
+end
 local function obey(g)
-	local s = g.state
+	local s, want = g.state, g.want
 	if g.hint == "Market" then
-		g.position = Vector3.new(0, 3, 44)
+		g.position, g.attributes.World1Zone = Vector3.new(0, 3, 44), nil
 	elseif g.hint == "Home" then
 		g.position, g.attributes.World1Zone = plot.cframe * Vector3.new(0, 3, -58), nil
 	elseif g.hint == "Inventory" then
-		local text = g.note.detail
-		if string.find(text, "animal") then
-			s.animals[1].placed = { x = 0, z = 0 }
-			table.clear(g.farm)
-			g.farm = { model(plot.center, { Variant = "Duck_Mallard", AnimalName = "Duck", Grow = 30 }) }
+		if want.kind == "animal" then
+			for _, animal in s.animals do
+				if animal.uid == want.id then
+					putOut(g, animal)
+				end
+			end
 		else
-			local id = if string.find(text, "water") then "trough_plastic" else "feedtrough_plastic"
-			s.inventory[id] = nil
-			table.insert(g.items, model(plot.center, { ItemId = id, TroughActive = true, Water = 0, Feed = 0 }))
+			assert(want.kind == "place" and s.inventory[want.id] == 1, "that isn't in the bag")
+			s.inventory[want.id] = nil
+			table.insert(g.items, model(plot.center, { ItemId = want.id, TroughActive = true, Water = 0, Feed = 0 }))
 		end
 	elseif g.at then
 		g.position = Vector3.new(g.at.X, 3, g.at.Z)
@@ -291,10 +312,13 @@ local function obey(g)
 			return nil
 		end
 		if g.label == "Rooster race" then
+			assert(want.kind == "train")
 			s.levels.speed.xp += 5
 		elseif g.label == "Mechanical bull" then
+			assert(want.kind == "train")
 			s.levels.strength.level += 1
 		elseif g.label == "World portal" then
+			assert(want.kind == "travel")
 			g.position, g.attributes.World1Zone = World1Layout.ARRIVAL_CFRAME.Position, 0
 		elseif g.label == "Zone 1" then
 			g.position, g.attributes.World1Zone, g.attributes.TicketsZone1 = World1Layout.toWorld(0, 3, -80), 1, 1
@@ -307,32 +331,51 @@ local function obey(g)
 				g.attributes.LeadingAnimal = "Duck"
 			end
 		elseif g.label == "Tilly" then
+			assert(want.kind == "ticket")
+			s.coins -= if s.freeTicket then 0 else 150
 			s.freeTicket, g.attributes.TicketsZone1 = false, 1
 		elseif g.label == "Meadow Gate" then
 			g.position, g.attributes.World1Zone, g.attributes.LeadingAnimal, g.attributes.TicketsZone1 = World1Layout.toWorld(0, 3, 0), 0, nil, 0
-			table.insert(s.animals, { uid = "a", variant = "Duck_Mallard" })
+			uids += 1
+			table.insert(s.animals, { uid = "caught" .. uids, variant = "Duck_Mallard" })
 		elseif g.label == "Your well" then
 			g.attributes.BucketWater = 100
 		elseif g.label == "Water trough" then
 			g.attributes.BucketWater = 0
 			trough("Water").Water += if g.thirsty then 0 else 100
+		elseif g.label == "Click here" then
+			assert(want.kind == "move")
+			for _, item in g.items do
+				item.attributes.TroughActive = true
+			end
 		elseif g.label == "Ready!" then
-			g.farm[1].attributes.Grow, s.goods.duck_feather = 0, 1
+			for _, animal in g.farm do
+				if animal.attributes.Grow >= 60 then
+					animal.attributes.Grow = 0
+				end
+			end
+			s.goods.duck_feather = (s.goods.duck_feather or 0) + 1
 		elseif g.label == "Hank" then
+			assert(want.kind == "sell")
 			s.goods.duck_feather, s.coins = nil, s.coins + (if g.poor and s.coins == 0 then 60 else 130)
-		elseif g.label == "Aemion" and string.find(g.note.text, "Buy") then
-			s.coins -= g.feedPrice
-			s.inventory.food_common = 1
+		elseif want and want.kind == "buy" then
+			local price = if string.find(want.id, "trough") then load("src/shared/Config/Water").TROUGHS[1].price else g.feedPrice
+			assert(s.coins >= price, "can't pay for " .. want.id)
+			s.coins -= price
+			s.inventory[want.id] = (s.inventory[want.id] or 0) + 1
+			g.bought = want.id
 		elseif g.label == "Food trough" then
 			trough("Feed").Feed += 100
-			s.inventory.food_common = nil
+			for id in s.inventory do
+				s.inventory[id] = if string.find(id, "trough") then s.inventory[id] else nil
+			end
 		elseif g.label == "Your animal" then
 			s.animals[1].placed = nil
 			g.farm = {}
 		end
 	end
-	if g.farm[1] then
-		g.farm[1].attributes.Grow += 1
+	for _, animal in g.farm do
+		animal.attributes.Grow += 1
 	end
 	g.push()
 	pass(1)
@@ -396,11 +439,11 @@ do
 	check("nothing for a player who is done", g.note == nil)
 end
 
--- Someone who has been playing: `change` makes them who they are.
+-- An admin who has been playing and goes through it again: `change` makes them who they are.
 local function veteran(change: ((any) -> ())?)
 	local g = newGame()
 	local s = g.state
-	s.tutorial = Tutorial.load({ step = Tutorial.DONE }, false)
+	s.tutorial = Tutorial.at("race", true)
 	s.coins, s.goods, s.inventory = 5000, { duck_feather = 3 }, { food_common = 2 }
 	s.animals = { { uid = "a", variant = "Duck_Mallard", placed = { x = 0, z = 0 } } }
 	s.levels.speed.level, s.levels.strength.level = 40, 40
@@ -424,31 +467,39 @@ local function goesThrough(name: string, change: ((any) -> ())?, expected: strin
 end
 do
 	local g = veteran()
-	check("a player from before starts at the race, with nothing to skip it", g.note.step == "1 of 11" and g.note.button == nil)
+	check("a replay starts at the race, with nothing to skip it", g.note.step == "1 of 11" and g.note.button == nil)
 	pass(5)
 	check("and has to finish one", g.state.tutorial.step == "race")
 end
-local usual = "race bull water market feed done"
-goesThrough("they do again what costs them nothing", nil, usual)
+goesThrough("they do all of it again", nil, everything)
 goesThrough("at the level limit: no training", function(g)
 	g.state.levels.speed.level, g.state.levels.strength.level = 50, 50
-end, "water market feed done")
+end, (string.gsub(everything, "race bull ", "")))
 goesThrough("full troughs: nothing to pour", function(g)
 	g.items[1].attributes.Water, g.items[2].attributes.Feed = 200, 200
-end, "race bull market done")
+end, (string.gsub(string.gsub(everything, "water ", ""), "feed ", "")))
 goesThrough("a herd that drinks as fast as they pour", function(g)
 	g.thirsty = true
-end, usual)
+end, everything)
 goesThrough("no troughs, coins, items or feed", function(g)
 	g.items, g.state.coins, g.state.goods, g.state.inventory = {}, 0, {}, { trough_plastic = 1, feedtrough_plastic = 1 }
-end, "race bull water collect sell market buy feed done")
+end, everything)
+do
+	local g = goesThrough("not even troughs to put out: buys both", function(g)
+		g.items, g.state.inventory, g.state.coins = {}, {}, 5000
+	end, everything)
+	check("the last thing they bought is a food trough", g.bought == "feedtrough_plastic", g.bought)
+end
+goesThrough("troughs that stand outside the barn", function(g)
+	g.items[1].attributes.TroughActive, g.items[2].attributes.TroughActive = false, false
+end, everything)
 goesThrough("animals in the bag", function(g)
 	g.state.animals[1].placed, g.farm = nil, {}
-end, "race bull place water market feed done")
+end, everything)
 goesThrough("animals that ran off", function(g)
 	g.state.animals[1].placed.loose = true
 	g.farm[1].attributes.Loose = true
-end, "race bull place water market feed done")
+end, everything)
 goesThrough("a player who skipped it all and has nothing", function(g)
 	g.state.animals, g.farm, g.items, g.state.goods, g.state.coins = {}, {}, {}, {}, 0
 	g.state.inventory = { trough_plastic = 1, feedtrough_plastic = 1 }
@@ -482,7 +533,9 @@ end
 ---------------------------------------------------------------------------
 -- Every mix of having and lacking things
 do
-	local flags = { "inWorld1", "nearMarket", "nearFarm", "hasFarm", "inBarn", "hasTicket", "freeTicket", "ownsWaterTrough", "ownsFeedTrough", "building" }
+	-- Everything else has to point at something.
+	local NOTHING_TO_DO = { ["All farms are taken"] = true, ["You've met everyone!"] = true }
+	local flags = { "inWorld1", "nearMarket", "nearFarm", "hasFarm", "inBarn", "hasTicket", "freeTicket", "building" }
 	local spots = {}
 	for _, name in { "race", "bull", "portal", "seller", "gate", "loose", "wild", "barn", "well", "hank", "stall", "water", "feed" } do
 		spots[name] = Vector3.zero
@@ -493,7 +546,7 @@ do
 		return rng // 65536 % n
 	end
 	for _ = 1, 60000 do
-		local look: any = { at = spots, bucketWater = some(2) * 50, ticketPrice = 150, troughPrice = 500, inBag = some(2), feedPrice = 100, feedName = "Gourmet Harvest Medley", counts = {} }
+		local look: any = { at = spots, bucketWater = some(2) * 50, ticketPrice = 150, troughPrice = 500, inBag = some(2), feedPrice = 100, feedId = "food_common", waterTroughId = "trough_plastic", feedTroughId = "feedtrough_plastic", bagged = "a", counts = {} }
 		for _, key in { "speed", "strength", "zone", "animals", "placed", "water", "feed", "poured", "fed", "goods", "bags" } do
 			look.counts[key] = some(2)
 		end
@@ -501,6 +554,8 @@ do
 		for _, flag in flags do
 			look[flag] = some(2) == 1
 		end
+		look.ownsWaterTrough = if some(2) == 0 then "trough_plastic" else nil
+		look.ownsFeedTrough = if some(2) == 0 then "feedtrough_plastic" else nil
 		look.leading = if some(4) == 0 then "Duck" else nil
 		look.waterTrough = if some(2) == 0 then { at = Vector3.zero, works = some(2) == 0 } else nil
 		look.feedTrough = if some(2) == 0 then { at = Vector3.zero, works = some(2) == 0 } else nil
@@ -509,24 +564,23 @@ do
 		for _, step in Tutorial.STEPS do
 			looks += 1
 			local ok, view = pcall(Steps.view, step, look)
-			if not ok or #view.text < 8 or #view.text > 34 or #(view.detail or "") > 44 then
+			if not ok or #view.text < 8 or #view.text > 34 or #(view.detail or "") > 44 or not (view.at or view.button or NOTHING_TO_DO[view.text]) or (view.at and not view.label) then
 				bad = bad or (step .. ": " .. (if ok then view.text else tostring(view)))
 			end
 		end
 	end
-	check("every look gives something to do, in few words", bad == nil, bad or looks)
+	check("every look gives something to do, in few words, and shows where", bad == nil, bad or looks)
 end
 do
 	local function is(saved, step, replay)
-		return saved.step == step and saved.replay == replay and saved.round == Tutorial.ROUND
+		return saved.step == step and saved.replay == replay
 	end
-	check("a save from before the tutorial", is(Tutorial.load(nil, false), "race", true))
-	check("one who never began", is(Tutorial.load(nil, true), "race", nil))
-	check("finished or skipped the first round: once more", is(Tutorial.load({ step = "done" }, false), "race", true))
-	check("half way in the first round: only what they haven't done", is(Tutorial.load({ step = "sell" }, false), "race", nil))
-	check("done in this round stays done", is(Tutorial.load(Tutorial.at("done"), false), "done", nil))
-	check("half way in this round stays there", is(Tutorial.load(Tutorial.at("sell", true), false), "sell", true))
-	check("an unknown step ends it", is(Tutorial.clean({ step = "gone" }), "done", nil))
+	check("a save from before the tutorial: they never get it", is(Tutorial.clean(nil, false), "done", nil))
+	check("one who never began gets it", is(Tutorial.clean(nil, true), "race", nil))
+	check("finished or skipped stays done", is(Tutorial.clean({ step = "done" }, false), "done", nil))
+	check("half way goes on from there", is(Tutorial.clean({ step = "sell" }, false), "sell", nil))
+	check("half way in a replay too", is(Tutorial.clean({ step = "sell", replay = true }, false), "sell", true))
+	check("an unknown step ends it", is(Tutorial.clean({ step = "gone" }, false), "done", nil))
 	check("no shop without a line about it", #Steps.STALLS == #load("src/shared/Config/Shops"))
 end
 
