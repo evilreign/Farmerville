@@ -15,6 +15,7 @@ local function check(name: string, ok: boolean, detail: any?)
 end
 
 local clock, sleeping = 0, {}
+local beat: ((number) -> ())? = nil -- what the loading screen moves with
 local task = {}
 function task.spawn(f, ...)
 	local co = if type(f) == "thread" then f else coroutine.create(f)
@@ -36,6 +37,9 @@ local function pass(seconds: number)
 	local stop = clock + seconds
 	while clock < stop do
 		clock += 0.01
+		if beat then
+			beat(0.01)
+		end
 		local due = {}
 		for i = #sleeping, 1, -1 do
 			if sleeping[i].at <= clock then
@@ -58,7 +62,7 @@ end
 
 local function world()
 	sleeping = {}
-	local w = { loadedX = {}, downloads = 0.5, preloaded = 0 } :: any
+	local w = { made = {}, loadedX = {}, downloads = 0.5, preloaded = 0 } :: any
 	local onSpawn
 	local root = { Position = Vector3.new(0, 3, 0) }
 	w.root = root
@@ -89,6 +93,12 @@ local function world()
 	local services = {
 		Players = { LocalPlayer = w.player },
 		TweenService = { Create = any },
+		RunService = { Heartbeat = { Connect = function(_, fn)
+			beat = fn
+			return { Disconnect = function()
+				beat = nil
+			end }
+		end } },
 		GuiService = { SetGameplayPausedNotificationEnabled = function(_, on)
 			w.robloxSign = on
 		end },
@@ -108,7 +118,7 @@ local function world()
 		Components = { screen = function()
 			return nil, nil
 		end },
-		UIArt = { Portal = { Swirl = { id = "1" } } },
+		UIArt = luau.load(luau.compile(fs.readFile("src/shared/Config/UIArt.luau")), { environment = setmetatable({ Vector2 = any(), Rect = any() } :: any, { __index = getfenv() }) })(),
 	} :: any
 	w.state = modules.State
 	-- `require(script.Parent.X)`: a path that remembers its last name
@@ -144,7 +154,9 @@ local function world()
 				return clock
 			end },
 			Instance = { new = function()
-				return setmetatable({}, { __index = any })
+				local made = setmetatable({ AbsoluteSize = { X = 1600, Y = 740 }, ImageTransparency = 0 }, { __index = any })
+				table.insert(w.made, made)
+				return made
 			end },
 			RaycastParams = { new = function()
 				return {}
@@ -157,6 +169,14 @@ local function world()
 	modules.LoadingScreen = w.screen
 	services.ReplicatedStorage = node("ReplicatedStorage")
 	w.loading = load("src/client/Loading.luau")
+	w.look = function() -- which look is up: "Farm", "Portal" or nil
+		for _, inst in w.made do
+			if (inst.Name == "Farm" or inst.Name == "Portal") and inst.Visible == true then
+				return inst.Name
+			end
+		end
+		return nil
+	end
 	w.shown = function()
 		return w.screen.isShown()
 	end
@@ -187,7 +207,7 @@ do -- joining
 	w.state.received = true
 	w.loadedX[0] = true
 	pass(1)
-	check("joining: covered until the player is on their farm", w.shown())
+	check("joining: covered until the player is on their farm", w.shown() and w.look() == "Farm")
 	w.root.Position = Vector3.new(5000, 3, 0)
 	pass(1)
 	check("joining: covered until the farm's ground is there", w.shown() and not told)
@@ -209,12 +229,12 @@ do -- a portal
 	local coveredFirst, result = false, nil
 	task.spawn(function()
 		result = w.loading.travel("Going", nil, function()
-			coveredFirst = w.shown() and clock > 0.4
+			coveredFirst = w.shown() and w.look() == "Portal"
 			task.wait(2)
 			w.root.Position = Vector3.new(5000, 3, 0)
 			w.player.GameplayPaused = true
 			return { ok = true }
-		end)
+		end, 1)
 	end)
 	pass(1)
 	check("portal: covered before the server is asked", coveredFirst)
@@ -225,6 +245,8 @@ do -- a portal
 	w.player.GameplayPaused = false
 	pass(1.5)
 	check("portal: open once it is all there", not w.shown() and result.ok)
+	pass(1)
+	check("nothing moves or shows behind the game", w.look() == nil and beat == nil)
 	w.player.GameplayPaused = true
 	pass(0.3)
 	check("a short pause while walking shows nothing", not w.sign.frame.Visible)
@@ -282,7 +304,7 @@ do -- My Farm and Market
 		w.loading.travel("Home", Vector3.new(777, 0, 0), go(0.1))
 	end)
 	pass(0.2)
-	check("a trip to land that isn't loaded is covered at once", w.shown())
+	check("a trip to land that isn't loaded is covered at once, by the farm", w.shown() and w.look() == "Farm")
 	pass(5)
 	w.root.Position = Vector3.new(777, 3, 0)
 	w.respawn()
