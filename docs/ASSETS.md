@@ -129,6 +129,10 @@ versions stand in. The troughs have no water in them: the game adds the surface
 so it can rise and fall. If you change the inside of a trough, update its
 `basin` in `src/shared/Config/Water.luau` to match.
 
+The other four buckets are one pack, `FarmPack_Buckets.glb`, made by `assets/blender/buckets.py`.
+Import it (scale 1, keep the names) and run `sortAssets()`, which replaces the old ones. No bake
+is needed. The game adds the water, so nothing in a bucket may cross its inside; the script checks that.
+
 ## Feed assets
 
 `assets/Feed` holds 18 files. `assets/blender/feed_bags.py` makes the bags and `feed.py` the rest: six food troughs (`FeedTrough_…`, the same
@@ -249,12 +253,11 @@ the player who owns that course. The 17 roosters are in `assets/Animals` (see
 ## Dusty's Training Gear
 
 One file, `assets/Shops/FarmPack_Shops.glb`, with one texture. It is a pack like the
-ones above and holds 20 models: Dusty and the stall, 6 lassos, 6 pairs of boots and 4
-buckets, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
+ones above and holds 16 models: Dusty and the stall, 6 lassos and 6 pairs of boots, plus `Stall_Upgrades` and `NPC_Upgrades`, which the game no longer uses.
 
 1. Import it (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in
-   `Stalls`, `NPCs`, `Gear` and `Water`.
+   `Stalls`, `NPCs` and `Gear`.
 3. Re-bake the world.
 
 Until then the stall and gear are simple shapes built from parts. The script is
@@ -393,11 +396,11 @@ The script is `assets/blender/plot_gate.py`. The letters are drawn from the type
 
 One file, `assets/Props/FarmPack_PortalSign.glb`, with one texture. It holds one model, `Prop_PortalSign`: a wooden arrow that
 says NEW ANIMALS, with a little portal on top. `src/server/World/PortalSign.luau` puts up one by the
-spawn, pointing at the world portal. Until it is imported there are none.
+spawn and one across the market, pointing at the world portal. Until it is imported there are none.
 
 1. **File > Import**, choose the file, keep the default settings and the names.
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The model lands in `Props` and the signs go up (it prints
-   "Put up 1 signs to the portal"). No new bake is needed. Save the place.
+   "Put up 2 signs to the portal"). No new bake is needed. Save the place.
 
 Where they stand is `PORTAL_SIGNS` in `src/shared/Config/WorldLayout.luau`. Signs already in the world are left alone, so after
 moving one there, or importing a changed model, delete the old ones (`PortalSign_...` in `World.Village.Signposts`) and run step 2

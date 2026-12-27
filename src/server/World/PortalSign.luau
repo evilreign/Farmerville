@@ -1,7 +1,7 @@
 --!strict
 -- PortalSign.luau
--- The wooden arrow by the spawn that says NEW ANIMALS and points at the world portal.
--- Where it stands (there can be more than one) is WorldLayout.PORTAL_SIGNS.
+-- The wooden arrows that say NEW ANIMALS and point at the world portal.
+-- Where they stand is WorldLayout.PORTAL_SIGNS.
 --
 --   PortalSign.ensure(world?): number   puts up the ones that aren't there yet and takes down the ones
 --                                       that are no longer on the list, returns how many it changed
