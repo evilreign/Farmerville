@@ -412,7 +412,9 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`OFFLINE_GROWTH`), and animals get hungry and thirsty and empty their troughs
   (`OFFLINE_APPETITE`). It is worked out when the owner joins, from the time of the last save
   (`src/server/Services/OfflineFarm.luau`, `tests/offline_farm`). An animal holds one item at a
-  time, offline too. Nothing runs off while its owner is away.
+  time, offline too. Nothing runs off while its owner is away. Once the loading screen is gone,
+  a message says how many animals are hungry and how many are thirsty, if any
+  (`OfflineFarm.report`).
 
 **On the leash.** *Put on leash* in an animal's panel makes it follow its owner around the
 farm world, on the same rope as the lasso (`LeashService`, drawn for everyone by

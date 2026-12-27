@@ -2467,6 +2467,11 @@ function FarmAnimalService.load(player: any)
 		end
 	end
 	catchUp(player, plot, home)
+	-- The client keeps it until the loading screen is gone.
+	local needy = OfflineFarm.report(home)
+	if needy then
+		Net.notify(player, needy, "error")
+	end
 	for _, a in home do
 		task.spawn(live, a)
 	end

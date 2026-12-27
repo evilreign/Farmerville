@@ -5,6 +5,8 @@
 --
 --   OfflineFarm.run(animals, seconds)   changes the animals' records, and calls `take` on
 --                                       their troughs for all they ate and drank
+--   OfflineFarm.report(animals)         what to tell the owner about how many are hungry or
+--                                       thirsty, or nil when none are
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
@@ -58,6 +60,27 @@ function OfflineFarm.run(animals: { Resident }, seconds: number)
 			rec.grow = math.min(info.growSeconds, rec.grow + dt * AnimalInfo.OFFLINE_GROWTH * AnimalInfo.growthPace(rec.water, rec.food))
 		end
 	end
+end
+
+function OfflineFarm.report(animals: { { rec: any, info: AnimalInfo.Needs } }): string?
+	local hungry, thirsty = 0, 0
+	for _, a in animals do
+		hungry += if AnimalInfo.isNeedy(a.rec.food, a.info.maxFood) then 1 else 0
+		thirsty += if AnimalInfo.isNeedy(a.rec.water, a.info.maxWater) then 1 else 0
+	end
+	if hungry == 0 and thirsty == 0 then
+		return nil
+	end
+	local function are(count: number): string
+		return if count == 1 then "is" else "are"
+	end
+	local first = if hungry > 0 then hungry else thirsty
+	local text = first .. (if first == 1 then " animal " else " animals ") .. are(first) .. (if hungry > 0 then " hungry" else " thirsty")
+	if hungry > 0 and thirsty > 0 then
+		text ..= " and " .. thirsty .. " " .. are(thirsty) .. " thirsty"
+	end
+	local troughs = if thirsty == 0 then "food troughs" elseif hungry == 0 then "water troughs" else "food and water troughs"
+	return text .. "! Fill the " .. troughs .. " on your farm."
 end
 
 return OfflineFarm
