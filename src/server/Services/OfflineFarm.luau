@@ -67,8 +67,8 @@ end
 function OfflineFarm.report(animals: { { rec: any, info: AnimalInfo.Needs } }): string?
 	local hungry, thirsty = 0, 0
 	for _, a in animals do
-		hungry += if AnimalInfo.isNeedy(a.rec.food, a.info.maxFood) then 1 else 0
-		thirsty += if AnimalInfo.isNeedy(a.rec.water, a.info.maxWater) then 1 else 0
+		hungry += if AnimalInfo.isLow(a.rec.food, a.info.maxFood) then 1 else 0
+		thirsty += if AnimalInfo.isLow(a.rec.water, a.info.maxWater) then 1 else 0
 	end
 	if hungry == 0 and thirsty == 0 then
 		return nil

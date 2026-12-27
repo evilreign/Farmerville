@@ -142,9 +142,9 @@ local function herd(hungry: number, thirsty: number, fine: number): string?
 			table.insert(list, one)
 		end
 	end
-	add(hungry, 0.75, 1)
+	add(hungry, 0.2, 1)
 	add(thirsty, 1, 0)
-	add(fine, 0.76, 0.76)
+	add(fine, 0.21, 0.21)
 	return OfflineFarm.report(list)
 end
 check("says nothing when none need anything", herd(0, 0, 3) == nil and herd(0, 0, 0) == nil)
