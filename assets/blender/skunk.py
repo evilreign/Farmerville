@@ -106,7 +106,8 @@ class Skunk(Zone8Animal):
 	IRIS = 40
 	EYE = dict(r=0.05, sink=0.66, origin=from_head((0.02, 0.2, 0.052)), aim=tuple(HEAD_R @ unit((0.9, 0.3, 0.1))), gaze=tuple(unit((0.74, 0.66, 0.12))))
 	LID = dict(open=42, low=-42, close=46, low_close=14, angry=14)
-	LID_KIT = dict(angry=8, cover=0.5, rise=0.18, thick=(1.075, 1.05))
+	SQUINT_COVER = (0.28, 0.72)  # the pupil has to show in the dark face
+	LID_KIT = dict(angry=8, cover=0.37, rise=0.08, thick=(1.075, 1.05))
 	NECK = dict(at=(0, 0.84, 1.04), axis=(0, 0.93, 0.36), reach=1.0)
 	SNOUT_Y, SNOUT_MAX = 1.58, 0.14
 	HEAD_LOOK = (0, -0.05, -0.05, 1.25)
@@ -506,10 +507,10 @@ class Skunk(Zone8Animal):
 
 	# -- the coat --
 	COATS = {
-		"Striped": dict(coat=rgb(27, 24, 26), sheen=rgb(82, 73, 74), warm=rgb(44, 32, 29), white=rgb(243, 239, 229), root=rgb(196, 184, 164), nose=rgb(38, 32, 34), inner=rgb(92, 72, 70), claw=rgb(206, 184, 164), iris=rgb(84, 53, 36)),
-		"Brown": dict(coat=rgb(66, 41, 29), sheen=rgb(128, 90, 63), warm=rgb(84, 50, 32), white=rgb(240, 222, 184), root=rgb(206, 174, 126), nose=rgb(48, 33, 29), inner=rgb(128, 88, 74), claw=rgb(210, 184, 152), iris=rgb(100, 64, 40)),
-		"Cream": dict(coat=rgb(206, 164, 112), sheen=rgb(238, 207, 160), warm=rgb(190, 140, 88), white=rgb(253, 250, 242), root=rgb(232, 212, 178), nose=rgb(158, 104, 94), inner=rgb(226, 172, 150), claw=rgb(236, 218, 194), iris=rgb(112, 72, 48), lid=rgb(160, 118, 82)),
-		"Smoke": dict(coat=rgb(103, 100, 101), sheen=rgb(164, 160, 160), warm=rgb(90, 85, 86), white=rgb(246, 246, 246), root=rgb(200, 201, 206), nose=rgb(56, 54, 60), inner=rgb(140, 124, 128), claw=rgb(214, 206, 200), iris=rgb(88, 66, 52)),
+		"Striped": dict(coat=rgb(27, 24, 26), sheen=rgb(82, 73, 74), warm=rgb(44, 32, 29), white=rgb(243, 239, 229), root=rgb(196, 184, 164), nose=rgb(38, 32, 34), inner=rgb(92, 72, 70), claw=rgb(206, 184, 164), iris=rgb(163, 105, 50)),
+		"Brown": dict(coat=rgb(66, 41, 29), sheen=rgb(128, 90, 63), warm=rgb(84, 50, 32), white=rgb(240, 222, 184), root=rgb(206, 174, 126), nose=rgb(48, 33, 29), inner=rgb(128, 88, 74), claw=rgb(210, 184, 152), iris=rgb(167, 108, 52)),
+		"Cream": dict(coat=rgb(206, 164, 112), sheen=rgb(238, 207, 160), warm=rgb(190, 140, 88), white=rgb(253, 250, 242), root=rgb(232, 212, 178), nose=rgb(158, 104, 94), inner=rgb(226, 172, 150), claw=rgb(236, 218, 194), iris=rgb(144, 91, 48), lid=rgb(160, 118, 82)),
+		"Smoke": dict(coat=rgb(103, 100, 101), sheen=rgb(164, 160, 160), warm=rgb(90, 85, 86), white=rgb(246, 246, 246), root=rgb(200, 201, 206), nose=rgb(56, 54, 60), inner=rgb(140, 124, 128), claw=rgb(214, 206, 200), iris=rgb(165, 112, 60)),
 	}
 
 	def flow(self, P, region):
@@ -850,7 +851,7 @@ class Skunk(Zone8Animal):
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		return dict(super().eye_look(variant), iris=C["iris"], pupil=22, lid=0.8, ball=rgb(20, 15, 16), lid_rgb=C.get("lid", mix(C["coat"], C["sheen"], 0.3)))
+		return dict(super().eye_look(variant), iris=C["iris"], pupil=21, lid=0.8, ball=rgb(20, 15, 16), lid_rgb=C.get("lid", mix(C["coat"], C["sheen"], 0.3)))
 
 	# -- skin --
 	def skin(self, ob, arm):

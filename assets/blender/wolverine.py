@@ -135,8 +135,8 @@ class Wolverine(Zone8Animal):
 	HEAD_KEEP = 0.7  # how much dearer the face's triangles are to the decimation
 	EYE = dict(r=0.056, sink=0.6, origin=(0.08, 1.62, 2.02), aim=(0.5, 0.83, 0.12), gaze=(0.52, 0.85, 0.05))
 	LID = dict(open=40, low=-41, close=43, low_close=14, angry=20)
-	LID_KIT = dict(angry=13, cover=0.39, rise=0.18, thick=(1.13, 1.05), seg=14)
-	SQUINT_COVER = (0.3, 0.72)  # the pupil has to show in the dark mask
+	LID_KIT = dict(angry=13, cover=0.33, rise=0.08, thick=(1.13, 1.05), seg=14)
+	SQUINT_COVER = (0.25, 0.72)  # the pupil has to show in the dark mask
 	NECK = dict(at=(0, 0.98, 1.84), axis=(0, 0.95, 0.3), reach=1.2)
 	SNOUT_Y, SNOUT_MAX = 1.92, 0.35
 	HEAD_LOOK = (0, -0.22, -0.08, 1.35)
@@ -711,13 +711,13 @@ class Wolverine(Zone8Animal):
 	# -- coat --
 	COATS = {
 		"Brown": dict(base=rgb(62, 40, 29), back=rgb(50, 32, 25), warm=rgb(112, 68, 40), band=rgb(190, 138, 82), rump=rgb(168, 114, 64), dark=rgb(36, 25, 22), mask=rgb(46, 34, 31), brow=rgb(194, 148, 100),
-			crown=rgb(104, 66, 44), throat=rgb(238, 210, 156), ear=rgb(58, 38, 30), rim=rgb(206, 164, 114), claw=rgb(232, 220, 194), iris=rgb(116, 71, 39)),
+			crown=rgb(104, 66, 44), throat=rgb(238, 210, 156), ear=rgb(58, 38, 30), rim=rgb(206, 164, 114), claw=rgb(232, 220, 194), iris=rgb(169, 107, 46)),
 		"Dark": dict(base=rgb(37, 29, 28), back=rgb(29, 23, 24), warm=rgb(56, 40, 35), band=rgb(136, 96, 64), rump=rgb(108, 74, 50), dark=rgb(24, 19, 20), mask=rgb(30, 24, 25), brow=rgb(146, 116, 90),
-			crown=rgb(48, 36, 32), throat=rgb(222, 184, 128), ear=rgb(34, 27, 26), rim=rgb(120, 94, 74), claw=rgb(226, 214, 192), iris=rgb(110, 68, 39), thin=0.62),
+			crown=rgb(48, 36, 32), throat=rgb(222, 184, 128), ear=rgb(34, 27, 26), rim=rgb(120, 94, 74), claw=rgb(226, 214, 192), iris=rgb(163, 103, 46), thin=0.62),
 		"Blonde": dict(base=rgb(152, 106, 64), back=rgb(126, 84, 50), warm=rgb(172, 124, 76), band=rgb(222, 184, 126), rump=rgb(210, 166, 108), dark=rgb(98, 66, 44), mask=rgb(92, 64, 48), brow=rgb(230, 198, 146),
-			crown=rgb(178, 134, 86), throat=rgb(252, 238, 206), ear=rgb(124, 86, 58), rim=rgb(238, 212, 168), claw=rgb(240, 230, 208), iris=rgb(124, 76, 39)),
+			crown=rgb(178, 134, 86), throat=rgb(252, 238, 206), ear=rgb(124, 86, 58), rim=rgb(238, 212, 168), claw=rgb(240, 230, 208), iris=rgb(165, 103, 43)),
 		"Grey": dict(base=rgb(94, 90, 90), back=rgb(74, 71, 74), warm=rgb(122, 116, 112), band=rgb(176, 170, 162), rump=rgb(156, 150, 144), dark=rgb(48, 45, 48), mask=rgb(56, 52, 55), brow=rgb(186, 180, 172),
-			crown=rgb(112, 107, 106), throat=rgb(240, 234, 220), ear=rgb(70, 66, 68), rim=rgb(200, 194, 186), claw=rgb(230, 222, 206), iris=rgb(114, 78, 49), frost=1.0),
+			crown=rgb(112, 107, 106), throat=rgb(240, 234, 220), ear=rgb(70, 66, 68), rim=rgb(200, 194, 186), claw=rgb(230, 222, 206), iris=rgb(163, 112, 57), frost=1.0),
 	}
 
 	def hue(self, P, N, region, rag, C):
@@ -880,7 +880,7 @@ class Wolverine(Zone8Animal):
 		return mat
 
 	def eye_look(self, variant):
-		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=25, lid=0.7, lid_rgb=np.minimum(self.COATS[variant]["mask"] * 1.12, 1))
+		return dict(super().eye_look(variant), iris=self.COATS[variant]["iris"], pupil=21, lid=0.7, lid_rgb=np.minimum(self.COATS[variant]["mask"] * 1.12, 1))
 
 	def skin(self, ob, arm):
 		"""The mouth folds shut, and every lock moves with the skin at its root."""
