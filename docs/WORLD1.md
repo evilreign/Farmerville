@@ -70,7 +70,7 @@ A zone with no player in or near it rests: its animals stand still and none come
 - Close to the gate without an animal, you are warned that leaving wastes the ticket. With one
   on the lasso, you are told to take it back to the Meadow Gate.
 - Teleporting away (My Farm, Market or a portal) or resetting your character in a zone wastes the
-  ticket, and sets an animal on the lasso loose, so you are asked first (`UI/LeaveWarning`). In the
+  ticket, so you are asked first (`UI/LeaveWarning`). An animal on the lasso goes home to your farm. In the
   hub nothing is lost, so nothing is asked. A new teleport button should go through `LeaveWarning.check`.
 
 ## Setting it up in Studio

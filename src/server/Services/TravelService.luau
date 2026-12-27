@@ -5,7 +5,9 @@
 --   TravelService.isReady(worldId) -> boolean   open, and really built
 --   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
 --       before a player changes world, also by the Home and Market buttons
---   TravelService.leaving(player, toWorldId)    fires it for other teleports
+--   TravelService.onTeleport(fn)   fn(player), just before any of these teleports, also one
+--       within the same world (My Farm or Market from Farmerville)
+--   TravelService.leaving(player, toWorldId)    fires both for other teleports
 --   TravelService.addBlocker(fn)   fn(player) -> message? says why a player can't
 --       teleport now (ChaseService: in the middle of a chase)
 --   TravelService.setFarmSpot(fn)  fn(player) -> CFrame? on the ground: where the portal to
@@ -98,8 +100,19 @@ function TravelService.onTravel(fn: (any, number, number) -> ())
 	table.insert(listeners, fn)
 end
 
+local teleportListeners: { (any) -> () } = {}
+function TravelService.onTeleport(fn: (any) -> ())
+	table.insert(teleportListeners, fn)
+end
+
 function TravelService.leaving(player: any, toWorldId: number)
 	local from = TravelService.worldOf(player)
+	for _, fn in teleportListeners do
+		local ok, err = pcall(fn, player)
+		if not ok then
+			warn("[Travel] onTeleport listener failed: " .. tostring(err))
+		end
+	end
 	if from == toWorldId then
 		return
 	end

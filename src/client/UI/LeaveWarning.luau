@@ -1,6 +1,6 @@
 -- Asks before a player leaves a World 1 zone any other way than through its gate. That
--- ends their trip, so the ticket is wasted (server TicketService), and an animal on their
--- lasso gets loose (server LeadService). Every teleport the player asks for goes through
+-- ends their trip, so the ticket is wasted (server TicketService). An animal on their
+-- lasso goes home to their farm (server LeadService). Every teleport the player asks for goes through
 -- here: the portal, My Farm (H) and the Market (K). So does Reset Character (client/World1).
 --   LeaveWarning.check(go)   calls go() at once with nothing to lose, or after "Leave anyway"
 local AreYouSure = require(script.Parent.AreYouSure)
@@ -25,22 +25,22 @@ function LeaveWarning.check(go: () -> ())
 		Notifications.show("Finish the chase first!", "error")
 		return
 	end
+	-- The way to a later zone took the tickets of the zones before it too.
+	local many = onTrip and (zone :: number) > 1
 	local win
 	if animal then
 		win = AreYouSure.ask({
 			name = "LeaveWarning",
 			subtitle = tostring(animal) .. " on your lasso",
-			warning = string.format("If you teleport away now, your %s gets loose and you lose it.", tostring(animal)),
-			detail = "To keep it, walk it back to the Meadow Gate first.",
-			last = "Leaving ends your ticket too.",
+			warning = string.format("Your %s is yours! It goes home to your farm.", tostring(animal)),
+			detail = "Leaving ends your trip, the same as walking out through the Meadow Gate.",
+			last = if many then "Your tickets are used up." else "Your ticket is used up.",
 			noText = "Stay",
 			yesText = "Leave anyway",
 			noIsGreen = true,
 			yes = go,
 		})
 	else
-		-- The way to a later zone took the tickets of the zones before it too.
-		local many = (zone :: number) > 1
 		win = AreYouSure.ask({
 			name = "LeaveWarning",
 			subtitle = string.format("You're in Zone %d", zone :: number),
