@@ -6,7 +6,9 @@
 --
 -- Records live in PlayerData (data.animals, see AnimalInfo.AnimalRecord) and
 -- are sent to the client as PlayerState.animals. Every capture also counts
--- towards the player's animal index (data.index, sent as PlayerState.index).
+-- towards the player's animal index (data.index, sent as PlayerState.index). An
+-- admin with their perks on gets data.indexAdmin instead, once they have filled or
+-- cleared their index from the admin panel.
 --
 -- Request: RenameAnimal { uid, name } -> { name }
 
@@ -16,6 +18,7 @@ local TextService = game:GetService("TextService")
 
 local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
+local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -61,6 +64,9 @@ function AnimalService.capture(player: any, variant: string, size: number, finis
 	}
 	table.insert(data.animals, rec)
 	AnimalIndex.record(data.index, variant, size, finish)
+	if data.indexAdmin then
+		AnimalIndex.record(data.indexAdmin, variant, size, finish)
+	end
 	PlayerData.markDirty(player)
 	Net.pushState(player)
 	return rec
@@ -122,7 +128,7 @@ function AnimalService.start()
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.animals = if data then data.animals else {}
-		state.index = if data then data.index else {}
+		state.index = if not data then {} elseif data.indexAdmin and AdminList.isAdmin(player) then data.indexAdmin else data.index
 	end)
 end
 

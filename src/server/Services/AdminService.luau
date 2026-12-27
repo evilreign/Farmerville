@@ -17,8 +17,10 @@
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
---   AdminClearIndex {}    empties your animal index (your animals stay)
---   AdminFillIndex {}     marks every animal as caught at every size in your index
+--   AdminClearIndex {}    shows you an empty animal index (your animals stay)
+--   AdminFillIndex {}     shows you an index with every animal caught at every size.
+--                         Both only last while your perks are on: your real index is
+--                         kept, still counts your catches, and is back with them off
 --   AdminAddFences {}     +25 Starlight Crystal Fences in your inventory
 --   AdminAddDecorations {}  one crate pick of every decoration and path in the
 --                         CRATES_TO_TRY, the 1% finds too, in your inventory
@@ -205,7 +207,7 @@ local function readyAnimals(player: any)
 end
 
 local function clearIndex(player: any)
-	table.clear(PlayerData.get(player).index)
+	PlayerData.get(player).indexAdmin = {}
 	return { ok = true }
 end
 
@@ -217,7 +219,9 @@ local function fillIndex(player: any)
 	if #variants == 0 then
 		return Net.fail("No animals imported yet (see docs/ANIMALS.md).")
 	end
-	AnimalIndex.fill(PlayerData.get(player).index, variants)
+	local filled = {}
+	AnimalIndex.fill(filled, variants)
+	PlayerData.get(player).indexAdmin = filled
 	return { ok = true, count = #variants }
 end
 

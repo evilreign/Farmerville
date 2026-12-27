@@ -134,17 +134,23 @@ function AnimalIndex.fill(caught: Caught, variants: { string })
 	end
 end
 
--- A clean copy of a saved index. A save from before the index existed starts
--- with the animals the player owns. Any later save is taken as it is, so an
--- index an admin has cleared stays clear.
-function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
+-- The index these animals make. Nobody ever loses an animal they caught, so for
+-- the ones a player owns this is all they have caught, by today's size classes.
+function AnimalIndex.fromOwned(owned: { AnimalInfo.AnimalRecord }): Caught
 	local out: Caught = {}
-	if type(raw) ~= "table" then
-		for _, animal in owned do
-			AnimalIndex.record(out, animal.variant, animal.size, animal.finish)
-		end
-		return out
+	for _, animal in owned do
+		AnimalIndex.record(out, animal.variant, animal.size, animal.finish)
 	end
+	return out
+end
+
+-- A clean copy of a saved index. A save from before the index existed starts
+-- with the animals the player owns. Any later save is taken as it is.
+function AnimalIndex.clean(raw: any, owned: { AnimalInfo.AnimalRecord }): Caught
+	if type(raw) ~= "table" then
+		return AnimalIndex.fromOwned(owned)
+	end
+	local out: Caught = {}
 	for variant, sizes in raw do
 		if type(variant) ~= "string" or type(sizes) ~= "table" or not AnimalInfo.SPECIES[AnimalInfo.speciesOf(variant)] then
 			continue
