@@ -44,7 +44,7 @@ end
 roblox.implementProperty("Texture", "Rotation", function(texture)
 	return texture:GetAttribute("Rotation") or 0
 end, function(texture, value)
-	texture:SetAttribute("Rotation", value)
+	texture:SetAttribute("Rotation", math.max(value, 0)) -- as Roblox does
 end)
 loaded["src/shared/BarnPen"] = {}
 loaded["src/shared/Config/Catalog"] = {
@@ -248,6 +248,41 @@ check("the outline has no gaps", missing <= along * 0.005, missing .. " of " .. 
 check("no two kinds over each other", double == 0, double .. " of " .. spots)
 check("nothing is bare", bare == 0, bare)
 check("the newest path shows", older == 0, older)
+
+-- Between a step in the outline and the line across it there is no grass.
+local slits, steps = 0, 0
+for a = 0, 85, 5 do
+	for b = 0, 85, 5 do
+		local three = { at("path_cogs", 0, 0), at("path_cogs", 5, 3, a), at("path_cogs", 8, -4, b) }
+		local _, _, shapes = edges(three)
+		for _, shape in shapes do
+			for _, face in shape.more do
+				-- From the corner of the step to the line across.
+				local p, t, c = face[1], face[2], face[3]
+				if not onFace(face, (p.x + t.x + c.x) / 3, (p.z + t.z + c.z) / 3, -0.01) then
+					continue -- too thin to be seen, and not drawn
+				end
+				steps += 1
+				for _, along in { 0.1, 0.5, 0.9 } do
+					local ex, ez = p.x + (t.x - p.x) * along, p.z + (t.z - p.z) * along
+					for _, back in { 0.05, 0.3, 0.6, 0.9 } do
+						if not onKind(three, shapes, "path_cogs", ex + (c.x - ex) * back, ez + (c.z - ez) * back, 0) then
+							slits += 1
+						end
+					end
+				end
+			end
+		end
+	end
+end
+local five = { at("path_cogs", 0, 0), at("path_cogs", 5, 3, 25), at("path_cogs", 8, -4, 60) }
+local _, _, corner = edges(five)
+for t = 0, 1, 0.05 do -- where Studio showed grass
+	if not onKind(five, corner, "path_cogs", 8.45 + t * 0.98, 0.92 + t * 0.56, 0) then
+		slits += 1
+	end
+end
+check("no grass in the corner of a step", slits == 0 and steps > 0, slits .. " in " .. steps)
 
 -- Three tiles round a little gap.
 local more = 0

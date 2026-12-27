@@ -68,7 +68,7 @@ function PathSurface.texture(piece: Piece, id: string, frame: PathShape.Frame): 
 	local c, s = math.cos(frame.yaw), math.sin(frame.yaw)
 	local x, z = dx * c - dz * s, dx * s + dz * c
 	local turn = math.deg(piece.yaw - frame.yaw)
-	return (cell / 2 - x - piece.sx / 2) % cell, (cell / 2 - z - piece.sz / 2) % cell, (turn + 180) % 360 - 180
+	return (cell / 2 - x - piece.sx / 2) % cell, (cell / 2 - z - piece.sz / 2) % cell, turn % 360
 end
 
 local function block(face: PathShape.Face): Piece?
@@ -145,7 +145,7 @@ local function picture(part: BasePart, face: Enum.NormalId, image: string, u: nu
 	texture.Texture = "rbxassetid://" .. image
 	texture.StudsPerTileU, texture.StudsPerTileV = sizeU, sizeV
 	texture.OffsetStudsU, texture.OffsetStudsV = u, v
-	texture.Rotation = turn
+	texture.Rotation = turn % 360 -- Roblox makes 0 of anything below 0
 	texture.Color3 = color
 	texture.Parent = part
 end
@@ -235,7 +235,7 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 			local edge = take(pool, "Part", "Edge")
 			local wide = math.sqrt(slope * slope + fall * fall)
 			edge.Size = Vector3.new(length, 0.05, wide)
-			edge.CFrame = along * CFrame.new(0, top - fall / 2 - 0.004, -slope / 2) * CFrame.Angles(-math.atan2(fall, slope), 0, 0) * CFrame.new(0, -0.025, 0)
+			edge.CFrame = along * CFrame.new(0, top - fall / 2, -slope / 2) * CFrame.Angles(-math.atan2(fall, slope), 0, 0) * CFrame.new(0, -0.025, 0)
 			edge.Color = loose.color
 			edge.CanCollide, edge.CanQuery = false, false
 			edge.Parent = model

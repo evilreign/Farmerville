@@ -145,8 +145,10 @@ local function evenOut(a: Shape, b: Shape)
 			if (px - x) * nx + (pz - z) * nz < 0 then
 				nx, nz = -nx, -nz
 			end
-			-- A little of it goes under both, so that no line shows between them.
-			table.insert(a.more, { { x = px, z = pz }, { x = tx, z = tz }, { x = x - nx * 0.2, z = z - nz * 0.2 } })
+			-- Its third corner lies a little behind the meeting point, away from the other two, so that
+			-- it goes under both paths and no line shows between them.
+			local bx, bz = (px - x) / depth + (tx - x) / reach, (pz - z) / depth + (tz - z) / reach
+			table.insert(a.more, { { x = px, z = pz }, { x = tx, z = tz }, { x = x - bx * 0.2, z = z - bz * 0.2 } })
 			if fromStart then
 				a.lines[n] = { x1 = px, z1 = pz, x2 = tx, z2 = tz, nx = nx, nz = nz, other = short.other }
 				long.x1, long.z1 = tx, tz
