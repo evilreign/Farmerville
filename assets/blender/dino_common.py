@@ -712,7 +712,11 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 		tip = ra.max() - self.MOUTH_INSET
 		rows = {}
 		for low, sign, depth in ((False, 1.0, self.MOUTH_DEPTH[0]), (True, -1.0, self.MOUTH_DEPTH[1])):
-			rows[low] = [[twin.get(i, i) if low else i for i in path]]
+			lips = [twin.get(i, i) if low else i for i in path]
+			rows[low] = [[len(V) + k for k in range(len(lips))]]  # points of its own, or the lips would be shaded as if they rolled inwards
+			for i in lips:
+				self.fixed[len(V)] = dict(self.fixed[i])
+				V.append(V[i].copy())
 			for f, rise in ((0.14, 0.06), (0.36, 0.7), (0.66, 1.0), (1.0, 1.0)):
 				row = []
 				for p, pa in zip(self.rim, ra):

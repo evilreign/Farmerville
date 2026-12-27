@@ -39,7 +39,7 @@ class Compsognathus(Dino):
 	TOE, HEEL, SOLE = 0.26, -0.12, 0.4
 	SNOUT_Y, SNOUT_MAX = 1.7, 0.1
 	MEAL = 0.02
-	EYE = dict(r=0.043, sink=0.78, origin=(0.005, 1.3 + 0.215 * math.cos(math.radians(9)), 1.885 + 0.032 - 0.215 * math.sin(math.radians(9))), aim=(1, 0.05, 0.1), gaze=(0.93, 0.33, 0.05))
+	EYE = dict(r=0.043, sink=0.7, origin=(0.005, 1.3 + 0.215 * math.cos(math.radians(9)), 1.885 + 0.032 - 0.215 * math.sin(math.radians(9))), aim=(1, 0.05, 0.1), gaze=(0.98, 0.17, 0.05))
 	HEAD_LOOK = (0, 0.06, -0.03, 0.62)
 	NECK = dict(at=(0, 1.02, 1.64), axis=(0, 0.6, 0.8), reach=0.3)
 	GAIT = two_legs(1.3, walk=(20, 0.6, 0.72, 0.1), run=(12, 0.36, 0.8, 0.18), flee=(10, 0.3, 0.9, 0.2), track=0.03)

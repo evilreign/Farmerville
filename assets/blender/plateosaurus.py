@@ -81,7 +81,7 @@ class Plateosaurus(Dino):
 		"Olive": dict(hide=rgb(140, 124, 78), back=rgb(62, 55, 37), belly=rgb(224, 208, 162), dark=rgb(44, 38, 28), rim=rgb(150, 134, 88), lid=rgb(158, 140, 96), iris=rgb(150, 92, 38), claw=rgb(92, 78, 60)),
 		"Green": dict(hide=rgb(128, 138, 104), back=rgb(98, 110, 80), belly=rgb(212, 210, 172), dark=rgb(48, 54, 42), rim=rgb(156, 162, 128), band=rgb(58, 70, 50), lid=rgb(152, 158, 120), iris=rgb(164, 122, 48), claw=rgb(88, 86, 72)),
 		"Umber": dict(hide=rgb(146, 98, 62), back=rgb(80, 50, 34), belly=rgb(222, 184, 138), dark=rgb(52, 32, 22), rim=rgb(156, 108, 72), lid=rgb(186, 138, 98), iris=rgb(168, 104, 40), claw=rgb(78, 62, 50)),
-		"Blue": dict(hide=rgb(124, 132, 140), back=rgb(74, 84, 98), belly=rgb(204, 200, 184), dark=rgb(38, 42, 50), rim=rgb(136, 144, 152), throat=rgb(238, 222, 180), lid=rgb(142, 146, 148), iris=rgb(156, 100, 44), claw=rgb(80, 80, 82)),
+		"Blue": dict(hide=rgb(130, 132, 134), back=rgb(78, 82, 90), belly=rgb(204, 200, 184), dark=rgb(38, 42, 50), rim=rgb(136, 144, 152), throat=rgb(238, 222, 180), lid=rgb(142, 146, 148), iris=rgb(156, 100, 44), claw=rgb(80, 80, 82)),
 	}
 
 	# -- anatomy --

@@ -42,7 +42,7 @@ class Gallimimus(Dino):
 	LID = dict(Dino.LID, open=54, close=48)
 	NOSTRILS = (0.07, 0.99, 0.005, 0.055, 0.018, 4)
 	NET, WRINKLES = (0.11, 0.1), 0.16
-	EYE = dict(r=0.1, sink=0.6, origin=(0.02, 5.86, 7.97), aim=(1, 0.1, 0.12), gaze=(0.93, 0.34, 0.06))
+	EYE = dict(r=0.08, sink=0.68, origin=(0.02, 5.86, 7.97), aim=(1, 0.1, 0.12), gaze=(0.93, 0.34, 0.06))
 	NECK = dict(at=(0, 4.45, 6.7), axis=(0, 0.35, 0.94), reach=1.0)
 	HEAD_LOOK = (0, 0.05, -0.12, 1.15)
 	VOXEL = 0.034
@@ -51,7 +51,7 @@ class Gallimimus(Dino):
 	TOE, HEEL, SOLE = 0.85, -0.2, 0.9
 	SNOUT_Y, SNOUT_MAX = 6.3, 0.2
 	TEX_RES = 1024
-	TRIS = 5450
+	TRIS = 5400
 	GAIT = two_legs(4.85, walk=(27, 0.6, 0.72, 0.12), run=(15, 0.33, 0.86, 0.19), flee=(12, 0.27, 0.95, 0.22), track=0.07)
 	M = dict(quick=True, look=22, tail=3,
 		walk=dict(pump=5, tail=4, bob=0.02),
@@ -286,10 +286,13 @@ class Gallimimus(Dino):
 		skin = np.tile(C["skin"], (n, 1)) * (1 + 0.3 * wob)[:, None]
 		legs = np.isin(region, ["leg", "foot", "arm", "hand"])
 		skin = np.where(legs[:, None], C["leg"] * (1 + 0.25 * wob + 0.1 * smoothstep(-0.2, 0.9, N[:, 1]))[:, None], skin)
-		bill = np.isin(region, ["beak", "jaw", "head"]) * smoothstep(0.62, 0.86, a + 0.25 * np.abs(b + 0.1))
+		bill = (np.abs(b) < 0.6) * self.in_face(P) * smoothstep(0.62, 0.86, a + 0.25 * np.abs(b + 0.1))
 		horn = C["beak"] * (1 + 0.25 * (noise3(np.stack([x * 9, a * 3, b * 22], 1)) - 0.5) + 0.25 * smoothstep(1.0, 1.28, a))[:, None]
 		skin = mix(skin, horn, bill)
 		return mix(skin, col, on)
+
+	def relief(self, P, region):
+		return super().relief(P, np.where(region == "beak", "head", region))
 
 	def smooth_skin(self, P, region):
 		on = self.memo[next(k for k in self.memo if k[0] == "coat" and k[1] == len(P))][0]

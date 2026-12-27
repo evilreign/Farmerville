@@ -48,7 +48,7 @@ class Protoceratops(Dino):
 	NOSTRILS = (0.11, 1.32, 0.03, 0.06, 0.036, 35)
 	VOXEL = 0.027
 	LO, HI = (-1.15, -3.6, -0.08), (1.15, 3.35, 3.15)
-	SIZE = ((1.5, 2.0), (6.1, 6.7), (2.7, 3.05))
+	SIZE = ((1.5, 2.2), (6.1, 6.7), (2.7, 3.05))
 	TRIS = 5000
 	EYE_SEGS, LID_SEGS = 16, 13
 	TOE, HEEL, SOLE = 0.3, -0.18, 0.42
@@ -63,7 +63,7 @@ class Protoceratops(Dino):
 		run=dict(bob=0.035, neck=-6, head=-3, tail=6),
 		flee=dict(bob=0.045, pitch=-3, neck=-8, head=-4, jaw=-6, tail=7),
 		graze=dict(hips=-5, chest=-8, neck=-30, head=-14, crouch=0.04, bow=0.16, up=0.1),
-		startle=dict(jump=0.13, crouch=0.09, pitch=5, neck=5, jaw=0.6),
+		startle=dict(jump=0.19, crouch=0.09, pitch=5, neck=5, jaw=0.6),
 		struggle=dict(back=0.07, crouch=0.09, pitch=4, thrash=10, step=0.1, tail=8, neck=3),
 		exhausted=dict(crouch=0.1, pitch=-4, neck=-16, head=-6, bow=0.06),
 	)
