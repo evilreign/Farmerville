@@ -50,9 +50,10 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
+| In build mode: drag | Press one of your items and drag it to move it. Click the barn first, and on a touch screen tap the item first |
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
-| **G** | Grid snap: 4 studs, 1 stud, free |
+| **G** | Snap on (every 4 studs) or off (anywhere) |
 | **M** / **Delete** | Move / store the selected item |
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
