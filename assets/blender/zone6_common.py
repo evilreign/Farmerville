@@ -651,6 +651,7 @@ class Animal:
 	SNOUT_Y = None  # vertices in front of this (rest pose) must reach the ground in Graze
 	SNOUT_MAX = 0.5  # ... at least this low
 	TEX_RES = TEX
+	UV_ANGLE = 60  # smaller: more pieces, but fewer folds of the skin that share texels
 	MAX_TRIS = 4500
 	MAX_KB = 1536  # of one exported file
 	FUR_OPTIONS: dict = {}  # for fur_locks.grow, if the species has a coat(P, N)
@@ -828,6 +829,9 @@ class Animal:
 		want = min(0.62, lum + k["lift"])
 		return np.clip(far * want / max(float(far @ w), 0.02), 0, 1)
 
+	def keep_detail(self, ob, mod):
+		"""Hook: a species may weight the decimation here, so that its face keeps more triangles than its trunk."""
+
 	def build_mesh(self):
 		verts, quads = surface_nets(self.sdf, self.LO, self.HI, self.h)
 		verts = laplacian_smooth(verts, quads)
@@ -842,6 +846,7 @@ class Animal:
 		mod.use_symmetry = self.symmetric
 		mod.symmetry_axis = "X"
 		mod.use_collapse_triangulate = True
+		self.keep_detail(ob, mod)
 		me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
 		V = [tuple(v.co[:2]) + (max(v.co.z, 0.0),) for v in me2.vertices]
 		F = [tuple(p.vertices) for p in me2.polygons]
@@ -871,7 +876,7 @@ class Animal:
 		ob.select_set(True)
 		bpy.ops.object.mode_set(mode="EDIT")
 		bpy.ops.mesh.select_all(action="SELECT")
-		bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
+		bpy.ops.uv.smart_project(angle_limit=math.radians(self.UV_ANGLE), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
 		bpy.ops.object.mode_set(mode="OBJECT")
 		me = ob.data
 		uv = me.uv_layers.active.data

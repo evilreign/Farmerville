@@ -63,6 +63,7 @@ species.
 | Skunk (asset only, not in the game yet) | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
 | Red Fox (asset only, not in the game yet) | `RedFox_Red`, `RedFox_Cross`, `RedFox_Silver`, `RedFox_Platinum` | `RedFox_<Clip>` |
 | Bighorn Sheep (asset only, not in the game yet) | `BighornSheep_Brown`, `BighornSheep_Desert`, `BighornSheep_Dark`, `BighornSheep_White` | `BighornSheep_<Clip>` |
+| Cougar (asset only, not in the game yet) | `Cougar_Tawny`, `Cougar_Grey`, `Cougar_Red`, `Cougar_Dark` | `Cougar_<Clip>` |
 | Wolverine (asset only, not in the game yet) | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Blonde`, `Wolverine_Grey` | `Wolverine_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
@@ -202,8 +203,8 @@ leaves them out; an admin can spawn them. They have no items yet. Their skin fol
 
 ### The Mine Entrance animals (World 2, zone 1)
 
-Skunk, red fox, bighorn sheep and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb` and `Wolverine.glb` from
-`assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They are not in the game
+Skunk, red fox, bighorn sheep, cougar and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Cougar.glb` and
+`Wolverine.glb` from `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They are not in the game
 yet: their speeds, eyes and necks wait in `assets/blender/mine_entrance.luau` for `Animals.SPECIES`, and their clips for
 `clips_to_data.py`.
 
