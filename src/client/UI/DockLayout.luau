@@ -14,7 +14,7 @@ DockLayout.COMPUTER_BUTTON = 80
 DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
-DockLayout.REBIRTH_TOP = 60 -- on a touch screen: under the Admin button, clear of the jump button
+DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height: between the Admin button and the jump button
 DockLayout.EDGE = 16 -- from Rebirth to the edge of the screen
 -- What else belongs at the right edge stays this far from it, to the left of Rebirth.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON + 14
