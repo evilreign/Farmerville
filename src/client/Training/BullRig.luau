@@ -570,6 +570,9 @@ function BullRig.mount(self: Rig, character: Model): Mounted
 	self.rider = character
 	self:play("Bull_Ride", 0.4)
 	machine(self, true)
+	for _, name in SMALL_MOOS do
+		soundOf(self, name) -- so that they have loaded by the first buck
+	end
 	local weld, takeOff = hatOn(character)
 	local gone = false
 	return {
@@ -594,10 +597,13 @@ function BullRig.mount(self: Rig, character: Model): Mounted
 	}
 end
 
+-- One that has loaded: a moo Roblox hasn't approved, or can't fetch, never does, and the
+-- others play in its place.
 local function smallMoo(self: Rig): string
 	local choice: { string } = {}
 	for _, name in SMALL_MOOS do
-		if name ~= self.lastMoo and (SoundIds[name] or 0) ~= 0 then
+		local sound = soundOf(self, name)
+		if name ~= self.lastMoo and sound and sound.IsLoaded then
 			table.insert(choice, name)
 		end
 	end

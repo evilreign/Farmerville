@@ -43,14 +43,14 @@ local UIArt = {
 	} :: { [string]: Picture },
 	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
 	Ride = {
-		DiscLeft = { id = "", size = ICON },
-		DiscDown = { id = "", size = ICON },
-		DiscUp = { id = "", size = ICON },
-		DiscRight = { id = "", size = ICON },
-		LoopLeft = { id = "", size = ICON },
-		LoopDown = { id = "", size = ICON },
-		LoopUp = { id = "", size = ICON },
-		LoopRight = { id = "", size = ICON },
+		DiscLeft = { id = "111828186692888", size = ICON },
+		DiscDown = { id = "129510210502945", size = ICON },
+		DiscUp = { id = "120822425140308", size = ICON },
+		DiscRight = { id = "75359704236742", size = ICON },
+		LoopLeft = { id = "92442434624769", size = ICON },
+		LoopDown = { id = "95270945534237", size = ICON },
+		LoopUp = { id = "113562782284313", size = ICON },
+		LoopRight = { id = "114574503088038", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
