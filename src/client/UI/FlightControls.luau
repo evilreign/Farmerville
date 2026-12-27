@@ -25,7 +25,7 @@ local function holdButton(parent: Instance, text: string, order: number, dir: nu
 	local btn = C.button({
 		Name = "Hold" .. order,
 		text = text,
-		style = "neutral",
+		style = "wood",
 		Size = UDim2.fromOffset(72, 64),
 		textSize = 24,
 		radius = 18,
@@ -71,8 +71,9 @@ function FlightControls.init()
 	local _, fApi = C.button({
 		Name = "Fast",
 		text = "Fast",
-		style = "neutral",
+		style = "wood",
 		Size = UDim2.fromOffset(72, 64),
+		font = Theme.Fonts.western,
 		textSize = 17,
 		radius = 18,
 		LayoutOrder = 3,
@@ -85,8 +86,9 @@ function FlightControls.init()
 	C.button({
 		Name = "Land",
 		text = "Land",
-		style = "secondary",
+		style = "woodOff",
 		Size = UDim2.fromOffset(72, 64),
+		font = Theme.Fonts.western,
 		textSize = 17,
 		radius = 18,
 		LayoutOrder = 4,
@@ -98,7 +100,7 @@ function FlightControls.init()
 	frame = row
 	Flight.Changed:Connect(function(_, fast)
 		if fastApi then
-			fastApi.setStyle(if fast then "primary" else "neutral")
+			fastApi.setStyle(if fast then "woodOn" else "wood")
 		end
 	end)
 end

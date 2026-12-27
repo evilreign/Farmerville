@@ -3,7 +3,11 @@
 Diana sells crates and nothing else. `Config/Catalog.luau` has the crates and says which item comes out of which
 (`theme`), how many come at once (`crateCount`) and the odds; `Catalog.crateOdds(crate)` is the one place both the
 server's roll and the shop's "See what's inside" page read. The rarest thing in a crate is a 1% find
-(`Config/Rarity.luau`, `crateWeight`) and always moves. Items in `Catalog.HELD_BACK` stay out of every crate, and the shown chances still add up to 100%. Four crates are in stock at a time and change every half hour.
+(`Config/Rarity.luau`, `crateWeight`) and always moves. Items in `Catalog.HELD_BACK` stay out of every crate, and the shown chances still add up to 100%. 
+
+The shop always lists every crate. Every 10 minutes each one is rolled by itself: whether it is in stock (`stockChance`) and how many
+(1 to `stockMax`). The dearer the crate, the less often and the fewer: Path 95% and up to 3, Garden 85% and 3, Rustic 75% and 2, Leisure 65% and 2,
+Lights 55% and 2, Water 45% and 1, Whimsy 30% and 1, Grand Festival 15% and 1. All servers roll the same, and each player has their own stock to buy from.
 
 Ids of items are saved in players' farms and inventories: never rename one, and keep an item's `size`. To take an item out of the
 game, move its id to `Catalog.REMOVED` with what one is worth: a save that still has some gets those coins for them when it loads.

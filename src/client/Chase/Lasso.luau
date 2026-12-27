@@ -163,7 +163,7 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 			bones[d.Name] = bones[d.Name] or d
 		end
 	end
-	local scale = Animals.sizeOf(animal)
+	local scale = Animals.modelScale(animal)
 	-- Animals.neck(variantOrSpecies) knows the variants with their own neck
 	-- (the bull, the hog); older Animals modules only have the species entry.
 	local variant = animal:GetAttribute("Variant")
@@ -316,7 +316,7 @@ function Lasso.headOf(animal: Model): (() -> (Vector3, number))?
 		return nil
 	end
 	local hb = head :: Bone
-	local scale = Animals.sizeOf(animal)
+	local scale = Animals.modelScale(animal)
 	local rest = restWorld(hb)
 	local worldAt = rest.Position + animal:GetPivot():VectorToWorldSpace((base.head :: Vector3) * scale)
 	local l = rest:PointToObjectSpace(worldAt)

@@ -47,10 +47,10 @@ local function writePage(parent: Frame)
 		Size = UDim2.new(UDim.new(1, 0), boxHeight),
 		Parent = parent,
 	})
-	Theme.paper(box, Theme.Radius.medium)
+	Theme.paper(box, 8)
 	Theme.padding(box, 12, 14, 12, 14)
 	local row = C.frame({ Name = "Send", Position = UDim2.new(UDim.new(0, 0), boxHeight), Size = UDim2.new(1, 0, 0, BUTTON_ROW), Parent = parent })
-	local count = C.label({ Name = "Count", FontFace = Fonts.bodyBold, TextColor3 = Colors.textDim, Size = UDim2.new(1, -190, 1, 0), Parent = row })
+	local count = C.label({ Name = "Count", FontFace = Fonts.bodyBold, TextColor3 = Colors.woodText, Size = UDim2.new(1, -190, 1, 0), Parent = row })
 
 	local busy = false
 	local send: C.ButtonApi
@@ -64,7 +64,9 @@ local function writePage(parent: Frame)
 	_, send = C.button({
 		Name = "SendButton",
 		text = "Pin it up",
-		style = "primary",
+		style = "gold",
+		art = true,
+		font = Fonts.western,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.fromScale(1, 1),
 		Size = UDim2.fromOffset(170, 46),
@@ -98,11 +100,11 @@ local function writePage(parent: Frame)
 end
 
 local function readPage(parent: Frame, win: any)
-	local scroll = C.scroll({ Name = "Notes", Size = UDim2.new(1, 0, 1, -BUTTON_ROW), Parent = parent })
+	local scroll = C.scroll({ Name = "Notes", ScrollBarImageColor3 = Colors.woodEdge, ScrollBarImageTransparency = 0.1, Size = UDim2.new(1, 0, 1, -BUTTON_ROW), Parent = parent })
 	Theme.padding(scroll, 4, 14, 8, 4)
 	Theme.list(scroll, Enum.FillDirection.Vertical, 10)
 	local row = C.frame({ Name = "Pages", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), Parent = parent })
-	local status = C.label({ Name = "Status", FontFace = Fonts.bodyBold, TextColor3 = Colors.textDim, Size = UDim2.new(1, -330, 1, 0), Parent = row })
+	local status = C.label({ Name = "Status", FontFace = Fonts.bodyBold, TextColor3 = Colors.woodText, Size = UDim2.new(1, -330, 1, 0), Parent = row })
 
 	local page, pages, loading = 1, 1, false
 	local buttons: { [string]: C.ButtonApi } = {}
@@ -110,7 +112,7 @@ local function readPage(parent: Frame, win: any)
 
 	local function noteCard(note: any, order: number)
 		local card = C.frame({ Name = "Note", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = scroll })
-		Theme.paper(card, Theme.Radius.medium)
+		Theme.paper(card, 8)
 		Theme.padding(card, 10, 12, 12, 14)
 		C.label({
 			Name = "From",
@@ -140,7 +142,9 @@ local function readPage(parent: Frame, win: any)
 		_, api = C.button({
 			Name = "Remove",
 			text = "Remove",
-			style = "neutral",
+			style = "wood",
+			art = true,
+			font = Fonts.western,
 			textSize = 16,
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
@@ -155,7 +159,7 @@ local function readPage(parent: Frame, win: any)
 						if api.enabled then
 							sure = false
 							api.setText("Remove")
-							api.setStyle("neutral")
+							api.setStyle("wood")
 						end
 					end)
 					return
@@ -211,7 +215,9 @@ local function readPage(parent: Frame, win: any)
 		local _, api = C.button({
 			Name = name,
 			text = name,
-			style = "neutral",
+			style = "wood",
+			art = true,
+			font = Fonts.western,
 			textSize = 16,
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, (i - 3) * 108, 0, 0),
@@ -231,9 +237,9 @@ function SuggestionUI.open(board: BasePart)
 		name = WINDOW_NAME,
 		title = "Suggestion board",
 		subtitle = "Tell us what would make Farmerville better",
-		accent = Colors.woodAccent,
+		signWidth = 500,
 		width = 720,
-		height = 560,
+		height = 580,
 		build = function(win)
 			Window.closeWhenFar(win, board.Position)
 			if not State.current.isAdmin then
@@ -248,7 +254,7 @@ function SuggestionUI.open(board: BasePart)
 				else
 					writePage(page)
 				end
-			end)
+			end, { wood = true })
 			tabs.select(READ)
 		end,
 	})

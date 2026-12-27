@@ -25,7 +25,7 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
 local CARD = Vector2.new(174, 178)
-local TAB_HEIGHT = 54 -- two lines, so that six tabs fit a phone too
+local TAB_HEIGHT = 56 -- two lines, so that six tabs fit a phone too
 local TAB_GAP = 8
 local SHADOW = Color3.new(0, 0, 0) -- tints an uncaught animal into a dark shape
 
@@ -48,8 +48,8 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local holder, body = C.panel({
 		Name = "Index_" .. variant,
 		Size = UDim2.fromOffset(CARD.X, CARD.Y),
-		style = "card",
-		radius = Theme.Radius.medium,
+		style = "paper",
+		radius = 10,
 		shadowStrength = 0.6,
 		shadowOffset = 3,
 		LayoutOrder = order,
@@ -60,15 +60,16 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local area = C.frame({ Name = "PreviewArea", Size = UDim2.new(1, 0, 0, 114), LayoutOrder = 1, ClipsDescendants = true, Parent = body })
 	Theme.corner(area, Theme.Radius.medium)
 	local lit = Viewport.backdrop(area, accent)
-	local unlit = Viewport.backdrop(area, Colors.textFaint)
+	local unlit = Viewport.backdrop(area, Colors.woodAccent)
 	local preview = Viewport.create(area, function()
 		return Animals.build(variant, nil, finishId)
 	end, { group = group, ZIndex = 2, yaw = 55, pitch = 12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	C.label({
 		Name = "Kind",
 		Text = AnimalInfo.label(variant, nil, finishId),
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 15,
+		TextColor3 = Colors.woodText,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -97,10 +98,10 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 		local fill = if finish then FINISH_VIEW else SMALLEST_VIEW + (LARGEST_VIEW - SMALLEST_VIEW) * (section - 1) / math.max(AnimalIndex.SIZES - 1, 1)
 		preview.Size = UDim2.fromScale(fill, fill)
 		status.Text = if shown then "Caught " .. Util.commas(count) else "Not caught yet"
-		status.TextColor3 = if shown then Colors.leafDeep else Colors.textDim
+		status.TextColor3 = if shown then Colors.woodGood else Colors.woodTextDim
 		if border then
 			local class = AnimalCard.CLASS_COLORS[AnimalIndex.SECTIONS[section].id]
-			border.Color = if not shown then Colors.lineStrong elseif class then class[1] else accent
+			border.Color = if not shown then Colors.paperEdge elseif class then class[1] else accent
 			border.Thickness = 2.5
 			border.Transparency = 0
 		end
@@ -192,8 +193,7 @@ function IndexWindow.open()
 	Window.open({
 		name = WINDOW_NAME,
 		title = "Animal Index",
-		subtitle = "Every animal in the game",
-		accent = Colors.woodAccent,
+		signWidth = 460,
 		build = function(win)
 			local sections = AnimalIndex.shown(State.current.index)
 			local groups = AnimalIndex.group(variants, Animals.ZONES)
@@ -208,20 +208,11 @@ function IndexWindow.open()
 
 			local row = C.frame({ Name = "Sections", Size = UDim2.new(1, 0, 0, TAB_HEIGHT), Parent = win.content })
 			Theme.list(row, Enum.FillDirection.Horizontal, TAB_GAP)
-			local note = C.label({
-				Name = "Note",
-				Text = "",
-				FontFace = Fonts.bodyBold,
-				TextColor3 = Colors.textDim,
-				Position = UDim2.fromOffset(2, TAB_HEIGHT + 6),
-				Size = UDim2.new(1, -4, 0, 22),
-				Parent = win.content,
-			})
-			local top = TAB_HEIGHT + 34
+			local top = TAB_HEIGHT + 8
 			local function pageFor(section: AnimalIndex.Section): Page
 				local id = section.finish or "Sizes"
 				if not pages[id] then
-					local scroll = C.scroll({ Name = "Animals" .. id, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
+					local scroll = C.scroll({ Name = "Animals" .. id, ScrollBarImageColor3 = Colors.woodEdge, ScrollBarImageTransparency = 0.1, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
 					Theme.padding(scroll, 6, 12, 14, 6)
 					Theme.list(scroll, Enum.FillDirection.Vertical, 20)
 					local page: Page = { scroll = scroll, cards = {} }
@@ -247,10 +238,10 @@ function IndexWindow.open()
 						end
 					end
 					tabs[i].setText(string.format("%s\n%d/%d", section.name, found, #cardsOf[i]))
-					tabs[i].setStyle(if i == selected then "woodOn" else "wood")
+					tabs[i].setStyle(if i == selected then "gold" else "wood")
 				end
 				local section = sections[selected]
-				note.Text = if #variants == 0 then NOTHING_IMPORTED else describe(section)
+				win.subtitle.Text = if #variants == 0 then NOTHING_IMPORTED else describe(section)
 				local shown = pageFor(section)
 				for _, page in pages do
 					page.scroll.Visible = page == shown
@@ -265,6 +256,7 @@ function IndexWindow.open()
 				local _, api = C.button({
 					Name = "Section_" .. section.id,
 					style = "wood",
+					art = true,
 					font = Fonts.western,
 					textSize = 17,
 					Size = UDim2.new(1 / n, -TAB_GAP * (n - 1) / n, 1, 0),

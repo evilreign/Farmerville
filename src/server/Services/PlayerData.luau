@@ -32,6 +32,8 @@
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
+--     crateBuys = { window, bought = { [crate id] = count } }   -- bought from Diana's stock in
+--                             -- that restock window (ShopService)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
@@ -184,9 +186,23 @@ function PlayerData.defaultData()
 		autoTickets = false,
 		unlockedZone = 0,
 		orders = Orders.clean(nil),
+		crateBuys = { window = 0, bought = {} },
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 	}
+end
+
+local function cleanCrateBuys(raw: any)
+	local out = { window = 0, bought = {} }
+	if type(raw) == "table" and finite(raw.window) and type(raw.bought) == "table" then
+		out.window = raw.window
+		for id, count in raw.bought do
+			if Catalog.CRATES_BY_ID[id] and finite(count) and count >= 1 then
+				out.bought[id] = math.floor(count)
+			end
+		end
+	end
+	return out
 end
 
 -- A clean copy of a saved animal, or nil if it can't be used.
@@ -399,6 +415,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	if not finite(raw.unlockedZone) then
 		data.orders.window = -1 -- made by the older rules: they get a new board
 	end
+	data.crateBuys = cleanCrateBuys(raw.crateBuys)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
@@ -618,6 +635,7 @@ function PlayerData.serialize(data: any)
 		autoTickets = data.autoTickets,
 		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
+		crateBuys = cleanCrateBuys(data.crateBuys),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts

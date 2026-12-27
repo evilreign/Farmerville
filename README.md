@@ -66,7 +66,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
-| Click one of your animals | Its name, hunger, thirst and time until harvestable |
+| Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
@@ -91,7 +91,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Fence strength** (`FarmPens.strengthAt`, `Catalog.fenceFor`): each fence holds the animals of its own tier and below. Putting an animal behind a weaker one asks first, and then it walks out after a while. The barn holds every animal.
 - **Pens joined to the barn** (`src/shared/FarmPens.luau`): fences snap to the side of the barn. A closed pen over one of the barn's gates holds that gate open, animals walk between the two, and their space adds up.
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units. A closed pen holds twice the ground in it (`FarmPens.SPACE_MULTIPLIER`), like each floor of the barn (`BarnPen.SPACE_MULTIPLIER`): 24 x 24 studs is 72 Sq Ft.
-- **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, 4 in stock at a time, changing every 30 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs with buckets and wells, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
+- **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, restocked by chance every 10 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs with buckets and wells, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
 - **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells lassos and boots that make training faster, and Marina's sells buckets and wells next to the troughs. Land and barns come with rebirths, or for coins with `Progression.BY_REBIRTH = false`. The Rebirth button opens the rebirth menu.
 - **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 1,500; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.

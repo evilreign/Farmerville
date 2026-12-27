@@ -23,6 +23,7 @@
 --     server snaps them at the end of every leg.
 --   * One that is out of view is only moved a few times a second.
 --   * The ground under a leg is looked up once per stud or so, not every frame.
+--   * Only animals close enough to see their eyes blink.
 --   * Tracks load the first time an animal comes close, not on spawn, and
 --     Animation objects are shared per clip.
 --
@@ -48,6 +49,12 @@ local JUMP = 16 -- studs (more for big ones): a gap wider than this is a real te
 local STEADY = 0.25 -- seconds the legs keep going after a leg, as the next one is on its way
 local FADE = 0.25 -- seconds to blend from one clip to the next
 local UNSEEN_INTERVAL = 0.2 -- seconds between moves of one that is out of view
+-- Blinks: the Blink clip keys only the eyelids, so it plays over whatever the
+-- animal is doing. Squint has a higher priority and wins over it.
+local BLINK_DISTANCE = 70 -- studs; further off nobody sees the eyes of a 1x animal
+local BLINK_EVERY = { 2.5, 7 } -- seconds from one blink to the next, at random
+local BLINK_TWICE = 0.15 -- how often a second one follows right away
+local BLINK_AGAIN = 0.45 -- seconds until that one
 local GROUND_STEP = 1 -- studs between looks at the ground along a leg (times the animal's size)
 
 -- What to play when a species' clip is missing, best first.
@@ -75,6 +82,7 @@ type Entry = {
 	oneShotDone: string?, -- a one-shot state whose clip has finished
 	active: boolean,
 	nextCheck: number,
+	nextBlink: number,
 	faded: number?, -- how see-through it is now, going through a portal
 	loading: boolean?, -- hidden until its texture has downloaded
 	shown: CFrame?, -- where this script last put it
@@ -479,6 +487,7 @@ local function add(model: Instance)
 		oneShotDone = nil,
 		active = false,
 		nextCheck = 0,
+		nextBlink = os.clock() + math.random() * BLINK_EVERY[2],
 		yaw = 0,
 		gap = Vector3.zero,
 		movedAt = -math.huge,
@@ -676,6 +685,22 @@ local function inView(camera: Camera, cf: CFrame, at: Vector3, size: number): bo
 	return math.abs(p.X) < d * side + room * math.sqrt(1 + side * side) and math.abs(p.Y) < d * up + room * math.sqrt(1 + up * up)
 end
 
+-- One blink, if somebody can see it, and when the next one is due.
+local function blink(e: Entry, camera: Camera, now: number)
+	local soon = math.random() < BLINK_TWICE
+	e.nextBlink = now + (if soon then BLINK_AGAIN else BLINK_EVERY[1] + math.random() * (BLINK_EVERY[2] - BLINK_EVERY[1]))
+	local size = Animals.sizeOf(e.model)
+	local at = e.model:GetPivot().Position
+	if e.loading or (at - camera.CFrame.Position).Magnitude > BLINK_DISTANCE * math.max(1, size) or not inView(camera, camera.CFrame, at, size) then
+		return
+	end
+	local t = track(e, "Blink")
+	if t and t.Length > 0 and not t.IsPlaying then
+		t.Priority = Enum.AnimationPriority.Idle -- over the clips it plays all day
+		t:Play(0, 1, math.clamp(size ^ -0.25, 0.6, 1)) -- big ones are slower
+	end
+end
+
 local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -701,6 +726,9 @@ local function step(dt: number)
 		fade(e, dt)
 		if not e.active or not Animals.SPECIES[e.species] then
 			continue
+		end
+		if now >= e.nextBlink then
+			blink(e, camera, now)
 		end
 		local passed = dt
 		if not override then

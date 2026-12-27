@@ -36,7 +36,7 @@ export type PlayerState = {
 	plotId: number?,
 	landTier: number,
 	barnTier: number,
-	shopRotation: { endsAt: number, crates: { string } },
+	crateShop: { endsAt: number, stock: { [string]: number } }, -- how many of each crate are left for you
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
@@ -102,7 +102,7 @@ State.current = {
 	plotId = nil,
 	landTier = 1,
 	barnTier = 1,
-	shopRotation = { endsAt = 0, crates = {} },
+	crateShop = { endsAt = 0, stock = {} },
 	animals = {},
 	goods = {},
 	index = {},
@@ -128,7 +128,7 @@ State.Changed = Signal.new()
 
 local function sanitize(raw: any): PlayerState
 	local s = if type(raw) == "table" then raw else {}
-	local rotation = if type(s.shopRotation) == "table" then s.shopRotation else {}
+	local crateShop = if type(s.crateShop) == "table" then s.crateShop else {}
 	local plotId = tonumber(s.plotId)
 	if plotId and not WorldLayout.PLOTS[plotId] then
 		plotId = nil
@@ -140,9 +140,9 @@ local function sanitize(raw: any): PlayerState
 		plotId = plotId,
 		landTier = math.clamp(tonumber(s.landTier) or 1, 1, #Progression.LAND_TIERS),
 		barnTier = math.clamp(tonumber(s.barnTier) or 1, 1, #Progression.BARN_TIERS),
-		shopRotation = {
-			endsAt = tonumber(rotation.endsAt) or 0,
-			crates = if type(rotation.crates) == "table" then rotation.crates else {},
+		crateShop = {
+			endsAt = tonumber(crateShop.endsAt) or 0,
+			stock = if type(crateShop.stock) == "table" then crateShop.stock else {},
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		goods = if type(s.goods) == "table" then s.goods else {},

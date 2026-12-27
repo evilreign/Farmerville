@@ -1,6 +1,7 @@
 -- The corner panel for one of your own animals: click it to open.
 --   AnimalPanel.animals() -> { Model }   your animals that are out, which can be clicked
 --   AnimalPanel.show(model) / AnimalPanel.hide()
+--   AnimalPanel.shown() -> Model?   the one it is open for
 --
 -- Everything shown comes from the model's attributes, which the server updates
 -- every few seconds (FarmAnimalService); in between the numbers run on here.
@@ -30,7 +31,7 @@ local AnimalPanel = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local WIDTH = 330
+local WIDTH = 356
 -- Studs between you and the animal's body before the panel closes. Animals can
 -- be clicked from much further off: then it closes once you are WALK_OFF
 -- further away than the nearest you have been since.
@@ -55,6 +56,10 @@ function AnimalPanel.animals(): { Model }
 	return list
 end
 
+function AnimalPanel.shown(): Model?
+	return current and current.model
+end
+
 function AnimalPanel.hide()
 	if current then
 		local c = current
@@ -65,14 +70,14 @@ end
 
 -- "Hunger   82 / 100   -20 per hour" over a bar.
 local function meter(parent: Instance, name: string, color: Color3, order: number)
-	local row = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = order, Parent = parent })
-	C.label({ Text = name, FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, Size = UDim2.new(0.5, 0, 0, 22), Parent = row })
+	local row = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order, Parent = parent })
+	C.label({ Text = name, FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, Size = UDim2.new(0.5, 0, 0, 22), Parent = row })
 	local value = C.label({
 		Name = "Value",
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		RichText = true,
 		AnchorPoint = Vector2.new(1, 0),
@@ -80,7 +85,9 @@ local function meter(parent: Instance, name: string, color: Color3, order: numbe
 		Size = UDim2.new(0.85, 0, 0, 22),
 		Parent = row,
 	})
-	local track = C.inset({ Name = "Track", radius = 999, Position = UDim2.fromOffset(0, 27), Size = UDim2.new(1, 0, 0, 12), Parent = row })
+	local track = C.frame({ Name = "Track", Position = UDim2.fromOffset(2, 24), Size = UDim2.new(1, -4, 0, 13), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = row })
+	Theme.corner(track, 999)
+	Theme.stroke(track, Colors.woodEdge, 2, 0)
 	local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), Parent = track })
 	Theme.corner(fill, 999)
 	return function(amount: number, full: number, perHour: number)
@@ -91,7 +98,7 @@ local function meter(parent: Instance, name: string, color: Color3, order: numbe
 			"%s / %s  <font color=\"%s\">-%s per hour</font>",
 			Util.commas(amount),
 			Util.commas(full),
-			Theme.hex(Colors.textFaint),
+			Theme.hex(Colors.woodTextDim),
 			Util.round1(perHour)
 		)
 	end
@@ -127,50 +134,41 @@ function AnimalPanel.show(model: Model)
 
 	-- Bottom right, left of the Rebirth button, which it is tall enough to reach; on touch screens the jump button is there, so higher up.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local holder, body = C.panel({
+	local holder, body, title = C.panel({
 		Name = "AnimalPanel",
 		AnchorPoint = if touch then Vector2.new(1, 0.5) else Vector2.new(1, 1),
 		Position = if touch then UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0.42, 0) else UDim2.new(1, -DockLayout.RIGHT_CLEAR, 1, -16),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		style = "card",
+		style = "board",
+		sign = "",
+		onClose = AnimalPanel.hide,
 		Parent = root,
 	})
+	local sign = title :: TextLabel
 	maid:give(holder)
 	C.freeMouse(holder)
-	Theme.padding(body, 14, 16, 16, 16)
-	Theme.list(body, Enum.FillDirection.Vertical, 8)
+	Theme.list(body, Enum.FillDirection.Vertical, 6)
 
-	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 1, Parent = body })
-	local title = C.label({
-		Name = "Name",
-		Text = "",
-		FontFace = Fonts.heading,
-		TextSize = 22,
-		TextColor3 = Colors.text,
-		TextWrapped = false,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, if finish then -146 else -40, 0, 26),
-		Parent = header,
-	})
+	-- The sign has its name; what it is comes under that, with gold or diamond first.
+	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, if finish then 46 else 20), LayoutOrder = 1, Parent = body })
+	Theme.list(header, Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Center)
 	if finish then
-		AnimalCard.finishBadge(finish, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -40, 0, 1), Parent = header })
+		AnimalCard.finishBadge(finish, { LayoutOrder = 1, Parent = header })
 	end
 	C.label({
 		Name = "Kind",
 		Text = AnimalInfo.label(variant, size, finish) .. "  ·  " .. AnimalInfo.sizeText(size) .. "  ·  needs " .. Util.sqFt(info.space),
 		FontFace = Fonts.bodyBold,
 		TextSize = 15,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		TextWrapped = false,
-		Position = UDim2.fromOffset(0, 26),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(1, 0, 0, 20),
+		LayoutOrder = 2,
 		Parent = header,
 	})
-	local close = C.closeButton(header, AnimalPanel.hide)
-	close.Size = UDim2.fromOffset(30, 30)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, 0, 0, -2)
 
 	local feed = Feed.BAGS[Feed.tierOfSpecies(AnimalInfo.speciesOf(variant))]
 	local feedText = feed.rarity .. " feed" .. (if feed.tier < #Feed.BAGS then " or better" else "")
@@ -179,13 +177,13 @@ function AnimalPanel.show(model: Model)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
 	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Visible = info.product ~= nil, Parent = body })
-	C.label({ Text = product .. " in", FontFace = Fonts.bodyHeavy, TextSize = 16, TextColor3 = Colors.text, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -70, 1, 0), Parent = harvest })
+	C.label({ Text = product .. " in", FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -70, 1, 0), Parent = harvest })
 	local harvestText = C.label({
 		Name = "Time",
 		Text = "",
 		FontFace = Fonts.number,
 		TextSize = 16,
-		TextColor3 = Colors.leafDeep,
+		TextColor3 = Colors.woodGood,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -197,7 +195,7 @@ function AnimalPanel.show(model: Model)
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 15,
-		TextColor3 = Colors.textDim,
+		TextColor3 = Colors.woodTextDim,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 5,
@@ -207,7 +205,9 @@ function AnimalPanel.show(model: Model)
 	collectButton, collectApi = C.button({
 		Name = "Collect",
 		text = "Collect " .. product,
-		style = "success",
+		style = "gold",
+		art = true,
+		font = Fonts.western,
 		Size = UDim2.new(1, 0, 0, 44),
 		textSize = 17,
 		LayoutOrder = 6,
@@ -224,9 +224,11 @@ function AnimalPanel.show(model: Model)
 	leashButton, leashApi = C.button({
 		Name = "Leash",
 		text = "Put on leash",
-		style = "primary",
+		style = "wood",
+		art = true,
+		font = Fonts.western,
 		Size = UDim2.new(0.5, -4, 1, 0),
-		textSize = 16,
+		textSize = 15,
 		Parent = actions,
 		onClick = function()
 			local on = model:GetAttribute("Leashed") ~= true
@@ -246,11 +248,13 @@ function AnimalPanel.show(model: Model)
 	bagButton, bagApi = C.button({
 		Name = "ToBag",
 		text = "Put in inventory",
-		style = "neutral",
+		style = "wood",
+		art = true,
+		font = Fonts.western,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0.5, -4, 1, 0),
-		textSize = 16,
+		textSize = 15,
 		Parent = actions,
 		onClick = function()
 			bagApi.setBusy(true)
@@ -285,7 +289,7 @@ function AnimalPanel.show(model: Model)
 	local function refresh()
 		local loose = model:GetAttribute("Loose") == true
 		local since = if loose then 0 else math.min(os.clock() - syncedAt, 10)
-		title.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant, nil, finish))
+		sign.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant, nil, finish))
 		-- Less than 1 with a better pasture (Config/Upgrades.luau).
 		local appetite = tonumber(model:GetAttribute("Appetite")) or 1
 		local foodRate, waterRate = info.foodPerHour * appetite, info.waterPerHour * appetite
@@ -305,24 +309,24 @@ function AnimalPanel.show(model: Model)
 		end
 		if loose then
 			status.Text = "On the loose! Win the chase to get it back."
-			status.TextColor3 = Colors.coralDeep
+			status.TextColor3 = Colors.woodBad
 		elseif leashed then
 			status.Text = "On a walk with you"
-			status.TextColor3 = Colors.leafDeep
+			status.TextColor3 = Colors.woodGood
 		elseif model:GetAttribute("WeakFence") then
 			status.Text = "This fence is too weak to hold it!"
-			status.TextColor3 = Colors.coralDeep
+			status.TextColor3 = Colors.woodBad
 		elseif model:GetAttribute("Penned") then
 			status.Text = "Safe inside a fence"
-			status.TextColor3 = Colors.leafDeep
+			status.TextColor3 = Colors.woodGood
 		else
 			status.Text = "Not fenced in: it can run away"
-			status.TextColor3 = Colors.coralDeep
+			status.TextColor3 = Colors.woodBad
 		end
 		if (water <= 0 or food <= 0) and not loose and info.product then
 			local out = if water > 0 then "food" elseif food > 0 then "water" else "food and water"
 			status.Text ..= "\nOut of " .. out .. ": its items grow at half speed"
-			status.TextColor3 = Colors.coralDeep
+			status.TextColor3 = Colors.woodBad
 		end
 		if not loose then
 			status.Text ..= "\nEats " .. feedText .. "\nFence: " .. fenceText

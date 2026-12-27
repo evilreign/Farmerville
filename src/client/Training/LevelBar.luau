@@ -103,7 +103,7 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		title.Text = string.format("%s %d", look.name, level)
 		if level == goal.level then
 			-- At the limit the bar says so for as long as you train: no XP counts any more.
-			count.Text = if goal.level >= goal.limit then (if canRebirth() then "Maxed out! Rebirth to go higher" else "Maxed out!") else Util.commas(goal.xp) .. "/" .. Util.commas(goal.needed) .. " XP"
+			count.Text = if goal.level >= goal.limit then (if canRebirth() then "Maxed out! Rebirth to go higher" else "Maxed out!") else Util.short(goal.xp) .. "/" .. Util.short(goal.needed) .. " XP"
 		end
 	end
 

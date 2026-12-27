@@ -20,7 +20,9 @@ local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local AdminPanel = {}
 
-local WIDTH = 264
+local WIDTH = 296
+local ROW, GAP = 32, 4 -- how high a button is, and what is between two
+local HALF = UDim2.new(0.5, -4, 0, ROW)
 local started = false
 
 function AdminPanel.init()
@@ -31,40 +33,37 @@ function AdminPanel.init()
 	local gui, root = C.screen("FV_Admin", 16)
 	gui.Enabled = false
 
-	local menu, body = C.panel({
+	local menu, body
+	menu, body = C.panel({
 		Name = "Menu",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 60),
+		Position = UDim2.new(1, -20, 0, 54 + C.PANEL_SIGN),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		style = "card",
+		style = "board",
+		sign = "Admin",
+		onClose = function()
+			menu.Visible = false
+		end,
 		Parent = root,
 	})
 	menu.Visible = false
 	C.freeMouse(menu)
-	Theme.padding(body, 14, 14, 14, 14)
-	Theme.list(body, Enum.FillDirection.Vertical, 8)
-	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 0, Parent = body })
-	C.label({
-		Name = "Title",
-		Text = "Admin",
-		FontFace = Theme.Fonts.headingHeavy,
-		TextSize = Theme.TextSize.title,
-		Size = UDim2.new(1, -88, 1, 0),
-		Parent = header,
-	})
+	Theme.list(body, Enum.FillDirection.Vertical, GAP)
+	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 0, Visible = false, Parent = body })
+	Theme.list(header, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
 
-	-- The pages, and the numbered buttons beside the title that switch them.
+	-- The pages, and the numbered buttons under the sign that switch them.
 	local pages: { Frame } = {}
 	local tabs: { any } = {}
 	local shownPage = 1
 	-- With the perks off there are no pages, only the switch to turn them on.
 	local function showPage(number: number)
 		shownPage = number
+		header.Visible = State.current.isAdmin
 		for i, frame in pages do
 			frame.Visible = State.current.isAdmin and i == number
-			tabs[i].button.Visible = State.current.isAdmin
-			tabs[i].setStyle(if i == number then "gold" else "neutral")
+			tabs[i].setStyle(if i == number then "gold" else "wood")
 		end
 	end
 	local function newPage(number: number): Frame
@@ -75,15 +74,15 @@ function AdminPanel.init()
 			LayoutOrder = number + 1, -- under the perks switch
 			Parent = body,
 		})
-		Theme.list(frame, Enum.FillDirection.Vertical, 8)
+		Theme.list(frame, Enum.FillDirection.Vertical, GAP)
 		local _, tab = C.button({
 			Name = "Tab" .. number,
 			text = tostring(number),
-			style = "neutral",
+			style = "wood",
+			art = true,
 			textSize = 17,
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, (number - 2) * 44, 0, 0),
-			Size = UDim2.fromOffset(38, 32),
+			Size = UDim2.fromOffset(64, 28),
+			LayoutOrder = number,
 			Parent = header,
 			onClick = function()
 				showPage(number)
@@ -109,12 +108,13 @@ function AdminPanel.init()
 		menu.Visible = not menu.Visible
 	end)
 
-	local function row(page: Frame, order: number, text: string, onClick: () -> ())
+	local function row(page: Frame, order: number, text: string, onClick: () -> (), size: UDim2?)
 		local _, api = C.button({
 			Name = "Row" .. order,
 			text = text,
-			style = "neutral",
-			Size = UDim2.new(1, 0, 0, 38),
+			style = "wood",
+			art = true,
+			Size = size or UDim2.new(1, 0, 0, ROW),
 			textSize = 17,
 			LayoutOrder = order,
 			Parent = page,
@@ -139,7 +139,7 @@ function AdminPanel.init()
 	-- An on/off button for a Player attribute that the server sets, gold while the
 	-- attribute is there. `inverted`: having the attribute means off.
 	local player = Context.player
-	local function switch(page: Frame, order: number, text: string, name: string, attribute: string, inverted: boolean?)
+	local function switch(page: Frame, order: number, text: string, name: string, attribute: string, inverted: boolean?, size: UDim2?)
 		local function isOn(): boolean
 			return (player:GetAttribute(attribute) == true) ~= (inverted == true)
 		end
@@ -148,10 +148,10 @@ function AdminPanel.init()
 			api.setEnabled(false)
 			Net.call(name, { on = not isOn() })
 			api.setEnabled(true)
-		end)
+		end, size)
 		local function show()
 			api.setText(string.format("%s: %s", text, if isOn() then "on" else "off"))
-			api.setStyle(if player:GetAttribute(attribute) == true then "gold" else "neutral")
+			api.setStyle(if player:GetAttribute(attribute) == true then "gold" else "wood")
 		end
 		player:GetAttributeChangedSignal(attribute):Connect(show)
 		show()
@@ -162,9 +162,11 @@ function AdminPanel.init()
 	local function tierPicker(page: Frame, order: number, title: string, line: string, kind: string)
 		local tiers = Upgrades.BY_ID[line].tiers
 		local frame = C.frame({ Name = "Tier_" .. line, Size = UDim2.new(1, 0, 0, 62), LayoutOrder = order, Parent = page })
-		C.label({ Name = "Title", Text = title, FontFace = Theme.Fonts.bodyBold, Size = UDim2.new(1, 0, 0, 20), Parent = frame })
+		C.label({ Name = "Title", Text = title, FontFace = Theme.Fonts.western, TextColor3 = Theme.Colors.woodText, Size = UDim2.new(1, 0, 0, 20), Parent = frame })
 		local name = C.label({
 			Name = "Tier",
+			FontFace = Theme.Fonts.bodyBold,
+			TextColor3 = Theme.Colors.woodText,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Position = UDim2.fromOffset(44, 24),
 			Size = UDim2.new(1, -88, 0, 38),
@@ -178,7 +180,8 @@ function AdminPanel.init()
 			local _, api = C.button({
 				Name = if step < 0 then "Previous" else "Next",
 				text = if step < 0 then "<" else ">",
-				style = "neutral",
+				style = "wood",
+				art = true,
 				textSize = 20,
 				AnchorPoint = Vector2.new(i - 1, 0),
 				Position = UDim2.new(i - 1, 0, 0, 24),
@@ -206,8 +209,11 @@ function AdminPanel.init()
 
 	switch(body, 1, "Admin perks", "AdminSetPerks", "AdminPerksOn")
 
-	local fly = row(page1, 1, "Fly: off", Flight.toggle)
-	switch(page1, 2, "Battles", "AdminSetBattles", "BattlesOff", true)
+	-- Two buttons on one row, so that the page fits on a phone.
+	local pair = C.frame({ Name = "Pair", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 1, Parent = page1 })
+	Theme.list(pair, Enum.FillDirection.Horizontal, 8)
+	local fly = row(pair, 1, "Fly: off", Flight.toggle, HALF)
+	switch(pair, 2, "Battles", "AdminSetBattles", "BattlesOff", true, HALF)
 
 	action(page1, 3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
@@ -216,8 +222,8 @@ function AdminPanel.init()
 	-- says gold or diamond. The button isn't there where the server would refuse it.
 	local finishes = { "Ordinary" }
 	local finish = 1
-	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 4, Parent = page1 })
-	C.label({ Name = "Text", Text = "Spawn one animal", FontFace = Theme.Fonts.bodyBold, Size = UDim2.new(1, -100, 1, 0), Parent = title })
+	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 4, Parent = page1 })
+	C.label({ Name = "Text", Text = "Spawn one", FontFace = Theme.Fonts.western, TextColor3 = Theme.Colors.woodText, Size = UDim2.new(1, -100, 1, 0), Parent = title })
 	for i = #Finishes.LIST, 1, -1 do -- rarest first there
 		local id = Finishes.LIST[i].id
 		for _, model in Animals.list() do
@@ -232,23 +238,24 @@ function AdminPanel.init()
 		_, api = C.button({
 			Name = "Finish",
 			text = finishes[1],
-			style = "neutral",
+			style = "wood",
+			art = true,
 			textSize = 16,
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromOffset(92, 32),
+			Size = UDim2.fromOffset(92, ROW),
 			Parent = title,
 			onClick = function()
 				finish = finish % #finishes + 1
 				api.setText(finishes[finish])
-				api.setStyle(if finish > 1 then "gold" else "neutral")
+				api.setStyle(if finish > 1 then "gold" else "wood")
 			end,
 		})
 	end
-	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, 84), LayoutOrder = 5, Parent = page1 })
+	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, ROW * 2 + GAP), LayoutOrder = 5, Parent = page1 })
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.new(0.5, -4, 0, 38)
-	grid.CellPadding = UDim2.fromOffset(8, 8)
+	grid.CellSize = UDim2.new(0.5, -4, 0, ROW)
+	grid.CellPadding = UDim2.fromOffset(8, GAP)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = sizes
 	for i, class in { "Normal", "Big", "Huge", "Gigantic" } do
@@ -256,7 +263,8 @@ function AdminPanel.init()
 		_, api = C.button({
 			Name = class,
 			text = class,
-			style = "neutral",
+			style = "wood",
+			art = true,
 			textSize = 17,
 			LayoutOrder = i,
 			Parent = sizes,
@@ -309,7 +317,7 @@ function AdminPanel.init()
 	stats = row(page2, 7, "Performance numbers: off", function()
 		local on = PhoneStats.toggle()
 		stats.setText(if on then "Performance numbers: on" else "Performance numbers: off")
-		stats.setStyle(if on then "gold" else "neutral")
+		stats.setStyle(if on then "gold" else "wood")
 	end)
 
 	action(page2, 8, "Replay the tutorial", "AdminReplayTutorial", function()
@@ -318,7 +326,7 @@ function AdminPanel.init()
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
-		fly.setStyle(if flying then "gold" else "neutral")
+		fly.setStyle(if flying then "gold" else "wood")
 	end)
 
 	local function refresh()

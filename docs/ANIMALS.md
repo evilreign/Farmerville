@@ -58,7 +58,10 @@ species.
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
-while held, worn out after the catch). `Squint` (the chase standoff's narrowed eyes, eyelids only) and `Startle` play once; the rest loop.
+while held, worn out after the catch). `Squint` (the chase standoff's narrowed eyes, eyelids only), `Blink` (eyelids only) and `Startle` play once; the rest loop.
+
+Every animal near the camera blinks every few seconds, each at its own random moments (`blink` in
+`src/client/AnimalAnimator.luau`), over whatever else it is doing.
 
 `Cow_Bull` and `Pig_Hog` have their own body but share their species' rig,
 clips, speeds and stats, so they play the `Cow_*` and `Pig_*` clips. Birds
@@ -436,7 +439,8 @@ stays taken, so leaving the game in the middle of a walk simply puts it back hom
 any teleport (My Farm, Market, a portal), a respawn, or leashing another animal sends it back to that place too; let off
 in its own pen it stays where it stands.
 
-Click one of your animals for its panel. It closes once you walk about 30 studs away.
+Click one of your animals for its panel. It closes once you walk about 30 studs away,
+or click something else: another animal, an item, a fence, the barn or the well.
 
 ## What they give
 
@@ -542,6 +546,7 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
+/tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
 ```
 

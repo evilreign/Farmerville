@@ -1,8 +1,10 @@
--- ShopService: buying items, Diana's rotating stock of crates and opening them.
+-- ShopService: buying items, Diana's stock of crates and opening them.
 --
--- Rotation: window = floor(os.time() / ROTATION_SECONDS). The crates are shuffled
--- like a deck and dealt out over a few windows, so each one is back in stock at least
--- once per deck. The seed is the deck's number, so every server shows the same stock.
+-- Stock: window = floor(os.time() / ROTATION_SECONDS). In each window every crate is rolled
+-- by itself, whether Diana has it and how many (Catalog's stockChance and stockMax). The
+-- window's number is the seed, so every server has the same. Each player has that many to
+-- buy, whatever the others do; what they bought is in their save (crateBuys), so leaving
+-- and coming back doesn't fill the shelf up again.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,38 +26,52 @@ function ShopService.windowAt(t: number): number
 	return math.floor(t / Catalog.ROTATION_SECONDS)
 end
 
--- The ids of the crates in stock in a window.
-function ShopService.cratesForWindow(window: number): { string }
-	local n, slots = #Catalog.CRATES, math.min(Catalog.CRATE_SLOTS, #Catalog.CRATES)
-	local deals = math.ceil(n / slots)
-	local rng = Random.new(math.floor(window / deals) * 7919 + 17)
-	local deck = {}
-	for i, crate in Catalog.CRATES do
-		deck[i] = crate.id
+-- How many of each crate Diana has in a window: { [crate id] = 1 or more }. A crate that
+-- isn't in there is sold out.
+function ShopService.stockForWindow(window: number): { [string]: number }
+	local rng = Random.new(window * 7919 + 17)
+	local stock = {}
+	for _, crate in Catalog.CRATES do
+		-- both rolls for every crate, so that one crate's luck doesn't move the next one's
+		local there, count = rng:NextNumber() * 100 < crate.stockChance, rng:NextInteger(1, crate.stockMax)
+		if there then
+			stock[crate.id] = count
+		end
 	end
-	for i = n, 2, -1 do
-		local j = rng:NextInteger(1, i)
-		deck[i], deck[j] = deck[j], deck[i]
-	end
-	local out = {}
-	for i = 0, slots - 1 do
-		-- the last deal is filled up from the start of the deck
-		table.insert(out, deck[((window % deals) * slots + i) % n + 1])
-	end
-	return out
+	return stock
 end
 
 local cachedWindow: number? = nil
-local cachedRotation: any = nil
+local cachedStock: { [string]: number } = {}
 
--- { endsAt, crates = { crateId } }
-function ShopService.getRotation()
+local function currentStock(): (number, { [string]: number })
 	local window = ShopService.windowAt(os.time())
 	if window ~= cachedWindow then
-		cachedWindow = window
-		cachedRotation = { endsAt = (window + 1) * Catalog.ROTATION_SECONDS, crates = ShopService.cratesForWindow(window) }
+		cachedWindow, cachedStock = window, ShopService.stockForWindow(window)
 	end
-	return cachedRotation
+	return window, cachedStock
+end
+
+-- What a player bought in this window: { [crate id] = count }, to read and to add to.
+local function boughtIn(data: any, window: number): { [string]: number }
+	if data.crateBuys.window ~= window then
+		data.crateBuys = { window = window, bought = {} }
+	end
+	return data.crateBuys.bought
+end
+
+-- What is left for a player: { endsAt, stock = { [crate id] = 1 or more } }
+function ShopService.stockFor(data: any)
+	local window, stock = currentStock()
+	local bought = boughtIn(data, window)
+	local left = {}
+	for id, count in stock do
+		local n = count - (bought[id] or 0)
+		if n > 0 then
+			left[id] = n
+		end
+	end
+	return { endsAt = (window + 1) * Catalog.ROTATION_SECONDS, stock = left }
 end
 
 local crateRng = Random.new()
@@ -118,15 +134,17 @@ Net.register("BuyCrate", function(player, payload)
 	if not crate then
 		return Net.fail("That crate doesn't exist.")
 	end
-	if not table.find(ShopService.getRotation().crates, crate.id) then
-		return Net.fail("That crate isn't in stock right now.")
-	end
 	local data = PlayerData.get(player)
+	if not ShopService.stockFor(data).stock[crate.id] then
+		return Net.fail("That crate is sold out. Diana restocks every 10 minutes.")
+	end
 	if data.coins < crate.price then
 		return Net.needCoins(crate.price - data.coins)
 	end
 	local odd = ShopService.rollCrate(crate, crateRng)
 	local item = odd.item
+	local bought = boughtIn(data, (currentStock()))
+	bought[crate.id] = (bought[crate.id] or 0) + 1
 	data.coins -= crate.price
 	addItem(data, item.id, odd.count)
 	Net.fireCrate(player, { crateId = crate.id, itemId = item.id, rarity = item.rarity, count = odd.count })
@@ -137,9 +155,8 @@ end)
 -- Lifecycle
 -------------------------------------------------------------------------------
 function ShopService.init()
-	Net.addStateProvider(function(_player, state)
-		local rot = ShopService.getRotation()
-		state.shopRotation = { endsAt = rot.endsAt, crates = table.clone(rot.crates) }
+	Net.addStateProvider(function(player, state)
+		state.crateShop = ShopService.stockFor(PlayerData.get(player))
 	end)
 end
 
@@ -160,7 +177,7 @@ function ShopService.start()
 			for _, player in Players:GetPlayers() do
 				if PlayerData.get(player) then
 					Net.pushState(player)
-					Net.notify(player, "Diana's Decorations has new crates in!", "info")
+					Net.notify(player, "Diana's Decorations has restocked its crates!", "info")
 				end
 			end
 		end

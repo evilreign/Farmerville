@@ -145,6 +145,39 @@ local function animalAt(point: Vector2, radius: number, range: number?, onlyOnIt
 	return animal, if table.find(mine, animal) then AnimalPanel.show elseif table.find(wild, animal) then Scout.show else nil
 end
 
+-- Only one thing at a time shows how it is doing: this closes the animal's.
+local function letGoOfAnimal()
+	AnimalPanel.hide()
+	Scout.release()
+end
+
+local function showAnimal(animal: Model, show: (Model) -> ())
+	if show == AnimalPanel.show then
+		Scout.release()
+	else
+		AnimalPanel.hide()
+	end
+	show(animal)
+end
+
+-- The animal a click was for when it is on something placed too, which is in front of
+-- it, behind it or right beside it.
+--   On an item: only an animal that is clicked itself, in front of the item.
+--   On a fence or the barn, which are behind and around everything: one near the click
+--   counts as well, unless it is the one already showing. Then the click is to get away.
+local function animalOver(point: Vector2, radius: number, hit: Instance, item: Model): (Model?, ((Model) -> ())?)
+	local well = item:FindFirstChild("Well")
+	local onWell = well ~= nil and hit:IsDescendantOf(well)
+	if Placement.isFence(item) or (item == Placement.barnModelFrom(hit) and not onWell) then
+		local animal, show = animalAt(point, radius)
+		if not animal or (animal ~= AnimalPanel.shown() and animal ~= Scout.clicked()) then
+			return animal, show
+		end
+	end
+	local ray = Placement.screenRay(point, true)
+	return animalAt(point, radius, ray and Placement.seenAt(ray, if onWell then well :: any else item), true)
+end
+
 -- Outside build mode a click on or near one of your animals shows how it is
 -- doing, a click on or near a wild one shows its Speed and Strength, a click on
 -- something you placed opens build mode with it selected, and a click on your barn
@@ -153,20 +186,29 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 	if not mayInspect() then
 		return
 	end
-	local animal, show = animalAt(point, radius)
+	local ray = if animalsOnly then nil else Placement.screenRay(point, true)
+	local result = ray and Placement.raycast(ray, "select", nil)
+	local model, plot = nil :: Model?, nil :: Model?
+	if result then
+		model, plot = Placement.placedModelFrom(result.Instance)
+	end
+	local animal, show
+	if result and model then
+		animal, show = animalOver(point, radius, result.Instance, model)
+	else
+		animal, show = animalAt(point, radius)
+	end
 	if animal then
 		if show then
-			show(animal)
+			showAnimal(animal, show)
 		end
 		return
 	end
-	local ray = if animalsOnly then nil else Placement.screenRay(point, true)
-	local result = ray and Placement.raycast(ray, "select", nil)
-	if not result then
+	if not result or not model then
 		return
 	end
-	local model, plot = Placement.placedModelFrom(result.Instance)
-	if not model or BuildMode.edit(model, plot, point) then
+	if BuildMode.edit(model, plot, point) then
+		Scout.release()
 		return
 	end
 	if Placement.isFence(model) then
@@ -179,6 +221,9 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 		else
 			EnclosurePopup.showBarn(model, point)
 		end
+	end
+	if EnclosurePopup.isOpen() then
+		letGoOfAnimal()
 	end
 end
 
@@ -271,7 +316,7 @@ function App.start(player: Player?)
 				return false
 			end
 			BuildMode.exit()
-			show(animal)
+			showAnimal(animal, show)
 			return true
 		end
 		local _, show = animalAt(point, radius)

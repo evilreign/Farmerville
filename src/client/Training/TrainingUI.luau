@@ -56,7 +56,7 @@ end
 -- (TrainingService pay, LevelService.award).
 function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
 	local xp = math.floor(Config.fullXp(kind, tier) * boost + 1e-6)
-	return if xp >= 1e7 then Util.compact(xp) else Util.commas(xp)
+	return Util.short(xp)
 end
 
 function TrainingUI.gainText(gained: number): string

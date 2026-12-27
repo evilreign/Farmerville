@@ -187,7 +187,7 @@ local function tabbedPages(win, names: { string }, buildPage: (string, Frame) ->
 end
 
 ---------------------------------------------------------------------------
--- Decoration shop: Diana's rotating stock of crates
+-- Decoration shop: all of Diana's crates, also the ones that are sold out
 ---------------------------------------------------------------------------
 local function formatChance(p: number): string
 	local pct = p * 100
@@ -246,6 +246,12 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	if crate.chances then
 		C.pill("BETTER ODDS", Colors.leafSoft, Colors.leafDeep, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 14, stroke = Colors.leaf, Parent = area })
 	end
+
+	-- how many are left for you
+	local stockPill = C.woodPill("", { Name = "Stock", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -6), ZIndex = 4, textSize = 15, Parent = area })
+	local stockText = stockPill:FindFirstChild("Text") :: TextLabel
+	local soldOut = C.frame({ Name = "SoldOut", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, BackgroundColor3 = Colors.woodEdge, ZIndex = 3, Visible = false, Parent = area })
+	Theme.corner(soldOut, 8)
 
 	C.label({
 		Name = "CrateName",
@@ -370,9 +376,14 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	})
 	local function refresh()
 		local affordable = State.current.coins >= crate.price
-		priceApi.set(crate.price, affordable)
+		local left = State.current.crateShop.stock[crate.id] or 0
+		stockText.Text = if left > 0 then left .. " in stock" else "Sold out"
+		soldOut.Visible = left == 0
+		priceApi.set(crate.price, affordable or left == 0)
 		if not busy then
-			buyApi.setStyle(if affordable then "woodOn" else "wood")
+			buyApi.setText(if left > 0 then "Buy & Open" else "Sold out")
+			buyApi.setStyle(if affordable and left > 0 then "woodOn" else "wood")
+			buyApi.setEnabled(left > 0)
 		end
 	end
 	buyButton.Activated:Connect(function()
@@ -481,7 +492,7 @@ local function cratesPage(win, page: Frame)
 	Theme.padding(header, 0, 14, 0, 14)
 	C.label({
 		Name = "Blurb",
-		Text = "Different crates every 30 minutes. Everything inside is yours to keep.",
+		Text = "Restocked every 10 minutes. Rarer crates come in less often.",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
 		TextColor3 = Colors.paperTop,
@@ -498,7 +509,7 @@ local function cratesPage(win, page: Frame)
 	})
 	Theme.woodSign(timerPill, 999)
 	local timerText = C.label({
-		Text = "New crates in --:--",
+		Text = "Restock in --:--",
 		FontFace = Fonts.western,
 		TextSize = 15,
 		TextColor3 = Colors.woodText,
@@ -508,19 +519,6 @@ local function cratesPage(win, page: Frame)
 	})
 
 	local g = grid(page, crateCardSize(win), { Position = UDim2.fromOffset(0, headerHeight + 8), Size = UDim2.new(1, 0, 1, -headerHeight - 8) })
-	local empty = C.label({
-		Name = "Empty",
-		Text = "Diana is restocking the shelves...",
-		FontFace = Fonts.western,
-		TextSize = 20,
-		TextColor3 = Colors.woodText,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 120),
-		Size = UDim2.new(1, 0, 0, 30),
-		Visible = false,
-		Parent = page,
-	})
-
 	local inside: Frame? = nil
 	local function look(crate: Catalog.Crate)
 		if inside then
@@ -536,40 +534,19 @@ local function cratesPage(win, page: Frame)
 		end)
 	end
 
-	local signature = nil
-	local function rebuild()
-		local ids = State.current.shopRotation.crates
-		local sig = table.concat(ids, ",")
-		if sig == signature then
-			return
-		end
-		signature = sig
-		for _, child in g:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-		local shown = 0
-		for i, crate in Catalog.CRATES do
-			if table.find(ids, crate.id) then
-				shown += 1
-				crateCard(crate, win, i, g, function()
-					look(crate)
-				end)
-			end
-		end
-		empty.Visible = shown == 0
+	for _, crate in Catalog.CRATES do
+		crateCard(crate, win, crate.price, g, function() -- cheapest first
+			look(crate)
+		end)
 	end
-	rebuild()
-	win.maid:give(State.Changed:Connect(rebuild))
 
 	task.spawn(function()
 		while not win.closed and page.Parent do
-			local remaining = State.current.shopRotation.endsAt - os.time()
-			if State.current.shopRotation.endsAt <= 0 then
-				timerText.Text = "New crates soon"
+			local remaining = State.current.crateShop.endsAt - os.time()
+			if State.current.crateShop.endsAt <= 0 then
+				timerText.Text = "Restock soon"
 			elseif remaining > 0 then
-				timerText.Text = "New crates in " .. Util.clock(remaining)
+				timerText.Text = "Restock in " .. Util.clock(remaining)
 			else
 				timerText.Text = "Restocking..."
 			end

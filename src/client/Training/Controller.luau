@@ -116,7 +116,7 @@ end
 
 local function maxedAdvice(kind: Config.Kind): string?
 	local levels = (State.current :: any).levels
-	return Levels.maxedAdvice(levels, levels[kind].limit, kind)
+	return Levels.maxedAdvice(levels, State.current.rebirth.count, kind)
 end
 
 local openSignUp: (part: BasePart) -> ()

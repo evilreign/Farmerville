@@ -23,7 +23,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   plotId = number?,                    -- 1..12, nil if no free plot
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
-  shopRotation = { endsAt = number, crates = { crateId } }, -- the crates Diana has in stock; endsAt is os.time() seconds
+  crateShop = { endsAt = number, stock = { [crateId] = count } }, -- the crates Diana has left for you (missing = sold out); endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
@@ -50,7 +50,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | action | payload | extra result fields |
 |---|---|---|
 | `BuyItem` | `{ itemId, quantity }` | – (not landscaping or decorations: those only come out of crates) |
-| `BuyCrate` | `{ crateId }` | `itemId, rarity, count` (the crate must be in stock) |
+| `BuyCrate` | `{ crateId }` | `itemId, rarity, count` (one of it must be left for you) |
 | `Place` | `{ itemId, cframe }` world CFrame of the model pivot | `uid` |
 | `PlaceFence` | `{ itemId, a: Vector3, b: Vector3 }` world points (Y ignored) | `uids` (server splits the run into sections of at most 8 studs and uses one fence item per section). `Place`, `Move` and `PlaceFence` refuse what would go through the barn (`Shared/BarnWalls`); paths are let through |
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
@@ -69,7 +69,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminClearIndex` | `{}` admins only, shows you an empty animal index while your perks are on; the real one is kept | – |
 | `AdminFillIndex` | `{}` admins only, shows you an index with every animal caught at every size, in gold and in diamond, while your perks are on; the real one is kept | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
-| `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets both levels | `rebirths` |
+| `Rebirth` | `{ confirmed = true }` both stats must be at `Levels.rebirthLevel`; resets both levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |

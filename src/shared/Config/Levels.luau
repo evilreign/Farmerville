@@ -9,6 +9,9 @@
 -- Zone 2 and most of Zone 3, but not its Buffalo, and nothing in Zone 4. After
 -- that a rebirth is worth one or two zones, so there is always a new one to start on
 -- before the next rebirth (the table is in docs/LEVELS.md).
+--
+-- A rebirth doesn't need the limit, only rebirthLevel(). Past the first one that is lower,
+-- so a player can rebirth early, or stay and train for the harder animals first.
 
 local Levels = {}
 
@@ -23,20 +26,26 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- Each level costs this many times the one before, up to the level in `to`. It is
 -- steep up to 30, where new minigame tiers and Dusty's gear come quickly. From 30 to 50
 -- they come slower and no rebirth helps yet, so it eases off, and again later on.
--- Up to 200 it is quick, because World 1 should take four to five hours. Past 200 there
--- are no new animals, so levels get dearer to keep the later rebirths from flying by.
+-- Past 200 it has to keep up with what is still to come. Two rebirths multiply XP by 3.24
+-- and a level 25 higher costs 3.7 times as much, so levels stay worth something, and new
+-- tiers like today's (1.4 to 1.6 times the XP each) still move a player on.
+-- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
 	{ to = 30, times = 1.12 },
 	{ to = 50, times = 1.06 },
 	{ to = 60, times = 1.065 },
-	{ to = 120, times = 1.046 },
-	{ to = 200, times = 1.024 },
-	{ to = 250, times = 1.054 },
-	{ to = math.huge, times = 1.012 },
+	{ to = 200, times = 1.046 },
+	{ to = math.huge, times = 1.054 },
 }
 
 Levels.BASE_LIMIT = 50 -- highest level before any rebirth
 Levels.LIMIT_PER_REBIRTH = 50 -- and how much each rebirth raises it, without end
+
+-- The level both stats need for a rebirth (Alex): 50 for the first two, 75 for the next
+-- two, 100 for the two after that and so on. Never above the limit.
+Levels.REBIRTH_LEVEL = 50
+Levels.REBIRTH_LEVEL_STEP = 25
+Levels.REBIRTHS_PER_STEP = 2
 
 Levels.REBIRTH_TRAINING = 1.8 -- each rebirth multiplies XP gain by this
 Levels.REBIRTH_COINS = 1.4 -- and coins earned by this
@@ -78,6 +87,11 @@ function Levels.limit(rebirths: number): number
 	return Levels.BASE_LIMIT + Levels.LIMIT_PER_REBIRTH * rebirths
 end
 
+-- The level both stats need for the next rebirth of a player with this many.
+function Levels.rebirthLevel(rebirths: number): number
+	return Levels.REBIRTH_LEVEL + Levels.REBIRTH_LEVEL_STEP * (rebirths // Levels.REBIRTHS_PER_STEP)
+end
+
 export type Preview = { limit: number, trainingMultiplier: number, coinMultiplier: number }
 
 -- What a player with this many rebirths has.
@@ -109,28 +123,29 @@ end
 
 -- Why this player can't rebirth yet, or nil if they can.
 function Levels.rebirthBlocker(saved: Saved, rebirths: number): string?
-	local limit = Levels.limit(rebirths)
+	local needed = Levels.rebirthLevel(rebirths)
 	local missing = {}
 	for _, stat in Levels.STATS do
-		if (saved :: any)[stat].level < limit then
+		if (saved :: any)[stat].level < needed then
 			table.insert(missing, Levels.NAMES[stat])
 		end
 	end
 	if #missing == 0 then
 		return nil
 	end
-	return string.format("Reach level %d in %s to rebirth.", limit, table.concat(missing, " and "))
+	return string.format("Reach level %d in %s to rebirth.", needed, table.concat(missing, " and "))
 end
 
 -- What a player who has reached the limit in `stat` should do, in a few words, or nil
 -- if they haven't. `levels` is anything with a level for each stat.
-function Levels.maxedAdvice(levels: any, limit: number, stat: Stat): string?
-	if levels[stat].level < limit then
+function Levels.maxedAdvice(levels: any, rebirths: number, stat: Stat): string?
+	if levels[stat].level < Levels.limit(rebirths) then
 		return nil
 	end
+	local needed = Levels.rebirthLevel(rebirths)
 	for _, other in Levels.STATS do
-		if levels[other].level < limit then
-			return string.format("Get %s to level %d too, then rebirth to go higher.", Levels.NAMES[other], limit)
+		if levels[other].level < needed then
+			return string.format("Get %s to level %d too, then rebirth to go higher.", Levels.NAMES[other], needed)
 		end
 	end
 	return "Rebirth to go higher!"

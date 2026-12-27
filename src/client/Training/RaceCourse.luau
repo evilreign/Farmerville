@@ -46,7 +46,8 @@ export type Course = { follow: (s: number) -> (), ahead: number }
 
 -- One thing in a length: `along` studs into it, `offset` studs to the left of the middle and
 -- `long` studs of the way. `slab`: a piece of track, which stops where a bridge starts.
-type Thing = { move: (CFrame) -> (), along: number, offset: number, long: number, up: number, turn: number, loose: boolean, slab: Part? }
+-- `flat`: a mark on the track, or on the boards.
+type Thing = { move: (CFrame) -> (), along: number, offset: number, long: number, up: number, turn: number, loose: boolean, flat: boolean?, slab: Part? }
 type Stretch = { Thing }
 
 function RaceCourse.new(tier: number, parent: Instance, start: number, ground: number): Course
@@ -91,10 +92,11 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 		local model = Models.bridge(tier, bridge.model, base * CFrame.new(bridge.x, 0, bridge.z), folder)
 		if model then
 			-- A sill at each end: the track is laid in straight lengths and the bridge bends,
-			-- so where they meet there would be a wedge of nothing.
+			-- so where they meet there would be a wedge of nothing. It is a hair above both, but
+			-- below the chalk and the water of a puddle, or they would flicker.
 			for _, far in { -1, 1 } do
 				local sill = slab("Sill", Vector3.new(Layout.TRACK_WIDTH + 3.6, 0.3, 1.3), Enum.Material.Wood, track.colors[1]:Lerp(Color3.new(), 0.25))
-				sill.CFrame = LongCourse.at(bridge.s + far * (Bridges.REACH + 0.2)) * CFrame.new(0, ground - 0.03, 0)
+				sill.CFrame = LongCourse.at(bridge.s + far * (Bridges.REACH + 0.2)) * CFrame.new(0, ground - 0.06, 0)
 			end
 			local pieces = { model }
 			for _, side in { 1, -1 } do
@@ -149,6 +151,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 				up = high,
 				turn = 0,
 				loose = false,
+				flat = not track,
 				slab = if track then p else nil,
 			})
 		end
@@ -176,7 +179,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 			for _, lane in { 0.5, 1.5, 2.5 } do
 				local line = slab("Line", Vector3.new(0.24, 0.06, 4.5), if theme.track then Enum.Material.Neon else Enum.Material.SmoothPlastic, if theme.track then theme.glow else CHALK)
 				line.Transparency = if theme.track then 0.35 else 0.25
-				part(line, (i + 0.5) * LENGTH / 2, Layout.laneOffset(lane), 0.09, false)
+				part(line, (i + 0.5) * LENGTH / 2, Layout.laneOffset(lane), 0.015, false)
 			end
 		end
 		for _, side in { 1, -1 } do
@@ -229,7 +232,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 			elseif bridge and up < 0 then
 				up += math.min(Bridges.height(s), ON_DECK) -- a fence that stands on the boards
 			end
-			local at = if thing.loose then LongCourse.at(s, offset) else LongCourse.lying(s, offset, thing.long)
+			local at = if thing.loose then LongCourse.at(s, offset) elseif thing.flat then LongCourse.resting(s, offset, thing.long) else LongCourse.lying(s, offset, thing.long)
 			thing.move((at + Vector3.new(0, ground + up, 0)) * CFrame.Angles(0, turn, 0))
 		end
 	end

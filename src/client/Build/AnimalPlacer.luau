@@ -152,15 +152,15 @@ local function warnUnsafe(weak: string?)
 		Name = "Warning",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(460, 0),
+		Size = UDim2.fromOffset(500, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		style = "card",
+		style = "board",
+		sign = if weak then "This fence is too weak!" else "This spot isn't fenced in!",
+		onClose = closeWarning,
 		ZIndex = 2,
 		Parent = root,
 	})
-	Theme.padding(body, 20, 22, 22, 22)
-	Theme.list(body, Enum.FillDirection.Vertical, 12)
-	C.label({ Text = if weak then "This fence is too weak!" else "This spot isn't fenced in!", FontFace = Fonts.heading, TextSize = 24, TextColor3 = Colors.coralDeep, LayoutOrder = 1, Parent = body })
+	Theme.list(body, Enum.FillDirection.Vertical, 14)
 	C.label({
 		Text = if weak then string.format(
 			"A %s can't hold %s. It can walk out and run away, and then you'll have to win the chase again to get it back. It needs a %s.",
@@ -171,21 +171,24 @@ local function warnUnsafe(weak: string?)
 			"Animals can run away if they're not enclosed, so you could lose %s! If it leaves your land, you'll have to win the chase again to get it back.",
 			s.record.name
 		),
-		FontFace = Fonts.body,
+		FontFace = Fonts.bodyBold,
 		TextSize = 18,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		TextWrapped = true,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 2,
 		Parent = body,
 	})
-	local row = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 3, Parent = body })
+	local row = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 3, Parent = body })
 	Theme.list(row, Enum.FillDirection.Horizontal, 12)
-	C.button({ text = "Pick another spot", style = "primary", Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 1, Parent = row, onClick = closeWarning })
+	C.button({ text = "Pick another spot", style = "gold", art = true, font = Fonts.western, Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 1, Parent = row, onClick = closeWarning })
 	C.button({
 		text = "Place anyway",
 		style = "danger",
+		art = true,
+		font = Fonts.western,
 		Size = UDim2.new(0.5, -6, 1, 0),
 		LayoutOrder = 2,
 		Parent = row,
@@ -234,15 +237,15 @@ local function buildBar(s: any)
 		Name = "Bar",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -20),
-		Size = UDim2.fromOffset(620, 76),
+		Size = UDim2.fromOffset(660, 104),
+		style = "board",
 		Parent = root,
 	})
-	Theme.padding(body, 10, 14, 10, 18)
 	C.label({
 		Text = string.format("Placing %s  ·  needs %s", s.record.name, Util.sqFt(AnimalInfo.derive(s.record.variant, s.record.size).space)),
-		FontFace = Fonts.heading,
+		FontFace = Fonts.western,
 		TextSize = 18,
-		TextColor3 = Colors.text,
+		TextColor3 = Colors.woodText,
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, -220, 0, 26),
@@ -253,16 +256,18 @@ local function buildBar(s: any)
 		Text = "",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
-		Position = UDim2.fromOffset(0, 30),
+		Position = UDim2.fromOffset(0, 27),
 		Size = UDim2.new(1, -220, 0, 22),
 		Parent = body,
 	})
 	local buttons = C.frame({ Name = "Buttons", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(206, 44), Parent = body })
 	Theme.list(buttons, Enum.FillDirection.Horizontal, 8)
-	C.button({ text = "Cancel", style = "neutral", Size = UDim2.fromOffset(99, 44), textSize = 16, LayoutOrder = 1, Parent = buttons, onClick = AnimalPlacer.stop })
+	C.button({ text = "Cancel", style = "wood", art = true, font = Fonts.western, Size = UDim2.fromOffset(99, 44), textSize = 16, LayoutOrder = 1, Parent = buttons, onClick = AnimalPlacer.stop })
 	C.button({
 		text = "Place",
-		style = "primary",
+		style = "gold",
+		art = true,
+		font = Fonts.western,
 		Size = UDim2.fromOffset(99, 44),
 		textSize = 16,
 		LayoutOrder = 2,
@@ -354,7 +359,7 @@ local function update()
 		s.highlight.OutlineColor = Colors.gold
 	end
 	s.status.Text = if problem then problem elseif indoors and loft then "Up in the barn's loft" elseif indoors then "In the barn" elseif weak then "Too weak: needs " .. Catalog.fenceFor(AnimalInfo.speciesOf(s.record.variant)).name elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
-	s.status.TextColor3 = if safe and not problem then Colors.leafDeep else Colors.coralDeep
+	s.status.TextColor3 = if safe and not problem then Colors.woodGood else Colors.woodBad
 end
 
 function AnimalPlacer.aim(): Vector3?
