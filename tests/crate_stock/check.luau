@@ -1,4 +1,4 @@
--- Diana's stock of crates: how often each one is there, how many a player can buy, and saves.
+-- Diana's crates: how often each one is there, how many a player can buy, opening them, and saves.
 --   lune run tests/crate_stock/check.luau
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -48,7 +48,8 @@ local clock = setmetatable({ time = function()
 	return now
 end }, { __index = os })
 local actions: { [string]: any } = {}
-local provider: any
+local providers: { any } = {}
+local shown: any = nil
 local Net = {
 	check = {
 		string = function(v)
@@ -64,16 +65,25 @@ local Net = {
 	register = function(name, fn)
 		actions[name] = fn
 	end,
-	fireCrate = function() end,
+	fireCrate = function(_, info)
+		shown = info
+	end,
 	addStateProvider = function(fn)
-		provider = fn
+		table.insert(providers, fn)
 	end,
 }
 
+local NOBODY = { GetPlayers = function()
+	return {}
+end, PlayerRemoving = anything }
 local loaded: { [string]: any } = {}
 loaded["src/server/Services/Net"] = Net
 loaded["src/server/Services/FeedService"] = anything
 loaded["src/shared/AnimalNav"] = anything
+loaded["src/shared/Models/CrateTool"] = anything
+loaded["src/server/Services/CrateSpot"] = { find = function()
+	return roblox.CFrame.new()
+end }
 local function node(path: string)
 	return setmetatable({ path = path }, {
 		__index = function(_, key)
@@ -91,7 +101,7 @@ local function run(path: string): any
 			injectGlobals = true,
 			environment = {
 				game = { GetService = function(_, name)
-					return if name == "ReplicatedStorage" then { Shared = node("src/shared") } else anything
+					return if name == "ReplicatedStorage" then { Shared = node("src/shared") } elseif name == "Players" then NOBODY else anything
 				end },
 				script = node(path),
 				require = function(n)
@@ -107,6 +117,7 @@ end
 local Catalog = run("src/shared/Config/Catalog")
 local PlayerData = run("src/server/Services/PlayerData")
 local ShopService = run("src/server/Services/ShopService")
+local CrateService = run("src/server/Services/CrateService")
 
 -- Every crate by its own chance, and the dearer the fewer
 local WINDOWS = 20000
@@ -141,12 +152,45 @@ data.coins = 1e12
 local other = PlayerData.defaultData()
 local players = { [1] = data, [2] = other }
 PlayerData.get = function(player)
-	return players[player]
+	return players[if type(player) == "table" then player.id else player]
 end
+PlayerData.markDirty = function() end
+-- Somebody who stands there, or who is dead.
+local function person(id: number, health: number)
+	local attributes = {}
+	local humanoid = { Health = health, EquipTool = function() end }
+	local character = {
+		FindFirstChildOfClass = function(_, class)
+			return if class == "Humanoid" then humanoid else nil
+		end,
+		FindFirstChild = function(_, name)
+			return if name == "HumanoidRootPart" then { Position = roblox.Vector3.zero } else nil
+		end,
+		GetChildren = function()
+			return {}
+		end,
+	}
+	return {
+		id = id,
+		UserId = id,
+		Character = character,
+		FindFirstChildOfClass = function() end, -- no backpack
+		GetAttribute = function(_, name)
+			return attributes[name]
+		end,
+		SetAttribute = function(_, name, value)
+			attributes[name] = value
+		end,
+	}
+end
+local one, two = person(1, 100), person(2, 100)
 ShopService.init()
+CrateService.start()
 local function stock(player): any
 	local state = {}
-	provider(player, state)
+	for _, fn in providers do
+		fn(player, state)
+	end
 	return state.crateShop
 end
 local crate, soldOut = nil, nil
@@ -166,14 +210,47 @@ local first = stock(1)
 local n = first.stock[crate.id]
 check("the next restock is ahead", first.endsAt > now and first.endsAt - now <= Catalog.ROTATION_SECONDS)
 local coins = data.coins
-check("a crate that isn't there", not actions.BuyCrate(1, { crateId = soldOut.id }).ok and data.coins == coins)
+check("a crate that isn't there", not actions.BuyCrate(one, { crateId = soldOut.id }).ok and data.coins == coins)
 for i = 1, n do
-	check("crate " .. i .. " of " .. n, actions.BuyCrate(1, { crateId = crate.id }).ok == true)
+	check("crate " .. i .. " of " .. n, actions.BuyCrate(one, { crateId = crate.id }).ok == true)
 end
-check("then it is sold out", not actions.BuyCrate(1, { crateId = crate.id }).ok and stock(1).stock[crate.id] == nil)
+check("then it is sold out", not actions.BuyCrate(one, { crateId = crate.id }).ok and stock(1).stock[crate.id] == nil)
 check("paid for those only", data.coins == coins - n * crate.price)
 check("others still have theirs", stock(2).stock[crate.id] == n)
-check("no coins, nothing taken", not actions.BuyCrate(2, { crateId = crate.id }).ok and stock(2).stock[crate.id] == n)
+check("no coins, nothing taken", not actions.BuyCrate(two, { crateId = crate.id }).ok and stock(2).stock[crate.id] == n)
+
+local found = 0
+for id in data.inventory do
+	found += if Catalog.isCrateItem(Catalog.get(id)) then 1 else 0
+end
+check("they wait to be opened", data.crates[crate.id] == n and found == 0)
+
+-- Opening
+data = PlayerData.sanitize(PlayerData.serialize(data))
+players[1] = data
+check("a save keeps unopened crates", data.crates[crate.id] == n)
+check("a crate you don't have", not actions.OpenCrate(two, { crateId = crate.id }).ok and not actions.OpenCrate(one, { crateId = soldOut.id }).ok and not actions.OpenCrate(one, { crateId = "crate_x" }).ok)
+check("not while dead", not actions.OpenCrate(person(1, 0), { crateId = crate.id }).ok and data.crates[crate.id] == n)
+local busy = person(1, 100)
+busy:SetAttribute("InMinigame", true)
+check("not in a minigame", not actions.OpenCrate(busy, { crateId = crate.id }).ok and data.crates[crate.id] == n)
+for i = 1, n do
+	local had = table.clone(data.inventory)
+	local result = actions.OpenCrate(one, { crateId = crate.id })
+	local got = 0
+	for id, count in data.inventory do
+		got += count - (had[id] or 0)
+	end
+	check("opening gives one of one item", result.ok and got == 1 and data.inventory[result.itemId] == (had[result.itemId] or 0) + 1, result.itemId)
+	check("and shows that one", shown.itemId == result.itemId and shown.crateId == crate.id and shown.userId == 1)
+end
+check("then they are gone", data.crates[crate.id] == nil and not actions.OpenCrate(one, { crateId = crate.id }).ok)
+local odd = PlayerData.serialize(PlayerData.defaultData())
+odd.crates = { crate_path = 2.7, crate_x = 5, crate_garden = -1, crate_water = 0 / 0 }
+local kept = PlayerData.sanitize(odd).crates
+check("a save with odd crates", kept.crate_path == 2 and kept.crate_x == nil and kept.crate_garden == nil and kept.crate_water == nil)
+odd.crates = nil
+check("a save from before there were any", next(PlayerData.sanitize(odd).crates) == nil)
 
 data = PlayerData.sanitize(PlayerData.serialize(data))
 players[1] = data

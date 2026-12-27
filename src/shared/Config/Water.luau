@@ -105,7 +105,7 @@ Water.BUCKETS = {
 -- Wells, by tier. The Upgrade prompt at your own well, or a click on it, sells the later
 -- ones (prices in Upgrades.luau). A better well gives more water at a time: `draw` multiplies
 -- the bucket's fillRate, so a bucket fills in 8 / draw seconds. Every mesh has
--- the same footprint (Well.SIZE).
+-- the same footprint (Water.WELL_SIZE).
 export type Well = {
 	tier: number,
 	name: string,
@@ -123,6 +123,15 @@ Water.WELLS = {
 	{ tier = 4, name = "Marble Well", draw = 3, asset = "Well_Marble", stone = Color3.fromRGB(240, 240, 242), wood = Color3.fromRGB(235, 188, 85), roof = Color3.fromRGB(80, 125, 183) },
 	{ tier = 5, name = "Golden Well", draw = 4, asset = "Well_Golden", stone = Color3.fromRGB(235, 188, 85), wood = Color3.fromRGB(117, 74, 48), roof = Color3.fromRGB(240, 196, 96) },
 } :: { Well }
+
+Water.WELL_SIZE = Vector3.new(5.38, 10.975, 4.8) -- X along the roof ridge; no tier is bigger
+Water.WELL_GAP = 5.2 -- from the barn's wall to the middle of the well
+
+-- Middle of the well in barn space (front faces -Z, ground at Y = 0).
+--   wallX: outer face of the right wall; doorZ, doorWidth: the first side door
+function Water.wellPosition(wallX: number, doorZ: number, doorWidth: number): Vector3
+	return Vector3.new(wallX + Water.WELL_GAP, 0, doorZ - doorWidth)
+end
 
 Water.WELL_REACH = 8 -- studs from the middle of the well
 Water.TROUGH_REACH = 6 -- studs beyond the end of a trough

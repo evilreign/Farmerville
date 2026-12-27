@@ -112,7 +112,12 @@ FarmAnimalService.SQUEEZE = { 1, 0.7, 0.45, 0.2, 0.1 } -- the share of its body 
 FarmAnimalService.SQUEEZE_AFTER = 2 -- times it found no way, though there is a place at the trough with room for all of it
 FarmAnimalService.PUSH_AFTER = 60 -- seconds of others being in the way, before it goes to a trough right through them
 FarmAnimalService.PATIENCE = 4 -- after this many times it gives up its place, in case it can't get there
-FarmAnimalService.VISIT_CHANCE = 0.12 -- of its walks go through a gate between the barn and a pen
+-- The barn and the pens joined to it: animals spread over them by floor space (visitTo).
+FarmAnimalService.VISIT_CHANCE = 0.24 -- of its walks go through a gate, times the share of all that floor on the other side
+FarmAnimalService.VISIT_EVEN = 0.1 -- twice as many when the other side has this much less than its share of the animals, half as many when it has this much more
+FarmAnimalService.VISIT_MOST = 4 -- at most so many times as many, or as few
+FarmAnimalService.VISITORS = 2 -- on their way through the gates of one farm at once, other than to eat or drink
+FarmAnimalService.WALK_CHOICES = 3 -- ways it looks at for every walk in a pen, to take the one that ends furthest from the others
 FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
 FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
 FarmAnimalService.ESCAPE_RETRY = 10 -- seconds, when it finds no way through
@@ -130,6 +135,7 @@ type Animal = {
 	spine: number, -- how much further its nose and tail reach
 	height: number,
 	heading: number, -- radians, plot-local
+	bound: (number | "barn")?, -- the part of the farm it is on its way to, through a gate
 	leaving: boolean, -- it is at a trough, and makes room before it rests
 	patience: number, -- times in a row others kept it from a trough
 	up: boolean, -- on the barn's loft floor
@@ -705,8 +711,65 @@ local function doorReach(a: Animal, p: Vector2): number
 	return reach
 end
 
--- Out of the barn into the pen beside it, or in again. False when it can't now.
-local function visit(a: Animal, p: Vector2): boolean
+-- Is it time to go and be on the other side of one of the barn's gates? The more floor
+-- there is over there, and the fewer animals for it, the sooner. Nil when it stays.
+local function visitTo(a: Animal, p: Vector2): (number | "barn")?
+	local pens = PlotService.pensOf(a.player)
+	local doors = doorsFor(a)
+	if not pens or #doors == 0 then
+		return nil
+	end
+	local region = FarmPens.regionAt(pens, p.X, p.Y)
+	-- Every part it can walk to, by way of the barn.
+	local parts: { number | "barn" } = { "barn" }
+	local floor = FarmPens.areaOf(pens, "barn")
+	for _, door in doors do
+		if not table.find(parts, door.region) then
+			table.insert(parts, door.region)
+			floor += FarmPens.areaOf(pens, door.region)
+		end
+	end
+	if not table.find(parts, region) then
+		return nil
+	end
+	-- The others, by the space they take up. One in a gate counts for where it is going.
+	local load: { [any]: number }, all, visitors = {}, 0, 0
+	for _, o in farms[a.player] or {} do
+		if o == a or o.up or o.away then
+			continue
+		end
+		local at: any = o.bound
+		if at then
+			visitors += 1
+		else
+			local q = positionOf(o)
+			at = FarmPens.regionAt(pens, q.X, q.Y)
+		end
+		if table.find(parts, at) then
+			load[at] = (load[at] or 0) + o.info.space
+			all += o.info.space
+		end
+	end
+	if visitors >= FarmAnimalService.VISITORS then
+		return nil
+	end
+	local roll = rng:NextNumber()
+	for _, part in parts do
+		if part ~= region and (region == "barn" or part == "barn") then
+			local share = FarmPens.areaOf(pens, part) / floor
+			local missing = if all > 0 then share - (load[part] or 0) / all else 0
+			local most = FarmAnimalService.VISIT_MOST
+			roll -= FarmAnimalService.VISIT_CHANCE * share * math.clamp(2 ^ (missing / FarmAnimalService.VISIT_EVEN), 1 / most, most)
+			if roll < 0 then
+				return part
+			end
+		end
+	end
+	return nil
+end
+
+-- Out of the barn into `to`, a pen beside it, or in again. False when it can't now.
+local function visit(a: Animal, p: Vector2, to: number | "barn"): boolean
 	local pens = PlotService.pensOf(a.player)
 	local doors = doorsFor(a)
 	if not pens or #doors == 0 then
@@ -715,7 +778,7 @@ local function visit(a: Animal, p: Vector2): boolean
 	local region = FarmPens.regionAt(pens, p.X, p.Y)
 	local choice: { FarmPens.OpenDoor } = {}
 	for _, door in doors do
-		if region == "barn" or door.region == region then
+		if door.region == (if region == "barn" then to else region) then
 			table.insert(choice, door)
 		end
 	end
@@ -913,6 +976,30 @@ local function atGate(a: Animal, p: Vector2): boolean
 	return false
 end
 
+-- Where the others around it stand or are going, on its own side of the barn's walls.
+local function othersEnds(a: Animal, others: { AnimalHerd.Other }, p: Vector2): { Vector2 }
+	local here = barnOf(a.plot)
+	local indoors = here ~= nil and BarnPen.covers(here.at, here.tier, p.X, p.Y)
+	local ends: { Vector2 } = {}
+	for _, o in others do
+		local w = o.from + o.dir * o.travel
+		local rel = a.plot.info.cframe:PointToObjectSpace(Vector3.new(w.X, 0, w.Y))
+		if (here ~= nil and BarnPen.covers(here.at, here.tier, rel.X, rel.Z)) == indoors then
+			table.insert(ends, Vector2.new(rel.X, rel.Z))
+		end
+	end
+	return ends
+end
+
+-- How far a spot is from the nearest of them, or twice as far as from a wall.
+local function roomAt(walls: { PenWalk.Wall }, ends: { Vector2 }, spot: Vector2): number
+	local room = PenWalk.wallDistance(walls, spot) * 2
+	for _, q in ends do
+		room = math.min(room, (q - spot).Magnitude)
+	end
+	return room
+end
+
 -- One bit of everyday life: graze, stand, or walk a little way.
 local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	local longest = if penned then 18 else 40
@@ -935,8 +1022,14 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		return
 	end
 
-	if penned and not crowded and rng:NextNumber() < FarmAnimalService.VISIT_CHANCE and (visit(a, p) or a.interrupted or not a.alive) then
-		return
+	local to = if penned and not crowded then visitTo(a, p) else nil
+	if to then
+		a.bound = to
+		local through = visit(a, p, to)
+		a.bound = nil
+		if through or a.interrupted or not a.alive then
+			return
+		end
 	end
 	p = positionOf(a)
 
@@ -944,9 +1037,10 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	local walls = wallsFor(a, p, longest + reach)
 	local gait: "Walk" | "Run" = if not penned and roll > 0.9 then "Run" else "Walk"
 	local speed = paceOf(a, gait, penned)
-	local want = if penned then rng:NextNumber(6, 18) else rng:NextNumber(14, 40)
+	-- One that just came through a gate or left a trough goes further, to make room there.
+	local want = if penned then rng:NextNumber(if a.leaving then 12 else 6, 18) else rng:NextNumber(14, 40)
 	local _, yaw = positionOf(a)
-	local heading, travel, blocked = PenWalk.leg(walls, p, {
+	local options: PenWalk.LegOptions = {
 		facing = -yaw - math.pi / 2,
 		side = a.side,
 		spine = a.spine,
@@ -966,7 +1060,21 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		limit = function(h, t)
 			return AnimalHerd.limit(a.model, others, worldHeading(a, h), t, speed, ease)
 		end,
-	})
+	}
+	local heading, travel, blocked = PenWalk.leg(walls, p, options)
+	if penned and heading and not crowded then
+		-- They spread out: of a few ways to go, the one that ends furthest from the others
+		-- and not right at a fence.
+		local ends = othersEnds(a, others, p)
+		local most = roomAt(walls, ends, p + direction(heading) * travel)
+		for _ = 2, FarmAnimalService.WALK_CHOICES do
+			local h, t, b = PenWalk.leg(walls, p, options)
+			local room = if h then roomAt(walls, ends, p + direction(h) * t) else 0
+			if h and room > most then
+				heading, travel, blocked, most = h, t, b, room
+			end
+		end
+	end
 	a.stuck = if heading then 0 else a.stuck + 1
 	if not heading then
 		-- No room to walk. One that stands in another looks again soon; the rest take
@@ -2003,6 +2111,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		stuck = 0,
 		fedAt = -math.huge,
 		noWay = 0,
+		bound = nil,
 		leaving = false,
 		patience = 0,
 		leash = nil,
@@ -2606,7 +2715,35 @@ end
 -------------------------------------------------------------------------------
 -- Lifecycle
 -------------------------------------------------------------------------------
--- The barn was moved or upgraded: the animals in it keep their place in it.
+-- The barn grows: every animal goes to where its pen or its place in the barn went (see
+-- PlotService.barnGrowers and BarnGrowth). One out on the leash only gets its new place.
+local function barnGrows(player: any): () -> ()
+	for _, a in farms[player] or {} do
+		if a.alive then
+			savePosition(a)
+		end
+	end
+	return function()
+		local plot, farm = plotOf(player), farms[player]
+		if not plot or not farm then
+			return
+		end
+		barns[player] = barnOf(plot)
+		pensBefore[player] = PlotService.pensOf(player) :: any
+		for _, a in farm do
+			local placed = a.rec.placed
+			if a.alive and not a.away and placed and not placed.loose then
+				Animals.halt(a.model)
+				local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
+				a.model:PivotTo(upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z), a.up))
+				a.heading = -placed.yaw - math.pi / 2
+				a.interrupted = true
+			end
+		end
+	end
+end
+
+-- The barn was moved: the animals in it keep their place in it.
 local function barnMoved(player: any)
 	local plot, farm, old = plotOf(player), farms[player], barns[player]
 	local new = if plot then barnOf(plot) else nil
@@ -2878,6 +3015,7 @@ function FarmAnimalService.start()
 	folder = f :: Folder
 
 	table.insert(PlotService.penMovers, penMoved)
+	table.insert(PlotService.barnGrowers, barnGrows)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
 		local old = pensBefore[player]

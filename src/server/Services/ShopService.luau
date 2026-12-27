@@ -1,4 +1,4 @@
--- ShopService: buying items, Diana's stock of crates and opening them.
+-- ShopService: buying items and Diana's stock of crates. Opening a crate is CrateService's.
 --
 -- Stock: window = floor(os.time() / ROTATION_SECONDS). In each window every crate is rolled
 -- by itself, whether Diana has it and how many (Catalog's stockChance and stockMax). The
@@ -16,6 +16,7 @@ local Catalog = require(Config.Catalog)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
+local CrateService = require(script.Parent.CrateService)
 local FeedService = require(script.Parent.FeedService)
 
 local ShopService = {}
@@ -74,20 +75,6 @@ function ShopService.stockFor(data: any)
 	return { endsAt = (window + 1) * Catalog.ROTATION_SECONDS, stock = left }
 end
 
-local crateRng = Random.new()
-
-function ShopService.rollCrate(crate: Catalog.Crate, rng: Random): Catalog.Odd
-	local odds = Catalog.crateOdds(crate)
-	local pick = rng:NextNumber()
-	for _, odd in odds do
-		pick -= odd.chance
-		if pick < 0 then
-			return odd
-		end
-	end
-	return odds[1] -- only through rounding
-end
-
 -------------------------------------------------------------------------------
 -- Actions
 -------------------------------------------------------------------------------
@@ -141,14 +128,11 @@ Net.register("BuyCrate", function(player, payload)
 	if data.coins < crate.price then
 		return Net.needCoins(crate.price - data.coins)
 	end
-	local odd = ShopService.rollCrate(crate, crateRng)
-	local item = odd.item
 	local bought = boughtIn(data, (currentStock()))
 	bought[crate.id] = (bought[crate.id] or 0) + 1
 	data.coins -= crate.price
-	addItem(data, item.id, odd.count)
-	Net.fireCrate(player, { crateId = crate.id, itemId = item.id, rarity = item.rarity, count = odd.count })
-	return { ok = true, itemId = item.id, rarity = item.rarity, count = odd.count }
+	CrateService.give(player, crate.id)
+	return { ok = true }
 end)
 
 -------------------------------------------------------------------------------
