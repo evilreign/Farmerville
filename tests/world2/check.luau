@@ -229,7 +229,7 @@ for i in Layout.ZONES do
 	zones[i] = { triangles = 0, lights = 0, models = 0 }
 end
 local FOLDERS = { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate" }
-local inTrail, inLane, inRoof = {}, {}, {}
+local inTrail, inLane, inRoof, loosePillars = {}, {}, {}, {}
 for _, folder in FOLDERS do
 	for _, m in cave[folder]:GetChildren() do
 		local name = m:GetAttribute("AssetName")
@@ -250,7 +250,10 @@ for _, folder in FOLDERS do
 				count.lights += 1
 			end
 		end
-		local flat = high.Y < 0.7
+		local flat = true -- nothing to bump into: the player walks through it
+		for _, part in partsOf(m) do
+			flat = flat and not part.CanCollide
+		end
 		if folder == "Props" and not flat then
 			local across = string.find(name, "Arch") or string.find(name, "Gate")
 			local radius = math.min(high.X - low.X, high.Z - low.Z) / 2
@@ -260,7 +263,12 @@ for _, folder in FOLDERS do
 			if not across and Layout.inTunnelLane(at.X, at.Z, 0) then
 				table.insert(inLane, name)
 			end
-			if high.Y > Layout.ceilingHeight(at.X, at.Z) + 1 then
+			local over = high.Y - Layout.ceilingHeight(at.X, at.Z)
+			if string.find(name, "Pillar") then -- holds the roof up, so it has to meet it
+				if over < 0 or over > 4 then
+					table.insert(loosePillars, string.format("%s (%.0f past the ceiling)", name, over))
+				end
+			elseif over > 1 then
 				table.insert(inRoof, string.format("%s (%.0f high, ceiling %.0f)", name, high.Y, Layout.ceilingHeight(at.X, at.Z)))
 			end
 		end
@@ -269,6 +277,7 @@ end
 check(#inTrail == 0, "nothing stands on the trail " .. table.concat(inTrail, ", "))
 check(#inLane == 0, "nothing stands in front of a tunnel " .. table.concat(inLane, ", "))
 check(#inRoof == 0, "nothing reaches into the ceiling " .. table.concat(inRoof, ", "))
+check(#loosePillars == 0, "every pillar meets the ceiling " .. table.concat(loosePillars, ", "))
 for i, zone in Layout.ZONES do
 	local z = zones[i]
 	print(string.format("      Zone %d %s: %d models, %d triangles, %d lights", i, zone.name, z.models, z.triangles, z.lights))
