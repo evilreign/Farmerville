@@ -141,6 +141,8 @@ local function partArch(cf: CFrame): Model
 	return model
 end
 
+local HERE = "You are in "
+
 local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
 	local model = Booth.spawnAsset("Portal", "Portal_Arch", cf, "Stone", "Crystals") or partArch(cf)
 	model.Name = "Portal_" .. worldId
@@ -283,7 +285,7 @@ local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
 	local gate = Booth.ghost("Gate", Vector3.new(12, 10, 4), core * CFrame.new(0, 5 - RING_HEIGHT, 0), model)
 	Booth.prompt(gate, "PortalPrompt", "Choose a world", "World Portal", 16)
 	local world = Worlds.get(worldId) :: Worlds.World
-	Booth.nameTag(gate, "World Portal", "You are in " .. world.name, 18.5, 16)
+	Booth.nameTag(gate, "World Portal", HERE .. world.name, 18.5, 16)
 
 	model:AddTag(Portal.TAG)
 	model.Parent = parent
@@ -370,11 +372,23 @@ local function removeOldSellers(folder: Instance)
 	end
 end
 
+-- A baked portal keeps the name its world had when it was baked.
+local function renameSign(portal: Instance)
+	local world = Worlds.get(portal:GetAttribute("WorldId"))
+	local tag = portal:FindFirstChild("NameTag", true)
+	for _, label in if world and tag then tag:GetChildren() else {} do
+		if label:IsA("TextLabel") and string.sub(label.Text, 1, #HERE) == HERE then
+			label.Text = HERE .. (world :: Worlds.World).name
+		end
+	end
+end
+
 function Portal.ensure()
 	local have: { [number]: boolean } = {}
 	for _, portal in CollectionService:GetTagged(Portal.TAG) do
 		if portal:IsDescendantOf(Workspace) then
 			have[portal:GetAttribute("WorldId") :: number] = true
+			renameSign(portal)
 		end
 	end
 	local world = Workspace:FindFirstChild("World") or Workspace
