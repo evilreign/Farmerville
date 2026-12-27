@@ -12,7 +12,7 @@ return {
 		walkSpeed = 3.40,
 		runSpeed = 10.51,
 		fleeSpeed = 14.77,
-		eyes = { left = Vector3.new(-0.161, 0.385, 0.029), right = Vector3.new(0.161, 0.385, 0.029), radius = 0.0656, restLeft = Vector3.new(-0.161, 0.029, -0.385), restRight = Vector3.new(0.161, 0.029, -0.385) },
+		eyes = { left = Vector3.new(-0.171, 0.407, 0.029), right = Vector3.new(0.171, 0.407, 0.029), radius = 0.0728, restLeft = Vector3.new(-0.171, 0.029, -0.407), restRight = Vector3.new(0.171, 0.029, -0.407) },
 		neck = { centre = Vector3.new(0, -0.162, -0.451), axis = Vector3.new(0, 0.751, 0.661), radius = 0.506, noose = 0.557, restCentre = Vector3.new(0, -0.451, 0.162), restAxis = Vector3.new(0, 0.661, -0.751) },
 	},
 	BighornSheep = {
@@ -26,14 +26,14 @@ return {
 		walkSpeed = 2.87,
 		runSpeed = 15.43,
 		fleeSpeed = 22.15,
-		eyes = { left = Vector3.new(-0.25, 0.678, 0.203), right = Vector3.new(0.25, 0.678, 0.203), radius = 0.108, restLeft = Vector3.new(-0.25, 0.22, -0.673), restRight = Vector3.new(0.25, 0.22, -0.673) },
-		neck = { centre = Vector3.new(0, -0.376, -0.303), axis = Vector3.new(0, 0.879, 0.476), radius = 0.626, noose = 0.689, restCentre = Vector3.new(0, -0.312, 0.368), restAxis = Vector3.new(0, 0.498, -0.867) },
+		eyes = { left = Vector3.new(-0.249, 0.672, 0.203), right = Vector3.new(0.249, 0.672, 0.203), radius = 0.108, restLeft = Vector3.new(-0.249, 0.22, -0.667), restRight = Vector3.new(0.249, 0.22, -0.667) },
+		neck = { centre = Vector3.new(0, -0.375, -0.304), axis = Vector3.new(0, 0.879, 0.476), radius = 0.601, noose = 0.661, restCentre = Vector3.new(0, -0.313, 0.368), restAxis = Vector3.new(0, 0.498, -0.867) },
 	},
 	Wolverine = {
 		walkSpeed = 1.65,
 		runSpeed = 7.60,
 		fleeSpeed = 11.50,
-		eyes = { left = Vector3.new(-0.173, 0.553, 0.139), right = Vector3.new(0.173, 0.553, 0.139), radius = 0.056, restLeft = Vector3.new(-0.173, 0.139, -0.553), restRight = Vector3.new(0.173, 0.139, -0.553) },
-		neck = { centre = Vector3.new(0, -0.22, -0.124), axis = Vector3.new(0, 0.954, 0.301), radius = 0.529, noose = 0.582, restCentre = Vector3.new(0, -0.124, 0.22), restAxis = Vector3.new(0, 0.301, -0.954) },
+		eyes = { left = Vector3.new(-0.174, 0.508, 0.118), right = Vector3.new(0.174, 0.508, 0.118), radius = 0.052, restLeft = Vector3.new(-0.174, 0.118, -0.508), restRight = Vector3.new(0.174, 0.118, -0.508) },
+		neck = { centre = Vector3.new(0, -0.22, -0.123), axis = Vector3.new(0, 0.954, 0.301), radius = 0.529, noose = 0.582, restCentre = Vector3.new(0, -0.123, 0.22), restAxis = Vector3.new(0, 0.301, -0.954) },
 	},
 }

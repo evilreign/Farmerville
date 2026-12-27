@@ -46,9 +46,10 @@ TOES = (-2, -1, 0, 1, 2)
 TAIL = [(-1.62, 1.86, 0.17), (-1.9, 1.75, 0.18), (-2.15, 1.53, 0.2), (-2.35, 1.27, 0.2), (-2.5, 1.02, 0.15), (-2.62, 0.84, 0.05)]
 TAIL_S = (0.0, 0.33, 0.66, 1.0)
 NECK_A, NECK_B = (0, 0.62, 1.74), (0, 1.22, 1.9)
-EAR, EAR_R = np.array((0.33, 1.2, 2.105)), np.array((0.14, 0.07, 0.14)) * 0.82
-EAR_HOLLOW, HOLLOW_R = np.array((0, 0.075, 0.0)) * 0.82, np.array((0.1, 0.08, 0.105)) * 0.82
-HINGE, GAPE = np.array((0, 1.5, 1.7)), 19  # the jaw's hinge, and how far open the mouth is modelled (degrees)
+EAR_K = 1.08
+EAR, EAR_R = np.array((0.345, 1.2, 2.165)), np.array((0.14, 0.07, 0.14)) * EAR_K
+EAR_HOLLOW, HOLLOW_R = np.array((0, 0.075, 0.0)) * EAR_K, np.array((0.1, 0.08, 0.105)) * EAR_K
+HINGE, GAPE = np.array((0, 1.6, 1.7)), 19  # the jaw's hinge, and how far open the mouth is modelled (degrees)
 TOOTH, CLAW, EARS = 4, 5, 6  # vertex kinds until the skin is on
 
 
@@ -57,8 +58,8 @@ def gait(speed, frames, duty, **kw):
 
 
 def lips_z(P):
-	"""Height of the closed lips: the upper lip hangs a little at the sides, the corners turn down."""
-	return 1.745 - 0.2 * np.clip(np.abs(P[:, 0]) - 0.03, 0, 0.14) - 0.03 * smoothstep(1.85, 1.6, P[:, 1])
+	"""Height of the closed lips: the upper lip hangs a little at the sides, the corners turn up."""
+	return 1.745 - 0.2 * np.clip(np.abs(P[:, 0]) - 0.03, 0, 0.14) + 0.035 * smoothstep(1.78, 1.6, P[:, 1])
 
 
 def smax(a, b, k):
@@ -133,12 +134,12 @@ class Wolverine(Zone8Animal):
 	IRIS = 38
 	EYE_SEGS = 14
 	HEAD_KEEP = 0.7  # how much dearer the face's triangles are to the decimation
-	EYE = dict(r=0.056, sink=0.6, origin=(0.08, 1.62, 2.02), aim=(0.5, 0.83, 0.12), gaze=(0.52, 0.85, 0.05))
+	EYE = dict(r=0.052, sink=0.56, origin=(0.08, 1.5, 2.01), aim=(0.35, 0.93, 0.03), gaze=(0.52, 0.85, 0.05))
 	LID = dict(open=40, low=-41, close=43, low_close=14, angry=20)
 	LID_KIT = dict(angry=13, cover=0.33, rise=0.08, thick=(1.13, 1.05), seg=14)
 	SQUINT_COVER = (0.25, 0.72)  # the pupil has to show in the dark mask
 	NECK = dict(at=(0, 0.98, 1.84), axis=(0, 0.95, 0.3), reach=1.2)
-	SNOUT_Y, SNOUT_MAX = 1.92, 0.35
+	SNOUT_Y, SNOUT_MAX = 1.84, 0.35
 	HEAD_LOOK = (0, -0.22, -0.08, 1.35)
 	earless = False
 
@@ -176,7 +177,7 @@ class Wolverine(Zone8Animal):
 			"Jaw": (tuple(HINGE), (0, 2.0, 1.68), "Head"),
 		}
 		for s, sx in SIDES.items():
-			B["Ear" + s] = ((sx * 0.29, 1.19, 2.03), (sx * 0.365, 1.18, 2.22), "Head")
+			B["Ear" + s] = ((sx * 0.3, 1.19, 2.06), (sx * 0.39, 1.18, 2.31), "Head")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			for s, sx in SIDES.items():
 				x, n = sx * LEG_X, f"Leg{fb}{s}_"
@@ -214,15 +215,16 @@ class Wolverine(Zone8Animal):
 		add("nape", ell((0, 0.75, 1.68), (0.45, 0.5, 0.45)), 0.2, neck_w, "torso")
 		# The head: broad, low and bear-like, on wide cheeks, running into a short strong muzzle.
 		H = const_w(Head=1)
-		add("skull", ell((0, 1.32, 1.99), (0.4, 0.44, 0.28), rot_x(-4)), 0.12, H, "head")
+		add("skull", ell((0, 1.29, 2.03), (0.4, 0.43, 0.31), rot_x(-2)), 0.12, H, "head")
+		add("forehead", ell((0, 1.47, 2.1), (0.29, 0.22, 0.2)), 0.1, H, "head")
 		for s, sx in SIDES.items():
 			add("cheek" + s, ell((sx * 0.23, 1.36, 1.83), (0.215, 0.33, 0.24)), 0.12, H, "head")
-			add("brow" + s, cone((sx * 0.1, 1.72, 2.095), (sx * 0.22, 1.58, 2.1), 0.055, 0.05), 0.12, H, "head")
-			add("lip" + s, ell((sx * 0.072, 1.89, 1.79), (0.088, 0.16, 0.085)), 0.06, H, "muzzle")
-		add("bridge", cone((0, 1.6, 2.04), (0, 1.95, 1.915), 0.15, 0.11), 0.1, H, "head")
-		add("muzzle", cone((0, 1.55, 1.86), (0, 1.9, 1.83), 0.215, 0.138), 0.1, H, "muzzle")
-		add("jaw", cone((0, 1.45, 1.68), (0, 1.88, 1.69), 0.19, 0.1), 0.07, H, "muzzle")
-		add("nose", ell((0, 2.045, 1.89), (0.084, 0.06, 0.066), rot_x(-8)), 0.025, H, "nose")
+			add("brow" + s, cone((sx * 0.1, 1.64, 2.1), (sx * 0.23, 1.54, 2.09), 0.055, 0.05), 0.08, H, "head")
+			add("lip" + s, ell((sx * 0.078, 1.83, 1.8), (0.096, 0.13, 0.095)), 0.06, H, "muzzle")
+		add("bridge", cone((0, 1.56, 1.98), (0, 1.845, 1.905), 0.15, 0.125), 0.08, H, "head")
+		add("muzzle", cone((0, 1.53, 1.86), (0, 1.81, 1.835), 0.225, 0.153), 0.1, H, "muzzle")
+		add("jaw", cone((0, 1.43, 1.69), (0, 1.79, 1.69), 0.19, 0.115), 0.07, H, "muzzle")
+		add("nose", ell((0, 1.965, 1.9), (0.095, 0.06, 0.074), rot_x(-8)), 0.025, H, "nose")
 		for s, sx in SIDES.items():
 			c = EAR * (sx, 1, 1)
 			a, b = c + np.array((-sx * 0.05, 0, -0.1)), c + np.array((sx * 0.03, 0, 0.08))
@@ -282,9 +284,9 @@ class Wolverine(Zone8Animal):
 			if p.region in ("head", "muzzle", "nose"):
 				d = p.sdf(C)
 				own = d if own is None else smin(own, d, p.k)
-		t = smoothstep(1.53, 1.62, C[:, 1])
+		t = smoothstep(HINGE[1] + 0.03, HINGE[1] + 0.12, C[:, 1])
 		low = smax(self.shut_sdf(C) * (1 - t) + own * t, C[:, 2] - lips_z(C), 0.05)
-		up = np.maximum(up, -sd_ellipsoid(P, (0, 1.78, 1.73), (0.085, 0.16, 0.045)))  # a hollow palate
+		up = np.maximum(up, -sd_ellipsoid(P, (0, 1.755, 1.735), (0.09, 0.12, 0.045)))  # a hollow palate
 		return up, low
 
 	def mouth_box(self, P):
@@ -318,7 +320,7 @@ class Wolverine(Zone8Animal):
 		a, b, _ = EAR_R
 		q = [(0.07, -1), (0.12, -1), (0.143, 0), (0.128, 1), (0.1, 2), (0.055, 2), (0.0, 2)]  # radius; back, edge, front or hollow
 		V, F = [], []
-		for rho, kind in [(0.0, -1)] + [(0.82 * a, k) for a, k in q]:
+		for rho, kind in [(0.0, -1)] + [(EAR_K * a, k) for a, k in q]:
 			for i in range(n if rho else 1):
 				u, w = rho * math.cos(TAU * i / n), rho * math.sin(TAU * i / n)
 				y = b * math.sqrt(max(0.0, 1 - (rho / a) ** 2))
@@ -342,7 +344,7 @@ class Wolverine(Zone8Animal):
 		"""(verts, faces, along) of every tooth, in the open pose: canines, then rows of small ones in front and behind."""
 		def arc(s, inset):
 			"""A point of the tooth row: s = 0 in front, 1 at the back; right side."""
-			y = 1.965 - inset - 0.36 * max(0, s - 0.12) ** 1.15
+			y = 1.89 - inset - 0.2 * max(0, s - 0.12) ** 1.15
 			x = 0.08 * math.sin(min(1, s / 0.3) * math.pi / 2) + 0.035 * max(0, s - 0.3)
 			return x, y
 		out = []
@@ -352,6 +354,7 @@ class Wolverine(Zone8Animal):
 			if not up:
 				row = [(0.04, 0.013, 0.022), (0.12, 0.014, 0.024), (0.22, 0.02, 0.058), (0.38, 0.021, 0.028), (0.54, 0.026, 0.033), (0.71, 0.029, 0.031)]
 			for s, r, h in row:
+				r, h = 0.82 * r, h if h > 0.05 else 0.8 * h
 				for sx in (-1, 1):
 					x, y = arc(s, ins)
 					z = float(lips_z(np.array([[x, y, 0]]))[0])
@@ -554,7 +557,7 @@ class Wolverine(Zone8Animal):
 		throat = body * smoothstep(0.72, 0.86, y) * smoothstep(1.7, 1.55, z)
 		L = L + (0.33 - L) * throat
 		on = body | tail | (leg & (z > 0.4)) | (head & (y < 1.54 - 0.24 * smoothstep(1.95, 2.1, z)))
-		ear = np.min([_len((P - EAR * (sx, 1, 1)) / (0.115, 0.08, 0.125)) for sx in (-1, 1)], 0)
+		ear = np.min([_len((P - EAR * (sx, 1, 1)) / (0.15, 0.09, 0.16)) for sx in (-1, 1)], 0)
 		on &= (ear > 1) & (self.jaw_w(P) <= 0)
 		for e in self.eyes.values():
 			on &= _len(P - e["c"]) > 3.6 * e["r"]
@@ -634,7 +637,7 @@ class Wolverine(Zone8Animal):
 		pts, nrm = np.stack(pts, 1), np.stack(nrm, 1)
 		ok = np.ones(n, bool)
 		for sx in (-1, 1):  # none may lie across the front of an ear
-			near = _len((pts - EAR * (sx, 1, 1)) / (0.12, 0.11, 0.11)).min(1) < 1
+			near = _len((pts - EAR * (sx, 1, 1)) / (0.15, 0.11, 0.145)).min(1) < 1
 			ok &= ~(near & (P[:, 1] > EAR[1] - 0.03))
 		self.hair = dict(p=pts[ok], g=nrm[ok], w=W[ok], root=P[ok], region=region[ok], low=low[ok], n=int(ok.sum()))
 
@@ -711,13 +714,13 @@ class Wolverine(Zone8Animal):
 	# -- coat --
 	COATS = {
 		"Brown": dict(base=rgb(62, 40, 29), back=rgb(50, 32, 25), warm=rgb(112, 68, 40), band=rgb(190, 138, 82), rump=rgb(168, 114, 64), dark=rgb(36, 25, 22), mask=rgb(46, 34, 31), brow=rgb(194, 148, 100),
-			crown=rgb(104, 66, 44), throat=rgb(238, 210, 156), ear=rgb(58, 38, 30), rim=rgb(206, 164, 114), claw=rgb(232, 220, 194), iris=rgb(169, 107, 46)),
+			crown=rgb(104, 66, 44), throat=rgb(240, 166, 96), ear=rgb(58, 38, 30), rim=rgb(206, 164, 114), claw=rgb(232, 220, 194), iris=rgb(82, 48, 29)),
 		"Dark": dict(base=rgb(37, 29, 28), back=rgb(29, 23, 24), warm=rgb(56, 40, 35), band=rgb(136, 96, 64), rump=rgb(108, 74, 50), dark=rgb(24, 19, 20), mask=rgb(30, 24, 25), brow=rgb(146, 116, 90),
-			crown=rgb(48, 36, 32), throat=rgb(222, 184, 128), ear=rgb(34, 27, 26), rim=rgb(120, 94, 74), claw=rgb(226, 214, 192), iris=rgb(163, 103, 46), thin=0.62),
+			crown=rgb(48, 36, 32), throat=rgb(218, 146, 84), ear=rgb(34, 27, 26), rim=rgb(120, 94, 74), claw=rgb(226, 214, 192), iris=rgb(82, 48, 29), thin=0.62),
 		"Blonde": dict(base=rgb(152, 106, 64), back=rgb(126, 84, 50), warm=rgb(172, 124, 76), band=rgb(222, 184, 126), rump=rgb(210, 166, 108), dark=rgb(98, 66, 44), mask=rgb(92, 64, 48), brow=rgb(230, 198, 146),
-			crown=rgb(178, 134, 86), throat=rgb(252, 238, 206), ear=rgb(124, 86, 58), rim=rgb(238, 212, 168), claw=rgb(240, 230, 208), iris=rgb(165, 103, 43)),
+			crown=rgb(178, 134, 86), throat=rgb(250, 200, 146), ear=rgb(124, 86, 58), rim=rgb(238, 212, 168), claw=rgb(240, 230, 208), iris=rgb(84, 49, 29)),
 		"Grey": dict(base=rgb(94, 90, 90), back=rgb(74, 71, 74), warm=rgb(122, 116, 112), band=rgb(176, 170, 162), rump=rgb(156, 150, 144), dark=rgb(48, 45, 48), mask=rgb(56, 52, 55), brow=rgb(186, 180, 172),
-			crown=rgb(112, 107, 106), throat=rgb(240, 234, 220), ear=rgb(70, 66, 68), rim=rgb(200, 194, 186), claw=rgb(230, 222, 206), iris=rgb(163, 112, 57), frost=1.0),
+			crown=rgb(112, 107, 106), throat=rgb(240, 234, 220), ear=rgb(70, 66, 68), rim=rgb(200, 194, 186), claw=rgb(230, 222, 206), iris=rgb(84, 54, 36), frost=1.0),
 	}
 
 	def hue(self, P, N, region, rag, C):
@@ -748,8 +751,8 @@ class Wolverine(Zone8Animal):
 		leg = np.isin(region, ["leg", "paw"])
 		col = mix(col, C["dark"], leg * 0.95 * smoothstep(1.1, 0.65, z + 0.1 * rag))
 		# The throat patch.
-		patch = smoothstep(1.3, 0.75, _len((P - np.array((0, 1.1, 1.27))) / np.array((0.21, 0.42, 0.12))) + 0.5 * rag + 0.5 * slow) * smoothstep(0.55, 0.8, y)
-		col = mix(col, C["throat"], 0.72 * patch * (region == "torso") * smoothstep(0.15, -0.25, N[:, 2]))
+		patch = smoothstep(1.3, 0.75, _len((np.abs(P) - np.array((0.19, 1.05, 1.3))) / np.array((0.15, 0.42, 0.21))) + 0.5 * rag + 0.5 * slow) * smoothstep(0.55, 0.8, y)
+		col = mix(col, C["throat"], 0.88 * patch * (region == "torso") * smoothstep(0.15, -0.25, N[:, 2]))
 		# The head: a pale band over the brow, down the temples and across the cheeks, between the dark mask and the ears.
 		fore = smoothstep(0.98, 1.24, y + 0.06 * rag) * smoothstep(1.38, 1.56, z + 0.05 * rag)
 		head = np.isin(region, ["head", "muzzle", "nose"])
@@ -758,7 +761,7 @@ class Wolverine(Zone8Animal):
 		col = mix(col, C["dark"], 0.8 * head * smoothstep(1.72, 1.58, z + 0.04 * rag))
 		top = smoothstep(0.3, 0.1, ax + 0.06 * rag) * smoothstep(1.66, 1.42, y + 0.07 * rag) * smoothstep(2.05, 2.16, z)
 		col = mix(col, C["brow"], 0.95 * pale * (1 - 0.8 * top))
-		mask = smoothstep(1.26, 0.92, _len((P - np.array((0, 1.94, 1.89))) / np.array((0.4, 0.46, 0.31))) + 0.17 * rag)
+		mask = smoothstep(1.26, 0.92, _len((P - np.array((0, 1.88, 1.87))) / np.array((0.4, 0.46, 0.33))) + 0.17 * rag)
 		return mix(col, C["mask"], 0.97 * mask * head)
 
 	def paint(self, P, N, region, variant):
@@ -797,30 +800,30 @@ class Wolverine(Zone8Animal):
 			for sx in (-1, 1):
 				q = (P - EAR * (sx, 1, 1)) @ self.ear_turn(sx)
 				m = x * sx > 0
-				r = np.where(m, np.hypot(q[:, 0], q[:, 2]) / 0.117, r)
-				front = np.where(m, smoothstep(-0.02, 0.03, q[:, 1] + 0.05 * (np.hypot(q[:, 0], q[:, 2]) < 0.098)), front)
+				r = np.where(m, np.hypot(q[:, 0], q[:, 2]) / (0.143 * EAR_K), r)
+				front = np.where(m, smoothstep(-0.02, 0.03, q[:, 1] + 0.05 * (np.hypot(q[:, 0], q[:, 2]) < 0.12 * EAR_K)), front)
 			ec = mix(ec, C["rim"], 0.9 * smoothstep(0.84, 0.97, r + 0.03 * rag))
 			ec = mix(ec, C["ear"] * 0.6, 0.7 * front * smoothstep(0.75, 0.3, r + 0.1 * rag))
 			col = np.where(ear[:, None], ec, col)
-		nose = smoothstep(1.1, 0.95, _len((P - np.array([0, 2.045, 1.89])) / np.array([0.092, 0.085, 0.074]))) * face
+		nose = smoothstep(1.1, 0.95, _len((P - np.array([0, 1.965, 1.9])) / np.array([0.103, 0.085, 0.082]))) * face
 		light = 0.96 + 0.08 * smoothstep(-0.2, 0.9, nz) - 0.1 * smoothstep(0.0, -0.8, nz)
 		hair = 1 + (0.17 * fine + 0.13 * clump) * (1 - nose) * (1 - 0.6 * ear)
 		col = col * (light * hair * (1 - (0.4 - 0.2 * ear) * crease))[:, None]
 		col = mix(col, rgb(27, 22, 24) * (1 + 1.6 * smoothstep(0.3, 0.95, nz))[:, None], nose)
 		for sx in (-1, 1):
-			col = mix(col, rgb(8, 6, 8), soft((sx * 0.043, 2.09, 1.877), (0.026, 0.045, 0.019)) * (nose > 0.3))
-		col = mix(col, C["mask"] * 0.3, smoothstep(0.011, 0.004, ax) * smoothstep(1.96, 1.99, y) * (z < 1.845) * (region == "muzzle"))
+			col = mix(col, rgb(8, 6, 8), soft((sx * 0.049, 2.01, 1.885), (0.028, 0.045, 0.021)) * (nose > 0.3))
+		col = mix(col, C["mask"] * 0.3, smoothstep(0.011, 0.004, ax) * smoothstep(1.88, 1.91, y) * (z < 1.845) * (region == "muzzle"))
 		# Toes.
 		for g in (FRONT["ground"], BACK["ground"]):
 			for i in (-1.5, -0.5, 0.5, 1.5):
 				gap = smoothstep(0.013, 0.004, np.abs(ax - LEG_X - i * 0.092)) * smoothstep(g + 0.12, g + 0.2, y) * smoothstep(g + 0.5, g + 0.4, y)
 				col = mix(col, col * 0.4, gap * (region == "paw") * (z < 0.2))
 		# The lips and the inside of the mouth: whatever the closed lips hide.
-		lip = smoothstep(0.02, 0.006, np.abs(z - lips_z(P))) * smoothstep(1.56, 1.64, y)
+		lip = smoothstep(0.02, 0.006, np.abs(z - lips_z(P))) * smoothstep(1.62, 1.72, y)
 		col = mix(col, rgb(24, 17, 19), 0.9 * lip * face)
-		inn = smoothstep(0.006, 0.02, depth) * smoothstep(1.47, 1.52, y) * face
-		c = mix(np.tile(rgb(128, 58, 60), (len(P), 1)), rgb(58, 26, 30), smoothstep(1.85, 1.58, y))
-		c = mix(c, rgb(202, 104, 108), smoothstep(0.078, 0.06, ax) * smoothstep(1.97, 1.93, y) * (nz > 0.15))
+		inn = smoothstep(0.006, 0.02, depth) * smoothstep(HINGE[1] - 0.03, HINGE[1] + 0.02, y) * face
+		c = mix(np.tile(rgb(128, 58, 60), (len(P), 1)), rgb(34, 18, 21), smoothstep(1.82, 1.66, y))
+		c = mix(c, rgb(202, 104, 108), smoothstep(0.078, 0.06, ax) * smoothstep(1.89, 1.85, y) * (nz > 0.15))
 		c = c * (1 - 0.25 * smoothstep(0.012, 0.0, ax) * (nz > 0.15))[:, None]
 		col = mix(col, c, inn)
 		return mix(col, C["mask"] * 1.7, 0.8 * lid)

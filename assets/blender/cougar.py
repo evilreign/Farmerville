@@ -44,7 +44,7 @@ NOSE = np.array((0, 2.83, 2.79))
 HINGE = np.array((0, 2.34, 2.56))  # of the jaw, head units
 EAR_R = np.array((0.15, 0.075, 0.165))
 TONGUE = 6  # another vertex kind next to the lion's TOOTH and EARS
-CANINES = (((0.08, 2.7, 2.665), (0.072, 2.672, 2.5), 0.031), ((0.064, 2.708, 2.54), (0.064, 2.714, 2.665), 0.028))  # upper, lower: root, tip, radius
+CANINES = (((0.072, 2.7, 2.665), (0.06, 2.665, 2.53), 0.029), ((0.056, 2.7, 2.555), (0.056, 2.708, 2.665), 0.026))  # upper, lower: root, tip, radius
 
 
 def to_head(P):
@@ -114,7 +114,7 @@ class Cougar(Lion):
 		self.LO, self.HI = (-1.2 * k, -4.5 * k, -0.06), (1.2 * k, 3.3 * k, 4.1 * k)
 		self.SNOUT_Y, self.SNOUT_MAX = 2.7 * k, 0.45 * k
 		self.EYE = dict(r=0.09 * k, sink=0.78, origin=tuple(k * v for v in from_head((0.185, 2.2, 3.03))), aim=(0.12, 1, 0), gaze=(0.3, 0.95, -0.02))
-		self.LID = dict(open=24, low=-32, close=15, low_close=24, angry=5)
+		self.LID = dict(open=21, low=-32, close=15, low_close=24, angry=5)
 		self.NECK = dict(at=(0, 1.62 * k, 2.76 * k), axis=(0, 0.87, 0.5), reach=1.6 * k)
 		self.HEAD_LOOK = (0, -0.22 * k, -0.12 * k, 1.45 * k)
 		Z.Animal.__init__(self, voxel_scale)
@@ -304,7 +304,7 @@ class Cougar(Lion):
 				y = 2.728 - 2.5 * x * x
 				out.append((*peg((x, y, z(x, y) + s * 0.03), (x, y, z(x, y) - s * 0.023), 0.0225, 0.017, 4, 0.8), TOOTH, low))
 			for sx in (-1, 1):
-				for x, y, h in ((0.116, 2.645, 0.026), (0.125, 2.58, 0.038), (0.132, 2.515, 0.03)):
+				for x, y, h in ((0.1, 2.645, 0.022), (0.108, 2.58, 0.03), (0.115, 2.515, 0.026)):
 					x = x - 0.016 * low
 					out.append((*peg((sx * x, y, z(x, y) + s * 0.035), (sx * (x - 0.006), y, z(x, y) - s * h), 0.04, 0, 6, 0.6), TOOTH, low))
 		V, F, rows, cols = [], [], 6, 6  # the tongue: a low ridge with a groove, narrowing to its tip
@@ -519,31 +519,30 @@ class Cougar(Lion):
 			wc = np.clip(1 - t / 0.5, 0, 1)
 			wh = np.clip((t - 0.7) / 0.3, 0, 1) * 0.6
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone(NECK_A - np.array((0, 0.2, 0)), NECK_B, 0.495, 0.365), 0.3, neck_w, "torso")
-		add("throat", cone((0, 1.34, 2.2), (0, 1.93, 2.77), 0.375, 0.26), 0.18, neck_w, "torso")
+		add("neck", cone(NECK_A - np.array((0, 0.2, 0)), NECK_B, 0.495, 0.325), 0.3, neck_w, "torso")
+		add("throat", cone((0, 1.34, 2.2), (0, 1.93, 2.77), 0.375, 0.225), 0.18, neck_w, "torso")
 
 		# The head, in head units: small and round, a full forehead, a broad straight bridge, a short square muzzle set low.
 		def head(name, sdf, k, region, bones=None):
 			add(name, lambda P: sdf(to_head(P)) * HEAD_S, k * HEAD_S, bones or const_w(Head=1), region)
-		head("skull", ell((0, 2.08, 2.96), (0.4, 0.42, 0.34)), 0.12, "head")
-		head("forehead", ell((0, 2.31, 3.06), (0.32, 0.27, 0.215), rot_x(-14)), 0.12, "head")
+		head("skull", ell((0, 2.08, 3.0), (0.385, 0.42, 0.355)), 0.12, "head")
+		head("forehead", ell((0, 2.29, 3.1), (0.3, 0.29, 0.25), rot_x(-14)), 0.12, "head")
 		head("bridge", lambda P: sd_roundbox((P - np.array((0, 2.575, 2.905))) @ rot_x(-25), (0, 0, 0), (0.15, 0.25, 0.11), 0.1), 0.16, "head")
 		def snout(P):  # the lower lip is narrower and rounder in front than the upper one
 			d = sd_roundbox(P, (0, 2.56, 2.65), (0.2, 0.235, 0.21), 0.14)
-			return np.where(P[:, 2] < lips_z(P), np.maximum(d, sd_ellipsoid(P, (0, 2.4, 2.56), (0.19, 0.385, 0.4))), d)
+			return np.where(P[:, 2] < lips_z(P), np.maximum(d, sd_ellipsoid(P, (0, 2.4, 2.65), (0.175, 0.385, 0.215))), d)
 
 		def upper(f):
 			return lambda P: np.maximum(f(P), lips_z(P) - P[:, 2])
 		head("snout", snout, 0.09, "head")
 		for s, sx in SIDES.items():
-			head("temple" + s, ell((sx * 0.18, 2.1, 3.125), (0.18, 0.28, 0.14)), 0.12, "head")  # a broad, flat crown between the ears
-			head("cheek" + s, ell((sx * 0.29, 2.17, 2.79), (0.19, 0.27, 0.27)), 0.12, "head")
-			head("jowl" + s, cone((sx * 0.235, 2.18, 2.66), (sx * 0.075, 2.56, 2.515), 0.17, 0.105), 0.09, "head")
+			head("cheek" + s, ell((sx * 0.25, 2.17, 2.885), (0.17, 0.27, 0.21)), 0.12, "head")
+			head("jowl" + s, cone((sx * 0.165, 2.18, 2.69), (sx * 0.055, 2.54, 2.545), 0.145, 0.085), 0.09, "head")
 			head("bone" + s, ell((sx * 0.25, 2.41, 2.93), (0.11, 0.14, 0.1)), 0.12, "head")  # the cheek bone, under the eye
 			head("brow" + s, cone((sx * 0.1, 2.51, 3.095), (sx * 0.27, 2.42, 3.11), 0.07, 0.055), 0.08, "head")
 			head("pad" + s, upper(ell((sx * 0.103, 2.705, 2.685), (0.132, 0.165, 0.126), rot_x(-4))), 0.045, "muzzle")
 		head("nose", ell(tuple(NOSE + (0, 0, 0.005)), (0.125, 0.065, 0.075), rot_x(-14)), 0.035, "nose")
-		head("chin", ell((0, 2.635, 2.5), (0.125, 0.155, 0.115)), 0.05, "muzzle")
+		head("chin", ell((0, 2.625, 2.535), (0.1, 0.14, 0.09)), 0.05, "muzzle")
 		for s, sx in SIDES.items():
 			c = self.EAR * (sx, 1, 1)
 			a, b = c - np.array((sx * 0.04, 0, 0.1)), c + np.array((sx * 0.06, 0, 0.12))
@@ -630,7 +629,7 @@ class Cougar(Lion):
 		# The dark bar from the nose down to the corner of the mouth, behind the white pad.
 		pad = head * smoothstep(2.52, 2.6, hy + 0.5 * rag) * smoothstep(2.79, 2.745, hz - 0.12 * (hy - 2.7) + 0.5 * rag) * (hz > lips_z(H))
 		col = mix(col, C["pale"], pad)
-		bar = np.maximum(stroke((0.12, 2.8, 2.83), (0.2, 2.735, 2.765), 0.028, 0.045), stroke((0.2, 2.735, 2.765), (0.222, 2.6, 2.64), 0.05, 0.055))
+		bar = np.maximum(stroke((0.12, 2.8, 2.83), (0.2, 2.735, 2.765), 0.012, 0.045), stroke((0.205, 2.725, 2.76), (0.222, 2.6, 2.64), 0.052, 0.07))
 		bar = bar * head * smoothstep(-0.03, 0.0, hz - lips_z(H))
 		col = mix(col, C["dark"], 0.88 * bar)
 		col = mix(col, C["dark"], 0.4 * stroke((0.075, 2.54, 3.09), (0.085, 2.41, 3.2), 0.022, 0.026, 0.15) * head)  # over the eyes
@@ -707,7 +706,7 @@ class Cougar(Lion):
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		return dict(iris=C["iris"], pupil=16, ring=52, ball=rgb(46, 36, 28), lid=0.88)
+		return dict(iris=C["iris"], pupil=19, ring=62, ball=rgb(46, 36, 28), lid=0.88)
 
 	# -- clips --
 	def gait_body(self, clip, t):

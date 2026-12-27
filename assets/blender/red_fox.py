@@ -41,8 +41,9 @@ from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, mix, puls
 
 TOOTH, TONGUE = 4, 5  # vertex kinds, after zone6_common's, until the skin is on
 TAIL_S = (0.0, 0.25, 0.5, 0.75, 1.0)
-EAR = np.array((0.24, 0.0, 0.36))  # foot of the right ear, head units
+EAR = np.array((0.3, -0.03, 0.38))  # foot of the right ear, head units
 NOSE = np.array((0, 0.985, -0.165))
+EAR_TOP, EAR_R = 0.36, (0.21, 0.075)  # from the foot to the middle of the round tip; half width at both
 LIPS = ((0.2, -0.24), (0.4, -0.272), (0.6, -0.3), (0.8, -0.318), (1.0, -0.312))  # the mouth line from the side: y, z
 
 
@@ -67,9 +68,9 @@ class RedFox(JungleCat):
 	STAND = dict(pitch=0.0, at=0.0, feet=dict(FL=0.05, FR=-0.05, BL=-0.08, BR=0.04), shank=dict(BL=0, BR=0))
 	VOXEL = 0.0155
 	TRIS, TUFTS, MAX_TRIS = 4700, 1720, 9500
-	HINGE = np.array((0, 0.35, -0.225))
+	HINGE = np.array((0, 0.47, -0.25))
 	SIZE = ((0.75, 1.3), (5.4, 6.3), (3.2, 3.7))
-	LID_KIT = dict(cover=0.36, rise=0.2, angry=9, lash=4)
+	LID_KIT = dict(cover=0.36, rise=0.2, angry=9, lash=4, margin=12)
 	CLIPS = {"Idle": 72, "Walk": 16, "Run": 14, "Graze": 96, "Startle": 36, "Flee": 12, "Struggle": 26, "Exhausted": 72}
 	GAITS0 = {
 		"Walk": dict(duty=0.53, exc=1.5, ahead=(0.47, 0.45), lift=(0.17, 0.2), top=(0.42, 0.5), off=(0.8, 0.8), land=(0.6, 0.4), phase={"BL": 0.0, "FR": 0.02, "BR": 0.5, "FL": 0.52}),
@@ -77,9 +78,9 @@ class RedFox(JungleCat):
 		"Flee": dict(duty=0.26, exc=2.4, ahead=(0.46, 0.4), lift=(0.38, 0.4), top=(0.41, 0.42), off=(0.35, 0.0), land=(0.2, 0.25), phase={"BL": 0.0, "BR": 0.06, "FR": 0.43, "FL": 0.5}),
 	}
 	RELIEF = (
-		((0.2, 0.52, 0.02), (0.1, 0.1, 0.09), -0.045),  # the eye socket
+		((0.2, 0.52, 0.02), (0.1, 0.1, 0.08), -0.034),  # the eye socket
 		((0.0, 0.5, 0.2), (0.07, 0.16, 0.12), -0.02),  # furrow of the forehead
-		((0.17, 0.62, -0.13), (0.07, 0.16, 0.09), -0.03),  # under the eye, beside the bridge
+		((0.19, 0.62, -0.12), (0.07, 0.14, 0.08), -0.012),  # under the eye, beside the bridge
 		((0.0, 0.18, 0.42), (0.14, 0.22, 0.08), 0.02),
 	)
 
@@ -91,11 +92,19 @@ class RedFox(JungleCat):
 		at = lambda *p: tuple(self.from_head(np.array(p, float)) * k)
 		h = self.HEAD_S * k
 		self.SNOUT_Y, self.SNOUT_MAX = at(0, 0.8, 0)[1], 0.35 * k
-		self.EYE = dict(r=0.082 * h, sink=0.62, origin=at(0.12, 0.3, 0.035), aim=(0.36, 0.93, 0), gaze=(0.5, 0.86, 0.02))
-		self.LID = dict(open=25, low=-33, close=30, low_close=20, angry=14)  # the outline of the eye at rest
+		self.EYE = dict(r=0.091 * h, sink=0.46, origin=at(0.12, 0.3, 0.035), aim=(0.36, 0.93, 0), gaze=(0.5, 0.86, 0.02))
+		self.LID = dict(open=29, low=-27, close=30, low_close=20, angry=14)  # the outline of the eye at rest
 		self.NECK = dict(at=(0, 1.6 * k, 2.85 * k), axis=(0, 0.75, 0.66), reach=1.5 * k)
 		self.HEAD_LOOK = (0, -0.18 * h, -0.02 * h, 1.75 * h)
 		Z.Animal.__init__(self, voxel_scale)
+
+	def make_eye(self, sx):
+		"""Slanted down to the nose, but less than a big cat's."""
+		e = Z.Animal.make_eye(self, sx)
+		a = sx * math.radians(10)
+		u, s = e["u"], e["s"]
+		e["s"], e["u"] = s * math.cos(a) + u * math.sin(a), u * math.cos(a) - s * math.sin(a)
+		return e
 
 	def setup_lid_kit(self):
 		"""Lids that reach further back into the head, so that they still cover the eye's rim when a blink turns them past the squint."""
@@ -128,13 +137,13 @@ class RedFox(JungleCat):
 		for s, sx in SIDES.items():
 			turn = self.ear_turn(sx)
 			foot = EAR * (sx, 1, 1)
-			B["Ear" + s] = (h(*foot), h(*(foot + turn @ (0, 0, 0.5))), "Head")
+			B["Ear" + s] = (h(*foot), h(*(foot + turn @ (0, 0, 0.42))), "Head")
 		return B
 
 	@staticmethod
 	def ear_turn(sx):
 		"""From the ear's own axes (x across, y the way it opens, z to the tip): leaning out, open to the front and side."""
-		return rot_z(-sx * 26) @ rot_y(sx * 26) @ rot_x(3)
+		return rot_z(-sx * 24) @ rot_y(sx * 20) @ rot_x(3)
 
 	def parts(self):
 		out = []
@@ -210,27 +219,27 @@ class RedFox(JungleCat):
 			return {"Hips": wh, "Tail1": 1 - c[0] - wh, "Tail2": c[0] - c[1], "Tail3": c[1] - c[2], "Tail4": c[2]}
 		add("tail", lambda P: sd_polyline(P, pts, rad)[0], 0.12, tail_w, "tail")
 		# The head: a flat broad skull, a small step at the eyes, a long fine muzzle, and cheeks that swell into the ruff.
-		on_head("skull", ell((0, 0.1, 0.12), (0.335, 0.37, 0.29)), 0.16)
-		on_head("forehead", ell((0, 0.32, 0.12), (0.235, 0.23, 0.165)), 0.14)
-		on_head("bridge", cone((0, 0.44, 0.02), (0, 0.9, -0.17), 0.135, 0.075), 0.1)
-		on_head("muzzle", cone((0, 0.42, -0.15), (0, 0.86, -0.235), 0.18, 0.1), 0.1, "muzzle")
-		on_head("jaw", cone((0, 0.26, -0.27), (0, 0.84, -0.335), 0.16, 0.066), 0.08, "muzzle")
+		on_head("skull", ell((0, 0.1, 0.16), (0.375, 0.37, 0.315)), 0.16)
+		on_head("forehead", ell((0, 0.3, 0.17), (0.28, 0.24, 0.18)), 0.14)
+		on_head("bridge", cone((0, 0.44, 0.02), (0, 0.89, -0.17), 0.165, 0.095), 0.1)
+		on_head("muzzle", cone((0, 0.42, -0.15), (0, 0.84, -0.235), 0.23, 0.13), 0.1, "muzzle")
+		on_head("jaw", cone((0, 0.26, -0.27), (0, 0.82, -0.33), 0.19, 0.085), 0.08, "muzzle")
 		for s, sx in SIDES.items():
-			on_head("cheekbone" + s, ell((sx * 0.22, 0.24, -0.05), (0.17, 0.25, 0.2)), 0.14)
-			on_head("masseter" + s, ell((sx * 0.22, 0.08, -0.2), (0.2, 0.27, 0.22)), 0.16)
+			on_head("cheekbone" + s, ell((sx * 0.27, 0.25, -0.06), (0.2, 0.26, 0.2)), 0.14)
+			on_head("masseter" + s, ell((sx * 0.27, 0.1, -0.2), (0.22, 0.28, 0.22)), 0.16)
 			on_head("brow" + s, cone((sx * 0.1, 0.47, 0.13), (sx * 0.24, 0.36, 0.15), 0.055, 0.055), 0.08)
-			for i, (y, z, w, r) in enumerate(((0.0, 0.0, 0.45, 0.16), (-0.05, -0.18, 0.56, 0.2), (-0.03, -0.4, 0.49, 0.2))):
+			for i, (y, z, w, r) in enumerate(((0.0, 0.02, 0.52, 0.18), (-0.04, -0.18, 0.62, 0.2), (-0.03, -0.4, 0.53, 0.2))):
 				on_head(f"ruff{s}{i}", cone((sx * 0.27, y + 0.1, z + 0.04), (sx * w, y - 0.09, z - 0.07), r, 0.07), 0.16, "ruff")
 			foot, turn = EAR * (sx, 1, 1), self.ear_turn(sx)
 
-			def blade(P, foot=foot, turn=turn, lo=0.0, dy=0.0, r=(0.215, 0.042), top=0.55, flat=0.46):
+			def blade(P, foot=foot, turn=turn, lo=0.0, dy=0.0, r=EAR_R, top=EAR_TOP, flat=0.46):
 				"""A round cone pressed flat: broad at the foot, a pointed tip."""
 				q = ((P - foot) @ turn - np.array((0, dy, 0))) / (1, flat, 1)
 				return sd_roundcone(q, np.array((0, 0, lo)), np.array((0, 0, top)), *r) * flat
-			on_head("ear" + s, lambda P, blade=blade: np.maximum(blade(P), -blade(P, dy=0.105, r=(0.178, 0.01), top=0.49, lo=0.05, flat=0.66)), 0.05, "ear",
+			on_head("ear" + s, lambda P, blade=blade: np.maximum(blade(P), -blade(P, dy=0.105, r=(EAR_R[0] - 0.035, EAR_R[1] - 0.03), top=EAR_TOP - 0.01, lo=0.05, flat=0.66)), 0.05, "ear",
 				(lambda n, foot, turn: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(-0.02, 0.12, ((P - foot) @ turn)[:, 2])))("Ear" + s, foot, turn))
-		on_head("nose", ell((0, 0.955, -0.17), (0.071, 0.06, 0.056), rot_x(-8)), 0.025, "nose")
-		on_head("chin", ell((0, 0.82, -0.365), (0.075, 0.07, 0.05)), 0.05, "muzzle")
+		on_head("nose", ell((0, 0.955, -0.17), (0.077, 0.06, 0.058), rot_x(-8)), 0.025, "nose")
+		on_head("chin", ell((0, 0.81, -0.37), (0.095, 0.07, 0.05)), 0.05, "muzzle")
 		return out
 
 	# -- mouth --
@@ -255,7 +264,7 @@ class RedFox(JungleCat):
 	@staticmethod
 	def palate(q):
 		"""A hollow over the tongue."""
-		return sd_ellipsoid(q, (0, 0.62, -0.3), (0.085, 0.23, 0.06), rot_x(-6))
+		return sd_ellipsoid(q, (0, 0.71, -0.3), (0.105, 0.19, 0.06), rot_x(-6))
 
 	def fittings(self):
 		"""The teeth and the tongue, too fine for the field: (points in head units, mouth shut; faces; kind; on the jaw?)."""
@@ -287,7 +296,7 @@ class RedFox(JungleCat):
 				w = half(y, gum) - inset
 				long = min(0.085, room(w, y - 0.012, up) - 0.022)
 				cone((sx * w, y, z(y) + 2 * gum), (sx * w, y - 0.012, z(y) - long * up), 0.024, jaw, 6)  # canine
-				for y in (0.7, 0.625, 0.55, 0.475):
+				for y in (0.715, 0.65, 0.585):
 					w = half(y, gum) - inset
 					cone((sx * w, y, z(y) + 2 * gum), (sx * w, y - 0.008, z(y) - min(0.056 if jaw else 0.034, room(w, y, up) - 0.02) * up), 0.036, jaw)
 				for i in (0.5, 1.5):  # front teeth
@@ -297,8 +306,8 @@ class RedFox(JungleCat):
 		V, F, m, n = [], [], 7, 8
 		for i in range(m):
 			t = i / (m - 1)
-			y = 0.36 + 0.44 * t
-			w = 0.07 * math.sqrt(max(0.05, 1 - max(0.0, (t - 0.55) / 0.45) ** 2.4))
+			y = 0.49 + 0.31 * t
+			w = 0.085 * math.sqrt(max(0.05, 1 - max(0.0, (t - 0.55) / 0.45) ** 2.4))
 			for j in range(n):
 				a = TAU * j / n
 				x, h = math.cos(a), math.sin(a)
@@ -426,17 +435,17 @@ class RedFox(JungleCat):
 		throat = (np.abs(opened[:, 1] - self.HINGE[1]) < 0.05) & (N[:, 1] > 0.5) & (np.abs(opened[:, 0]) < 0.13) & (np.abs(opened[:, 2] + 0.285) < 0.035)
 		return gap | throat | ((self.palate(opened) < 0.012) & (jaw < 0.5))
 
-	COMMON = dict(nose=rgb(30, 26, 29), lip=rgb(34, 26, 27), liner=rgb(26, 19, 19), iris=rgb(204, 118, 34))
+	COMMON = dict(nose=rgb(30, 26, 29), lip=rgb(34, 26, 27), liner=rgb(26, 19, 19), iris=rgb(108, 58, 30))
 	COATS = {
 		"Red": dict(COMMON, coat=rgb(208, 104, 42), back=rgb(164, 74, 30), flank=rgb(222, 138, 70), tick=rgb(236, 196, 150), dark=rgb(74, 40, 26), pale=rgb(247, 241, 230), belly=rgb(222, 206, 186),
-			sock=rgb(36, 29, 30), face=rgb(214, 108, 42), bridge=rgb(206, 114, 54), tear=rgb(96, 50, 30), ear=rgb(34, 28, 30), inner=rgb(232, 214, 190), hollow=rgb(92, 66, 54), tail=rgb(196, 104, 48), tip=rgb(250, 247, 240), ticks=0.22, lid=rgb(176, 96, 48)),
+			sock=rgb(36, 29, 30), face=rgb(230, 130, 60), bridge=rgb(204, 128, 74), tear=rgb(96, 50, 30), ear=rgb(34, 28, 30), inner=rgb(232, 214, 190), hollow=rgb(92, 66, 54), tail=rgb(196, 104, 48), tip=rgb(250, 247, 240), ticks=0.22, lid=rgb(176, 96, 48)),
 		"Cross": dict(COMMON, coat=rgb(188, 124, 72), back=rgb(120, 82, 56), flank=rgb(206, 158, 108), tick=rgb(222, 200, 168), dark=rgb(42, 33, 32), pale=rgb(196, 176, 152), belly=rgb(62, 50, 47),
-			sock=rgb(33, 27, 28), face=rgb(170, 116, 74), bridge=rgb(84, 62, 52), tear=rgb(46, 36, 34), ear=rgb(32, 27, 29), inner=rgb(206, 186, 160), hollow=rgb(76, 60, 54), tail=rgb(112, 84, 64), tip=rgb(248, 245, 238), ticks=0.35, lid=rgb(158, 112, 78), cross=1.0, iris=rgb(222, 148, 44)),
+			sock=rgb(33, 27, 28), face=rgb(170, 116, 74), bridge=rgb(84, 62, 52), tear=rgb(46, 36, 34), ear=rgb(32, 27, 29), inner=rgb(206, 186, 160), hollow=rgb(76, 60, 54), tail=rgb(112, 84, 64), tip=rgb(248, 245, 238), ticks=0.35, lid=rgb(158, 112, 78), cross=1.0, iris=rgb(116, 66, 32)),
 		"Silver": dict(COMMON, coat=rgb(50, 47, 54), back=rgb(44, 41, 48), flank=rgb(62, 59, 67), tick=rgb(204, 206, 214), dark=rgb(26, 24, 29), pale=rgb(64, 61, 69), belly=rgb(40, 37, 43),
-			sock=rgb(30, 28, 32), face=rgb(56, 53, 60), bridge=rgb(38, 35, 41), tear=rgb(26, 24, 28), ear=rgb(28, 26, 30), inner=rgb(120, 116, 124), hollow=rgb(52, 48, 54), tail=rgb(46, 43, 50), tip=rgb(248, 247, 246), ticks=0.62, lid=rgb(116, 112, 124), frost=1.0, iris=rgb(228, 156, 48), liner=rgb(16, 14, 17)),
+			sock=rgb(30, 28, 32), face=rgb(56, 53, 60), bridge=rgb(38, 35, 41), tear=rgb(26, 24, 28), ear=rgb(28, 26, 30), inner=rgb(120, 116, 124), hollow=rgb(52, 48, 54), tail=rgb(46, 43, 50), tip=rgb(248, 247, 246), ticks=0.62, lid=rgb(116, 112, 124), frost=1.0, iris=rgb(150, 88, 38), liner=rgb(16, 14, 17)),
 		"Platinum": dict(COMMON, coat=rgb(198, 197, 200), back=rgb(150, 150, 158), flank=rgb(216, 214, 214), tick=rgb(250, 250, 252), dark=rgb(112, 116, 134), pale=rgb(252, 251, 249), belly=rgb(240, 239, 238),
 			sock=rgb(168, 167, 174), face=rgb(196, 195, 199), bridge=rgb(248, 247, 246), tear=rgb(146, 146, 158), ear=rgb(120, 122, 138), inner=rgb(240, 226, 222), hollow=rgb(168, 142, 142), tail=rgb(190, 189, 194), tip=rgb(255, 254, 252), ticks=0.4, lid=rgb(168, 170, 182), nose=rgb(74, 62, 66),
-			lip=rgb(84, 68, 72), liner=rgb(54, 46, 52), iris=rgb(196, 146, 70), blaze=1.0),
+			lip=rgb(84, 68, 72), liner=rgb(54, 46, 52), iris=rgb(116, 76, 46), blaze=1.0),
 	}
 
 	def flow(self, q, region):
@@ -532,25 +541,19 @@ class RedFox(JungleCat):
 		fc = mix(fc, C["back"], 0.35 * smoothstep(0.16, 0.05, HR[:, 0]) * smoothstep(0.05, 0.2, fz) * smoothstep(0.6, 0.4, fy))
 		if "blaze" in C:
 			fc = mix(fc, C["pale"], smoothstep(0.15, 0.07, HR[:, 0] - 0.06 * smoothstep(0.4, 0.8, fy)) * smoothstep(0.1, 0.35, fy))
-		line = np.interp(fy, (-0.25, -0.05, 0.12, 0.3, 0.45, 0.6, 0.78, 0.92, 1.0), (-0.42, -0.2, -0.1, -0.085, -0.13, -0.185, -0.2, -0.19, -0.19))
+		line = np.interp(fy, (-0.25, -0.05, 0.12, 0.3, 0.45, 0.6, 0.78, 0.92, 1.0), (-0.42, -0.2, -0.085, -0.06, -0.1, -0.175, -0.2, -0.19, -0.19))
 		white = smoothstep(line + 0.022, line - 0.022, fz)
 		strength = 0.35 if "frost" in C else 0.6 if "cross" in C else 1.0
 		fc = mix(fc, C["pale"], strength * white)
 		if "frost" in C:
 			fc = mix(fc, C["tick"], 0.5 * hairs ** 2 * smoothstep(0.42, 0.1, H[:, 1]) * smoothstep(-0.42, -0.1, H[:, 2]) * smoothstep(0.3, 0.05, H[:, 2]))
-		fc = mix(fc, C["pale"], 0.4 * strength * soft((0.2, 0.42, 0.155), (0.1, 0.12, 0.04), 0.6, HR))
 		if "cross" in C:
 			fc = mix(fc, C["dark"], 0.75 * smoothstep(0.5, 0.72, fy))
 		c = self.to_head(self.eyes["R"]["c"] / self.K)
 		if self.texel is not None:
 			skin = self.texel == Z.BODY
-			# A soft dark mark runs from the eye down the side of the muzzle.
-			a, b = c + (-0.045, 0.06, -0.045), np.array((0.135, 0.7, -0.17))
-			t = np.clip(((HR - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
-			d = _len(HR - a - t[:, None] * (b - a))
-			fc = mix(fc, C["tear"], 0.75 * smoothstep(0.052, 0.018, d - 0.015 * t) * (1 - 0.45 * t) * skin)
-			fc = mix(fc, C["tear"], 0.4 * soft(c, (0.13, 0.14, 0.11), 0.4))
-			fc = mix(fc, C["liner"], 0.96 * soft(c, (0.078, 0.1, 0.071), 0.12) * skin)
+			fc = mix(fc, C["face"] * 0.86, 0.4 * soft(c + (0, 0.02, -0.02), (0.16, 0.16, 0.11), 0.6) * (1 - white))  # a little deeper round the eye
+			fc = mix(fc, C["liner"], 0.96 * soft(c, (0.094, 0.1, 0.066), 0.1) * skin)
 			for p, q, w in (((-0.045, 0.045, -0.022), (-0.075, 0.1, -0.055), 0.02), ((0.05, 0.02, 0.022), (0.105, -0.05, 0.05), 0.017)):
 				p, q = c + p, c + q
 				t = np.clip(((H - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)
@@ -568,22 +571,23 @@ class RedFox(JungleCat):
 		for sx in (-1, 1):
 			m = np.sign(x) == sx
 			q[m] = e[m] @ self.ear_turn(sx)
-		wide = np.abs(q[:, 0]) / np.maximum(0.2 * (1 - np.clip(q[:, 2], 0, 0.6) / 0.66), 0.02)
-		open_ = smoothstep(-0.035, 0.0, q[:, 1]) * smoothstep(1.02, 0.86, wide) * smoothstep(0.56, 0.5, q[:, 2])
+		wide = np.abs(q[:, 0]) / np.maximum(EAR_R[0] - (EAR_R[0] - EAR_R[1]) * np.clip(q[:, 2], 0, EAR_TOP) / EAR_TOP - 0.4 * np.clip(q[:, 2] - EAR_TOP, 0, 1), 0.02)
+		open_ = smoothstep(-0.035, 0.0, q[:, 1]) * smoothstep(1.02, 0.86, wide) * smoothstep(EAR_TOP + 0.05, EAR_TOP, q[:, 2])
 		ec = mix(one(C["coat"]), C["ear"], smoothstep(0.02, 0.16, q[:, 2] + 0.08 * (locks - 0.5)))
-		ic = mix(one(C["inner"]), C["hollow"], smoothstep(0.95, 0.2, np.hypot(wide, (q[:, 2] - 0.16) / 0.27) + 0.25 * (locks - 0.5)))
+		ic = mix(one(C["inner"]), C["hollow"], smoothstep(0.95, 0.2, np.hypot(wide, (q[:, 2] - 0.13) / 0.23) + 0.25 * (locks - 0.5)))
 		ec = mix(ec, ic, open_)
-		ec = mix(ec, C["inner"], 0.75 * smoothstep(-0.02, 0.03, q[:, 1]) * smoothstep(0.7, 0.95, wide) * smoothstep(0.45, 0.3, q[:, 2]) * smoothstep(-0.02, 0.05, q[:, 2]))
+		ec = mix(ec, C["inner"], 0.75 * smoothstep(-0.02, 0.03, q[:, 1]) * smoothstep(0.7, 0.95, wide) * smoothstep(0.38, 0.26, q[:, 2]) * smoothstep(-0.02, 0.05, q[:, 2]))
 		rest = np.min([p.sdf(opened) for p in self.PARTS if p.region in ("head", "ruff", "torso")], 0) / self.K
-		ec = mix(ec, C["ear"], smoothstep(0.49, 0.56, q[:, 2]))
+		ec = mix(ec, C["ear"], smoothstep(EAR_TOP, EAR_TOP + 0.05, q[:, 2]))
 		near = smoothstep(0.004, 0.03, rest + 0.02 * (locks - 0.5)) * (ear | (region == "head")) * (q[:, 2] > -0.05) * (np.abs(q[:, 0]) < 0.24) * (np.abs(q[:, 1]) < 0.16) * (H[:, 1] < 0.25)
 		col = mix(col, ec, near)
 		# Nose and lips.
-		nose = soft((0, 0.975, -0.165), (0.073, 0.085, 0.057), 0.08) * np.isin(region, ["nose", "muzzle", "head"])
+		nose = soft((0, 0.975, -0.165), (0.079, 0.085, 0.059), 0.08) * np.isin(region, ["nose", "muzzle", "head"])
 		col = mix(col, C["nose"], nose)
-		col = mix(col, C["nose"] * 0.3, soft((0.042, 1.0, -0.172), (0.02, 0.05, 0.016), 0.4) * nose)
+		col = mix(col, C["nose"] * 0.3, soft((0.045, 1.0, -0.172), (0.021, 0.05, 0.016), 0.4) * nose)
 		split = smoothstep(0.012, 0.004, H[:, 0]) * smoothstep(0.86, 0.9, H[:, 1]) * (H[:, 2] < -0.2) * (H[:, 2] > -0.31)
 		lip = smoothstep(0.02, 0.007, np.abs(H[:, 2] - lips_z(H))) * smoothstep(self.HINGE[1] + 0.02, self.HINGE[1] + 0.08, H[:, 1])
+		lip = lip * smoothstep(0.7, 0.8, H[:, 1])  # further back the line is lost in the fur, until the mouth opens
 		col = mix(col, C["lip"], 0.92 * np.maximum(split, lip) * h)
 		# Light, and the coat itself: every lock runs from a dark root to a light tip, with finer hairs over it.
 		cut = np.zeros(len(P))
@@ -596,6 +600,7 @@ class RedFox(JungleCat):
 		hairy = (1 - nose) * (1 - 0.6 * (region == "paw")) * (1 - 0.4 * ear) * (1 - 0.35 * (h & (H[:, 1] > 0.45)))
 		col = col * (1 - 0.26 * hairy * (1 - locks) ** 1.5)[:, None]
 		shade = 0.62 * (locks - 0.55) * 0.5 + 0.38 * (hairs - 0.5)
+		crease = crease * (1 - 0.8 * h * smoothstep(0.08, 0.04, np.abs(H[:, 2] - lips_z(H))) * (H[:, 1] < 0.8))
 		col = col * (light * (1 + 0.62 * shade * hairy) * (1 - (0.4 - 0.25 * ear) * crease))[:, None]
 		# The inside of the mouth: dark gums at the lips, a red palate, darker towards the throat.
 		inn = self.in_mouth(opened, N) & (self.texel == Z.BODY)
@@ -603,8 +608,12 @@ class RedFox(JungleCat):
 		mc = mix(one(rgb(58, 22, 26)), rgb(136, 58, 60), smoothstep(0.32, 0.66, H[:, 1]))
 		depth = -self.form(closed) / self.K  # in from the skin of the shut mouth
 		mc = mix(rgb(30, 21, 23), mc, smoothstep(0.022, 0.045, depth))
+		furry = 1 - smoothstep(0.7, 0.8, H[:, 1])  # the back of the lips is white to the edge: the dark only shows once they part
+		mc = mix(mc, col, furry * smoothstep(1.5, 1, depth / (0.022 + 0.05 * smoothstep(0.62, 0.54, H[:, 1]))))
 		mc = mix(mc, rgb(34, 12, 16), smoothstep(self.HINGE[1] + 0.14, self.HINGE[1] + 0.05, HO[:, 1]))
 		col = np.where(inn[:, None], mc, col)
+		corner = h * smoothstep(0.59, 0.54, H[:, 1]) * smoothstep(0.42, 0.46, H[:, 1]) * smoothstep(0.09, 0.06, np.abs(H[:, 2] - lips_z(H)))
+		col = mix(col, C["pale"] * 0.9 if "frost" not in C else C["face"], strength * corner * (self.texel == Z.BODY))  # white fur closes over the corners
 		tone = np.where(H[:, 1] > 0.5, 1.0, 0.75 + 0.5 * np.clip(H[:, 1] - 0.3, 0, 0.5))
 		tc = mix(one(rgb(214, 112, 114)), rgb(168, 72, 80), smoothstep(0.02, 0.0, H[:, 0])) * tone[:, None]
 		col = np.where((self.texel == TONGUE)[:, None], tc, col)
@@ -613,9 +622,9 @@ class RedFox(JungleCat):
 	texel = None
 
 	def eye_look(self, variant):
-		"""Amber, with an upright slit."""
+		"""Warm brown, with a dark oval pupil that still shows when the lids close in."""
 		C = self.COATS[variant]
-		return dict(iris=C["iris"], pupil=27, slit=0.42, ring=40, ball=rgb(40, 24, 20), lid=0.8, lid_rgb=C["lid"])
+		return dict(iris=C["iris"], pupil=20, slit=0.85, ring=46, ball=rgb(40, 24, 20), lid=0.97, lid_rgb=C["lid"])
 
 	# -- tufts --
 	def tuft_sites(self, P, N):
@@ -642,11 +651,20 @@ class RedFox(JungleCat):
 		chance = np.where(back, 0.8, chance)
 		chance = np.where((H[:, 1] > 0.14) & on("head", "ruff", "muzzle", "nose") | (self.jaw_w(P) > 0), 0, chance)
 		chance = np.where(self.solid_gap(P, N) < 0.02, 0, chance)  # not down in a fold
+		# Cheek fur: fluffy at the sides of the face, and a fringe on the upper lip that hangs over the back of the mouth.
+		ax, over = np.abs(H[:, 0]), H[:, 2] - lips_z(H)
+		cheek = on("head", "ruff", "muzzle") & (H[:, 1] > 0.1) & (H[:, 1] < 0.36) & (ax > 0.3) & (H[:, 2] < 0.06)
+		chance, length = np.where(cheek, 0.9, chance), np.where(cheek, 0.2, length)
+		fringe = on("head", "ruff", "muzzle") & (H[:, 1] > 0.3) & (H[:, 1] < 0.72) & (over > 0.03) & (over < 0.1) & (self.jaw_w(P) <= 0)
+		chance, length = np.where(fringe, 1, chance), np.where(fringe, 0.16, length)
+		lie = self.flow(q, region)
+		lie[fringe] = np.stack([0.2 * np.sign(x), np.full(len(q), -0.85), np.full(len(q), -0.4)], 1)[fringe]
+		chance = np.where(self.in_mouth(P, N, -1), 0, chance)
 		bald = np.min([p.sdf(P) for p in self.PARTS if p.region == "ear"], 0)
 		chance = np.where(bald < 0.07 * self.K, 0, chance)
 		for e in self.eyes.values():
 			chance = np.where(_len(P - e["c"]) < 3.2 * e["r"], 0, chance)
-		return chance, length * self.K, self.flow(q, region)
+		return chance, length * self.K, lie
 
 	def solid_gap(self, P, N):
 		return self.sdf(P + N * 0.05)
