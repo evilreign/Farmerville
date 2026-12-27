@@ -11,6 +11,7 @@ local C = require(script.Parent.Components)
 local Bubble = require(script.Parent.Bubble)
 local Window = require(script.Parent.Window)
 local Placement = require(script.Parent.Parent.Build.Placement)
+local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -60,6 +61,11 @@ local function startTooltip()
 			return
 		end
 		local text, works = WaterUI.troughText(model)
+		local plot = State.plotModel()
+		if not works and not (plot and model:IsDescendantOf(plot)) then
+			tip.frame.Visible = false -- what is wrong with a trough is for its owner
+			return
+		end
 		tip.setText(text)
 		tip.setKind(if works then "info" else "error")
 		local p = position / C.currentScale

@@ -2025,7 +2025,7 @@ local function spaceUsed(player: any, key: string, up: boolean?, but: any?): num
 end
 
 -- What the sign on a fence shows: the pen's space and how much of it is used.
-local function getEnclosure(_player: any, payload: any): any
+local function getEnclosure(player: any, payload: any): any
 	local uid = Net.check.string(payload.uid)
 	if not uid then
 		return Net.fail("Bad request.")
@@ -2034,29 +2034,30 @@ local function getEnclosure(_player: any, payload: any): any
 	if not result then
 		return Net.fail("That isn't a fence.")
 	end
-	result.used = if owner and key then spaceUsed(owner, key) else 0
+	if owner ~= player then
+		return Net.fail("You can only measure pens on your own farm.")
+	end
+	result.used = if key then spaceUsed(player, key) else 0
 	return result
 end
 
--- The same for the barn on any plot. Each floor has its own space, until a pen is
+-- The same for the player's own barn. Each floor has its own space, until a pen is
 -- joined to it (yardUnits above 0): then all of it is one.
-local function getBarn(_player: any, payload: any): any
-	for owner in farms do
-		local plot = plotOf(owner)
-		local here = plot and plot.info.id == payload.plotId and barnOf(plot)
-		if here then
-			return {
-				ok = true,
-				noStateChange = true,
-				tier = here.tier.tier,
-				floorUnits = Progression.areaToUnits(BarnPen.floorArea(here.tier)),
-				yardUnits = Progression.areaToUnits((PlotService.pensOf(owner) :: FarmPens.Farm).yard),
-				groundUsed = spaceUsed(owner, BarnPen.KEY, false),
-				loftUsed = spaceUsed(owner, BarnPen.KEY, true),
-			}
-		end
+local function getBarn(player: any, _payload: any): any
+	local plot = plotOf(player)
+	local here = plot and farms[player] and barnOf(plot)
+	if not here then
+		return Net.fail("You don't have a farm right now.")
 	end
-	return Net.fail("Nobody is using that barn.")
+	return {
+		ok = true,
+		noStateChange = true,
+		tier = here.tier.tier,
+		floorUnits = Progression.areaToUnits(BarnPen.floorArea(here.tier)),
+		yardUnits = Progression.areaToUnits((PlotService.pensOf(player) :: FarmPens.Farm).yard),
+		groundUsed = spaceUsed(player, BarnPen.KEY, false),
+		loftUsed = spaceUsed(player, BarnPen.KEY, true),
+	}
 end
 
 -- Why an animal can't stand at a plot-local spot: the whole sentence, and a few
