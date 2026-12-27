@@ -199,7 +199,11 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		local row = C.frame({ Name = name, Parent = body })
 		paperArt(row)
 		C.icon(row, if kind == "speed" then UIArt.Icons.Boot else UIArt.Icons.Dumbbell, text.icon, 42, 46)
-		C.label({ Text = title, FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodText, TextWrapped = false, Position = UDim2.fromOffset(74, 12), Size = UDim2.new(1, -74 - right, 0, 26), Parent = row })
+		-- The longest name, "Thunderplume's Cloud Kingdom", has to shrink to fit beside the button.
+		local called = C.label({ Name = "Name", Text = title, FontFace = Fonts.western, TextScaled = true, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(74, 12), Size = UDim2.new(1, -74 - right, 0, 26), Parent = row })
+		local largest = Instance.new("UITextSizeConstraint")
+		largest.MaxTextSize = 17
+		largest.Parent = called
 		C.label({ Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextColor3 = Colors.woodTextDim, FontFace = Fonts.bodyBold, Position = UDim2.fromOffset(74, 38), Size = UDim2.new(1, -74 - right, 0, 22), Parent = row })
 		return row
 	end
