@@ -738,7 +738,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	-- A beat before the tug: what to press, for this input, so the mashing
 	-- doesn't come as a surprise. One plaque, gone when the tug starts.
 	local function mashSoon(self: Ui)
-		local text = if mode == "touch" then "Get ready: tap HAUL fast!"
+		local text = if mode == "touch" then "Get ready: tap the screen fast!"
 			elseif mode == "gamepad" then "Get ready to mash A!"
 			else "Get ready to mash SPACE!"
 		hint(self, text)
@@ -1661,7 +1661,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 
 	local function tugHintText(m: Mode): (string, string)
 		if m == "touch" then
-			return "TAP HAUL FAST TO HAUL IT IN!", "TAP LEFT / RIGHT TO BRACE WHEN IT BOLTS"
+			return "TAP THE SCREEN FAST TO HAUL IT IN!", "TAP LEFT / RIGHT TO BRACE WHEN IT BOLTS"
 		elseif m == "gamepad" then
 			return "MASH A TO HAUL IT IN!", "D-PAD OR STICK TO BRACE WHEN IT BOLTS"
 		end
@@ -1962,9 +1962,21 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		end
 		Western.rivet(knot, CENTER, 12, 21)
 
-		---------------------------------------------------------- touch buttons
+		---------------------------------------------------------- touch
+		-- Phones haul with a tap anywhere on the screen (Alex, 27 Dec: "just
+		-- tap the screen, get rid of the haul button"). A full-screen button
+		-- at the bottom of the tug layer takes the taps, every finger on its
+		-- own; LEFT / RIGHT, the brace target and LEAVE sit above it and keep
+		-- their taps. Walking, jumping and the camera are already off for the
+		-- whole chase (Controller), so nothing else hears the taps either.
+		-- A whole screen and two thumbs tap faster than one key: counted taps
+		-- are spaced at least 1 / TOUCH_RATE s apart, about a fast single
+		-- finger or a Space mash, so phones stay as hard as PC.
+		local TOUCH_RATE = 11
 		local touchHolder: Frame? = nil
-		local haulCap: Cap? = nil
+		local tapCatcher: TextButton? = nil
+		local tapScale: UIScale? = nil
+		local lastTap = -math.huge
 		local sideCaps: { [string]: Cap } = {}
 		local heave: () -> ()
 		local braceIn: (dir: TugDir) -> ()
@@ -1994,9 +2006,39 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				end)
 				return cap
 			end
-			haulCap = button("HAUL", 176, Vector2.new(1, 1), UDim2.new(1, -30, 1, -30), nil, function()
-				heave()
+			local catcher: TextButton = new("TextButton", {
+				Name = "TapToHaul",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				Selectable = false,
+				ZIndex = 1,
+			}, tugLayer)
+			tapCatcher = catcher
+			catcher.InputBegan:Connect(function(input: InputObject)
+				local t = input.UserInputType
+				if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
+					local now = os.clock()
+					if now - lastTap >= 1 / TOUCH_RATE then
+						lastTap = now
+						heave()
+					end
+				end
 			end)
+			-- "TAP!" where the button was, popping with each haul
+			local tap = label({
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -40, 1, -60),
+				Size = UDim2.fromOffset(190, 80),
+				Text = "TAP!",
+				TextSize = 64,
+				FontFace = CONDENSED,
+				TextColor3 = BRASS_LIGHT,
+				ZIndex = 75,
+			}, holder)
+			stroke(tap, INK, 5, 0, true)
+			tapScale = uiScale(tap)
 			sideCaps.left = button("LEFT", 132, Vector2.new(0, 1), UDim2.new(0, 30, 1, -250), IRON, function()
 				braceIn("left")
 			end)
@@ -2017,9 +2059,10 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			nudge = -12
 			squeeze = 1
 			pop = 1
-			local cap = haulCap
-			if cap then
-				cap.press()
+			local ts = tapScale
+			if ts then
+				ts.Scale = 1.25
+				tween(ts, 0.18, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end
 			local kx = ROPE_X0 + math.clamp(knotX, 0, 1) * ROPE_LEN + nudge
 			dustPuff(UDim2.fromOffset(kx + 14, ROPE_Y + 8), if heaves % 3 == 0 then 2 else 1, 46, nil, gauge)
@@ -2230,6 +2273,11 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				if th then
 					th:Destroy()
 					touchHolder = nil
+				end
+				local tc = tapCatcher
+				if tc then
+					tc:Destroy()
+					tapCatcher = nil
 				end
 				if destroyed then
 					return
