@@ -1479,6 +1479,10 @@ Net.register("TeleportHome", function(player)
 	if why then
 		return Net.fail(why)
 	end
+	local ok, message = TravelService.loadAhead(player, frontSpawnCFrame(state).Position)
+	if not ok then
+		return Net.fail(message :: string)
+	end
 	if not moveCharacterHome(player) then
 		return Net.fail("You can't travel right now.")
 	end
@@ -1567,6 +1571,10 @@ Net.register("TeleportToShop", function(player, payload)
 	local why = TravelService.blocked(player)
 	if why then
 		return Net.fail(why)
+	end
+	local ok, message = TravelService.loadAhead(player, cf.Position)
+	if not ok then
+		return Net.fail(message :: string)
 	end
 	if not moveCharacter(player, cf) then
 		return Net.fail("You can't travel right now.")

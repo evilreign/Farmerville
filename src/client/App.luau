@@ -8,11 +8,13 @@ local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
+local WorldLayout = require(game:GetService("ReplicatedStorage").Shared.Config.WorldLayout)
 local Tutorial = require(game:GetService("ReplicatedStorage").Shared.Config.Tutorial)
 local Water = require(game:GetService("ReplicatedStorage").Shared.Config.Water)
 local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
+local Loading = require(script.Parent.Loading)
 local Net = require(script.Parent.Net)
 local State = require(script.Parent.State)
 local Animator = require(script.Parent.Animator)
@@ -74,8 +76,11 @@ local function teleportHome()
 	end
 	LeaveWarning.check(function()
 		Window.close()
-		local result = Net.call("TeleportHome", {})
-		if result.ok then
+		local plot = State.plotInfo()
+		local result = Loading.travel("Going to your farm...", plot and plot.cframe.Position, function()
+			return Net.call("TeleportHome", {})
+		end)
+		if result and result.ok then
 			Notifications.show("Welcome home!", "success")
 		end
 	end)
@@ -92,8 +97,10 @@ local function travelToMarket()
 	end
 	LeaveWarning.check(function()
 		Window.close()
-		local result = Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
-		if result.ok then
+		local result = Loading.travel("Going to the market...", WorldLayout.MARKET_CENTER, function()
+			return Net.call("TeleportToShop", { shopId = App.MARKET_SHOP_ID })
+		end)
+		if result and result.ok then
 			Notifications.show("Welcome to the farmers market!", "success")
 		end
 	end)
@@ -179,6 +186,8 @@ function App.start(player: Player?)
 	local localPlayer = player or Players.LocalPlayer
 	Context.player = localPlayer
 	Context.playerGui = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui")
+
+	Loading.start(localPlayer)
 
 	Net.setErrorHandler(function(message, kind)
 		Notifications.show(message, kind)
