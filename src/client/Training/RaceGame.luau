@@ -48,6 +48,8 @@ local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
 local KICKS = { "Train_Hurdle", "Train_Hurdle_R" } -- a jump kicks out to the left or the right
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
+-- How many studs of the way each takes up on the ground.
+local LONG: { [string]: number } = { mud = 6.2, bale = 3.4, hurdle = 1.8 }
 -- The same three, as they are on a bridge.
 local ON_BRIDGE: { [string]: string } = { hurdle = "BridgeBoards", bale = "BridgeGate" }
 local BRIDGE_HITS: { [string]: string } = { hurdle = "SPROING!", bale = "GATE'S SHUT!" }
@@ -208,12 +210,18 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if not o or line + o.s > s + showAhead then
 				break
 			end
-			-- It tips with the ramp of a bridge.
-			local cf = (LongCourse.lying(start + line + o.s, Layout.laneOffset(o.lane), 3) + Vector3.new(0, courseY, 0)) * CFrame.Angles(0, math.pi, 0)
+			local cf = at(line + o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
 			local special = if o.bridge then ON_BRIDGE[o.kind] else nil
 			local model = (if special then Models.race(tierIndex, special, cf, session.folder) else nil) or Models.race(tierIndex, MODEL[o.kind], cf, session.folder)
 			if model then
 				local it: Shown = { model = model }
+				local long = LONG[o.kind]
+				if long then
+					-- It tips with the ramp of a bridge, round its foot: a model is put down
+					-- upright, or it would end up beside its place and partly under the boards.
+					local rest = (LongCourse.resting(start + line + o.s, Layout.laneOffset(o.lane), long) + Vector3.new(0, courseY, 0)) * CFrame.Angles(0, math.pi, 0)
+					model:PivotTo(rest * cf:ToObjectSpace(model:GetPivot()))
+				end
 				if o.swings then
 					it.rope = Models.race(tierIndex, "BridgeSwing", cf, session.folder)
 					it.gantry = it.rope and Models.race(tierIndex, "BridgeGantry", at(line + o.s) * CFrame.Angles(0, math.pi, 0), session.folder)

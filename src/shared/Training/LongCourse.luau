@@ -31,6 +31,8 @@ local START = math.rad(294) -- a race starts beside the oval, and the next one a
 -- How high the track lies above the ground, which is flat all the way round: level with it,
 -- the two would flicker far off, and the grass would stick through.
 LongCourse.HEIGHT = 0.3
+-- The top of the track, and of the boards of a bridge, above LongCourse.at: at most this.
+LongCourse.SURFACE = 0.075
 
 local COUNT = #RADII
 local STEP = 2 * math.pi / COUNT
@@ -106,6 +108,20 @@ end
 function LongCourse.lying(s: number, offset: number, length: number): CFrame
 	local back, front = LongCourse.at(s - length / 2, offset).Position, LongCourse.at(s + length / 2, offset).Position
 	return CFrame.lookAt((back + front) / 2, front)
+end
+
+-- The same for something flat, such as a puddle: the lowest it can lie with no part of it
+-- under the track or the boards. A ramp bends, so `lying` would leave some of it under them.
+local TRIES = 12
+function LongCourse.resting(s: number, offset: number, length: number): CFrame
+	local back, front = LongCourse.at(s - length / 2, offset).Position, LongCourse.at(s + length / 2, offset).Position
+	local lift = 0
+	for i = 1, TRIES - 1 do
+		local t = i / TRIES
+		lift = math.max(lift, LongCourse.at(s + (t - 0.5) * length, offset).Y - (back.Y + (front.Y - back.Y) * t))
+	end
+	local up = Vector3.new(0, lift + LongCourse.SURFACE, 0)
+	return CFrame.lookAt((back + front) / 2 + up, front + up)
 end
 
 -- Where a race of this seed starts: at the line beside the oval, or at the other one.

@@ -76,6 +76,8 @@ racer's screen only, like the track.
 - A bridge has one shape and 18 looks. Its materials are a texture for each tier, which `Models.bridge` puts on; on its
   piers and between them (not on phones) are the tier's own `BridgeTop` and `BridgeLine`. `race_bridge_looks.py` makes
   all of it, as `W1Pack_RaceBridgeA` to `C`. Run it after every run of `race_bridges.py`, which lays out the textures anew.
+- A ramp bends and a puddle doesn't. `LongCourse.resting` lays flat things as low as they can lie with no board showing
+  through or level with them, which flickers. Use it for anything flat on the course.
 - Every bridge has one row of obstacles on top, and these are only met on bridges: boards that have sprung up (a hurdle
   in all but looks), a toll gate (a bale) and, from tier 4, the tier's roller swinging from a gantry. A race has each of
   the three once. The test checks that every row by a bridge is in sight for over a second before you reach it.
