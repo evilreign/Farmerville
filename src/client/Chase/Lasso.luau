@@ -62,6 +62,7 @@ local TUNING = {
 	-- The cinch (LassoTight on, through the tug)
 	CINCH_SLIDE = 12, -- 1/s: slides back onto the neck
 	CINCH_CLOSE = 9, -- 1/s: closes from NOOSE_OPEN to snug
+	MAX_THICK = 0.2, -- thickest rope (studs), on any animal at any size; RopeMesh's lead rope is 0.2
 	MIN_NOOSE = 0.3, -- smallest noose radius, so a chicken's loop still shows round its neck
 	-- The rope (Verlet chain, fist to noose)
 	ROPE_POINTS = 20,
@@ -371,9 +372,11 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 		scale = math.clamp(torso.Size.Y / (if torso.Name == "Torso" then 2 else 1.6), 0.5, 2.5)
 	end
 
-	-- The rope grows with the animal: thin on a chicken (its noose reads as a
-	-- loop), thick on a giant (not a hairline).
-	local thick = math.clamp(0.06 + neckRadius * 0.1, 0.08, 1.0)
+	-- Thin on a chicken (its noose reads as a loop), up to the lead rope's
+	-- 0.2 studs by a horse's neck, and no thicker on bigger animals: only the
+	-- noose grows to fit (Alex, 27 Dec: on a huge hippo the rope was "super
+	-- thick" from the swing to after the fight, at up to 1 stud).
+	local thick = math.clamp(0.06 + neckRadius * 0.1, 0.08, TUNING.MAX_THICK)
 	line:setThickness(thick)
 	coilLine:setThickness(thick)
 	loop:setThickness(thick)
