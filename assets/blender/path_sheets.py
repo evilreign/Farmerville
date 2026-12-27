@@ -17,6 +17,7 @@ from mathutils import Matrix
 import paths as P
 
 D = P.D
+P.OPEN = True
 OUT = os.path.join(D.SA.ROOT, "textures")
 PER_STUD = 128
 CELLS = {n: 8.0 if n in ("path_cogs", "path_dragon") else P.CELL for n in P.SIZES if n not in ("crate_path", "land_gravel_yard")}

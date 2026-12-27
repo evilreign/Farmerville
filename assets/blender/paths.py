@@ -33,6 +33,7 @@ PADS = {"PathPadA": (0.1, 3.0), "PathPadB": (-0.15, -2.95)}
 STONE = (2.0, 2.0)                          # the stepping stone that the second koi swims round
 HINGE = (0.0, 1.9, 3.3)
 ROWS, ROW = 8, 1.0                          # of dragon scales
+OPEN = False                                # path_sheets.py sets it: the scales at the edges are whole, for a picture that repeats
 
 JOINTS = {n: (c[0], c[1], DEPTH) for n, (_, c, _) in COGS.items()}
 JOINTS.update({n: (x, y, DEPTH + 0.19) for n, (x, y) in PADS.items()})
@@ -480,19 +481,26 @@ def path_cogs(s, rng):
 def path_dragon(s, rng):
     """Dragon scales like tiles over glowing embers. Every row lifts in two halves, PathScale<row>A and B, about its back edge."""
     block(s("Body"), "scale_bed", 0.108)
-    sheet(s("Ember"), rect(-3.97, -3.97, 3.97, 3.97), 0.115, "Ember")
+    e = 4.05 if OPEN else 3.97
+    sheet(s("Ember"), rect(-e, -e, e, e), 0.115, "Ember")
     for r in range(ROWS):
         y0 = 4.0 - r * ROW
-        length = 1.6 if r < ROWS - 1 else ROW - 0.005
+        end = r == ROWS - 1 and not OPEN
+        length = ROW - 0.005 if end else 1.6
+        edge = 9.0 if OPEN else 3.995
+        first = None
         for c in range(9 if r % 2 else 8):
             x0 = -4 + c + (0.0 if r % 2 else 0.5)
             w = 0.49
             shape = [(-w * 0.62, 0.0), (w * 0.62, 0.0), (w, -0.32), (w * 0.98, -0.8), (w * 0.62, -1.2), (0.0, -1.6), (-w * 0.62, -1.2), (-w * 0.98, -0.8), (-w, -0.32)]
-            shape = tidy(clip_rect([(x0 + x, y0 + y) for x, y in shape[::-1]], -3.995, y0 - length, 3.995, y0))
+            shape = tidy(clip_rect([(x0 + x, y0 + y) for x, y in shape[::-1]], -edge, y0 - length, edge, y0))
             q = s("PathScale%d%s" % (r, "AB"[c % 2]))
             tone = rng.choice(("scale_a", "scale_a", "scale_b", "scale_c"))
-            low = lambda y: 0.125 + 0.055 * min((y0 - y) / 1.3, 1.0) * (0.75 if r == ROWS - 1 else 1)
-            cx, cy = min(max(x0, -3.9), 3.9), y0 - 0.72
+            first = first or tone
+            if OPEN and c == 8:
+                tone = first                                       # it is the first one again
+            low = lambda y: 0.125 + 0.055 * min((y0 - y) / 1.3, 1.0) * (0.75 if end else 1)
+            cx, cy = min(max(x0, 0.095 - edge), edge - 0.095), y0 - 0.72
             ring = lambda f, up: [(cx + (x - cx) * f, cy + (y - cy) * f, low(cy + (y - cy) * f) + up) for x, y in shape]
             q.loft([ring(1.0, 0.0), ring(0.99, 0.022), ring(0.9, 0.036)], "scale_rim", caps=False)
             keel = lambda fx, fy, up: [(cx + (x - cx) * fx, cy + (y - cy) * fy + 0.05, low(cy + (y - cy) * fy) + up) for x, y in shape]
