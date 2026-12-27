@@ -32,6 +32,7 @@ local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local Config = require(ChaseShared:WaitForChild("Config"))
+local Wary = require(ChaseShared:WaitForChild("Wary"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
@@ -95,6 +96,7 @@ local function openNextName()
 	end)
 end
 local localCooldown: { [Model]: number } = {}
+local REPLY_TIME = 3 -- seconds: by then the server has said how long this animal is wary of us (Wary)
 local started = false
 
 -- The stream of the chased animal to the server (see ChaseService.onSync).
@@ -754,7 +756,7 @@ local function run(animal: Model, info: { [string]: any })
 		end
 		inCinematic = false
 		openNextName()
-		localCooldown[animal] = os.clock() + Config.ESCAPE_COOLDOWN
+		localCooldown[animal] = os.clock() + REPLY_TIME
 		task.delay(Config.PLAYER_COOLDOWN, function()
 			busy = false
 		end)
@@ -1231,7 +1233,7 @@ local function tryBegin(animal: Model)
 			return
 		end
 		warn("[Farmerville] Chase didn't start:", result.error)
-		localCooldown[animal] = os.clock() + 3
+		localCooldown[animal] = os.clock() + (tonumber(result.wait) or 3)
 		busy = false
 		return
 	end
@@ -1280,7 +1282,7 @@ local function tryBegin(animal: Model)
 				cam.CameraSubject = h
 			end
 		end)
-		localCooldown[animal] = os.clock() + Config.ESCAPE_COOLDOWN
+		localCooldown[animal] = os.clock() + REPLY_TIME
 		busy = false
 	end
 end
@@ -1379,7 +1381,7 @@ local function scan()
 			if ownerId and ownerId ~= player.UserId then
 				continue
 			end
-			if (localCooldown[inst] or 0) <= now then
+			if (localCooldown[inst] or 0) <= now and Wary.left(inst, player.UserId) <= 0 then
 				local pivot = inst:GetPivot().Position
 				local d = flat(pivot - root.Position).Magnitude
 				if d < 60 * math.max(1, Animals.sizeOf(inst)) and math.abs(pivot.Y - root.Position.Y) < 12 then
@@ -1403,9 +1405,10 @@ local function scan()
 	end
 end
 
--- Walking near this animal doesn't start a chase for a while: you just let it go.
-function Controller.leaveBe(animal: Model, seconds: number)
-	localCooldown[animal] = os.clock() + seconds
+-- You are letting this animal go: walking near it doesn't start a chase until the
+-- server has said how long it is wary of you.
+function Controller.leaveBe(animal: Model)
+	localCooldown[animal] = os.clock() + REPLY_TIME
 end
 
 function Controller.isBusy(): boolean

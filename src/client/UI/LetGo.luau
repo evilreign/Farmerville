@@ -33,7 +33,6 @@ local WIDTH, HEIGHT = 300, 52
 local FINGER = 40 -- real pixels it is always tall, however small our own scale gets
 local GAP = 10 -- above the auto-buy button
 local ROPE_TAG = "FV_Lassoed" -- LeadService.ROPE_TAG
-local WARY = 20 -- seconds before walking near it starts a new chase (ESCAPE_COOLDOWN)
 
 -- What the hold has filled after `dt` more seconds: 0 to 1, and it drains quickly.
 function LetGo.fill(progress: number, dt: number, holding: boolean): number
@@ -136,7 +135,7 @@ function LetGo.start(player: Player)
 		sending = true
 		show(false)
 		-- Before the server lets it loose beside you, or it would be a new chase at once.
-		Chase.leaveBe(model, WARY)
+		Chase.leaveBe(model)
 		local result = Net.request("LetGoAnimal", {})
 		if not result.ok and onRope(player) then -- not when it was claimed just before
 			Notifications.show(tostring(result.error), "error")

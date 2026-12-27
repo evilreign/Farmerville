@@ -35,7 +35,7 @@ Walk up to a wild horse or cow and a cinematic takes over:
    any other way lets it go, and it turns wild again where it stands.
    To let it go yourself, hold the red **LET GO** button for a second
    (Backspace, or View on a gamepad). It wanders off, your ticket stays good, and you can
-   chase another one at once. The same animal is wary of you for 20 seconds.
+   chase another one at once. The same animal is wary of you for 15 seconds.
    Outside World 1 (a runaway farm animal, admin spawns) there is no barrier,
    so a catch is claimed straight away.
 
@@ -49,6 +49,11 @@ Backspace, or the gamepad's View button) to give up: the camera and controls
 come straight back, the animal gets away as if it had escaped (it runs on,
 the rope disappears for watchers, and it's wary of you for a while), and a
 trip ticket still counts.
+
+**After it gets away.** You wait 15 seconds before you can chase that animal again
+(`Config.ESCAPE_COOLDOWN`, about 12 of them after the last scene), and 2.5 before any other. The
+sign over the animal counts it down. The wait is yours only (`src/shared/Chase/Wary.luau`): anyone
+else can chase the animal at once, also while it is still running. Rejoining doesn't clear it.
 
 ## Stats
 

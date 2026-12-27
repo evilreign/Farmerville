@@ -19,6 +19,7 @@ local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local Difficulty = require(Shared:WaitForChild("Chase"):WaitForChild("Difficulty"))
+local Wary = require(Shared:WaitForChild("Chase"):WaitForChild("Wary"))
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
 local C = require(script.Parent.Parent.UI.Components)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
@@ -276,7 +277,13 @@ local function refresh()
 	c.name.TextColor3 = if finish then finish.color else Colors.woodText
 	c.speed(animalSpeed, speed)
 	c.strength(animalStrength, strength)
-	c.verdict(verdict(speed, strength, animalSpeed, animalStrength))
+	local wait = Wary.left(animal, player.UserId)
+	if wait > 0 then
+		-- It got away from you: only you have to wait.
+		c.verdict(string.format("Try again in %d s", math.ceil(wait)), ORANGE)
+	else
+		c.verdict(verdict(speed, strength, animalSpeed, animalStrength))
+	end
 end
 
 local function follow()

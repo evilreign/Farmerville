@@ -58,6 +58,7 @@ local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
+local Wary = require(ChaseShared:WaitForChild("Wary"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
@@ -100,7 +101,8 @@ local cooldownUntil: { [Player]: number } = {}
 -- The player's own computer moves them during a chase, and until its last scene is
 -- over. A teleport before that would be undone, but would still end the trip.
 local sceneUntil: { [Player]: number } = {}
-local escapedFrom: { [Model]: { [Player]: number } } = {}
+-- Escaped animals the server is still running to the end of their path.
+local fleeing: { [Model]: Session } = {}
 local nextToken = 0
 local started = false
 
@@ -217,7 +219,6 @@ local function removeWild(model: Model)
 		stop()
 	end
 	wanderStops[model] = nil
-	escapedFrom[model] = nil
 	model:Destroy()
 end
 
@@ -309,6 +310,7 @@ local function runAlong(session: Session, fromDistance: number)
 		local s = fromDistance
 		local sampler = session.sampler
 		session.moving = true
+		fleeing[session.animal] = session
 		while session.moving and session.animal.Parent and s < sampler.length do
 			local nextS = math.min(sampler.length, s + 9) -- short legs, to follow the bends
 			local target = sampler:at(nextS)
@@ -318,6 +320,9 @@ local function runAlong(session: Session, fromDistance: number)
 		end
 		local wasMoving = session.moving
 		session.moving = false
+		if fleeing[session.animal] == session then
+			fleeing[session.animal] = nil
+		end
 		local arrive = session.onArrive
 		if wasMoving and arrive then
 			arrive()
@@ -391,9 +396,7 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 		end
 	else
 		-- It got away: finish the run, then settle down where it ended up.
-		local list = escapedFrom[animal] or {}
-		list[session.player] = os.clock() + Config.ESCAPE_COOLDOWN
-		escapedFrom[animal] = list
+		Wary.set(animal, session.player.UserId, Config.ESCAPE_COOLDOWN)
 		-- The run along the flee path carries on (runAlong); once it arrives it
 		-- settles down and wanders there.
 		local function settle()
@@ -413,6 +416,14 @@ local function endSession(session: Session, caught: boolean, distance: number?):
 		end
 	end
 	return record
+end
+
+-- `wait`: seconds until the player's client may ask about this animal again.
+local SOON = 0.5
+local function failFor(message: string, wait: number): any
+	local r: any = Net.fail(message)
+	r.wait = wait
+	return r
 end
 
 local function begin(player: Player, payload: any): any
@@ -438,15 +449,16 @@ local function begin(player: Player, payload: any): any
 	if LeadService.isLeading(player) then
 		return Net.fail("You can only bring back one animal at a time. Lead this one back to the Meadow Gate first.")
 	end
-	if (cooldownUntil[player] or 0) > os.clock() then
-		return Net.fail("Catch your breath first.")
+	local breath = (cooldownUntil[player] or 0) - os.clock()
+	if breath > 0 then
+		return failFor("Catch your breath first.", breath)
 	end
 	if animal:GetAttribute("ChasedBy") then
-		return Net.fail("Someone else is already chasing it.")
+		return failFor("Someone else is already chasing it.", SOON)
 	end
-	local esc = escapedFrom[animal]
-	if esc and (esc[player] or 0) > os.clock() then
-		return Net.fail("It's wary of you now. Give it a moment.")
+	local wary = Wary.left(animal, player.UserId)
+	if wary > 0 then
+		return failFor("It's wary of you now. Give it a moment.", wary)
 	end
 	local root = rootOf(player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -458,7 +470,7 @@ local function begin(player: Player, payload: any): any
 	local apos = here.Position
 	local flatDist = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(apos.X, 0, apos.Z)).Magnitude
 	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 5 then
-		return Net.fail("Get closer first.")
+		return failFor("Get closer first.", SOON) -- it may be running past
 	end
 
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
@@ -481,6 +493,16 @@ local function begin(player: Player, payload: any): any
 	local pathLength = Config.PATH_LENGTH * math.sqrt(math.max(Animals.sizeOf(animal), 1))
 	local points = Path.plan(apos, root.Position, profile.cinematic.weave, seed, AnimalNav.body(animal), pathLength, animal)
 	local sampler = Path.sampler(points)
+	-- Two players at the same moment: the first one has it.
+	if animal:GetAttribute("ChasedBy") or sessions[player] then
+		return failFor("Someone else is already chasing it.", SOON)
+	end
+	-- Still running from the last player: that run is over.
+	local last = fleeing[animal]
+	if last then
+		last.moving = false
+		fleeing[animal] = nil
+	end
 	AnimalHerd.clearWay(animal, points)
 	local session: Session = {
 		player = player,
@@ -947,9 +969,7 @@ function ChaseService.start()
 		remove = removeWild,
 		-- As after an escape: no new chase between these two for a while.
 		wary = function(animal: Model, player: Player)
-			local list = escapedFrom[animal] or {}
-			list[player] = os.clock() + Config.ESCAPE_COOLDOWN
-			escapedFrom[animal] = list
+			Wary.set(animal, player.UserId, Config.ESCAPE_COOLDOWN)
 		end,
 	})
 
