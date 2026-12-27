@@ -46,15 +46,15 @@ end
 local BOARDS = 500
 local PER_ZONE = 5
 for _, zones in { 1, 2, 3, 9 } do
-	for _, farm in { "nothing", "newest", "oldest", "one" } do
+	for _, farm in { "nothing", "newest", "arrived", "oldest", "one" } do
 		-- The goods stand in for five from each zone; which ones they are makes no difference.
-		local pools = { bag = {}, animals = {}, rarity = {}, reach = {}, ahead = {}, zonesBack = {}, last = {} }
+		local pools = { bag = {}, animals = {}, rarity = {}, reach = {}, ahead = {}, zonesBack = {}, ownsNew = farm == "newest" or farm == "one" or (farm == "oldest" and zones == 1), last = {} }
 		for i = 1, zones * PER_ZONE do
 			local id = Goods.LIST[i].id
 			local back = zones - 1 - (i - 1) // PER_ZONE
 			pools.zonesBack[id] = back
 			table.insert(pools.reach, id)
-			if (farm == "newest" and back == 0) or (farm == "oldest" and back == zones - 1) or (farm == "one" and i == zones * PER_ZONE) then
+			if (farm == "newest" and back == 0) or (farm == "arrived" and back > 0 and back <= 2) or (farm == "oldest" and back == zones - 1) or (farm == "one" and i == zones * PER_ZONE) then
 				table.insert(pools.animals, id)
 				pools.bag[id] = 6
 			else
@@ -62,7 +62,7 @@ for _, zones in { 1, 2, 3, 9 } do
 			end
 		end
 		local kinds = { mixed = 0, new = 0, old = 0 }
-		local goods, most, valid = 0, 0, true
+		local goods, most, valid, ready = 0, 0, true, 0
 		for _ = 1, BOARDS do
 			local list = Orders.generate(rng, pools)
 			local asked = {}
@@ -79,8 +79,10 @@ for _, zones in { 1, 2, 3, 9 } do
 				valid = valid and count >= 1 and count <= Orders.MAX_ITEMS and times >= 2 and order.pay <= Orders.sellValue(order) * 3 + 5
 				local kind = if new and old then "mixed" elseif new then "new" else "old"
 				kinds[kind] += 1
-				-- One zone back: at least 2 items. Further back: at least 3. One of them new.
-				valid = valid and new and count >= math.min(3, 1 + oldest)
+				-- One zone back: at least 2 items. Further back: at least 3, one of them new
+				-- once they own something new.
+				valid = valid and count >= math.min(3, 1 + oldest) and (new or oldest < 2 or not pools.ownsNew)
+				ready += if Orders.canFill(order, pools.bag) then 1 else 0
 			end
 			valid = valid and #list == Orders.COUNT
 			pools.last = {}
@@ -91,10 +93,12 @@ for _, zones in { 1, 2, 3, 9 } do
 			end
 		end
 		local mixed, new = kinds.mixed / BOARDS, kinds.new / BOARDS
-		local text = string.format("%d zones, animals: %-8s %.1f goods, %.1f mixed, %.1f new orders", zones, farm, goods / BOARDS, mixed, new)
+		local text = string.format("%d zones, animals: %-8s %.1f goods, %.1f mixed, %.1f new orders, %.1f ready", zones, farm, goods / BOARDS, mixed, new, ready / BOARDS)
 		local ok = valid and (most <= Orders.SAME_MAX or zones == 1)
 		if zones > 1 then
-			ok = ok and goods / BOARDS >= 9 and mixed >= 4 and new >= 2
+			ok = ok and goods / BOARDS >= 9 and mixed >= 2 and new >= 1
+			-- Someone who just bought a ticket, with nothing from the new zone.
+			ok = ok and ((farm ~= "arrived" and farm ~= "oldest") or ready / BOARDS >= 3)
 		end
 		check(ok, text)
 	end

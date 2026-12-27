@@ -97,20 +97,8 @@ local function poolsFor(data: any): Orders.Pools
 			rarities[rarityOf(good)] = true
 		end
 	end
-	-- Every order with an older item asks for one from their newest zone too. After buying a ticket
-	-- that is still the zone before, until they have an animal or item from the new one, or
-	-- they couldn't fill any order.
-	local newest = 0
-	for _, good in Goods.LIST do
-		if fromAnimals[good.id] or bag[good.id] then
-			newest = math.max(newest, math.min(ticketZone, zoneOf(good)))
-		end
-	end
-	if newest == 0 then
-		newest = ticketZone
-	end
 	local nextZone = Worlds.zone(Orders.WORLDS[1], ticketZone + 1)
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, last = {} }
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, ownsNew = false, last = {} }
 	for _, order in data.orders.list do
 		for _, item in order.items do
 			pools.last[item.key] = true
@@ -122,7 +110,8 @@ local function poolsFor(data: any): Orders.Pools
 			table.insert(pools.animals, id)
 		end
 		local zoneId = zoneOf(good)
-		pools.zonesBack[id] = if zoneId > newest and zoneId <= ticketZone then -1 else math.max(0, newest - zoneId) -- an animal from further on is new too
+		pools.zonesBack[id] = math.max(0, ticketZone - zoneId) -- an animal from further on is new too
+		pools.ownsNew = pools.ownsNew or (zoneId >= ticketZone and (fromAnimals[id] == true or bag[id] ~= nil))
 		if not unlocked[zoneId] then
 			if nextZone and nextZone.open and zoneId == nextZone.id then
 				table.insert(pools.ahead, id)
