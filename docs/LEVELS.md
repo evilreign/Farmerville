@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 12% more than the one before up to level 30 (15, 17, 19, 21, ... 401), then 6% more up to 50, 6.5% up to 60, 4.2% up to 120, 3.4% up to 200, 2.2% up to 300 and 0.6% after that, without end |
+| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 15.8% more up to 30, 11.8% up to 50, 9.2% up to 100, 8.3% up to 175, 5% up to 250, 3.5% up to 350, 1% up to 1,300 and 0.6% after that, without end |
 | Level limit | 50, then 100, 175, 250, 350, 450, 575, 700 and so on, one for each rebirth. The step grows by 25 every two rebirths (owner's request). Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -26,33 +26,50 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 
 The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round. An average race earns about 83% of it and an average ride 73%. Dusty's boots and lassos
-([UPGRADES.md](UPGRADES.md)) multiply that by up to 270, in ten big steps: up to 45 in World 1, and five more after it. The minigame tiers
+XP of a flawless round. An average race earns about 83% of it and an average ride 82%. Dusty's boots and lassos
+([UPGRADES.md](UPGRADES.md)) multiply that by up to 240,000, in ten big steps: up to 1,000 in World 1, and five more after it. The minigame tiers
 are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
 |---|---|---|---|---|---|
 | 1 | 1 | free | 100 | 110 |  |
-| 2 | 1 | 100 | 155 | 175 | 5 |
-| 3 | 2 | 600 | 240 | 275 | 10 to 15 |
-| 4 | 2 | 2,500 | 370 | 425 | 15 to 20 |
-| 5 | 3 | 7,500 | 570 | 655 | 30 to 35 |
-| 6 | 3 | 20,000 | 870 | 1,000 | 40, or just after the first rebirth |
-| 7 | 4 | 50,000 | 1,320 | 1,520 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 1,850 | 2,200 | 70 to 80 |
-| 9 | 5 | 250,000 | 2,650 | 3,100 | 85 to 90 |
-| 10 | 5 | 500,000 | 3,750 | 4,400 | 95 to 120, before or after the second rebirth |
-| 11 | 6 | 1,000,000 | 5,300 | 6,600 | 90 to 110 |
-| 12 | 6 | 2,000,000 | 7,500 | 9,400 | 120 to 130 |
-| 13 | 7 | 4,000,000 | 11,300 | 14,200 | 140 |
-| 14 | 7 | 8,000,000 | 17,000 | 21,400 | around the third rebirth |
-| 15 | 8 | 12,000,000 | 25,400 | 32,200 | 120, after the third rebirth |
-| 16 | 8 | 20,000,000 | 38,200 | 48,400 | around the fourth rebirth |
-| 17 | 9 | 35,000,000 | 57,400 | 73,000 | 140 to 220 |
-| 18 | 9 | 60,000,000 | 86,100 | 110,000 | 220 to 250 |
+| 2 | 1 | 100 | 250 | 280 | 5 |
+| 3 | 2 | 600 | 625 | 715 | 10 to 15 |
+| 4 | 2 | 2,500 | 1,600 | 1,800 | 15 to 20 |
+| 5 | 3 | 7,500 | 3,900 | 4,500 | 30 to 35 |
+| 6 | 3 | 20,000 | 9,800 | 11,000 | 40, or just after the first rebirth |
+| 7 | 4 | 50,000 | 24,000 | 28,000 | 50, after the first rebirth |
+| 8 | 4 | 120,000 | 61,000 | 73,000 | 70 to 80 |
+| 9 | 5 | 250,000 | 150,000 | 180,000 | 85 to 90 |
+| 10 | 5 | 500,000 | 380,000 | 450,000 | 95 to 120, before or after the second rebirth |
+| 11 | 6 | 1,000,000 | 950,000 | 1,200,000 | 90 to 110 |
+| 12 | 6 | 2,000,000 | 2,400,000 | 3,000,000 | 120 to 130 |
+| 13 | 7 | 4,000,000 | 6,000,000 | 7,500,000 | 140 |
+| 14 | 7 | 8,000,000 | 15,000,000 | 19,000,000 | around the third rebirth |
+| 15 | 8 | 12,000,000 | 37,000,000 | 47,000,000 | 120, after the third rebirth |
+| 16 | 8 | 20,000,000 | 93,000,000 | 120,000,000 | around the fourth rebirth |
+| 17 | 9 | 35,000,000 | 230,000,000 | 290,000,000 | 140 to 220 |
+| 18 | 9 | 60,000,000 | 580,000,000 | 740,000,000 | 220 to 250 |
 
-Every tier of the minigames, boots and lassos gives at least 1.4 times the XP of the one before, so a player
-feels each one. The message after buying says how much (`Upgrades.xpStep`).
+Every tier of the minigames gives 2.5 times the XP of the one before, and boots and lassos about 4 times, then 3 from tier 7, so a
+player feels each one. The message after buying says how much (`Upgrades.xpStep`).
+
+The XP a level needs grows just as fast. So a player with the upgrades they can pay for levels as fast as they should, and one
+with old upgrades is as good as stuck until they earn coins (owner's request: a larger requirement, never less XP for a
+round). Three tiers and one pair of boots behind takes about 65 times as long. It was 6 to 9 times when tiers gave 1.5 and boots 1.8 times. Change
+one of the two (`value` in Upgrades, `Levels.GROWTH`) and the other has to follow, or the game takes longer to beat. Minutes of racing without a break for 25 levels:
+
+| From level | With tier, boots | Minutes | Next tier missing | Those boots missing | Three tiers and those boots missing |
+|---|---|---|---|---|---|
+| 25 | 4, 3 | 6 | 16 | 25 | 415 |
+| 50 | 6, 3 | 11 | 27 | 43 | 706 |
+| 100 | 9, 5 | 2 | 4 | 6 | 106 |
+| 140 | 11, 5 | 3 | 9 | 13 | 221 |
+| 175 | 12, 6 | 3 | 9 | 14 | 230 |
+| 200 | 13, 6 | 2 | 6 | 10 | 167 |
+| 200 | 14, 6 | 1 | 2 | 4 | 66 |
+| 250 | 16, 6 | 1 | 4 | 6 | 93 |
+| 350 | 18, 6 | 3 | 7 | 11 | 177 |
 
 A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
 A race takes about 31 seconds against 37 on the first tier, and 22 against 28 on the last.
@@ -61,17 +78,17 @@ A new player starts with no coins and one Zone 1 ticket, so all of these are ear
 animals.
 
 World 1 should take four to five hours: the owner found 8 hours too slow and 3 hours too much XP. In the simulation a
-normal player first catches a Zone 9 animal after about 4.7 hours, during the fourth rebirth's levels. If the limits or the XP growth
+normal player first catches a Zone 9 animal after about 4.2 hours (a casual one 5.1, one who trains whenever they can 4.1), during the fourth rebirth's levels. If the limits or the XP growth
 change, check the simulation again.
 
-Simulated hours since the rebirth before, average of three runs with every tier of boots and lassos there is (up to 270x). The skilled player
-plays the minigames better. These haven't been checked by playing:
+Simulated hours since the rebirth before, average of three runs with every tier of boots and lassos there is (up to 240,000x). These haven't been checked by playing:
 
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level needed | 50 | 100 | 175 | 250 | 350 | 450 | 575 | 700 |
-| Skilled player | 1.0 | 1.1 | 1.6 | 0.8 | 0.8 | 0.6 | 0.8 | 0.8 |
-| Normal player | 1.2 | 1.1 | 1.8 | 1.0 | 0.7 | 0.7 | 0.9 | 0.9 |
+| Casual player | 1.5 | 1.5 | 1.9 | 0.9 | 1.1 | 1.0 | 1.2 | 1.2 |
+| Normal player | 1.2 | 1.0 | 1.6 | 0.8 | 0.8 | 0.8 | 0.9 | 0.9 |
+| Trains whenever they can | 1.2 | 0.9 | 1.7 | 0.8 | 0.7 | 1.0 | 0.8 | 0.7 |
 
 ### Pace, by the minute
 
@@ -80,26 +97,8 @@ ride 37 and 28. With Auto on and the same skill in both, the same tier of race a
 6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
 about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
 
-Levels a minute in the race, with what the simulated player owns by then (the bull comes to about the same):
-
-| Level | Rebirths | Minigame tier | Boots or lasso tier | Race |
-|---|---|---|---|---|
-| 25 | 0 | 4 | 2 | 6 |
-| 50 | 1 | 6 | 4 | 18 |
-| 100 | 2 | 9 | 5 | 21 |
-| 150 | 2 | 11 | 5 | 9 |
-| 175 | 3 | 12 | 6 | 17 |
-| 185 | 3 | 13 | 6 | 18 |
-| 250 | 4 | 17 | 6 | 34 |
-| 350 | 5 | 18 | 6 | 31 |
-| 450 | 6 | 18 | 6 | 31 |
-
-It is slowest just before a rebirth: 9 at level 90, 6 at 165, 19 at 340.
-
-Past 300 a level costs 0.6% more than the one before, for what is still to come. A rebirth raises the limit by 100 and more, which makes its
-top levels cost 1.8 to 2.1 times as much, for 1.8 times the XP. So with every upgrade bought each rebirth takes a bit longer than
-the one before. The boots and lassos of tiers 7 to 11 come in between and slow that down: a normal player's ninth takes 1.1 hours and the twelfth 1.9,
-where they took 2.3 and 8 before.
+Past 350 a level costs 1% more than the one before. A rebirth raises the limit by 100 and more, which makes its
+top levels cost at least 2.6 times as much, for 1.8 times the XP. The boots and lassos of tiers 7 to 11 make up for that.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes

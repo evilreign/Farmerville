@@ -22,7 +22,11 @@ function Util.compact(n: number): string
 		s = s:gsub("%.0$", "")
 		return s .. suffix
 	end
-	if a >= 1e9 then
+	if a >= 1e15 then
+		return fmt(n / 1e15, "Qa")
+	elseif a >= 1e12 then
+		return fmt(n / 1e12, "T")
+	elseif a >= 1e9 then
 		return fmt(n / 1e9, "B")
 	elseif a >= 1e6 then
 		return fmt(n / 1e6, "M")
