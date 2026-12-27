@@ -25,6 +25,7 @@ local BarnGates = require(script.Parent.BarnGates)
 local CrateHands = require(script.Parent.CrateHands)
 local CrateShow = require(script.Parent.CrateShow)
 local DecorClips = require(script.Parent.DecorClips)
+local PathReady = require(script.Parent.PathReady)
 local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
 local Flight = require(script.Parent.Flight)
@@ -238,6 +239,7 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 end
 
 function App.start(player: Player?)
+	PathReady.start() -- before the first farm comes in
 	if started then
 		return
 	end
