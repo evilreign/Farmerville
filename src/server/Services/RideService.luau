@@ -5,7 +5,13 @@
 --   RideService.refusal(player, animal) -> string?     why they can't get on right now
 --   RideService.ride(player, animal, going) -> Ending  yields until they are off, or going() is false
 --   RideService.isOn(player, animal) -> boolean
+--   RideService.animalOf(player) -> Model?
 --   RideService.getOff(player, beside)                 at once. beside: puts them on the ground next to it
+--   RideService.hopOff(player, beside)                 the same for a passenger
+--
+-- Requests: HopOn { rider }     sit behind another player (their UserId) on the animal they ride
+--           HopOff {}
+--           RideAlone { alone } a rider wants no passengers; those they have get off
 --
 -- The player's own Humanoid stays what moves, so keyboard, touch, gamepad, jumping, the camera
 -- and what others see all work as on foot. It is held up at the height of the animal's back
@@ -14,6 +20,11 @@
 --
 -- A box as high as the animal's back goes along, or they would glide over fences. It is no
 -- wider than a gate lets through, and stays off the ground for slopes and steps.
+--
+-- Passengers sit behind the rider wherever its back has room (Riding.guests). They hang from the
+-- rider's root part too, sitting and without weight, so the rider's client moves them all.
+-- They get off by jumping or with their button. When the ride ends for whatever reason they
+-- are put on the ground first, so nobody is taken along on the rider's teleport.
 --
 -- The rider's client steers and animates (src/client/Riding.luau); Riding.RIDER on the animal
 -- keeps AnimalAnimator from moving it.
@@ -30,6 +41,7 @@ local Ground = require(Shared.Util.Ground)
 local TrainingConfig = require(Shared.Training.Config)
 
 local LevelService = require(script.Parent.LevelService)
+local Net = require(script.Parent.Net)
 local TravelService = require(script.Parent.TravelService)
 
 local RideService = {}
@@ -45,6 +57,19 @@ local ABYSS = 80 -- studs above where Roblox deletes what falls: the animal must
 -- off: they got off, or something took them off. stopped: going() said so. fell: over the edge
 export type Ending = "off" | "stopped" | "fell"
 
+type Guest = {
+	player: Player,
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	place: number,
+	z: number, -- where along the animal
+	hip: number,
+	weld: Weld,
+	light: { BasePart }, -- parts made massless
+	conns: { RBXScriptConnection },
+}
+
 type Ride = {
 	player: Player,
 	character: Model,
@@ -55,9 +80,13 @@ type Ride = {
 	made: { Instance }, -- welds and the box
 	parts: { BasePart }, -- the animal's
 	died: RBXScriptConnection,
+	lift: number, -- its root part over the animal's feet
+	z: number, -- and behind the middle of them
+	guests: { [number]: Guest }, -- by place
 }
 
 local rides: { [Player]: Ride } = {}
+local guestOf: { [Player]: Ride } = {}
 
 local function bodyOf(player: Player): (Model?, Humanoid?, BasePart?)
 	local character = player.Character
@@ -128,6 +157,11 @@ function RideService.isOn(player: Player, animal: Model): boolean
 	return ride ~= nil and ride.animal == animal
 end
 
+function RideService.animalOf(player: Player): Model?
+	local ride = rides[player]
+	return ride and ride.animal
+end
+
 local function weld(ride: Ride, part: BasePart, offset: CFrame)
 	local w = Instance.new("Weld")
 	w.Name = "RideWeld"
@@ -145,10 +179,11 @@ local function getOn(player: Player, animal: Model): boolean
 		return false
 	end
 	RideService.getOff(player, false) -- one at a time
+	RideService.hopOff(player, false)
 	Animals.halt(animal) -- also what it was in the middle of would move it later on
 	local at = upright(animal:GetPivot())
 	animal:PivotTo(at)
-	local lift = seat.height + Riding.sitting(character)
+	local lift = seat.height + seat.lift + Riding.sitting(character)
 	local rootAt = at * CFrame.new(0, lift, seat.z)
 
 	local ride: Ride = {
@@ -160,6 +195,9 @@ local function getOn(player: Player, animal: Model): boolean
 		hip = humanoid.HipHeight,
 		made = {},
 		parts = {},
+		lift = lift,
+		z = seat.z,
+		guests = {},
 		died = humanoid.Died:Connect(function()
 			RideService.getOff(player, false) -- before the character comes apart
 		end),
@@ -209,6 +247,7 @@ local function getOn(player: Player, animal: Model): boolean
 end
 
 -- An open spot next to the animal: at its left as from a horse, or wherever there is one.
+-- `at`: the animal, or the place on it they come from.
 local function spotBeside(animal: Model, at: CFrame): Vector3
 	local side = AnimalNav.body(animal).side + 1
 	local from = at.Position + Vector3.new(0, 2.5, 0)
@@ -227,6 +266,9 @@ function RideService.getOff(player: Player, beside: boolean)
 	local ride = rides[player]
 	if not ride then
 		return
+	end
+	for _, guest in table.clone(ride.guests) do
+		RideService.hopOff(guest.player, true) -- while the animal is still where they were
 	end
 	rides[player] = nil
 	ride.died:Disconnect()
@@ -255,6 +297,178 @@ function RideService.getOff(player: Player, beside: boolean)
 	player:SetAttribute(Riding.RIDING, nil)
 	animal:SetAttribute(Riding.RIDER, nil) -- last: from here on clients move it again
 end
+
+-------------------------------------------------------------------------------
+-- Passengers
+-------------------------------------------------------------------------------
+local function countGuests(ride: Ride)
+	local n = 0
+	for _ in ride.guests do
+		n += 1
+	end
+	ride.animal:SetAttribute(Riding.GUESTS, if n > 0 then n else nil)
+end
+
+-- Why they can't hop on, or the ride and the first free place.
+local function placeFor(player: Player, rider: Player?): (string?, Ride?, number)
+	local ride = rider and rides[rider]
+	if not rider or not ride then
+		return "They aren't riding any more.", nil, 0
+	elseif rider == player or rides[player] then
+		return "Get off your animal first.", nil, 0
+	elseif rider:GetAttribute(Riding.ALONE) then
+		return rider.DisplayName .. " is riding alone.", nil, 0
+	end
+	local character, _, root = bodyOf(player)
+	if not character or not root or player:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) == true then
+		return "You can't ride right now.", nil, 0
+	end
+	local why = TravelService.blocked(player)
+	if why then
+		return why, nil, 0
+	end
+	local at, body = ride.animal:GetPivot(), AnimalNav.body(ride.animal)
+	local away = Vector3.new(at.X - root.Position.X, 0, at.Z - root.Position.Z).Magnitude
+	-- Some more than their own client allows, because it is on the move.
+	if away > body.side + body.spine + Riding.HOP_REACH * 2 then
+		return "Walk up to the animal first.", nil, 0
+	end
+	for place = 1, Riding.guests(ride.animal) do
+		if not ride.guests[place] then
+			return nil, ride, place
+		end
+	end
+	return "There's no room left on its back.", nil, 0
+end
+
+local function hopOn(player: Player, rider: Player?): string?
+	if rider and rides[rider] and guestOf[player] == rides[rider] then
+		return nil -- already there
+	end
+	local why, ride, place = placeFor(player, rider)
+	local character, humanoid, root = bodyOf(player)
+	local seat = ride and Riding.guestSeat(ride.animal, place)
+	if why or not ride or not character or not humanoid or not root or not seat then
+		return why or "You can't ride right now."
+	end
+	RideService.hopOff(player, false)
+	local up = seat.height + seat.lift + Riding.sitting(character)
+	local offset = CFrame.new(0, up - ride.lift, seat.z - ride.z)
+	local guest: Guest = {
+		player = player,
+		character = character,
+		humanoid = humanoid,
+		root = root,
+		place = place,
+		z = seat.z,
+		hip = humanoid.HipHeight,
+		weld = Instance.new("Weld"),
+		light = {},
+		conns = {},
+	}
+	ride.guests[place] = guest
+	guestOf[player] = ride
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and not part.Massless then
+			part.Massless = true
+			table.insert(guest.light, part)
+		end
+	end
+	root.RootPriority = -127 -- the rider's stays the one that moves them all
+	humanoid.HipHeight = ride.humanoid.HipHeight -- the clips are stretched by it (client Riding.luau)
+	humanoid.Sit = true
+	character:PivotTo(ride.root.CFrame * offset)
+	guest.weld.Name = "RideWeld"
+	guest.weld.Part0 = ride.root
+	guest.weld.Part1 = root
+	guest.weld.C0 = offset
+	guest.weld.Parent = root
+	pcall(function()
+		ride.root:SetNetworkOwner(ride.player)
+	end)
+	table.insert(guest.conns, humanoid.Died:Connect(function()
+		RideService.hopOff(player, false)
+	end))
+	table.insert(guest.conns, humanoid:GetPropertyChangedSignal("Sit"):Connect(function()
+		if not humanoid.Sit then
+			RideService.hopOff(player, true) -- they jumped
+		end
+	end))
+	player:SetAttribute(Riding.PLACE, place)
+	player:SetAttribute(Riding.WITH, ride.player.UserId)
+	countGuests(ride)
+	return nil
+end
+
+function RideService.hopOff(player: Player, beside: boolean)
+	local ride = guestOf[player]
+	if not ride then
+		return
+	end
+	guestOf[player] = nil
+	for place, guest in table.clone(ride.guests) do
+		if guest.player ~= player then
+			continue
+		end
+		ride.guests[place] = nil
+		for _, conn in guest.conns do
+			conn:Disconnect()
+		end
+		guest.weld:Destroy()
+		for _, part in guest.light do
+			part.Massless = false
+		end
+		guest.root.RootPriority = 0
+		guest.humanoid.HipHeight = guest.hip
+		guest.humanoid.Sit = false
+		if player.Character == guest.character and guest.humanoid.Health > 0 then
+			pcall(function()
+				guest.root:SetNetworkOwner(player)
+			end)
+			if beside then
+				local at = upright(ride.animal:GetPivot())
+				guest.character:PivotTo(Ground.characterCFrame(guest.character, spotBeside(ride.animal, at * CFrame.new(0, 0, guest.z)), at.LookVector))
+				guest.root.AssemblyLinearVelocity = Vector3.zero
+			end
+		end
+	end
+	player:SetAttribute(Riding.WITH, nil)
+	player:SetAttribute(Riding.PLACE, nil)
+	countGuests(ride)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	RideService.hopOff(player, false)
+end)
+
+Net.register("HopOn", function(player: Player, payload: any)
+	local id = Net.check.int(payload.rider, -1e15, 1e15)
+	local rider = nil
+	for _, other in Players:GetPlayers() do
+		if id and other.UserId == id then
+			rider = other
+		end
+	end
+	local why = hopOn(player, rider)
+	return if why then Net.fail(why) else { ok = true, noStateChange = true }
+end)
+
+Net.register("HopOff", function(player: Player)
+	RideService.hopOff(player, true)
+	return { ok = true, noStateChange = true }
+end)
+
+Net.register("RideAlone", function(player: Player, payload: any)
+	local alone = payload.alone == true
+	player:SetAttribute(Riding.ALONE, if alone then true else nil)
+	local ride = rides[player]
+	if alone and ride then
+		for _, guest in table.clone(ride.guests) do
+			RideService.hopOff(guest.player, true)
+		end
+	end
+	return { ok = true, noStateChange = true }
+end)
 
 function RideService.ride(player: Player, animal: Model, going: () -> boolean): Ending
 	if RideService.refusal(player, animal) ~= nil or not getOn(player, animal) then

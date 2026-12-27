@@ -157,7 +157,7 @@ local stubs = {
 	end },
 	["src/client/Context"] = { playerGui = playerGui },
 	["src/client/State"] = State,
-	["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end },
+	["src/client/LevelUp"] = { live = function() end, seen = function() end, shine = function() end },
 	["src/client/TouchTap"] = { under = function(at)
 		return at.X < 0, at.Y < 0 -- the test says so with a place outside the screen
 	end },

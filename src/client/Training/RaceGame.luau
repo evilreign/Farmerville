@@ -243,7 +243,13 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			coming = nil
 		end
 	end
+	-- Over the line the camera turns round and looks back down the track. So towards the end of
+	-- a race what you pass stays up, as far as you see ahead.
+	local function kept(s: number): number
+		return if sim.done then course.ahead else math.max(0, s - RoosterRace.DISTANCE + course.ahead)
+	end
 	local function showObstacles(s: number, tick: number)
+		local gone = s - SHOW_BEHIND - kept(s)
 		nextShown = raise(sim.obstacles, shown, nextShown, s, 0)
 		local following = link.nextSeed
 		if link.auto and following and s + showAhead > RoosterRace.DISTANCE then
@@ -258,7 +264,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		end
 		for i, it in shown do
 			local o, model = sim.obstacles[i], it.model
-			if o.s < s - SHOW_BEHIND then
+			if o.s < gone then
 				drop(it)
 				shown[i] = nil
 				continue
@@ -442,7 +448,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		session:stand(real * pose, if sim.tick > 0 and not sim.done and not lesson.paused then real.LookVector * sim.v else nil)
 		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)
 		way.follow()
-		course.follow(start + s)
+		course.follow(start + s, kept(s))
 		if rooster then
 			local r = math.min(prevRooster + (sim.rooster - prevRooster) * a, RoosterRace.DISTANCE + 6)
 			trail *= math.exp(-2.5 * dt)

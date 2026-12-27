@@ -14,7 +14,7 @@ Walk up to Hank and press **E**:
 
 ## Orders
 
-- The board holds 10 orders. Each asks for 1 to 3 items and can be filled once.
+- The board holds 10 orders. 4 ask for one item, 4 for two and 2 for three (`SIZES_OF_BOARD`). Each can be filled once.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
   Each notice shows how many times more, and how many coins more. The open order with
   the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
@@ -24,20 +24,21 @@ Walk up to Hank and press **E**:
 
   | Orders | Made from |
   |---|---|
-  | 3 | Items in their bag at that moment, never more than they have, except where the rule below asks for a newer item |
+  | 3 | Items in their bag at that moment, never more than they have |
   | 2 | Items their own animals give |
-  | 3 | Items they don't have, from animals of the same rarity as theirs (the one that sets feed and fence) |
-  | 2 | Anything from the zones they have unlocked |
+  | 2 | Items they don't have, from their newest zone or from animals of the same rarity as theirs (the one that sets feed and fence) |
+  | 3 | Anything from the zones they have unlocked |
 
   When there is nothing for one line, the next one makes that order.
-- An order with an item from one zone before the player's newest asks for at least 2 items, which can all be from that
-  zone. One with an item from further back asks for at least 3 (`Orders.leastItems`), and at least one of them is from the
-  newest zone (`Orders.NEEDS_NEW`), once the player owns an animal or item from there. So a cheap Zone 1 item comes as part of an order that pays well. New is the
-  furthest zone with a ticket, and the zone of an animal from further on.
-- Each board aims for 5 orders with old and new items, 3 with only new ones and 2 from the zone before (`Orders.AGES`).
-- Right after buying a ticket, the orders made from a player's bag and animals ask for anything they have, in those same
-  numbers, so they can still fill some. The other orders already ask for items from the new zone.
-- The items the fewest orders ask for so far are picked first, and those that weren't on the last board before those that were.
+- Each order of the last two lines has a 20% chance to lean towards the bag as well (`LEAN_CHANCE`), from Zone 2 on: it takes items the
+  player has where it can, and never more than they have. With a well-filled bag 5 or 6 of the 10 orders can be filled at once.
+  Holding a lot of one item doesn't make more orders ask for it than `SAME_MAX`.
+- Newer items come up more. The items of the furthest zone with a ticket weigh 1 together, those of the zone before 0.3, then 0.09, and
+  no zone less than 0.05 (`OLDER_WEIGHT`, `OLDEST_WEIGHT`), so every zone keeps coming up. An order with only new items so
+  far takes an old one next more easily, and the other way around (`MIXED_WEIGHT`).
+- Older items the player has a Big, Huge, Gigantic, gold or diamond one of weigh 0.5 together in the orders made from the bag
+  (`SPECIAL_WEIGHT`), so those can be used whatever zone they are from. One such item finds an order on most boards.
+- An item comes up less with every order of the board that already asks for it, and when it was on the last board (`ASKED_WEIGHT`, `LAST_WEIGHT`).
 - Orders ask for items from the zones the player has unlocked. Buying a zone's ticket unlocks it and the
   zones before it (`unlockedZone` in PlayerData, set by TicketService), from the next board on. Zone 1 is
   always unlocked. Owning an animal, however they got it, unlocks its own zone too, but not the ones in between, for

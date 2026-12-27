@@ -4,8 +4,8 @@
 -- the server (PlotService, MovePen) and by the preview (client Build/PenMove).
 --
 --   PenGroup.of(farm, uid) -> Group?, why?   the pen a fence belongs to. farm: FarmPens.build with
---       the records' uids as ids. why: "open", or for a pen that can't go: "barn" (the barn
---       is one of its walls, or stands in it) or "inside" (it is in the barn)
+--       the records' uids as ids. why: "open", or "barn" for a pen that can't go (it is only
+--       closed because the barn is one of its walls)
 --   PenGroup.holds(group, x, z) -> is that point in the pen?
 --   PenGroup.members(group, records) -> { [uid] = record }   what goes along
 --   PenGroup.motion(from, to) -> Motion      from where one thing stands to where it will
@@ -17,6 +17,9 @@
 -- Pens that share a fence go together, or the one that stays would be open. So does a pen that
 -- stands in another one, but not the big one with the small. A path goes along when all of it
 -- is in the pen; one that only leads into it stays.
+--
+-- A barn that grew may stand in a pen, or over one of its fences. When the fences close the pen
+-- without the barn, it can still go, and what is in the barn stays there.
 
 local BarnPen = require(script.Parent.BarnPen)
 local BarnWalls = require(script.Parent.BarnWalls)
@@ -29,8 +32,7 @@ local Progression = require(script.Parent.Config.Progression)
 local PenGroup = {}
 
 PenGroup.WHY = {
-	barn = "The barn is part of this pen, and it can't be moved.",
-	inside = "A pen in the barn can't be moved all at once.",
+	barn = "The barn is one side of this pen, so it can't move all at once. Move or store its fences one by one.",
 	open = "Only a closed pen can be moved all at once.",
 }
 
@@ -42,14 +44,16 @@ local STEP = 0.04 -- higher than this over another thing, it stands on that
 type Barn = { x: number, z: number, yaw: number }
 type Side = { a: Vector2, b: Vector2 }
 export type Record = { uid: string, id: string, x: number, y: number, z: number, yaw: number, len: number? }
-export type Group = { farm: FarmPens.Farm, faces: { [number]: boolean }, fences: { [any]: boolean }, sides: { Side }, centre: Vector2, radius: number }
+export type Group = { farm: FarmPens.Farm, faces: { [number]: boolean }, fences: { [any]: boolean }, sides: { Side }, centre: Vector2, radius: number, keeps: { barn: Barn, tier: Progression.BarnTier, around: boolean }?, below: number? }
+-- keeps: the barn that stands in the pen or over its fences. around: all of it is in the pen.
+-- below: for a pen in the barn, the height of the loft over it.
 export type Motion = { from: Vector2, to: Vector2, turn: number }
 
-function PenGroup.of(farm: FarmPens.Farm, uid: any): (Group?, string?)
+local function groupIn(farm: FarmPens.Farm, uid: any): (Group?, string?)
 	local graph = farm.graph
 	local _, start = FenceGraph.findEnclosureInGraph(graph, uid, farm.barnFace)
 	if not start then
-		return nil, if FarmPens.ofFence(farm, uid).enclosed then "inside" else "open"
+		return nil, if FarmPens.ofFence(farm, uid).enclosed then "barn" else "open"
 	end
 	local group: Group = { farm = farm, faces = { [start] = true }, fences = {}, sides = {}, centre = Vector2.zero, radius = 0 }
 	local todo = { start }
@@ -100,9 +104,42 @@ function PenGroup.of(farm: FarmPens.Farm, uid: any): (Group?, string?)
 	return group, nil
 end
 
-function PenGroup.holds(group: Group, x: number, z: number): boolean
+local function inFaces(group: Group, x: number, z: number): boolean
 	local face = FenceGraph.faceAt(group.farm.graph, x, z)
 	return face ~= nil and group.faces[face] == true
+end
+
+function PenGroup.holds(group: Group, x: number, z: number): boolean
+	local keeps = group.keeps
+	return inFaces(group, x, z) and not (keeps and BarnPen.covers(keeps.barn, keeps.tier, x, z))
+end
+
+function PenGroup.of(farm: FarmPens.Farm, uid: any): (Group?, string?)
+	local group, why = groupIn(farm, uid)
+	local barn, tier = farm.barn, farm.tier
+	if group or not barn or not tier then
+		return group, why
+	end
+	-- Is it closed without the barn?
+	local alone = groupIn(FarmPens.build(farm.segments), uid)
+	if not alone then
+		return nil, why
+	end
+	local around = true
+	for _, corner in BarnPen.outline(barn, tier) do
+		around = around and inFaces(alone, corner.a.X, corner.a.Y)
+	end
+	-- One that is all in the barn takes along what is in it.
+	local within = true
+	for _, side in alone.sides do
+		within = within and BarnPen.covers(barn, tier, side.a.X, side.a.Y) and BarnPen.covers(barn, tier, side.b.X, side.b.Y)
+	end
+	if within then
+		alone.below = tier.groundHeight - 1
+	else
+		alone.keeps = { barn = barn, tier = tier, around = around }
+	end
+	return alone, nil
 end
 
 local function gapTo(side: Side, p: Vector2): number
@@ -112,7 +149,7 @@ end
 
 -- In the pen, and not just at its fence.
 local function deepIn(group: Group, p: Vector2): boolean
-	if not PenGroup.holds(group, p.X, p.Y) then
+	if not inFaces(group, p.X, p.Y) then
 		return false
 	end
 	for _, side in group.sides do
@@ -157,7 +194,7 @@ function PenGroup.members(group: Group, records: { [any]: Record }): { [string]:
 		else
 			goes = PenGroup.holds(group, rec.x, rec.z)
 		end
-		if goes then
+		if goes and rec.y < (group.below or math.huge) then
 			members[rec.uid] = rec
 		end
 	end
@@ -203,13 +240,17 @@ function PenGroup.problem(group: Group, records: { [any]: Record }, members: { [
 	local back: Motion = { from = motion.to, to = motion.from, turn = -motion.turn }
 	if barn then
 		local centre = BarnPen.centre(barn, tier)
-		if PenGroup.holds(group, PenGroup.moved(back, centre.X, centre.Y)) then
+		local around = group.keeps ~= nil and group.keeps.around
+		if not around and inFaces(group, PenGroup.moved(back, centre.X, centre.Y)) then
 			return BarnWalls.MESSAGE
 		end
 	end
 	for _, other in records do
 		if members[other.uid] or PathLayers.isPath(other.id) then
 			continue
+		end
+		if group.keeps and BarnPen.covers(group.keeps.barn, group.keeps.tier, other.x, other.z) then
+			continue -- in the barn, where the fences can't go
 		end
 		local rec, size = turned(back, other), sizeOf(other)
 		local reach = group.radius + (if rec.len then rec.len else math.sqrt(size.X ^ 2 + size.Z ^ 2)) / 2

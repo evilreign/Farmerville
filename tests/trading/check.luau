@@ -88,6 +88,10 @@ local function things(save: any): { [string]: number }
 		add("receipt", 1)
 		all(receipt.gave.animals, receipt.gave.goods, receipt.gave.items)
 	end
+	out.coins = save.coins
+	for _, receipt in save.trades or {} do
+		out.coins += receipt.gave.coins
+	end
 	return out
 end
 local function same(a: any, b: any): string?
@@ -119,6 +123,7 @@ local function bothOffer(a: any, b: any)
 	offer(b, "animal", "cow2", 1)
 	offer(b, "item", "trough_plastic", 1)
 	offer(b, "good", "cow_milk:Big:Gold", 2)
+	offer(b, "coins", "coins", 700)
 end
 local function uids(player: any): string?
 	local seen = {}
@@ -146,10 +151,16 @@ check("somebody else's animal", not offer(p[1], "animal", "nobody", 1).ok)
 check("more than they have", not offer(p[1], "good", "cow_milk", 11).ok and not offer(p[1], "item", "trough_plastic", 4).ok)
 check("less than nothing, or a part", not offer(p[1], "good", "cow_milk", -1).ok)
 check("the opened bag stays", not offer(p[1], "item", "food_common", 4).ok and offer(p[1], "item", "food_common", 3).ok and offer(p[1], "item", "food_common", 0).ok)
-check("coins and other lists can't", not offer(p[1], "coins", "coins", 1).ok and not offer(p[1], "animals", "cow1", 1).ok)
+check("more coins than they have, fewer than none, or a part", not offer(p[1], "coins", "coins", 1001).ok and not offer(p[1], "coins", "coins", -1).ok and not offer(p[1], "coins", "coins", 0.5).ok and not offer(p[1], "coins", "coins", 0 / 0).ok and view(p[1]).mine.coins == 0)
+check("other lists can't", not offer(p[1], "animals", "cow1", 1).ok)
 bothOffer(p[1], p[2])
-check("the other sees it", #view(p[2]).theirs.animals == 1 and view(p[2]).theirs.goods.cow_milk == 4 and view(p[2]).theirs.animals[1].finish == "Gold")
+check("the other sees it", #view(p[2]).theirs.animals == 1 and view(p[2]).theirs.goods.cow_milk == 4 and view(p[2]).theirs.animals[1].finish == "Gold" and view(p[1]).theirs.coins == 700)
 check("too soon to accept", not accept(p[1]).ok)
+World.run(3)
+accept(p[1])
+offer(p[2], "coins", "coins", 699)
+check("fewer coins take a yes back", not view(p[1]).accepted and view(p[1]).theirs.coins == 699)
+offer(p[2], "coins", "coins", 700)
 World.run(3)
 local old = view(p[1]).version
 check("the first yes", accept(p[1]).ok and view(p[2]).theyAccepted)
@@ -170,6 +181,7 @@ World.run(3)
 check("done", server.trade[p[1]].done and server.trade[p[2]].done and #server.trade[p[1]].got.animals == 1, server.trade[p[1]].message)
 local expected = { table.clone(before[1]), table.clone(before[2]) }
 expected[1]["Cow 1 of 1"], expected[1]["cow_milk"], expected[1]["Cow 2 of 2"], expected[1].trough_plastic, expected[1]["cow_milk:Big:Gold"] = nil, 6, 1, 4, 3
+expected[1].coins, expected[2].coins = 1700, 1300
 expected[2]["Cow 1 of 1"], expected[2]["cow_milk"], expected[2]["Cow 2 of 2"], expected[2].trough_plastic, expected[2]["cow_milk:Big:Gold"] = 1, 14, nil, 2, nil
 for i = 1, 2 do
 	local wrong = same(expected[i], things(data(p[i]))) or uids(p[i])
@@ -228,6 +240,13 @@ accept(p[2])
 data(p[1]).goods.cow_milk = 5 -- sold some
 check("an offer that isn't there any more", accept(p[1]).ok and view(p[2]).theirs.goods.cow_milk == 5 and not view(p[1]).accepted and not view(p[1]).theyAccepted)
 data(p[1]).goods.cow_milk = 10
+offer(p[2], "coins", "coins", 1500)
+World.run(3)
+accept(p[1])
+data(p[2]).coins = 1200 -- bought something
+check("coins that are spent meanwhile", accept(p[2]).ok and view(p[1]).theirs.coins == 1200 and not view(p[1]).accepted)
+data(p[2]).coins = 2000
+offer(p[2], "coins", "coins", 0)
 ask("LeashAnimal", p[1], { uid = "cow2", on = true })
 World.run(1.5)
 check("an animal that goes for a walk", #view(p[2]).theirs.animals == 0 and not offer(p[1], "animal", "cow2", 1).ok)
@@ -312,6 +331,7 @@ for round = 1, ROUNDS do
 			end
 			offer(who, "good", "cow_milk", roll(6))
 			offer(who, "item", "trough_plastic", roll(3) - 1)
+			offer(who, "coins", "coins", roll(900))
 		end
 		World.run(3)
 		if view(a) and view(b) then

@@ -374,6 +374,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
+- On its walks in a pen an animal looks at a few ways to go and takes the one that ends
+  furthest from the others and not right at a fence (`WALK_CHOICES`), so they spread out.
 - A closed fence has room for twice the ground in it (`FarmPens.SPACE_MULTIPLIER`).
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
@@ -389,7 +391,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`src/shared/FarmPens.luau`). A pen that covers one of the barn's gates is joined to the
   barn: that gate stands open (`BarnGate.HELD`), animals that fit through walk in and out
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
-  are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
+  are one space, `penAt(...).key == BarnPen.KEY` in all of it. They share the barn's
+  ground floor and the joined pens by floor space, counted by the space each animal takes
+  up: the fewer there are on the other side for its size, the likelier one goes there, at
+  most `VISITORS` at a time unless they are off to eat or drink (`visitTo`). Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
   The barn holds every rarity. One that a joined pen can't hold never goes out to it and only
   uses troughs it can get to; if it is out there already (a saved farm, a fence that was
@@ -455,10 +460,20 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   animal welded under it without weight or collisions. An invisible box 3 studs wide stops at fences and fits
   through gates. `RiddenBy` on the animal tells `AnimalAnimator` to leave its place alone and only move its legs.
 - Steering (`src/client/Riding.luau`): the walking controls. It turns at its own rate and goes where its nose points.
+- Passengers: anyone who walks up to a ridden animal with room behind its rider gets a *Hop on* button (G, Y on a
+  gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
+  (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
+  the *Passengers* button over *Get off* turns them away. They get off with *Get off* or by jumping, and are put on the
+  ground beside the animal whenever the ride ends, also when the rider teleports or leaves.
+- Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
+  because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
-- The rider's clips are `Mount_Sit` (narrow backs), `Mount_Wide` (wide ones, mixed by the width of the back) and `Mount_Bob`
-  (up and down with the animal's stride), made by `assets/animation/mount_r15.py`. Until they are uploaded a live
+- The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
+  apart, and `Mount_Front` has them ahead on a back too wide to straddle. `fits` in AnimalSeats has the sizes each one
+  goes up to for every animal, and `Riding.pose` mixes the two nearest. `Mount_Lift` and `Mount_Bob` keep the rider on the
+  back as it goes up and down. Roblox stretches those two by the rider's HipHeight / 2, which `src/client/Riding.luau`
+  makes up for; the others must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
   game uses the bull rider's `Ride_Sit`.
 - Check: `lune run tests/riding/check.luau`.
 

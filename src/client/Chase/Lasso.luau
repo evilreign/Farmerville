@@ -257,6 +257,8 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 			wide = 1
 		end
 		local lUp = hUp
+		-- The head's share (Animals Neck.follow); the neck bone has the rest.
+		local hw = if type(measured.follow) == "number" then math.clamp(measured.follow, 0, 1) else 0.5
 		return function(): (Vector3, Vector3, Vector3?)
 			local cf = hb.TransformedWorldCFrame
 			local at: Vector3 = cf:PointToWorldSpace(centre * scale)
@@ -268,10 +270,10 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 				-- following the head and following the neck, so a head pitched
 				-- down (the tug's Struggle) doesn't swing it off the neck.
 				local ncf = n.TransformedWorldCFrame
-				at = at:Lerp(ncf:PointToWorldSpace(nCentre), 0.5)
-				dir = (dir + ncf:VectorToWorldSpace(nAxis)).Unit
+				at = at:Lerp(ncf:PointToWorldSpace(nCentre), 1 - hw)
+				dir = (dir * hw + ncf:VectorToWorldSpace(nAxis) * (1 - hw)).Unit
 				if up then
-					up = (up + ncf:VectorToWorldSpace(nUp)).Unit
+					up = (up * hw + ncf:VectorToWorldSpace(nUp) * (1 - hw)).Unit
 				end
 			end
 			return at, dir, up
@@ -377,6 +379,11 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 	-- noose grows to fit (Alex, 27 Dec: on a huge hippo the rope was "super
 	-- thick" from the swing to after the fight, at up to 1 stud).
 	local thick = math.clamp(0.06 + neckRadius * 0.1, 0.08, TUNING.MAX_THICK)
+	-- Snug: the noose (Animals: on the neck's surface) out by half the rope,
+	-- so the rope's inside lies on the neck at any size (Alex, 27 Dec: it
+	-- floated round a big zebra's neck). tests/noose_gap checks it.
+	local snugR = neckRadius + thick * 0.5
+	local snugWide = (neckRadius * neckWide + thick * 0.5) / snugR
 	line:setThickness(thick)
 	coilLine:setThickness(thick)
 	loop:setThickness(thick)
@@ -904,9 +911,9 @@ function Lasso.new(character: Model, animal: Model, parent: Instance, tier: numb
 			-- snug, then the rope pulls nearly straight.
 			loopPos = target + axis * neckRadius * landAbove * math.exp(-t * TUNING.CINCH_SLIDE)
 			local open = math.exp(-t * TUNING.CINCH_CLOSE)
-			local r = neckRadius * (1 + (TUNING.NOOSE_OPEN - 1) * open)
+			local r = snugR * (1 + (TUNING.NOOSE_OPEN - 1) * open)
 			-- Round while it is open, closing onto the neck's oval as it cinches.
-			local minor = r * (neckWide + (1 - neckWide) * open)
+			local minor = r * (snugWide + (1 - snugWide) * open)
 			tip = loop:place(loopPos, axis, hp, r, minor, neckUp)
 			if not finite(tip) then
 				tip = loopPos
