@@ -28,6 +28,7 @@ return {
 	Chase_Slip = 121646878465951,
 	LevelUp_Strength = 131469669218847,
 	LevelUp_Speed = 129878326650622,
+	LevelUp_Run = 91936155540284,
 	Train_Tired = 129373385255172,
 	Train_Set = 106339268865477,
 	Train_Hurdle = 100373942414012,
