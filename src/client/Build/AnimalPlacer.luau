@@ -8,13 +8,15 @@
 --   AnimalPlacer.aim()        where the animal would go now, if it can
 --
 -- Click to place, R / Shift+R / Q / E to turn (E only with no prompt in reach), X / Esc / right-click to cancel.
--- On touch screens a tap aims and the Place button confirms.
+-- On touch screens it follows a finger or goes where you tap, and the Place button confirms.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Fingers = require(script.Parent.Fingers)
 local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local Prompts = require(script.Parent.Prompts)
@@ -301,11 +303,12 @@ local function update()
 		return
 	end
 	local ray
-	if s.touchPoint then
-		ray = Placement.screenRay(s.touchPoint, false)
-	elseif UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
+	if not s.ray and UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
 		local camera = workspace.CurrentCamera
-		ray = camera and Placement.screenRay(camera.ViewportSize / 2, true)
+		s.ray = camera and Placement.screenRay(camera.ViewportSize / 2, true)
+	end
+	if s.ray then
+		ray = s.ray -- on touch it stays there while the camera turns
 	else
 		ray = Placement.screenRay(UserInputService:GetMouseLocation(), true)
 	end
@@ -407,7 +410,7 @@ function AnimalPlacer.start(uid: string)
 	maid:give(UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
-			s.touchPoint = nil
+			s.ray = nil
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
 			rightDown = UserInputService:GetMouseLocation()
 		elseif not processed and input.UserInputType == Enum.UserInputType.Keyboard then
@@ -443,11 +446,40 @@ function AnimalPlacer.start(uid: string)
 			end
 		end
 	end))
-	maid:give(UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
-		if not processedByUI then
-			s.touchPoint = position
-		end
-	end))
+	-- A finger anywhere on the screen moves it along, and a tap sends it there.
+	maid:give(Fingers.watch("FV_AnimalDrag", {
+		grab = function()
+			return if session == s and s.cf and not s.warning and not s.busy then {} else nil
+		end,
+		carry = function(held, from, at)
+			local camera = workspace.CurrentCamera
+			if session ~= s or s.warning or s.busy or not camera then
+				return
+			end
+			if not held.offset then
+				local foot = camera:WorldToScreenPoint(s.cf.Position)
+				held.offset = if foot.Z > 0 then Vector2.new(foot.X, foot.Y) - from else Vector2.zero
+			end
+			s.ray = Placement.screenRay(at + held.offset, false) or s.ray
+		end,
+		release = function() end,
+		tap = function(at)
+			if session == s and not s.warning then
+				s.ray = Placement.screenRay(at, false) or s.ray
+			end
+		end,
+	}))
+	if UserInputService.TouchEnabled then
+		local walking = GuiService.TouchControlsEnabled
+		pcall(function()
+			GuiService.TouchControlsEnabled = false
+		end)
+		maid:give(function()
+			pcall(function()
+				GuiService.TouchControlsEnabled = walking
+			end)
+		end)
+	end
 	-- Moved to another plot, or the animal went out some other way.
 	maid:give(State.Changed:Connect(function()
 		local rec = findRecord(uid)

@@ -53,14 +53,14 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `BuyCrate` | `{ crateId }` | `itemId, rarity, count` (the crate must be in stock) |
 | `Place` | `{ itemId, cframe }` world CFrame of the model pivot | `uid` |
 | `PlaceFence` | `{ itemId, a: Vector3, b: Vector3 }` world points (Y ignored) | `uids` (server splits the run into sections of at most 8 studs and uses one fence item per section) |
-| `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn | – |
+| `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
 | `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
 | `UpgradeBarn` | `{}` the same | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
-| `GetEnclosure` | `{ uid }` of any fence section (any plot) | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
-| `GetBarn` | `{ plotId }` of any plot in use | `tier: number, floorUnits: number` (space on each floor)`, yardUnits: number` (of the pens joined to the barn; above 0 it is all one space)`, groundUsed: number, loftUsed: number` |
+| `GetEnclosure` | `{ uid }` of any fence section on your own farm; refused for someone else's | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
+| `GetBarn` | `{}` your own barn | `tier: number, floorUnits: number` (space on each floor)`, yardUnits: number` (of the pens joined to the barn; above 0 it is all one space)`, groundUsed: number, loftUsed: number` |
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot). Refused during a chase, like `TeleportToShop` and `UsePortal` (`TravelService.blocked`) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |

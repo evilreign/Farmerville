@@ -14,10 +14,15 @@
 --   Models.bridge(tier, name, cframe, parent?) -> Model?
 --        a bridge of W1Pack_RaceBridges (race_bridges.py) in that tier's materials, the
 --        middle of its box at cframe. nil until the pack is imported.
+--   Models.preload(tier)
+--        starts to download what that tier's bridges need. Returns at once.
+
+local ContentProvider = game:GetService("ContentProvider")
 
 local Shared = script.Parent.Parent
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
+local Bridges = require(script.Parent.Bridges)
 local Themes = require(script.Parent.RaceThemes)
 
 local Models = {}
@@ -159,6 +164,32 @@ function Models.bridge(tier: number, name: string, cframe: CFrame, parent: Insta
 		end
 	end
 	return model
+end
+
+local ON_BRIDGES = { "BridgeSkin", "BridgeBoards", "BridgeGate", "BridgeTop", "BridgeLine", "BridgeGantry", "BridgeSwing" }
+
+-- Nothing in the village has these textures, and a bridge is grey until its own is there.
+function Models.preload(tier: number)
+	local wanted: { Instance } = {}
+	for _, piece in ON_BRIDGES do
+		local template = Assets.get("World1", "W1_Race_" .. Themes[tier].key .. "_" .. piece)
+		if template then
+			table.insert(wanted, template)
+		end
+	end
+	if tier == 1 then -- the farm's is on the bridges themselves
+		for _, bridge in Bridges.LIST do
+			local template = Assets.get("World1", bridge.model)
+			if template then
+				table.insert(wanted, template)
+			end
+		end
+	end
+	if #wanted > 0 then
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, wanted)
+		end)
+	end
 end
 
 function Models.spawn(name: string, cframe: CFrame, scale: number?, parent: Instance?): Model

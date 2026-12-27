@@ -53,7 +53,9 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
-| In build mode: drag | Press one of your items and drag it to move it. Click the barn first, and on a touch screen tap the item first |
+| In build mode: drag | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
+| In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold follows a finger anywhere on the screen, or goes where you tap, and stays there until the check button. Meanwhile the thumbstick is off and a second finger looks around. Check: `lune run tests/build_touch/check.luau` |
+| In build mode: move a fence | Its ends join other fences, the barn or the grid |
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
@@ -66,7 +68,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
-| Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
+| Click your own fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |
 | In build mode: anything with an **E** sign | Works as usual, and while the sign is up **E** no longer turns your item (**Q**, **R** and **T** do). Starting a bull ride, a race or a chase, or opening a shop, the portal, the orders or the suggestion board leaves build mode by itself. So does clicking an animal, unless one of your items is in front of it. An item you were moving stays where it was, and one you were placing stays in your inventory |
 | In build mode: select a fence, **Gate** / **No gate** | Choose where a pen's gate is |
@@ -81,7 +83,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 
 - **Layout** (`src/shared/Config/WorldLayout.luau`): a compact map with a small farmers market in the middle and 6 plots scattered around it, each turned to face the market and with plenty of countryside between them. Winding dirt paths (`PathNetwork.luau`) lead from every plot gate to the market's brick plaza (about 116 studs across, flush with the ground, ringed by a paved lane). There is no water: open meadow fills the countryside. Cottages, a windmill and gardens, scaled for a 5-stud player, fill the space in between, and woodland rings the village. Plots (their full 256 x 256 expansion area plus a margin and the approach to the gate) and the market are kept free of trees, bushes, flowers and rocks. `src/server/WorldBuilder.luau` builds it all and can bake it into the place.
 - **World 1** (`docs/WORLD1.md`): a hub and a long meadow valley, 5,000 studs to the east, where the wild animals live.
-- **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 steps, which come with rebirths. Everything placed, including the barn, can be moved.
+- **Plots** (`src/server/Services/PlotService.luau`): each plot can grow from 96 x 96 to 256 x 256 studs in 10 steps, which come with rebirths. Everything placed can be moved, except the barn (for now: `Progression.BARN_MOVES`).
 - **Barns** (`src/shared/Models/Barn.luau`, tiers in `src/shared/Config/Progression.luau`): 11 tiers, which come with rebirths, each with a ground floor, an upper floor and an outdoor pen. Items inside the barn move with it.
 - **Pen gates** (`src/shared/PenGates.luau`): every closed pen gets a gate of the same type as its fence, free. The server picks a long section in the middle of a straight side, facing the front of the farm and clear of other things. Animals never walk through a gate, open or not.
 - **Fence strength** (`FarmPens.strengthAt`, `Catalog.fenceFor`): each fence holds the animals of its own tier and below. Putting an animal behind a weaker one asks first, and then it walks out after a while. The barn holds every animal.
