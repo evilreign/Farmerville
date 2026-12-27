@@ -478,6 +478,24 @@ local function surfacePoint(ray: Ray, exclude: { Instance }?): Vector3?
 	return Placement.rayPlane(ray, s.groundY)
 end
 
+-- Where the preview of a path shows: under the ones that are there, as it will lie.
+local function underPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFrame): CFrame
+	local function lying(at: CFrame, model: Model): any
+		local l = plotCF:ToObjectSpace(at)
+		local _, yaw = l:ToOrientation()
+		return { id = model:GetAttribute("ItemId"), x = l.X, y = l.Y, z = l.Z, yaw = yaw, lift = 0, floor = "grass" }
+	end
+	local laid = {}
+	for _, model in paths do
+		local p = lying(model:GetPivot(), model)
+		if p.y > PathLayers.HIDDEN / 2 then
+			table.insert(laid, p)
+		end
+	end
+	local rec = lying(cf, ghost)
+	return cf + Vector3.new(0, PathLayers.under(rec, laid) - rec.y, 0)
+end
+
 local function update()
 	local s = session
 	if not s then
@@ -503,14 +521,19 @@ local function update()
 		-- The ghost's pivot is its base: put it exactly on the surface under
 		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
-		-- A path lies on the ground, also over other paths: the server stacks them in thin layers.
+		-- A path lies on the ground, also under other paths: the server stacks them in thin layers.
 		local isPath = PathLayers.isPath(s.ghost:GetAttribute("ItemId") or "")
+		local paths = {}
 		if isPath then
 			exclude = exclude or {}
 			local items = s.plotModel:FindFirstChild("Items")
 			for _, model in if items then items:GetChildren() else {} do
-				if PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+				local id = model:GetAttribute("ItemId") or ""
+				if PathLayers.isPath(id) then
 					table.insert(exclude :: { Instance }, model)
+					if not (s.moving and s.moving.model == model) then
+						table.insert(paths, model)
+					end
 				end
 			end
 		end
@@ -526,10 +549,11 @@ local function update()
 				base = drag.home
 			end
 		end
+		local stays = drag ~= nil and not drag.away
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(if isPath then cf + Vector3.new(0, PathLayers.MAX_LIFT, 0) else cf)
+			s.ghost:PivotTo(if isPath and not stays then underPaths(cf, s.ghost, paths, s.plotCF) else cf)
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
 			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
 			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
