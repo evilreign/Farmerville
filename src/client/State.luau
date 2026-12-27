@@ -14,7 +14,13 @@ local Tutorial = require(Shared.Config.Tutorial)
 local Upgrades = require(Shared.Config.Upgrades)
 local Signal = require(script.Parent.Signal)
 
-export type LevelInfo = { level: number, xp: number, needed: number, limit: number }
+export type LevelInfo = {
+	level: number,
+	xp: number,
+	needed: number,
+	limit: number,
+	slow: string?, -- what to buy when they have outgrown their upgrades and XP is very slow (Upgrades.slowAdvice)
+}
 export type RebirthInfo = {
 	count: number,
 	ready: boolean,
@@ -68,6 +74,7 @@ local function levelInfo(raw: any): LevelInfo
 		xp = tonumber(s.xp) or 0,
 		needed = tonumber(s.needed) or Levels.needed(1),
 		limit = tonumber(s.limit) or Levels.limit(0),
+		slow = if type(s.slow) == "string" then s.slow else nil,
 	}
 end
 

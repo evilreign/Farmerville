@@ -6,9 +6,12 @@
 --   LevelService.load(player)                 after PlayerData.load
 --   LevelService.award(player, stat, baseXp)  -> { ok, gained, level, xp, needed, limit, levelsGained, atLimit }
 --        stat is "speed" or "strength". The rebirth and shop multipliers are applied here.
---        XP may be a fraction, so a game can pay it in small parts; `gained` isn't rounded.
+--        XP may be a fraction, so a game can pay it in small parts; `gained` isn't rounded. It is
+--        what counted: less than was paid when the player has outgrown their upgrades.
 --   LevelService.info(player, stat)           -> { level, xp, needed, limit }?
 --   LevelService.addTrainingBoost(fn)         fn(player, stat) -> multiplier, 1 = no boost
+--   LevelService.setReach(fn)                 fn(player, stat, level) -> the level XP drops off from, and what
+--                                                to buy when `level` is past it
 --   LevelService.earnCoins(player, amount)    -> coins paid, with the rebirth bonus. For anything a
 --                                                player earns by playing; not refunds or admin gifts.
 --   LevelService.skipLevels(player, stat, n)  admin menu: up n levels
@@ -36,6 +39,7 @@ LevelService.LevelledUp = Instance.new("BindableEvent")
 LevelService.Rebirthed = Instance.new("BindableEvent")
 
 local boosts: { (any, Levels.Stat) -> number } = {}
+local reachOf: ((any, Levels.Stat, number) -> (number, string?))? = nil -- none: XP never drops off
 
 local function setRunSpeed(character: Model?, speed: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -79,6 +83,10 @@ function LevelService.addTrainingBoost(fn: (any, Levels.Stat) -> number)
 	table.insert(boosts, fn)
 end
 
+function LevelService.setReach(fn: (any, Levels.Stat, number) -> (number, string?))
+	reachOf = fn
+end
+
 function LevelService.trainingMultiplier(player: any, stat: Levels.Stat): number
 	local data = PlayerData.get(player)
 	local total = Levels.rebirthPreview(if data then data.rebirths else 0).trainingMultiplier
@@ -98,11 +106,11 @@ function LevelService.info(player: any, stat: Levels.Stat): any
 	return if data then describe(data.levels[stat], data.rebirths) else nil
 end
 
--- `gained` is the final XP, multipliers included.
-local function apply(player: any, data: any, stat: Levels.Stat, gained: number, training: boolean?): any
+-- `xp` is the final XP, multipliers included. reach: the level it drops off from.
+local function apply(player: any, data: any, stat: Levels.Stat, xp: number, training: boolean?, reach: number?): any
 	local limit = Levels.limit(data.rebirths)
 	local before: Levels.Entry = data.levels[stat]
-	local after, levelsGained = Levels.add(before, gained, limit)
+	local after, levelsGained, gained = Levels.add(before, xp, limit, reach)
 	data.levels[stat] = after
 	if gained > 0 then
 		PlayerData.markDirty(player)
@@ -139,6 +147,20 @@ local function tellMaxed(player: any, data: any, stat: Levels.Stat)
 	end
 end
 
+-- The same for a player whose upgrades don't take them further. A new tier may be outgrown at once,
+-- so what it says is part of what is remembered.
+local toldSlow: { [any]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function tellSlow(player: any, advice: string)
+	local told = toldSlow[player] or {}
+	toldSlow[player] = told
+	local now = os.clock()
+	if not told[advice] or now - told[advice] >= MAXED_AGAIN then
+		told[advice] = now
+		Net.notify(player, advice .. " XP is very slow until then.", "info")
+	end
+end
+
 function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 	local data = PlayerData.get(player)
 	if not data then
@@ -154,7 +176,18 @@ function LevelService.award(player: any, stat: Levels.Stat, baseXp: number): any
 		end
 		return apply(player, data, stat, 0)
 	end
-	return apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat), true)
+	local reach: number? = nil
+	if reachOf then
+		reach = reachOf(player, stat, data.levels[stat].level)
+	end
+	local result = apply(player, data, stat, baseXp * LevelService.trainingMultiplier(player, stat), true, reach)
+	if reachOf and baseXp > 0 and not result.atLimit then
+		local _, advice = reachOf(player, stat, result.level)
+		if advice then
+			tellSlow(player, advice)
+		end
+	end
+	return result
 end
 
 -- Admin menu: up some levels in a stat, never past the limit.
@@ -234,6 +267,15 @@ function LevelService.start()
 			speed = describe(data.levels.speed, data.rebirths),
 			strength = describe(data.levels.strength, data.rebirths),
 		}
+		if reachOf then
+			for _, stat in Levels.STATS do
+				local info = state.levels[stat]
+				if info.level < info.limit then
+					local _, advice = reachOf(player, stat, info.level)
+					info.slow = advice
+				end
+			end
+		end
 		state.rebirth = {
 			count = data.rebirths,
 			ready = blocker == nil,

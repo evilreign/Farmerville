@@ -20,22 +20,29 @@ Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
--- Each level costs this many times the one before, up to the level in `to`. It is
--- steep up to 30, where new minigame tiers and Dusty's gear come quickly. From 30 to 50
--- they come slower and no rebirth helps yet, so it eases off, and again later on.
--- Past 300 it only has to keep up with what is still to come. A rebirth raises the limit
--- by 100 and more, and its top levels then cost 1.8 to 2.1 times as much, for 1.8 times the
--- XP. So each takes a bit longer than the one before, until there are new tiers like today's.
+-- Each level costs this many times the one before, up to the level in `to`. It keeps step with
+-- the upgrades (Config/Upgrades.luau), which double or triple the XP: with the tiers a player
+-- can pay for by then, a level takes about as long as it did before the upgrades got bigger.
+-- Past 300 it only has to keep up with what is still to come: the top levels of the next
+-- rebirth cost more than the 1.8 times XP it gives.
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
-	{ to = 30, times = 1.12 },
-	{ to = 50, times = 1.06 },
-	{ to = 60, times = 1.065 },
-	{ to = 120, times = 1.042 },
-	{ to = 200, times = 1.034 },
-	{ to = 300, times = 1.022 },
+	{ to = 30, times = 1.15 },
+	{ to = 50, times = 1.112 },
+	{ to = 60, times = 1.097 },
+	{ to = 120, times = 1.073 },
+	{ to = 200, times = 1.055 },
+	{ to = 300, times = 1.037 },
+	{ to = 1000, times = 1.009 },
 	{ to = math.huge, times = 1.006 },
 }
+
+-- Each tier of the minigames and Dusty's gear trains up to a level (Upgrades.reach). From there
+-- every level halves what XP counts for, down to DROP_LEAST. A player is then stuck until
+-- they have earned the coins for the next upgrade (owner's request). It has to stay so low
+-- that training on is never quicker than earning those: tests/training_wall.
+Levels.DROP = 0.5
+Levels.DROP_LEAST = 0.01
 
 -- The level both stats need for a rebirth, which is also as high as they go before it:
 -- 50, 100, 175, 250, 350, 450, 575, 700 and so on. The step to the next one grows by 25
@@ -99,18 +106,35 @@ function Levels.fresh(): Saved
 	return { speed = { level = 1, xp = 0 }, strength = { level = 1, xp = 0 }, scale = SCALE }
 end
 
+-- What part of XP counts at this level, with upgrades that train up to `reach`.
+function Levels.counts(level: number, reach: number): number
+	return if level < reach then 1 else math.max(Levels.DROP_LEAST, Levels.DROP ^ (level - reach + 1))
+end
+
 -- Adds XP to one stat, going up as many levels as it pays for. At the limit
--- XP stops at 0. Returns the new entry and the levels gained.
-function Levels.add(entry: Entry, xp: number, limit: number): (Entry, number)
-	local level, have = entry.level, entry.xp + xp
-	while level < limit and have >= Levels.needed(level) do
-		have -= Levels.needed(level)
+-- XP stops at 0. reach: the level it drops off from (Levels.counts), or nil for never.
+-- Returns the new entry, the levels gained and how much of the XP counted.
+function Levels.add(entry: Entry, xp: number, limit: number, reach: number?): (Entry, number, number)
+	local level, have = entry.level, entry.xp
+	local left, counted = xp, 0
+	while level < limit do
+		local part = if reach then Levels.counts(level, reach) else 1
+		local missing = Levels.needed(level) - have
+		if left * part < missing - 1e-6 then -- rounding may not cost a level
+			have += left * part
+			counted += left * part
+			break
+		end
+		-- A save can hold more than a level now needs; that is XP to go on with.
+		left -= missing / (if missing > 0 then part else 1)
+		counted += math.max(0, missing)
+		have = 0
 		level += 1
 	end
 	if level >= limit then
 		have = 0
 	end
-	return { level = level, xp = have }, level - entry.level
+	return { level = level, xp = have }, level - entry.level, counted
 end
 
 -- Why this player can't rebirth yet, or nil if they can.

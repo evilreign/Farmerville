@@ -120,6 +120,15 @@ local function maxedAdvice(kind: Config.Kind): string?
 	return Levels.maxedAdvice(levels, State.current.rebirth.count, kind)
 end
 
+-- What part of `xp` would count for this player now, with this tier of the minigame.
+local function countedXp(kind: Config.Kind, tier: number, xp: number): number
+	local state = State.current :: any
+	local tiers = table.clone(state.upgrades)
+	tiers[Config.LINES[kind].id] = tier
+	local _, _, counted = Levels.add(state.levels[kind], xp, math.huge, Upgrades.reach(tiers, kind))
+	return counted
+end
+
 local openSignUp: (part: BasePart) -> ()
 local quiet = false -- an admin is leafing through the tiers: no show for each
 
@@ -284,6 +293,7 @@ play = function(part, kind, station)
 		levelBar.lower()
 		-- The bar stays with the card: the last XP comes in just before it opens.
 		reply.maxed = maxedAdvice(kind)
+		reply.slow = (State.current :: any).levels[kind].slow
 		local close = TrainingUI.result(kind, title, line, reply, function()
 			play(part, kind, station) -- straight into the next round
 		end, function()
@@ -318,6 +328,10 @@ openSignUp = function(part: BasePart)
 		coins = state.coins,
 		boost = state.trainingBoost[kind],
 		maxed = maxedAdvice(kind),
+		slow = state.levels[kind].slow,
+		counts = function(tier, xp)
+			return countedXp(kind, tier, xp)
+		end,
 		auto = auto[kind],
 		onStart = function()
 			play(part, kind, station)

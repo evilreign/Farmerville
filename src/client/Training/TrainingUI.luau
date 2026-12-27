@@ -53,8 +53,10 @@ end
 
 -- What a flawless round pays this player, worked out as the server does it
 -- (TrainingService pay, LevelService.award).
-function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
-	local xp = math.floor(Config.fullXp(kind, tier) * boost + 1e-6)
+-- counts: how much of it counts at the player's level.
+function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number, counts: ((tier: number, xp: number) -> number)?): string
+	local xp = Config.fullXp(kind, tier) * boost
+	xp = math.floor((if counts then counts(tier, xp) else xp) + 1e-6)
 	return if xp >= 1e5 then Util.compact(xp) else Util.commas(xp) -- short: it stands beside the Upgrade button
 end
 
@@ -168,6 +170,8 @@ export type SignUp = {
 	coins: number,
 	boost: number, -- what the player's gear and rebirths multiply the XP by
 	maxed: string?, -- what to do about being at the limit (Levels.maxedAdvice)
+	slow: string?, -- and about having outgrown their upgrades (Upgrades.slowAdvice)
+	counts: ((tier: number, xp: number) -> number)?, -- what part of the XP of a round counts for them
 	auto: boolean,
 	onStart: () -> (),
 	onUpgrade: () -> (),
@@ -210,7 +214,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		list.SortOrder = Enum.SortOrder.LayoutOrder
 		list.Padding = UDim.new(0, 3)
 		list.Parent = gives
-		C.label({ Name = "Xp", Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost), text.round), TextSize = 16, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, TextColor3 = Colors.woodTextDim, FontFace = Fonts.bodyBold, LayoutOrder = 1, Size = UDim2.new(0, 0, 1, 0), Parent = gives })
+		C.label({ Name = "Xp", Text = string.format("Up to %s XP a %s", TrainingUI.roundXp(kind, tier, o.boost, o.counts), text.round), TextSize = 16, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, TextColor3 = Colors.woodTextDim, FontFace = Fonts.bodyBold, LayoutOrder = 1, Size = UDim2.new(0, 0, 1, 0), Parent = gives })
 		Art.icon(gives, if kind == "speed" then UIArt.Icons.Boot else UIArt.Icons.Dumbbell, { LayoutOrder = 2, Size = UDim2.fromOffset(22, 22) })
 		return row
 	end
@@ -243,13 +247,13 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 	end
 	local maxed = C.label({
 		Name = "Maxed",
-		Text = if o.maxed then "Maxed out: no XP counts. " .. o.maxed else "",
+		Text = if o.maxed then "Maxed out: no XP counts. " .. o.maxed else o.slow or "",
 		FontFace = Fonts.bodyHeavy,
 		TextXAlignment = CENTER,
 		TextColor3 = Colors.woodBad,
 		BackgroundTransparency = 0,
 		BackgroundColor3 = Colors.paperInset,
-		Visible = o.maxed ~= nil,
+		Visible = o.maxed ~= nil or o.slow ~= nil,
 		Parent = body,
 	})
 	Theme.corner(maxed, 8)
@@ -477,7 +481,7 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 		if reply.levelsGained > 0
 			then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
 			elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
-			else "",
+			else reply.slow or "",
 		Colors.woodText,
 		Fonts.bodyHeavy
 	)

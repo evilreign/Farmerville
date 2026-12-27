@@ -15,19 +15,19 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 `src/shared/Config/Upgrades.luau`, except how much a bucket holds and how much
 more water a well gives (`src/shared/Config/Water.luau`).
 
-| Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
-|---|---|---|---|---|---|---|
-| 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 3x | 10,000 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 7x | 100,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 25x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 45x | | | | |
-| 7, Frost | 1 billion | 65x | | | | |
-| 8, Molten | 4 billion | 95x | | | | |
-| 9, Thunder | 12 billion | 135x | | | | |
-| 10, Diamond | 30 billion | 190x | | | | |
-| 11, Cosmic | 75 billion | 270x | | | | |
+| Tier | Lassos and boots | XP | Trains further by | Bucket | Holds | Pasture | Animals eat and drink |
+|---|---|---|---|---|---|---|---|
+| 1 | free | 1x |  | free | 100 | free | as usual |
+| 2 | 1,000 | 3x | 5 levels | 10,000 | 200 | 3,000 | 10% less |
+| 3 | 6,000 | 9x | 11 levels | 100,000 | 400 | 20,000 | 20% less |
+| 4 | 30,000 | 27x | 18 levels | 1,000,000 | 900 | 150,000 | 30% less |
+| 5 | 400,000 | 80x | 39 levels | 50,000,000 | 1,500 | 25,000,000 | 40% less |
+| 6 | 5,000,000 | 240x | 62 levels | | | | |
+| 7, Frost | 1 billion | 480x | 210 levels | | | | |
+| 8, Molten | 4 billion | 960x | 460 levels | | | | |
+| 9, Thunder | 12 billion | 1,900x | 760 levels | | | | |
+| 10, Diamond | 30 billion | 3,800x | 1110 levels | | | | |
+| 11, Cosmic | 75 billion | 7,600x | no end | | | | |
 
 ## Land and barns
 
@@ -74,8 +74,8 @@ A normal player's income in coins an hour, from the simulation (docs/LEVELS.md),
 | Coins an hour | 50,000 | 200,000 | 900,000 | 5.6M | 23M | 164M | 1.4B | 4.1B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
-Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 5.5 hours and the
-last after about 15, when they earn 1.5 billion and 60 to 80 billion an hour. They don't change how long World 1 takes.
+Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 6.2 hours, when they
+earn 1.5 to 2 billion an hour. They don't change how long World 1 takes, but rebirths from the fifth on need them (docs/LEVELS.md).
 Change an animal's price (docs/ORDERS.md)
 and these have to move with it. Nothing bought with coins can be sold back.
 

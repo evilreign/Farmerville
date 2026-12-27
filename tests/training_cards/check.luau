@@ -334,6 +334,7 @@ for n, s in SCREENS do
 		coins = if n % 4 < 2 then 1e9 else 0,
 		boost = 1,
 		maxed = if n % 4 < 2 then longest.maxed else nil,
+		slow = if n % 4 == 2 then "You've outgrown this run. Buy Thunderplume's Cloud Kingdom for 20M coins." else nil,
 		auto = n % 4 < 2,
 		onStart = function() end,
 		onUpgrade = function() end,
