@@ -47,6 +47,7 @@ local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local FenceTool = require(script.Parent.FenceTool)
 local Fingers = require(script.Parent.Fingers)
+local PenMove = require(script.Parent.PenMove)
 local BuildUI = require(script.Parent.BuildUI)
 local Practice = require(script.Parent.Practice)
 local Prompts = require(script.Parent.Prompts)
@@ -67,6 +68,7 @@ local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
 local PathLayers = require(Shared.PathLayers)
+local PenGroup = require(Shared.PenGroup)
 local Well = require(Shared.Models.Well)
 local UIArt = require(Shared.Config.UIArt)
 
@@ -463,6 +465,7 @@ local function toggleGate(gate: boolean)
 end
 
 local beginMove: (Model) -> ()
+local beginPenMove: (Model) -> ()
 
 local function showActionBar(model: Model)
 	hideActionBar()
@@ -480,6 +483,14 @@ local function showActionBar(model: Model)
 			beginMove(model)
 		end },
 	}
+	if isFence and not s.practice and s.plotModel then
+		local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+		if pen or why ~= "open" then
+			table.insert(buttons, { text = "Move all", icon = icons.Move, emoji = "✥", fn = function()
+				beginPenMove(model)
+			end })
+		end
+	end
 	if not isBarn then
 		table.insert(buttons, { text = "Turn", icon = icons.Turn, emoji = "↻", fn = function()
 			rotateSelected(-90)
@@ -594,12 +605,47 @@ beginMove = function(model: Model)
 	end
 end
 
+-- "Move all": the closed pen that this fence belongs to, with all that is in it.
+beginPenMove = function(model: Model)
+	local s = session
+	if not s or s.busy or not model.Parent or not s.plotModel then
+		return
+	end
+	local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+	if not pen then
+		notify(PenGroup.WHY[why], "info")
+		return
+	end
+	destroyFence()
+	deselect()
+	dropAim()
+	s.hovered = nil
+	s.hoverHighlight.Enabled = false
+	s.mode = "move"
+	s.moving = { model = model, uid = model:GetAttribute("Uid"), y = s.groundY, pen = pen }
+	s.yaw = 0
+	setGhost(pen:ghost())
+	s.restAt = pen.home
+	for _, part in pen.models do
+		Placement.setLocallyHidden(part, true)
+	end
+	s.movingConn = model.AncestryChanged:Connect(function(_, parent)
+		if parent == nil and session and session.moving and session.moving.model == model then
+			deselectAndMode("select")
+		end
+	end)
+	s.ui:setMode("move", nil)
+	if s.touchMode then
+		tellFingers()
+	end
+end
+
 local function endMove()
 	local s = session
 	s.drag = nil
 	if s.moving then
-		if s.moving.model then
-			Placement.setLocallyHidden(s.moving.model, false)
+		for _, model in if s.moving.pen then s.moving.pen.models else { s.moving.model } do
+			Placement.setLocallyHidden(model, false)
 		end
 		s.moving = nil
 	end
@@ -819,6 +865,15 @@ local function update()
 				landSize = s.landSize,
 				groundY = s.groundY,
 			})
+		elseif s.moving and s.moving.pen and not rest then
+			-- A pen goes along the ground, from where the mouse took hold of it.
+			local pen = s.moving.pen
+			at = Placement.rayPlane(ray :: Ray, s.groundY)
+			if at and not s.touchMode then
+				pen.grip = pen.grip or at - pen.home
+				at -= pen.grip
+			end
+			base = at and Placement.snapPoint(at, snapStep(), s.plotCF)
 		elseif not rest then
 			base, hit = Placement.groundPoint(ray :: Ray, snapStep(), s.plotCF, s.groundY, exclude)
 		end
@@ -840,7 +895,9 @@ local function update()
 			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
 			-- It stands where the player points, also where it can't be put: there it is red.
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
-			s.refusal = Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
+			s.refusal = if s.moving and s.moving.pen
+				then s.moving.pen:refusal(cf, s.landSize)
+				else Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
 			s.valid = s.refusal == nil
 			showRefusal(if s.refusal then s.refusal.sign else nil)
 			Placement.setGhostValid(s.ghostHighlight, s.valid)
@@ -971,7 +1028,7 @@ local function confirm()
 		if not s.lastCF or not s.moving then
 			return
 		end
-		if s.touchMode and not s.drag and not s.aimRay and s.yaw == modelYaw(s.moving.model) then
+		if s.touchMode and not s.drag and not s.aimRay and s.yaw == (if s.moving.pen then 0 else modelYaw(s.moving.model)) then
 			cancel() -- it is still where it was
 			return
 		end
@@ -981,8 +1038,8 @@ local function confirm()
 		end
 		s.busy = true
 		local cf = s.lastCF
-		local uid = s.moving.uid
-		local result = call("Move", { uid = uid, cframe = cf })
+		local uid, pen = s.moving.uid, s.moving.pen
+		local result = if pen then call("MovePen", { uid = uid, cframe = pen:fenceAt(cf) }) else call("Move", { uid = uid, cframe = cf })
 		s.busy = false
 		if result.ok and session == s then
 			pcall(sparkleAt, cf.Position)

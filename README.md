@@ -61,6 +61,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **R** / **Shift+R** | Rotate 15 degrees |
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
+| **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
