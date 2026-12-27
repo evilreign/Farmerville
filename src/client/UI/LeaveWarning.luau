@@ -35,6 +35,7 @@ function LeaveWarning.check(go: () -> ())
 			last = "Leaving ends your ticket too.",
 			noText = "Stay",
 			yesText = "Leave anyway",
+			noIsGreen = true,
 			yes = go,
 		})
 	else
@@ -48,6 +49,7 @@ function LeaveWarning.check(go: () -> ())
 			last = if many then "You need new tickets to come back." else "You need a new ticket to come back.",
 			noText = "Stay",
 			yesText = "Leave anyway",
+			noIsGreen = true,
 			yes = go,
 		})
 		win.maid:give(player:GetAttributeChangedSignal("World1Zone"):Connect(win.close))

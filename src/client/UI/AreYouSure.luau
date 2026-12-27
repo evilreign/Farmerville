@@ -3,6 +3,8 @@
 --     name, subtitle,          the window's name, and the line under its title
 --     warning, detail, last,   the note: a bold line, a plain one and a red one
 --     noText, yesText,         the buttons, left and right
+--     noIsGreen = true?,       paints the left button green in place of the right one, for a
+--                              question where yes loses something
 --     yes = fn, no = fn?,      called after the window has closed; the X calls neither
 --   }) -> win
 local Theme = require(script.Parent.Theme)
@@ -22,6 +24,7 @@ export type Question = {
 	last: string,
 	noText: string,
 	yesText: string,
+	noIsGreen: boolean?,
 	yes: () -> (),
 	no: (() -> ())?,
 }
@@ -68,8 +71,8 @@ function AreYouSure.ask(question: Question): any
 					end,
 				})
 			end
-			choice("No", question.noText, "wood", 0, question.no)
-			choice("Yes", question.yesText, "woodOn", 1, question.yes)
+			choice("No", question.noText, if question.noIsGreen then "woodOn" else "wood", 0, question.no)
+			choice("Yes", question.yesText, if question.noIsGreen then "wood" else "woodOn", 1, question.yes)
 		end,
 	})
 end
