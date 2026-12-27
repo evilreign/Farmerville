@@ -38,7 +38,7 @@
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
---                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {} }
+--                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -197,7 +197,7 @@ function PlayerData.defaultData()
 end
 
 -- What one side of a trade hands over.
-export type Bundle = { animals: { any }, goods: { [string]: number }, items: { [string]: number } }
+export type Bundle = { animals: { any }, goods: { [string]: number }, items: { [string]: number }, coins: number }
 
 local function cleanCrateBuys(raw: any)
 	local out = { window = 0, bought = {} }
@@ -249,7 +249,7 @@ local function currentId(id: any): any
 end
 
 local function cleanBundle(raw: any): Bundle
-	local out: Bundle = { animals = {}, goods = {}, items = {} }
+	local out: Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
 	if type(raw) ~= "table" then
 		return out
 	end
@@ -261,6 +261,7 @@ local function cleanBundle(raw: any): Bundle
 		end
 	end
 	out.goods = Goods.clean(raw.goods)
+	out.coins = if finite(raw.coins) then math.max(0, math.floor(raw.coins)) else 0
 	for savedId, count in if type(raw.items) == "table" then raw.items else {} do
 		local id = currentId(savedId)
 		if type(id) == "string" and Catalog.get(id) and finite(count) and count >= 1 then

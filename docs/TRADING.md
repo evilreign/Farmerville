@@ -1,14 +1,14 @@
 # Trading
 
-Two players in the same server swap animals, goods and items. The **Trade** button is under the other
+Two players in the same server swap animals, goods, items and coins. The **Trade** button is under the other
 buttons on the right (**T** on a keyboard).
 
 ## How it goes
 
 1. Trade opens a list of everybody in the server. **Ask to trade** sends a question that stands for 30 seconds.
 2. When the other player says yes, both see the same board: "You give" and what the other one gives.
-   **+ Add** opens everything you own, by animals, goods and items. Tap something to offer it, and tap it on the
-   board to take it back. An offer holds up to 12 different things.
+   **+ Add** opens everything you own, by animals, goods and items, and has a tab for coins. Tap something to
+   offer it, and tap it on the board to take it back. An offer holds up to 12 different things. Coins count as one.
 3. Both press **Accept**. Any change to either offer takes back both yeses, and nobody can accept for 3 seconds
    after it, so nobody can swap something out at the last moment.
 4. The things change hands, and both see what they got.
@@ -21,7 +21,11 @@ Closing the board, leaving the game, a chase or a minigame stops the trade. Noth
   first (`FarmAnimalService.keptBy`). It arrives in the other player's inventory, so they need no space in a barn.
   Under a name somebody gave it, the board shows what the animal really is.
 - **Goods and items**: whatever is in the inventory. An opened bag of feed stays with its owner.
-- Not: coins, tickets, upgrades and buckets.
+- **Coins**: any whole amount somebody has. The coin tab takes a typed amount ("250,000" or "2.5M") and has
+  buttons for more, half, all and none. The board always shows the exact amount. If a player spends coins in the
+  meantime, their offer drops to what is left and both yeses are taken back. Traded coins go straight into the
+  other player's coins, without boosts, and count for nothing else.
+- Not: tickets, upgrades and buckets.
 
 A traded animal unlocks its zone's orders for its new owner, like any animal they have. It does not count in
 the animal index, which is about animals you caught. A trade may be one-sided. The board warns whoever gets nothing.
@@ -34,7 +38,8 @@ the animal index, which is about animals you caught. A trade may be one-sided. T
 next one finds the receipt, looks up the answer (or writes "cancelled" if there is none) and gives each player
 either what they got or what was theirs. Both always get the same answer.
 
-A server from before trading existed doesn't know the receipts. Restart old servers after publishing.
+A server from before trading existed doesn't know the receipts, and one from version 89 doesn't know the coins on
+them. Restart old servers after publishing.
 
 ## Files
 

@@ -32,6 +32,17 @@ function Util.compact(n: number): string
 	return Util.commas(n)
 end
 
+-- "250,000", "2.5m" or "1 B" -> the whole number, or nil when it isn't one.
+function Util.parseNumber(text: string): number?
+	local digits, suffix = string.match(string.lower((string.gsub(text, "[%s,]", ""))), "^(%d*%.?%d*)([kmbt]?)$")
+	local n = tonumber(digits)
+	if not n then
+		return nil
+	end
+	local times = ({ k = 1e3, m = 1e6, b = 1e9, t = 1e12 } :: { [string]: number })[suffix] or 1
+	return if times == 1 then math.floor(n) else math.floor(n * times + 0.5)
+end
+
 -- In full up to ten million, then short: 1,234,567 but 12.3M.
 function Util.short(n: number): string
 	return if math.abs(n) >= 1e7 then Util.compact(n) else Util.commas(n)
