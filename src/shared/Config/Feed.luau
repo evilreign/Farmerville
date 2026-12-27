@@ -9,7 +9,7 @@ local Water = require(script.Parent.Water)
 
 local Feed = {}
 
--- Food troughs match the water troughs in size, basin, capacity and price.
+-- Food troughs match the water troughs in size, basin and capacity.
 Feed.TROUGHS = {} :: { Water.Trough }
 Feed.TROUGHS_BY_ID = {} :: { [string]: Water.Trough }
 local NAMES = {
@@ -20,16 +20,27 @@ local NAMES = {
 	trough_gilded = "Gilded Wooden Food Trough",
 	trough_marble = "Marble Food Trough",
 }
+-- They cost more than the water ones from the third on (owner's request): each about 10 to 40
+-- minutes of what a player earns at that point (docs/UPGRADES.md).
+local TROUGH_PRICES = {
+	trough_plastic = 500,
+	trough_wooden = 2000,
+	trough_aluminum = 50000,
+	trough_concrete = 750000,
+	trough_gilded = 10000000,
+	trough_marble = 100000000,
+}
 for _, water in Water.TROUGHS do
 	local trough = table.clone(water)
 	trough.id = "feed" .. water.id
 	trough.name = NAMES[water.id]
+	trough.price = TROUGH_PRICES[water.id]
 	trough.asset = "Feed" .. water.asset
 	table.insert(Feed.TROUGHS, trough)
 	Feed.TROUGHS_BY_ID[trough.id] = trough
 end
 
--- What the feeders sold before turned into: the trough nearest in price, never a
+-- What the feeders sold before turned into: the trough nearest in price then, never a
 -- cheaper one. `size` is the old one's footprint, to see if the new one fits its place.
 Feed.REPLACED = {
 	feeder_pail = { id = "feedtrough_plastic", size = Vector2.new(3, 3) },

@@ -409,10 +409,12 @@ function AnimalHerd.taken(model: Model, others: { Other }, p: Vector2, heading: 
 	for _, o in others do
 		local touch = k.half + o.half + AnimalNav.PADDING / 2 + GIVE
 		local claim = o.claim
-		if claim and between(p, heading, k.spine, claim.p, claim.heading, o.spine) < touch then
+		local reach = touch + k.spine + o.spine
+		if claim and (claim.p - p).Magnitude < reach and between(p, heading, k.spine, claim.p, claim.heading, o.spine) < touch then
 			return true, true
 		end
-		taken = taken or between(p, heading, k.spine, o.from + o.dir * o.travel, o.heading, o.spine) < touch
+		local stop = o.from + o.dir * o.travel
+		taken = taken or ((stop - p).Magnitude < reach and between(p, heading, k.spine, stop, o.heading, o.spine) < touch)
 	end
 	return taken, false
 end

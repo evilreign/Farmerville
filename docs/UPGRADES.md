@@ -21,7 +21,7 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | 2 | 1,000 | 3x | 10,000 | 200 | 3,000 | 10% less |
 | 3 | 6,000 | 7x | 100,000 | 400 | 20,000 | 20% less |
 | 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 25x | 50,000,000 | 2,000 | 25,000,000 | 40% less |
+| 5 | 400,000 | 25x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
 | 6 | 5,000,000 | 45x | | | | |
 
 ## Land and barns
@@ -66,7 +66,7 @@ A normal player's income in coins an hour, from the simulation (docs/LEVELS.md),
 
 | After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
 |---|---|---|---|---|---|---|---|---|
-| Coins an hour | 50,000 | 260,000 | 1.8M | 24M | 158M | 1.3B | 4.7B | 9.8B |
+| Coins an hour | 50,000 | 200,000 | 900,000 | 5.6M | 23M | 164M | 1.4B | 4.1B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
 Change an animal's price (docs/ORDERS.md)

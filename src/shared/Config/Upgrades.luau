@@ -110,8 +110,8 @@ Upgrades.LINES = {
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
-	-- round. A bull gives about a third more than the same tier of race, because a ride takes
-	-- longer: on Auto both come to about the same XP a minute.
+	-- round. A race gives as much as the same tier of bull at first and a tenth more from the middle
+	-- on, in less time: a quarter to a half more XP a minute (owner's request).
 	-- Not a boost, so no `stat`. There are two for each zone of World 1, priced to be bought
 	-- around the time a player gets there. Each gives half as much again as the one before.
 	{
@@ -122,24 +122,24 @@ Upgrades.LINES = {
 		effect = "Up to %s Speed XP a race",
 		color = Color3.fromRGB(96, 170, 230),
 		tiers = {
-			{ name = "Clucky's Farm Run", cost = 0, value = 75 },
-			{ name = "Pippin's Apple Orchard", cost = 100, value = 115 },
-			{ name = "Dusty's Cattle Trail", cost = 600, value = 175 },
-			{ name = "Casey's Railroad", cost = 2500, value = 265 },
-			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 400 },
-			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 600 },
-			{ name = "Nugget's Gold Mine", cost = 50000, value = 900 },
-			{ name = "Rumblebeak's Temple", cost = 120000, value = 1350 },
-			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 2050 },
-			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 3100 },
-			{ name = "Frostfeather's Glacier", cost = 1000000, value = 4700 },
-			{ name = "Captain Cluckbeard's Cove", cost = 2000000, value = 7100 },
-			{ name = "Magmaclaw's Volcano", cost = 4000000, value = 10700 },
-			{ name = "Cogsworth's Clockwork City", cost = 8000000, value = 16100 },
-			{ name = "Hydracluck's Castle", cost = 12000000, value = 24200 },
-			{ name = "Thunderplume's Cloud Kingdom", cost = 20000000, value = 36500 },
-			{ name = "Cosmocluck's Galaxy", cost = 35000000, value = 55000 },
-			{ name = "King Gemcluck's Palace", cost = 60000000, value = 82500 },
+			{ name = "Clucky's Farm Run", cost = 0, value = 100 },
+			{ name = "Pippin's Apple Orchard", cost = 100, value = 155 },
+			{ name = "Dusty's Cattle Trail", cost = 600, value = 240 },
+			{ name = "Casey's Railroad", cost = 2500, value = 370 },
+			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 570 },
+			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 870 },
+			{ name = "Nugget's Gold Mine", cost = 50000, value = 1320 },
+			{ name = "Rumblebeak's Temple", cost = 120000, value = 2000 },
+			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 3050 },
+			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 4650 },
+			{ name = "Frostfeather's Glacier", cost = 1000000, value = 7050 },
+			{ name = "Captain Cluckbeard's Cove", cost = 2000000, value = 10700 },
+			{ name = "Magmaclaw's Volcano", cost = 4000000, value = 16100 },
+			{ name = "Cogsworth's Clockwork City", cost = 8000000, value = 24200 },
+			{ name = "Hydracluck's Castle", cost = 12000000, value = 36300 },
+			{ name = "Thunderplume's Cloud Kingdom", cost = 20000000, value = 54500 },
+			{ name = "Cosmocluck's Galaxy", cost = 35000000, value = 82000 },
+			{ name = "King Gemcluck's Palace", cost = 60000000, value = 123000 },
 		},
 	},
 	{

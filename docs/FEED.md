@@ -5,8 +5,20 @@ Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All n
 
 ## Troughs
 
-The same six as for water: same size, price and capacity (200 to 8,000). They cost 500, 2,000, 8,000, 40,000,
-250,000 and 2,500,000. They only work inside
+The same six as for water, with the same size and capacity. The first two also cost the same; from the third on the
+food ones cost more. Each takes about 10 to 40 minutes to earn when a player wants it (income table in
+docs/UPGRADES.md). The price doesn't go up with how many a player has.
+
+| Trough | Price | Holds |
+|---|---|---|
+| Plastic | 500 | 200 |
+| Wooden | 2,000 | 600 |
+| Aluminum | 50,000 | 1,500 |
+| Concrete | 750,000 | 3,000 |
+| Gilded | 10,000,000 | 5,000 |
+| Marble | 100,000,000 | 8,000 |
+
+They only work inside
 a closed fence or in the barn. One trough can hold several kinds of feed at once.
 
 ## Feed
@@ -14,17 +26,17 @@ a closed fence or in the barn. One trough can hold several kinds of feed at once
 | Bag | Price | Holds | Feeds animals from |
 |---|---|---|---|
 | Common | 200 | 100 | Zones 1–2 |
-| Uncommon | 4,500 | 175 | Zones 1–4 |
-| Rare | 100,000 | 250 | Zones 1–6 |
-| Epic | 920,000 | 350 | Zones 1–8 |
-| Legendary | 7,200,000 | 475 | Zones 1–10 |
-| Mythic | 57,000,000 | 650 | every zone |
+| Uncommon | 2,200 | 175 | Zones 1–4 |
+| Rare | 50,000 | 250 | Zones 1–6 |
+| Epic | 460,000 | 350 | Zones 1–8 |
+| Legendary | 3,600,000 | 475 | Zones 1–10 |
+| Mythic | 28,000,000 | 650 | every zone |
 
 There is a new feed every two zones. Zones 10 to 12 aren't built, so no animal needs Mythic feed yet, and its card
 in the shop says so (`Feed.isNeeded`).
 
 Prices come from what the animals pay (`Feed.PAYOUTS_PER_BAG`). A bag costs 0.77 times what the first animal of its
-rarity pays for one item without an order: Frog 260, Emu 5,800, Flamingo 130,000, Iguana 1,200,000, Giraffe 9,400,000.
+rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 65,000, Iguana 600,000, Giraffe 4,700,000.
 Change a payout (docs/ORDERS.md) and the feed follows. Mythic has no animal yet, so it goes on by the same step as from
 Epic to Legendary.
 

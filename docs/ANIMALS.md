@@ -353,6 +353,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   what leaves the trough is exactly what the animal gains.
 - One that is both hungry and thirsty picks what it needs most and sticks to it until it is
   full or gives up (`goalOf`), so it never goes back and forth between the two.
+- Nobody waits for its turn at a trough. When the rim is full they stand in rings behind it, all
+  round (`furtherBack`, up to `BACK_REACH` studs), or stay where they are when they are close
+  already or can't get through, and eat or drink from the ground in front of them. Filling a
+  trough calls all the hungry or thirsty ones that can use it (`fillHandlers`).
 - Its whole body has to get there: `PenWalk.plan` looks for a way with room to turn, and it
   stands at an angle where there is no room to stand straight on, and backs out where it
   can't turn. All searches together get `SEARCH_SECONDS` of a frame, or the server stalls.
@@ -407,7 +411,9 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   at the usual speed again. The panel shows the speed it is eating at.
 - At 20% of full or less (`AnimalInfo.LOW_AT`) its owner sees a bubble over it, like the one for
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
-  thirsty (`src/client/NeedBubbles.luau`). It is gone once there is more than that again. Which feed each
+  thirsty (`src/client/NeedBubbles.luau`). It is gone as soon as there is some that
+  it can get to in its pen, before it has walked there (`FoodNear`, `WaterNear`), and back if that
+  runs out first. Which feed each
   species eats: `docs/FEED.md`.
 - Hunger, thirst and growing run while the animal is at home on the farm, not in the bag. The
   rates are in `src/shared/AnimalInfo.luau`.
@@ -416,7 +422,7 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`OFFLINE_APPETITE`). It is worked out when the owner joins, from the time of the last save
   (`src/server/Services/OfflineFarm.luau`, `tests/offline_farm`). An animal holds one item at a
   time, offline too. Nothing runs off while its owner is away. Once the loading screen is gone,
-  a message says how many animals are hungry and how many are thirsty, if any
+  a message says how many animals are hungry and how many are thirsty, if any, by the same rule
   (`OfflineFarm.report`).
 
 **On the leash.** *Put on leash* in an animal's panel makes it follow its owner around the

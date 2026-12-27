@@ -29,37 +29,38 @@ are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
 |---|---|---|---|---|---|
-| 1 | 1 | free | 75 | 100 |  |
-| 2 | 1 | 100 | 115 | 150 | 5 |
-| 3 | 2 | 600 | 175 | 230 | 10 to 15 |
-| 4 | 2 | 2,500 | 265 | 350 | 15 to 20 |
-| 5 | 3 | 7,500 | 400 | 530 | 30 to 35 |
-| 6 | 3 | 20,000 | 600 | 800 | 40, or just after the first rebirth |
-| 7 | 4 | 50,000 | 900 | 1,200 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 1,350 | 1,800 | 70 to 80 |
-| 9 | 5 | 250,000 | 2,050 | 2,700 | 85 to 90 |
-| 10 | 5 | 500,000 | 3,100 | 4,100 | 95 to 120, before or after the second rebirth |
-| 11 | 6 | 1,000,000 | 4,700 | 6,200 | 90 to 110 |
-| 12 | 6 | 2,000,000 | 7,100 | 9,400 | 120 to 130 |
-| 13 | 7 | 4,000,000 | 10,700 | 14,200 | 140 |
-| 14 | 7 | 8,000,000 | 16,100 | 21,400 | around the third rebirth |
-| 15 | 8 | 12,000,000 | 24,200 | 32,200 | 120, after the third rebirth |
-| 16 | 8 | 20,000,000 | 36,500 | 48,400 | around the fourth rebirth |
-| 17 | 9 | 35,000,000 | 55,000 | 73,000 | 140 to 220 |
-| 18 | 9 | 60,000,000 | 82,500 | 110,000 | 220 to 250 |
+| 1 | 1 | free | 100 | 100 |  |
+| 2 | 1 | 100 | 155 | 150 | 5 |
+| 3 | 2 | 600 | 240 | 230 | 10 to 15 |
+| 4 | 2 | 2,500 | 370 | 350 | 15 to 20 |
+| 5 | 3 | 7,500 | 570 | 530 | 30 to 35 |
+| 6 | 3 | 20,000 | 870 | 800 | 40, or just after the first rebirth |
+| 7 | 4 | 50,000 | 1,320 | 1,200 | 50, after the first rebirth |
+| 8 | 4 | 120,000 | 2,000 | 1,800 | 70 to 80 |
+| 9 | 5 | 250,000 | 3,050 | 2,700 | 85 to 90 |
+| 10 | 5 | 500,000 | 4,650 | 4,100 | 95 to 120, before or after the second rebirth |
+| 11 | 6 | 1,000,000 | 7,050 | 6,200 | 90 to 110 |
+| 12 | 6 | 2,000,000 | 10,700 | 9,400 | 120 to 130 |
+| 13 | 7 | 4,000,000 | 16,100 | 14,200 | 140 |
+| 14 | 7 | 8,000,000 | 24,200 | 21,400 | around the third rebirth |
+| 15 | 8 | 12,000,000 | 36,300 | 32,200 | 120, after the third rebirth |
+| 16 | 8 | 20,000,000 | 54,500 | 48,400 | around the fourth rebirth |
+| 17 | 9 | 35,000,000 | 82,000 | 73,000 | 140 to 220 |
+| 18 | 9 | 60,000,000 | 123,000 | 110,000 | 220 to 250 |
 
 Every tier of the minigames, boots and lassos gives at least 1.5 times the XP of the one before, so a player
 feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
-A bull gives about a third more than the race because a ride takes longer (36 seconds against
-32 on the first tier, 28 against 22 on the last). On Auto both come to about the same XP a minute, for the
-same skill.
+A race gives as much XP as the same tier of bull at first and a tenth more from the middle on, and is
+shorter (about 31 seconds against 37 on the first tier, 22 against 28 on the last). For the same skill, Speed comes in
+a quarter to a half faster than Strength (owner's request). World 1 takes about as long as before, because the
+animals need both.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
 
-World 1 should take four to five hours: a normal player first catches a Zone 9 animal after about 4, and is ready for
-the fourth rebirth, which matches all of them, after about 4.5. The owner found 8 hours too slow and 3 hours too much XP. Past level 200 the levels get
+World 1 should take four to five hours: a normal player first catches a Zone 9 animal after a bit over 4, and is ready for
+the fourth rebirth, which matches all of them, after about 4.7. The owner found 8 hours too slow and 3 hours too much XP. Past level 200 the levels get
 dearer, or later rebirths would take minutes. If the limit or the XP growth changes, check the simulation again.
 
 Simulated hours since the rebirth before. The fast player trains without breaks. The simulation was set to a
@@ -68,13 +69,13 @@ test player in Studio on older numbers, and these haven't been checked by playin
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
-| Fast player | 1.2 | 1.1 | 1.0 | 0.6 | 0.5 | 0.7 | 0.3 | 0.5 |
-| Normal player | 1.4 | 1.1 | 1.1 | 1.0 | 0.6 | 0.4 | 0.4 | 0.5 |
-| Rounds, both minigames together, normal player | 31 | 24 | 21 | 16 | 9 | 15 | 18 | 24 |
+| Fast player | 1.0 | 1.2 | 1.0 | 0.9 | 0.6 | 0.5 | 0.3 | 0.3 |
+| Normal player | 1.2 | 1.3 | 1.2 | 0.9 | 0.6 | 0.5 | 0.3 | 0.3 |
+| Rounds, both minigames together, normal player | 27 | 28 | 25 | 15 | 9 | 13 | 12 | 15 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 5 minutes
-in Zone 2 and about 10 minutes from Zone 3 on, and in about half that with orders.
+animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
+in Zone 2 and about 20 minutes from Zone 3 on, and in about half that with orders.
 
 The target for a normal new player is a trip to Zone 2, and the levels to catch a Sheep, after
 about 15 minutes.

@@ -71,19 +71,19 @@ Coins for one ordinary item without an order:
 
 | Zone 1 (trip 150) | | Zone 2 (trip 2,000) | | Zone 3 (trip 10,000) | |
 |---|---|---|---|---|---|
-| Frog | 260 | Sheep | 1,450 | Cow | 5,200 |
-| Duck | 270 | Goat | 1,500 | Emu | 5,800 |
-| Chicken | 340 | Pig | 1,600 | Horse | 7,000 |
-| Rabbit | 350 | Llama | 2,350 | Ostrich | 7,400 |
-| Turkey | 600 | Donkey | 2,500 | Buffalo | 8,800 |
+| Frog | 260 | Sheep | 970 | Cow | 2,600 |
+| Duck | 270 | Goat | 1,000 | Emu | 2,900 |
+| Chicken | 340 | Pig | 1,050 | Horse | 3,500 |
+| Rabbit | 350 | Llama | 1,550 | Ostrich | 3,700 |
+| Turkey | 600 | Donkey | 1,700 | Buffalo | 4,400 |
 
 They follow from how long each animal's item takes to grow (1 to 2 minutes in Zone 1, 3 to 4 in
 Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.costTo`) in about half a minute,
-5 minutes and 10 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
+8 minutes and 20 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-Zones 4 to 9 follow the same rule, at about 10 minutes a trip: from 36,000 (Tree Frog) in Zone 4 to
-11,500,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
+Zones 4 to 9 follow the same rule, at about 20 minutes a trip: from 18,000 (Tree Frog) in Zone 4 to
+5,750,000 (Elephant) in Zone 9. All of them are in `Orders.SPECIES_PRICE`.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times
