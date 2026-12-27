@@ -6,6 +6,8 @@ local GuiService = game:GetService("GuiService")
 local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local BarnPen = require(Shared.BarnPen)
+local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 
@@ -94,6 +96,24 @@ function Placement.isValid(cf: CFrame, size: Vector3, plotCF: CFrame, landSize: 
 		return false, "high"
 	end
 	return true, nil
+end
+
+-- Is this item a trough that would stand in a wall of the player's own barn?
+-- Mirrors the server check.
+function Placement.inBarnWall(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame): boolean
+	local plot = State.plotModel()
+	local barn = plot and plot:FindFirstChild("Barn")
+	local tier = barn and Progression.BARN_TIERS[tonumber(barn:GetAttribute("BarnTier")) or 0]
+	if not itemId or not Catalog.isTrough(itemId) or not barn or not barn:IsA("Model") or not tier then
+		return false
+	end
+	local at, item = plotCF:ToObjectSpace(barn:GetPivot()), plotCF:ToObjectSpace(cf)
+	return BarnPen.inWall(
+		{ x = at.X, z = at.Z, yaw = math.rad(Placement.yawOf(barn:GetPivot(), plotCF)) },
+		tier,
+		{ x = item.X, z = item.Z, yaw = math.rad(Placement.yawOf(cf, plotCF)), sx = size.X, sz = size.Z },
+		item.Y
+	)
 end
 
 ---------------------------------------------------------------------------

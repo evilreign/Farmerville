@@ -33,6 +33,7 @@ local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
+local BarnPen = require(Shared.BarnPen)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -983,6 +984,16 @@ local function ownPlot(player: any): (PlotState?, string?)
 	return state, nil
 end
 
+-- A food or water trough may stand in the barn, but not in its walls.
+local function troughInWall(rec: any, barn: any, tierInfo: any): boolean
+	if not barn or not Catalog.isTrough(rec.id) then
+		return false
+	end
+	local sx, sz = itemFootprint(rec)
+	return BarnPen.inWall(barn, tierInfo, { x = rec.x, z = rec.z, yaw = rec.yaw, sx = sx, sz = sz }, rec.y)
+end
+local IN_WALL = "A trough can't stand in the barn's wall."
+
 local function removeRecordFromData(data: any, uid: string)
 	for i, rec in data.items do
 		if rec.uid == uid then
@@ -1031,6 +1042,9 @@ Net.register("Place", function(player, payload)
 	local rec = { uid = newUid(state), id = item.id, x = x, y = y, z = z, yaw = yaw, len = item.category == "Fence" and SECTION or nil }
 	if not recordValid(rec, landHalf(data.landTier)) then
 		return Net.fail("That spot is outside your land.")
+	end
+	if troughInWall(rec, data.barn, barnTierInfo(data)) then
+		return Net.fail(IN_WALL)
 	end
 	data.inventory[item.id] -= 1
 	if data.inventory[item.id] <= 0 then
@@ -1189,6 +1203,8 @@ local function moveBarn(state: PlotState, cf: CFrame)
 				return Net.fail("Something inside the barn would end up outside your land.")
 			end
 			table.insert(moves, { rec = rec, to = moved })
+		elseif troughInWall(rec, new, tierInfo) then
+			return Net.fail("A trough stands where the barn's wall would go. Move it first.")
 		end
 	end
 	data.barn = new
@@ -1227,6 +1243,9 @@ Net.register("Move", function(player, payload)
 	local moved = { uid = rec.uid, id = rec.id, x = x, y = y, z = z, yaw = yaw, len = rec.len }
 	if not recordValid(moved, landHalf(state.data.landTier)) then
 		return Net.fail("That spot is outside your land.")
+	end
+	if troughInWall(moved, state.data.barn, barnTierInfo(state.data)) then
+		return Net.fail(IN_WALL)
 	end
 	rec.x, rec.y, rec.z, rec.yaw = x, y, z, yaw
 	syncModel(state, rec)

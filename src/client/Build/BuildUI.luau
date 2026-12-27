@@ -1,10 +1,10 @@
 -- Build mode screen UI: bottom toolbar with placeable items from the inventory,
 -- a hint line with the controls, and on-screen buttons for touch devices.
 --   local ui = BuildUI.create(callbacks)
---     callbacks: onSelectTool, onPickItem(itemId), onCycleGrid, onExit,
+--     callbacks: snap (on to start with?), onSelectTool, onPickItem(itemId), onSnap, onExit,
 --                onRotate(degrees), onConfirm, onCancel
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "fence"
---   ui:setGrid(label)  ui:setTouch(bool)  ui:destroy()
+--   ui:setSnap(on)  ui:setTouch(bool)  ui:destroy()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -26,10 +26,10 @@ local Fonts = Theme.Fonts
 local CATEGORY_ORDER = { Fence = 1, Water = 2, FoodTrough = 3, Landscaping = 4, Decoration = 5 }
 
 local HINTS = {
-	select = "Click an item on your farm to select it  ·  M move  ·  pick something below to place it  ·  B to leave",
-	place = "Click to place (snaps to the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G grid: %s  ·  X put away",
-	move = "Click to drop it here (follows the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G grid: %s  ·  X cancel",
-	fence = "Click to start, click again to finish (keeps chaining)  ·  Shift: free angle  ·  G grid: %s  ·  X stop",
+	select = "Click an item to select it, or drag it to move it  ·  pick something below to place it  ·  B to leave",
+	place = "Click to place (snaps to the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G snap  ·  X put away",
+	move = "Click to drop it here (follows the ground)  ·  R / T rotate 15°  ·  Q / E rotate 90°  ·  G snap  ·  X cancel",
+	fence = "Click to start, click again to finish (keeps chaining)  ·  Shift: free angle  ·  G snap  ·  X stop",
 }
 local TOUCH_HINTS = {
 	select = "Tap an item on your farm to select it, or pick something below to place it",
@@ -43,7 +43,6 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.callbacks = callbacks
 	self.mode = "select"
 	self.itemId = nil
-	self.grid = "4 studs"
 	self.touch = false
 	self.slots = {} :: { [string]: any }
 
@@ -131,19 +130,19 @@ function BuildUI.create(callbacks: { [string]: any })
 		Parent = bar,
 	})
 	Theme.list(right, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local _, gridApi = C.button({
-		Name = "Grid",
-		text = "Grid: 4",
+	local _, snapApi = C.button({
+		Name = "Snap",
 		style = "neutral",
 		Size = UDim2.fromOffset(112, 40),
 		textSize = 15,
 		LayoutOrder = 1,
 		Parent = right,
 		onClick = function()
-			callbacks.onCycleGrid()
+			callbacks.onSnap()
 		end,
 	})
-	self.gridApi = gridApi
+	self.snapApi = snapApi
+	self:setSnap(callbacks.snap)
 	C.button({
 		Name = "Done",
 		text = "Done",
@@ -363,7 +362,7 @@ end
 function BuildUI:updateHint()
 	local hints = if self.touch then TOUCH_HINTS else HINTS
 	local text = hints[self.mode] or ""
-	self.hintText.Text = string.format(text, self.grid)
+	self.hintText.Text = text
 	local item = self.itemId and Catalog.get(self.itemId)
 	if self.mode == "place" or self.mode == "fence" then
 		self.titlePillText.Text = string.upper("Placing: " .. (if item then item.name else "item"))
@@ -382,10 +381,9 @@ function BuildUI:setMode(mode: string, itemId: string?)
 	self:paintSlots()
 end
 
-function BuildUI:setGrid(label: string, short: string)
-	self.grid = label
-	self.gridApi.setText("Grid: " .. short)
-	self:updateHint()
+function BuildUI:setSnap(on: boolean)
+	self.snapApi.setText(if on then "Snap on" else "Snap off")
+	self.snapApi.setStyle(if on then "primary" else "neutral")
 end
 
 function BuildUI:setTouch(on: boolean)
