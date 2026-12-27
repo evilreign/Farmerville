@@ -898,7 +898,7 @@ local function run(animal: Model, info: { [string]: any })
 		-- Intro cues.
 		if phase == "intro" then
 			if not introFlags.notice then
-				-- The standoff: square up, whistle, eyes, eyes, then the draw.
+				-- The standoff: square up, whistle, the animal's eyes, the player's, then the draw.
 				introFlags.notice = true
 				play("Chase_Standoff", 0.25)
 				cine:event("standoffStart")
