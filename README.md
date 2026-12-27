@@ -59,7 +59,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | In build mode: **?** | The build lesson again, or the end of it (docs/TUTORIAL.md) |
 | In build mode on a gamepad | What is in the middle of the screen counts. **RT** places or selects, D-pad left and right turn, up and down take another item, **B** cancels. The buttons of a selected item: D-pad and **A** |
 | In build mode: move a fence | Its ends join other fences, the barn or the grid |
-| **R** / **Shift+R** | Rotate 15 degrees |
+| **R** / **Shift+R** | Rotate 15 degrees. While you hold an item, keep it down to turn smoothly and let go at any angle; the next press lines it up again. Fences and paths keep to steps. The turn buttons on a phone and the D-pad do the same |
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |

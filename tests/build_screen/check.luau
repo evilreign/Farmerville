@@ -49,7 +49,7 @@ local function fire(inst, name: string)
 		f()
 	end
 end
-for class, names in { GuiObject = { "MouseEnter", "MouseLeave" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
+for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
 	for _, name in names do
 		roblox.implementProperty(class, name, function(self)
 			return signal(self, name)
