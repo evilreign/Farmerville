@@ -70,8 +70,8 @@ plays the minigames better. These haven't been checked by playing:
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level needed | 50 | 100 | 175 | 250 | 350 | 450 | 575 | 700 |
-| Skilled player | 1.0 | 1.0 | 1.3 | 0.9 | 0.8 | 0.6 | 0.7 | 0.8 |
-| Normal player | 1.3 | 1.2 | 1.5 | 1.1 | 0.7 | 0.7 | 0.9 | 0.9 |
+| Skilled player | 1.0 | 1.1 | 1.6 | 0.8 | 0.8 | 0.6 | 0.8 | 0.8 |
+| Normal player | 1.2 | 1.1 | 1.8 | 1.0 | 0.7 | 0.7 | 0.9 | 0.9 |
 
 ### Pace, by the minute
 
