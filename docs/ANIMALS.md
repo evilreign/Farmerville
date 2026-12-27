@@ -55,6 +55,11 @@ species.
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
 | Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
 | Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
+| Compsognathus | `Compsognathus_Chestnut`, `Compsognathus_Olive`, `Compsognathus_Slate`, `Compsognathus_Sandy` | `Compsognathus_<Clip>` |
+| Protoceratops | `Protoceratops_Sand`, `Protoceratops_Ochre`, `Protoceratops_Olive`, `Protoceratops_Russet` | `Protoceratops_<Clip>` |
+| Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
+| Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
+| Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -183,6 +188,13 @@ The elephant, giraffe and rhino are 1.3 times the size they were first made at (
 the files themselves are bigger, so size 1 is the bigger animal and `scale` stays 1. A 1x giraffe is 14.9 studs tall,
 so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
 barn. The elephant and giraffe walk with `steady_legs.py`.
+
+### The dinosaurs of The Breakthrough (World 2, zone 3)
+
+Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
+`assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
+`assets/Finishes/`. They are in no list of `Animals.ZONES` until their map is built, so none come out and the index
+leaves them out; an admin can spawn them. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### See them move
 
@@ -583,6 +595,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
+# World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
+/tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

@@ -193,7 +193,9 @@ local lastSection = AnimalIndex.NORMAL
 function IndexWindow.open()
 	local variants = {}
 	for _, model in Animals.list() do
-		table.insert(variants, model.Name)
+		if Animals.zoneOf(Animals.speciesOf(model.Name)) then -- the others can't be met yet
+			table.insert(variants, model.Name)
+		end
 	end
 	Window.open({
 		name = WINDOW_NAME,

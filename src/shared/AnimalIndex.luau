@@ -14,7 +14,7 @@
 --
 -- Nothing here lists animals or sizes: the sections follow
 -- AnimalInfo.SIZE_CLASSES and Finishes.LIST, and the animals are whatever is imported
--- (Animals.list), so new ones show up in the index by themselves.
+-- (Animals.list) and lives in a zone (Animals.zoneOf), so new ones show up in the index by themselves.
 
 local AnimalInfo = require(script.Parent.AnimalInfo)
 local Finishes = require(script.Parent.Config.Finishes)
