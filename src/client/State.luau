@@ -41,6 +41,7 @@ export type PlayerState = {
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
+	ticketsPaid: { [string]: { number } }, -- what they cost, without the free ones. The last is refunded first
 	freeTicket: boolean, -- can't pay to get into Zone 1: the World 1 Zone 1 ticket is free
 	autoTickets: boolean, -- buy a missing zone ticket when walking through its gate
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
@@ -105,6 +106,7 @@ State.current = {
 	goods = {},
 	index = {},
 	tickets = {},
+	ticketsPaid = {},
 	freeTicket = false,
 	autoTickets = false,
 	ticketsOnSale = {},
@@ -144,6 +146,7 @@ local function sanitize(raw: any): PlayerState
 		goods = if type(s.goods) == "table" then s.goods else {},
 		index = if type(s.index) == "table" then s.index else {},
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
+		ticketsPaid = if type(s.ticketsPaid) == "table" then s.ticketsPaid else {},
 		freeTicket = s.freeTicket == true,
 		autoTickets = s.autoTickets == true,
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},

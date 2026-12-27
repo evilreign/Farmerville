@@ -21,6 +21,8 @@
 --                             -- Shared/Config/Levels.luau; rebirth resets levels only
 --     upgrades = { well, pasture, lasso, boots, race, bull }   -- tiers (Shared/Config/Upgrades.luau); kept by a rebirth, saved by Upgrades.toSave
 --     tickets = { ["<world>_<zone>"] = count }   -- zone tickets (Shared/Config/Worlds.luau)
+--     ticketsPaid = { ["<world>_<zone>"] = { price } }   -- what each of those cost, the oldest
+--                              -- first; the ones that were free are not in it (TicketService)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
 --     deepestZone = number     -- the furthest World 1 zone they have walked into, 0 = none (TicketService)
@@ -43,6 +45,7 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local Catalog = require(Config.Catalog)
+local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
 local Finishes = require(Config.Finishes)
 local Goods = require(Config.Goods)
@@ -142,6 +145,7 @@ function PlayerData.defaultData()
 		rebirths = 0,
 		upgrades = Upgrades.clean(nil),
 		tickets = table.clone(Worlds.STARTING_TICKETS),
+		ticketsPaid = {},
 		autoTickets = false,
 		deepestZone = 0,
 		orders = Orders.clean(nil),
@@ -277,6 +281,9 @@ function PlayerData.sanitize(raw: any)
 				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed })
 			end
 		end
+		if raw.flatPaths ~= true then
+			PathLayers.fromOldTiles(items)
+		end
 		data.items = items
 	end
 	if type(raw.bucket) == "table" and finite(raw.bucket.tier) and finite(raw.bucket.water) then
@@ -309,6 +316,7 @@ function PlayerData.sanitize(raw: any)
 	data.levels = Levels.clean(raw.levels, data.rebirths)
 	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
+	data.ticketsPaid = Worlds.cleanPaid(raw.ticketsPaid, data.tickets)
 	if type(raw.autoTickets) == "boolean" then
 		data.autoTickets = raw.autoTickets
 	else
@@ -422,6 +430,7 @@ function PlayerData.serialize(data: any)
 		barnTier = data.barnTier,
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
+		flatPaths = true, -- the farm has been through PathLayers.fromOldTiles
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		feedOpen = table.clone(data.feedOpen),
 		animals = animals,
@@ -432,6 +441,7 @@ function PlayerData.serialize(data: any)
 		rebirths = data.rebirths,
 		upgrades = Upgrades.toSave(data.upgrades),
 		tickets = table.clone(data.tickets),
+		ticketsPaid = Worlds.cleanPaid(data.ticketsPaid, data.tickets),
 		autoTickets = data.autoTickets,
 		deepestZone = data.deepestZone,
 		orders = Orders.clean(data.orders),

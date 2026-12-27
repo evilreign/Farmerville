@@ -5,6 +5,7 @@
 --                               your own selected; false if this one can't be
 --   BuildMode.exit()
 --   BuildMode.active            boolean
+--   BuildMode.isHome()          is the player near their own farm?
 --   BuildMode.Changed           Signal(active)
 --   BuildMode.onClick           fn(viewportPosition, hit: BasePart?, touch) -> boolean, set by App:
 --                               looks at a click before anything is selected. True: it was
@@ -22,6 +23,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Placement = require(script.Parent.Placement)
@@ -42,7 +44,9 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local Models = require(Shared.Models)
+local PathLayers = require(Shared.PathLayers)
 local Well = require(Shared.Models.Well)
+local UIArt = require(Shared.Config.UIArt)
 
 local BuildMode = {}
 BuildMode.active = false
@@ -78,6 +82,11 @@ local function shiftDown(): boolean
 		return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 	end)
 	return ok and down == true
+end
+
+-- On a phone the board needs the place where the hammer's slot is.
+local function showHotbar(on: boolean)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, on)
 end
 
 ---------------------------------------------------------------------------
@@ -258,25 +267,24 @@ local function showActionBar(model: Model)
 	local uid = model:GetAttribute("Uid")
 	local isBarn = uid == "barn"
 	local isFence = Placement.isFence(model)
+	local icons = UIArt.Icons
 	local buttons = {
-		{ text = "Move", style = "primary", fn = function()
+		{ text = "Move", icon = icons.Move, emoji = "✥", fn = function()
 			beginMove(model)
 		end },
 	}
 	if not isBarn then
-		table.insert(buttons, { text = "Rotate", style = "neutral", fn = function()
-			rotateSelected(90)
+		table.insert(buttons, { text = "Turn", icon = icons.Turn, emoji = "↻", fn = function()
+			rotateSelected(-90)
 		end })
-	end
-	if not isBarn then
-		table.insert(buttons, { text = "Store", style = "danger", fn = storeSelected })
+		table.insert(buttons, { text = "Store", icon = icons.Store, emoji = "📦", fn = storeSelected })
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
-		table.insert(buttons, { text = if isGate then "No gate" else "Add gate", style = "neutral", fn = function()
+		table.insert(buttons, { text = if isGate then "No gate" else "Gate", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
 			toggleGate(not isGate)
 		end })
-		table.insert(buttons, { text = "Pen info", style = "secondary", fn = function()
+		table.insert(buttons, { text = "Pen size", icon = icons.Ruler, emoji = "📏", fn = function()
 			local camera = workspace.CurrentCamera
 			local pos = if camera then camera:WorldToViewportPoint(root.CFrame.Position) else Vector3.zero
 			EnclosurePopup.show(model, Vector2.new(pos.X, pos.Y))
@@ -284,6 +292,7 @@ local function showActionBar(model: Model)
 	end
 
 	local scale = C.currentScale
+	local tile, gap = 76, 6
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FV_ActionBar"
 	gui.Adornee = root
@@ -293,19 +302,15 @@ local function showActionBar(model: Model)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 2000
 	gui.StudsOffsetWorldSpace = Vector3.new(0, root.Size.Y / 2 + 1.5, 0)
-	gui.Size = UDim2.fromOffset((#buttons * 96 + 16) * scale, 60 * scale)
+	gui.Size = UDim2.fromOffset((#buttons * (tile + gap) + 10) * scale, (tile + 16) * scale)
 	gui.ClipsDescendants = false
-	local frame = C.frame({ Name = "Bar", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.06, BackgroundColor3 = Theme.Colors.panel, Parent = gui })
-	Theme.corner(frame, 16)
-	Theme.stroke(frame, Theme.Colors.line, 1, 0)
+	local inner = C.frame({ Name = "Inner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1 / scale, 1 / scale), Parent = gui })
 	local uiScale = Instance.new("UIScale")
 	uiScale.Scale = scale
-	local inner = C.frame({ Name = "Inner", Size = UDim2.fromScale(1 / scale, 1 / scale), Parent = frame })
 	uiScale.Parent = inner
-	Theme.padding(inner, 8)
-	Theme.list(inner, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	Theme.list(inner, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	for i, b in buttons do
-		C.button({ text = b.text, style = b.style, Size = UDim2.fromOffset(88, 44), textSize = 16, LayoutOrder = i, Parent = inner, onClick = b.fn })
+		BuildUI.tile({ Name = b.text, icon = b.icon, emoji = b.emoji, text = b.text, Size = Vector2.new(tile, tile), LayoutOrder = i, Parent = inner, onClick = b.fn })
 	end
 	gui.Parent = Context.playerGui
 	s.actionBar = gui
@@ -482,6 +487,7 @@ local function update()
 	if touchNow ~= s.touchMode then
 		s.touchMode = touchNow
 		s.ui:setTouch(touchNow)
+		showHotbar(not touchNow)
 	end
 	-- keep the selection valid
 	if s.selected and not s.selected.model.Parent then
@@ -497,6 +503,17 @@ local function update()
 		-- The ghost's pivot is its base: put it exactly on the surface under
 		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
+		-- A path lies on the ground, also over other paths: the server stacks them in thin layers.
+		local isPath = PathLayers.isPath(s.ghost:GetAttribute("ItemId") or "")
+		if isPath then
+			exclude = exclude or {}
+			local items = s.plotModel:FindFirstChild("Items")
+			for _, model in if items then items:GetChildren() else {} do
+				if PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+					table.insert(exclude :: { Instance }, model)
+				end
+			end
+		end
 		local base, hit = Placement.groundPoint(ray, snapStep(), s.plotCF, s.groundY, exclude)
 		if not base then
 			return
@@ -512,7 +529,7 @@ local function update()
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
-			s.ghost:PivotTo(cf)
+			s.ghost:PivotTo(if isPath then cf + Vector3.new(0, PathLayers.MAX_LIFT, 0) else cf)
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
 			s.inWall = Placement.inBarnWall(itemId, cf, s.ghostSize, s.plotCF)
 			local valid = Placement.isValid(cf, s.ghostSize, s.plotCF, s.landSize, s.groundY) and not s.inWall
@@ -742,6 +759,7 @@ local function startDrag(model: Model, from: Vector2, touch: boolean)
 	local foot = if touch then camera:WorldToScreenPoint(home) else camera:WorldToViewportPoint(home)
 	beginMove(model)
 	if s.mode == "move" then
+		s.ui:setMode("drag", nil)
 		s.drag = {
 			at = from,
 			offset = if foot.Z > 0 then Vector2.new(foot.X, foot.Y) - from else Vector2.zero,
@@ -820,6 +838,14 @@ end
 ---------------------------------------------------------------------------
 -- Enter / exit
 ---------------------------------------------------------------------------
+-- Is the player at their own farm? Also true while that isn't known yet.
+function BuildMode.isHome(): boolean
+	local plotCF = Placement.plotFrame(State.current.plotId)
+	local character = Context.player and Context.player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return not plotCF or not hrp or (hrp.Position - plotCF.Position).Magnitude <= HOME_RANGE
+end
+
 function BuildMode.enter(itemId: string?)
 	if session then
 		if itemId then
@@ -879,20 +905,27 @@ function BuildMode.enter(itemId: string?)
 		end,
 		onPickItem = pickItem,
 		snap = snapping,
+		touch = s.touchMode,
 		onSnap = toggleSnap,
 		onExit = function()
 			BuildMode.exit()
 		end,
-		onRotate = rotate,
+		onTurn = function(way: number)
+			rotate(way * (if snapping then 90 else 15))
+		end,
 		onConfirm = confirm,
 		onCancel = function()
 			cancel()
 		end,
 	})
-	s.ui:setTouch(s.touchMode)
 	maid:give(function()
 		s.ui:destroy()
 	end)
+	local hotbar = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+	maid:give(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, hotbar)
+	end)
+	showHotbar(not s.touchMode)
 
 	refreshPlot()
 	if not s.plotModel then
@@ -914,10 +947,7 @@ function BuildMode.enter(itemId: string?)
 	end
 
 	-- far from home? say how to get there
-	local player = Context.player
-	local character = player and player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hrp and (hrp.CFrame.Position - plotCF.Position).Magnitude > HOME_RANGE then
+	if not BuildMode.isHome() then
 		notify("Build mode works on your own farm. Press My Farm to go home.", "info")
 	end
 
@@ -1090,6 +1120,7 @@ function BuildMode.enter(itemId: string?)
 		end
 		s.touchMode = true
 		s.ui:setTouch(true)
+		showHotbar(false)
 		worldClick(position, false)
 	end))
 

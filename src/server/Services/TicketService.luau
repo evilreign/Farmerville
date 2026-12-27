@@ -9,6 +9,8 @@
 -- never bought unasked: BuyTicket wants confirmed = true, and auto-buy waits for
 -- AllowAutoTicket, once a trip.
 -- Admins never run out, but see the same messages.
+-- RefundTicket takes back a ticket that isn't used yet for the coins it cost, which
+-- data.ticketsPaid remembers. A free ticket has no price there, so it can't be sold.
 --
 --   TicketService.trySpend(player, worldId, zoneId) -> (ok, message?)
 --       Lets a player into a zone, using or buying its ticket unless they already
@@ -122,6 +124,22 @@ local function change(data: any, worldId: number, zoneId: number, by: number)
 	local key = Worlds.ticketKey(worldId, zoneId)
 	local count = (data.tickets[key] or 0) + by
 	data.tickets[key] = if count > 0 then count else nil
+	-- Free tickets are used first, then the one that was bought first.
+	local paid = data.ticketsPaid[key]
+	while paid and #paid > count do
+		table.remove(paid, 1)
+	end
+end
+
+-- The coins they would get for all their tickets.
+local function refundValue(data: any): number
+	local total = 0
+	for _, paid in data.ticketsPaid do
+		for _, price in paid do
+			total += price
+		end
+	end
+	return total
 end
 
 function TicketService.load(player: any)
@@ -132,7 +150,8 @@ function TicketService.load(player: any)
 end
 
 -- Coins only come from what animals give. Without such an animal, a Zone 1 ticket, or the
--- coins for one (counting what is in the bag), a player could never go on.
+-- coins for one (counting what is in the bag and what their tickets cost), a player could
+-- never go on.
 function TicketService.isStuck(player: any): boolean
 	local data = PlayerData.get(player)
 	if not data or AdminList.isAdmin(player) or trips[player] or held(data, BARRIER_WORLD, 1) > 0 then
@@ -144,7 +163,7 @@ function TicketService.isStuck(player: any): boolean
 		end
 	end
 	local cheapest = (Worlds.zone(BARRIER_WORLD, 1) :: Worlds.Zone).price
-	return data.coins + Orders.pileValue(data.goods) * LevelService.coinMultiplier(player) < cheapest
+	return data.coins + refundValue(data) + Orders.pileValue(data.goods) * LevelService.coinMultiplier(player) < cheapest
 end
 
 function TicketService.release(player: any)
@@ -302,14 +321,47 @@ Net.register("BuyTicket", function(player, payload)
 	end
 	data.coins -= price
 	change(data, worldId :: number, zoneId :: number, 1)
+	if price > 0 then
+		local key = Worlds.ticketKey(worldId :: number, zoneId :: number)
+		data.ticketsPaid[key] = data.ticketsPaid[key] or {}
+		table.insert(data.ticketsPaid[key], price)
+	end
 	syncAttributes(player, data)
 	return { ok = true }
+end)
+
+-- Payload { worldId, zoneId }: gives back the ticket that was bought last, for what it cost.
+-- One that is in use is no longer in data.tickets, so only unused ones can go back.
+Net.register("RefundTicket", function(player, payload)
+	local worldId = Net.check.int(payload.worldId, 1, 100)
+	local zoneId = Net.check.int(payload.zoneId, 1, 100)
+	local zone = worldId and zoneId and Worlds.zone(worldId, zoneId)
+	if not zone then
+		return Net.fail("That ticket doesn't exist.")
+	end
+	if AdminList.isAdmin(player) then
+		return Net.fail("Admins have unlimited tickets.")
+	end
+	local data = PlayerData.get(player)
+	if held(data, worldId :: number, zoneId :: number) < 1 then
+		return Net.fail("You don't have an unused " .. zone.name .. " ticket.")
+	end
+	local paid = data.ticketsPaid[Worlds.ticketKey(worldId :: number, zoneId :: number)]
+	local price = paid and table.remove(paid)
+	if not price then
+		return Net.fail("That ticket was free, so there is nothing to refund.")
+	end
+	change(data, worldId :: number, zoneId :: number, -1)
+	data.coins += price
+	syncAttributes(player, data)
+	return { ok = true, coins = price }
 end)
 
 function TicketService.start()
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.tickets = table.clone(data.tickets)
+		state.ticketsPaid = Worlds.cleanPaid(data.ticketsPaid, data.tickets)
 		state.freeTicket = TicketService.isStuck(player)
 		state.autoTickets = data.autoTickets
 		syncAttributes(player, data) -- auto-buy opens a gate as soon as the coins are there

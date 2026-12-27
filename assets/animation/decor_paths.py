@@ -1,8 +1,11 @@
 """Joints and clips of the Path Crate. Run decor_rig.py, not this file."""
 import math
 
-from decor_rig import CRATE, LINEAR, SLOW_DOWN, SMOOTH, SPEED_UP, TOP, clip, sway, turn
+from decor_rig import SINK, CRATE, LINEAR, SLOW_DOWN, SMOOTH, SPEED_UP, TOP, clip, sway, turn
 
+DEPTH = 0.55                                # studs the paths reach into the ground
+SINK.update({n: DEPTH for n in ("path_dirt", "land_path_gravel", "land_gravel_yard", "land_path_cobble", "land_path_flagstone", "land_path_boardwalk", "path_brick",
+                                "path_log", "path_mosaic", "path_brook", "path_cogs", "path_dragon")})
 SCALES = ["PathScale%d%s" % (r, q) for r in range(8) for q in "AB"]
 RIGS = {
     "crate_path": CRATE,

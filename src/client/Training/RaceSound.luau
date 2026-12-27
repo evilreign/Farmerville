@@ -1,10 +1,10 @@
 --!strict
 -- What the racer hears: a shot for "GO!" and the chase tune, which hurries up on the
--- last lap. Only on their own machine. (The files: assets/audio/make_race_*.py.)
+-- home stretch. Only on their own machine. (The files: assets/audio/make_race_*.py.)
 --
 --   local sound = RaceSound.new()   while the countdown runs, so both have loaded by "GO!"
 --   sound.go()                      the shot, and the band right after it
---   sound.lap(last)                 whether this is the last lap
+--   sound.hurry(on)                 whether this is the home stretch
 --   sound.stop()                    fades out and tidies up; calling it again does nothing
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,10 +17,10 @@ local RaceSound = {}
 
 local SHOT_VOLUME, MUSIC_VOLUME = 0.7, 0.35
 local BAND_WAITS = 0.35 -- seconds after the shot
-local HURRY = 1.1 -- how much faster (and higher) the last lap is
+local HURRY = 1.1 -- how much faster (and higher) the home stretch is
 local FADE = 1.2
 
-export type RaceSound = { go: () -> (), lap: (last: boolean) -> (), stop: () -> () }
+export type RaceSound = { go: () -> (), hurry: (on: boolean) -> (), stop: () -> () }
 
 -- Nil until it has been uploaded.
 local function make(name: string, volume: number): Sound?
@@ -56,9 +56,9 @@ function RaceSound.new(): RaceSound
 				end)
 			end
 		end,
-		lap = function(last)
+		hurry = function(on)
 			if music and not stopped then
-				TweenService:Create(music, TweenInfo.new(0.4), { PlaybackSpeed = if last then HURRY else 1 }):Play()
+				TweenService:Create(music, TweenInfo.new(0.4), { PlaybackSpeed = if on then HURRY else 1 }):Play()
 			end
 		end,
 		stop = function()

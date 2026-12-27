@@ -35,6 +35,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
   adminPanel = boolean,                -- on that list, perks on or off: show the admin panel
   tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  ticketsPaid = { ["<world>_<zone>"] = { price } }, -- what they cost, without the free ones; the last is refunded first
   freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
   autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
@@ -159,6 +160,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
+| `RefundTicket` | `{ worldId, zoneId }` gives back the unused ticket for that zone that was bought last | `coins`: what it cost, now back with the player. Fails for a free ticket |
 | `SetAutoTickets` | `{ on = boolean }` auto-buy at the gates | – |
 | `AllowAutoTicket` | `{ worldId, zoneId }` auto-buy may buy this ticket on this trip, though the zone is too hard | – |
 

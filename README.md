@@ -40,9 +40,11 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Walk up to the notice board in front of the market fountain, press **E** | Leave a suggestion. Admins with their perks on can also read the notes there and take them down |
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
-| Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets |
+| Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
 | **I** | Inventory: click an item to place it (this starts build mode) |
-| **B** | Build mode on/off |
+| **1** (or the first hotbar slot) | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
+| **B** | Build mode on/off (takes the hammer out and puts it away) |
+| In build mode: the board at the bottom | Click an item to place it. The buttons on top of the board show one kind of item: fences, troughs, paths, garden or decorations |
 | Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
 | **H** | Teleport to your plot |
 | **K** | Teleport straight to the farmers market (same as the Market button) |
@@ -55,6 +57,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
 | **M** / **Delete** | Move / store the selected item |
+| **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
@@ -65,7 +68,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Click any fence or barn | Sign with the Sq Ft left and the total, kept up to date (your own fence opens build mode too) |
 | Walk up to a gate, press **E** | Open or close it (it closes by itself after 8 seconds) |
 | In build mode: anything with an **E** sign | Works as usual, and while the sign is up **E** no longer turns your item (**Q**, **R** and **T** do). Starting a bull ride, a race or a chase, or opening a shop, the portal, the orders or the suggestion board leaves build mode by itself. So does clicking an animal, unless one of your items is in front of it. An item you were moving stays where it was, and one you were placing stays in your inventory |
-| In build mode: select a fence, **Add gate** / **No gate** | Choose where a pen's gate is |
+| In build mode: select a fence, **Gate** / **No gate** | Choose where a pen's gate is |
 
 In Studio a **Dev: +100k coins** button appears for testing.
 

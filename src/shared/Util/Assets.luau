@@ -279,6 +279,7 @@ local PREFIXES = {
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
+	{ "Hammer_", "Gear" }, -- the building hammer (Models/Hammer.luau)
 	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
 	{ "Finish_", "Finishes" }, -- gold skins, each on a small plate (FinishLook.luau)
 	{ "Prize_", "Goods" }, -- the wheel of wanted posters (client UI/PrizeWheel.luau)
