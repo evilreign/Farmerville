@@ -63,7 +63,7 @@ local UIArt = {
 		Farm_3 = { id = "", size = Vector2.new(1024, 576) },
 		Farm_4 = { id = "", size = Vector2.new(1024, 576) },
 		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
-		Chicken = { id = "", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
+		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
 	} :: { [string]: Picture },
 }
 
