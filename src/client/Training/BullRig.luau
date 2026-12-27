@@ -24,6 +24,7 @@ local BullRide = require(Shared.Training.BullRide)
 local Config = require(Shared.Training.Config)
 local ClipBuilder = require(Shared.Chase.ClipBuilder)
 local SoundIds = require(Shared.Chase.SoundIds)
+local Hips = require(Shared.Util.Hips)
 
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
 
@@ -484,20 +485,9 @@ end
 -------------------------------------------------------------------------------
 -- Rider
 -------------------------------------------------------------------------------
--- How far the middle of the root part is above what this character sits on.
-local function sitting(character: Model): number
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local lower = character:FindFirstChild("LowerTorso")
-	local joint = lower and lower:FindFirstChild("Root")
-	if lower and lower:IsA("BasePart") and joint and joint:IsA("Motor6D") then
-		return joint.C1.Y - joint.C0.Y + lower.Size.Y / 2
-	end
-	return if root and root:IsA("BasePart") then root.Size.Y / 2 else 1
-end
-
 function BullRig.saddle(self: Rig, character: Model): CFrame
 	local body = self.carriers.BullBody
-	return body.CFrame * CFrame.new(SEAT - Vector3.new(0, 2.35, 0)) * CFrame.new(0, sitting(character), 0)
+	return body.CFrame * CFrame.new(SEAT - Vector3.new(0, 2.35, 0)) * CFrame.new(0, Hips.sitting(character), 0)
 end
 
 -- A cowboy hat, in place of any hat they have on. Returns it with the weld that

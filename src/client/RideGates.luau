@@ -24,7 +24,7 @@ local RideGates = {}
 local CHECK_SECONDS = 0.15
 local BELOW = Vector2.new(0, 90) -- pixels: under the rider, not over their face
 
--- `at`: the rider; `feet`: how high the ground is under them.
+-- `at`: the middle of the animal; `feet`: how high the ground is under it.
 function RideGates.nearest(gates: { Instance }, at: Vector3, feet: number, reach: number): Model?
 	local best: Model?, bestAway = nil, math.huge
 	for _, gate in gates do
@@ -67,7 +67,8 @@ function RideGates.start(player: Player)
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			gate = nil
 			if animal and root and root:IsA("BasePart") then
-				gate = RideGates.nearest(CollectionService:GetTagged(BarnGate.TAG), root.Position, animal:GetPivot().Position.Y, Rules.gateReach(animal))
+				local at = animal:GetPivot().Position
+				gate = RideGates.nearest(CollectionService:GetTagged(BarnGate.TAG), at, at.Y, Rules.gateReach(animal))
 			end
 			if prompt and (not gate or prompt.Parent ~= root) then
 				prompt:Destroy()
