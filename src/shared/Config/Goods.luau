@@ -31,6 +31,9 @@ export type Good = {
 -- A big, huge or gigantic animal gives a good of its own size this often, and
 -- an ordinary one otherwise.
 Goods.SIZED_CHANCE = 0.5
+-- The same for a gold or diamond animal and a good of its finish. A big gold one
+-- rolls for each apart.
+Goods.FINISH_CHANCE = 0.5
 
 local rgb = Color3.fromRGB
 
@@ -150,14 +153,18 @@ function Goods.label(key: string): string
 	return if class then class .. " " .. name else name
 end
 
--- The key an animal of this species, size class and finish gives. `roll` is 0..1
--- and decides the size; a gold or diamond animal's good always has its finish.
-function Goods.roll(species: string, classId: string?, roll: number, finishId: string?): string?
+-- The key an animal of this species, size class and finish gives. The rolls are
+-- 0..1: `sizeRoll` decides whether it has the size, `finishRoll` whether it has the finish.
+function Goods.roll(species: string, classId: string?, sizeRoll: number, finishId: string?, finishRoll: number): string?
 	local good = bySpecies[species]
 	if not good then
 		return nil
 	end
-	return Goods.key(good.id, if classId and roll < Goods.SIZED_CHANCE then classId else nil, finishId)
+	return Goods.key(
+		good.id,
+		if classId and sizeRoll < Goods.SIZED_CHANCE then classId else nil,
+		if finishId and finishRoll < Goods.FINISH_CHANCE then finishId else nil
+	)
 end
 
 -- A clean copy of saved goods: known keys and whole numbers only.

@@ -3,7 +3,7 @@
 --     opts: group, Parent, onPlace(uid)?, onRename(record)?, onHover(record, card)?, onLeave(card)?
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
 --   AnimalCard.badges(area, "Big", "Gold")   the size and finish in a picture's bottom left corner
---   AnimalCard.finishBadge("Gold", opts) -> Frame   a shiny pill; opts are those of C.pill
+--   AnimalCard.finishBadge("Gold", opts) -> Frame   a shiny pill; opts are those of C.pill, and text
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -37,7 +37,7 @@ function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Fra
 	local o: { [string]: any } = table.clone(opts or {})
 	o.Name = o.Name or "Finish"
 	o.stroke = finish.ink
-	local pill = C.pill(string.upper(finish.name), Colors.white, finish.ink, o)
+	local pill = C.pill(o.text or string.upper(finish.name), Colors.white, finish.ink, o)
 	Theme.gradientSeq(pill, {
 		{ 0, finish.color },
 		{ 0.38, Theme.tint(finish.color, 0.15) },
@@ -216,7 +216,7 @@ function AnimalCard.tooltip(parent: Frame)
 		bubble.setText(
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
-				.. (if finish then row("Finish", string.format("%s (items worth %sx)", finish.name, tostring(Orders.timesOf(if class then class.id else nil, finish.id)))) else "")
+				.. (if finish then row("Finish", string.format("%s (items worth up to %sx)", finish.name, tostring(Orders.timesOf(if class then class.id else nil, finish.id)))) else "")
 				.. row("Space needed", Util.sqFt(needs.space))
 				.. row("Fence needed", Catalog.fenceNeed(AnimalInfo.speciesOf(record.variant)))
 				.. (if needs.product then row("Produces", needs.product) else "")

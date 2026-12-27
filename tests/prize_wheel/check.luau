@@ -1,11 +1,12 @@
 -- Runs the real PrizeSpin and PrizeWheel, with stand-ins for what Lune hasn't got.
 --   lune run tests/prize_wheel/check.luau
---   lune run tests/prize_wheel/check.luau film.json cow_milk:Big Big   also writes every frame of one spin
+--   lune run tests/prize_wheel/check.luau film.json cow_milk:Big Big Gold   also writes every frame of one spin
 -- 1. A spin only slows down, hangs between two posters and ends on the chosen one,
 --    and the side it hangs on is no clue.
 -- 2. For every size and finish, won or lost, the poster at the front is the good
---    that was given, and by then all of them show the right finish.
--- 3. A row of animals is over soon, and nothing stays on the screen.
+--    that was given. The posters are a mix from the first frame, and none ever changes.
+-- 3. The server's roll gives each kind as often as the wheel shows it.
+-- 4. A row of animals is over soon, and nothing stays on the screen.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -139,9 +140,15 @@ end
 local screen = Instance.new("Folder")
 local storage = Instance.new("Folder")
 local soundService = Instance.new("Folder")
+local loading = 0.2
 local services = {
 	ReplicatedStorage = storage,
 	SoundService = soundService,
+	ContentProvider = {
+		PreloadAsync = function()
+			fakeTask.wait(loading)
+		end,
+	},
 	RunService = { RenderStepped = signal(), Heartbeat = signal() },
 	Debris = {
 		AddItem = function(_, item, seconds)
@@ -382,10 +389,10 @@ local function frontOf(view)
 end
 
 -- Spins once; `each` is called every frame.
-local function spinOnce(key: string, class: string?, each: ((view: any, t: number) -> ())?)
+local function spinOnce(key: string, class: string?, finish: string?, each: ((view: any, t: number) -> ())?)
 	local done, t = nil, 0
 	fakeTask.spawn(function()
-		PrizeWheel.spin(key, class)
+		PrizeWheel.spin(key, class, finish)
 		done = t
 	end)
 	while not done and t < 20 do
@@ -405,45 +412,81 @@ end
 local CASES = {
 	{ "cow_milk:Big", "Big" }, { "cow_milk", "Big" }, { "cow_milk:Huge", "Huge" }, { "cow_milk", "Huge" },
 	{ "chicken_egg:Gigantic", "Gigantic" }, { "chicken_egg", "Gigantic" },
-	{ "cow_milk:Gold" }, { "duck_feather:Diamond" },
-	{ "cow_milk:Big:Gold", "Big" }, { "cow_milk:Gold", "Huge" }, { "cow_milk:Gigantic:Diamond", "Gigantic" },
+	{ "cow_milk:Gold", nil, "Gold" }, { "cow_milk", nil, "Gold" },
+	{ "duck_feather:Diamond", nil, "Diamond" }, { "duck_feather", nil, "Diamond" },
+	{ "cow_milk:Big:Gold", "Big", "Gold" }, { "cow_milk:Gold", "Big", "Gold" }, { "cow_milk:Big", "Big", "Gold" }, { "cow_milk", "Big", "Gold" },
 }
 for _, case in CASES do
-	local key, class = case[1], case[2]
+	local key, class, finish = case[1], case[2], case[3]
 	local bits = string.split(key, ":")
-	local finish = if table.find(bits, "Gold") then "Gold" elseif table.find(bits, "Diamond") then "Diamond" else nil
-	local won = class == nil or bits[2] == class
-	local right, turned, plainAtFirst = 0, true, true
+	local got = if finish and table.find(bits, finish) then finish else "None"
+	local sized = class ~= nil and bits[2] == class
+	local right, same, mixed = 0, true, true
 	local took = 0
 	for i = 1, 6 do
 		phone = i % 2
-		local front, first, seen
-		took = spinOnce(key, class, function(view, t)
-			if not seen then
-				seen, first = true, mark(postersOf(view)[1])
+		local front, first
+		took = spinOnce(key, class, finish, function(view)
+			local look = {}
+			for _, p in postersOf(view) do
+				table.insert(look, mark(p) .. (if p:FindFirstChild("Band") then "+" else ""))
 			end
+			table.sort(look)
+			local all = table.concat(look, " ")
+			first = first or all
+			same = same and all == first
 			front = view
 		end)
+		local kinds = {}
+		for _, look in string.split(first, " ") do
+			kinds[look] = (kinds[look] or 0) + 1
+		end
+		for _, look in if finish and class then { finish .. "+", finish, "None+", "None" } elseif finish then { finish, "None" } else { "None+", "None" } do
+			mixed = mixed and kinds[look] == (if finish and class then 2 else 4)
+		end
 		local view = front
 		local poster = frontOf(view)
 		local big = poster:FindFirstChild("Band") ~= nil
-		right += if big == (won and class ~= nil) then 1 else 0
-		for _, p in postersOf(view) do
-			turned = turned and mark(p) == (finish or "None")
-		end
-		plainAtFirst = plainAtFirst and first == "None"
+		right += if big == sized and mark(poster) == got then 1 else 0
 		runFor(3)
 	end
-	local name = key .. (if class then " from a " .. class .. " animal" else "")
+	local name = key .. " from a " .. table.concat({ class or "", finish or "", "animal" }, " ")
 	check(name .. " stops on it", right == 6, string.format("%.1f s", took))
-	check(name .. " has the right pictures", turned and plainAtFirst)
+	check(name .. " has mixed posters that never change", mixed and same)
 end
+loading = 1e9
+check("a picture that never loads holds it up 2 seconds", math.abs(spinOnce("cow_milk:Big", "Big") - 6.8) < 0.3)
+runFor(3)
+loading = 0.2
 check("nothing left on the screen", #screen:GetChildren() == 0, #screen:GetChildren())
 check("it makes a sound", #sounds > 0)
 check("no errors", #problems == 0, problems[1])
 
 ---------------------------------------------------------------------------
--- 3. Ten big animals one after another
+-- 3. The odds
+---------------------------------------------------------------------------
+do
+	local Goods = load("src/shared/Config/Goods")
+	local function share(class: string?, finish: string?): { [string]: number }
+		local counts = {}
+		for _ = 1, 40000 do
+			local key = Goods.roll("Cow", class, math.random(), finish, math.random())
+			counts[key] = (counts[key] or 0) + 1 / 40000
+		end
+		return counts
+	end
+	local function near(a: number?, b: number): boolean
+		return a ~= nil and math.abs(a - b) < 0.015
+	end
+	local gold, both = share(nil, "Gold"), share("Big", "Gold")
+	check("a gold animal gives gold half the time", near(gold["cow_milk:Gold"], 0.5) and near(gold.cow_milk, 0.5), gold["cow_milk:Gold"])
+	check("a big gold one gives each of the four a quarter of the time", near(both["cow_milk:Big:Gold"], 0.25) and near(both["cow_milk:Gold"], 0.25) and near(both["cow_milk:Big"], 0.25) and near(both.cow_milk, 0.25))
+	check("a big one as before", near(share("Big", nil)["cow_milk:Big"], 0.5))
+	check("an ordinary one never", share(nil, nil).cow_milk > 0.999)
+end
+
+---------------------------------------------------------------------------
+-- 4. Ten big animals one after another
 ---------------------------------------------------------------------------
 do
 	local left, t, first = 10, 0, nil
@@ -466,7 +509,10 @@ end
 ---------------------------------------------------------------------------
 -- Every frame of one spin, to draw it elsewhere
 ---------------------------------------------------------------------------
-local out, key, class = process.args[1], process.args[2], process.args[3]
+local out, key, class = process.args[1], process.args[2], process.args[3] :: string?
+if class == "" then
+	class = nil -- an animal of ordinary size
+end
 if out then
 	local frames = {}
 	local function round(x)
@@ -498,7 +544,7 @@ if out then
 	phone = 0
 	table.clear(sounds)
 	local from = clock
-	local took = spinOnce(key, class, record)
+	local took = spinOnce(key, class, process.args[4], record)
 	for _ = 1, 60 do
 		step()
 		record()

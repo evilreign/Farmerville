@@ -217,7 +217,7 @@ A wild animal can also be **Gold** (1 in 250) or **Diamond** (1 in 1,000), whate
 size (`src/shared/Config/Finishes.luau`; `wild` there switches each on). The server rolls it
 as the animal appears. It is the model's `Finish` attribute (`Animals.finishOf(model)`) and is
 saved as `finish` in the animal's record. It is exactly as easy to catch as an ordinary one, and
-everything it gives is gold or diamond too. The admin panel can spawn one while it is off.
+half of what it gives is gold or diamond too. The admin panel can spawn one while it is off.
 
 `AnimalInfo.luau` also holds what each species needs at 1x. All of it is multiplied by
 the animal's size, except the harvest time:
@@ -454,9 +454,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   and tips one way or the other, equally often on and back, so that it never gives the answer away. How long each
   size takes is in `src/client/UI/PrizeSpin.luau`, tested by `lune run tests/prize_wheel/check.luau`.
   With other animals waiting for theirs, wheels are short and hurry.
-- A gold or diamond animal always gives a gold or diamond good (`Goods.roll`), of its own size half
-  the time when it is big. It gets the bigger moment too, in the finish's colour, and a prize wheel at
-  any size: its posters turn to gold or diamond one by one as they come past the star.
+- A gold or diamond animal gives a gold or diamond good half the time (`Goods.FINISH_CHANCE`), with
+  the same prize wheel at any size: half its posters show the gold or diamond good and half the ordinary
+  one. A big gold one rolls for its size and its finish apart, so its wheel has four kinds of poster, each
+  equally likely. No poster changes while it turns.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.

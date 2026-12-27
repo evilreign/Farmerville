@@ -1,13 +1,15 @@
 -- The wagon wheel that turns for what a big, gold or diamond animal gave.
---   PrizeWheel.spin(key, class)   yields until the wheel has stopped on `key`
---     key    what the server already gave ("cow_milk", "cow_milk:Big"; "cow_milk:Gold" from a gold cow)
+--   PrizeWheel.spin(key, class, finish)   yields until the wheel has stopped on `key`
+--     key    what the server already gave ("cow_milk", "cow_milk:Big"; "cow_milk:Gold")
 --     class  the size of the animal it came from ("Big", "Huge", "Gigantic"; nil for an ordinary one)
+--     finish "Gold" or "Diamond" if the animal is that
 --
 -- It only shows a result, it never decides one. For a big animal half its posters
 -- carry the big good and half the plain one, which are the real odds
--- (Goods.SIZED_CHANCE). A gold or diamond animal always gives a gold or diamond
--- good, so there every poster turns to gold as it comes past the star. Without a
--- size to win, the one it stops on turns last.
+-- (Goods.SIZED_CHANCE). For a gold or diamond one half of them show the gold or
+-- diamond good and half the ordinary one (Goods.FINISH_CHANCE). For a big gold one
+-- there are four kinds, equally many and equally likely.
+-- A poster never changes while it turns, and all pictures are in before it shows.
 -- It is a wheel of wanted posters on purpose: Roblox does not allow anything
 -- that looks like a slot machine, even a free one (docs/ANIMALS.md).
 --
@@ -16,6 +18,7 @@
 --
 -- The pieces are Blender meshes (assets/blender/prize_wheel.py), with simple
 -- stand-ins until they are imported. Height 0 is the middle of the wheel's rim.
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
@@ -52,6 +55,8 @@ local PICTURE_HEIGHT = -1.72 -- the middle of the space for the good
 -- The camera leans in on the front poster as the wheel slows down.
 local WIDE, CLOSE = 21.5, 17.5 -- degrees, up and down
 local LOOK_WIDE, LOOK_CLOSE = -0.75, -1.45
+
+local LOADING = 2 -- seconds it waits for its pictures at most
 
 -- Bits of paper when you win. A phone gets a third of them.
 local CONFETTI = { Big = 14, Huge = 22, Gigantic = 32, Gold = 20, Diamond = 28 } :: { [string]: number }
@@ -202,13 +207,26 @@ local function celebrate(parent: Instance, color: Color3, count: number)
 	end
 end
 
-local function run(key: string, class: string?, pace: PrizeSpin.Pace, rate: () -> number)
-	local good, size, finishId = Goods.parse(key)
+-- Waits until everything in `view` has been downloaded, so nothing pops up later.
+local function loadPictures(view: Instance)
+	local done = false
+	task.spawn(function()
+		pcall(ContentProvider.PreloadAsync, ContentProvider, { view })
+		done = true
+	end)
+	local from = os.clock()
+	while not done and os.clock() - from < LOADING do
+		task.wait()
+	end
+end
+
+local function run(key: string, class: string?, finishId: string?, pace: PrizeSpin.Pace, rate: () -> number)
+	local good, size, gotFinish = Goods.parse(key)
 	if not good then
 		return
 	end
 	local finish = Finishes.get(finishId)
-	local won = size ~= nil or class == nil -- nothing to lose without a size
+	local won = size ~= nil or gotFinish ~= nil
 	local color = if class then AnimalCard.CLASS_COLORS[class][1] elseif finish then finish.color else CREAM
 	local gui, root = C.screen("FV_PrizeWheel", 29, true)
 	local stage = C.frame({ Name = "Stage", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, AWAY), Size = UDim2.fromOffset(WIDTH, HEIGHT) })
@@ -243,38 +261,34 @@ local function run(key: string, class: string?, pace: PrizeSpin.Pace, rate: () -
 	wheel.Parent = view
 	mount.Parent = view
 
-	-- With a size to win, the even posters carry it.
-	local chosen = if class then math.random(0, POSTERS / 2 - 1) * 2 + (if won then 0 else 1) else math.random(0, POSTERS - 1)
-	-- Made once each: { ordinary, gold or diamond }.
-	local function pair(plain: number, shiny: number): { Model? }
-		return { pictureOf(Goods.key(good.id), plain), if finish then pictureOf(Goods.key(good.id, nil, finishId), shiny) else nil }
+	-- Round the wheel: big, plain, big, plain. Of a gold animal: gold, plain, gold,
+	-- plain. Of a big gold one: big gold, gold, big, plain.
+	local cycle = if class and finish then 4 else 2
+	local function isBig(i: number): boolean
+		return class ~= nil and i % 2 == 0
 	end
-	local small = pair(1.05, 1.2)
-	local large = if class then pair(1.4, 1.45) else small
+	local function isShiny(i: number): boolean
+		return finish ~= nil and i % cycle < cycle / 2
+	end
+	local chosen = math.random(0, POSTERS / cycle - 1) * cycle
+		+ (if finish and not gotFinish then cycle / 2 else 0)
+		+ (if class and not size then 1 else 0)
+	local made: { [string]: Model } = {}
+	local function picture(big: boolean, shiny: boolean): Model
+		local id = tostring(big) .. tostring(shiny)
+		if not made[id] then
+			local wide = if big then (if shiny then 1.5 else 1.35) else (if shiny then 1.3 else 1.05)
+			made[id] = pictureOf(Goods.key(good.id, nil, if shiny then finishId else nil), wide)
+		end
+		return made[id]:Clone()
+	end
 	local posters: { Model } = {}
-	local pictures: { Model } = {}
-	local shines: { [number]: boolean } = {}
 	for i = 0, POSTERS - 1 do
-		local big = class ~= nil and i % 2 == 0
-		local poster = posterPiece(if big then class else nil)
-		local picture = ((if big then large else small)[1] :: Model):Clone()
-		picture.Parent = poster
+		local poster = posterPiece(if isBig(i) then class else nil)
+		picture(isBig(i), isShiny(i)).Parent = poster
 		hingeAt(poster, HANG)
 		poster.Parent = view
 		posters[i] = poster
-		pictures[i] = picture
-	end
-	local function shine(i: number)
-		local shiny = (if i % 2 == 0 then large else small)[2]
-		if not shiny or shines[i] then
-			return
-		end
-		shines[i] = true
-		pictures[i]:Destroy()
-		local picture = shiny:Clone()
-		picture:PivotTo(posters[i]:GetPivot() * HANG:Inverse() * picture:GetPivot())
-		picture.Parent = posters[i]
-		pictures[i] = picture
 	end
 
 	local spin = PrizeSpin.plan(pace)
@@ -294,47 +308,27 @@ local function run(key: string, class: string?, pace: PrizeSpin.Pace, rate: () -
 		glow.Size = UDim2.fromScale(0.95 + 0.3 * pulse, 0.95 + 0.3 * pulse)
 	end
 	local function light(front: number)
-		local c = if class and (chosen + front) % 2 == 0 then color elseif finish then finish.color else CREAM
+		local i = (chosen + front) % POSTERS
+		local c = if finish then (if isShiny(i) then finish.color else CREAM) elseif isBig(i) then color else CREAM
 		for _, ring in rings do
 			ring.BackgroundColor3 = c
-		end
-	end
-	-- Those that won't come past again shine from the start.
-	local lap = if class then POSTERS else 0
-	local function shineUpTo(reached: number)
-		for k = if class then 0 else 1, POSTERS - 1 do
-			if reached <= k + lap then
-				local i = (chosen + k) % POSTERS
-				if finish and not shines[i] then
-					shine(i)
-					pulse = 1
-					play(SoundIds.PosterWheel, 0.25, 2.1, REGIONS.tick)
-				end
-			end
-		end
-	end
-	if finish then
-		for k = 0, POSTERS - 1 do
-			if k + lap > spin.start then
-				shine((chosen + k) % POSTERS)
-			end
 		end
 	end
 	pose(0, 0)
 	light(math.round(left))
 
-	-- What it is about: "GOLD", "HUGE?"
+	-- What it is about: "GOLD?", "HUGE?"
 	local signs = C.frame({ Name = "Signs", Position = UDim2.new(0, 0, 1, 2), Size = UDim2.new(1, 0, 0, 34), ZIndex = 3, Parent = stage })
 	Theme.list(signs, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
 	if finishId then
-		AnimalCard.finishBadge(finishId, { textSize = 20, ZIndex = 3, LayoutOrder = 1, Parent = signs })
+		AnimalCard.finishBadge(finishId, { text = string.upper(finishId) .. "?", textSize = 20, ZIndex = 3, LayoutOrder = 1, Parent = signs })
 	end
-	local question: Frame? = nil
 	if class then
 		local colors = AnimalCard.CLASS_COLORS[class]
-		question = C.pill(string.upper(class) .. "?", colors[1], colors[2], { Name = "Question", textSize = 20, ZIndex = 3, LayoutOrder = 2, Parent = signs })
+		C.pill(string.upper(class) .. "?", colors[1], colors[2], { Name = "Question", textSize = 20, ZIndex = 3, LayoutOrder = 2, Parent = signs })
 	end
 	view.Parent = stage
+	loadPictures(view)
 	stage.Parent = root
 	Theme.tween(stage, 0.3, { Position = UDim2.fromScale(0.5, 0) }, Enum.EasingStyle.Back)
 
@@ -348,7 +342,6 @@ local function run(key: string, class: string?, pace: PrizeSpin.Pace, rate: () -
 		left, part = spin.at(t)
 		pose(dt, math.abs(before - left) * STEP / dt)
 		lookIn(smooth((t / pace.seconds - 0.4) / 0.6))
-		shineUpTo(left)
 		if part == "hang" then
 			-- On the peg: it creaks to and fro, and the light can't make up its mind.
 			local beat = math.floor((t - pace.seconds) / 0.15)
@@ -356,7 +349,7 @@ local function run(key: string, class: string?, pace: PrizeSpin.Pace, rate: () -
 				beats = beat + 1
 				pulse = 0.6
 				kick = 0.05
-				light(beats % 2)
+				light(if beats % 2 == 0 then 0 elseif left > 0 then 1 else -1)
 				play(SoundIds.PosterWheel, 0.18, 0.7, REGIONS.tick)
 			end
 		else
@@ -377,26 +370,24 @@ local function run(key: string, class: string?, pace: PrizeSpin.Pace, rate: () -
 	kick = 0.2
 	pulse = 1
 	light(0)
-	shine(chosen)
 	play(SoundIds.PosterWheel, 0.6, 1, REGIONS.stop)
-	if question then
-		question:Destroy()
-	end
+	signs:Destroy()
 
 	-- The answer. It plays out by itself while the good comes out of the animal.
 	task.spawn(function()
 		if won then
 			play(SoundIds.StandoffSting, 0.5, 1)
-			celebrate(root, color, math.max(CONFETTI[size or ""] or 0, CONFETTI[finishId or ""] or 0))
-			if class and finish then
-				celebrate(root, finish.color, 0) -- a second ring
+			local gold = if gotFinish and finish then finish.color else color
+			celebrate(root, if size then color else gold, math.max(CONFETTI[size or ""] or 0, CONFETTI[gotFinish or ""] or 0))
+			if size and gotFinish then
+				celebrate(root, gold, 0) -- a second ring
 			end
 		else
 			play(SoundIds.PosterWheel, 0.45, 1, REGIONS.loss)
-			local note = C.woodPill(if finish then finish.name .. ", but not " .. string.lower(class :: string) .. " this time" else "Maybe next time", {
+			local note = C.woodPill("Maybe next time", {
 				Name = "Note",
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, if finish then HEIGHT + 38 else HEIGHT + 2),
+				Position = UDim2.new(0.5, 0, 0, HEIGHT + 2),
 				textSize = 20,
 				Parent = root,
 			})
@@ -437,7 +428,7 @@ local function rate(): number
 	return if waiting == 0 then 1 elseif waiting < 3 then 2.5 else 4
 end
 
-function PrizeWheel.spin(key: string, class: string?)
+function PrizeWheel.spin(key: string, class: string?, finish: string?)
 	local waited = turning
 	waiting += 1
 	while turning do
@@ -445,9 +436,8 @@ function PrizeWheel.spin(key: string, class: string?)
 	end
 	waiting -= 1
 	turning = true
-	local _, _, finish = Goods.parse(key)
 	local pace = if waited or waiting > 0 then PrizeSpin.QUICK else PrizeSpin.pace(class, finish)
-	local ok, problem = pcall(run, key, class, pace, rate)
+	local ok, problem = pcall(run, key, class, finish, pace, rate)
 	if not ok then
 		warn("[PrizeWheel] " .. tostring(problem)) -- the good is the player's either way
 	end

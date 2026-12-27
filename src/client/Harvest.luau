@@ -271,10 +271,9 @@ function Harvest.collect(model: Model): boolean
 	end
 	removeSign(model)
 	task.spawn(function()
-		local _, _, finish = Goods.parse(result.key)
-		if result.class or finish then
+		if result.class or result.finish then
 			sparkle(from, Color3.new(1, 1, 1), 10, 1)
-			PrizeWheel.spin(result.key, result.class)
+			PrizeWheel.spin(result.key, result.class, result.finish)
 			if model.Parent then
 				from = backOf(model) -- it may have walked on meanwhile
 			end
@@ -303,7 +302,7 @@ local function addSign(model: Model, part: BasePart)
 		return
 	end
 	local finish = Finishes.get(model:GetAttribute("Finish"))
-	local key = Goods.key(good.id, nil, if finish then finish.id else nil)
+	local key = good.id -- what it gives for sure: the wheel decides the size and finish
 	local _, size = model:GetBoundingBox()
 	local board = Instance.new("BillboardGui")
 	board.Name = "FV_ReadySign"

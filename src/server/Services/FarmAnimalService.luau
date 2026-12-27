@@ -2298,7 +2298,7 @@ local function collect(player: any, payload: any): any
 		return Net.fail(rec.name .. " isn't ready yet.")
 	end
 	local class = AnimalInfo.sizeClass(rec.size)
-	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber(), rec.finish)
+	local key = Goods.roll(AnimalInfo.speciesOf(rec.variant), if class then class.id else nil, rng:NextNumber(), rec.finish, rng:NextNumber())
 	if not key or not GoodsService.add(player, key, 1) then
 		return Net.fail(rec.name .. " has nothing to give.")
 	end
