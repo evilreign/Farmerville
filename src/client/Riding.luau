@@ -360,17 +360,47 @@ local function movesOf(character: Model): ({ [number]: AnimationTrack }, Animati
 	return found, lift, size
 end
 
--- After a ride: a clip that couldn't be loaded doesn't stop with the others. They would pile
--- up until Roblox plays no more on that character (64 tracks).
-local function clearFailed(character: Model)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+-- Whether it is one of the clips of this file, in either size.
+local function ours(track: AnimationTrack): boolean
+	local id = track.Animation and track.Animation.AnimationId
+	if not id then
+		return false
+	end
+	for _, name in Rules.SEATS do
+		if id == AnimationLibrary.contentId(name) then
+			return true
+		end
+	end
+	for _, reach in { Rules.SMALL, Rules.BIG } do
+		if id == AnimationLibrary.contentId(Rules.LIFT .. reach.suffix) then
+			return true
+		end
+		for _, move in Rules.MOVES do
+			if id == AnimationLibrary.contentId(move.clip .. reach.suffix) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Those of ours that have not loaded; what else plays on a character stays, like Roblox's own face.
+function Riding.failed(tracks: { AnimationTrack }): { AnimationTrack }
 	local failed: { AnimationTrack } = {}
-	for _, track in if animator then animator:GetPlayingAnimationTracks() else {} do
-		if track.Length <= 0 then
+	for _, track in tracks do
+		if track.Length <= 0 and ours(track) then
 			table.insert(failed, track)
 		end
 	end
+	return failed
+end
+
+-- After a ride: a clip of ours that couldn't be loaded doesn't stop with the others. They
+-- would pile up until Roblox plays no more on that character (64 tracks).
+local function clearFailed(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	local failed = Riding.failed(if animator then animator:GetPlayingAnimationTracks() else {})
 	task.delay(CLEAR, function()
 		for _, track in failed do
 			if track.Length <= 0 then -- not one that was only just loading
