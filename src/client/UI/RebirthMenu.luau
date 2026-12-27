@@ -210,9 +210,8 @@ local function build(win: any)
 
 		setLost({ "Speed and Strength at level 1", "Your first running speed" })
 		setKept({ "All your coins", "Your land, barn and buildings", string.format("Your animals (%d), bag and tickets", #s.animals), "Every upgrade you bought" })
-		local needed = Levels.rebirthLevel(rebirths)
-		setSpeed(s.levels.speed.level, needed)
-		setStrength(s.levels.strength.level, needed)
+		setSpeed(s.levels.speed.level, now.limit)
+		setStrength(s.levels.strength.level, now.limit)
 
 		if not s.rebirth.ready then
 			confirming = false

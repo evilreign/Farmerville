@@ -1,9 +1,9 @@
 -- What a rebirth needs, and the levels and XP around it (src/shared/Config/Levels.luau).
 --   lune run tests/rebirth_levels/check.luau
--- 1. Two rebirths at 50, two at 75, two at 100 and so on, and never more than a player can reach.
--- 2. Nobody loses a level or a rebirth from when a rebirth needed the limit.
+-- 1. Rebirths at 50, 100, 175, 250, 350, 450 and so on, never lower than the limits were before.
+-- 2. Nobody loses a level or a rebirth from before.
 -- 3. The advice names the level a rebirth needs, and is only for who is at the limit.
--- 4. Levels past 200 get dearer faster than rebirths raise XP, and every saved level still loads.
+-- 4. The top levels of each later rebirth get dearer at least as fast as it raises XP.
 -- 5. Every run and bull gives clearly more XP than the one before.
 local Levels = require("../../src/shared/Config/Levels")
 local fs = require("@lune/fs")
@@ -22,17 +22,17 @@ end
 
 local needs = {}
 for rebirths = 0, 7 do
-	table.insert(needs, Levels.rebirthLevel(rebirths))
+	table.insert(needs, Levels.limit(rebirths))
 end
-check("what the first eight rebirths need", table.concat(needs, " ") == "50 50 75 75 100 100 125 125", table.concat(needs, " "))
+check("what the first eight rebirths need", table.concat(needs, " ") == "50 100 175 250 350 450 575 700", table.concat(needs, " "))
 
 local reachable, exact = true, true
 for rebirths = 0, 200 do
-	local need = Levels.rebirthLevel(rebirths)
-	reachable = reachable and need <= Levels.limit(rebirths)
+	local need = Levels.limit(rebirths)
+	reachable = reachable and need >= 50 + 50 * rebirths
 	exact = exact and Levels.rebirthBlocker(saved(need, need), rebirths) == nil and Levels.rebirthBlocker(saved(need, need - 1), rebirths) ~= nil
 end
-check("a player can always reach it", reachable)
+check("never lower than the limits before, 50 more each", reachable)
 check("ready at that level in both, not one below", exact)
 
 local kept = true
@@ -47,14 +47,14 @@ end
 check("saved levels and rebirths stay", kept)
 
 check("no advice below the limit", Levels.maxedAdvice(saved(80, 10), 1, "speed") == nil)
-check("the other stat's goal", Levels.maxedAdvice(saved(150, 60), 2, "speed") == "Get Strength to level 75 too, then rebirth to go higher.", Levels.maxedAdvice(saved(150, 60), 2, "speed"))
-check("ready", Levels.maxedAdvice(saved(150, 75), 2, "speed") == "Rebirth to go higher!")
+check("the other stat's goal", Levels.maxedAdvice(saved(175, 60), 2, "speed") == "Get Strength to level 175 too, then rebirth to go higher.", Levels.maxedAdvice(saved(175, 60), 2, "speed"))
+check("ready", Levels.maxedAdvice(saved(175, 175), 2, "speed") == "Rebirth to go higher!")
 
 local dearer = true
-for level = 200, 1000, 25 do
-	dearer = dearer and Levels.needed(level + 25) / Levels.needed(level) > Levels.REBIRTH_TRAINING ^ 2
+for rebirths = 5, 20 do
+	dearer = dearer and Levels.needed(Levels.limit(rebirths)) / Levels.needed(Levels.limit(rebirths - 1)) > Levels.REBIRTH_TRAINING
 end
-check("25 levels on cost more than two rebirths make up for", dearer, Levels.needed(225) / Levels.needed(200))
+check("later rebirths don't get quicker by themselves", dearer)
 check("a level always has a price", Levels.needed(5000) < math.huge)
 
 local source = fs.readFile("src/shared/Config/Upgrades.luau")
