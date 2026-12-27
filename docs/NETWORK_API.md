@@ -40,7 +40,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
-  tutorial = { step, replay? },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
+  tutorial = { step, replay?, round },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
