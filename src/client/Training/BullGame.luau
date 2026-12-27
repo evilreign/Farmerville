@@ -125,25 +125,16 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		kick = math.max(kick, 0.6)
 	end
 
-	-- How each press went, beside the loops, where it hides neither the discs nor the rider. On a
-	-- phone held upright there is no room beside it, but plenty above the rider.
-	local wordsX, wordsY = 0.2, 0.58
-	TrainingUI.fit(hud.root, function(corners)
-		wordsX, wordsY = if corners then 0.2 else 0.5, if corners then 0.58 else 0.14
-	end)
-
 	local function handle(event: BullRide.Event)
 		local kind = event.kind
 		if event.buck then
-			hud.judged(event.buck.press, (event.buck.quality or 0) > 0)
+			hud.judged(event.buck.press, kind)
 		end
-		if kind == "perfect" then
-			TrainingUI.pop(hud.root, "YEE-HAW!", GREAT, wordsY, 0.45, wordsX)
-		elseif kind == "good" then
-			TrainingUI.pop(hud.root, if sim.slip > 0.4 then "Climbing back!" else "Nice!", GOOD, wordsY, 0.4, wordsX)
-		elseif kind == "early" or kind == "wrong" or kind == "missed" then
+		if kind == "early" or kind == "wrong" or kind == "missed" then
 			kick = math.max(kick, 0.5)
-			TrainingUI.pop(hud.root, if sim.slipTo >= 0.7 then "HOLD ON!" elseif kind == "early" then "Too soon!" elseif kind == "wrong" then "Wrong button!" else "Slipping!", BAD, wordsY, 0.45, wordsX)
+			if sim.slipTo >= 0.7 then
+				TrainingUI.pop(hud.root, "HOLD ON!", BAD, 0.2, 0.45)
+			end
 		elseif kind == "step" then
 			hud.steps(event.step or 0)
 			if not sim.done then
