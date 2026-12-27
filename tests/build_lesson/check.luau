@@ -126,6 +126,8 @@ F.stubs["src/client/UI/TutorialCard"] = { show = function(n)
 	note = n
 end, hide = function()
 	note = nil
+end, bounds = function()
+	return nil
 end }
 F.stubs["src/client/Tutorial/Pointer"] = { set = function(at)
 	pointed = at
@@ -280,6 +282,9 @@ local function play(stop: () -> boolean): ({ number }, string?)
 		if seen[#seen] ~= step then
 			table.insert(seen, step)
 		end
+		if BuildLesson.ORDER[step].onBoard and note.text ~= "Well done!" and BuildMode.getSession().selected then
+			return seen, "step " .. step .. ": something is still selected"
+		end
 		local wrong = obey()
 		if wrong then
 			return seen, "step " .. step .. ": " .. wrong
@@ -335,6 +340,7 @@ pass(1)
 ---------------------------------------------------------------------------
 for _, name in { "keys", "touch", "pad" } do
 	use(name)
+	F.notices = {}
 	BuildMode.enter()
 	pass(1.5)
 	if not note then -- had it: from the button
@@ -347,6 +353,9 @@ for _, name in { "keys", "touch", "pad" } do
 	local inOrder = #seen == LAST
 	for i, step in seen do
 		inOrder = inOrder and step == i
+	end
+	for _, text in F.notices do
+		wrong = wrong or if string.find(text, "Drag to move") then "the notice says it as well" else nil
 	end
 	check(name .. ": every step, in order, by doing what it says", inOrder and wrong == nil, wrong or table.concat(seen, " "))
 	pass(1)

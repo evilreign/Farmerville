@@ -3,6 +3,7 @@
 --   TutorialCard.show({ step?, text, detail?, picture?, animals?, button?, onButton?, onClose?, right? })
 --       step: "3 of 11"; picture: a name from KeyPictures; animals: for AnimalRow, in its place;
 --       onClose: it has an X; right: how far right it may go, in the units of C.screen
+--   TutorialCard.bounds() -> { left, right, bottom }?   of the note, in pixels
 --   TutorialCard.hide()
 --   TutorialCard.tip({ text, detail?, low? }) -> tip     a note over a minigame, while it waits
 --       low: always under the bars at the top, for a tip that is about one of them
@@ -175,6 +176,15 @@ function TutorialCard.show(note: Note)
 		c.button.setText(note.button)
 	end
 	arrange(c)
+end
+
+function TutorialCard.bounds(): { left: number, right: number, bottom: number }?
+	if not card or not card.gui.Enabled then
+		return nil
+	end
+	local from, size = card.note.AbsolutePosition, card.note.AbsoluteSize
+	local rim = (RIM + 4) * C.currentScale
+	return { left = from.X - rim, right = from.X + size.X + rim, bottom = from.Y + size.Y + rim }
 end
 
 function TutorialCard.hide()

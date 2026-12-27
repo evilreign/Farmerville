@@ -15,7 +15,7 @@
 --   BuildMode.startPractice(inventory) -> Practice   until stopPractice() or the end of build
 --                               mode, only practice things can be placed and touched, and
 --                               nothing goes to the server
---   BuildMode.stopPractice(), BuildMode.selectPractice(model)
+--   BuildMode.stopPractice(), BuildMode.selectPractice(model?)
 --
 -- Controls (PC): click place / select, R +15deg, Shift+R or T -15deg, Q / E 90deg,
 -- G snap on / off, press an item and drag to move it, X / Esc / right-click cancel, Delete store,
@@ -239,7 +239,7 @@ end
 -- Once each time you play: a finger now moves the item, not the camera.
 local told = false
 local function tellFingers()
-	if not told then
+	if not told and not session.practice then -- the lesson says it itself
 		told = true
 		notify("Drag to move it. Use a second finger to look around.")
 	end
@@ -1679,10 +1679,12 @@ function BuildMode.startPractice(inventory: { [string]: number }): any
 	return s.practice
 end
 
--- For a practice thing that the player can't get to, such as behind another one.
-function BuildMode.selectPractice(model: Model)
+-- For a practice thing that the player can't get to, such as behind another one. nil: selects nothing.
+function BuildMode.selectPractice(model: Model?)
 	local s = session
-	if s and s.practice and s.practice:owns(model) and s.mode == "select" and not s.busy then
+	if s and s.practice and not model then
+		deselect()
+	elseif s and s.practice and s.practice:owns(model) and s.mode == "select" and not s.busy then
 		selectModel(model)
 	end
 end

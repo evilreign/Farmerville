@@ -38,7 +38,8 @@ export type Device = "touch" | "keys" | "pad"
 export type Hint = { text: string, detail: string?, picture: string?, button: GuiObject?, at: Vector3?, label: string?, model: Model? }
 -- s: build mode's session. did(what): since the step began.
 type Look = { s: any, practice: any, device: Device, did: (what: string) -> boolean, from: Vector3? }
-type Step = { id: string, done: (look: Look) -> boolean, hint: (look: Look) -> Hint }
+-- onBoard: it is about the board, so what is selected is let go of. Its buttons take the note's room.
+type Step = { id: string, onBoard: boolean?, done: (look: Look) -> boolean, hint: (look: Look) -> Hint }
 
 ---------------------------------------------------------------------------
 -- Finding what to point at
@@ -217,6 +218,7 @@ local ORDER: { Step } = {
 	},
 	{
 		id = "fences",
+		onBoard = true,
 		done = function(look)
 			return look.did("Tab_Fence")
 		end,
@@ -266,6 +268,7 @@ local ORDER: { Step } = {
 	},
 	{
 		id = "decor",
+		onBoard = true,
 		done = function(look)
 			return look.did("Tab_Decor")
 		end,
@@ -275,15 +278,17 @@ local ORDER: { Step } = {
 	},
 	{
 		id = "snap",
+		onBoard = true,
 		done = function(look)
 			return look.did("Snap")
 		end,
 		hint = function(look)
-			return press(look, "Press Snap", find("Snap"), "Snap on lines things up. Snap off puts them anywhere.")
+			return press(look, "Press Snap", find("Snap"), "It lines things up. Off puts them anywhere.")
 		end,
 	},
 	{
 		id = "leave",
+		onBoard = true,
 		done = function()
 			return false -- leaving build mode is the end of it
 		end,
@@ -368,6 +373,9 @@ local function goTo(index: number)
 	this.before = table.clone(this.practice.did)
 	this.from = nil
 	this.praiseUntil = nil
+	if ORDER[index].onBoard then
+		BuildMode.selectPractice(nil)
+	end
 end
 
 local function begin()
@@ -404,7 +412,7 @@ local function show(look: Look, hint: Hint, praise: boolean)
 		right = noteLimit(look.device),
 	})
 	local button = if praise then nil else hint.button
-	ButtonHint.set(button, if button then (if look.device == "touch" then "Tap here" elseif look.device == "pad" and button:IsA("TextButton") then "Press A" else "Here") else nil)
+	ButtonHint.set(button, if button then (if look.device == "touch" then "Tap here" elseif look.device == "pad" and button:IsA("TextButton") then "Press A" else "Here") else nil, TutorialCard.bounds)
 	Pointer.set(if praise then nil else hint.at, hint.label)
 	-- A gamepad gets the button chosen for it, and lets go of it when there is none.
 	local choose = if look.device == "pad" and button and button:IsA("TextButton") then button else nil
