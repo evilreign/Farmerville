@@ -351,11 +351,9 @@ local function pause(player: Player, payload: any): any
 		local passed = math.min(now - since, PAUSE_LIMIT)
 		round.pausedAt = nil
 		round.ends += passed - PAUSE_LIMIT
-		round.began += passed
-		if tick > 0 then
-			-- The next step is due now. Word of the pause may have come quicker than this did.
-			round.began = math.min(round.began, now - tick * Config.TICK)
-		end
+		-- The next step is due now, whatever the two messages took to get here. Before the first
+		-- one the countdown goes on where it was.
+		round.began = if tick > 0 then now - tick * Config.TICK else round.began + passed
 		if round.kind == "strength" then
 			tellRide(round)
 			round.station:SetAttribute("RidePaused", nil)

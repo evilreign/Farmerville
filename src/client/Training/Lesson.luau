@@ -51,6 +51,7 @@ function Lesson.new(first: string, session: Session.Session, link: Link.Link, ro
 	local thaw: () -> () = function() end
 	local left, count = 0, 0 -- of the countdown
 	local early = false
+	local told = false -- the server has been asked to go on
 	session.maid:give(function()
 		if self.paused then
 			Tips.close()
@@ -65,7 +66,14 @@ function Lesson.new(first: string, session: Session.Session, link: Link.Link, ro
 		if onPause then
 			onPause(false)
 		end
-		link.pause(false)
+	end
+	-- The game goes on when the server has: never before it, or its steps would come too early.
+	local function isReady(): boolean
+		if not told then
+			told = true
+			link.pause(false)
+		end
+		return link.settled()
 	end
 
 	self = {
@@ -75,7 +83,7 @@ function Lesson.new(first: string, session: Session.Session, link: Link.Link, ro
 				return false
 			end
 			self.paused = true
-			early = id == first
+			early, told = id == first, false
 			left, count = COUNT * COUNT_SECONDS, COUNT + 1
 			link.pause(true)
 			if onPause then
@@ -97,14 +105,16 @@ function Lesson.new(first: string, session: Session.Session, link: Link.Link, ro
 				return 0
 			end
 			if early then
-				goOn()
+				if isReady() then
+					goOn()
+				end
 				return 0
 			end
 			left -= dt
 			local n = math.ceil(left / COUNT_SECONDS)
-			if n <= 0 then
+			if n <= 1 and isReady() and n <= 0 then
 				goOn()
-			elseif n < count then
+			elseif n < count and n > 0 then
 				count = n
 				TrainingUI.pop(root, tostring(n), nil, 0.34, 0.4)
 			end

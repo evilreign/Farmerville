@@ -854,6 +854,9 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 	function link.again()
 		return false
 	end
+	function link.settled()
+		return true
+	end
 	function link.pause(on)
 		link.paused += if on then 1 else -1
 	end

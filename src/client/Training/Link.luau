@@ -15,6 +15,7 @@
 --                     end the round as usual.
 --   link.nextSeed     the seed of the round that would follow (nil until it is known)
 --   link.pause(on)    stops the round's clock on the server, and starts it again
+--   link.settled()    whether the server has answered every pause (or has had long enough to)
 --   link.refused      the server wouldn't pause it
 --   link.cancel()     drops the round
 --   link.Finished     Signal: (reply) a round that again() left behind has been paid
@@ -32,6 +33,7 @@ local Link = {}
 
 local QUICK = 12 -- steps between two messages when something was earned...
 local SLOW = 60 -- ...and when nothing was
+local ANSWER_SECONDS = 6 -- for a pause. After that the game goes on without the answer
 
 export type Link = {
 	sim: any,
@@ -43,6 +45,7 @@ export type Link = {
 	finish: () -> any,
 	again: () -> boolean,
 	pause: (on: boolean) -> (),
+	settled: () -> boolean,
 	refused: boolean,
 	cancel: () -> (),
 	Paid: any,
@@ -56,7 +59,8 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 	local inputs: { number } = {}
 	local sentTick, sentShare = 0, 0
 	local sending, broken = false, false
-	local pausing = 0 -- pauses the server hasn't answered yet: no steps meanwhile
+	-- Pauses, in and out. They go one at a time and in order, and no steps go meanwhile.
+	local asked, answered = 0, 0
 	local settling = false -- the round before this one isn't paid yet: nothing about this one may be sent
 	local token, coming = round.token, round.next
 	local self: Link
@@ -104,12 +108,12 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			sim:step(input)
 			local waited = sim.tick - sentTick
 			-- The last step goes with finish().
-			if not sending and not settling and pausing == 0 and not broken and not sim.done and waited >= (if sim.share > sentShare then QUICK else SLOW) then
+			if not sending and not settling and answered == asked and not broken and not sim.done and waited >= (if sim.share > sentShare then QUICK else SLOW) then
 				task.spawn(send)
 			end
 		end,
 		finish = function()
-			while sending or settling or pausing > 0 do
+			while sending or settling or answered < asked do
 				task.wait()
 			end
 			local last = message() :: any
@@ -129,7 +133,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			sentTick, sentShare = 0, 0
 			self.sim, self.nextSeed = sim, nil
 			task.spawn(function()
-				while sending or pausing > 0 do
+				while sending or answered < asked do
 					task.wait()
 				end
 				local reply = Net.request("TrainResult", last)
@@ -152,22 +156,33 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 		refused = false,
 		pause = function(on)
 			local tick = sim.tick
-			local turn = pausing
-			pausing += 1
+			local turn = asked
+			asked += 1
 			task.spawn(function()
-				while sending or settling or turn > 0 and pausing > 1 do
+				while sending or settling or answered < turn do
 					task.wait()
 				end
-				local reply = Net.request("TrainPause", { token = token, tick = tick, on = on })
-				pausing -= 1
-				if on and not reply.ok then
+				local waiting = true
+				local function done()
+					if waiting then
+						waiting = false
+						answered += 1
+					end
+				end
+				task.delay(ANSWER_SECONDS, done) -- an answer that never comes holds nothing up
+				local ok, reply = pcall(Net.request, "TrainPause", { token = token, tick = tick, on = on })
+				done()
+				if on and ok and not reply.ok then
 					self.refused = true
 				end
 			end)
 		end,
+		settled = function()
+			return answered == asked
+		end,
 		cancel = function()
 			task.spawn(function()
-				while sending or settling or pausing > 0 do
+				while sending or settling or answered < asked do
 					task.wait() -- so that it reaches the server last
 				end
 				Net.request("TrainCancel", { token = token })
