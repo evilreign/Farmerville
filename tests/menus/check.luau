@@ -459,12 +459,26 @@ end
 
 local film = {}
 local PC, PHONE = { 1280, 720, 58, false }, { 844, 390, 58, true }
-local SMALL, UPRIGHT = { 568, 320, 58, true }, { 390, 844, 58, true }
+local SMALL, UPRIGHT, TINY = { 568, 320, 58, true }, { 390, 780, 58, true }, { 320, 568, 58, true }
 local function on(screen)
 	C.currentScale = math.clamp(math.min(screen[1] / 1280, screen[2] / 760), 0.55, 1.25)
 	viewport = Vector2.new(screen[1], screen[2] - screen[3])
 	camera.ViewportSize = Vector2.new(screen[1], screen[2])
 	input.TouchEnabled, input.KeyboardEnabled = screen[4], not screen[4]
+end
+-- Roblox gives something with an automatic height all the height there is when a frame in it
+-- is as high as it is and has something of its own in it. (Only Studio shows it.)
+local function stretched(root): string?
+	for _, d in root:GetDescendants() do
+		if d:IsA("GuiObject") and string.find(d.AutomaticSize.Name, "Y") then
+			for _, child in d:GetChildren() do
+				if child.ClassName == "Frame" and child.AutomaticSize == Enum.AutomaticSize.None and child.Size.Y.Scale > 0 and child:FindFirstChildWhichIsA("GuiObject", true) then
+					return child:GetFullName() .. " stretches it"
+				end
+			end
+		end
+	end
+	return nil
 end
 local function look(name: string, screen, guis: { string })
 	local why = if #problems > 0 then table.concat(problems, "; ") else nil
@@ -472,7 +486,7 @@ local function look(name: string, screen, guis: { string })
 	local roots = {}
 	for _, gui in guis do
 		local root = playerGui[gui].Root
-		why = why or pale(root)
+		why = why or pale(root) or stretched(root)
 		local tree = dump(root)
 		tree.full = playerGui[gui].IgnoreGuiInset
 		table.insert(roots, tree)
@@ -546,6 +560,20 @@ closed("index")
 windows("index_phone", PHONE, Index.open)
 windows("index_upright_phone", UPRIGHT, Index.open)
 windows("index_small_phone", SMALL, Index.open)
+windows("index_tiny_phone", TINY, Index.open)
+local usual = table.clone(ANIMALS)
+table.clear(ANIMALS) -- the longest names there are
+for _, name in { "KomodoDragon_Black", "KomodoDragon_Olive", "KomodoDragon_Grey", "GiantTortoise_Star", "GiantTortoise_Brown", "TreeFrog_Strawberry" } do
+	table.insert(ANIMALS, name)
+end
+for name, screen in { index_long = PC, index_long_phone = PHONE, index_long_upright_phone = UPRIGHT, index_long_tiny_phone = TINY } do
+	windows(name, screen, Index.open)
+	fire(find(playerGui.FV_Windows, "Section_Diamond"), "Activated")
+	look(name .. "_diamond", screen, { "FV_Windows" })
+	fire(find(playerGui.FV_Windows, "Section_Normal"), "Activated")
+end
+table.clear(ANIMALS)
+table.move(usual, 1, #usual, 1, ANIMALS)
 
 local Suggestions = load("src/client/UI/SuggestionUI")
 local function board()
@@ -572,6 +600,7 @@ local Inventory = load("src/client/UI/Inventory")
 Inventory.setAnimalPlaceHandler(function() end)
 windows("inventory_small_phone", SMALL, Inventory.open)
 windows("inventory_upright_phone", UPRIGHT, Inventory.open)
+windows("inventory_tiny_phone", TINY, Inventory.open)
 windows("inventory", PC, Inventory.open)
 fire(find(playerGui.FV_Windows, "Tab_Food & Water"), "Activated")
 look("inventory_items", PC, { "FV_Windows" })

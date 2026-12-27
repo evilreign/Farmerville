@@ -31,7 +31,8 @@ local screenRoot: Frame? = nil -- windows (respects the top bar)
 local dim: TextButton? = nil -- full-screen dim layer behind them
 local serial = 0
 local SUBTITLE_EDGE = 84 -- keeps it clear of the close button
-local WINDOW_HEIGHT = 0.92 -- of the screen, at most
+local WINDOW_WIDTH, WINDOW_HEIGHT = 0.94, 0.92 -- of the screen, at most
+local NARROW = 800 -- a window with less room than this is narrow: a phone held upright
 
 function Window.init()
 	if screenRoot then
@@ -102,14 +103,13 @@ function Window.closeWhenFar(win: any, position: Vector3)
 	end))
 end
 
--- How tall a window can be on this screen.
-local function roomFor(): number
-	local root = screenRoot :: Frame
-	local pixels = root.AbsoluteSize.Y
-	if pixels < 1 then
-		pixels = workspace.CurrentCamera.ViewportSize.Y -- not laid out yet
+-- How wide and how tall a window can be on this screen.
+local function roomFor(): (number, number)
+	local size = (screenRoot :: Frame).AbsoluteSize
+	if size.Y < 1 then
+		size = workspace.CurrentCamera.ViewportSize -- not laid out yet
 	end
-	return pixels / C.currentScale * WINDOW_HEIGHT
+	return size.X / C.currentScale * WINDOW_WIDTH, size.Y / C.currentScale * WINDOW_HEIGHT
 end
 
 function Window.isOpen(): boolean
@@ -137,7 +137,7 @@ function Window.open(def: { [string]: any })
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 18),
-		Size = UDim2.fromScale(0.94, WINDOW_HEIGHT),
+		Size = UDim2.fromScale(WINDOW_WIDTH, WINDOW_HEIGHT),
 		ZIndex = 5,
 		shadowStrength = 1.6,
 		shadowOffset = 10,
@@ -163,12 +163,14 @@ function Window.open(def: { [string]: any })
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	local short = def.stall ~= nil and roomFor() < height - 60
+	local roomX, roomY = roomFor()
+	local short = def.stall ~= nil and roomY < height - 60
 	local win = {
 		id = serial,
 		name = def.name or def.title,
 		group = group,
 		short = short,
+		narrow = roomX < NARROW,
 		holder = holder,
 		body = body,
 		scale = scale,
