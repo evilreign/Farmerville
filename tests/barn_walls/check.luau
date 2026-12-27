@@ -1,4 +1,4 @@
--- Troughs and the walls of the barn (BarnPen.inWall), for every barn.
+-- What may stand at the walls of the barn (BarnPen.inWall, BarnWalls), for every barn.
 --   lune run tests/barn_walls/check.luau
 -- The answer is compared with one worked out point by point: a trough is in a wall when
 -- some point of it is in the building (BarnPen.covers) but not in a room (BarnPen.contains).
@@ -6,21 +6,50 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
-local function load(path: string, modules: { [string]: any }): any
-	local at = setmetatable({}, {
-		__index = function(self, name)
-			return modules[name] or self
-		end,
-	})
-	local env = { Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, Color3 = roblox.Color3, script = at }
-	env.require = function(module)
-		return module
+-- Stands for the services that some of the modules look at.
+local anything: any
+anything = setmetatable({}, {
+	__index = function()
+		return anything
+	end,
+	__call = function()
+		return anything
+	end,
+	__iter = function()
+		return function() end
+	end,
+})
+-- The real modules; a path stands for a ModuleScript.
+local loaded: { [string]: any } = {}
+local function node(path: string): any
+	return setmetatable({ path = path }, { __index = function(_, key)
+		if key == "FindFirstChild" then
+			return function() end
+		end
+		return node(if key == "Parent" then string.match(path, "^(.*)/[^/]+$") :: string else path .. "/" .. key)
+	end })
+end
+local function load(path: string): any
+	if loaded[path] == nil then
+		local file = if fs.isFile(path .. ".luau") then path .. ".luau" else path .. "/init.luau"
+		loaded[path] = luau.load(fs.readFile(file), {
+			debugName = path,
+			environment = {
+				Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, Color3 = roblox.Color3, CFrame = roblox.CFrame, Enum = roblox.Enum,
+				game = anything,
+				RaycastParams = anything, OverlapParams = anything, workspace = anything, task = anything,
+				script = node(path),
+				require = function(module)
+					return load(module.path)
+				end,
+			},
+		})()
 	end
-	return luau.load(fs.readFile(path), { debugName = path, environment = env, injectGlobals = true })()
+	return loaded[path]
 end
 
-local Progression = load("src/shared/Config/Progression.luau", {})
-local BarnPen = load("src/shared/BarnPen.luau", { PenWalk = {}, Progression = Progression })
+local Progression = load("src/shared/Config/Progression")
+local BarnPen = load("src/shared/BarnPen")
 
 local STEP = 0.2
 local random = Random and Random.new(7) or nil
@@ -77,6 +106,83 @@ for _, tier in Progression.BARN_TIERS do
 		assert(BarnPen.inWall(barn, tier, porch, tier.groundHeight), "over the porch is the front wall")
 	end
 end
+
+---------------------------------------------------------------------------
+-- BarnWalls: fences, tall things and paths
+---------------------------------------------------------------------------
+local Catalog = load("src/shared/Config/Catalog")
+local PathLayers = load("src/shared/PathLayers")
+local BarnWalls = load("src/shared/BarnWalls")
+local function check(name: string, tier: any, ok: boolean)
+	if not ok then
+		failed += 1
+		print("FAIL  tier " .. tier.tier .. ": " .. name)
+	end
+end
+local V2 = roblox.Vector2
+local runs, through = 0, 0
+for _, tier in Progression.BARN_TIERS do
+	local barn = { x = 12, z = -7, yaw = 0 }
+	local W, D, G = tier.width / 2, tier.depth / 2, tier.groundHeight
+	local function at(x: number, z: number)
+		return BarnPen.fromBuilding(barn, tier, V2.new(x, z))
+	end
+	local function run(ax: number, az: number, bx: number, bz: number, y: number?): boolean
+		return BarnWalls.blocksRun(barn, tier, at(ax, az), at(bx, bz), y)
+	end
+	-- Against an answer counted point by point.
+	for _ = 1, 100 do
+		local a = at(between(-1.5, 1.5) * W, between(-1.5, 1.5) * D)
+		local b = at(between(-1.5, 1.5) * W, between(-1.5, 1.5) * D)
+		local length = (b - a).Magnitude
+		-- In the wall by a finger's width, and in it at all.
+		local deep, touching = 0, 0
+		for i = 0.01, length, 0.02 do
+			local on = a + (b - a) * (i / length)
+			local p = BarnPen.toBuilding(barn, tier, on.X, on.Y)
+			deep += if BarnPen.within(tier, p, 0.1) and not BarnPen.within(tier, p, 0.9) then 0.02 else 0
+			touching += if BarnPen.within(tier, p, 0) and not BarnPen.within(tier, p, 1) then 0.02 else 0
+		end
+		local answer = BarnWalls.blocksRun(barn, tier, a, b)
+		runs += 1
+		through += if answer then 1 else 0
+		check(string.format("a fence with %.2f studs in a wall", deep), tier, if answer then touching > 0.55 else deep < 0.65)
+		-- It can always be drawn up to where it stops, unless it starts in a wall.
+		if not BarnPen.covers(barn, tier, a.X, a.Y) or BarnPen.contains(barn, tier, a.X, a.Y) then
+			check("it stops before the wall", tier, not BarnWalls.blocksRun(barn, tier, a, BarnWalls.stop(barn, tier, a, b)))
+		end
+	end
+	check("right through", tier, run(-W - 10, 3, W + 10, 3))
+	check("in through the back doorway", tier, run(0, D + 8, 0, D - 8))
+	check("in through one wall", tier, run(-W - 10, 3, 0, 3))
+	check("up to a wall outside", tier, not run(-W - 10, 3, -W, 3))
+	check("from wall to wall inside", tier, not run(-W + 1, 3, W - 1, 3))
+	check("along the outside", tier, not run(-W, -D, -W, D) and not run(-W - 10, D, W + 10, D))
+	check("inside a wall", tier, run(-W + 0.5, -4, -W + 0.5, 4))
+	check("from the wall inwards", tier, run(-W, 3, 0, 3))
+	local stop = BarnWalls.stop(barn, tier, at(-W - 10, 3), at(W + 10, 3))
+	check("it stops at the outside", tier, (stop - at(-W, 3)).Magnitude < 0.01)
+	stop = BarnWalls.stop(barn, tier, at(0, 3), at(W + 10, 3))
+	check("and from inside at the inside", tier, (stop - at(W - 1, 3)).Magnitude < 0.01)
+	if tier.tier >= 9 then
+		check("a fence on the porch", tier, not run(-3, -D + 2, 3, -D + 2) and run(-3, -D + 0.5, 3, -D + 0.5, G))
+	end
+
+	local function blocks(id: string, x: number, z: number, y: number?, len: number?): boolean
+		local p = at(x, z)
+		return BarnWalls.blocks(barn, tier, { id = id, x = p.X, y = y or 0, z = p.Y, yaw = 0, len = len })
+	end
+	check("a gnome in the wall", tier, blocks("deco_gnome", W, 3))
+	check("a gnome in the barn and up in the loft", tier, not blocks("deco_gnome", 0, 3) and not blocks("deco_gnome", 0, 3, G))
+	check("a gnome beside the barn", tier, not blocks("deco_gnome", -W - Catalog.get("deco_gnome").size.X / 2, 3))
+	check("a pine in the barn goes through its ceiling", tier, blocks("land_tree_pine", 0, 0))
+	check("and in the loft of a small one through the roof", tier, blocks("land_tree_pine", 0, 0, G) or tier.tier > 3)
+	check("a pine beside the barn", tier, not blocks("land_tree_pine", -W - Catalog.get("land_tree_pine").size.X / 2, 0))
+	for id in PathLayers.LOOKS do
+		check("a path half in the barn", tier, not blocks(id, W, 0) and not blocks(id, 0, -D))
+	end
+end
+print(string.format("%d fences, %d of them through a wall", runs, through))
 if failed > 0 then
 	error(failed .. " failed")
 end
