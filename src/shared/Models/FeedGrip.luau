@@ -1,7 +1,9 @@
 --!strict
 -- Fits a bag of feed to an avatar's hands, whatever its body shape and size.
---   FeedGrip.scale(character)       how big a bag its hands go round
---   FeedGrip.inHand(character)      the bag (origin bottom centre, label +Z) in the right hand
+--   FeedGrip.scale(character)       how big a bag its hands go round: width, height, depth
+--   FeedGrip.inHand(character, name?) the bag (origin bottom centre, label +Z) in the right hand,
+--                                   carried, or poured in the clip Feed_<name>
+--   FeedGrip.inLeftHand(character)  the same bag from the left hand as the strip comes off
 --   FeedGrip.pourAt(character, brim) -> "Pour" or "PourHigh" (the clip without "Feed_") for a trough
 --                                   this high, and how far ahead of the player the bag's mouth is
 -- In the Feed_ clips both arms mirror each other and only turn about the shoulder axis, so the
@@ -21,9 +23,10 @@ type Body = {
 	fore: Vector3, -- elbow to wrist
 	hand: Vector3, -- wrist to the hand's middle
 	width: number, -- of the hand
+	press: number, -- how far it sinks into the cloth
 }
 export type PourName = "Pour" | "PourHigh"
-type Pose = { lean: number, upper: number, fore: number, hand: number }
+type Pose = { lean: number, upper: number, fore: number, hand: number, pitch: number, height: number, depth: number, splay: { upper: number, fore: number, hand: number } }
 
 -- The usual blocky avatar, for a character that isn't put together as R15.
 local USUAL: Body = {
@@ -33,6 +36,7 @@ local USUAL: Body = {
 	fore = Vector3.new(0, -0.76, 0),
 	hand = Vector3.new(0, -0.125, 0),
 	width = 1,
+	press = 0,
 }
 
 local function measure(character: Instance): Body
@@ -66,6 +70,8 @@ local function measure(character: Instance): Body
 		fore = wrist - elbowIn,
 		hand = -wristIn,
 		width = hand.Size.X,
+		-- A modelled hand is long, and its thumb reaches further in than the palm.
+		press = hand.Size.X * if hand.Size.Y > hand.Size.X then Poses.press else Poses.pressBlock,
 	}
 end
 
@@ -76,27 +82,47 @@ local function handAt(body: Body, pose: Pose): Vector3
 	end
 	return Vector3.new(0, body.waist, 0)
 		+ turned(pose.lean, 0, body.torso)
-		+ turned(pose.upper, Poses.splay.upper, body.upper)
-		+ turned(pose.fore, Poses.splay.fore, body.fore)
-		+ turned(pose.hand, 0, body.hand)
+		+ turned(pose.upper, pose.splay.upper, body.upper)
+		+ turned(pose.fore, pose.splay.fore, body.fore)
+		+ turned(pose.hand, pose.splay.hand, body.hand)
 end
 
-local function scaleOf(body: Body): number
-	local palms = 2 * (handAt(body, Poses.hold).X - body.width / 2)
-	return math.clamp(palms / Poses.gripWidth, 0.3, 3)
+local function scaleOf(body: Body): Vector3
+	local palms = 2 * (handAt(body, Poses.hold).X - body.width / 2 + body.press)
+	local wide = math.max(palms / Poses.gripWidth, Poses.narrowest)
+	local tall = math.min(wide * Poses.slim, Poses.tallest)
+	return Vector3.new(wide, tall, tall)
 end
 
-function FeedGrip.scale(character: Instance): number
+function FeedGrip.scale(character: Instance): Vector3
 	return scaleOf(measure(character))
 end
 
-function FeedGrip.inHand(character: Instance): CFrame
+function FeedGrip.inHand(character: Instance, name: PourName?): CFrame
 	local body = measure(character)
+	local pose: Pose = if name then Poses[name] else Poses.hold
 	local scale = scaleOf(body)
-	return CFrame.new(-handAt(body, Poses.hold).X, 0, 0)
-		* CFrame.Angles(math.rad(Poses.grip.pitch), 0, 0)
-		* CFrame.new(0, -Poses.grip.height * scale, -Poses.grip.depth * scale)
+	return CFrame.Angles(0, 0, math.rad(-pose.splay.hand))
+		* CFrame.new(-handAt(body, pose).X, 0, 0)
+		* CFrame.Angles(math.rad(pose.pitch), 0, 0)
+		* CFrame.new(0, -pose.height * scale.Y, -pose.depth * scale.Z)
 		* CFrame.Angles(0, math.pi, 0) -- the label away from the player
+end
+
+-- Where the left hand has the bag's strip at the Rip marker of Feed_Tear, so that the strip
+-- stays in place when it goes from the bag to that hand.
+function FeedGrip.inLeftHand(character: Instance): CFrame
+	local body = measure(character)
+	local function handIn(turns: { upper: Vector3, fore: Vector3, hand: Vector3 }, side: number): CFrame
+		local function bone(turn: Vector3, v: Vector3): CFrame
+			return CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)) * CFrame.new(v.X * side, v.Y, v.Z)
+		end
+		return CFrame.new(body.torso.X * side, body.torso.Y, body.torso.Z)
+			* bone(turns.upper, body.upper)
+			* bone(turns.fore, body.fore)
+			* bone(turns.hand, body.hand)
+	end
+	return handIn(Poses.rip.left, -1):Inverse() * handIn(Poses.rip.right, 1) * FeedGrip.inHand(character)
 end
 
 -- The highest brim the bag clears in this clip, and how far ahead its mouth is.
@@ -104,10 +130,10 @@ local function pour(body: Body, name: PourName): (number, number)
 	local pose: Pose = Poses[name]
 	local scale = scaleOf(body)
 	local hand = handAt(body, pose)
-	local tilt = CFrame.Angles(math.rad(pose.hand + Poses.grip.pitch), 0, 0)
-	local up = Poses.mouth - Poses.grip.height
-	local mouth = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth) * scale)
-	local lip = hand + tilt * (Vector3.new(0, up, -Poses.grip.depth - 0.33) * scale)
+	local tilt = CFrame.Angles(math.rad(pose.hand + pose.pitch), 0, 0)
+	local up = Poses.mouth - pose.height
+	local mouth = hand + tilt * (Vector3.new(0, up, -pose.depth) * scale.Y)
+	local lip = hand + tilt * (Vector3.new(0, up, -pose.depth - 0.33) * scale.Y)
 	local arm = body.upper.Magnitude + body.fore.Magnitude
 	return math.min(lip.Y, mouth.Y) - MARGIN * arm, -mouth.Z
 end

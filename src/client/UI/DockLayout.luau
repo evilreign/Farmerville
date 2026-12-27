@@ -1,15 +1,23 @@
 --!strict
--- Where the HUD's dock and level bars go on a touch screen, so that the buttons
--- always stay in one column. All sizes are in the HUD's own units (Components.screen).
+-- Where the HUD's buttons go. The dock is on the left; Rebirth is by itself on the
+-- right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --
--- The dock hangs under the level bars where that leaves room for every button
--- (tablets, a phone held upright). On a phone held sideways it starts right under the
--- coins, with the level bars next to it, and shrinks only if that still is too tall.
+-- On a touch screen the dock always stays in one column. It hangs under
+-- the level bars where that leaves room for every button (tablets, a phone held
+-- upright). On a phone held sideways it starts right under the coins, with the level
+-- bars next to it, and shrinks as far as it has to.
 local DockLayout = {}
 
-DockLayout.BUTTON = 84 -- a button on a touch screen
+DockLayout.BUTTON = 84 -- a button on a touch screen, before the dock's scale
+DockLayout.COMPUTER_BUTTON = 80
 DockLayout.GAP = 12 -- between two buttons
+DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
+DockLayout.COMPUTER_SCALE = 1.2
+DockLayout.REBIRTH_TOP = 60 -- on a touch screen: under the Admin button, clear of the jump button
+DockLayout.EDGE = 16 -- from Rebirth to the edge of the screen
+-- What else belongs at the right edge stays this far from it, to the left of Rebirth.
+DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON + 14
 DockLayout.LEFT = 16
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
 DockLayout.COINS_GAP = 8 -- from the coins to what is under them
@@ -28,13 +36,13 @@ function DockLayout.length(count: number): number
 end
 
 function DockLayout.touch(height: number, count: number, levelsHeight: number): Layout
-	local length = DockLayout.length(count)
+	local length, largest = DockLayout.length(count), DockLayout.LARGEST
 	local under = DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP
 	local below = under + levelsHeight + LEVELS_GAP
-	if below + length + BOTTOM <= height then
-		return { top = below, scale = 1, beside = nil }
+	if below + length * largest + BOTTOM <= height then
+		return { top = below, scale = largest, beside = nil }
 	end
-	local scale = math.clamp((height - under - BOTTOM) / length, SMALLEST, 1)
+	local scale = math.clamp((height - under - BOTTOM) / length, SMALLEST, largest)
 	return { top = under, scale = scale, beside = DockLayout.BUTTON * scale + LEVELS_GAP }
 end
 

@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local DockLayout = require(script.Parent.DockLayout)
 local AnimalCard = require(script.Parent.AnimalCard)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -124,12 +125,12 @@ function AnimalPanel.show(model: Model)
 	local info = AnimalInfo.derive(variant, size)
 	local product = (if finish then finish .. " " else "") .. (info.product or "")
 
-	-- Bottom-right corner; on touch screens the jump button is there, so higher up.
+	-- Bottom right, beside the Rebirth button; on touch screens the jump button is there, so higher up.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local holder, body = C.panel({
 		Name = "AnimalPanel",
 		AnchorPoint = if touch then Vector2.new(1, 0.5) else Vector2.new(1, 1),
-		Position = if touch then UDim2.new(1, -16, 0.42, 0) else UDim2.new(1, -16, 1, -16),
+		Position = if touch then UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0.42, 0) else UDim2.new(1, -DockLayout.RIGHT_CLEAR, 1, -16),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		style = "card",

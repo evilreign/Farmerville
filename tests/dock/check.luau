@@ -1,12 +1,12 @@
 -- The HUD's dock on touch screens (src/client/UI/DockLayout.luau).
 --   lune run tests/dock/check.luau
 -- On every screen all the buttons fit in one column, stay big enough to tap, and
--- don't touch the coins or the level bars.
+-- don't touch the coins or the level bars. Rebirth stays clear of the jump button.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
 local Layout = luau.load(fs.readFile("src/client/UI/DockLayout.luau"))()
-local BUTTONS = 5
+local BUTTONS = 4
 local LEVELS = 58 * 2 + 7 -- LevelBars.HEIGHT
 local failed = 0
 
@@ -32,7 +32,8 @@ for _, s in SCREENS do
 	local ok = bottom <= height
 		and l.top >= Layout.COINS_BOTTOM
 		and (if l.beside then l.beside >= Layout.BUTTON * l.scale + 10 else l.top >= 76 + LEVELS)
-		and pixels >= (if full then 44 else 36)
+		and pixels >= (if full then 55 else 46)
+		and (Layout.REBIRTH_TOP + Layout.BUTTON) * ui < y - taken - (if math.min(x, y) <= 500 then 90 else 210) -- Roblox's jump button
 	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above"))
 	if not ok then
 		failed += 1
