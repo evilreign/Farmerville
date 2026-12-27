@@ -2739,6 +2739,13 @@ function FarmAnimalService.start()
 			a.noWay = 0
 		end
 	end)
+	PlayerData.onClosing(function()
+		for _, farm in farms do
+			for _, a in farm do
+				savePosition(a)
+			end
+		end
+	end)
 	table.insert(ChaseService.catchHandlers, caught)
 	LeadService.setHome(bringIn)
 	-- One out on the leash goes home when its owner teleports or respawns.
