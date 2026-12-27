@@ -21,6 +21,7 @@ export type Zone = {
 export type World = {
 	id: number,
 	name: string,
+	subtitle: string?, -- a smaller line under the name, where there is room
 	theme: string,
 	blurb: string,
 	open: boolean, -- false = "Coming soon" in the portal
@@ -90,7 +91,8 @@ Worlds.LIST = {
 	},
 	{
 		id = 2,
-		name = "World 2",
+		name = "World 2 Agartha",
+		subtitle = "Inner Earth",
 		theme = "Unexplored",
 		blurb = "Nobody has mapped this one yet.",
 		open = false,
