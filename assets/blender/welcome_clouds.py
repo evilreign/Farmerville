@@ -1,4 +1,4 @@
-"""The clouds in the sky over the farms that spell "Welcome to Farmerville".
+"""The clouds in the sky behind the world portal that spell "Welcome to Farmerville".
 
     python assets/blender/welcome_clouds.py                      # all three pictures, about a minute and a half, then the preview
     python assets/blender/welcome_clouds.py --only Farme         # one of them
