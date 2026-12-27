@@ -58,6 +58,15 @@ do
 end
 WorldLayout.PORTAL_RADIUS = 20 -- circle round PORTAL_SPOT kept clear for it
 
+-- The signs that point at it (server/World/PortalSign.luau): three round the market, on the sides
+-- from which the stalls and trees hide it. The owner didn't want one at every farm as well.
+-- tests/village_props checks that they point at it and are clear of the paths and the course.
+WorldLayout.PORTAL_SIGNS = {
+	{ name = "Spawn", x = -7.7, z = 73.6 },
+	{ name = "MarketNorth", x = 26.5, z = -69.1 },
+	{ name = "MarketWest", x = -70.4, z = 22.9 },
+}
+
 -- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of
 -- the spawn, turned a little towards it. On the ground, LookVector = front.
 do
