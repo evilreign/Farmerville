@@ -1,20 +1,23 @@
 """Farmerville Procoptodon goliah generator, the giant short-faced kangaroo (Blender 5.x, run as a Python module).
 
     /tmp/bvenv/bin/python assets/blender/procoptodon.py --preview     # options in zone6_common.py and gem_common.py
+    /tmp/bvenv/bin/python assets/blender/procoptodon.py --blink       # then: the Blink clip (not with blink.py, see make_blink)
 
-An adult, 7.1 studs to the ear tips. Not a big red kangaroo: a stocky, upright walker of 230 kg with a tall skull, a short,
-deep, blunt face, heavy cheekbones and eyes that look rather forward; long arms that reach over its head, with two very long
-clawed middle fingers on each hand; broad hips and one hoofed toe on each long, narrow foot; a short tail, very thick at its root.
-Aimed at, as shares of the height to the crown (6.6 studs = about 1.9 m): hips 0.51, shoulder 0.74, head 0.16 long and as deep,
-arm with its claws 0.5, thigh 0.18, shin 0.26, foot with its claw 0.27, tail 0.5, width over the hips 0.42, chest and belly 0.3 deep.
+An adult, about 7 studs to the ear tips, drawn over a museum reconstruction (side view), all in its proportions. Not a big red
+kangaroo: a short, very deep, blunt head on a thick neck, a humped shoulder and a back that slopes to a heavy rump; long, strong
+arms that hang down, with the hands curled back under the wrists and two long clawed middle fingers on each; a massive furry thigh
+over a slim, upright shin with a heel tendon; very long, narrow feet that lie flat from the heel to the claw of the one big toe;
+a tail that hangs from the rump to the ground and lies along it. As shares of the height to the crown (6.7 studs): hip joint 0.49,
+shoulder 0.7, head 0.19 long and 0.17 deep, arm with its claws 0.5, shin 0.28, foot 0.37.
 
 Bones: the shared four-legged names. LegF* are the arms (LegF*_Hoof the palm, LegF*_Fingers the two long fingers), LegB* the legs
 with an extra LegB*_Hock for the long foot (LegB*_Hoof is the big toe), Tail1 to Tail5. The jaw is cut free by a real slit and
 modelled open, then folded shut (as in jungle_cats.py); the incisors sit inside. The coat is short lying blades (fur_tufts.py).
 
-It walks on two legs, on its toes, one foot after the other; it doesn't hop. Clips (24 fps): Idle 72, Walk 32, Run 18, Graze 96
+It walks on two legs, one foot after the other; it doesn't hop. The heel lands first, the sole lies flat, and the foot rolls off over
+the big toe. Clips (24 fps): Idle 72, Walk 32, Run 18, Graze 96
 (squats, leans on one hand and eats from the other), Startle 38 (rears up with its arms thrown high, one hop back), Flee 14,
-Struggle 28 (leans back and strikes), Exhausted 72, Squint 48. Ground speeds in studs per second: Walk 3.0, Run 9.3, Flee 16.2.
+Struggle 28 (leans back and strikes), Exhausted 72, Squint 48. Ground speeds in studs per second: Walk 2.7, Run 9.3, Flee 16.2.
 """
 
 from __future__ import annotations
@@ -38,31 +41,31 @@ from zone6_common import (Part, Rx, Ry, Rz, _len, const_w, mix, pulse, rgb, rot_
 	sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
 
 # The skeleton: joints of the right side (x, y, z), and the middle of the tail.
-AXIS, LEAN = np.array((-0.46, 3.3)), 64  # the trunk's own axis: a point (y, z) low in the pelvis, and its slope
-HEAD0 = np.array((0, 0.68, 6.1))  # the joint of head and neck; the head is drawn from here
-ARM = dict(top=(0.82, 0.5, 4.96), joint=(1.36, 0.22, 4.19), foot=(1.05, 1.34, 3.66), tip=(0.93, 1.72, 2.78))
-LEG = dict(top=(0.62, -0.35, 3.35), knee=(0.86, 0.3, 2.3), hock=(0.67, -0.7, 0.86), ball=(0.62, 0.13, 0.2), ground=(0.61, 0.42))
-TAIL = [(0, -0.72, 2.92), (0, -1.1, 2.36), (0, -1.54, 1.8), (0, -2.04, 1.3), (0, -2.56, 0.92), (0, -3.08, 0.66)]
-TAIL_R = [0.8, 0.72, 0.6, 0.48, 0.37, 0.23]
+AXIS, LEAN = np.array((-0.7, 2.5)), 50  # the trunk's own axis: a point (y, z) low in the pelvis, and its slope
+HEAD0 = np.array((0, 1.72, 6.08))  # the joint of head and neck; the head is drawn from here
+ARM = dict(top=(0.7, 1.55, 4.7), joint=(1.0, 1.28, 3.7), foot=(0.88, 2.02, 2.52), knuckle=(0.85, 1.88, 2.18), tip=(0.8, 1.2, 2.16))
+LEG = dict(top=(0.6, -1.0, 3.3), knee=(0.88, 0.2, 2.25), hock=(0.79, -0.08, 0.36), ball=(0.75, 1.25, 0.17), ground=(0.74, 1.5))
+TAIL = [(0, -1.4, 2.65), (0, -1.68, 2.05), (0, -1.76, 1.4), (0, -1.82, 0.86), (0, -2.1, 0.4), (0, -2.75, 0.18), (0, -3.5, 0.08)]
+TAIL_R = [0.62, 0.48, 0.38, 0.33, 0.28, 0.18, 0.07]
 TAIL_BONES = 5
-TOE, HEEL = 0.45, -0.3  # from the middle of the big toe to the points the foot rolls over
+TOE, HEEL = 0.6, -1.85  # from the middle of the big toe to its claw's tip and to the heel: the foot rolls over these
+BEND = 36  # degrees the heel is raised before the toe follows it off the ground
 # The trunk along its axis: how far up, how far its back and its front stand off the axis, half width.
 TRUNK = np.array([
-	(-0.75, -0.38, 0.05, 0.2), (-0.5, -0.64, 0.5, 0.62), (-0.1, -0.8, 0.88, 0.92), (0.4, -0.84, 1.1, 1.0), (0.9, -0.88, 1.12, 0.92),
-	(1.4, -0.92, 1.04, 0.9), (1.8, -0.88, 0.84, 0.82), (2.15, -0.6, 0.54, 0.62), (2.4, -0.3, 0.22, 0.27)])
+	(-1.35, -0.5, 0.1, 0.3), (-0.95, -0.95, 0.65, 0.8), (-0.3, -1.4, 1.12, 1.03), (0.4, -1.57, 1.26, 1.1), (1.0, -1.57, 1.16, 1.06),
+	(1.8, -1.32, 1.03, 0.98), (2.6, -0.98, 1.0, 0.9), (3.2, -0.82, 0.94, 0.78), (3.55, -0.62, 0.74, 0.6), (4.0, -0.1, 0.35, 0.3)])
 # The head, from HEAD0.
-HINGE = np.array((0, 0.83, -0.33))  # the corners of the mouth: the jaw turns here
-GAPE = 17  # degrees the mouth is modelled open
-EAR = np.array((0.45, 0.08, 0.81))  # middle of the right ear
+HINGE = np.array((0, 0.98, -0.294))  # the corners of the mouth: the jaw turns here
+GAPE = 24  # degrees the mouth is modelled open
+EAR = np.array((0.33, 0.06, 0.74))  # middle of the right ear
 # Incisors: upper or lower, root, tip, half width, thickness.
-TEETH = [(True, (0.034, 1.05, -0.225), (0.03, 1.055, -0.34), 0.028), (True, (0.085, 1.02, -0.225), (0.08, 1.025, -0.33), 0.022),
-	(False, (0.032, 0.98, -0.38), (0.028, 1.015, -0.21), 0.028)]
+TEETH = [(True, (0.034, 1.15, -0.18), (0.03, 1.155, -0.29), 0.028), (True, (0.085, 1.12, -0.18), (0.08, 1.125, -0.285), 0.022),
+	(False, (0.032, 1.08, -0.34), (0.028, 1.115, -0.17), 0.028)]
 
 
 def lips_z(q):
-	"""Height of the closed lips on the head: highest under the split of the upper lip, lower at the sides of the snout, then
-	rising a little to the corners."""
-	return -0.285 - 0.06 * smoothstep(0.01, 0.15, np.abs(q[:, 0])) + 0.05 * np.clip(1.12 - q[:, 1], 0, 0.45)
+	"""Height of the closed lips on the head: nearly straight, and turned down a little at the corners."""
+	return -0.24 - 0.01 * smoothstep(0.01, 0.15, np.abs(q[:, 0])) - 0.2 * np.clip(1.2 - q[:, 1], 0, 0.3)
 
 
 def mirror(P):
@@ -113,7 +116,7 @@ class Procoptodon(GemAnimal):
 	# duty, exc: as in zone6_common.py. ahead: share of the sweep in front of the foot's rest spot; lift, top: height of the
 	# swing and when it is reached; off, land: how fast the foot moves back as it leaves and lands (1 = like the ground).
 	GAITS = {
-		"Walk": dict(duty=0.6, exc=2.4, ahead=0.45, lift=0.2, top=0.4, off=0.9, land=0.7, phase={"BL": 0.0, "BR": 0.5}),
+		"Walk": dict(duty=0.62, exc=2.2, ahead=0.45, lift=0.2, top=0.4, off=0.9, land=0.7, phase={"BL": 0.0, "BR": 0.5}),
 		"Run": dict(duty=0.43, exc=3.0, ahead=0.42, lift=0.26, top=0.42, off=0.5, land=0.4, phase={"BL": 0.0, "BR": 0.5}),
 		"Flee": dict(duty=0.36, exc=3.4, ahead=0.42, lift=0.32, top=0.42, off=0.4, land=0.3, phase={"BL": 0.0, "BR": 0.5}),
 	}
@@ -123,18 +126,18 @@ class Procoptodon(GemAnimal):
 	MAX_TRIS = 9000  # with the fur
 	TEX_RES = 1024
 	MAX_KB = 3072
-	LO, HI = (-1.8, -3.6, -0.06), (1.8, 2.2, 7.7)
-	SIZE = ((2.6, 3.4), (4.2, 5.4), (6.8, 7.5))
+	LO, HI = (-1.8, -3.8, -0.06), (1.8, 3.3, 7.4)
+	SIZE = ((2.4, 3.4), (5.8, 7.0), (6.7, 7.4))
 	SOLE = 0.55
 	EYE_SEGS, LID_SEGS, EYE_UV = 16, 12, (3.4, 2.0)
 	IRIS = 35
-	EYE = dict(r=0.142, sink=0.8, origin=tuple(HEAD0 + (0.1, 0.51, 0.15)), aim=(0.84, 0.54, 0.0), gaze=(0.8, 0.6, 0.0))
+	EYE = dict(r=0.122, sink=0.8, origin=tuple(HEAD0 + (0.1, 0.7, 0.23)), aim=(0.9, 0.42, 0.04), gaze=(0.84, 0.54, 0.0))
 	LID = dict(open=33, low=-36, close=43, low_close=14, angry=14)
 	LID_KIT = dict(cover=0.43, rise=0.23, angry=14, thick=(1.075, 1.035), strip=0.5, lash=5, crease=0)
 	SQUINT_COVER = (0.28, 0.7)
-	NECK = dict(at=(0, 0.48, 5.55), axis=(0, 0.45, 0.9), reach=1.4)
+	NECK = dict(at=(0, 1.45, 5.5), axis=(0, 0.5, 0.86), reach=1.5)
 	SNOUT_Y, SNOUT_MAX = None, 1.0
-	HEAD_LOOK = (0, -0.15, -0.05, 2.1)
+	HEAD_LOOK = (0, -0.3, -0.1, 2.5)
 	ACTION = (("Startle", (5, 11, 16, 20, 28), "side"), ("Flee", (0, 3, 6, 9, 12), "side"), ("Struggle", (3, 8, 14, 19, 24), "q"), ("Exhausted", (0, 9, 18, 36, 54), "q"))
 
 	# -- skeleton --
@@ -150,17 +153,17 @@ class Procoptodon(GemAnimal):
 		h = lambda *p: tuple(float(v) for v in HEAD0 + p)
 		B = {
 			"Root": ((0, 0, 0), (0, 0.4, 0), None),
-			"Hips": ((0, -0.5, 3.2), (0, -0.3, 3.68), "Root"),
-			"Spine": ((0, -0.3, 3.68), (0, 0.06, 4.34), "Hips"),
-			"Chest": ((0, 0.06, 4.34), (0, 0.45, 5.06), "Spine"),
-			"Neck": ((0, 0.45, 5.06), tuple(HEAD0), "Chest"),
+			"Hips": ((0, -0.95, 3.15), (0, -0.55, 3.65), "Root"),
+			"Spine": ((0, -0.55, 3.65), (0, 0.35, 4.35), "Hips"),
+			"Chest": ((0, 0.35, 4.35), (0, 1.2, 5.05), "Spine"),
+			"Neck": ((0, 1.2, 5.05), tuple(HEAD0), "Chest"),
 			"Head": (tuple(HEAD0), h(0, 1.0, 0), "Neck"),
-			"Jaw": (h(*HINGE), h(0, 0.95, -0.45), "Head"),
+			"Jaw": (h(*HINGE), h(0, 1.2, -0.42), "Head"),
 		}
 		for s, sx in SIDES.items():
 			m = lambda p: (sx * p[0], *p[1:])
-			B["Ear" + s] = (h(sx * 0.25, 0.12, 0.46), h(sx * 0.6, 0.08, 1.14), "Head")
-			k = self.hand(sx)(0.3)
+			B["Ear" + s] = (h(sx * 0.24, 0.1, 0.46), h(sx * 0.42, 0.04, 1.04), "Head")
+			k = m(ARM["knuckle"])
 			n = f"LegF{s}_"
 			B[n + "Upper"] = (m(ARM["top"]), m(ARM["joint"]), "Chest")
 			B[n + "Lower"] = (m(ARM["joint"]), m(ARM["foot"]), n + "Upper")
@@ -177,15 +180,17 @@ class Procoptodon(GemAnimal):
 
 	@staticmethod
 	def hand(sx):
-		"""A point on the right or left hand: along it from the wrist (studs), out to the thumb's far side, to its back."""
-		a, b = np.array(ARM["foot"]), np.array(ARM["tip"])
-		d = unit(b - a)
-		side = unit(np.array([1.0, 0, 0]) - d[0] * d)
-		back = np.cross(side, d)
-		back = back if back[1] > 0 else -back
+		"""A point on the right or left hand: along it from the wrist round the bend of the knuckles (studs), out to the thumb's far
+		side, to its back."""
+		a, k, b = (np.array(ARM[n]) for n in ("foot", "knuckle", "tip"))
+		L = float(np.linalg.norm(k - a))
 
 		def at(l, x=0.0, up=0.0):
-			p = a + d * l + side * x + back * up
+			d = unit(unit(k - a) * (1 - smoothstep(L - 0.12, L + 0.12, l)) + unit(b - k) * smoothstep(L - 0.12, L + 0.12, l))
+			side = unit(np.array([1.0, 0, 0]) - d[0] * d)
+			back = np.cross(side, d)
+			back = back if back[1] > 0 else -back
+			p = (a + unit(k - a) * l if l < L else k + unit(b - k) * (l - L)) + side * x + back * up
 			return tuple(float(v) for v in p * (sx, 1, 1))
 		return at
 
@@ -225,15 +230,15 @@ class Procoptodon(GemAnimal):
 
 		def trunk_w(P):
 			t, _ = self.along(P)
-			wh, wc = smoothstep(0.95, 0.0, t), smoothstep(0.75, 1.65, t)
+			wh, wc = smoothstep(1.6, 0.4, t), smoothstep(1.5, 2.7, t)
 			return {"Hips": wh, "Chest": wc, "Spine": 1 - wh - wc}
 		add("trunk", self.trunk_sdf, 0, trunk_w, "torso")
 
 		def neck_w(P):
-			t = seg_t(P, (0, 0.45, 5.06), tuple(HEAD0))
+			t = seg_t(P, (0, 1.2, 5.05), tuple(HEAD0))
 			wc, wh = smoothstep(0.55, -0.1, t), smoothstep(0.6, 1.15, t)
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone((0, 0.3, 4.95), (0, 0.62, 6.14), 0.6, 0.36), 0.26, neck_w, "neck")
+		add("neck", cone((0, 1.52, 5.05), (0, 1.8, 6.1), 0.68, 0.45), 0.13, neck_w, "neck")
 		pts, rad, S_ = self.tail()
 
 		def tail_w(P):
@@ -249,21 +254,21 @@ class Procoptodon(GemAnimal):
 			m = lambda *p: (sx * p[0], *p[1:])
 			self.arm_parts(add, m, s, sx)
 			self.leg_parts(add, m, s, sx)
-		# The head: a short, deep kangaroo's. A straight bridge runs from the forehead to a broad bare nose, the snout tapers
-		# to a blunt end, and the jaw is very deep under the cheeks, with a chin.
-		on_head("skull", ell((0, 0.22, 0.17), (0.36, 0.4, 0.38)), 0.2)
-		on_head("forehead", ell((0, 0.42, 0.24), (0.29, 0.3, 0.27)), 0.16)
-		on_head("bridge", cone((0, 0.5, 0.27), (0, 1.02, 0.0), 0.225, 0.155), 0.14)
-		on_head("snout", cone((0, 0.5, -0.1), (0, 0.96, -0.14), 0.35, 0.22), 0.14)
-		on_head("muzzle", box((0, 0.92, -0.16), (0.2, 0.24, 0.22), 0.16), 0.14)
-		on_head("jaw", box((0, 0.68, -0.42), (0.2, 0.36, 0.18), 0.165), 0.2)
+		# The head: big, short and very deep. The rounded forehead slopes to a blunt, square muzzle with the bare nose on its top
+		# corner, a long upper lip under it, a strong chin, and full cheeks over a deep jaw.
+		on_head("skull", ell((0, 0.2, 0.2), (0.39, 0.5, 0.42)), 0.2)
+		on_head("forehead", ell((0, 0.6, 0.25), (0.33, 0.38, 0.29)), 0.16)
+		on_head("bridge", cone((0, 0.7, 0.24), (0, 1.08, 0.12), 0.27, 0.175), 0.14)
+		on_head("snout", cone((0, 0.55, -0.06), (0, 0.98, -0.06), 0.42, 0.27), 0.14)
+		on_head("muzzle", box((0, 0.97, -0.07), (0.255, 0.275, 0.29), 0.2), 0.12)
+		on_head("jaw", box((0, 0.72, -0.36), (0.24, 0.42, 0.2), 0.19), 0.2)
 		for s, sx in SIDES.items():
-			on_head("masseter" + s, ell((sx * 0.26, 0.27, -0.25), (0.18, 0.33, 0.42), rot_x(-10)), 0.16)
-			on_head("cheekbone" + s, cone((sx * 0.25, 0.7, -0.03), (sx * 0.36, 0.28, 0.05), 0.1, 0.12), 0.13)
-			on_head("brow" + s, cone((sx * 0.215, 0.62, 0.34), (sx * 0.31, 0.36, 0.3), 0.06, 0.08), 0.14)
-			on_head("pad" + s, ell((sx * 0.095, 1.05, -0.185), (0.125, 0.14, 0.14)), 0.07, "muzzle")
-		on_head("nose", ell((0, 1.115, 0.005), (0.145, 0.085, 0.09), rot_x(30)), 0.06, "nose")
-		on_head("chin", ell((0, 0.99, -0.49), (0.15, 0.125, 0.12)), 0.1, "muzzle")
+			on_head("masseter" + s, ell((sx * 0.27, 0.36, -0.18), (0.2, 0.4, 0.42), rot_x(-10)), 0.18)
+			on_head("cheekbone" + s, cone((sx * 0.27, 0.8, 0.02), (sx * 0.37, 0.4, 0.06), 0.1, 0.13), 0.15)
+			on_head("brow" + s, cone((sx * 0.22, 0.88, 0.37), (sx * 0.33, 0.55, 0.38), 0.05, 0.08), 0.12)
+			on_head("pad" + s, ell((sx * 0.12, 1.12, -0.11), (0.14, 0.15, 0.17)), 0.08, "muzzle")
+		on_head("nose", ell((0, 1.17, 0.14), (0.175, 0.105, 0.13), rot_x(25)), 0.06, "nose")
+		on_head("chin", ell((0, 1.05, -0.4), (0.18, 0.14, 0.13)), 0.1, "muzzle")
 		for s, sx in SIDES.items():
 			on_head("ear" + s, self.ear_sdf(sx), 0.08, "ear",
 				(lambda n: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(0.42, 0.62, P[:, 2] - HEAD0[2])))("Ear" + s))
@@ -272,19 +277,17 @@ class Procoptodon(GemAnimal):
 	@staticmethod
 	def ear_turn(sx):
 		"""Upright, leaning out, open to the front and a little to the side."""
-		return rot_z(-sx * 28) @ rot_y(sx * 31) @ rot_x(5)
+		return rot_z(-sx * 38) @ rot_y(sx * 16) @ rot_x(6)
 
 	def ear_sdf(self, sx):
-		"""A cupped leaf: broad below, a blunt tip."""
+		"""A short cup with a round tip."""
 		c, T = EAR * (sx, 1, 1), self.ear_turn(sx)
 
 		def f(P):
 			q = (P - c) @ T
-			d = sd_ellipsoid(q, (0, 0, -0.07), (0.165, 0.1, 0.33))
-			f = q * (1, 1.6, 1)
-			d = smin(d, sd_roundcone(f, np.array((0, 0, 0.08)), np.array((0, 0, 0.41)), 0.125, 0.035) / 1.3, 0.06)
-			d = smin(d, sd_roundcone(q, np.array((0, -0.01, -0.42)), np.array((0, 0, -0.16)), 0.11, 0.11), 0.06)
-			return np.maximum(d, -sd_ellipsoid(q, (0, 0.1, 0.0), (0.122, 0.105, 0.33)))
+			d = sd_ellipsoid(q, (0, 0, 0.0), (0.175, 0.1, 0.31))
+			d = smin(d, sd_roundcone(q, np.array((0, -0.01, -0.4)), np.array((0, 0, -0.14)), 0.12, 0.12), 0.06)
+			return np.maximum(d, -sd_ellipsoid(q, (0, 0.1, 0.02), (0.13, 0.105, 0.27)))
 		f.box = c - 0.56, c + 0.56
 		return f
 
@@ -305,26 +308,27 @@ class Procoptodon(GemAnimal):
 			t = seg_t(P, b, c)
 			wu, wh = 0.5 * smoothstep(0.2, 0.0, t), 0.5 * smoothstep(0.84, 1.0, t)
 			return {n + "Upper": wu, n + "Lower": 1 - wu - wh, n + "Hoof": wh}
-		add("shoulder" + s, ell(m(0.72, 0.4, 4.84), (0.44, 0.54, 0.6), rot_x(-16)), 0.22, upper_w, "arm")
-		add("biceps" + s, ell(mid(a0, b0, 0.55, (0, 0.05, 0)), (0.3, 0.35, 0.5), rot_x(-22)), 0.14, upper_w, "arm")
-		add("upperF" + s, cone(a, b, 0.37, 0.23), 0.1, upper_w, "arm")
-		add("elbow" + s, ell(mid(b0, c0, 0.0, (0, -0.05, 0.0)), (0.18, 0.19, 0.19)), 0.07, low_w, "arm")
-		add("forearm" + s, cone(mid(b0, c0, 0.12), mid(b0, c0, 0.42), 0.26, 0.225), 0.1, low_w, "arm")
-		add("lowerF" + s, cone(b, c, 0.215, 0.135), 0.08, low_w, "arm")
+		add("shoulder" + s, ell(m(0.64, 1.45, 4.62), (0.44, 0.62, 0.78), rot_x(-10)), 0.3, upper_w, "arm")
+		add("upperF" + s, cone(a, b, 0.45, 0.33), 0.12, upper_w, "arm")
+		add("elbow" + s, ell(mid(b0, c0, 0.0, (0, -0.13, 0.0)), (0.2, 0.2, 0.26)), 0.12, low_w, "arm")
+		add("forearm" + s, cone(mid(b0, c0, 0.08), mid(b0, c0, 0.45), 0.33, 0.28), 0.12, low_w, "arm")
+		add("lowerF" + s, cone(b, c, 0.29, 0.2), 0.1, low_w, "arm")
 		at = self.hand(sx)
+		k0 = np.array(m(*ARM["knuckle"]))
+		d1, d2 = unit(k0 - c0), unit(np.array(m(*ARM["tip"])) - k0)
 
 		def hand_w(P):
-			l = (P - c0) @ unit(np.array(m(*ARM["tip"])) - c0)
-			wl, wf = 0.5 * smoothstep(0.08, -0.1, l), smoothstep(0.24, 0.36, l)
+			wl, wf = 0.5 * smoothstep(0.1, -0.12, (P - c0) @ d1), smoothstep(-0.05, 0.12, (P - k0) @ unit(d1 + d2))
+			wl = wl * (1 - wf)
 			return {n + "Lower": wl, n + "Hoof": 1 - wl - wf, n + "Fingers": wf}
-		add("palm" + s, cone(at(0.03), at(0.27), 0.135, 0.15), 0.06, hand_w, "hand")
-		for x in (-0.076, 0.076):
-			add(f"finger{s}{x}", cone(at(0.25, x), at(0.64, x * 1.12, 0.02), 0.08, 0.066), 0.03, hand_w, "hand")
-			add(f"claw{s}{x}", cone(at(0.63, x * 1.12, 0.025), at(0.82, x * 1.12, 0.0), 0.06, 0.045), 0.012, hand_w, "claw")
-			add(f"clawtip{s}{x}", cone(at(0.82, x * 1.12, 0.0), at(1.03, x * 1.12, -0.085), 0.045, 0.015), 0.012, hand_w, "claw")
-		for x in (-0.15, 0.15):
-			add(f"side{s}{x}", cone(at(0.16, x * 0.75), at(0.36, x * 1.12, -0.01), 0.056, 0.042), 0.03, hand_w, "hand")
-			add(f"sideclaw{s}{x}", cone(at(0.37, x * 1.13, -0.01), at(0.49, x * 1.2, -0.05), 0.032, 0.013), 0.01, hand_w, "claw")
+		add("palm" + s, cone(at(0.0), at(0.33), 0.195, 0.17), 0.08, hand_w, "hand")
+		for x in (-0.08, 0.08):
+			add(f"finger{s}{x}", cone(at(0.35, x), at(0.66, x * 1.1, 0.02), 0.1, 0.078), 0.04, hand_w, "hand")
+			add(f"claw{s}{x}", cone(at(0.65, x * 1.1, 0.025), at(0.82, x * 1.1, 0.0), 0.062, 0.046), 0.012, hand_w, "claw")
+			add(f"clawtip{s}{x}", cone(at(0.82, x * 1.1, 0.0), at(1.0, x * 1.1, -0.11), 0.046, 0.015), 0.012, hand_w, "claw")
+		for x in (-0.16, 0.16):
+			add(f"side{s}{x}", cone(at(0.24, x * 0.75), at(0.46, x * 1.1, -0.02), 0.06, 0.045), 0.03, hand_w, "hand")
+			add(f"sideclaw{s}{x}", cone(at(0.47, x * 1.1, -0.02), at(0.6, x * 1.15, -0.07), 0.034, 0.013), 0.01, hand_w, "claw")
 
 	def leg_parts(self, add, m, s, sx):
 		"""A broad, heavy thigh, a long shin with its calf and tendon, and a long narrow foot with one big hoofed toe."""
@@ -334,7 +338,7 @@ class Procoptodon(GemAnimal):
 		mid = lambda p, q, t, d=(0, 0, 0): tuple(p + (q - p) * t + np.array(m(*d)))
 
 		def thigh_w(P):
-			w = 0.08 + 0.92 * smoothstep(3.7, 2.75, P[:, 2] - 0.35 * (P[:, 1] + 0.3) + 0.5 * (0.7 - np.abs(P[:, 0])))
+			w = 0.08 + 0.92 * smoothstep(-1.45, -0.35, 0.75 * (P[:, 1] - hip[1]) - 0.65 * (P[:, 2] - hip[2]) + 1.2 * (np.abs(P[:, 0]) - 0.95))
 			t = seg_t(P, hip, knee)
 			wl = 0.5 * smoothstep(0.8, 1.0, t)
 			return {"Hips": (1 - w) * (1 - wl), n + "Upper": w * (1 - wl), n + "Lower": wl}
@@ -346,27 +350,26 @@ class Procoptodon(GemAnimal):
 
 		def foot_w(P):
 			t = seg_t(P, hock, ball)
-			wu, wh = 0.5 * smoothstep(0.16, 0.0, t), 0.5 * smoothstep(0.82, 1.0, t)
+			wu, wh = 0.5 * smoothstep(0.13, 0.0, t) * smoothstep(0.1, 0.45, P[:, 2]), 0.5 * smoothstep(0.9, 1.0, t)
 			return {n + "Lower": wu, n + "Hock": 1 - wu - wh, n + "Hoof": wh}
 
 		def toe_w(P):
-			w = 0.5 + 0.5 * smoothstep(ball[1] - 0.02, ball[1] + 0.14, P[:, 1])
+			w = smoothstep(ball[1] - 0.12, ball[1] + 0.14, P[:, 1])
 			return {n + "Hock": 1 - w, n + "Hoof": w}
-		add("glute" + s, ell(m(0.5, -0.62, 3.14), (0.64, 0.66, 0.8), rot_x(-14)), 0.22, thigh_w, "leg")
-		add("thigh" + s, cone(mid(hip, knee, 0.16, (0.0, 0.03, -0.1)), mid(hip, knee, 0.86, (0.0, -0.06, 0.04)), 0.71, 0.41), 0.2, thigh_w, "leg")
-		add("ham" + s, cone(m(0.62, -0.62, 2.9), m(0.76, -0.13, 2.08), 0.54, 0.27), 0.18, thigh_w, "leg")
-		add("knee" + s, ell(mid(knee, knee, 0, (0, 0.0, 0.0)), (0.26, 0.27, 0.3), rot_x(30)), 0.1, shin_w, "leg")
-		add("calf" + s, cone(mid(knee, hock, 0.12, (0, -0.1, 0.03)), mid(knee, hock, 0.52, (0, -0.05, 0.06)), 0.36, 0.21), 0.12, shin_w, "leg")
-		add("shin" + s, cone(tuple(knee), tuple(hock), 0.29, 0.175), 0.1, shin_w, "leg")
-		add("tendon" + s, cone(mid(knee, hock, 0.55, (0, -0.1, 0.05)), mid(hock, hock, 0, (0, -0.15, 0.04)), 0.11, 0.085), 0.1, shin_w, "leg")
-		add("heel" + s, ell(mid(hock, hock, 0, (0, -0.1, 0.0)), (0.12, 0.15, 0.14)), 0.08, foot_w, "leg")
-		add("foot" + s, cone(tuple(hock), tuple(ball), 0.18, 0.185), 0.07, foot_w, "foot")
-		add("pad" + s, ell((ball[0], ball[1] + 0.06, 0.13), (0.185, 0.26, 0.15)), 0.06, toe_w, "foot")
-		add("toe" + s, cone((ball[0], ball[1] + 0.05, 0.18), (g[0], g[1] + 0.05, 0.155), 0.17, 0.15), 0.06, toe_w, "foot")
-		for x in (-1, 1):  # the splints: what is left of the other toes
-			add(f"splint{s}{x}", cone((ball[0] + x * 0.13, ball[1] - 0.22, 0.32), (ball[0] + x * 0.155, ball[1] + 0.06, 0.16), 0.06, 0.045), 0.05, foot_w, "foot")
+		add("thigh" + s, ell(m(0.74, -0.42, 2.78), (0.6, 1.02, 1.1), rot_x(12)), 0.1, thigh_w, "leg")
+		add("ham" + s, cone(m(0.7, -0.75, 2.4), m(0.78, -0.12, 1.85), 0.56, 0.4), 0.2, thigh_w, "leg")
+		add("knee" + s, ell(mid(knee, knee, 0, (-0.04, 0.0, -0.05)), (0.36, 0.42, 0.5)), 0.16, shin_w, "leg")
+		add("calf" + s, cone(mid(knee, hock, 0.2, (-0.02, -0.12, 0)), mid(knee, hock, 0.56, (0, -0.08, 0)), 0.36, 0.2), 0.14, shin_w, "leg")
+		add("shin" + s, cone(mid(knee, hock, 0.2), mid(hock, hock, 0, (0, 0.02, 0.05)), 0.3, 0.185), 0.1, shin_w, "leg")
+		add("tendon" + s, cone(mid(knee, hock, 0.5, (0, -0.21, 0)), mid(hock, hock, 0, (0, -0.21, 0)), 0.1, 0.085), 0.07, shin_w, "leg")
+		add("heel" + s, ell(mid(hock, hock, 0, (0, -0.17, -0.18)), (0.145, 0.17, 0.19)), 0.08, foot_w, "foot")
+		add("instep" + s, cone(mid(hock, hock, 0, (0, 0.0, -0.1)), mid(hock, ball, 0.45, (0, 0, -0.05)), 0.215, 0.17), 0.1, foot_w, "foot")
+		add("foot" + s, cone(mid(hock, ball, 0.4, (0, 0, -0.05)), tuple(ball), 0.17, 0.165), 0.08, foot_w, "foot")
+		add("toe" + s, ell((g[0], ball[1] + 0.2, 0.19), (0.205, 0.36, 0.2)), 0.07, toe_w, "foot")
+		add("splint" + s, cone((ball[0] + sx * 0.13, ball[1] - 0.3, 0.15), (ball[0] + sx * 0.18, ball[1] + 0.12, 0.09), 0.06, 0.06), 0.04, foot_w, "foot")  # what is left of the side toes
 		only = const_w(**{n + "Hoof": 1})
-		add("hoof" + s, cone((g[0], g[1] + 0.09, 0.14), (g[0], g[1] + 0.37, 0.085), 0.152, 0.082), 0.02, only, "hoof")
+		add("hoof" + s, cone((g[0], g[1] + 0.22, 0.17), (g[0], g[1] + 0.4, 0.12), 0.115, 0.08), 0.015, only, "hoof")
+		add("hooftip" + s, cone((g[0], g[1] + 0.4, 0.12), (g[0], g[1] + 0.59, 0.045), 0.08, 0.03), 0.02, only, "hoof")
 
 	# -- the mouth. Everything is drawn with the lips closed; sdf() drops the lower jaw by GAPE, so that the mesh gets real lips
 	# and an inside, and skin() folds it shut again (as in jungle_cats.py) --
@@ -391,13 +394,13 @@ class Procoptodon(GemAnimal):
 				own = d if own is None else smin(own, d, p.k)
 		t = smoothstep(HINGE[1] + 0.02, HINGE[1] + 0.14, c[:, 1])
 		low = np.maximum(self.form(C) * (1 - t) + own * t, c[:, 2] - lips_z(c))
-		up = np.maximum(up, -sd_ellipsoid(q, (0, 0.95, -0.285), (0.115, 0.12, 0.055)))  # a hollow palate
+		up = np.maximum(up, -sd_ellipsoid(q, (0, 1.08, -0.235), (0.115, 0.1, 0.05)))  # a hollow palate
 		return up, low
 
 	@staticmethod
 	def near_mouth(P, back):
 		h = HEAD0 + HINGE
-		return (P[:, 1] > h[1] - back) & (_len(P - h) < 1.2) & (P[:, 2] > 4.4)
+		return (P[:, 1] > h[1] - back) & (_len(P - h) < 1.2) & (P[:, 2] > 5.0)
 
 	def sdf(self, P):
 		out = self.form(P)
@@ -467,7 +470,7 @@ class Procoptodon(GemAnimal):
 		P = self.root_at  # a tuft moves with the skin it is rooted in
 		w = np.where(self.kind == Z.BODY, self.jaw_w(P), 0)
 		w[:len(self.tooth)] = np.where(self.tooth != 0, self.tooth < 0, w[:len(self.tooth)])
-		fold = lambda P: P + w[:, None] * (self.swing(P, GAPE + 3.5) - P)
+		fold = lambda P: P + w[:, None] * (self.swing(P, GAPE + 5) - P)
 		me.vertices.foreach_set("co", fold(P).astype(np.float32).ravel())
 		super().skin(ob, arm)
 		me.vertices.foreach_set("co", fold(at).astype(np.float32).ravel())
@@ -522,12 +525,12 @@ class Procoptodon(GemAnimal):
 		bpy.ops.object.mode_set(mode="OBJECT")
 
 	def uv_scale(self, c):
-		return 2.0 if c[1] > 0.9 and c[2] > 5.0 else 1.3 if c[2] > 5.5 else 1.0
+		return 2.0 if c[1] > 2.1 and c[2] > 5.3 else 1.4 if c[1] > 1.4 and c[2] > 5.4 else 1.0
 
 	# -- coat --
 	COATS = {
-		"Tawny": dict(coat=rgb(186, 142, 96), back=rgb(150, 106, 68), pale=rgb(232, 210, 174), dark=rgb(92, 66, 50), nose=rgb(46, 36, 36), claw=rgb(52, 44, 42),
-			inner=rgb(214, 170, 146), iris=rgb(82, 54, 38), lid=rgb(125, 92, 65)),
+		"Tawny": dict(coat=rgb(160, 115, 79), back=rgb(110, 74, 49), pale=rgb(212, 176, 134), dark=rgb(74, 52, 40), nose=rgb(46, 36, 36), claw=rgb(52, 44, 42),
+			inner=rgb(176, 128, 104), iris=rgb(74, 48, 34), lid=rgb(102, 72, 50)),
 		"Grey": dict(coat=rgb(148, 142, 138), back=rgb(112, 106, 104), pale=rgb(212, 210, 208), dark=rgb(62, 60, 66), nose=rgb(36, 33, 37), claw=rgb(42, 40, 44),
 			inner=rgb(188, 160, 156), iris=rgb(82, 54, 38), lid=rgb(101, 97, 97)),
 		"Rust": dict(coat=rgb(170, 84, 50), back=rgb(130, 56, 36), pale=rgb(226, 170, 124), dark=rgb(74, 38, 32), nose=rgb(42, 30, 32), claw=rgb(46, 38, 38),
@@ -552,10 +555,10 @@ class Procoptodon(GemAnimal):
 				f = (w[..., None] * np.array([unit(b - a) for a, b in zip(p, p[1:])])).sum(1)
 				f[:, 0] *= np.sign(q[m][:, 0])
 				out[m] = f
-		follow(("arm", "hand", "claw"), [ARM[k] for k in ("top", "joint", "foot", "tip")])
+		follow(("arm", "hand", "claw"), [ARM[k] for k in ("top", "joint", "foot", "knuckle", "tip")])
 		follow(("foot", "hoof"), [LEG["hock"], LEG["ball"], (*LEG["ground"], 0.1)])
 		leg = region == "leg"
-		out[leg] = np.stack([0 * q[:, 0], -0.45 - 0.3 * smoothstep(2.4, 1.6, q[:, 2]), np.full(len(q), -1.0)], 1)[leg]
+		out[leg] = np.stack([0 * q[:, 0], -0.35 * smoothstep(1.2, 1.9, q[:, 2]), np.full(len(q), -1.0)], 1)[leg]
 		t = region == "tail"
 		if t.any():
 			pts, rad, _ = self.tail()
@@ -563,7 +566,7 @@ class Procoptodon(GemAnimal):
 			out[t] = unit(d[0]) if len(d) == 1 else d[np.minimum(sd_polyline(q[t], pts, rad)[1], len(d) - 1)]
 		face = np.isin(region, ["head", "muzzle", "nose"])
 		H = q - HEAD0
-		f = H - np.array([0, 1.2, 0.02])
+		f = H - np.array([0, 1.35, 0.1])
 		f[:, 2] -= 0.7 * smoothstep(0.3, 0.0, H[:, 1])
 		f = f / np.maximum(_len(f), 1e-6)[:, None]
 		w = smoothstep(0.35, -0.15, H[:, 1])[:, None]  # it runs on into the neck
@@ -615,22 +618,17 @@ class Procoptodon(GemAnimal):
 		ax = np.abs(R[:, 0])
 		body = is_("torso", "neck", "leg", "arm")
 		# A darker back from the nape to the tail, a pale belly, chest and throat, paler insides of the limbs.
-		col = mix(col, C["back"], 0.8 * smoothstep(-0.05, -0.5, front + 0.25 * ax) * is_("torso", "neck", "leg") * smoothstep(1.7, 2.6, R[:, 2]))
-		pale = 0.95 * smoothstep(0.25, 0.6, front - 0.25 * ax + 0.1 * smoothstep(1.4, 2.0, up)) * is_("torso", "neck", "arm") * smoothstep(0.08, -0.08, ax - np.interp(up, (0.0, 0.8, 1.4, 2.2), (0.6, 0.62, 0.5, 0.36)))
-		pale = np.maximum(pale, 0.75 * is_("leg", "arm") * smoothstep(0.1, 0.75, -N[:, 0] * np.sign(P[:, 0])) * smoothstep(0.95, 1.7, R[:, 2]))
-		pale = np.maximum(pale, 0.7 * is_("tail") * smoothstep(-0.05, -0.7, nz))
-		pale = np.maximum(pale, 0.85 * is_("neck", "arm") * smoothstep(1.6, 2.0, up) * smoothstep(0.0, 0.5, N[:, 1]) * smoothstep(0.46, 0.3, ax))
-		# The face: a dark bridge, a pale stripe from the lips to the cheek, pale throat and brows.
+		col = mix(col, C["back"], 0.85 * smoothstep(-0.45, -1.15, front + 0.3 * ax) * is_("torso", "neck", "leg") * smoothstep(1.2, 2.4, R[:, 2]))
+		col = mix(col, C["back"], 0.2 * is_("leg") * smoothstep(1.4, 2.2, R[:, 2]))
+		pale = 0.5 * smoothstep(0.35, 0.95, front - 0.3 * ax) * is_("torso", "neck") * smoothstep(0.75, 0.35, ax)
+		pale = np.maximum(pale, 0.4 * is_("leg", "arm") * smoothstep(0.1, 0.75, -N[:, 0] * np.sign(P[:, 0])) * smoothstep(0.95, 1.7, R[:, 2]))
+		pale = np.maximum(pale, 0.3 * is_("tail") * smoothstep(-0.05, -0.7, nz))
+		# The face: plain, a little lighter on the cheeks, the lip and the chin.
 		y, z = HR[:, 1], HR[:, 2]
-		throat = smoothstep(-0.4, -0.54, z) * head
-		edge = np.interp(y, (0.2, 0.5, 0.8, 1.1), (-0.13, -0.1, -0.15, -0.21))  # the middle of the stripe
-		stripe = smoothstep(0.1, 0.02, np.abs(z - edge)) * smoothstep(0.15, 0.7, y) * smoothstep(0.1, 0.16, HR[:, 0]) * head
-		pale = np.maximum(pale, np.maximum(0.95 * throat, 0.9 * stripe))
-		under = smoothstep(0.02, -0.02, z - lips_z(HR)) * smoothstep(HINGE[1] - 0.25, HINGE[1] + 0.15, y) * head
-		pale = np.maximum(pale, 0.62 * under)
-		mask = smoothstep(0.55, 1.0, y) * smoothstep(edge - 0.02, edge + 0.05, z) * head
-		col = mix(col, C["back"], 0.55 * smoothstep(0.28, 0.5, z) * head)
-		col = mix(col, C["dark"], 0.8 * mask)
+		pale = np.maximum(pale, 0.34 * smoothstep(0.12, -0.2, z) * smoothstep(0.1, 0.5, y) * head)
+		mask = smoothstep(0.6, 1.1, y) * smoothstep(-0.02, 0.2, z) * smoothstep(0.3, 0.12, HR[:, 0]) * head
+		col = mix(col, C["back"], 0.6 * smoothstep(0.25, 0.5, z) * head)
+		col = mix(col, C["dark"], 0.35 * mask)
 		col = mix(col, C["pale"], pale)
 		# Dark hands, feet and tail tip, shading in from the coat.
 		pts, rad, S_ = self.tail()
@@ -639,49 +637,50 @@ class Procoptodon(GemAnimal):
 		if tl.any():
 			_, seg, u = sd_polyline(R[tl], pts, rad, margin=9)
 			t[tl] = S_[seg] + (S_[np.minimum(seg + 1, len(S_) - 1)] - S_[seg]) * u
-		col = mix(col, C["back"], 0.5 * tl * smoothstep(0.1, 0.8, nz))
-		col = mix(col, C["dark"], 0.8 * smoothstep(0.62, 0.95, t))
+		col = mix(col, C["back"], 0.8 * tl * np.maximum(smoothstep(0.1, 0.8, nz), smoothstep(-0.1, 0.6, -N[:, 1])))
+		col = mix(col, C["dark"], 0.55 * smoothstep(0.6, 0.98, t))
 		fore = seg_t(mirror(R), ARM["joint"], ARM["foot"])
-		col = mix(col, C["dark"], 0.85 * np.maximum(is_("hand", "claw"), is_("arm") * smoothstep(0.55, 1.0, fore)))
-		col = mix(col, C["dark"], 0.8 * np.maximum(is_("foot", "hoof") * (0.35 + 0.65 * smoothstep(0.6, 0.25, R[:, 2])), 0.35 * is_("leg") * smoothstep(1.2, 0.85, R[:, 2])))
+		col = mix(col, C["dark"], 0.5 * np.maximum(is_("hand", "claw"), is_("arm") * smoothstep(0.55, 1.0, fore)))
+		col = mix(col, C["dark"], 0.65 * is_("foot", "hoof") * (0.25 + 0.75 * smoothstep(0.5, 1.5, R[:, 1])) + 0.16 * is_("leg") * smoothstep(1.5, 0.7, R[:, 2]))
 		# Ears: the coat's back colour outside, soft skin inside.
 		ear = region == "ear"
 		inside = np.zeros(len(P))
 		for sx in (-1, 1):
 			q = (P - HEAD0 - EAR * (sx, 1, 1)) @ self.ear_turn(sx)
 			on = (P[:, 0] * sx > 0) * smoothstep(-0.02, 0.025, q[:, 1])
-			inside = np.maximum(inside, on * smoothstep(1.15, 0.85, np.hypot(q[:, 0] / 0.12, (q[:, 2] - 0.015) / 0.28)))
+			inside = np.maximum(inside, on * smoothstep(1.15, 0.85, np.hypot(q[:, 0] / 0.13, (q[:, 2] - 0.02) / 0.25)))
 		ec = mix(np.tile(mix(C["coat"], C["back"], 0.6), (len(P), 1)), C["inner"], inside)
 		col = np.where(ear[:, None], ec, col)
 		# Darker round the eye.
 		c = mirror((self.eyes["R"]["c"] - HEAD0)[None])[0]
-		col = mix(col, C["dark"], 0.3 * soft(c, (0.19, 0.2, 0.17), 0.4) * head * ~np.asarray(self.on_lid))
-		col = mix(col, C["dark"] * 0.45, 0.75 * soft(c + np.array((0, -0.005, 0.004)), (0.16, 0.182, 0.143), 0.12) * head * ~np.asarray(self.on_lid))
+		col = mix(col, C["dark"], 0.3 * soft(c, (0.17, 0.18, 0.15), 0.4) * head * ~np.asarray(self.on_lid))
+		col = mix(col, C["dark"] * 0.45, 0.75 * soft(c + np.array((0, -0.005, 0.004)), (0.14, 0.158, 0.124), 0.12) * head * ~np.asarray(self.on_lid))
 		# Bare nose with two nostrils, the split under it and the lips.
-		half = np.interp(H[:, 2], (-0.15, -0.1, -0.03, 0.03, 0.07, 0.09), (0.03, 0.055, 0.125, 0.14, 0.115, 0.05))  # wide above, a V to the split lip
-		nose = smoothstep(0.008, -0.008, H[:, 0] - half) * smoothstep(-0.145, -0.13, H[:, 2]) * smoothstep(0.1, 0.085, H[:, 2]) * smoothstep(1.03, 1.05, H[:, 1]) * is_("nose", "muzzle", "head")
+		half = np.interp(H[:, 2], (-0.04, 0.0, 0.06, 0.13, 0.2, 0.25, 0.285), (0.02, 0.045, 0.11, 0.145, 0.145, 0.115, 0.045))  # broad and square, a V to the split lip
+		nose = smoothstep(0.008, -0.008, H[:, 0] - half) * smoothstep(-0.04, -0.025, H[:, 2]) * smoothstep(0.29, 0.275, H[:, 2]) * smoothstep(1.07, 1.1, H[:, 1]) * is_("nose", "muzzle", "head")
 		col = mix(col, C["nose"], nose)
-		comma = np.maximum(soft((0.094, 1.18, -0.008), (0.031, 0.09, 0.031), 0.2), soft((0.13, 1.13, 0.014), (0.036, 0.07, 0.016), 0.2))
+		comma = np.maximum(soft((0.095, 1.27, 0.1), (0.034, 0.09, 0.034), 0.2), soft((0.135, 1.22, 0.125), (0.04, 0.08, 0.018), 0.2))
 		col = mix(col, C["nose"] * 0.3, comma * nose)
-		line = smoothstep(0.012, 0.004, H[:, 0]) * smoothstep(0.98, 1.03, H[:, 1]) * (H[:, 2] < -0.1) * (H[:, 2] > -0.29)
-		lip = smoothstep(0.024, 0.01, np.abs(H[:, 2] - lips_z(H))) * smoothstep(HINGE[1], HINGE[1] + 0.07, H[:, 1]) * smoothstep(0.34, 0.26, H[:, 0])
-		col = mix(col, C["nose"] * 0.55, 0.85 * np.maximum(line, lip) * head)
+		line = smoothstep(0.012, 0.004, H[:, 0]) * smoothstep(1.08, 1.13, H[:, 1]) * (H[:, 2] < 0.01) * (H[:, 2] > -0.24)
+		lip = smoothstep(0.024, 0.01, np.abs(H[:, 2] - lips_z(H))) * smoothstep(HINGE[1] - 0.03, HINGE[1] + 0.05, H[:, 1])
+		col = mix(col, C["nose"] * 0.55, np.maximum(0.6 * line, 0.8 * lip) * head)
 		# The inside of the mouth: a red palate and gums, a pink tongue.
 		gap = np.where(jaw > 0.5, lips_z(H) - H[:, 2] < 0.012, H[:, 2] - lips_z(H) < 0.012) & (H[:, 1] > HINGE[1] - 0.02) & (np.abs(nz) > 0.35) & (self.form(P) < -0.012)
-		hollow = _len((mirror(opened) - np.array((0, 0.95, -0.285))) / np.array((0.135, 0.14, 0.075))) < 1
+		hollow = _len((mirror(opened) - np.array((0, 1.08, -0.235))) / np.array((0.135, 0.12, 0.07))) < 1
 		wet = (gap | hollow & (jaw < 0.5)) & head
-		mouth = np.tile(rgb(142, 62, 66), (len(P), 1)) * (0.6 + 0.5 * smoothstep(0.78, 1.03, H[:, 1]))[:, None]
-		tongue = smoothstep(0.13, 0.1, H[:, 0]) * smoothstep(1.06, 1.02, H[:, 1]) * (jaw > 0.5)
+		mouth = np.tile(rgb(142, 62, 66), (len(P), 1)) * (0.6 + 0.5 * smoothstep(0.95, 1.15, H[:, 1]))[:, None]
+		tongue = smoothstep(0.13, 0.1, H[:, 0]) * smoothstep(1.16, 1.12, H[:, 1]) * (jaw > 0.5)
 		mouth = mix(mouth, rgb(214, 118, 120), 0.9 * tongue)
 		col = np.where(wet[:, None], mouth, col)
 		horn = is_("claw", "hoof")
-		tip = np.where(region == "hoof", smoothstep(0.45, 0.85, P[:, 1]), 0.3)
+		tip = np.where(region == "hoof", smoothstep(1.6, 2.1, P[:, 1]), 0.3)
 		col = np.where(horn[:, None], C["claw"] * (0.85 + 0.45 * tip + 0.18 * (hairs - 0.5))[:, None], col)
 		# The soles.
 		col = mix(col, C["dark"] * 0.6, 0.7 * is_("foot") * smoothstep(-0.6, -0.9, nz) * smoothstep(0.1, 0.03, P[:, 2]))
 		light = 0.95 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.09 * smoothstep(0.0, -0.8, nz)
 		hairy = (1 - nose) * ~wet * ~horn * (1 - 0.45 * is_("hand", "foot")) * (1 - 0.6 * ear) * ~np.asarray(self.on_lid)
 		col = col * (1 - 0.26 * hairy * (1 - locks) ** 1.5)[:, None]
+		hairy = hairy * (1 - 0.65 * is_("head", "muzzle") * smoothstep(0.0, 0.4, H[:, 1]))  # a smooth face
 		shade = 0.3 * (locks - 0.55) + 0.36 * (hairs - 0.5)
 		return col * (light * (1 + 0.6 * shade * hairy) * (1 - (0.42 - 0.2 * ear) * crease * ~wet))[:, None]
 
@@ -698,19 +697,20 @@ class Procoptodon(GemAnimal):
 		on = lambda *r: np.isin(region, r)
 		H = mirror(q - HEAD0)
 		up, front = self.along(q)
-		chest = on("torso", "neck") * smoothstep(0.1, 0.4, front) * smoothstep(1.1, 1.6, up)
-		under = on("tail") * smoothstep(0.0, -0.6, N[:, 2])
-		rear = on("leg") * smoothstep(0.1, 0.7, -N[:, 1])
-		length = np.select([on("torso"), on("neck"), on("tail"), on("leg"), on("arm")], [0.23, 0.26, 0.22, 0.22, 0.19], 0.2)
-		length = length + 0.1 * chest + 0.1 * under + 0.04 * rear
-		chance = np.select([on("torso"), on("neck"), on("tail"), on("leg"), on("arm")], [0.55, 0.9, 0.6, 0.5, 0.6], 0.0)
+		chest = on("torso", "neck") * smoothstep(0.4, 0.9, front) * smoothstep(1.8, 2.8, up)
+		under = np.maximum(on("tail") * smoothstep(0.0, -0.6, N[:, 2]) * smoothstep(0.7, 1.3, q[:, 2]), 1.1 * on("torso", "leg") * smoothstep(0.1, -0.5, N[:, 2]) * smoothstep(1.35, 1.6, q[:, 2]))
+		rear = on("leg", "torso") * smoothstep(0.1, 0.7, -N[:, 1]) * smoothstep(3.6, 2.4, q[:, 2])
+		length = np.select([on("torso"), on("neck"), on("tail"), on("leg"), on("arm")], [0.25, 0.25, 0.2, 0.24, 0.21], 0.2)
+		length = length + 0.08 * chest + 0.15 * under + 0.05 * rear
+		chance = np.select([on("torso"), on("neck"), on("tail"), on("leg"), on("arm")], [0.6, 0.85, 0.5, 0.6, 0.5], 0.0)
 		chance = np.maximum(chance, np.maximum(chest, np.maximum(under, 0.8 * rear)))
-		small = np.where(on("leg"), smoothstep(0.7, 1.9, q[:, 2]), np.where(on("arm"), smoothstep(1.0, 0.2, seg_t(H + HEAD0, ARM["joint"], ARM["foot"])), 1))
+		small = np.where(on("leg"), smoothstep(1.1, 2.0, q[:, 2]), np.where(on("tail"), smoothstep(0.3, 1.6, q[:, 2]), np.where(on("arm"), smoothstep(1.0, 0.2, seg_t(H + HEAD0, ARM["joint"], ARM["foot"])), 1)))
 		length = length * (0.62 + 0.38 * small)
-		chance = np.where(on("leg"), chance * smoothstep(0.75, 1.0, q[:, 2]), chance)
+		chance = np.where(on("leg"), chance * smoothstep(1.25, 1.7, q[:, 2]), chance)
+		chance = np.where(on("tail"), chance * smoothstep(0.25, 0.9, q[:, 2]), chance)
 		chance = np.where(on("arm") & (seg_t(H + HEAD0, ARM["joint"], ARM["foot"]) > 0.9), 0, chance)
-		back = on("head") & (H[:, 1] < 0.42 - 0.6 * smoothstep(0.3, 0.45, H[:, 2]))  # the back of the head and the cheeks
-		length = np.where(back, 0.17, length)
+		back = on("head") & (H[:, 1] < 0.35 - 0.6 * smoothstep(0.3, 0.45, H[:, 2]))  # the back of the head and the cheeks
+		length = np.where(back, 0.15, length)
 		chance = np.where(back, 0.8, chance)
 		chance = np.where(self.jaw_w(P) > 0, 0, chance)
 		bald = np.min([p.sdf(P) for p in self.PARTS if p.region == "ear"], 0)
@@ -721,7 +721,7 @@ class Procoptodon(GemAnimal):
 
 	def view(self, name):
 		"""Room over its head for the arms."""
-		self.HI = (*type(self).HI[:2], 8.9)
+		self.HI = (*type(self).HI[:2], 8.6)
 		cam = super().view(name)
 		del self.HI
 		return cam
@@ -792,10 +792,11 @@ class Procoptodon(GemAnimal):
 		"""The body's pose, with the tail bent up where it would go into the ground."""
 		basis = super().body_basis(clip, t)
 		P = self.rig.fk(basis)
+		_, rad, S_ = self.tail()
 		for i in range(TAIL_BONES):
 			n = f"Tail{i + 1}"
 			M = self.rig.frame0(P, n) @ basis.get(n, Matrix.Identity(4))
-			L, r = self.rig.length[n], float(np.interp((i + 1) / TAIL_BONES, np.linspace(0, 1, len(TAIL_R)), TAIL_R)) + 0.1
+			L, r = self.rig.length[n], float(np.interp((i + 1) / TAIL_BONES, S_, rad))
 			tip = M @ Vector((0, L, 0))
 			if tip.z < r:
 				d = tip - M.translation
@@ -839,20 +840,28 @@ class Procoptodon(GemAnimal):
 
 	miss = 0.0  # how far the worst foot was out of reach
 
+	@staticmethod
+	def bend(a, b, c):
+		"""The way a joint b points at rest, away from the line from a to c."""
+		a, b, c = (np.array(v, float) for v in (a, b, c))
+		d = unit(c - a)
+		return unit(b - a - (b - a) @ d * d)
+
 	def solve_leg(self, basis, P, key, foot):
-		"""foot: at = where the toe is (studs, from its rest spot); pitch = of the toe (degrees, + tip up); shank = lean of the long
-		foot (+ heel lower, - higher); knee = how far out the knee points."""
+		"""foot: at = where the toe is (studs, from its rest spot); roll = of the whole long foot (degrees): + tip up, turning on the
+		heel; - heel up, turning on the toe, which stays flat until the heel is BEND high and then rolls off over its claw;
+		knee = how far out the knee points."""
 		n, sx = "Leg" + key + "_", SIDES[key[1]]
 		p = lambda k: Vector((sx * LEG[k][0], *LEG[k][1:]))
 		ground = Vector((sx * LEG["ground"][0], LEG["ground"][1], 0))
-		ball = p("ball") - ground
-		a = foot["pitch"]
+		ball, roll = p("ball") - ground, foot["roll"]
+		a = roll if roll > 0 else -5 * math.log1p(math.exp((-roll - BEND) / 5))
 		edge = Vector((0, HEEL if a > 0 else TOE, 0))
 		at = ground + Vector(foot["at"]) + edge + Rx(a) @ (ball - edge)
-		at.z = max(at.z, 0.1)
-		shank = Rx(foot["shank"])
+		shank = Rx(roll)
 		goal = at + shank @ (p("hock") - p("ball"))
-		self.two_bones(basis, P, n + "Upper", n + "Lower", goal, Vector((sx * (0.22 + foot["knee"]), 1.0, 0.45)))
+		pole = self.bend(LEG["top"], LEG["knee"], LEG["hock"])
+		self.two_bones(basis, P, n + "Upper", n + "Lower", goal, Vector((sx * (pole[0] + foot["knee"]), pole[1], pole[2])))
 		self.set_bone(basis, P, n + "Hock", shank)
 		self.set_bone(basis, P, n + "Hoof", Rx(a))
 
@@ -887,19 +896,19 @@ class Procoptodon(GemAnimal):
 		basis = self.body_basis(clip, t)
 		P = self.rig.fk(basis)
 		for key in ("BL", "BR"):
-			foot = dict(at=(0, 0, 0), pitch=0.0, shank=0.0, knee=0.0)
+			foot = dict(at=(0, 0, 0), roll=0.0, knee=0.0)
 			foot.update(self.foot(clip, t, t * n, key))
 			self.solve_leg(basis, P, key, foot)
 		for key in ("FL", "FR"):
 			self.now = P
-			arm = dict(at=ARM["foot"], on="Chest", elbow=(0.6, -0.75, -0.35), hand=0.0, fingers=0.0, turn=0.0)
+			arm = dict(at=ARM["foot"], on="Chest", elbow=self.bend(ARM["top"], ARM["joint"], ARM["foot"]), hand=0.0, fingers=0.0, turn=0.0)
 			arm.update(self.arms(clip, t, t * n, key))
 			self.solve_arm(basis, P, key, arm)
 		return basis
 
 	def step(self, clip, t, key):
 		"""A hind foot in a gait. On the ground it moves back exactly as fast as the ground; the swing leaves and lands without a jerk.
-		The turns of the toe and the long foot are smooth loops, 0..1 the stance, 1..2 the swing."""
+		The roll of the long foot is a smooth loop, 0..1 the stance, 1..2 the swing."""
 		g = self.GAITS[clip]
 		d, E, walk = g["duty"], g["exc"], clip == "Walk"
 		u = (t - g["phase"][key]) % 1.0
@@ -913,15 +922,15 @@ class Procoptodon(GemAnimal):
 			z = g["lift"] * math.sin(math.pi * (s + (0.5 - top) / (top - top * top) * s * (1 - s))) ** 1.6
 		on = lambda *keys: loop(u, [(q * d if q <= 1 else d + (q - 1) * (1 - d), v) for q, v in keys], 0.03 if walk else 0.045)
 		x = (1 if key[1] == "L" else -1) * (0.2 if walk else 0.24)  # the feet step close to the line it walks on
-		if walk:
-			pitch = on((0, 0), (0.2, 0), (0.7, 0), (1, -34), (1.3, -44), (1.72, 0), (1.95, 4))
-			shank = on((0, -2), (0.35, -10), (0.7, -20), (1, -40), (1.25, -34), (1.7, -2), (1.9, 0))
+		if walk:  # the heel lands first, the sole lies flat, then the heel rises and the toe pushes off
+			roll = on((0, 9), (0.14, 0), (0.55, 0), (0.8, -22), (1, -52), (1.3, -50), (1.7, -4), (1.92, 9))
 		else:
-			pitch = on((0, 3), (0.2, 0), (0.62, 0), (1, -42), (1.3, -48), (1.7, -2), (1.9, 5))
-			shank = on((0, -4), (0.35, -4), (0.7, -20), (1, -38), (1.25, -26), (1.65, 6), (1.9, 2))
-		return dict(at=(x, y + self.UNDER[clip], z), pitch=pitch, shank=shank)
+			roll = on((0, 6), (0.12, 0), (0.42, 0), (0.75, -30), (1, -62), (1.3, -58), (1.7, -4), (1.92, 7))
+		if u < d and roll > -0.5 and u / d > 0.12:
+			roll = min(roll, 0.0) if abs(roll) > 0.5 else 0.0
+		return dict(at=(x, y + self.UNDER[clip], z), roll=roll)
 
-	UNDER = {"Walk": -0.45, "Run": -0.4, "Flee": -0.4}  # how far behind their standing place the feet work: under the hips
+	UNDER = {"Walk": -0.6, "Run": -0.55, "Flee": -0.55}  # how far behind their standing place the feet work: under the hips
 
 	# -- clips --
 	def body(self, clip, t, f):
@@ -948,30 +957,29 @@ class Procoptodon(GemAnimal):
 			g = self.GAITS[clip]
 			mid = g["phase"]["BL"] + g["duty"] / 2  # when the left leg stands straight under the hips
 			side = c(mid)
-			self.trunk(b, pelvis=-9 + 1.2 * c(mid + 0.1, 2), waist=-10 + 0.8 * c(mid + 0.12, 2), chest=-10 + 0.8 * c(mid + 0.15, 2), neck=-8, head=-1 + 1.2 * c(mid + 0.2, 2),
-				at=(-0.09 * side, 0.03, 0.4 + 0.04 * c(mid, 2)), yaw=(-6 * c(0.0), -2 * c(0.0), 4 * c(0.0), 2 * c(0), 0), roll=(3 * side, 0.5 * side, -1.5 * side, 0, 0))
+			self.trunk(b, pelvis=-4 + 1.2 * c(mid + 0.1, 2), waist=-3 + 0.8 * c(mid + 0.12, 2), chest=-2 + 0.8 * c(mid + 0.15, 2), neck=-2, head=0 + 1.2 * c(mid + 0.2, 2),
+				at=(-0.09 * side, 0.03, 0.0 + 0.06 * c(mid, 2)), yaw=(-6 * c(0.0), -2 * c(0.0), 4 * c(0.0), 2 * c(0), 0), roll=(3 * side, 0.5 * side, -1.5 * side, 0, 0))
 			ears(Rx(3 * c(0.4, 2)))
-			self.tail_pose(b, [-5, -5, -6, -8, -10 + 2 * c(0.2, 2)], lambda i: (2 + 1.4 * i) * c(0.05 + 0.07 * i))
+			self.tail_pose(b, [-12, -18, -22, -14, -8 + 2 * c(0.2, 2)], lambda i: (2 + 1.4 * i) * c(0.05 + 0.07 * i))
 		elif clip in ("Run", "Flee"):
 			A = 1.25 if clip == "Flee" else 1.0
 			g = self.GAITS[clip]
 			mid = g["phase"]["BL"] + g["duty"] / 2
 			side = c(mid)
-			lean = -30 if clip == "Flee" else -21
-			self.trunk(b, pelvis=lean + 2.5 * A * c(mid + 0.12, 2), waist=lean + 1.5 * A * c(mid + 0.14, 2), chest=lean + 2 + A * c(mid + 0.16, 2), neck=0.75 * lean, head=0.1 * lean + 2 * c(mid + 0.2, 2),
-				at=(-0.07 * side, 0.05, 0.42 - 0.06 * A * c(mid - 0.02, 2)), yaw=(-8 * A * c(0.0), -2 * c(0), 5 * A * c(0.0), 2 * c(0), 0), roll=(3 * side, 0, -2 * side, 0, 0))
+			lean = -20 if clip == "Flee" else -13
+			self.trunk(b, pelvis=lean + 2.5 * A * c(mid + 0.12, 2), waist=lean + 1.5 * A * c(mid + 0.14, 2), chest=lean + 2 + A * c(mid + 0.16, 2), neck=0.8 * lean, head=0.1 * lean + 2 * c(mid + 0.2, 2),
+				at=(-0.07 * side, 0.05, -0.04 - 0.06 * A * c(mid - 0.02, 2)), yaw=(-8 * A * c(0.0), -2 * c(0), 5 * A * c(0.0), 2 * c(0), 0), roll=(3 * side, 0, -2 * side, 0, 0))
 			ears(Rx(48 + 5 * s(2)) if clip == "Flee" else Rx(18 + 6 * c(0.4, 2)))
 			jaw(7 + 3 * c(0.3, 2) if clip == "Flee" else 2)
-			up = -20 * A
-			self.tail_pose(b, [up - 2 * c(0.1, 2), up * 1.05 - 3 * c(0.14, 2), up * 1.1 - 4 * c(0.18, 2), up * 1.1 - 5 * c(0.22, 2), up * 1.05 - 7 * c(0.27, 2)], lambda i: (1.8 + 1.2 * i) * c(0.03 + 0.08 * i))
+			self.tail_pose(b, [-42 * A - 2 * c(0.1, 2), -50 * A - 3 * c(0.14, 2), -52 * A - 4 * c(0.18, 2), -22 * A - 5 * c(0.22, 2), -4 * A - 7 * c(0.27, 2)], lambda i: (1.8 + 1.2 * i) * c(0.03 + 0.08 * i))
 		elif clip == "Graze":
 			u = self.bite(t)
 			chew = s(12) * smoothstep(0.35, 0.7, u)
-			self.trunk(b, pelvis=-50 + 2 * u, waist=-62 + 4 * u, chest=-78 + 8 * u, neck=-106 + 24 * u, head=-58 + 20 * u + 1.5 * chew, at=(-0.03, -0.3, -1.08 + 0.05 * u),
+			self.trunk(b, pelvis=-27 + 2 * u, waist=-35 + 3 * u, chest=-43 + 5 * u, neck=-62 + 14 * u, head=-40 + 14 * u + 1.5 * chew, at=(-0.03, -0.15, -0.75 + 0.05 * u),
 				yaw=(0, 0, 2 * s(1), 5 * s(1) - 3 * u, 4 * s(1, 0.05)), roll=(0, 0, 0, 0, 3 * s(2)))
 			jaw(4 + 3 * u + 3.5 * chew)
 			ears(Rx(-4 - 14 * pulse(t, 0.3, 0.05)), Rx(-4 - 14 * pulse(t, 0.77, 0.05)))
-			self.tail_pose(b, [-8, -6, 0, 6, 10], lambda i: (1.2 + 1.2 * i) * s(1, -0.08 * i))
+			self.tail_pose(b, [-25, -35, -35, -8, 0], lambda i: (1.2 + 1.2 * i) * s(1, -0.08 * i))
 		elif clip == "Startle":
 			# Crouches, rears to its full height with the arms thrown up, hops back once and settles.
 			rise = q((0, 0), (4, -0.3), (10, 0.26), (14, 0.22), (16, -0.06), (19, 0.7), (21, 0.52), (23.8, -0.2), (28, -0.1), (38, 0))
@@ -991,14 +999,14 @@ class Procoptodon(GemAnimal):
 				yaw=(5 * tw, -2 * tw, -11 * tw, 4 * s(1, 0.3), 15 * s(1, 0.3)), roll=(2 * tw, 4 * tw, 7 * tw, 0, -9 * s(1, 0.25)))
 			jaw(9 + 4 * s(2, 0.2))
 			ears(Rx(42 + 6 * s(2)))
-			self.tail_pose(b, [2, 0, -5, -10, -14], lambda i: (4 + 2.5 * i) * s(1, -0.1 * i - 0.1))
+			self.tail_pose(b, [-8, -8, -5, -3, -3], lambda i: (4 + 2.5 * i) * s(1, -0.1 * i - 0.1))
 		elif clip == "Exhausted":
 			br, sway = s(5) + 0.18 * s(10), s(1)
-			self.trunk(b, pelvis=-20 + 0.8 * br, waist=-34 + 2.6 * br, chest=-46 + 4 * br, neck=-70 + 4 * s(5, -0.08), head=-52 + 3.5 * s(5, -0.15), at=(0.05 * sway, -0.1, -0.32 + 0.03 * br),
+			self.trunk(b, pelvis=-9 + 0.8 * br, waist=-16 + 2 * br, chest=-23 + 3 * br, neck=-46 + 4 * s(5, -0.08), head=-40 + 3.5 * s(5, -0.15), at=(0.05 * sway, -0.1, -0.32 + 0.03 * br),
 				yaw=(0, 0, 1.5 * sway, 3 * s(1, -0.07), 4 * s(1, -0.14)), roll=(1.5 * sway, 1.5 * sway, 2 * sway, 2 * sway, 3 * sway))
 			jaw(9 + 3 * s(5, -0.1))
 			ears(Rx(26 + 3 * br) @ Ry(-14), Rx(26 + 3 * br) @ Ry(14))
-			self.tail_pose(b, [6, 6, 4, 4, 4], lambda i: (0.8 + 0.8 * i) * s(1, -0.1 * i))
+			self.tail_pose(b, [-6, -8, -6, 0, 0], lambda i: (0.8 + 0.8 * i) * s(1, -0.1 * i))
 		return b
 
 	@staticmethod
@@ -1012,18 +1020,17 @@ class Procoptodon(GemAnimal):
 			return self.step(clip, t, key)
 		q = lambda *keys: spline(f, keys)
 		if clip == "Graze":  # squats on the whole length of its feet
-			return dict(at=(side * 0.12, 0.1, 0), shank=30, knee=0.35)
+			return dict(at=(side * 0.12, 0.1, 0), knee=0.35)
 		if clip == "Startle":
 			a = 27 if side < 0 else 31  # it steps back into place one foot after the other
 			air = q((0, 0), (16.2, 0), (18.8, 0.4), (20, 0.33), (22, 0), (38, 0))
 			small = q((0, 0), (a, 0), (a + 2.5, 0.12), (a + 5, 0), (38, 0))
 			return dict(at=(side * q((0, 0), (16, 0), (22, 0.08), (a, 0.08), (a + 5, 0), (38, 0)), q((0, 0), (16, 0), (22, -0.4), (a, -0.4), (a + 5, 0), (38, 0)), max(0.0, air + small)),
-				pitch=q((0, 0), (15, 0), (17.5, -34), (20.5, -10), (22.5, 0), (a, 0), (a + 2, -18), (a + 5, 0), (38, 0)),
-				shank=q((0, 0), (4, 8), (9, -34), (14, -32), (16, -10), (18.5, -36), (21, -12), (24, 6), (29, 0), (38, 0)))
+				roll=q((0, 0), (5, 0), (9, -26), (13.5, -24), (15.2, -14), (17.8, -62), (20.5, -14), (22.2, 0), (a, 0), (a + 2, -22), (a + 5, 0), (38, 0)))
 		if clip == "Struggle":
-			return dict(at=(side * 0.14, 0.12 if side < 0 else -0.14, 0), shank=14 + 3 * math.sin(TAU * 2 * t))
+			return dict(at=(side * 0.14, 0.12 if side < 0 else -0.14, 0))
 		if clip == "Exhausted":
-			return dict(at=(side * 0.08, 0, 0), shank=12)
+			return dict(at=(side * 0.08, 0, 0))
 		return {}
 
 	def arms(self, clip, t, f, key):
@@ -1043,14 +1050,14 @@ class Procoptodon(GemAnimal):
 			return dict(at=(x0 - 0.06, y0 - 0.02 + 0.26 * A * w, z0 + 0.5 + 0.16 * A * w), hand=6 - 9 * c(0.12 if side > 0 else 0.62), fingers=-12)
 		if clip == "Graze":
 			if side < 0:  # leans on this hand
-				return dict(world=(-0.72, 1.35, 0.3), elbow=(0.9, -0.7, 0.2), aim=(0.1, 0.95, -0.3), aim2=(0.05, 1.0, -0.06))
+				return dict(world=(-0.8, 2.5, 0.32), elbow=(0.9, -0.7, 0.2), aim=(0.1, 0.95, -0.3), aim2=(0.05, 1.0, -0.06))
 			u = self.bite(t)
-			mouth, wrist = (self.on(self.now, "Head", p) for p in (HEAD0 + (0.03, 1.12, -0.37), HEAD0 + (0.5, 1.36, -1.26)))
-			spot = Vector((0.55, 1.75, 0.45))
+			mouth, wrist = (self.on(self.now, "Head", p) for p in (HEAD0 + (0.03, 1.24, -0.3), HEAD0 + (0.42, 1.2, -1.32)))
+			spot = Vector((0.6, 2.9, 0.5))
 			w = spot.lerp(wrist, u) + Vector((0.16, 0.0, 0.0)) * math.sin(math.pi * u)
 			curl = smoothstep(0.02, 0.3, u)
 			to = Vector((-0.1, 0.9, -0.3)).lerp((mouth - wrist).normalized(), u).normalized()
-			return dict(world=tuple(w), elbow=(1, -0.6, 0.2), aim=tuple(to), aim2=tuple(to), fingers=-22 * float(curl))
+			return dict(world=tuple(w), elbow=(0.8 - 0.2 * u, -0.4 + 0.8 * u, -0.2 - 0.7 * u), aim=tuple(to), aim2=tuple(to), fingers=-22 * float(curl))
 		if clip == "Startle":
 			up = q((0, 0), (2, -0.03), (13, 1), (16, 0.97), (20, 0.78), (28, 0.12), (34, 0), (38, 0))
 			fan = 0.1 * q((0, 0), (9, 0), (11, 1), (15, 1), (19, 0), (38, 0)) * math.sin(TAU * f / 6 + (0 if side > 0 else 1.5))
@@ -1068,5 +1075,26 @@ class Procoptodon(GemAnimal):
 	now: dict = {}  # the pose while the arms are being worked out: {bone: matrix}
 
 
+def make_blink(sheet=None):
+	"""Runs blink.py for this species. That script judges the eye by the faces within three eye sizes; this muzzle is wider, so from
+	in front it would look at the eye from inside the head. Here everything else hides the eye as well."""
+	import blink
+
+	class Eye(blink.Eye):
+		def showing(self, points, view, which):
+			if not hasattr(self, "at"):
+				near = np.linalg.norm(self.open[self.a.faces].mean(1) - self.centre, axis=1) < self.half * 3
+				keep = near | self.mine[self.a.faces[:, 0]]
+				self.at = np.where(keep, np.cumsum(keep) - 1, -1)
+			m, _ = blink.look(points, self.a.faces, self.centre, view, self.half, blink.RES)
+			k = np.where(m >= 0, self.at[m], -1)
+			return (k >= 0) & which[k]
+	blink.Eye = Eye
+	print(blink.make(("Procoptodon", sheet)))
+
+
 if __name__ == "__main__":
-	main(Procoptodon)
+	if "--blink" in sys.argv:  # after the export, instead of blink.py; a folder after it for pictures
+		make_blink(next(iter(sys.argv[sys.argv.index("--blink") + 1:]), None))
+	else:
+		main(Procoptodon)
