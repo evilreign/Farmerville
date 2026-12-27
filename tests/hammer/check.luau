@@ -184,6 +184,15 @@ do
 		env[name] = env[name] or value
 	end
 	env.Enum = roblox.Enum
+	-- Lune before 0.11 gets lookAt wrong: it can come out facing the other way.
+	env.CFrame = setmetatable({ lookAt = function(at, to)
+		local look = (to - at).Unit
+		local right = look:Cross(Vector3.yAxis).Unit
+		local up = right:Cross(look)
+		return CFrame.new(at.X, at.Y, at.Z, right.X, up.X, -look.X, right.Y, up.Y, -look.Y, right.Z, up.Z, -look.Z)
+	end }, { __index = function(_, name)
+		return CFrame[name]
+	end })
 	local Hammer = load("src/shared/Models/Hammer.luau", env)
 	for _, way in { 0, math.pi / 2, math.pi, -1 } do
 		turn = way

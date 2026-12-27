@@ -207,6 +207,9 @@ function App.start(player: Player?)
 		onHome = teleportHome,
 		onRebirth = function()
 			if Training.isPlaying() then
+				if State.current.rebirth.ready then
+					RebirthGuide.go() -- there is no more XP to lose in the round
+				end
 				return
 			end
 			if BuildMode.active then
@@ -421,7 +424,10 @@ function App.start(player: Player?)
 	NeedBubbles.start()
 	TroughSigns.start()
 	Chase.start()
-	PhoneMode.start(Chase.isBusy)
+	PhoneMode.start(function()
+		-- A race is shown far from the farm, whose plants would all go and have to come back.
+		return Chase.isBusy() or Training.isPlaying()
+	end)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()
 	World1.start(localPlayer)

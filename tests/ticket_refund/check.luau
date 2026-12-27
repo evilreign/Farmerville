@@ -1,0 +1,211 @@
+-- Selling zone tickets back (TicketService's RefundTicket), and every way to earn coins with it.
+--   lune run tests/ticket_refund/check.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local failed = 0
+local function check(name: string, ok: boolean, detail: any?)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+
+-- Modules: a path stands for a ModuleScript, `require` runs the file, or gives the stub.
+local handlers, profiles, admins = {}, {}, {}
+local loaded: { [string]: any } = {
+	["src/shared/AnimalNav"] = {}, -- not needed for the data
+	["src/server/Services/AdminList"] = { isAdmin = function(player)
+		return admins[player] == true
+	end },
+	["src/server/Services/LevelService"] = { coinMultiplier = function()
+		return 1
+	end },
+	["src/server/Services/TravelService"] = { isReady = function()
+		return true
+	end },
+	["src/server/Services/Net"] = {
+		register = function(action, handler)
+			handlers[action] = handler
+		end,
+		fail = function(message)
+			return { ok = false, error = message }
+		end,
+		needCoins = function()
+			return { ok = false, error = "coins" }
+		end,
+		commas = tostring,
+		notify = function() end,
+		pushState = function() end,
+		check = { int = function(v, low, high)
+			return if type(v) == "number" and v % 1 == 0 and v >= low and v <= high then v else nil
+		end },
+	},
+}
+local barriers = {}
+for zone = 1, 9 do
+	barriers[zone] = { GetAttribute = function()
+		return zone
+	end, IsDescendantOf = function()
+		return true
+	end }
+end
+local node
+local function run(path: string)
+	if loaded[path] == nil then
+		loaded[path] = luau.load(fs.readFile(path .. ".luau"), {
+			debugName = path,
+			environment = {
+				require = function(n)
+					return run(n.path)
+				end,
+				script = node(path),
+				workspace = {},
+				game = { GetService = function(_, name)
+					return if name == "ReplicatedStorage" then { Shared = node("src/shared") } else { GetTagged = function()
+						return barriers
+					end }
+				end },
+				Color3 = roblox.Color3,
+				Vector2 = roblox.Vector2,
+				Vector3 = roblox.Vector3,
+				CFrame = roblox.CFrame,
+				Enum = roblox.Enum,
+			},
+		})()
+	end
+	return loaded[path]
+end
+function node(path: string)
+	return setmetatable({ path = path }, {
+		__index = function(_, key)
+			if key == "FindFirstChild" then
+				return function() end
+			end
+			return node(if key == "Parent" then (string.match(path, "^(.*)/") :: string) else path .. "/" .. key)
+		end,
+	})
+end
+
+local PlayerData = run("src/server/Services/PlayerData")
+PlayerData.get = function(player)
+	return profiles[player]
+end
+PlayerData.markDirty = function() end
+local Worlds = run("src/shared/Config/Worlds")
+local TicketService = run("src/server/Services/TicketService")
+
+local function join(raw: any): any
+	local player = { SetAttribute = function() end }
+	profiles[player] = PlayerData.sanitize(raw)
+	return player, profiles[player]
+end
+local function buy(player, zone: number)
+	return handlers.BuyTicket(player, { worldId = 1, zoneId = zone, confirmed = true })
+end
+local function refund(player, zone: any)
+	return handlers.RefundTicket(player, { worldId = 1, zoneId = zone })
+end
+local function price(zone: number): number
+	return Worlds.zone(1, zone).price
+end
+
+-- A new player's first ticket is free.
+local new, newData = join(nil)
+check("a free first ticket can't be sold", not refund(new, 1).ok and newData.coins == 0 and newData.tickets["1_1"] == 1)
+
+-- Every zone gives back what it cost, once.
+for zone = 1, 9 do
+	local player, data = join({ coins = 1e7, tickets = {}, ticketsPaid = {}, autoTickets = false })
+	local bought = buy(player, zone).ok
+	local after = data.coins
+	local result = refund(player, zone)
+	check("zone " .. zone .. " gives back its price", bought and after == 1e7 - price(zone) and result.ok and result.coins == price(zone) and data.coins == 1e7 and data.tickets["1_" .. zone] == nil)
+	check("zone " .. zone .. " only once", not refund(player, zone).ok and data.coins == 1e7)
+end
+
+-- A free and a bought one together: only the bought one is worth coins, whichever is used.
+local mixed, mixedData = join({ coins = 1000, tickets = { ["1_1"] = 1 }, ticketsPaid = {}, autoTickets = false })
+buy(mixed, 1)
+check("bought beside a free one", refund(mixed, 1).ok and mixedData.coins == 1000 and not refund(mixed, 1).ok and mixedData.tickets["1_1"] == 1)
+buy(mixed, 1)
+check("the free one is used first", TicketService.trySpend(mixed, 1, 1) and refund(mixed, 1).ok and mixedData.coins == 1000)
+check("a ticket in use can't be sold", not refund(mixed, 1).ok and mixedData.coins == 1000)
+
+-- In use, bought.
+local inUse, inUseData = join({ coins = 1000, tickets = {}, ticketsPaid = {}, autoTickets = false })
+buy(inUse, 1)
+TicketService.trySpend(inUse, 1, 1)
+check("a bought ticket in use can't be sold", not refund(inUse, 1).ok and inUseData.coins == 850)
+TicketService.endTrip(inUse)
+check("nor after the trip", not refund(inUse, 1).ok and inUseData.coins == 850)
+
+-- Auto-buy uses the ticket at once.
+local auto, autoData = join({ coins = 1000, tickets = {}, ticketsPaid = {}, autoTickets = true })
+check("an auto-bought ticket can't be sold", TicketService.trySpend(auto, 1, 1) and not refund(auto, 1).ok and autoData.coins == 850)
+
+-- The price changes between buying and selling, also over a save.
+local zone2 = Worlds.zone(1, 2)
+local old = zone2.price
+local saver, saverData = join({ coins = 10000, tickets = {}, ticketsPaid = {}, autoTickets = false })
+buy(saver, 2)
+zone2.price = old * 3
+local back, backData = join(PlayerData.serialize(saverData))
+buy(back, 2)
+local first, second = refund(back, 2), refund(back, 2)
+check("each at the price it was bought for", first.coins == old * 3 and second.coins == old and backData.coins == 10000)
+local before, beforeData = join({ coins = 0, tickets = { ["1_1"] = 1, ["1_2"] = 1 }, autoTickets = false })
+check("a save without prices: Zone 1 counts as free", not refund(before, 1).ok and beforeData.coins == 0)
+check("a save without prices: the lowest price there was", refund(before, 2).ok and beforeData.coins == old)
+zone2.price = old
+
+-- The free ticket for someone who is stuck.
+local stuck, stuckData = join({ coins = 0, tickets = {}, ticketsPaid = {}, autoTickets = false })
+check("a stuck player's free ticket can't be sold", TicketService.isStuck(stuck) and buy(stuck, 1).ok and not refund(stuck, 1).ok and stuckData.coins == 0)
+local rich = join({ coins = old, tickets = {}, ticketsPaid = {}, autoTickets = false })
+buy(rich, 2)
+check("not stuck with a ticket that can be sold", not TicketService.isStuck(rich))
+
+-- What a changed client could send, and admins.
+for _, zone in { 0, 10, -1, 1.5, "1", {} } :: { any } do
+	check("bad zone " .. type(zone) .. " " .. (if type(zone) == "table" then "" else zone), not refund(back, zone).ok)
+end
+local admin, adminData = join({ coins = 1000, tickets = {}, ticketsPaid = {}, autoTickets = false })
+buy(admin, 1)
+admins[admin] = true
+check("admins have no tickets to sell", not refund(admin, 1).ok and adminData.coins == 850)
+
+-- Anything in any order: coins plus what the tickets are worth never go up.
+math.randomseed(7)
+local ok = true
+for _ = 1, 300 do
+	local player, data = join({ coins = 20000, tickets = { ["1_1"] = 1 }, ticketsPaid = {}, autoTickets = math.random() < 0.3 })
+	local most = 20000
+	for _ = 1, 60 do
+		local zone, what = math.random(1, 3), math.random(1, 5)
+		if what <= 2 then
+			buy(player, zone)
+		elseif what == 3 then
+			refund(player, zone)
+		elseif what == 4 then
+			TicketService.trySpend(player, 1, zone)
+		else
+			TicketService.endTrip(player)
+		end
+		local worth = data.coins
+		for key, paid in data.ticketsPaid do
+			ok = ok and #paid <= (data.tickets[key] or 0)
+			for _, p in paid do
+				worth += p
+			end
+		end
+		ok = ok and worth <= most and data.coins >= 0
+		most = worth
+	end
+end
+check("no order of buying, using and selling earns coins", ok)
+
+if failed > 0 then
+	error(failed .. " failed")
+end

@@ -125,7 +125,7 @@ function AnimalPanel.show(model: Model)
 	local info = AnimalInfo.derive(variant, size)
 	local product = (if finish then finish .. " " else "") .. (info.product or "")
 
-	-- Bottom right, beside the Rebirth button; on touch screens the jump button is there, so higher up.
+	-- Bottom right, left of the Rebirth button, which it is tall enough to reach; on touch screens the jump button is there, so higher up.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local holder, body = C.panel({
 		Name = "AnimalPanel",
