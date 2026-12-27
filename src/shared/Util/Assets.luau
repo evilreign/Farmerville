@@ -241,6 +241,15 @@ function Assets.prepareTemplates(): number
 			end)
 		end
 	end
+	-- The cafe table's pole would otherwise make one big cone of table and stools.
+	local cafe = Assets.get("Props", "Prop_CafeTable")
+	for _, d in if cafe then cafe:GetDescendants() else {} do
+		if d:IsA("MeshPart") then
+			pcall(function()
+				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+			end)
+		end
+	end
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
 end
