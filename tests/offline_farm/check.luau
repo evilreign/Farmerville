@@ -120,6 +120,30 @@ local t0 = os.clock()
 OfflineFarm.run(farm, 30 * DAY)
 check("300 animals for a month work out fast", os.clock() - t0 < 0.5, string.format("%.0f ms", (os.clock() - t0) * 1000))
 
+local function herd(hungry: number, thirsty: number, fine: number): string?
+	local list = {}
+	local function add(count: number, food: number, water: number)
+		for _ = 1, count do
+			local one = animal("Cow_Holstein", {}, {})
+			one.rec.food, one.rec.water = one.info.maxFood * food, one.info.maxWater * water
+			table.insert(list, one)
+		end
+	end
+	add(hungry, 0.75, 1)
+	add(thirsty, 1, 0)
+	add(fine, 0.76, 0.76)
+	return OfflineFarm.report(list)
+end
+check("says nothing when none need anything", herd(0, 0, 3) == nil and herd(0, 0, 0) == nil)
+for _, case in {
+	{ 1, 0, "1 animal is hungry! Fill the food troughs on your farm." },
+	{ 0, 4, "4 animals are thirsty! Fill the water troughs on your farm." },
+	{ 3, 1, "3 animals are hungry and 1 is thirsty! Fill the food and water troughs on your farm." },
+} :: { { any } } do
+	local said = herd(case[1], case[2], 2)
+	check("tells the owner on joining", said == case[3], said)
+end
+
 if failed > 0 then
 	error(failed .. " checks failed")
 end

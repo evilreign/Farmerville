@@ -18,11 +18,11 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
 |---|---|---|---|---|---|---|
 | 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 5x | 1,500 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 14x | 8,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 32x | 60,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 70x | 5,000,000 | 2,000 | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 150x | | | | |
+| 2 | 1,000 | 3x | 1,500 | 200 | 3,000 | 10% less |
+| 3 | 6,000 | 7x | 8,000 | 400 | 20,000 | 20% less |
+| 4 | 30,000 | 14x | 60,000 | 900 | 150,000 | 30% less |
+| 5 | 400,000 | 25x | 5,000,000 | 2,000 | 25,000,000 | 40% less |
+| 6 | 5,000,000 | 45x | | | | |
 
 ## Land and barns
 
@@ -64,9 +64,9 @@ a tier keep it and what it saves.
 
 A normal player's income in coins an hour, from the simulation (docs/LEVELS.md), with the coins kept at each rebirth:
 
-| After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h | 8 h | 9 h | 10 h | 11 h |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Coins an hour | 55,000 | 300,000 | 5M | 300M | 1.5B | 3.5B | 6B | 9B | 10B | 10B | 10B | 10B |
+| After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
+|---|---|---|---|---|---|---|---|---|
+| Coins an hour | 50,000 | 260,000 | 1.8M | 24M | 158M | 1.3B | 4.7B | 9.8B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
 Change an animal's price (docs/ORDERS.md)
