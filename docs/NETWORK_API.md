@@ -7,7 +7,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `Request` | RemoteFunction | client → server | `Request:InvokeServer(action: string, payload: table?) -> Result` |
 | `StateChanged` | RemoteEvent | server → client | `(state: PlayerState)` sent on join and whenever anything changes |
 | `Notify` | RemoteEvent | server → client | `(message: string, kind: "info" \| "success" \| "error")` |
-| `CrateOpened` | RemoteEvent | server → client | `({ crateId, itemId, rarity, count })` after a crate purchase, for the reveal animation |
+| `CrateOpened` | RemoteEvent | server → client | `({ userId, crateId, itemId, at })` a crate opens at the CFrame `at`: to whoever opens it and everybody within 140 studs, for the show (`client/CrateShow.luau`) |
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level, training? })` someone levelled up or was reborn; `training`: in a minigame |
 | `Trade` | RemoteEvent | server → client | `{ kind = "ask", userId, name, displayName, seconds }`, `{ kind = "askOver", userId }`, `{ kind = "view", view: Trading.View }` whenever the trade changes, `{ kind = "over", done, message, got? }` |
@@ -25,6 +25,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   plotId = number?,                    -- 1..12, nil if no free plot
   landTier = number,                   -- 1..11 (Progression.LAND_TIERS)
   barnTier = number,                   -- 1..11 (Progression.BARN_TIERS)
+  crates = { [crateId] = count }, -- bought and not opened yet
   crateShop = { endsAt = number, stock = { [crateId] = count } }, -- the crates Diana has left for you (missing = sold out); endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
@@ -52,7 +53,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | action | payload | extra result fields |
 |---|---|---|
 | `BuyItem` | `{ itemId, quantity }` | – (not landscaping or decorations: those only come out of crates) |
-| `BuyCrate` | `{ crateId }` | `itemId, rarity, count` (one of it must be left for you) |
+| `BuyCrate` | `{ crateId }` | – (one of it must be left for you). The crate goes to your crates, and into your arms if they are free |
+| `HoldCrate` | `{ crateId? }` | – carries one of your unopened crates; without an id, puts it away |
+| `OpenCrate` | `{ crateId }` | `itemId`: takes the crate and gives one of that item, then `CrateOpened` |
 | `Place` | `{ itemId, cframe }` world CFrame of the model pivot | `uid` |
 | `PlaceFence` | `{ itemId, a: Vector3, b: Vector3 }` world points (Y ignored) | `uids` (server splits the run into sections of at most 8 studs and uses one fence item per section). `Place`, `Move` and `PlaceFence` refuse what would go through the barn (`Shared/BarnWalls`); paths are let through |
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
@@ -76,7 +79,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
 | `AdminAddCoins` | `{}` admins only, +100,000 coins | `coins` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
-| `AdminAddDecorations` | `{}` admins only, one crate pick of everything in the Path, Garden, Lights and Water Crates | `count` |
+| `AdminAddDecorations` | `{}` admins only, one of everything in the Path, Garden, Lights and Water Crates | `count` |
 | `AdminAddFences` | `{}` admins only, +25 Starlight Crystal Fences | `count` |
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |

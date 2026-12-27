@@ -1,7 +1,7 @@
 # Diana's crates
 
 Diana sells crates and nothing else. `Config/Catalog.luau` has the crates and says which item comes out of which
-(`theme`), how many come at once (`crateCount`) and the odds; `Catalog.crateOdds(crate)` is the one place both the
+(`theme`) and the odds. A crate gives one of one item; `Catalog.crateOdds(crate)` is the one place both the
 server's roll and the shop's "See what's inside" page read. The rarest thing in a crate is a 1% find
 (`Config/Rarity.luau`, `crateWeight`) and always moves. Items in `Catalog.HELD_BACK` stay out of every crate, and the shown chances still add up to 100%. 
 
@@ -18,6 +18,28 @@ get to it: about 20 minutes into the game for the first, then a new one every 40
 Diana restocks costs about 90 million an hour on average, which players earn from their third rebirth on. Nothing from a crate can be sold.
 The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%), Epic (30%), Legendary (20%)
 and Mythic (10%) decorations.
+
+## Buying, carrying and opening
+
+A bought crate isn't opened: it is in the save as `data.crates`, apart from the inventory, so it can't be placed or traded. The
+inventory shows it under Landscape & Decor with Open and Hold. `CrateService` puts it in the player's arms as a Tool
+(`Models/CrateTool.luau`), carried with the feed bag's clip `Feed_Hold` and as wide as their palms are apart (`FeedGrip.box`). A click, a tap, the
+right trigger or the button over the hotbar opens it.
+
+`OpenCrate` rolls the item, takes the crate and gives the item in one step, so leaving halfway loses nothing. The rest is a show,
+`client/CrateShow.luau`, for the player and up to two more crates near them:
+
+1. The crate drops in front of them (`CrateSpot` finds the ground and a free side), bounces, rattles and throws its lid open: the clip
+   `Crate_Drop`. `Crate_Lid_Open` loops under it and keeps the lid open afterwards.
+2. A wheel of everything that can be in it rises out, each item on a disc of its rarity's colour, and dips back into the crate at the bottom.
+   It slows down like the prize wheel (`PrizeSpin`), hangs between two items and tips onto the one the server picked.
+3. That one comes to the front, grows and turns, with its name and rarity. A Rare or better gets a column of light.
+
+The times and places are in `UI/CrateSpin.luau`; its LAND, AGAIN and OPEN are the markers of the clip, and `tests/crate_show/check.luau`
+compares them. The camera goes to a place from which all of it fits on the screen, and walking off takes it back.
+
+The Path, Garden, Lights and Water Crates are in the packs of their decorations. The other four are in `FarmPack_Crates.glb`, from
+`assets/blender/crates.py`.
 
 ## Where a decoration comes from
 
