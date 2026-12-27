@@ -81,8 +81,18 @@ else can chase the animal at once, also while it is still running. Rejoining doe
   time limit (9 s, from 5 s to 13 s).
 
 With a player at the first level limit, 50: zones 1 and 2 and the Emu, Cow and Horse
-are easy to fair, the Ostrich takes about 8.5 hauls a second and the Buffalo about
-11.5, and nothing in zone 4 can be won.
+are easy to fair, the Ostrich takes about 6 hauls a second and the Buffalo about 13,
+and zone 4 is out of reach but for the Tree Frog and the Toucan, which take 14 and more.
+
+**The strength rule** (Alex): the weakest animal of a zone is stronger than the strongest one of the
+zone before, compared by species. Size adds nothing to it. `tests/zone_strength` checks every zone in `Animals.ZONES`.
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Strength | 1 to 7 | 10 to 38 | 40 to 80 | 83 to 112 | 115 to 150 | 152 to 175 | 178 to 210 | 213 to 235 | 239 to 270 | 275 to 310 | 315 to 350 | 355 to 400 |
+
+Zones 10 to 12, the first of Agartha, aren't built: their ranges are a proposal. A player reaches level 350 with four
+rebirths and 450 with five. Speed has no such rule, and it overlaps between zones 4 and 5, 6 and 7, and 8 and 9.
 
 Only the ratios matter, so there is no maximum on any stat. An animal with
 more than 2 times your Speed or Strength (`Config.OUTMATCHED_RATIO` = 0.5)

@@ -110,7 +110,7 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | Rebirths | Level limit | What a player at the limit matches |
 |---|---|---|
 | 0 | 50 | All of Zone 2, and the Emu, the Cow and the Horse. The Ostrich is hard, the Buffalo close to impossible |
-| 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are hard |
+| 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are very hard |
 | 2 | 175 | All of Zone 5 and Zone 6. Most of Zone 7 is hard |
 | 3 | 250 | All of Zone 7, Zone 8 and Zone 9, where the Lion and Elephant are hard |
 | 4 and up | 350 and up | Everything in World 1 |
