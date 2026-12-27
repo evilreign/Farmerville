@@ -98,7 +98,7 @@ Water.BUCKETS = {
 	{ tier = 2, name = "Wooden Bucket", capacity = 200, fillRate = 25, pourRate = 100, asset = "Bucket_Wooden", color = Color3.fromRGB(196, 148, 96) },
 	{ tier = 3, name = "Tin Bucket", capacity = 400, fillRate = 50, pourRate = 200, asset = "Bucket_Tin", color = Color3.fromRGB(180, 186, 196) },
 	{ tier = 4, name = "Copper Bucket", capacity = 900, fillRate = 112.5, pourRate = 450, asset = "Bucket_Copper", color = Color3.fromRGB(212, 122, 82) },
-	{ tier = 5, name = "Golden Bucket", capacity = 2000, fillRate = 250, pourRate = 1000, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
+	{ tier = 5, name = "Golden Bucket", capacity = 1500, fillRate = 187.5, pourRate = 750, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
 } :: { Bucket }
 
 -- Wells, by tier. The Upgrade prompt at your own well, or a click on it, sells the later
