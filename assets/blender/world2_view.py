@@ -115,7 +115,7 @@ def main():
     out = arg("--out") or SA.PREV
     names = (arg("--view") or "start,middle,back,side").split(",")
     T.clear_scene()
-    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16 if DRAFT else 48)
+    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16)
     sc = bpy.context.scene
     sc.render.threads_mode = "AUTO"
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 3, 1
