@@ -45,7 +45,7 @@ if ($File -eq "") { $File = Join-Path $PSScriptRoot "Clips.rbxmx" }
 $IdsJson = Join-Path $PSScriptRoot "animal_clip_ids.json"
 $IdsLuau = Join-Path $Repo "src/shared/AnimalClipIds.luau"
 $Api = $ApiBase
-$Clips = @("Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", "Squint")
+$Clips = @("Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted", "Squint", "Blink")
 $AnimClasses = @("CurveAnimation", "KeyframeSequence")
 
 function Fail($msg) { Write-Host $msg -ForegroundColor Red; exit 1 }
