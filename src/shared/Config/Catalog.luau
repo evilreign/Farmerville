@@ -395,6 +395,6 @@ end
 
 -- Diana restocks every ROTATION_SECONDS: each crate by its stockChance, and then 1 to stockMax
 -- of it. Every server rolls the same (ShopService.stockForWindow), and each player has their own.
-Catalog.ROTATION_SECONDS = 30 * 60
+Catalog.ROTATION_SECONDS = 10 * 60
 
 return Catalog
