@@ -5,6 +5,7 @@
 --   RideService.refusal(player, animal) -> string?     why they can't get on right now
 --   RideService.ride(player, animal, going) -> Ending  yields until they are off, or going() is false
 --   RideService.isOn(player, animal) -> boolean
+--   RideService.animalOf(player) -> Model?
 --   RideService.getOff(player, beside)                 at once. beside: puts them on the ground next to it
 --
 -- The player's own Humanoid stays what moves, so keyboard, touch, gamepad, jumping, the camera
@@ -126,6 +127,11 @@ end
 function RideService.isOn(player: Player, animal: Model): boolean
 	local ride = rides[player]
 	return ride ~= nil and ride.animal == animal
+end
+
+function RideService.animalOf(player: Player): Model?
+	local ride = rides[player]
+	return ride and ride.animal
 end
 
 local function weld(ride: Ride, part: BasePart, offset: CFrame)

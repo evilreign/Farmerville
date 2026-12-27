@@ -17,6 +17,7 @@ local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Controls = require(script.Parent.Controls)
 local Net = require(script.Parent.Net)
 
 local KeepWalking = {}
@@ -37,10 +38,9 @@ local WAYS: { [Enum.KeyCode]: Vector3 } = {
 }
 
 local mending: Vector3? = nil -- what this walks on with, while the controls have lost a key
-local controlsOf: (() -> any)? = nil
 
 function KeepWalking.vector(): Vector3
-	local controls = if controlsOf then controlsOf() else nil
+	local controls = Controls.get()
 	return mending or (if controls then controls:GetMoveVector() else Vector3.zero)
 end
 
@@ -69,7 +69,6 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 	local held: { [Enum.KeyCode]: boolean } = {}
 	local reported: { [string]: number } = {}
 	local lostFor, frozenFor, takenAt = 0, 0, -math.huge
-	local controls: any = nil
 
 	local function report(what: string)
 		local now = os.clock()
@@ -80,18 +79,6 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 		warn("[Farmerville] Walking stopped:", what)
 		task.spawn(Net.request, "WalkStopped", { what = what })
 	end
-
-	local function getControls(): any
-		if not controls then
-			pcall(function()
-				local scripts = player:FindFirstChildOfClass("PlayerScripts")
-				local module = scripts and scripts:FindFirstChild("PlayerModule")
-				controls = if module then (require :: any)(module):GetControls() else nil
-			end)
-		end
-		return controls
-	end
-	controlsOf = getControls
 
 	UserInputService.InputBegan:Connect(function(input)
 		-- A key pressed in a minigame or a text box is not for walking, also not afterwards.
@@ -155,7 +142,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 		if frozenFor >= FROZEN then
 			report("Frozen")
 		end
-		local c = getControls()
+		local c = Controls.get()
 		local mended = if c then KeepWalking.mend(wanted, c:GetMoveVector()) else nil
 		if not mended then
 			lostFor = 0
