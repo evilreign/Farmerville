@@ -12,7 +12,8 @@ differs from the species' first variant (Cow_Bull, Pig_Hog: different
 skeleton) are written as their own file Combined/<Variant>.glb. Animations
 are left out: the clips come from src/server/AnimalClipData (see
 clips_to_data.py). Animals.sortImported() splits the import back into one
-Model per variant. Standard library only. Run after split_lid_channels.py
+Model per variant. The diamond and gold bodies (finishes.py) are imported from
+their own files and left out here. Standard library only. Run after split_lid_channels.py
 and name_animal_roots.py.
 """
 
@@ -28,6 +29,37 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ANIMALS = os.path.normpath(os.path.join(HERE, "..", "Animals"))
 OUT = os.path.join(ANIMALS, "Combined")
 SKIP_PREFIX = ("RaceChicken",)
+SKIP_SUFFIX = ("_Diamond.glb", "_Gold.glb")
+
+# The animals of these species in the place were imported when Studio turned every bone half round
+# its own length, and their uploaded clips are fitted to that. A body imported today (these files, and
+# the diamond bodies of finishes.py) has to be turned in the file, or it moves the wrong way (the goat
+# lifted its head to graze).
+TURNED = {"Goat", "Chicken", "RaceChicken", "Crocodile", "Duck", "Flamingo", "GiantTortoise", "Hippo", "Koala", "Lemur",
+	"Ostrich", "Sloth", "Toucan", "TreeFrog", "Turkey", "Vulture", "Warthog"}
+
+
+def turn_bones(g):
+	"""Turns every bone of a glTF 180 degrees about its own Y. The skeleton keeps its shape.
+	The inverse bind matrices are the caller's to turn (see turn_binds)."""
+	joints = set(g["skins"][0]["joints"])
+	parent = {c: i for i, n in enumerate(g["nodes"]) for c in n.get("children", [])}
+	for i, n in enumerate(g["nodes"]):
+		x, y, z, w = n.get("rotation", (0, 0, 0, 1))
+		if parent.get(i) in joints:  # undo the parent's turn: T^-1 * local
+			a, b, c = n.get("translation", (0, 0, 0))
+			n["translation"] = [-a, b, -c]
+			x, y, z, w = -z, -w, x, y
+		if i in joints:  # local * T
+			x, y, z, w = -z, w, x, -y
+		if i in joints or parent.get(i) in joints:
+			n["rotation"] = [x, y, z, w]
+
+
+def turn_binds(raw: bytes) -> bytes:
+	"""The inverse bind matrices (tightly packed) that go with turn_bones."""
+	m = struct.unpack(f"<{len(raw) // 4}f", raw)
+	return struct.pack(f"<{len(m)}f", *(-v if i % 4 in (0, 2) else v for i, v in enumerate(m)))
 
 
 def read(path: str):
@@ -154,6 +186,12 @@ def combine(name: str, files: list[str]) -> str:
 		w.js["nodes"].append({"name": vname, "mesh": len(w.js["meshes"]) - 1, "skin": 0})
 		root_kids.append(len(w.js["nodes"]) - 1)
 	w.js["scenes"] = [{"name": name, "nodes": [remap[root_i]]}]
+	if name.split("_")[0] in TURNED:
+		turn_bones(w.js)
+		binds = w.js["accessors"][skin["inverseBindMatrices"]]
+		view = w.js["bufferViews"][binds["bufferView"]]
+		o, n = view["byteOffset"] + binds.get("byteOffset", 0), binds["count"] * 64
+		w.bin[o : o + n] = turn_binds(bytes(w.bin[o : o + n]))
 	os.makedirs(OUT, exist_ok=True)
 	path = os.path.join(OUT, name + ".glb")
 	w.save(path)
@@ -171,7 +209,7 @@ def main(species: list[str]):
 	groups: dict[str, list[str]] = {}
 	for f in sorted(glob.glob(os.path.join(ANIMALS, "*_*.glb"))):
 		base = os.path.basename(f)
-		if base.startswith(SKIP_PREFIX):
+		if base.startswith(SKIP_PREFIX) or base.endswith(SKIP_SUFFIX):
 			continue
 		groups.setdefault(base.split("_")[0], []).append(f)
 	for sp, files in sorted(groups.items()):
