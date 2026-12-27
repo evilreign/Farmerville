@@ -957,27 +957,43 @@ do
 		return low + math.floor(rng:NextNumber() * (high - low + 1))
 	end
 	local N = 60000
-	for zone in Zoo.ZONES do
-		local count, big, total = {}, {}, 0
+	local Finishes = load("src/shared/Config/Finishes")
+	for zone, species in Zoo.ZONES do
+		-- One example of each kind, by the words on the sign: "Zebra Big nil".
+		local count, example = {}, {}
 		for _ = 1, N do
-			local name = WildOdds.pick(rng, zone).Name
-			count[name] = (count[name] or 0) + 1
-			if Info.rollSize(rng) >= 2 then
-				big[name] = (big[name] or 0) + 1
+			local name, size, finish = WildOdds.pick(rng, zone).Name, Info.rollSize(rng), Finishes.roll(rng)
+			local class = Info.sizeClass(size)
+			local kind = Info.speciesOf(name) .. " " .. (if class then class.id else "ordinary") .. " " .. tostring(finish)
+			count[kind] = (count[kind] or 0) + 1
+			example[kind] = { name, size, finish }
+		end
+		local off, worst = 0, ""
+		for kind, n in count do
+			local expected = N * WildOdds.chance(table.unpack(example[kind], 1, 3))
+			local by = math.abs(n - expected) / math.sqrt(expected)
+			if expected > 20 and by > off then
+				off, worst = by, kind
 			end
 		end
-		local off, bigOff = 0, 0
-		for name, n in count do
-			local share = WildOdds.share(name)
-			total += share
-			off = math.max(off, math.abs(n / N - share) / math.sqrt(share / N))
-			local both = WildOdds.chance(name, 2, nil)
-			bigOff = math.max(bigOff, math.abs((big[name] or 0) / N - both) / math.sqrt(both / N))
+		check("odds: zone " .. zone .. " matches what comes out", off < 4.5, string.format("%s is off the most: %.1f deviations", worst, off))
+		local total = 0
+		for _, one in species do
+			for _, size in { 1, 1.76, 3.51, 5.51 } do
+				for _, finish in { "none", "Gold", "Diamond" } do
+					total += WildOdds.chance(one .. "_X", size, if finish == "none" then nil else finish)
+				end
+			end
 		end
 		check("odds: zone " .. zone .. " adds up to 1", math.abs(total - 1) < 1e-9, total)
-		check("odds: zone " .. zone .. " matches what comes out", off < 4.5 and bigOff < 4.5, string.format("%.1f and %.1f deviations", off, bigOff))
 	end
-	for chance, text in { [1 / 4.4] = "1 in 4", [1 / 87] = "1 in 87", [1 / 2481] = "1 in 2,500", [1 / 1234567] = "1 in 1,200,000", [1] = "1 in 1" } do
+	-- Alex's zebra: the sign said 1 in 930, for that coat and at least that size.
+	local zebra = WildOdds.text(WildOdds.chance("Zebra_Brown", 3.46, nil))
+	check("odds: a Big zebra", zebra == "1 in 49", zebra)
+	local huge, gigantic = WildOdds.text(WildOdds.chance("Zebra_Brown", 3.6, nil)), WildOdds.text(WildOdds.chance("Zebra_Brown", 5.6, nil))
+	check("odds: a Huge and a Gigantic zebra", huge == "1 in 268" and gigantic == "1 in 2,457", huge .. " and " .. gigantic)
+	check("odds: every Big zebra has the same", zebra == WildOdds.text(WildOdds.chance("Zebra_Dark", 1.76, nil)))
+	for chance, text in { [1 / 4.4] = "1 in 4.4", [1 / 87] = "1 in 87", [1 / 2481] = "1 in 2,481", [1 / 1234567] = "1 in 1,234,567", [0.25] = "1 in 4", [1] = "1 in 1" } do
 		check("odds: " .. text, WildOdds.text(chance) == text, WildOdds.text(chance))
 	end
 end
@@ -991,6 +1007,7 @@ do
 	local sign = find(gui, "Odds")
 	check("odds: the sign is up at the start of a chase", sign ~= nil and math.abs(sign.Position.Y.Offset - (760 * 0.225 - 9)) < 0.1, sign and sign.Position)
 	check("odds: with the odds of that animal", sign ~= nil and find(sign, "Chance").Text == "ODDS: " .. string.upper(WildOdds.text(WildOdds.chance("Llama_White", 2.31, "Gold"))), sign and find(sign, "Chance").Text)
+	check("odds: and what they are of", sign ~= nil and find(sign, "What").Text == "for a Big Gold Llama (2.31x)", sign and find(sign, "What").Text)
 	ui:odds(nil)
 	check("odds: and gone before the poster", find(gui, "Odds") == nil and #problems == 0, problems[1])
 	ui:destroy()
@@ -1002,6 +1019,7 @@ local finds = {
 	big_gold = { variant = "Llama_White", size = 2.31, finish = "Gold" },
 	widest = { variant = "TreeFrog_Strawberry", size = 12.34, finish = "Diamond" },
 	legendary = { variant = "Lion_Lioness", size = 3.9 },
+	zebra = { variant = "Zebra_Brown", size = 3.46 },
 }
 for screenName, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT, tiny_phone = TINY } do
 	for findName, found in finds do

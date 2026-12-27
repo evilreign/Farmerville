@@ -1,6 +1,6 @@
 --!strict
 -- The sign that says how lucky a find is: its rarity, size class and finish, the odds of
--- meeting it (Shared/WildOdds.luau), and what it is. It hangs inside the black bar over the
+-- meeting one like it (Shared/WildOdds.luau), and what those are the odds of. It hangs inside the black bar over the
 -- standoff's close-ups, so it covers neither face, nor the LEAVE button at the bottom.
 --   OddsSign.new(root, find, rng) -> { holder, scale }    find: { variant, size, finish? }
 --   OddsSign.fit(sign, screenHeight)   root's height in virtual px; again when it changes
@@ -66,7 +66,9 @@ function OddsSign.new(root: Instance, find: Find, rng: Random): Sign
 		Western.stroke(l, Western.INK, 2.5, 0, true)
 	end
 	line("Chance", "ODDS: " .. string.upper(WildOdds.text(WildOdds.chance(find.variant, find.size, find.finish))), 48, 46, Western.CONDENSED, Western.BRASS_LIGHT)
-	line("What", AnimalInfo.label(find.variant) .. ", " .. AnimalInfo.sizeText(find.size) .. " size", 98, 27, Western.SERIF, Western.CREAM)
+	-- What the odds are of: its species, not its coat.
+	local what = AnimalInfo.label(AnimalInfo.speciesOf(find.variant), find.size, find.finish)
+	line("What", "for a" .. (if string.find(what, "^[AEIOU]") then "n " else " ") .. what .. " (" .. AnimalInfo.sizeText(find.size) .. ")", 98, 27, Western.SERIF, Western.CREAM)
 
 	return { holder = holder, scale = Western.new("UIScale", {}, holder) }
 end
