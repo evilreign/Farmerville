@@ -15,19 +15,36 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 `src/shared/Config/Upgrades.luau`, except how much a bucket holds and how much
 more water a well gives (`src/shared/Config/Water.luau`).
 
-| Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
-|---|---|---|---|---|---|---|
-| 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 4x | 10,000 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 16x | 100,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 64x | 1,000,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 250x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 1,000x | | | | |
-| 7, Frost | 1 billion | 3,000x | | | | |
-| 8, Molten | 4 billion | 9,000x | | | | |
-| 9, Thunder | 12 billion | 27,000x | | | | |
-| 10, Diamond | 30 billion | 80,000x | | | | |
-| 11, Cosmic | 75 billion | 240,000x | | | | |
+| Tier | Lassos and boots | XP | Pasture | Animals eat and drink |
+|---|---|---|---|---|
+| 1 | free | 1x | free | as usual |
+| 2 | 1,000 | 4x | 3,000 | 10% less |
+| 3 | 6,000 | 16x | 20,000 | 20% less |
+| 4 | 30,000 | 64x | 150,000 | 30% less |
+| 5 | 400,000 | 250x | 25,000,000 | 40% less |
+| 6 | 5,000,000 | 1,000x | | |
+| 7, Frost | 1 billion | 3,000x | | |
+| 8, Molten | 4 billion | 9,000x | | |
+| 9, Thunder | 12 billion | 27,000x | | |
+| 10, Diamond | 30 billion | 80,000x | | |
+| 11, Cosmic | 75 billion | 240,000x | | |
+
+| Bucket | Holds | Price | A normal player buys it after |
+|---|---|---|---|
+| Plastic | 100 | free | |
+| Wooden | 250 | 10,000 | 0.9 h |
+| Tin | 500 | 100,000 | 2.5 h |
+| Copper | 1,000 | 1,000,000 | 3.3 h |
+| Golden | 2,000 | 10,000,000 | 4.4 h |
+| Frost | 3,000 | 100,000,000 | 5 h |
+| Molten | 4,500 | 1 billion | 7 h |
+| Thunder | 6,500 | 4 billion | 10 h |
+| Diamond | 9,000 | 12 billion | 13 h |
+| Cosmic | 12,000 | 40 billion | 17 h |
+
+The times are from the simulation, where a player buys a bucket once they have three times its price. A farm there drinks about
+1,000 water an hour after 4 hours and 4,000 after 17, when all its animals together hold about 14,000. The biggest trough holds 8,000.
+A server that still runs the version with five buckets lowers a better one to golden when it saves, so restart old servers when publishing.
 
 ## Land and barns
 

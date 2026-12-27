@@ -297,6 +297,10 @@ play = function(part, kind, station)
 	else
 		levelBar.destroy()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
+		-- It didn't start, or broke off: the card is back at once for another try.
+		if not stay.left and body() then
+			openSignUp(part)
+		end
 	end
 end
 
