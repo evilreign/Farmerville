@@ -22,13 +22,6 @@ return {
 		eyes = { left = Vector3.new(-0.31, 0.473, 0.14), right = Vector3.new(0.31, 0.473, 0.14), radius = 0.094, restLeft = Vector3.new(-0.31, -0.226, -0.438), restRight = Vector3.new(0.31, -0.226, -0.438) },
 		neck = { centre = Vector3.new(0, 0.001, -0.743), axis = Vector3.new(0, 0.042, 0.999), radius = 0.636, noose = 0.700, restCentre = Vector3.new(0, -0.537, 0.514), restAxis = Vector3.new(0, 0.692, -0.722) },
 	},
-	Cougar = {
-		walkSpeed = 2.87,
-		runSpeed = 15.43,
-		fleeSpeed = 22.15,
-		eyes = { left = Vector3.new(-0.249, 0.672, 0.203), right = Vector3.new(0.249, 0.672, 0.203), radius = 0.108, restLeft = Vector3.new(-0.249, 0.22, -0.667), restRight = Vector3.new(0.249, 0.22, -0.667) },
-		neck = { centre = Vector3.new(0, -0.375, -0.304), axis = Vector3.new(0, 0.879, 0.476), radius = 0.601, noose = 0.661, restCentre = Vector3.new(0, -0.313, 0.368), restAxis = Vector3.new(0, 0.498, -0.867) },
-	},
 	Wolverine = {
 		walkSpeed = 1.65,
 		runSpeed = 7.60,
