@@ -32,16 +32,16 @@ are 17 smaller ones that come in between:
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level, before the pace of World 1 was raised |
 |---|---|---|---|---|---|
-| 1 | 1 | free | 100 | 100 |  |
-| 2 | 1 | 100 | 155 | 150 | 5 |
-| 3 | 2 | 600 | 240 | 230 | 10 to 15 |
-| 4 | 2 | 2,500 | 370 | 350 | 15 to 20 |
-| 5 | 3 | 7,500 | 570 | 530 | 30 to 35 |
-| 6 | 3 | 20,000 | 870 | 800 | 40, or just after the first rebirth |
-| 7 | 4 | 50,000 | 1,320 | 1,200 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 1,850 | 1,800 | 70 to 80 |
-| 9 | 5 | 250,000 | 2,650 | 2,700 | 85 to 90 |
-| 10 | 5 | 500,000 | 3,750 | 4,100 | 95 to 120, before or after the second rebirth |
+| 1 | 1 | free | 100 | 110 |  |
+| 2 | 1 | 100 | 155 | 175 | 5 |
+| 3 | 2 | 600 | 240 | 275 | 10 to 15 |
+| 4 | 2 | 2,500 | 370 | 425 | 15 to 20 |
+| 5 | 3 | 7,500 | 570 | 655 | 30 to 35 |
+| 6 | 3 | 20,000 | 870 | 1,000 | 40, or just after the first rebirth |
+| 7 | 4 | 50,000 | 1,320 | 1,520 | 50, after the first rebirth |
+| 8 | 4 | 120,000 | 1,850 | 2,200 | 70 to 80 |
+| 9 | 5 | 250,000 | 2,650 | 3,100 | 85 to 90 |
+| 10 | 5 | 500,000 | 3,750 | 4,400 | 95 to 120, before or after the second rebirth |
 | 11 | 6 | 1,000,000 | 5,300 | 6,200 | 90 to 110 |
 | 12 | 6 | 2,000,000 | 7,500 | 9,400 | 120 to 130 |
 | 13 | 7 | 4,000,000 | 11,300 | 14,200 | 140 |
@@ -54,8 +54,8 @@ are 17 smaller ones that come in between:
 Every tier of the minigames, boots and lassos gives at least 1.4 times the XP of the one before, so a player
 feels each one. The message after buying says how much (`Upgrades.xpStep`).
 
-A race gives a little more than the bull of the same tier up to the ninth, and less after that, down to 78% on the last seven (the owner found it too fast at high levels). It is
-shorter (about 31 seconds against 37 on the first tier, 22 against 28 on the last), so for the same skill Speed comes in a quarter to a half faster than Strength at first and about as fast on the last tiers.
+A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 86% up to the eleventh and about 79% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
+A race takes about 31 seconds against 37 on the first tier, and 22 against 28 on the last.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.

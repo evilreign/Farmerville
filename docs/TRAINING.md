@@ -91,7 +91,7 @@ published place (`tests/long_race/farm.json`). Update that file when a house or 
 
 Eighteen bulls and eighteen courses, two of each for every zone of World 1. The first is free, the others cost
 coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 1.4 to 1.6 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
-A race gives a little more than the bull of the same tier up to the ninth, and less after that, down to 78% on the last seven (the owner found it too fast at high levels). It takes less time, so Speed comes in a quarter to a half faster than Strength at first and about as fast on the last tiers. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 86% up to the eleventh and about 79% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Zone | Course | Coins | XP for a full race | Rooster | The course |
 |---|---|---|---|---|---|
@@ -116,11 +116,11 @@ A race gives a little more than the bull of the same tier up to the ninth, and l
 
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
-| 1 | Barrel Buck, Haystack Hank | free, 100 | 100, 150 |
-| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 230, 350 |
-| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 530, 800 |
-| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 1,200, 1,800 |
-| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 2,700, 4,100 |
+| 1 | Barrel Buck, Haystack Hank | free, 100 | 110, 175 |
+| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 275, 425 |
+| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 655, 1,000 |
+| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 1,520, 2,200 |
+| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 3,100, 4,400 |
 | 6 | Iron Longhorn, Frozen Fury | 1,000,000, 2,000,000 | 6,200, 9,400 |
 | 7 | Midnight Outlaw, Bone Rattler | 4,000,000, 8,000,000 | 14,200, 21,400 |
 | 8 | Molten Diablo, Emerald Dragon | 12,000,000, 20,000,000 | 32,200, 48,400 |
