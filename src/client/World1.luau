@@ -4,12 +4,14 @@
 --     its ticket, auto-buy can pay for it, or they are already inside), and says so when they may not;
 --   * warns them near the way out if they are leaving without an animal, and
 --     reminds them where to take the one on their lasso;
+--   * asks first when they reset their character in a zone, which ends the trip too;
 --   * blinks the eyes in the animal tunnels;
 --   * keeps the jungle's fires licking and flickering.
 -- The server has the last word on who gets through (World1Service).
 --   World1.start(player)
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +20,7 @@ local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local ZoneNeeds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneNeeds"))
 local Chase = require(script.Parent.Chase.Controller)
 local State = require(script.Parent.State)
+local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local Notifications = require(script.Parent.UI.Notifications)
 local Util = require(script.Parent.Util)
 local Window = require(script.Parent.UI.Window)
@@ -156,6 +159,34 @@ local function runLeaving(player: Player)
 	end
 end
 
+-- Reset Character in Roblox's own menu. Ours only takes its place while they are in a zone.
+local function watchReset(player: Player)
+	local asked = Instance.new("BindableEvent")
+	asked.Event:Connect(function()
+		local function reset()
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.Health = 0
+			end
+		end
+		if Chase.isBusy() then
+			reset() -- the way out if a chase ever gets stuck
+		else
+			LeaveWarning.check(reset)
+		end
+	end)
+	local ours = false
+	while true do
+		local zone = player:GetAttribute("World1Zone")
+		local want = type(zone) == "number" and zone > 0
+		-- Fails until Roblox's menu has loaded, so keep trying.
+		if want ~= ours and pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", if want then asked else true) then
+			ours = want
+		end
+		task.wait(0.5)
+	end
+end
+
 local function setEyes(eyes: Instance, shown: boolean)
 	for _, part in eyes:GetChildren() do
 		if part:IsA("BasePart") then
@@ -263,6 +294,7 @@ end
 function World1.start(player: Player)
 	task.spawn(runBarrier, player)
 	task.spawn(runLeaving, player)
+	task.spawn(watchReset, player)
 	task.spawn(runEyes)
 	runFires()
 end
