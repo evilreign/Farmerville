@@ -27,6 +27,7 @@ return {
 	},
 	floor = Enum.Material.Ice,
 	wall = Enum.Material.Glacier,
+	skin = "frost",
 	acrossTrail = { { name = "W2_FrostArch", along = 341, r = 30 } },
 	keepWall = {
 		{ side = DOOR.side, along = DOOR.along, room = 30 },

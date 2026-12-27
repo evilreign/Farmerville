@@ -837,5 +837,6 @@ PACKS = {
     "Zone5": ["CrystalShrine", "CrystalRuneColumn", "CrystalFallenColumn", "CrystalLamp", "CrystalRock_B", "CrystalShards", "CrystalStones", "CrystalGrass"],
     "Zone5Falls": ["CrystalFalls", "CrystalPool", "CrystalSplitBoulder", "CrystalBalanced", "CrystalRock_A"],
     "Zone5Heart": ["CrystalHeart"],
-    "Zone5Spires": ["CrystalSpireViolet", "CrystalSpireCyan", "CrystalSpireRose", "CrystalSpireTwin", "CrystalBeam", "CrystalArch", "CrystalHang_A", "CrystalHang_B", "CrystalHangRock"],
+    "Zone5Spires": ["CrystalSpireViolet", "CrystalSpireCyan", "CrystalSpireRose", "CrystalSpireTwin", "CrystalHangRock"],
+    "Zone5Arch": ["CrystalBeam", "CrystalArch", "CrystalHang_A", "CrystalHang_B"],
 }

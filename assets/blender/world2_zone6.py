@@ -1247,7 +1247,8 @@ MODELS = named(MODELS, dict(
     IceShards="FrostShards", FrostGrass="FrostGrass", Icicle_A="FrostIcicle_A", Icicle_B="FrostIcicle_B", IceCurtain="FrostCurtain"), against=("FrostVaultDoor", "FrostFalls"), hangs=("FrostIcicle_A", "FrostIcicle_B", "FrostCurtain"),
     weights=dict(FrostLantern=1.3, FrostIceTower_A=0.8, FrostIceTower_B=0.8))
 PACKS = {
-    "Zone6": ["FrostColumn", "FrostColumnFallen", "FrostChest", "FrostRelic", "FrostLantern", "FrostSled", "FrostRock_A", "FrostRock_B", "FrostDrift", "FrostSnowMound", "FrostShards", "FrostGrass"],
+    "Zone6Relics": ["FrostColumn", "FrostChest", "FrostRelic", "FrostSled"],
+    "Zone6": ["FrostColumnFallen", "FrostLantern", "FrostRock_A", "FrostRock_B", "FrostDrift", "FrostSnowMound", "FrostShards", "FrostGrass"],
     "Zone6Door": ["FrostVaultDoor"],
     "Zone6Falls": ["FrostArch", "FrostFalls", "FrostLake"],
     "Zone6Ice": ["FrostIceTower_A", "FrostIceTower_B", "FrostSpire", "FrostTree", "FrostTreeSmall", "FrostIcicle_A", "FrostIcicle_B", "FrostCurtain"],

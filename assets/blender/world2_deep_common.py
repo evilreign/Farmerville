@@ -15,9 +15,11 @@ from mathutils.bvhtree import BVHTree
 import buildings as B
 import world1 as W1
 import world1_jungle_props as JP
+import world1_packs as W1P
 import world1_props as P
 from buildings import srgb
 
+W1P.UV_GAP = 5.0                                            # with less, a seam here and there takes on the colour of its neighbour on the texture
 V, UP, TAU = B.V, Vector((0, 0, 1)), math.tau
 sm, sol, polar = P.sm, P.sol, JP.polar
 FRONT = Matrix.Rotation(math.pi / 2, 4, "X")                 # turns a lathe so that its axis points at the viewer
@@ -99,8 +101,23 @@ def cap(k, at, r, key, h=0.62, sides=20, rim=None, under="deep_stem", tilt=(0.0,
     k.lathe([(r * 0.985, r * 0.05), (r * 0.88, r * h * 0.45), (r * 0.66, r * h * 0.76), (r * 0.36, r * h * 0.95), (0, r * h)], sides, key, M=M, caps=False)
 
 
+def straight_edges(kit):
+    """Cuts loose the pale strips along a crystal's edges (paints that end in _edge). Each then lies straight on the texture; as part of
+    a slanted face its side would come out as a row of steps."""
+    pale = {i for i, key in enumerate(kit.keys) if key.endswith("_edge")}
+    cut = []
+    for e in kit.bm.edges:
+        if len(e.link_faces) == 2:
+            a, b = e.link_faces
+            if a.material_index in pale or b.material_index in pale:
+                if a.material_index != b.material_index or a.normal.dot(b.normal) < 0.9986:
+                    cut.append(e)
+    bmesh.ops.split_edges(kit.bm, edges=cut)
+
+
 def to_object(kit, name):
     """Kit.to_object for a finished kit: its normals are settled already, and turning them out again could flip the shells left open by `unseen`."""
+    straight_edges(kit)
     me = bpy.data.meshes.new(name)
     kit.bm.to_mesh(me)
     kit.bm.free()
@@ -126,9 +143,11 @@ def unseen(s, hangs=False, against=False):
     for kit in kits:
         bmesh.ops.recalc_face_normals(kit.bm, faces=kit.bm.faces[:])
         bmesh.ops.triangulate(kit.bm, faces=kit.bm.faces[:])
+        bmesh.ops.dissolve_degenerate(kit.bm, dist=0.03, edges=kit.bm.edges[:])      # needles too thin for the texture
+        bmesh.ops.triangulate(kit.bm, faces=kit.bm.faces[:])
     trees = [BVHTree.FromBMesh(kit.bm) for kit in kits]
     for kit in kits:
-        dead = []
+        dead, hidden = [], set()
         for f in kit.bm.faces:
             n = f.normal
             c = f.calc_center_median()
@@ -155,7 +174,14 @@ def unseen(s, hangs=False, against=False):
                 if seen:
                     break
             if not seen:
-                dead.append(f)
+                hidden.add(f)
+        gone = hidden | set(dead)
+        for f in list(hidden):                                   # a needle in a crease, all alone: without it there would be a slit
+            alive = sum(any(o not in gone for o in e.link_faces if o is not f) for e in f.edges)
+            thin = 2 * f.calc_area() / max(e.calc_length() for e in f.edges) < 0.12
+            if alive == 3 or (alive == 2 and thin):
+                hidden.discard(f)
+        dead += hidden
         bmesh.ops.delete(kit.bm, geom=dead, context="FACES")
         kit.to_object = functools.partial(to_object, kit)
 
