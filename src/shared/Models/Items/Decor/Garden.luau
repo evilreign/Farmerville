@@ -448,7 +448,7 @@ items.deco_rose_arch = function(model: Model, size: Vector3, rng: Random)
 end
 
 -------------------------------------------------------------------------------
--- Rare: Bronze Sundial (4 x 4 x 4)
+-- Rare: Bronze Sundial (4 x 6 x 4)
 -------------------------------------------------------------------------------
 items.deco_sundial = function(model: Model, size: Vector3, rng: Random)
 	local granite = rgb(128, 126, 122)
@@ -466,27 +466,27 @@ items.deco_sundial = function(model: Model, size: Vector3, rng: Random)
 		end
 	end
 	-- fluted column
-	cyl(model, 1.9, 1.1, CF(0, 1.6, 0), lime, M.Limestone)
+	cyl(model, 3.9, 1.1, CF(0, 2.6, 0), lime, M.Limestone)
 	for i = 0, 7 do
 		local a = i / 8 * TAU
-		box(model, V3(0.1, 1.6, 0.1), CF(math.cos(a) * 0.55, 1.6, math.sin(a) * 0.55) * ANG(0, -a, 0), vary(lime, rng, 0, 0.02, 0.05), M.Limestone, true)
+		box(model, V3(0.1, 3.6, 0.1), CF(math.cos(a) * 0.55, 2.6, math.sin(a) * 0.55) * ANG(0, -a, 0), vary(lime, rng, 0, 0.02, 0.05), M.Limestone, true)
 	end
 	cyl(model, 0.12, 1.3, CF(0, 0.72, 0), lime, M.Limestone, true)
-	cyl(model, 0.12, 1.3, CF(0, 2.5, 0), lime, M.Limestone, true)
+	cyl(model, 0.12, 1.3, CF(0, 4.5, 0), lime, M.Limestone, true)
 	for k = 0, 1 do
-		box(model, V3(1.7, 0.25, 1.7), CF(0, 2.675, 0) * ANG(0, k * math.pi / 4, 0), vary(granite, rng, 0, 0.02, 0.04), M.Granite, false, { Reflectance = 0.05 })
+		box(model, V3(1.7, 0.25, 1.7), CF(0, 4.675, 0) * ANG(0, k * math.pi / 4, 0), vary(granite, rng, 0, 0.02, 0.04), M.Granite, false, { Reflectance = 0.05 })
 	end
 	-- dial plate
-	cyl(model, 0.14, 2.0, CF(0, 2.86, 0), vary(bronze, rng, 0, 0.03, 0.03), M.Metal, false, { Reflectance = 0.08 })
-	cyl(model, 0.12, 1.86, CF(0, 2.88, 0), bronze, M.Metal, true)
-	cyl(model, 0.02, 1.5, CF(0, 2.94, 0), verdigris, M.CorrodedMetal, true)
+	cyl(model, 0.14, 2.0, CF(0, 4.86, 0), vary(bronze, rng, 0, 0.03, 0.03), M.Metal, false, { Reflectance = 0.08 })
+	cyl(model, 0.12, 1.86, CF(0, 4.88, 0), bronze, M.Metal, true)
+	cyl(model, 0.02, 1.5, CF(0, 4.94, 0), verdigris, M.CorrodedMetal, true)
 	for i = 0, 11 do
 		local a = i / 12 * TAU
-		box(model, V3(0.06, 0.03, 0.22), CF(math.cos(a) * 0.82, 2.95, math.sin(a) * 0.82) * ANG(0, -a + math.pi / 2, 0), PAL.brass, M.Metal, true)
+		box(model, V3(0.06, 0.03, 0.22), CF(math.cos(a) * 0.82, 4.95, math.sin(a) * 0.82) * ANG(0, -a + math.pi / 2, 0), PAL.brass, M.Metal, true)
 	end
-	wedge(model, V3(0.08, 0.7, 0.9), CF(0, 3.29, 0.05), bronze, M.Metal, true, { Reflectance = 0.1 })
-	ball(model, 0.16, V3(0, 3.62, 0.5), PAL.brass, M.Metal, true)
-	cyl(model, 0.06, 0.22, CF(0, 2.97, 0), PAL.brass, M.Metal, true)
+	wedge(model, V3(0.08, 0.7, 0.9), CF(0, 5.29, 0.05), bronze, M.Metal, true, { Reflectance = 0.1 })
+	ball(model, 0.16, V3(0, 5.62, 0.5), PAL.brass, M.Metal, true)
+	cyl(model, 0.06, 0.22, CF(0, 4.97, 0), PAL.brass, M.Metal, true)
 	-- moss and ivy at the foot
 	for i = 1, 5 do
 		local a = i / 5 * TAU + rng:NextNumber(0, 0.5)

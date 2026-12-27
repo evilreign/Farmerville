@@ -388,11 +388,11 @@ return {
 		welds = { { "GlowBulbs", "StringBulbs" } },
 	},
 	deco_sundial = {
-		height = 3.965,
+		height = 5.965,
 		idle = "Garden_Sundial_Idle",
 		joints = {
-			{ "SundialRingA", "HumanoidRootPart", Vector3.new(0, 3.02, 0) },
-			{ "SundialRingB", "SundialRingA", Vector3.new(0, 3.02, 0) },
+			{ "SundialRingA", "HumanoidRootPart", Vector3.new(0, 5.02, 0) },
+			{ "SundialRingB", "SundialRingA", Vector3.new(0, 5.02, 0) },
 		},
 	},
 	deco_tiered_fountain = {
