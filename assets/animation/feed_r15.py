@@ -38,7 +38,8 @@ GRIP_WIDTH = 1.7            # between the flat sides that the palms press on
 TAB = (-0.89, 2.32, 0.0)    # the strip's pull tab, on the player's left
 MOUTH_Y = 2.12
 
-PRESS = 0.23                # how far a modelled hand sinks into the cloth, in hand widths: its thumb sticks out
+PRESS, PRESS_BLOCK = 0.42, 0.1  # how far a modelled hand sinks into the cloth, in hand widths, and a plain block:
+                            # a modelled one is hollow with its thumb out. Alex: rather slightly too close than not enough
 NARROWEST = 0.5             # long, thin arms meet closer than this: they hug the bag a little tighter
 TALLEST, SLIM = 0.88, 1.25  # the bag never grows taller than this, or it hides the face; a narrow one may be this much slimmer
 
@@ -49,9 +50,9 @@ TALLEST, SLIM = 0.88, 1.25  # the bag never grows taller than this, or it hides 
 # every pose, so check() compares them.
 # Each clip has its own grip: carried with the fingers round the front corners, poured with them
 # lower along the sides. FeedBag.regrip turns the bag from one to the other while the arms go up.
-HOLD = dict(lean=2, upper=47, fore=50, hand=96, pitch=-109, height=1.0, depth=-0.24, splay=(3, -20, -31))
-POUR = dict(lean=-7, upper=87, fore=90, hand=38, pitch=-140, height=0.9, depth=-0.05, splay=(3, -23, -16))
-POUR_HIGH = dict(lean=-7, upper=122, fore=125, hand=52, pitch=-148, height=0.75, depth=0.0, splay=(3, -23, -16))
+HOLD = dict(lean=2, upper=47, fore=50, hand=96, pitch=-109, height=1.0, depth=-0.3, splay=(3, -30, -34))
+POUR = dict(lean=-7, upper=87, fore=90, hand=38, pitch=-140, height=0.9, depth=-0.05, splay=(3, -33, -20))
+POUR_HIGH = dict(lean=-7, upper=122, fore=125, hand=52, pitch=-148, height=0.75, depth=0.0, splay=(3, -33, -20))
 
 # Only the upper body, so the legs keep walking under a carried bag.
 UPPER = [j for j in rig.JOINTS if "Leg" not in j and "Foot" not in j and j != "LowerTorso"]
@@ -134,7 +135,7 @@ def fit():
     body. Models/FeedGrip.luau does the same sum."""
     x = fk(pose(HOLD))["RightHand"][1][0]
     width, height, _ = rig.RIG["RightHand"][3]
-    press = PRESS * width if height > width else 0
+    press = width * (PRESS if height > width else PRESS_BLOCK)
     wide = max(2 * (x - width / 2 + press) / GRIP_WIDTH, NARROWEST)
     return wide, min(wide * SLIM, TALLEST), x
 
@@ -176,9 +177,9 @@ def clip_tear():
         p["LeftHand"] = (*lh, 0, 0, 0)
         return p
     start = pose(HOLD)
-    grab = at(tab=(-0.13, -0.2, 0.05), lh=(10, 0, 20), turn=(0, -4, 0), head=(-10, 14, 0))
-    strain = at(tab=(-0.16, -0.18, 0.08), lh=(18, 0, 20), turn=(-3, -9, 2), head=(-12, 18, 0))
-    rip = at(tab=(-0.22, -0.1, 0.08), lh=(4, 0, 14), turn=(1, 2, 0), head=(-8, 14, 0))
+    grab = at(tab=(-0.05, -0.2, 0.03), lh=(10, 0, 20), turn=(0, -4, 0), head=(-10, 14, 0))
+    strain = at(tab=(-0.08, -0.18, 0.05), lh=(18, 0, 20), turn=(-3, -9, 2), head=(-12, 18, 0))
+    rip = at(tab=(-0.14, -0.1, 0.05), lh=(4, 0, 14), turn=(1, 2, 0), head=(-8, 14, 0))
     toss = at(left=(-2.2, 4.0, -0.8), lh=(-10, 0, -20), out=0.2, drop=0.1, turn=(3, 12, 0), head=(-4, 16, 0))
     keys = [K(0, start, EASE_SMOOTH), K(0.3, grab, EASE_SMOOTH), K(0.62, strain, EASE_ACCEL),
             K(0.78, rip, EASE_SETTLE, markers=["Rip"]), K(1.04, toss, EASE_SMOOTH), K(1.4, start, EASE_SMOOTH)]
@@ -261,7 +262,7 @@ def poses_luau(tear):
             "-- Models/FeedGrip.luau. Angles are in degrees about the\n"
             "-- shoulder axis: 0 hangs down, 90 points ahead. docs/FEED.md, Animations.\n"
             "return {\n"
-            f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tpress = {PRESS}, -- how far a modelled hand sinks into the cloth, in hand widths\n"
+            f"\tgripWidth = {GRIP_WIDTH}, -- the bag's width between the palms\n\tpress = {PRESS}, -- how far a modelled hand sinks into the cloth, in hand widths\n\tpressBlock = {PRESS_BLOCK}, -- the same for a plain block hand\n"
             f"\tnarrowest = {NARROWEST}, -- long, thin arms hug it a little tighter\n\ttallest = {TALLEST}, -- the bag gets wider than this, not taller, or it hides the face\n\tslim = {SLIM}, -- how much taller for its width a narrow bag may be\n\tmouth = {MOUTH_Y}, -- height of the open end\n"
             + row("hold", HOLD) + row("Pour", POUR) + row("PourHigh", POUR_HIGH)
             + f"\t-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag\n"

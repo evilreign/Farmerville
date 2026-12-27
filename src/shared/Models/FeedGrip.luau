@@ -70,7 +70,7 @@ local function measure(character: Instance): Body
 		hand = -wristIn,
 		width = hand.Size.X,
 		-- A modelled hand is long, and its thumb reaches further in than the palm.
-		press = if hand.Size.Y > hand.Size.X then Poses.press * hand.Size.X else 0,
+		press = hand.Size.X * if hand.Size.Y > hand.Size.X then Poses.press else Poses.pressBlock,
 	}
 end
 
