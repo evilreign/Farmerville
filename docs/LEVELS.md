@@ -130,13 +130,15 @@ than a player has saved in it, the rest goes on to the next level. No level is e
   `src/client/UI/LevelBars.luau`.
 - `src/client/LevelUp.luau` plays the celebration. It waits while the player's
   `InMinigame` attribute is true.
-- `src/client/Training/LevelBar.luau` shows the bar and each level up live during training.
+- `src/client/Training/LevelBar.luau` shows the bar and each level up live during training:
+  "LEVEL UP!", light round the body you see (in a race that is your copy on the long course, not your
+  real character on the oval), and `LevelUp_Run`, a clip of the arms and head only.
   Such a level is not shown again after the round: no clip, no burst, no banner. Only one that comes
   just as you leave, too late for the bar, gets its banner right then. Check: `lune run tests/level_once/check.luau`.
 
 ## The level-up animation
 
-Two standard clips, `LevelUp_Strength` and `LevelUp_Speed`, made by
+Three standard clips, `LevelUp_Strength`, `LevelUp_Speed` and `LevelUp_Run` (during a round), made by
 `assets/animation/level_r15.py` into `src/shared/Clips/LevelUp.luau`. Edit and
 publish them exactly like the chase clips (docs/CHASE.md, "Animations"); a live
 game needs their ids in `src/shared/Chase/AnimationIds.luau`. A rebirth plays the

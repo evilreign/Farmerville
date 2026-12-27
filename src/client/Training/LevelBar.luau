@@ -3,7 +3,9 @@
 -- buttons that fills as each bit of XP is paid, and "LEVEL UP!" the moment it is
 -- full. It is on screen from the first round until the last result card closes.
 --
---   local bar = LevelBar.new(kind)
+--   local bar = LevelBar.new(kind, stage)
+--     stage.body()    the body you see yourself as now, or nil: the light of a level goes round it
+--     stage.cheer()   play the clip for a level up, if this is a moment for it
 --   bar.lower()     Auto and Leave are gone: to the bottom, to leave room for the result card
 --   bar.destroy()
 --
@@ -19,6 +21,7 @@ local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
 
+local BullUI = require(script.Parent.BullUI)
 local CardLayout = require(script.Parent.CardLayout)
 local TrainingUI = require(script.Parent.TrainingUI)
 
@@ -33,8 +36,12 @@ local LOOKS = {
 }
 local FILL_TIME = 0.35 -- seconds the bar takes to reach its new place
 local RUSH_TIME = 0.12 -- and to fill up when several levels came at once
-local WORDS_TIME = 1.5 -- seconds "LEVEL UP!" stays after the last level
+local WORDS_TIME = 1.8 -- seconds "LEVEL UP!" stays after the last level
 
+local WORDS = Vector2.new(340, 104)
+local NARROW = 1000 -- a phone held upright has no room beside the player
+
+export type Stage = { body: () -> BasePart?, cheer: () -> () }
 export type LevelBar = { lower: () -> (), destroy: () -> () }
 
 local function outlined(props: { [string]: any }): TextLabel
@@ -46,7 +53,7 @@ local function outlined(props: { [string]: any }): TextLabel
 	return label
 end
 
-function LevelBar.new(kind: Config.Kind): LevelBar
+function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 	local look = LOOKS[kind]
 	local gui, root = C.screen("TrainingLevel", 46)
 
@@ -61,9 +68,30 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		BackgroundColor3 = Colors.ink,
 		Parent = root,
 	})
-	local lowered = false
-	local function place(corners: boolean)
-		bar.Position = UDim2.new(0.5, 0, 1, if lowered or (corners and kind == "strength") then -CardLayout.BAR_UP else -102)
+	-- "LEVEL UP!" to the left of the player, clear of the words each game shows in the middle.
+	-- Upright it is between the race's bar and those words, or over the bull's head.
+	local words = C.frame({ Name = "LevelUp", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(WORDS.X, WORDS.Y), Visible = false, Parent = root })
+	local wordsScale = Instance.new("UIScale")
+	wordsScale.Parent = words
+	local full = 1 -- the scale of the words here
+
+	local lowered, wide = false, false
+	local function standBar()
+		bar.Position = UDim2.new(0.5, 0, 1, if lowered or (wide and kind == "strength") then -CardLayout.BAR_UP else -102)
+	end
+	local function place(corners: boolean, height: number, width: number)
+		wide = corners
+		full = math.clamp(height / 640, 0.72, 1.1)
+		if width < NARROW then
+			words.Position = if kind == "strength" then UDim2.fromScale(0.5, 0.42) else UDim2.new(0.5, 0, 0, 190)
+		else
+			-- Beside the bull's loops, or level with the runner.
+			local room = if kind == "strength" then (width - BullUI.loopsWidth(height)) / 2 else width * 0.42
+			full = math.min(full, (room - 16) / WORDS.X)
+			words.Position = UDim2.new(0, math.min(width * 0.21, room - 8 - WORDS.X / 2 * full), 0.45, 0)
+		end
+		wordsScale.Scale = full
+		standBar()
 	end
 	TrainingUI.fit(root, place)
 	Theme.corner(bar, 14)
@@ -73,12 +101,8 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 	local title = outlined({ Name = "Level", Text = "", TextSize = 20, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), ZIndex = 3, Parent = bar })
 	local count = outlined({ Name = "Count", Text = "", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), ZIndex = 3, Parent = bar })
 
-	-- "LEVEL UP!" to the left of the player, clear of the words each game shows in the middle.
-	local words = C.frame({ Name = "LevelUp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.21, 0.42), Size = UDim2.fromOffset(280, 96), Visible = false, Parent = root })
-	local wordsScale = Instance.new("UIScale")
-	wordsScale.Parent = words
-	outlined({ Text = "LEVEL UP!", TextSize = 42, TextColor3 = look.words, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 50), Parent = words })
-	local newLevel = outlined({ Name = "NewLevel", Text = "", TextSize = 30, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 0, 38), Parent = words })
+	outlined({ Text = "LEVEL UP!", TextSize = 52, TextColor3 = look.words, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 58), Parent = words })
+	local newLevel = outlined({ Name = "NewLevel", Text = "", TextSize = 36, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 44), Parent = words })
 
 	local function shareOf(info: any): number
 		return if info.level >= info.limit then 1 else math.clamp(info.xp / math.max(info.needed, 1), 0, 1)
@@ -112,8 +136,8 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 		local this, reached = shows, level
 		newLevel.Text = string.format("%s %d", look.name, reached)
 		words.Visible = true
-		wordsScale.Scale = 0.5
-		Theme.tween(wordsScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		wordsScale.Scale = full * 0.4
+		Theme.tween(wordsScale, 0.3, { Scale = full }, Enum.EasingStyle.Back)
 		edge.Color = Colors.goldBright
 		fill.BackgroundColor3 = Colors.goldBright
 		Theme.tween(edge, 0.8, { Color = Colors.white })
@@ -144,8 +168,9 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 			fill.Size = UDim2.fromScale(0, 1)
 			label()
 			levelledUp()
-			if level == goal.level then
-				LevelUp.sparkle(kind)
+			if level == goal.level and stage then
+				LevelUp.shine(kind, stage.body())
+				stage.cheer()
 			end
 		end
 		moving = false
@@ -169,7 +194,7 @@ function LevelBar.new(kind: Config.Kind): LevelBar
 	return {
 		lower = function()
 			lowered = true
-			place(false)
+			standBar()
 		end,
 		destroy = function()
 			if alive then
