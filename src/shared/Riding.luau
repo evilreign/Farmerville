@@ -32,20 +32,25 @@ local BONUS = 0.5
 -- The clips that move the rider with the animal's back (assets/animation/mount_r15.py), in the
 -- order of the sines in AnimalSeats: how far each goes either way at full weight, and whether
 -- that is in studs, which grow with the animal, or in degrees, which don't.
-Riding.BOB = 20
-local TILT = 90
+--
+-- There are two sizes of each. Roblox drops a track that weighs less than 0.001, so in the
+-- big ones an animal's breathing would be lost; and together they may not weigh over 1, so
+-- the small ones can't throw anybody as high as a giant does.
+Riding.BIG = { suffix = "", bob = 20, tilt = 90 }
+Riding.SMALL = { suffix = "_Small", bob = 4, tilt = 20 }
 Riding.MOVES = {
-	{ clip = "Mount_Bob", full = Riding.BOB, studs = true },
-	{ clip = "Mount_Bob2", full = Riding.BOB, studs = true },
-	{ clip = "Mount_Sway", full = Riding.BOB, studs = true },
-	{ clip = "Mount_Surge", full = Riding.BOB, studs = true },
-	{ clip = "Mount_Rock", full = TILT, studs = false },
-	{ clip = "Mount_Roll", full = TILT, studs = false },
+	{ clip = "Mount_Bob", studs = true },
+	{ clip = "Mount_Bob2", studs = true },
+	{ clip = "Mount_Sway", studs = true },
+	{ clip = "Mount_Surge", studs = true },
+	{ clip = "Mount_Rock", studs = false },
+	{ clip = "Mount_Roll", studs = false },
 }
+export type Reach = typeof(Riding.BIG)
 -- What it does under a rider in place of Idle, where that would throw them off: a meerkat
 -- stands up on its hind legs. Its Idle in AnimalSeats is measured on this.
 Riding.STILL = { Meerkat = "Graze" } :: { [string]: string }
-Riding.LIFT = "Mount_Lift" -- holds them BOB studs up
+Riding.LIFT = "Mount_Lift" -- holds them `bob` studs up
 
 -- From a narrow back to a broad one, in the order of a seat's `fits`; Mount_Front on any broader.
 local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad" }

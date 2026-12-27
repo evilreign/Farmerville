@@ -118,4 +118,11 @@ return {
 	Mount_Surge = 0,
 	Mount_Rock = 0,
 	Mount_Roll = 0,
+	Mount_Lift_Small = 0,
+	Mount_Bob_Small = 0,
+	Mount_Bob2_Small = 0,
+	Mount_Sway_Small = 0,
+	Mount_Surge_Small = 0,
+	Mount_Rock_Small = 0,
+	Mount_Roll_Small = 0,
 } :: { [string]: number }

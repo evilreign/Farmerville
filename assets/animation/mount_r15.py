@@ -36,8 +36,8 @@ import chase_r15 as rig
 from chase_r15 import EASE_LINEAR, EASE_SMOOTH, Clip, K, P
 
 OUT = os.path.join(rig.ROOT, "src", "shared", "Clips", "Mount.luau")
-BOB = 20.0  # Shared/Riding.luau has it too
-TILT = 90.0  # and this
+BOB, BOB_SMALL = 20.0, 4.0  # Shared/Riding.luau has them too
+TILT, TILT_SMALL = 90.0, 20.0  # and these
 UPRIGHT = (0.55, 0.25)  # of the tilt that the chest and the head take back
 
 THIGH, SHIN = 0.83, 1.02  # hip to knee, knee to ankle
@@ -75,10 +75,11 @@ def seat(name, breath=0.0):
 
 def front(breath=0.0, slope=0):
     """Both legs ahead, knees up a little, heels on the back, hands on the thighs; `slope`: how
-    many degrees the back goes up ahead of them. The hips lean with it, the chest hardly."""
-    p = P(lt=(4 + slope, 0, 0), ut=(2 - 0.7 * slope + 1.6 * breath, 0, 0), hd=(-3 - 0.2 * slope - 1.2 * breath, 0, 0),
+    many degrees the back goes up ahead of them. The legs do it all: the clips that move the hips take their
+    lean over from this one, the more the wilder the ride. The chest leans back out of the way of the knees."""
+    p = P(lt=(4, 0, 0), ut=(2 + 0.3 * max(slope, 0) + 1.6 * breath, 0, 0), hd=(-3 - 0.2 * max(slope, 0) - 1.2 * breath, 0, 0),
           lua=(35, 0, -12), lla=(45, 0, 0), rua=(35, 0, 12), rla=(45, 0, 0),
-          lul=(110, 0, -7), lll=(-55, 0, 0), rul=(110, 0, 7), rll=(-55, 0, 0), lf=(-12, 0, 0), rf=(-12, 0, 0))
+          lul=(110 + slope, 0, -7), lll=(-55, 0, 0), rul=(110 + slope, 0, 7), rll=(-55, 0, 0), lf=(-12, 0, 0), rf=(-12, 0, 0))
     turn, up = math.radians(slope), 0.88  # of the thighs, over the hips
 
     def hand(x, breath):
@@ -92,32 +93,42 @@ def clip_seat(name, pose, note):
     return Clip("Mount_" + name, [K(0, pose()), K(1.2, pose(breath=1.0), EASE_SMOOTH), K(2.4, pose())], loop=True, floor=False, note=note)
 
 
-def clip_lift():
-    return Clip("Mount_Lift", [K(t, P(lt=(-5, 0, 0, 0, BOB, 0)), EASE_LINEAR) for t in (0, 1)], loop=True, priority="Action2",
+def clip_lift(name="Lift", bob=BOB):
+    return Clip("Mount_" + name, [K(t, P(lt=(-5, 0, 0, 0, bob, 0)), EASE_LINEAR) for t in (0, 1)], loop=True, priority="Action2",
                 joints=["LowerTorso"], floor=False, note="The hips held up, for a gait with a higher back.")
 
 
-def clip_move(name, axis, note, n=24):
+def clip_move(name, axis, note, bob=BOB, n=24):
     """The hips along x, y or z (axis 0, 1, 2)."""
     keys = []
     for i in range(n + 1):
         to = [0, 0, 0]
-        to[axis] = BOB * math.sin(2 * math.pi * i / n)
+        to[axis] = bob * math.sin(2 * math.pi * i / n)
         keys.append(K(i / n, P(lt=(-5, 0, 0, *to)), EASE_LINEAR))
     return Clip("Mount_" + name, keys, loop=True, priority="Action2", joints=["LowerTorso"], floor=False, note=note)
 
 
-def clip_tilt(name, axis, note, n=24):
+def clip_tilt(name, axis, note, tilt=TILT, n=24):
     """The hips about x or z (axis 0, 2)."""
     keys = []
     for i in range(n + 1):
         lt, ut, hd = [-5, 0, 0], [-5, 0, 0], [6, 0, 0]  # as in the seats
-        much = TILT * math.sin(2 * math.pi * i / n)
+        much = tilt * math.sin(2 * math.pi * i / n)
         lt[axis] += much
         ut[axis] -= much * UPRIGHT[0]
         hd[axis] -= much * UPRIGHT[1]
         keys.append(K(i / n, P(lt=tuple(lt), ut=tuple(ut), hd=tuple(hd)), EASE_LINEAR))
     return Clip("Mount_" + name, keys, loop=True, priority="Action2", joints=["LowerTorso", "UpperTorso", "Head"], floor=False, note=note)
+
+
+def moves(size, bob, tilt):
+    return [clip_move("Bob" + size, 1, "The hips, up and down with the animal's back.", bob),
+            clip_move("Bob2" + size, 1, "The same, for its second beat.", bob),
+            clip_move("Sway" + size, 0, "The hips, from side to side with the animal's back.", bob),
+            clip_move("Surge" + size, 2, "The hips, back and forth with the animal's back.", bob),
+            clip_tilt("Rock" + size, 0, "Tilting back and forth with the animal's back.", tilt),
+            clip_tilt("Roll" + size, 2, "Tilting from side to side with the animal's back.", tilt),
+            clip_lift("Lift" + size, bob)]
 
 
 def build():
@@ -128,14 +139,7 @@ def build():
             clip_seat("Broad", legs("Broad"), "Riding a broad back, legs as far out as they go."),
             clip_seat("Front", front, "Sitting on a back too wide to straddle, legs ahead."),
             clip_seat("Uphill", lambda breath=0.0: front(breath, UPHILL), "The same where the back goes up steeply ahead."),
-            clip_seat("Downhill", lambda breath=0.0: front(breath, DOWNHILL), "The same where it goes down."),
-            clip_move("Bob", 1, "The hips, up and down with the animal's back."),
-            clip_move("Bob2", 1, "The same, for its second beat."),
-            clip_move("Sway", 0, "The hips, from side to side with the animal's back."),
-            clip_move("Surge", 2, "The hips, back and forth with the animal's back."),
-            clip_tilt("Rock", 0, "Tilting back and forth with the animal's back."),
-            clip_tilt("Roll", 2, "Tilting from side to side with the animal's back."),
-            clip_lift()]
+            clip_seat("Downhill", lambda breath=0.0: front(breath, DOWNHILL), "The same where it goes down.")] + moves("", BOB, TILT) + moves("_Small", BOB_SMALL, TILT_SMALL)
 
 
 def main(argv):

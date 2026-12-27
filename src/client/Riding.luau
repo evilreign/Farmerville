@@ -12,7 +12,7 @@
 -- nose points, slower while that is far off. The Humanoid still does the moving.
 --
 -- The rider sits in the Mount clips (assets/animation/mount_r15.py): the two that fit this back
--- best, mixed, and seven more on top that move them with the animal's back: up and down, sideways,
+-- best, mixed, and seven more on top (in one of two sizes: Rules.BIG and SMALL) that move them with the animal's back: up and down, sideways,
 -- back and forth, and tilting, each a sine measured on the animal's own gait (AnimalSeats). Those play on
 -- your own character, and Roblox shows them to everyone; other players' animals aren't at the
 -- same point of their stride here as there, so `bobAll` puts every rider in step.
@@ -48,13 +48,15 @@ local TURN = 0.8 -- of how fast it turns by itself: a rider sees every jerk
 local FADE = 0.25
 local BOB_REACH = 150 -- studs from the camera; further off nobody sees it
 local BOB_OFF = 0.015 -- of a stride out of step before it is put right
-local FAINT = 0.0001 -- never quite nothing: Roblox may drop a track without any weight
+local LEAST = 0.001 -- Roblox leaves out a track that weighs less
+local FAINT = 0.0001 -- so this is nothing at all, but the track plays on
+local FULL, ROOM = 0.9, 0.75 -- what the small clips may weigh together: over FULL it takes the big ones, under ROOM the small ones again
 local SEEN = 0.002 -- studs the hips have to be moved to measure `stretch` by it
 local SETTLED = 0.6 -- seconds after getting on; until then other clips still fade out
 local LEARN = 0.1 -- of what it measures, each frame
 local ACTIONS_OFF = { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Seated }
 
-type Tracks = { sit: AnimationTrack?, wider: AnimationTrack?, lift: AnimationTrack?, moves: { [number]: AnimationTrack } } -- moves: as in Rules.MOVES
+type Tracks = { sit: AnimationTrack?, wider: AnimationTrack?, lift: AnimationTrack?, moves: { [number]: AnimationTrack }, reach: Rules.Reach } -- moves: as in Rules.MOVES
 type Ride = {
 	model: Model,
 	character: Model,
@@ -141,7 +143,7 @@ end
 -- Rules.MOVES: how heavy it weighs, how fast it plays and where in its one-second loop it
 -- is; and how heavy Mount_Lift weighs.
 export type Move = { weight: number, speed: number, at: number }
-function Riding.moves(seat: Rules.Seat, gait: string?, rate: number, at: number, length: number, stretch: number): ({ Move }, number)
+function Riding.moves(seat: Rules.Seat, gait: string?, rate: number, at: number, length: number, stretch: number, reach: Rules.Reach): ({ Move }, number)
 	local bob = if gait then seat.bob[gait] else nil
 	local moves: { Move } = {}
 	if not bob or length <= 0 then
@@ -155,12 +157,25 @@ function Riding.moves(seat: Rules.Seat, gait: string?, rate: number, at: number,
 		local wave = bob.waves[i]
 		local times, much, phase = wave[1], wave[2], wave[3]
 		moves[i] = {
-			weight = math.min(1, much * (if move.studs then grown else 1) / move.full),
+			weight = math.min(1, much * (if move.studs then grown / reach.bob else 1 / reach.tilt)),
 			speed = times * rate / length,
 			at = (times * at / length + phase) % 1,
 		}
 	end
-	return moves, math.min(1, bob.up * grown / Rules.BOB)
+	return moves, math.min(1, bob.up * grown / reach.bob)
+end
+
+-- Which size of clips to take: the small ones unless some gait is too much for them.
+function Riding.reach(seat: Rules.Seat, stretch: number, now: Rules.Reach?): Rules.Reach
+	local most = 0
+	for gait in seat.bob do
+		local moves, all = Riding.moves(seat, gait, 1, 0, 1, stretch, Rules.SMALL)
+		for _, move in moves do
+			all += move.weight
+		end
+		most = math.max(most, all)
+	end
+	return if most > (if now == Rules.BIG then ROOM else FULL) then Rules.BIG else Rules.SMALL
 end
 
 -- A better `stretch`, from where the hips are now (studs over where they rest) and where the
@@ -221,17 +236,44 @@ end
 -------------------------------------------------------------------------------
 -- The rider's clips
 -------------------------------------------------------------------------------
-local function sit(humanoid: Humanoid, seat: Rules.Seat): Tracks
+local function loadMoves(humanoid: Humanoid, tracks: Tracks, reach: Rules.Reach)
+	tracks.reach, tracks.moves = reach, {}
+	tracks.lift = AnimationLibrary.loadClip(humanoid, Rules.LIFT .. reach.suffix)
+	for i, move in Rules.MOVES do
+		tracks.moves[i] = AnimationLibrary.loadClip(humanoid, move.clip .. reach.suffix) :: any
+	end
+	if tracks.lift then
+		tracks.lift:Play(FADE, FAINT)
+	end
+	for _, track in tracks.moves do
+		track:Play(FADE, FAINT)
+	end
+end
+
+local function drop(track: AnimationTrack?)
+	if track then
+		track:Stop(FADE)
+		task.delay(FADE + 0.1, function()
+			track:Destroy()
+		end)
+	end
+end
+
+local function dropMoves(tracks: Tracks)
+	drop(tracks.lift)
+	for _, track in tracks.moves do
+		drop(track)
+	end
+end
+
+local function sit(humanoid: Humanoid, seat: Rules.Seat, stretch: number): Tracks
 	local pose, wider, k = Rules.pose(seat)
 	local tracks: Tracks = {
 		sit = AnimationLibrary.loadClip(humanoid, pose),
 		wider = if wider then AnimationLibrary.loadClip(humanoid, wider) else nil,
-		lift = AnimationLibrary.loadClip(humanoid, Rules.LIFT),
 		moves = {},
+		reach = Rules.SMALL,
 	}
-	for i, move in Rules.MOVES do
-		tracks.moves[i] = AnimationLibrary.loadClip(humanoid, move.clip) :: any
-	end
 	if not tracks.sit then
 		-- Not uploaded yet: the bull rider's seat will do.
 		tracks.sit, tracks.wider = tracks.wider or AnimationLibrary.loadClip(humanoid, "Ride_Sit"), nil
@@ -245,12 +287,7 @@ local function sit(humanoid: Humanoid, seat: Rules.Seat): Tracks
 	if tracks.wider then
 		tracks.wider:Play(FADE, math.max(FAINT, k))
 	end
-	if tracks.lift then
-		tracks.lift:Play(FADE, FAINT)
-	end
-	for _, track in tracks.moves do
-		track:Play(FADE, FAINT)
-	end
+	loadMoves(humanoid, tracks, Riding.reach(seat, stretch))
 	return tracks
 end
 
@@ -263,14 +300,22 @@ local function measureStretch(r: Ride)
 	-- Near the middle of its swing the smallest delay would say anything.
 	if math.abs(wave) > 0.7 and os.clock() - r.began > SETTLED then
 		local wave2 = math.sin(2 * math.pi * again.TimePosition / again.Length)
-		r.stretch = Riding.learn(r.stretch, hips, Rules.BOB * (bob.WeightCurrent * wave + again.WeightCurrent * wave2 + lift.WeightCurrent))
+		local function heavy(track: AnimationTrack): number
+			return if track.WeightCurrent < LEAST then 0 else track.WeightCurrent
+		end
+		r.stretch = Riding.learn(r.stretch, hips, r.tracks.reach.bob * (heavy(bob) * wave + heavy(again) * wave2 + heavy(lift)))
 		r.stretch = math.clamp(r.stretch, 0.8, math.max(1, r.humanoid.HipHeight / 2) * 1.3)
 		lastStretch = (r.stretch - 1) / math.max(0.01, r.humanoid.HipHeight / 2 - 1)
 	end
 end
 
+-- The nearest to `weight` that Roblox plays as it is.
+function Riding.playable(weight: number): number
+	return if weight < LEAST / 2 then FAINT else math.max(LEAST * 1.1, weight)
+end
+
 local function weigh(track: AnimationTrack?, weight: number)
-	weight = math.max(FAINT, weight)
+	weight = Riding.playable(weight)
 	if track and math.abs(track.WeightTarget - weight) > 0.03 * weight then
 		track:AdjustWeight(weight, FADE)
 	end
@@ -284,8 +329,10 @@ local function movesOf(character: Model): { [number]: AnimationTrack }
 	for _, track in if animator then animator:GetPlayingAnimationTracks() else {} do
 		local id = track.Animation and track.Animation.AnimationId
 		for i, move in Rules.MOVES do
-			if id and id == AnimationLibrary.contentId(move.clip) then
-				found[i] = track
+			for _, reach in { Rules.SMALL, Rules.BIG } do
+				if id and id == AnimationLibrary.contentId(move.clip .. reach.suffix) then
+					found[i] = track
+				end
 			end
 		end
 	end
@@ -307,13 +354,19 @@ local function bobAll()
 		end
 		if mine then
 			measureStretch(mine)
+			local reach = Riding.reach(seat, mine.stretch, mine.tracks.reach)
+			if reach ~= mine.tracks.reach then
+				dropMoves(mine.tracks)
+				loadMoves(mine.humanoid, mine.tracks, reach)
+				mine.began = os.clock() -- the old ones still fade out
+			end
 		end
 		local gait, stride = AnimalAnimator.playing(model)
 		if gait and gait == Rules.STILL[tostring(model:GetAttribute("Species"))] then
 			gait = "Idle"
 		end
 		local moves, up =
-			Riding.moves(seat, gait, if stride then stride.Speed else 0, if stride then stride.TimePosition else 0, if stride then stride.Length else 0, if mine then mine.stretch else 1)
+			Riding.moves(seat, gait, if stride then stride.Speed else 0, if stride then stride.TimePosition else 0, if stride then stride.Length else 0, if mine then mine.stretch else 1, if mine then mine.tracks.reach else Rules.SMALL)
 		if mine then
 			weigh(mine.tracks.lift, up)
 		end
@@ -351,14 +404,9 @@ local function finish()
 	if r.hold then
 		r.hold:Destroy()
 	end
-	local tracks: { [any]: any } = table.clone(r.tracks.moves)
-	tracks.sit, tracks.wider, tracks.lift = r.tracks.sit, r.tracks.wider, r.tracks.lift
-	for _, track in tracks do
-		track:Stop(FADE)
-		task.delay(FADE + 0.1, function()
-			track:Destroy()
-		end)
-	end
+	drop(r.tracks.sit)
+	drop(r.tracks.wider)
+	dropMoves(r.tracks)
 	if r.place == 0 and r.humanoid.Parent then
 		r.humanoid.AutoRotate = true
 		for _, state in ACTIONS_OFF do
@@ -383,6 +431,7 @@ local function begin(player: Player, model: Model, character: Model, place: numb
 		return
 	end
 	Flight.setEnabled(false)
+	local stretch = math.max(1, 1 + (lastStretch or first(character)) * (humanoid.HipHeight / 2 - 1))
 	local ride: Ride = {
 		model = model,
 		character = character,
@@ -392,9 +441,9 @@ local function begin(player: Player, model: Model, character: Model, place: numb
 		yaw = yawOf(model:GetPivot()),
 		pace = 0,
 		turn = math.max(SLOWEST_TURN, Animals.turnRate(Animals.sizeOf(model)) * TURN),
-		stretch = math.max(1, 1 + (lastStretch or first(character)) * (humanoid.HipHeight / 2 - 1)),
+		stretch = stretch,
 		began = os.clock(),
-		tracks = sit(humanoid, seat),
+		tracks = sit(humanoid, seat, stretch),
 	}
 	current = ride
 	if place > 0 then

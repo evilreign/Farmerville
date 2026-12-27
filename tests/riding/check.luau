@@ -446,16 +446,22 @@ local function off(variant: string, size: number, gait: string, real: number, gu
 	local model = Animals.build(variant, size)
 	local at = if place then Riding.guestSeat(model, place) else Riding.seat(model)
 	local stretch, bob = guess, at.bob[gait]
+	local reach = Client.reach(at, stretch)
 	local worst = 0
 	for i = 0, 240 do
 		local u = i % 60 / 60
-		local moves, up = Client.moves(at, gait, 1.2, 0.6 * u, 0.6, stretch)
-		local function sine(n: number): number
-			return moves[n].weight * math.sin(2 * math.pi * moves[n].at)
+		local function played(weight: number): number -- as Roblox does: nothing under 0.001
+			local set = Client.playable(weight)
+			return if set < 0.001 then 0 else set
 		end
-		local clips = Riding.BOB * (sine(1) + sine(2) + up)
+		local moves, up = Client.moves(at, gait, 1.2, 0.6 * u, 0.6, stretch, reach)
+		local function sine(n: number): number
+			return played(moves[n].weight) * math.sin(2 * math.pi * moves[n].at)
+		end
+		local clips = reach.bob * (sine(1) + sine(2) + played(up))
 		if math.abs(math.sin(2 * math.pi * moves[1].at)) > 0.7 then
 			stretch = Client.learn(stretch, clips * real, clips)
+			reach = Client.reach(at, stretch, reach)
 		end
 		if i >= 180 then
 			local function back(n: number): number
@@ -464,16 +470,17 @@ local function off(variant: string, size: number, gait: string, real: number, gu
 			end
 			worst = math.max(worst, math.abs(clips * real - at.scale * (bob.up + back(1) + back(2))))
 			for n = 3, 4 do
-				worst = math.max(worst, math.abs(Riding.BOB * sine(n) * real - at.scale * back(n)))
+				worst = math.max(worst, math.abs(reach.bob * sine(n) * real - at.scale * back(n)))
 			end
 			for n = 5, 6 do
-				worst = math.max(worst, math.abs(Riding.MOVES[n].full * sine(n) - back(n)) / 10)
+				worst = math.max(worst, math.abs(reach.tilt * sine(n) - back(n)) / 10)
 			end
 		end
 	end
 	return worst
 end
 local worst, which, heavy, heaviest = 0, "", 0, ""
+local old, oldest = 0, ""
 for name in Seats do
 	for _, size in { 1, 3, 8, 12 } do
 		local model = Animals.build(name, size)
@@ -481,12 +488,14 @@ for name in Seats do
 		for _, gait in { "Idle", "Walk", "Run", "Flee" } do
 			for _, real in { 1, high } do -- with the newer avatar joints, and the old ones
 				local much = off(name, size, gait, real, high)
-				if much > worst then
-					worst, which = much, `{name} {size}x {gait}, {real} times`
+				if real > 1 and much / size > old then
+					old, oldest = much / size, `{name} {size}x {gait}, {real} times`
+				elseif real == 1 and much > worst then
+					worst, which = much, `{name} {size}x {gait}`
 				end
 			end
 			-- Together over 1, and Roblox would make all of them smaller.
-			local moves, up = Client.moves(Riding.seat(model), gait, 1, 0, 1, 1)
+			local moves, up = Client.moves(Riding.seat(model), gait, 1, 0, 1, 1, Client.reach(Riding.seat(model), 1))
 			for _, move in moves do
 				up += move.weight
 			end
@@ -497,12 +506,14 @@ for name in Seats do
 	end
 end
 check("every animal at every size and gait: on its back all the time", worst < 0.1, `{which}: {worst}`)
+-- There the least that Roblox plays is stretched too: 0.0005 of 4 studs, 60 times as large.
+check("  with the old joints, for its size", old < 0.03, `{oldest}: {old}`)
 check("  also where Roblox does something in between", off("Horse_Bay", 3, "Run", 5, 9) < 0.05, off("Horse_Bay", 3, "Run", 5, 9))
 check("  and a passenger", off("Hippo_Grey", 8, "Idle", 1, 17, 3) < 0.05, off("Hippo_Grey", 8, "Idle", 1, 17, 3))
 check("the clips are never too heavy together", heavy < 1, `{heaviest}: {heavy}`)
 check("nothing to measure: nothing learned", Client.learn(17, 0.001, 0) == 17 and Client.learn(17, 0.001, 0.00001) == 17)
 do
-	local moves, up = Client.moves(Riding.seat(Animals.build("Horse_Bay", 1)), nil, 0, 0, 0, 1)
+	local moves, up = Client.moves(Riding.seat(Animals.build("Horse_Bay", 1)), nil, 0, 0, 0, 1, Riding.SMALL)
 	check("no gait yet: nothing moves", #moves == 6 and moves[1].weight == 0 and up == 0)
 end
 
