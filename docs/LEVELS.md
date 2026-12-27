@@ -59,8 +59,8 @@ animals need both.
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
 animals.
 
-World 1 should take four to five hours: a normal player first catches a Zone 9 animal after about 4, and is ready for
-the fourth rebirth, which matches all of them, after about 4.5. The owner found 8 hours too slow and 3 hours too much XP. Past level 200 the levels get
+World 1 should take four to five hours: a normal player first catches a Zone 9 animal after a bit over 4, and is ready for
+the fourth rebirth, which matches all of them, after about 4.7. The owner found 8 hours too slow and 3 hours too much XP. Past level 200 the levels get
 dearer, or later rebirths would take minutes. If the limit or the XP growth changes, check the simulation again.
 
 Simulated hours since the rebirth before. The fast player trains without breaks. The simulation was set to a
@@ -69,13 +69,13 @@ test player in Studio on older numbers, and these haven't been checked by playin
 | Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | Level | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 |
-| Fast player | 1.2 | 1.1 | 1.0 | 0.6 | 0.5 | 0.7 | 0.3 | 0.5 |
-| Normal player | 1.4 | 1.1 | 1.1 | 1.0 | 0.6 | 0.4 | 0.4 | 0.5 |
-| Rounds, both minigames together, normal player | 31 | 24 | 21 | 16 | 9 | 15 | 18 | 24 |
+| Fast player | 1.0 | 1.2 | 1.0 | 0.9 | 0.6 | 0.5 | 0.3 | 0.3 |
+| Normal player | 1.2 | 1.3 | 1.2 | 0.9 | 0.6 | 0.5 | 0.3 | 0.3 |
+| Rounds, both minigames together, normal player | 27 | 28 | 25 | 15 | 9 | 13 | 12 | 15 |
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
-animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 5 minutes
-in Zone 2 and about 10 minutes from Zone 3 on, and in about half that with orders.
+animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
+in Zone 2 and about 20 minutes from Zone 3 on, and in about half that with orders.
 
 The target for a normal new player is a trip to Zone 2, and the levels to catch a Sheep, after
 about 15 minutes.
