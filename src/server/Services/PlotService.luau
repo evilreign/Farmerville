@@ -88,6 +88,7 @@ type PlotState = {
 	models: { [string]: Model },
 	visualTier: number,
 	pens: FarmPens.Farm?, -- cached, nil after a change
+	laid: { [string]: PathLayers.Laid }?, -- where the paths lay after the last change
 }
 
 local plots: { PlotState } = {}
@@ -767,20 +768,44 @@ local function syncModel(state: PlotState, rec: any)
 	end
 end
 
--- Paths that overlap lie on each other in thin layers, the newest on top (see PathLayers).
--- Only the models are raised; the records keep the ground they were laid on.
+-- Paths that overlap lie on each other in thin layers, a new one under the others (see
+-- PathLayers). Only their models are raised; the records keep the ground they were laid on.
+-- What stands on a path goes up and down with it, and that is in its record.
 local function settlePaths(state: PlotState)
-	local paths = {}
-	for _, rec in if state.data then state.data.items else {} do
-		if PathLayers.isPath(rec.id) and state.models[rec.uid] then
-			table.insert(paths, rec)
+	if not state.data then
+		state.laid = nil
+		return
+	end
+	local items = state.data.items
+	-- At first the things stand where they were saved.
+	local laid, changed
+	if state.laid then
+		laid, changed = PathLayers.settle(items, state.laid, state.data.barn, barnTierInfo(state.data))
+	else
+		laid, changed = PathLayers.lay(items, state.data.barn, barnTierInfo(state.data)), {}
+	end
+	for _, rec in changed do
+		syncModel(state, rec)
+	end
+	for _, rec in items do
+		local p, model = laid[rec.uid], state.models[rec.uid]
+		if p and model then
+			local cf = recordCF(state, rec) + Vector3.new(0, p.lift, 0)
+			if (model:GetPivot().Position - cf.Position).Magnitude > 1e-3 then
+				model:PivotTo(cf)
+			end
 		end
 	end
-	for i, lift in PathLayers.lifts(paths) do
-		local cf = recordCF(state, paths[i]) + Vector3.new(0, lift, 0)
-		local model = state.models[paths[i].uid]
-		if (model:GetPivot().Position - cf.Position).Magnitude > 1e-3 then
-			model:PivotTo(cf)
+	state.laid = laid
+end
+
+-- Moved together with what stands on them, as with the barn: settlePaths then only looks at
+-- how high they are.
+local function pathsMovedAlong(state: PlotState, recs: { any })
+	for _, rec in recs do
+		local p = state.laid and state.laid[rec.uid]
+		if p then
+			p.x, p.y, p.z, p.yaw = rec.x, rec.y, rec.z, rec.yaw
 		end
 	end
 end
@@ -915,6 +940,7 @@ local function rebirthed(player: any)
 		for _, rec in moved do
 			syncModel(state, rec)
 		end
+		pathsMovedAlong(state, moved)
 		spawnBarn(state)
 	end
 	layoutChanged(state)
@@ -1094,6 +1120,7 @@ function PlotService.release(player: any)
 	state.items:ClearAllChildren()
 	state.models = {}
 	state.records = {}
+	state.laid = nil
 	if state.barn then
 		state.barn:Destroy()
 		state.barn = nil
@@ -1164,6 +1191,18 @@ local function toLocal(state: PlotState, cf: CFrame): (number, number, number, n
 	return l.X, snapHeight(l.Y), l.Z, normYaw(yawOf(l))
 end
 
+-- The height of a thing put down at `cf`. The surface of a path is so low that snapHeight takes
+-- it for the ground.
+local function heightOnPath(state: PlotState, rec: any, cf: CFrame): number
+	if rec.y == 0 and state.laid then
+		local y = state.info.cframe:PointToObjectSpace(cf.Position).Y
+		if PathLayers.standsOn({ id = rec.id, x = rec.x, y = y, z = rec.z, yaw = rec.yaw }, state.laid, state.data.barn, barnTierInfo(state.data)) then
+			return y
+		end
+	end
+	return rec.y
+end
+
 Net.register("Place", function(player, payload)
 	local state, err = ownPlot(player)
 	if not state then
@@ -1194,8 +1233,13 @@ Net.register("Place", function(player, payload)
 	if data.inventory[item.id] <= 0 then
 		data.inventory[item.id] = nil
 	end
-	rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
-	table.insert(data.items, rec)
+	if PathLayers.isPath(rec.id) then
+		rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
+		table.insert(data.items, 1, rec) -- under the others
+	else
+		rec.y = heightOnPath(state, rec, cf)
+		table.insert(data.items, rec)
+	end
 	spawnItem(state, rec)
 	layoutChanged(state)
 	return { ok = true, uid = rec.uid }
@@ -1356,6 +1400,7 @@ local function moveBarn(state: PlotState, cf: CFrame)
 	for _, m in moves do
 		m.rec.x, m.rec.y, m.rec.z, m.rec.yaw = m.to.x, m.to.y, m.to.z, m.to.yaw
 		syncModel(state, m.rec)
+		pathsMovedAlong(state, { m.rec })
 	end
 	if state.barn then
 		local target = barnCF(state, new)
@@ -1385,8 +1430,11 @@ Net.register("Move", function(player, payload)
 		return Net.fail("That item isn't on your farm.")
 	end
 	local x, y, z, yaw = toLocal(state, cf)
-	if PathLayers.isPath(rec.id) and y > rec.y and y - rec.y <= PathLayers.MAX_LIFT + 0.01 then
-		y = rec.y -- turned where it lies: that is its layer, not its ground
+	local isPath = PathLayers.isPath(rec.id)
+	-- Turned where it lies, it keeps its ground (the height it has now is its layer) and its place in the pile.
+	local turned = isPath and math.abs(x - rec.x) < 0.01 and math.abs(z - rec.z) < 0.01
+	if turned then
+		y = rec.y
 	end
 	local moved = { uid = rec.uid, id = rec.id, x = x, y = y, z = z, yaw = yaw, len = rec.len }
 	if not recordValid(moved, landHalf(state.data.landTier)) then
@@ -1396,11 +1444,13 @@ Net.register("Move", function(player, payload)
 		return Net.fail(IN_WALL)
 	end
 	rec.x, rec.y, rec.z, rec.yaw = x, y, z, yaw
-	if PathLayers.isPath(rec.id) then
-		-- What was moved last lies on top, like what was placed last.
+	if not isPath then
+		rec.y = heightOnPath(state, rec, cf)
+	elseif not turned then
+		-- It goes under the others, like a new one.
 		removeRecordFromData(state.data, rec.uid)
 		rec.y = PathLayers.ground(rec, state.data.items, state.data.barn, barnTierInfo(state.data))
-		table.insert(state.data.items, rec)
+		table.insert(state.data.items, 1, rec)
 	end
 	syncModel(state, rec)
 	layoutChanged(state)
@@ -1502,6 +1552,7 @@ Net.register("UpgradeBarn", function(player)
 	for _, rec in moved do
 		syncModel(state, rec)
 	end
+	pathsMovedAlong(state, moved)
 	spawnBarn(state)
 	layoutChanged(state)
 	return { ok = true }

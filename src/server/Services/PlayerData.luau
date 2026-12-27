@@ -306,6 +306,9 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 		if raw.flatPaths ~= true then
 			PathLayers.fromOldTiles(items, data.barn, Progression.BARN_TIERS[data.barnTier])
 		end
+		if raw.pathsUnder ~= true then
+			PathLayers.fromNewestOnTop(items, data.barn, Progression.BARN_TIERS[data.barnTier])
+		end
 		data.items = items
 	end
 	data.coins += math.ceil(refund - 1e-6)
@@ -469,6 +472,7 @@ function PlayerData.serialize(data: any)
 		barn = data.barn and { x = data.barn.x, z = data.barn.z, yaw = data.barn.yaw } or nil,
 		items = items,
 		flatPaths = true, -- the farm has been through PathLayers.fromOldTiles
+		pathsUnder = true, -- and its paths are listed from the lowest to the highest
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		feedOpen = table.clone(data.feedOpen),
 		animals = animals,
