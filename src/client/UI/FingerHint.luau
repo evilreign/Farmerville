@@ -52,6 +52,8 @@ local function fingers(root: Frame, kind: string): (seconds: number) -> ()
 	end
 	local arrow = HintArrow.new(HintArrow.ON_SCREEN, { Name = "Arrow", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 0), Parent = spot })
 	return function(seconds)
+		-- On a phone held sideways the note is right above these two. The moving finger shows enough.
+		arrow.Visible = kind == "walk" or root.AbsoluteSize.Y > root.AbsoluteSize.X
 		local swing = math.sin(seconds * 3)
 		arrow.Position = UDim2.new(0.5, 0, 0, -8 - math.abs(swing) * 16)
 		if kind == "walk" then

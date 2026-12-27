@@ -1,15 +1,17 @@
 -- The tutorial's note at the top of the screen: which step it is and what to do, in a few
 -- large words. A gold rim beats round it, and it pops when there is something new to do.
---   TutorialCard.show({ step?, text, detail?, picture?, button?, onButton? })
---       step: "3 of 11"; picture: a name from KeyPictures
+--   TutorialCard.show({ step?, text, detail?, picture?, animals?, button?, onButton? })
+--       step: "3 of 11"; picture: a name from KeyPictures; animals: for AnimalRow, in its place
 --   TutorialCard.hide()
---   TutorialCard.tip({ text, detail? }) -> tip     a note over a minigame, while it waits
+--   TutorialCard.tip({ text, detail?, low? }) -> tip     a note over a minigame, while it waits
+--       low: always under the bars at the top, for a tip that is about one of them
 --       tip.ready(text)   what to do to go on, at the top right
 --       tip.close()
 -- The messages at the top of the screen go under it meanwhile (Notifications.setTop).
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local AnimalRow = require(script.Parent.AnimalRow)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
@@ -23,10 +25,12 @@ local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 local RIM = 5
 local GAP = 12 -- from the note to the messages under it
--- A tip is under the bars at the top of a minigame and above what comes at you in it.
+-- A tip is under the bars at the top of a minigame and above what comes at you in it. On a
+-- phone held sideways there is no room between those, so there it goes over the bars.
 local TIP_TOP, TIP_WIDTH = 130, 760
+local SHORT, SHORT_TOP = 750, 14 -- lower than this is short
 
-export type Note = { step: string?, text: string, detail: string?, picture: string?, button: string?, onButton: (() -> ())? }
+export type Note = { step: string?, text: string, detail: string?, picture: string?, animals: { AnimalRow.Entry }?, button: string?, onButton: (() -> ())? }
 
 type Card = { gui: ScreenGui, note: Frame, scale: UIScale, step: TextLabel, text: TextLabel, detail: TextLabel, picture: Frame, buttonFrame: GuiObject, button: any }
 local card: Card? = nil
@@ -36,14 +40,25 @@ local said = "" -- the last thing to do, without its numbers: those count down
 local drawn: string? = nil -- the picture that is on it
 local clearPicture: () -> () = function() end
 
-local function setPicture(c: Card, name: string?)
-	if drawn == name then
+local function setPicture(c: Card, name: string?, animals: { AnimalRow.Entry }?)
+	local key = name
+	if animals then
+		key = "animals"
+		for _, animal in animals do
+			key = string.format("%s %s %s", key :: string, animal.species, animal.line)
+		end
+	end
+	if drawn == key then
 		return
 	end
 	clearPicture()
-	clearPicture = if name then KeyPictures.draw(name, c.picture) else function() end
-	drawn = name
-	c.picture.Visible = name ~= nil
+	c.picture.Size = UDim2.new(1, 0, 0, if animals then AnimalRow.HEIGHT else KeyPictures.HEIGHT)
+	clearPicture = if animals
+		then AnimalRow.draw(animals, c.picture)
+		elseif name then KeyPictures.draw(name, c.picture)
+		else function() end
+	drawn = key
+	c.picture.Visible = key ~= nil
 end
 
 local function isTouch(): boolean
@@ -137,7 +152,7 @@ function TutorialCard.show(note: Note)
 	c.text.Text = note.text
 	c.detail.Visible = note.detail ~= nil
 	c.detail.Text = note.detail or ""
-	setPicture(c, note.picture)
+	setPicture(c, note.picture, note.animals)
 	c.buttonFrame.Visible = note.button ~= nil
 	if note.button then
 		c.button.setText(note.button)
@@ -155,13 +170,14 @@ end
 
 export type Tip = { ready: (text: string) -> (), close: () -> () }
 
-function TutorialCard.tip(note: { text: string, detail: string? }): Tip
+function TutorialCard.tip(note: { text: string, detail: string?, low: boolean? }): Tip
 	local c = build("FV_TutorialTip", 46) -- over the minigames' own screens
 	c.text.Text = note.text
 	c.detail.Text = note.detail or ""
 	c.detail.Visible = note.detail ~= nil
 	c.buttonFrame.Visible = false
-	c.note.Position = UDim2.new(0.5, 0, 0, TIP_TOP)
+	local short = c.gui.AbsoluteSize.Y / C.currentScale < SHORT
+	c.note.Position = UDim2.new(0.5, 0, 0, if short and not note.low then SHORT_TOP else TIP_TOP)
 	c.note.Size = UDim2.fromOffset(math.min(TIP_WIDTH, c.gui.AbsoluteSize.X / C.currentScale - 32), 0)
 	c.scale.Scale = 0.7
 	Theme.tween(c.scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)

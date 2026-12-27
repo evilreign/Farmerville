@@ -120,11 +120,11 @@ local function forCoins(look: Look, what: string, price: number): View
 end
 
 function views.race(look: Look): View
-	return toMarket(look, "Walk to the rooster race", "Races make you faster.", "race", "Rooster race", { kind = "train" })
+	return toMarket(look, "Walk to the rooster race", "Get faster to catch bigger animals.", "race", "Rooster race", { kind = "train" })
 end
 
 function views.bull(look: Look): View
-	return toMarket(look, "Walk to the bull", "Riding it makes you stronger.", "bull", "Mechanical bull", { kind = "train" })
+	return toMarket(look, "Walk to the bull", "Get stronger to catch bigger animals.", "bull", "Mechanical bull", { kind = "train" })
 end
 
 function views.ticket(look: Look): View

@@ -127,7 +127,7 @@ local screens = {}
 function C.screen(name)
 	local gui = make("ScreenGui", { Name = name })
 	table.insert(screens, gui)
-	return gui, make("Frame", {})
+	return gui, make("Frame", { AbsoluteSize = roblox.Vector2.new(1033, 582) })
 end
 local colors = setmetatable({}, { __index = function()
 	return roblox.Color3.new(1, 1, 1)
