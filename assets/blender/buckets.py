@@ -6,7 +6,7 @@ Run (Blender 5.x as a Python module):
 
 Writes assets/Water/FarmPack_Buckets.glb with the models, pack rules and atlas of upgrade_shops.py
 (run that first if its atlas changed; here it is half the size). The game adds the water
-(src/shared/Models/Bucket.luau), so nothing may cross the inside: check_inside() looks down
+(src/shared/Models/Bucket.luau), so nothing may cross the inside: upgrade_shops.check_inside() looks down
 into every bucket and has to see the floor.
 """
 import os
@@ -14,7 +14,6 @@ import os
 import upgrade_shops as U  # noqa: I001  (first: loads bpy and sets up the path)
 import bpy
 import market as K
-from mathutils import Vector
 from PIL import Image
 
 FULL_ATLAS = U.ATLAS
@@ -29,19 +28,6 @@ FILLS = (0.1, 0.5, 0.85, 1.0)
 def make_atlas():
     im = Image.open(FULL_ATLAS).convert("RGB")
     im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(U.ATLAS)
-
-
-def check_inside():
-    U.fresh()
-    bpy.ops.import_scene.gltf(filepath=U.OUT)
-    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
-        inv = o.matrix_world.inverted()
-        for x, y in ((0.1, 0.12), (-0.2, 0.15), (0.3, -0.2), (-0.1, -0.4)):
-            start = inv @ (o.matrix_world.translation + Vector((x, y, 1.5)))
-            hit, at, _, _ = o.ray_cast(start, inv.to_3x3() @ Vector((0, 0, -1)))
-            z = (o.matrix_world @ at).z
-            assert hit and abs(z - 0.1) < 0.02, "%s: something is in the way at %.2f" % (o.name, z)
-    print("CHECK ok: every bucket is open down to its floor")
 
 
 def layout(_kind, place):
@@ -66,4 +52,4 @@ U.layout = layout
 
 if __name__ == "__main__":
     U.main()
-    check_inside()
+    U.check_inside()

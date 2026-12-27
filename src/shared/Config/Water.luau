@@ -96,10 +96,15 @@ export type Bucket = {
 
 Water.BUCKETS = {
 	{ tier = 1, name = "Plastic Bucket", capacity = 100, fillRate = 12.5, pourRate = 50, asset = "Bucket_Plastic", color = Color3.fromRGB(220, 80, 68) },
-	{ tier = 2, name = "Wooden Bucket", capacity = 200, fillRate = 25, pourRate = 100, asset = "Bucket_Wooden", color = Color3.fromRGB(196, 148, 96) },
-	{ tier = 3, name = "Tin Bucket", capacity = 400, fillRate = 50, pourRate = 200, asset = "Bucket_Tin", color = Color3.fromRGB(180, 186, 196) },
-	{ tier = 4, name = "Copper Bucket", capacity = 900, fillRate = 112.5, pourRate = 450, asset = "Bucket_Copper", color = Color3.fromRGB(212, 122, 82) },
-	{ tier = 5, name = "Golden Bucket", capacity = 1500, fillRate = 187.5, pourRate = 750, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
+	{ tier = 2, name = "Wooden Bucket", capacity = 250, fillRate = 31.25, pourRate = 125, asset = "Bucket_Wooden", color = Color3.fromRGB(196, 148, 96) },
+	{ tier = 3, name = "Tin Bucket", capacity = 500, fillRate = 62.5, pourRate = 250, asset = "Bucket_Tin", color = Color3.fromRGB(180, 186, 196) },
+	{ tier = 4, name = "Copper Bucket", capacity = 1000, fillRate = 125, pourRate = 500, asset = "Bucket_Copper", color = Color3.fromRGB(212, 122, 82) },
+	{ tier = 5, name = "Golden Bucket", capacity = 2000, fillRate = 250, pourRate = 1000, asset = "Bucket_Golden", color = Color3.fromRGB(236, 194, 90) },
+	{ tier = 6, name = "Frost Bucket", capacity = 3000, fillRate = 375, pourRate = 1500, asset = "Bucket_Frost", color = Color3.fromRGB(116, 188, 238) },
+	{ tier = 7, name = "Molten Bucket", capacity = 4500, fillRate = 562.5, pourRate = 2250, asset = "Bucket_Molten", color = Color3.fromRGB(255, 122, 26) },
+	{ tier = 8, name = "Thunder Bucket", capacity = 6500, fillRate = 812.5, pourRate = 3250, asset = "Bucket_Thunder", color = Color3.fromRGB(84, 82, 148) },
+	{ tier = 9, name = "Diamond Bucket", capacity = 9000, fillRate = 1125, pourRate = 4500, asset = "Bucket_Diamond", color = Color3.fromRGB(190, 214, 250) },
+	{ tier = 10, name = "Cosmic Bucket", capacity = 12000, fillRate = 1500, pourRate = 6000, asset = "Bucket_Cosmic", color = Color3.fromRGB(124, 62, 196) },
 } :: { Bucket }
 
 -- Wells, by tier. The Upgrade prompt at your own well, or a click on it, sells the later
