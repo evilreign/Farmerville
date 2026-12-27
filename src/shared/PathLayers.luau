@@ -41,8 +41,8 @@ local QUARTER, HALF = math.pi / 2, math.pi
 
 -- The lowest and highest surface of each path (assets/blender/paths.py), and the turn after
 -- which its pattern is the same again; without one it never matches another tile, because it
--- moves.
-type Look = { low: number, top: number, turn: number?, like: string? }
+-- moves. `water`: nearly all that is seen of it is its lowest surface.
+type Look = { low: number, top: number, turn: number?, like: string?, water: boolean? }
 local LOOKS: { [string]: Look } = {
 	path_dirt = { low = 0.12, top = 0.15, turn = QUARTER },
 	land_path_gravel = { low = 0.13, top = 0.16, turn = QUARTER },
@@ -53,7 +53,7 @@ local LOOKS: { [string]: Look } = {
 	path_brick = { low = 0.12, top = 0.18, turn = HALF },
 	path_log = { low = 0.1, top = 0.185, turn = QUARTER },
 	path_mosaic = { low = 0.12, top = 0.18, turn = QUARTER },
-	path_brook = { low = 0.1, top = 0.3, turn = QUARTER },
+	path_brook = { low = 0.1, top = 0.3, turn = QUARTER, water = true },
 	path_cogs = { low = 0.1, top = 0.2 },
 	path_dragon = { low = 0.105, top = 0.27 },
 }
@@ -374,8 +374,12 @@ function PathLayers.under(rec: Record, paths: { Laid }): number
 		end
 	end
 	local height = math.min(y or math.huge, level or math.huge)
-	-- Still to be seen beside them.
-	return if height == math.huge then rec.y else math.max(height, rec.y + 0.03 - LOOKS[rec.id].low)
+	if height == math.huge then
+		return rec.y
+	end
+	-- Beside them its highest places still show over the grass. The brook has to show its water,
+	-- so its stones can come through a flat path.
+	return if LOOKS[rec.id].water then math.max(height, rec.y + 0.03 - LOOKS[rec.id].low) else height
 end
 
 -- Which floor something stands on.
@@ -440,6 +444,29 @@ function PathLayers.standsOn(rec: Record, laid: { [string]: Laid }, barn: any, t
 	end)
 end
 
+-- Is there a path under the middle and all corners of a thing on the ground, and a new or
+-- changed one among them? Something wider than its paths would hang over the grass.
+local function paved(rec: Record, floor: string, before: { [string]: Laid }, after: { [string]: Laid }, changed: { [string]: Laid }): boolean
+	local size = (Catalog.get(rec.id) :: any).size
+	local c, s = math.cos(rec.yaw), math.sin(rec.yaw)
+	local new = false
+	for _, corner in { { 0, 0 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+		local lx, lz = corner[1] * size.X / 2, corner[2] * size.Z / 2
+		local x, z = rec.x + lx * c + lz * s, rec.z - lx * s + lz * c
+		local found = false
+		for uid, p in after do
+			if p.lift >= 0 and p.floor == floor and math.abs(p.y - rec.y) < 0.04 and insideOf(p, x, z) > -0.01 then
+				found = true
+				new = new or not before[uid] or changed[uid] ~= nil
+			end
+		end
+		if not found then
+			return false
+		end
+	end
+	return new
+end
+
 -- Something this much higher than another may stand on it.
 local STEP = 0.04
 local ITEM_SLACK = 0.6 -- how far the place to stand on may be above its size in the catalog
@@ -454,7 +481,11 @@ local function carry(items: { any }, before: { [string]: Laid }?, after: { [stri
 			changed[uid] = p
 		end
 	end
-	if next(changed) == nil then
+	local added = false
+	for uid in after do
+		added = added or (before ~= nil and not before[uid])
+	end
+	if next(changed) == nil and not added then
 		return {}
 	end
 	local things: { { rec: any, was: number, order: number, path: boolean, floor: string } } = {}
@@ -473,14 +504,14 @@ local function carry(items: { any }, before: { [string]: Laid }?, after: { [stri
 	local moved = {}
 	for i, thing in things do
 		local rec = thing.rec
-		local uid: string?, on: Laid? = nil, nil
+		local on: Laid? = nil
 		local floor = thing.floor
 		if thing.path then
 			on = nil -- PathLayers.lifts sees to paths on paths
 		elseif before then
-			uid, on = PathLayers.standsOn(rec, before, barn, tier)
+			_, on = PathLayers.standsOn(rec, before, barn, tier)
 		else
-			uid, on = highest(rec, floor, after, function(p)
+			_, on = highest(rec, floor, after, function(p)
 				return rec.y - p.y > STEP and rec.y - p.y < PathLayers.MAX_LIFT + LOOKS[p.id].top + 0.02
 			end)
 		end
@@ -506,16 +537,22 @@ local function carry(items: { any }, before: { [string]: Laid }?, after: { [stri
 		end
 		if carrier then
 			rec.y = thing.was + carrier.rec.y - carrier.was
-		elseif on and (not before or changed[uid :: string]) then
+		elseif on then -- also if its own path is as before: another may be the highest there now
 			local ground = on.y
-			local now, p = highest(rec, floor, after, function(p)
+			local _, p = highest(rec, floor, after, function(p)
 				return groundStep(p) == groundStep(on)
 			end)
 			if not p then
 				rec.y = ground
-			elseif before and now == uid then
-				rec.y = p.y + p.lift + (thing.was - on.y - on.lift)
 			else
+				rec.y = p.y + p.lift + LOOKS[p.id].top
+			end
+		elseif before and not on and not thing.path and paved(rec, floor, before, after, changed) then
+			-- A path was laid under it.
+			local _, p = highest(rec, floor, after, function(p)
+				return math.abs(p.y - rec.y) < 0.04
+			end)
+			if p then
 				rec.y = p.y + p.lift + LOOKS[p.id].top
 			end
 		end
