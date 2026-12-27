@@ -11,6 +11,8 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local Util = require(script.Parent.Parent.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
 
+local ResultLayout = require(script.Parent.ResultLayout)
+
 local TrainingUI = {}
 
 local Colors, Fonts = Theme.Colors, Theme.Fonts
@@ -370,27 +372,50 @@ end
 -- reply is the server's answer, with `maxed` as on the sign-up card; title and line come from the game's describe().
 function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply: { [string]: any }, onAgain: () -> (), onClose: () -> ()): () -> ()
 	local gui, body = card("TrainingResult", 344)
-	C.label({ Text = title, FontFace = Fonts.headingHeavy, TextSize = 28, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 36), Parent = body })
-	local stars = C.label({ Text = "", TextSize = 46, TextXAlignment = CENTER, TextColor3 = Colors.gold, Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 52), Parent = body })
-	stars.Text = string.rep("★", reply.stars) .. string.rep("☆", 3 - reply.stars)
-	C.label({ Text = line, TextSize = 17, TextXAlignment = CENTER, TextColor3 = Colors.textDim, Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 26), Parent = body })
-	C.label({
-		Text = if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned",
-		FontFace = Fonts.headingHeavy,
-		TextSize = 34,
-		TextXAlignment = CENTER,
-		TextColor3 = Colors.leafDeep,
-		Position = UDim2.fromOffset(0, 134),
-		Size = UDim2.new(1, 0, 0, 44),
-		Parent = body,
-	})
-	local note = if reply.levelsGained > 0
-		then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
-		elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
-		else ""
-	C.label({ Text = note, TextSize = 17, FontFace = Fonts.bodyBold, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, 0, 0, 44), Parent = body })
-	C.button({ text = "Go again", textSize = 20, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onAgain })
-	C.button({ Name = "Done", text = "Done", textSize = 20, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onClose })
+	local holder = body.Parent :: Frame
+	local root = holder.Parent :: Frame
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
+	local inside = body:FindFirstChildOfClass("UIPadding") :: UIPadding
+
+	local function words(name: string, text: string, color: Color3?, font: Font?): TextLabel
+		return C.label({ Name = name, Text = text, TextSize = 17, FontFace = font, TextColor3 = color, TextXAlignment = CENTER, Parent = body })
+	end
+	local top = words("Title", title, nil, Fonts.headingHeavy)
+	local stars = words("Stars", string.rep("★", reply.stars) .. string.rep("☆", 3 - reply.stars), Colors.gold)
+	local how = words("Line", line, Colors.textDim)
+	local gain = words("Gain", if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned", Colors.leafDeep, Fonts.headingHeavy)
+	local note = words(
+		"Note",
+		if reply.levelsGained > 0
+			then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
+			elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
+			else "",
+		nil,
+		Fonts.bodyBold
+	)
+	local again = C.button({ text = "Go again", textSize = 20, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onAgain })
+	local done = C.button({ Name = "Done", text = "Done", textSize = 20, style = "neutral", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.5, -6, 0, 54), Parent = body, onClick = onClose })
+
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	TrainingUI.fit(root, function(_, height, width)
+		local place = ResultLayout.place(width, height, C.currentScale, touch)
+		local look = place.look
+		holder.Position = UDim2.fromOffset(place.x, place.y)
+		holder.Size = UDim2.fromOffset(look.width, look.height)
+		scale.Scale = place.scale
+		local edge = UDim.new(0, look.padding)
+		inside.PaddingLeft, inside.PaddingRight, inside.PaddingTop, inside.PaddingBottom = edge, edge, edge, edge
+		for label, slot in { [top] = look.title, [stars] = look.stars, [how] = look.line, [gain] = look.gain, [note] = look.note } do
+			label.Position = UDim2.fromOffset(0, slot.y)
+			label.Size = UDim2.new(1, 0, 0, slot.height)
+			label.TextSize = slot.size
+		end
+		top.TextXAlignment = if look.inline then Enum.TextXAlignment.Left else CENTER
+		stars.TextXAlignment = if look.inline then Enum.TextXAlignment.Right else CENTER
+		again.Size = UDim2.new(0.5, -6, 0, look.button)
+		done.Size = UDim2.new(0.5, -6, 0, look.button)
+	end)
 	return function()
 		gui:Destroy()
 	end

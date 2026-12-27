@@ -161,7 +161,10 @@ local stubs = {
 	["src/client/Context"] = { playerGui = playerGui },
 	["src/client/State"] = State,
 	["src/client/Net"] = Net,
-	["src/client/Training/TrainingUI"] = {},
+	["src/client/Training/TrainingUI"] = { fit = function(_, place)
+		place(false)
+	end },
+	["src/client/Training/ResultLayout"] = { BAR_UP = 12 },
 	["src/client/Chase/AnimationLibrary"] = { loadClip = function()
 		table.insert(shown, "clip")
 		return nil
