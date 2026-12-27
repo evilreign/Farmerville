@@ -374,6 +374,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - A trough that animals can't get to gets a red "!" over it that only its owner sees
   (`checkTroughs`, `src/client/TroughSigns.luau`): there is no room round it for one of the
   animals in that pen, or it stands outside any fence. Pointing at it or tapping it says which.
+- On its walks in a pen an animal looks at a few ways to go and takes the one that ends
+  furthest from the others and not right at a fence (`WALK_CHOICES`), so they spread out.
 - A closed fence has room for twice the ground in it (`FarmPens.SPACE_MULTIPLIER`).
 - The inside of the barn works like a closed fence, doorways included. It has
   room for four times the ground the barn takes up: two floors, each holding
@@ -389,7 +391,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   (`src/shared/FarmPens.luau`). A pen that covers one of the barn's gates is joined to the
   barn: that gate stands open (`BarnGate.HELD`), animals that fit through walk in and out
   (`VISIT_CHANCE`, `planTo`) and use the troughs on both sides, and the pen and both floors
-  are one space, `penAt(...).key == BarnPen.KEY` in all of it. Take a fence away and the
+  are one space, `penAt(...).key == BarnPen.KEY` in all of it. They share the barn's
+  ground floor and the joined pens by floor space, counted by the space each animal takes
+  up: the fewer there are on the other side for its size, the likelier one goes there, at
+  most `VISITORS` at a time unless they are off to eat or drink (`visitTo`). Take a fence away and the
   gate shuts; animals left outside go back into the barn, as many as there is space for.
   The barn holds every rarity. One that a joined pen can't hold never goes out to it and only
   uses troughs it can get to; if it is out there already (a saved farm, a fence that was
