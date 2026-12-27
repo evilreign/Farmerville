@@ -202,7 +202,18 @@ local function request(name, payload)
 	fakeTask.wait(delay_())
 	return reply
 end
-stubs["src/client/Net"] = { request = request, call = request }
+local slow: ((payload: any) -> number?)? = nil -- seconds the answer to a pause takes, or math.huge
+stubs["src/client/Net"] = { request = function(name, payload)
+	local more = if name == "TrainPause" and slow then slow(payload) else nil
+	local reply = request(name, payload)
+	if more then
+		if more == math.huge then
+			coroutine.yield() -- for good
+		end
+		fakeTask.wait(more)
+	end
+	return reply
+end, call = request }
 
 -- The client ----------------------------------------------------------------
 local cards = {}
@@ -244,6 +255,7 @@ local function round(kind: string, read: number?, act: ((any, any) -> ())?): any
 		pass(DT)
 	end
 	assert(begun.ok, begun.error)
+	Tips.close() -- of a round before that broke off
 	local link = Link.new(kind, begun, false)
 	link.Broken:Connect(function(message)
 		out.broken = message
@@ -352,6 +364,72 @@ do
 	check("none once that step is done", round("strength", 2).tips == 0)
 	Tips.begin("race")
 	check("but also before it is their turn", round("strength", 2).tips == 3)
+end
+
+-- Answers that take long, or never come: the round goes on, in order, and ends as it should.
+do
+	lag, jitter = 0.05, 0
+	for _, kind in { "speed", "strength" } do
+		local cases = {
+			["every answer after 4 seconds"] = function()
+				return 4
+			end,
+			["the first answer never comes"] = function()
+				local n = 0
+				return function()
+					n += 1
+					return if n == 1 then math.huge else nil
+				end
+			end,
+			["an answer to go on never comes"] = function()
+				local n = 0
+				return function(payload)
+					n += if payload.on then 0 else 1
+					return if not payload.on and n == 2 then math.huge else nil
+				end
+			end,
+			["no answer ever comes"] = function()
+				return math.huge
+			end,
+		}
+		for name, make in cases do
+			for _, read in { 1, 8 } do
+				local first = make()
+				slow = if type(first) == "function" then first else function()
+					return first
+				end
+				Tips.begin("race")
+				local r = round(kind, read)
+				check(string.format("%s, %s, %d s for each tip: through to the end, all of it paid", kind, name, read),
+					r.broken == nil and r.stood and r.tips == 1 + #LESSONS[kind].ids and r.reply ~= nil and r.reply.ok and math.abs(paid - Config.fullXp(kind, 1) * r.sim.share) < 0.01,
+					r.broken or string.format("%.0f s", r.real))
+			end
+		end
+	end
+	slow = nil
+	-- Leaving while an answer is still out.
+	for _, wait_ in { 4, math.huge } do
+		slow = function()
+			return wait_
+		end
+		stations[1].attributes.Kind = "speed"
+		local begun
+		fakeTask.spawn(function()
+			begun = request("TrainBegin", { kind = "speed", station = 1 })
+		end)
+		for _ = 1, 30 do
+			pass(0.1)
+		end
+		local link = Link.new("speed", begun, false)
+		link.pause(true)
+		link.pause(false)
+		link.cancel()
+		for _ = 1, 160 do
+			pass(0.1)
+		end
+		check(string.format("the cancel gets through with answers after %s s", tostring(wait_)), racer.attributes.Race == nil)
+	end
+	slow = nil
 end
 
 -- 2 ---------------------------------------------------------------------------
