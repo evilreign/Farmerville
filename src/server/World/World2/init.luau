@@ -70,7 +70,19 @@ local SKINS: { [string]: Skin } = {
 			B = { model = "W2_CoreMouth_B", lamp = rgb(255, 206, 110), mist = { rgb(40, 28, 8), rgb(120, 88, 30) }, motes = rgb(255, 220, 130) },
 		},
 	},
+	-- Frozen Vault asks for this one with `skin`.
+	frost = {
+		gate = "W2_DeepGate",
+		cliffs = { { name = "W2_FrostCliff_A", width = 36 }, { name = "W2_FrostCliff_C", width = 46 }, { name = "W2_FrostCliff_B", width = 30 } },
+		mouths = {
+			A = { model = "W2_FrostMouth_A", lamp = rgb(170, 220, 255), mist = { rgb(22, 40, 58), rgb(84, 124, 156) }, motes = rgb(210, 236, 255) },
+			B = { model = "W2_FrostMouth_B", lamp = rgb(190, 214, 255), mist = { rgb(26, 32, 60), rgb(92, 108, 160) }, motes = rgb(222, 232, 255) },
+		},
+	},
 }
+local function skinOf(zone: Layout.Zone): Skin
+	return SKINS[SCENERY[zone.id].skin or zone.theme]
+end
 
 -- Parts that shine by themselves, by their name in Blender.
 local GLOWS: { [string]: Color3 } = {
@@ -334,8 +346,7 @@ local SWIRL_SPEED = -50 -- degrees a second
 local function buildTunnels(rng: Random)
 	for _, t in Layout.TUNNELS do
 		take(t.x, t.z, 24)
-		local theme = Layout.ZONES[t.zone].theme
-		local look = SKINS[theme].mouths[t.kind]
+		local look = skinOf(Layout.ZONES[t.zone]).mouths[t.kind]
 		local name = if new(look.model) then look.model else SKINS.mine.mouths[t.kind].model
 		local model = put(name, "Tunnels", t.x, t.z, facing(t.inward.X, t.inward.Z))
 		if model then
@@ -385,7 +396,7 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 	local s, last = 0, 0
 	while s < length do
 		local _, startZ = at(s)
-		local list = SKINS[Layout.zoneOfZ(startZ).theme].cliffs
+		local list = skinOf(Layout.zoneOfZ(startZ)).cliffs
 		if not new(list[1].name) then
 			list = SKINS.mine.cliffs
 		end
@@ -470,7 +481,7 @@ end
 local function buildGate(zone: Layout.Zone)
 	local z = zone.top
 	local title = "ZONE " .. zone.id
-	local skin = SKINS[zone.theme]
+	local skin = skinOf(zone)
 	local gate = put(if new(skin.gate) then skin.gate else SKINS.mine.gate, "Gate", 0, z, 0)
 	take(-30, z, 9)
 	take(30, z, 9)
