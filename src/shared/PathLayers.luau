@@ -33,29 +33,32 @@ PathLayers.MAX_LIFT = 0.47
 PathLayers.HIDDEN = -1 -- the lift of a path that lies all under another one
 
 local CELL = 4 -- studs after which a pattern repeats
-local GAP = 0.008 -- studs between the highest point of one layer and the lowest of the next
+local GAP = 0.02 -- studs between the highest point of one layer and the lowest of the next
 local TOUCH = 0.05 -- edges closer than this lie side by side
 local FAR = 23 -- studs between the middles of two paths that can't touch
 local SAME_FLOOR = 1 -- studs of height within which two paths are on the same floor
 local QUARTER, HALF = math.pi / 2, math.pi
 
--- The lowest and highest surface of each path (assets/blender/paths.py), and the turn after
--- which its pattern is the same again; without one it never matches another tile, because it
--- moves. `water`: nearly all that is seen of it is its lowest surface.
-type Look = { low: number, top: number, turn: number?, like: string?, water: boolean? }
+-- The surface of every path. Its picture repeats every `cell` studs and is the same again after
+-- `turn`. `like`: it is one path with those.
+local SURFACE = 0.16
+type Look = { low: number, top: number, turn: number, cell: number, like: string? }
+local function flat(turn: number, cell: number, like: string?): Look
+	return { low = SURFACE, top = SURFACE, turn = turn, cell = cell, like = like }
+end
 local LOOKS: { [string]: Look } = {
-	path_dirt = { low = 0.12, top = 0.15, turn = QUARTER },
-	land_path_gravel = { low = 0.13, top = 0.16, turn = QUARTER },
-	land_gravel_yard = { low = 0.13, top = 0.16, turn = QUARTER, like = "land_path_gravel" },
-	land_path_cobble = { low = 0.1, top = 0.18, turn = QUARTER },
-	land_path_flagstone = { low = 0.1, top = 0.18, turn = QUARTER },
-	land_path_boardwalk = { low = 0.12, top = 0.185, turn = HALF },
-	path_brick = { low = 0.12, top = 0.18, turn = HALF },
-	path_log = { low = 0.1, top = 0.185, turn = QUARTER },
-	path_mosaic = { low = 0.12, top = 0.18, turn = QUARTER },
-	path_brook = { low = 0.1, top = 0.3, turn = QUARTER, water = true },
-	path_cogs = { low = 0.1, top = 0.2 },
-	path_dragon = { low = 0.105, top = 0.27 },
+	path_dirt = flat(QUARTER, CELL),
+	land_path_gravel = flat(QUARTER, CELL),
+	land_gravel_yard = flat(QUARTER, CELL, "land_path_gravel"),
+	land_path_cobble = flat(QUARTER, CELL),
+	land_path_flagstone = flat(QUARTER, CELL),
+	land_path_boardwalk = flat(HALF, CELL),
+	path_brick = flat(HALF, CELL),
+	path_log = flat(QUARTER, CELL),
+	path_mosaic = flat(QUARTER, CELL),
+	path_brook = flat(QUARTER, CELL),
+	path_cogs = flat(2 * math.pi, 2 * CELL),
+	path_dragon = flat(2 * math.pi, 2 * CELL),
 }
 PathLayers.LOOKS = LOOKS
 
@@ -74,16 +77,22 @@ local function offset(a: Record, b: Record): (number, number)
 	return dx * c - dz * s, dx * s + dz * c
 end
 
-local function overlaps(a: Record, b: Record): boolean
+local function overlaps(a: Record, b: Record, more: number?): boolean
+	local slack = more or -TOUCH
 	local sa, sb = (Catalog.get(a.id) :: any).size, (Catalog.get(b.id) :: any).size
 	local c, s = math.abs(math.cos(a.yaw - b.yaw)), math.abs(math.sin(a.yaw - b.yaw))
 	-- Is there a line between them along a side of `a`, or of `b`?
 	local x, z = offset(a, b)
-	if math.abs(x) > (sa.X + c * sb.X + s * sb.Z) / 2 - TOUCH or math.abs(z) > (sa.Z + s * sb.X + c * sb.Z) / 2 - TOUCH then
+	if math.abs(x) > (sa.X + c * sb.X + s * sb.Z) / 2 + slack or math.abs(z) > (sa.Z + s * sb.X + c * sb.Z) / 2 + slack then
 		return false
 	end
 	x, z = offset(b, a)
-	return math.abs(x) <= (sb.X + c * sa.X + s * sa.Z) / 2 - TOUCH and math.abs(z) <= (sb.Z + s * sa.X + c * sa.Z) / 2 - TOUCH
+	return math.abs(x) <= (sb.X + c * sa.X + s * sa.Z) / 2 + slack and math.abs(z) <= (sb.Z + s * sa.X + c * sa.Z) / 2 + slack
+end
+
+-- Do they overlap or lie side by side?
+function PathLayers.touches(a: Record, b: Record): boolean
+	return overlaps(a, b, TOUCH)
 end
 
 local function near(value: number, step: number, slack: number): boolean
@@ -101,15 +110,9 @@ local function matches(a: Record, b: Record): boolean
 end
 PathLayers.overlaps, PathLayers.matches = overlaps, matches
 
--- Is a's pattern carried on by `b`, overlapping it or side by side?
+-- Are they one path?
 local function continues(a: Record, b: Record): boolean
-	if a.y ~= b.y or not matches(a, b) then
-		return false
-	end
-	local x, z = offset(a, b)
-	local reach = ((Catalog.get(a.id) :: any).size.X + (Catalog.get(b.id) :: any).size.X) / 2 + TOUCH
-	x, z = math.abs(x), math.abs(z)
-	return x < reach and z < reach and not (x > reach - 2 * TOUCH and z > reach - 2 * TOUCH)
+	return a.y == b.y and kind(a.id) == kind(b.id) and PathLayers.touches(a, b)
 end
 
 -- Paths on one floor are in order; where the ground itself is higher, so is the path.
