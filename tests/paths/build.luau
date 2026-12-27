@@ -195,6 +195,13 @@ check("a path beside the barn leaves the one on its floor", math.abs(height(stat
 local second = place(player, "path_log", barn + 4, 60, 0, 0.4)
 check("one in the barn goes under the other there", math.abs(height(state, second) - 0.4) < 1e-4 and surface(state, inside) > surface(state, second))
 check("and what stands there goes up", math.abs(height(state, inBarn) - surface(state, inside)) < 1e-4)
+local wasAt = table.clone(state.data.barn)
+Progression.BARN_MOVES = false
+result = handlers.Move(player, { uid = "barn", cframe = at(8, 0, 40) })
+check("the barn stays put", not result.ok and state.data.barn.x == wasAt.x and state.data.barn.z == wasAt.z
+	and math.abs(height(state, inBarn) - surface(state, inside)) < 1e-4)
+-- It can be switched on again.
+Progression.BARN_MOVES = true
 result = handlers.Move(player, { uid = "barn", cframe = at(8, 0, 40) })
 check("the barn takes them along", result.ok and math.abs(height(state, inBarn) - surface(state, inside)) < 1e-4, result.error)
 
