@@ -5,7 +5,8 @@
 --       onClose: it has an X; right: how far right it may go, in the units of C.screen
 --   TutorialCard.hide()
 --   TutorialCard.tip({ text, detail?, low? }) -> tip     a note over a minigame, while it waits
---       low: always under the bars at the top, for a tip that is about one of them
+--       low: under the bars at the top, for a tip that is about one of them. On a short screen
+--       only its text and what to do fit there, above the loops of the bull ride.
 --       tip.ready(text)   what to do to go on, at the top right
 --       tip.close()
 -- The messages at the top of the screen go under it meanwhile (Notifications.setTop).
@@ -40,6 +41,7 @@ local card: Card? = nil
 local pressed: () -> () = function() end
 local closed: () -> () = function() end
 local limit: number? = nil
+local hasAnimals = false
 local said = "" -- the last thing to do, without its numbers: those count down
 
 local drawn: string? = nil -- the picture that is on it
@@ -141,7 +143,9 @@ end
 
 local function arrange(c: Card)
 	local size = c.gui.AbsoluteSize / C.currentScale
-	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT, limit)
+	-- With animals it reaches down to Rebirth and Shop on a phone held upright: beside them, then.
+	local right = if hasAnimals then math.min(limit or math.huge, size.X - DockLayout.RIGHT_CLEAR) else limit
+	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT, right)
 	c.note.Position = UDim2.fromOffset(place.middle, place.top)
 	c.note.Size = UDim2.fromOffset(place.width, 0)
 	c.tag.Visible = not c.close.Visible or place.width >= TAG_WIDTH
@@ -156,6 +160,7 @@ function TutorialCard.show(note: Note)
 	pressed = note.onButton or function() end
 	closed = note.onClose or function() end
 	limit = note.right
+	hasAnimals = note.animals ~= nil
 	c.close.Visible = note.onClose ~= nil
 	c.step.Size = UDim2.new(1, if note.onClose then -CLOSE - 4 else 0, 1, 0)
 	c.gui.Enabled = true
@@ -196,11 +201,16 @@ function TutorialCard.tip(note: { text: string, detail: string?, low: boolean? }
 	local short = c.gui.AbsoluteSize.Y / C.currentScale < SHORT
 	c.note.Position = UDim2.new(0.5, 0, 0, if short and not note.low then SHORT_TOP else TIP_TOP)
 	c.note.Size = UDim2.fromOffset(math.min(TIP_WIDTH, c.gui.AbsoluteSize.X / C.currentScale - 32), 0)
+	local brief = short and note.low == true
+	if brief then
+		(c.step.Parent :: Frame).Visible = false
+		c.detail.Text, c.detail.Visible = "", true
+	end
 	c.scale.Scale = 0.7
 	Theme.tween(c.scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	return {
 		ready = function(text)
-			c.step.Text = text
+			(if brief then c.detail else c.step).Text = text
 		end,
 		close = function()
 			c.gui:Destroy()

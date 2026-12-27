@@ -72,7 +72,8 @@ swipe or button, for the device they play on (`client/Tutorial/Tips.luau`). Any 
 - Tips come while the player is at or before the step the minigame belongs to, each once.
 - Catching an animal can't stop half way, because other players see the animal too. Its tip comes before it starts.
 - A tip ends 286 units down the screen, or 252 without a second line, above what comes at the player. On a phone held
-  sideways it goes over the bars at the top instead, except the one about the grip bar.
+  sideways it goes over the bars at the top instead, except the one about the grip bar, which is
+  just its text and "Tap to go on" there, between that bar and the loops.
 
 ## The lesson in build mode
 
