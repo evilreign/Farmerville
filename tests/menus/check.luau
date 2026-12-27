@@ -1,5 +1,6 @@
 -- The menus that used to be white panels: the animal menu, placing an animal, the animal index,
--- the suggestion board, the Admin menu, the inventory's cards and the naming screen.
+-- the suggestion board, the Admin menu, the inventory's cards and the naming screen. And the sign
+-- with the odds of a find, in the black bar over the chase's close-ups.
 --   lune run tests/menus/check.luau
 --   lune run tests/menus/check.luau out.json   also writes the screens for tests/build_screen/draw.js
 -- Each one builds without an error, has no white or gray surface left, and its buttons still work.
@@ -100,7 +101,7 @@ local player = {
 	end,
 }
 local input = { TouchEnabled = false, KeyboardEnabled = true }
-for _, name in { "InputBegan", "InputEnded" } do
+for _, name in { "InputBegan", "InputEnded", "LastInputTypeChanged" } do
 	input[name] = signal("input/" .. name)
 end
 function input.GetMouseLocation()
@@ -135,6 +136,7 @@ local services = {
 	GuiService = { TouchControlsEnabled = true },
 	Lighting = Instance.new("Folder"),
 	RunService = { Heartbeat = signal("Heartbeat"), RenderStepped = signal("RenderStepped") },
+	ContextActionService = { BindActionAtPriority = function() end, UnbindAction = function() end },
 	CollectionService = { GetTagged = function()
 		return {}
 	end },
@@ -303,10 +305,16 @@ local stubs = {
 	["src/shared/Models/Good"] = { build = picture.of },
 	["src/shared/Animals"] = {
 		ZONES = luau.load("return " .. string.match(fs.readFile("src/shared/Animals.luau"), "Animals%.ZONES = (%b{})") :: string)(),
-		list = function()
+		list = function(species)
 			local list = {}
 			for _, name in ANIMALS do
-				table.insert(list, { Name = name })
+				if species == nil or string.match(name, "^[^_]+") == species then
+					table.insert(list, { Name = name })
+				end
+			end
+			-- One that isn't in ANIMALS has two variants here.
+			if species and #list == 0 then
+				list = { { Name = species .. "_One" }, { Name = species .. "_Two" } }
 			end
 			return list
 		end,
@@ -350,6 +358,16 @@ local env = {
 		end
 	end },
 	TweenInfo = { new = function() end },
+	Random = { new = function()
+		return {
+			NextNumber = function(_, low: number?, high: number?)
+				return (low or 0) + math.random() * ((high or 1) - (low or 0))
+			end,
+			NextInteger = function(_, low: number, high: number)
+				return math.random(low, high)
+			end,
+		}
+	end },
 	warn = function(...)
 		local words = {}
 		for _, word in { ... } do
@@ -367,7 +385,7 @@ local function load(path: string)
 		return stubs[path]
 	elseif loaded[path] == nil then
 		local own = table.clone(env)
-		own.script = node(path)
+		own.script = node((string.gsub(path, "/init$", "")))
 		own.require = function(at)
 			return load(at.path)
 		end
@@ -767,6 +785,96 @@ fire(admin.Root, ".AbsoluteSize")
 State.current.isAdmin = false
 send("State")
 look("admin_perks_off", PC, { "FV_Admin" })
+
+---------------------------------------------------------------------------
+-- The odds of a find
+---------------------------------------------------------------------------
+local WildOdds = load("src/shared/WildOdds")
+local Info = load("src/shared/AnimalInfo")
+do
+	-- What the server lets out, counted, against what the sign says.
+	local seed = 1
+	local rng = { NextNumber = function()
+		seed = seed * 16807 % 2147483647
+		return seed / 2147483647
+	end }
+	function rng:NextInteger(low, high)
+		return low + math.floor(rng:NextNumber() * (high - low + 1))
+	end
+	local N = 60000
+	for zone in Zoo.ZONES do
+		local count, big, total = {}, {}, 0
+		for _ = 1, N do
+			local name = WildOdds.pick(rng, zone).Name
+			count[name] = (count[name] or 0) + 1
+			if Info.rollSize(rng) >= 2 then
+				big[name] = (big[name] or 0) + 1
+			end
+		end
+		local off, bigOff = 0, 0
+		for name, n in count do
+			local share = WildOdds.share(name)
+			total += share
+			off = math.max(off, math.abs(n / N - share) / math.sqrt(share / N))
+			local both = WildOdds.chance(name, 2, nil)
+			bigOff = math.max(bigOff, math.abs((big[name] or 0) / N - both) / math.sqrt(both / N))
+		end
+		check("odds: zone " .. zone .. " adds up to 1", math.abs(total - 1) < 1e-9, total)
+		check("odds: zone " .. zone .. " matches what comes out", off < 4.5 and bigOff < 4.5, string.format("%.1f and %.1f deviations", off, bigOff))
+	end
+	for chance, text in { [1 / 4.4] = "1 in 4", [1 / 87] = "1 in 87", [1 / 2481] = "1 in 2,500", [1 / 1234567] = "1 in 1,200,000", [1] = "1 in 1" } do
+		check("odds: " .. text, WildOdds.text(chance) == text, WildOdds.text(chance))
+	end
+end
+do
+	-- The chase's own screen: it comes, moves with the bar when the phone is turned, and goes.
+	services.Workspace = { CurrentCamera = camera, GetPropertyChangedSignal = camera.GetPropertyChangedSignal }
+	on(PC)
+	local ui = load("src/client/Chase/QteUI/init").new(playerGui)
+	local gui = playerGui.FV_ChaseQTE
+	ui:odds({ variant = "Llama_White", size = 2.31, finish = "Gold" })
+	local sign = find(gui, "Odds")
+	check("odds: the sign is up at the start of a chase", sign ~= nil and math.abs(sign.Position.Y.Offset - (760 * 0.225 - 9)) < 0.1, sign and sign.Position)
+	check("odds: with the odds of that animal", sign ~= nil and find(sign, "Chance").Text == "ODDS: " .. string.upper(WildOdds.text(WildOdds.chance("Llama_White", 2.31, "Gold"))), sign and find(sign, "Chance").Text)
+	ui:odds(nil)
+	check("odds: and gone before the poster", find(gui, "Odds") == nil and #problems == 0, problems[1])
+	ui:destroy()
+	services.Workspace = nil
+end
+local OddsSign = load("src/client/Chase/QteUI/OddsSign")
+local finds = {
+	common = { variant = "Frog_Tree", size = 1 },
+	big_gold = { variant = "Llama_White", size = 2.31, finish = "Gold" },
+	widest = { variant = "TreeFrog_Strawberry", size = 12.34, finish = "Diamond" },
+	legendary = { variant = "Lion_Lioness", size = 3.9 },
+}
+for screenName, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT, tiny_phone = TINY } do
+	for findName, found in finds do
+		on(screen)
+		local scale = math.clamp(math.min(screen[1] / 1280, screen[2] / 760), 0.5, 1.4) -- as in QteUI
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.IgnoreGuiInset = "FV_ChaseQTE", true
+		local root = Instance.new("Frame")
+		root.Name, root.BackgroundTransparency, root.Size, root.Parent = "Root", 1, roblox.UDim2.fromScale(1, 1), gui
+		gui.Parent = playerGui
+		for y = 0, 1 do
+			local bar = Instance.new("Frame")
+			bar.Name, bar.BorderSizePixel, bar.BackgroundColor3 = "Bar", 0, Color3.new()
+			bar.AnchorPoint, bar.Position, bar.Size, bar.Parent = Vector2.new(0, y), roblox.UDim2.fromScale(0, y), roblox.UDim2.fromScale(1, 0.225), root
+		end
+		local sign = OddsSign.new(root, found, env.Random.new())
+		local height = screen[2] / scale
+		OddsSign.fit(sign, height)
+		local bottom = sign.holder.Position.Y.Offset
+		local top = bottom - sign.holder.Size.Y.Offset * sign.scale.Scale
+		local name = "odds_" .. findName .. "_" .. screenName
+		check(name .. ": inside the black bar", top >= 0 and bottom < height * 0.225, string.format("%d to %d of %d", top, bottom, height * 0.225))
+		check(name .. ": inside the width", sign.holder.Size.X.Offset * sign.scale.Scale < screen[1] / scale)
+		look(name, screen, { "FV_ChaseQTE" })
+		film[name].scale = scale
+		gui:Destroy()
+	end
+end
 
 if process.args[1] then
 	fs.writeFile(process.args[1], serde.encode("json", film))
