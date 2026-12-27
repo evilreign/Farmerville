@@ -116,7 +116,7 @@ local function travelTo(world: Worlds.World)
 	Window.close()
 	local result = Loading.travel("Traveling to " .. world.name .. "...", nil, function()
 		return Net.call("UsePortal", { worldId = world.id })
-	end)
+	end, world.id)
 	if result and result.ok then
 		Notifications.show("Welcome to " .. world.name .. "!", "success")
 	end
