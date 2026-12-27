@@ -19,6 +19,7 @@ export type Trough = {
 	description: string,
 }
 
+-- The food troughs cost the same (Config/Feed.luau). The steep steps are the owner's request.
 Water.TROUGHS = {
 	{
 		id = "trough_plastic", name = "Plastic Trough", price = 500, capacity = 200,
@@ -35,28 +36,28 @@ Water.TROUGHS = {
 		description = "Oak planks strapped with iron.",
 	},
 	{
-		id = "trough_aluminum", name = "Aluminum Trough", price = 8000, capacity = 1500,
+		id = "trough_aluminum", name = "Aluminum Trough", price = 50000, capacity = 1500,
 		size = Vector3.new(10.435, 2.6, 4.53), asset = "Trough_Aluminum",
 		basin = { floor = Vector2.new(9.45, 3.85), full = Vector2.new(9.45, 3.85), floorY = 0.27, fullY = 2.3, round = true },
 		color = Color3.fromRGB(190, 200, 210), material = Enum.Material.Metal,
 		description = "A ribbed stock tank that never rusts.",
 	},
 	{
-		id = "trough_concrete", name = "Concrete Trough", price = 40000, capacity = 3000,
+		id = "trough_concrete", name = "Concrete Trough", price = 750000, capacity = 3000,
 		size = Vector3.new(12, 2.8, 5.188), asset = "Trough_Concrete",
 		basin = { floor = Vector2.new(10.25, 3.25), full = Vector2.new(10.6, 3.6), floorY = 0.77, fullY = 2.5 },
 		color = Color3.fromRGB(184, 181, 177), material = Enum.Material.Concrete,
 		description = "Thick cast walls that shrug off big animals.",
 	},
 	{
-		id = "trough_gilded", name = "Gilded Wooden Trough", price = 250000, capacity = 5000,
+		id = "trough_gilded", name = "Gilded Wooden Trough", price = 10000000, capacity = 5000,
 		size = Vector3.new(12.65, 3.8, 4.85), asset = "Trough_Gilded",
 		basin = { floor = Vector2.new(11.05, 3.25), full = Vector2.new(11.3, 3.5), floorY = 1.17, fullY = 2.95 },
 		color = Color3.fromRGB(214, 164, 72), material = Enum.Material.Wood,
 		description = "Dark walnut bound in gold.",
 	},
 	{
-		id = "trough_marble", name = "Marble Trough", price = 2500000, capacity = 8000,
+		id = "trough_marble", name = "Marble Trough", price = 100000000, capacity = 8000,
 		size = Vector3.new(14.8, 3.7, 5.8), asset = "Trough_Marble",
 		basin = { floor = Vector2.new(12.75, 3.75), full = Vector2.new(13.1, 4.1), floorY = 1.52, fullY = 3.35 },
 		color = Color3.fromRGB(240, 240, 242), material = Enum.Material.Marble,
@@ -70,7 +71,7 @@ for _, t in Water.TROUGHS do
 end
 
 -- What saves from before the six troughs turn into: the new trough nearest in
--- price, never a cheaper one unless nothing dearer exists.
+-- price then, never a cheaper one unless nothing dearer exists.
 Water.REPLACED = {
 	water_bucket = "trough_plastic",
 	water_trough_small = "trough_wooden",
