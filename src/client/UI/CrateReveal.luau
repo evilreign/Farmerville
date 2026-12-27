@@ -296,7 +296,9 @@ local function playOne(info: { [string]: any })
 	C.button({
 		Name = "Collect",
 		text = "Added to inventory",
-		style = "primary",
+		style = "gold",
+		art = true,
+		font = Fonts.western,
 		Size = UDim2.fromOffset(240, 48),
 		textSize = 19,
 		LayoutOrder = 3,
