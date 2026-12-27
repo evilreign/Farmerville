@@ -3,6 +3,7 @@
 --   FeedGrip.scale(character)       how big a bag its hands go round: width, height, depth
 --   FeedGrip.inHand(character, name?) the bag (origin bottom centre, label +Z) in the right hand,
 --                                   carried, or poured in the clip Feed_<name>
+--   FeedGrip.inLeftHand(character)  the same bag from the left hand as the strip comes off
 --   FeedGrip.pourAt(character, brim) -> "Pour" or "PourHigh" (the clip without "Feed_") for a trough
 --                                   this high, and how far ahead of the player the bag's mouth is
 -- In the Feed_ clips both arms mirror each other and only turn about the shoulder axis, so the
@@ -106,6 +107,22 @@ function FeedGrip.inHand(character: Instance, name: PourName?): CFrame
 		* CFrame.Angles(math.rad(pose.pitch), 0, 0)
 		* CFrame.new(0, -pose.height * scale.Y, -pose.depth * scale.Z)
 		* CFrame.Angles(0, math.pi, 0) -- the label away from the player
+end
+
+-- Where the left hand has the bag's strip at the Rip marker of Feed_Tear, so that the strip
+-- stays in place when it goes from the bag to that hand.
+function FeedGrip.inLeftHand(character: Instance): CFrame
+	local body = measure(character)
+	local function handIn(turns: { upper: Vector3, fore: Vector3, hand: Vector3 }, side: number): CFrame
+		local function bone(turn: Vector3, v: Vector3): CFrame
+			return CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z)) * CFrame.new(v.X * side, v.Y, v.Z)
+		end
+		return CFrame.new(body.torso.X * side, body.torso.Y, body.torso.Z)
+			* bone(turns.upper, body.upper)
+			* bone(turns.fore, body.fore)
+			* bone(turns.hand, body.hand)
+	end
+	return handIn(Poses.rip.left, -1):Inverse() * handIn(Poses.rip.right, 1) * FeedGrip.inHand(character)
 end
 
 -- The highest brim the bag clears in this clip, and how far ahead its mouth is.

@@ -17,7 +17,6 @@ local FeedGrip = require(script.Parent.FeedGrip)
 local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
 local Feed = require(Shared.Config.Feed)
-local FeedPoses = require(Shared.Config.FeedPoses)
 local Water = require(Shared.Config.Water)
 
 local FeedBag = {}
@@ -39,7 +38,6 @@ function FeedBag.tool(bag: Feed.Bag, open: boolean, scale: Vector3?): Tool
 	tool.RequiresHandle = true
 	tool.ManualActivationOnly = true
 	tool:SetAttribute("FV_FeedBag", bag.id)
-	tool:SetAttribute("BagScale", size)
 	local handle = Build.part({ Name = "Handle", Size = Vector3.new(0.3, 0.3, 0.3), CFrame = CFrame.new(), Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false })
 	handle.Anchored = false
 	handle.Massless = true
@@ -143,10 +141,8 @@ function FeedBag.rip(tool: Tool, character: Instance)
 	top.Name = "TornStrip"
 	top.Parent = character
 	-- The left hand has the tab at this moment of the clip, so the strip carries on from there.
-	local size = (tool:GetAttribute("BagScale") :: Vector3?) or Vector3.one
-	local bagInHand = FeedPoses.tabInLeftHand * CFrame.new(-FeedPoses.tab * size) * CFrame.Angles(0, math.pi, 0)
 	weld.Part0 = hand
-	weld.C0 = bagInHand * weld.C0
+	weld.C0 = FeedGrip.inLeftHand(character) * weld.C0
 	task.delay(0.35, function()
 		if top.Parent then
 			weld:Destroy()

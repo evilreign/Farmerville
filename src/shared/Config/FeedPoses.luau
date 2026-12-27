@@ -14,7 +14,9 @@ return {
 	hold = { lean = 2, upper = 55, fore = 58, hand = 96, pitch = -109, height = 1.3, depth = -0.01, splay = { upper = 3, fore = -48, hand = -34 } },
 	Pour = { lean = -7, upper = 87, fore = 90, hand = 38, pitch = -140, height = 0.9, depth = -0.05, splay = { upper = 3, fore = -42.5, hand = -20 } },
 	PourHigh = { lean = -7, upper = 126, fore = 129, hand = 52, pitch = -148, height = 0.75, depth = 0, splay = { upper = 3, fore = -42.5, hand = -20 } },
-	-- the pull tab on the bag, and the tab in the left hand when the strip comes off, turned like the bag
-	tab = Vector3.new(-0.89, 2.32, 0.0),
-	tabInLeftHand = CFrame.new(0.1591, -0.1261, -0.1383, 0.7402, -0.6204, 0.2594, -0.6369, -0.5232, 0.5662, -0.2155, -0.5843, -0.7824),
+	-- both arms' joint turns in Feed_Tear when the strip comes off
+	rip = {
+		right = { upper = Vector3.new(53, 0, 3), fore = Vector3.new(2.996, -0.157, -50.996), hand = Vector3.new(27.6, 27.228, 7.192) },
+		left = { upper = Vector3.new(47, -28.5, -7), fore = Vector3.new(72.5, 0, 0), hand = Vector3.new(4, 0, 14) },
+	},
 }
