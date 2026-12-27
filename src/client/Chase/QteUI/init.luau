@@ -445,6 +445,10 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	local fxLayer = frame({ Name = "Fx", Size = UDim2.fromScale(1, 1), ZIndex = 80 }, root)
 
 	local cameraConn: RBXScriptConnection? = nil
+	-- The root's size in virtual px: 1280 x 760 when it fits, wider or
+	-- taller when the screen's shape differs, narrow (780 wide) on a phone
+	-- held upright, where the scale stops at 0.5 to keep text readable.
+	local virtualW, virtualH = VIRTUAL_W, VIRTUAL_H
 	local function updateScale()
 		local cam = Workspace.CurrentCamera
 		local vp = if cam then cam.ViewportSize else Vector2.new(VIRTUAL_W, VIRTUAL_H)
@@ -454,6 +458,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local s = math.clamp(math.min(vp.X / VIRTUAL_W, vp.Y / VIRTUAL_H), 0.5, 1.4)
 		rootScale.Scale = s
 		root.Size = UDim2.fromScale(1 / s, 1 / s)
+		virtualW, virtualH = vp.X / s, vp.Y / s
 	end
 	local function watchCamera()
 		if cameraConn then
@@ -1624,9 +1629,24 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	local WARM = Color3.fromRGB(255, 150, 96)
 	local HOT = Color3.fromRGB(255, 92, 60)
 
+	-- The tug's layout on narrow screens (a phone held upright, or a small
+	-- one): the gauge shrinks to the root's width, the LEFT / RIGHT buttons
+	-- and the bolt prompt stay above it, and "TAP!" goes above the gauge's
+	-- middle when there's no room beside it. On PC and wide phones (where
+	-- everything already fit) nothing moves. Only the look changes: the
+	-- tug's pace, and the tap areas' size, stay the same.
+	local function gaugeFit(): number
+		return math.min(1, (virtualW - 20) / GAUGE_W)
+	end
+	-- Root y (from the top) of the gauge's top edge.
+	local function gaugeTop(): number
+		return virtualH - 64 - GAUGE_H * gaugeFit()
+	end
+
 	-- A point inside the gauge, in root coordinates.
 	local function gaugePt(lx: number, ly: number): UDim2
-		return GAUGE_POS + UDim2.fromOffset(lx - GAUGE_W / 2, ly - GAUGE_H)
+		local k = gaugeFit()
+		return GAUGE_POS + UDim2.fromOffset((lx - GAUGE_W / 2) * k, (ly - GAUGE_H) * k)
 	end
 
 	-- Big condensed shout ("BRACED!", "YANKED!", "REELED IN!", "SLIPPED!").
@@ -1702,6 +1722,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			ZIndex = 10,
 		}, tugLayer)
 		tween(gauge, 0.3, { Position = GAUGE_POS, GroupTransparency = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		local gaugeScale = uiScale(gauge, gaugeFit())
 
 		-- hint lines (fade after a few seconds)
 		local hintMain = label({
@@ -2039,12 +2060,41 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			}, holder)
 			stroke(tap, INK, 5, 0, true)
 			tapScale = uiScale(tap)
-			sideCaps.left = button("LEFT", 132, Vector2.new(0, 1), UDim2.new(0, 30, 1, -250), IRON, function()
+			sideCaps.left = button("LEFT", 132, Vector2.new(0, 1), UDim2.new(0, 30, 1, -270), IRON, function()
 				braceIn("left")
 			end)
-			sideCaps.right = button("RIGHT", 132, Vector2.new(1, 1), UDim2.new(1, -30, 1, -250), IRON, function()
+			sideCaps.right = button("RIGHT", 132, Vector2.new(1, 1), UDim2.new(1, -30, 1, -270), IRON, function()
 				braceIn("right")
 			end)
+		end
+
+		-- Follow the screen (it can turn mid-tug): gauge size, the side
+		-- buttons just above the gauge, "TAP!" beside it or above its middle.
+		local function layoutFit()
+			local k = gaugeFit()
+			gaugeScale.Scale = k
+			local top = gaugeTop()
+			local sideY = top - 10 - virtualH -- bottom edge, as an offset from the bottom
+			local l, r = sideCaps.left, sideCaps.right
+			if l then
+				l.holder.Position = UDim2.new(0, 30, 1, sideY)
+			end
+			if r then
+				r.holder.Position = UDim2.new(1, -30, 1, sideY)
+			end
+			local ts = tapScale
+			local tap = ts and ts.Parent :: TextLabel?
+			if tap then
+				-- the bolt prompt says what to tap while it's up
+				tap.Visible = activeBrace == nil
+				if (virtualW - GAUGE_W * k) / 2 >= 230 then
+					tap.AnchorPoint = Vector2.new(1, 1)
+					tap.Position = UDim2.new(1, -40, 1, -60)
+				else
+					tap.AnchorPoint = Vector2.new(0.5, 1)
+					tap.Position = UDim2.new(0.5, 0, 1, top - 4 - virtualH)
+				end
+			end
 		end
 		if mode == "touch" then
 			buildTouch()
@@ -2133,6 +2183,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			if not done and mode == "touch" and not touchHolder then
 				buildTouch()
 			end
+			layoutFit()
 			if not hintFaded and hintMode ~= mode then
 				hintMode = mode
 				local main, sub = tugHintText(mode)
@@ -2352,9 +2403,21 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local left = dir == "left"
 		local sign = if left then -1 else 1
 		local W, H = 560, 450
-		local basePos = UDim2.new(0.5, sign * 350, 0.38, 0)
+		-- Fit it between the screen's edges and above the gauge (and the
+		-- side buttons' tops on short screens): shrink if it must, move in
+		-- toward the middle, and up from 38% of the height.
+		local roomH = gaugeTop() - 10
+		local fit = math.min(1, (virtualW - 16) / W, (roomH - 40) / H) -- 40: clear of Roblox's top bar
+		local offX = math.min(350, virtualW / 2 - W * fit / 2 - 8)
+		local cy = math.min(0.38 * virtualH, roomH - H * fit / 2)
+		if m == "touch" and cy + H * fit / 2 > roomH - 132 then
+			-- level with the LEFT / RIGHT buttons (short screens): stay
+			-- between them, so the arrow and the hint aren't behind one
+			offX = math.max(0, math.min(offX, virtualW / 2 - 170 - W * fit / 2))
+		end
+		local basePos = UDim2.new(0.5, sign * offX, 0, cy)
 		local coreLocal = UDim2.fromOffset(W / 2 - sign * 60, 250)
-		local corePos = basePos + UDim2.fromOffset(-sign * 60, 250 - H / 2)
+		local corePos = basePos + UDim2.fromOffset((-sign * 60) * fit, (250 - H / 2) * fit)
 
 		-- a red flash along that edge of the screen
 		local edge = frame({
@@ -2376,8 +2439,8 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			GroupTransparency = 0.6,
 			ZIndex = 30,
 		}, tugLayer)
-		local gScale = uiScale(group, 1.25)
-		tween(gScale, 0.16, { Scale = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		local gScale = uiScale(group, 1.25 * fit)
+		tween(gScale, 0.16, { Scale = fit }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 		tween(group, 0.16, { GroupTransparency = 0, Position = basePos }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 
 		-- the shout
@@ -2475,14 +2538,14 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				kill(group, 0.15)
 				return
 			end
-			local textPos = corePos + UDim2.fromOffset(0, -190)
+			local textPos = corePos + UDim2.fromOffset(0, -190 * fit)
 			local t = activeTug
 			if hit then
 				cap.grad.Color = Western.brassColors(Color3.fromRGB(255, 246, 210), BRASS_LIGHT, BRASS)
 				ring.set(1, BRASS_LIGHT)
 				star.recolor(BRASS)
 				cap.press()
-				tween(gScale, 0.3, { Scale = 1.2 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+				tween(gScale, 0.3, { Scale = 1.2 * fit }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 				after(0.1, function()
 					tween(group, 0.22, { GroupTransparency = 1 })
 				end)
