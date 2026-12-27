@@ -342,6 +342,12 @@ itself is in there too.
 
 Until then the old versions, built from parts, stand in, and nothing moves. [CRATES.md](CRATES.md) says how they are made.
 
+## The delivery truck
+
+One file, `assets/Decor/FarmPack_OrderTruck.glb`, with one texture: Hank's truck and three kinds of box, `Item_order_truck` and
+`Item_order_box_a` to `_c`. Import it like Diana's decorations above; the models land in `Items`. Until then there is no truck.
+The script is `assets/blender/order_truck.py`. [ORDERS.md](ORDERS.md) says what the truck does.
+
 ## The players' fences and gates
 
 One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
