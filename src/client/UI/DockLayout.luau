@@ -4,6 +4,7 @@
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
 --   DockLayout.shopOffset(touch) -> number
+--   DockLayout.note(touch, width, height, levelsHeight, ready) -> (right, top?)
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -21,6 +22,8 @@ DockLayout.RIGHT_SCALE = 1.2 -- of Rebirth and Shop
 DockLayout.EDGE = 16 -- from Rebirth and Shop to the edge of the screen
 -- What else belongs at the right edge stays this far from it, to the left of Rebirth and Shop.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON * DockLayout.RIGHT_SCALE + 14
+DockLayout.READY_GAP = 8 -- between Rebirth and its "Ready!", in the button's own units
+local READY_WIDTH = 84 -- of that at its largest, in the same units
 DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
 DockLayout.LEFT = 16
 DockLayout.COINS_BOTTOM = 12 + 56 -- the bottom edge of the coins
@@ -66,6 +69,18 @@ end
 function DockLayout.shopOffset(touch: boolean): number
 	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
 	return (button * DockLayout.RIGHT_SCALE + DockLayout.GAP) * (if touch then -1 else 1)
+end
+
+-- Where the tutorial's note goes: how far its right edge is from the screen's, always left of
+-- Rebirth and Shop, and of "Ready!" when that is there; and how far down its top is, nil for
+-- halfway down. Phones: up high, clear of the jump button. On one held upright it goes under
+-- the level bars, which is above Shop. Computers: clear of the list of players.
+function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number, ready: boolean): (number, number?)
+	if touch and height > width then
+		return DockLayout.RIGHT_CLEAR, DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP + levelsHeight + LEVELS_GAP
+	end
+	local right = DockLayout.RIGHT_CLEAR + if ready then (DockLayout.READY_GAP + READY_WIDTH) * DockLayout.RIGHT_SCALE else 0
+	return right, if touch then 60 else nil
 end
 
 return DockLayout

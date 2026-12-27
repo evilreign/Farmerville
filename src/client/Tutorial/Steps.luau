@@ -8,6 +8,7 @@
 --
 -- A step that needs something the player doesn't have shows how to get that first
 -- (buying feed without the coins for it says to sell something), so nobody gets stuck.
+-- There is no way to skip a step, so each has to be possible, or done, for everyone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,7 +17,7 @@ local Progression = require(Shared.Config.Progression)
 
 local Steps = {}
 
--- Only ever compared with what they were, except for a new player (isDone).
+-- isDone compares them with what they were when the step began, or with 0.
 export type Counts = {
 	speed: number, -- 0 without any Speed XP
 	strength: number,
@@ -25,6 +26,8 @@ export type Counts = {
 	placed: number, -- on the farm
 	water: number, -- in troughs that work
 	feed: number,
+	poured: number, -- out of the bucket and out of bags since the tutorial started:
+	fed: number, -- a big herd can empty a trough as fast as it fills
 	goods: number, -- in the bag
 	coins: number,
 	bags: number, -- of feed
@@ -42,10 +45,16 @@ export type Look = {
 	inBarn: boolean,
 	building: boolean, -- placing something now
 	leading: string?, -- the animal on the lasso
+	inBag: number, -- animals that aren't out on the farm
+	speedMaxed: boolean, -- at the level limit, where training pays nothing
+	strengthMaxed: boolean,
+	waterFull: boolean, -- no trough that works has room for more
+	feedFull: boolean,
 	hasTicket: boolean, -- can walk into Zone 1
 	freeTicket: boolean,
 	bucketWater: number,
 	ticketPrice: number,
+	troughPrice: number,
 	feedPrice: number,
 	feedName: string,
 	waterTrough: Trough?,
@@ -54,7 +63,7 @@ export type Look = {
 	ownsFeedTrough: boolean,
 	harvest: { name: string, at: Vector3, ready: boolean, seconds: number }?,
 	stall: { id: string, name: string }?, -- the next one to visit
-	at: { [string]: Vector3? }, -- race, bull, portal, seller, gate, wild, barn, well, hank, stall, and the shops "water" and "feed"
+	at: { [string]: Vector3? }, -- race, bull, portal, seller, gate, wild, barn, well, hank, stall, loose, and the shops "water" and "feed"
 }
 
 export type View = {
@@ -111,6 +120,13 @@ end
 
 local views: { [string]: (Look) -> View } = {}
 
+-- Selling something first, for a player who can't pay for what the step needs.
+local function forCoins(look: Look, what: string, price: number): View
+	local view = table.clone(views.sell(look))
+	view.text = string.format("%s %d coins, so you need %d more. ", what, price, price - look.counts.coins) .. view.text
+	return view
+end
+
 function views.race(look: Look): View
 	return toMarket(look, "Race a rooster", "Races raise your Speed, and faster farmers catch faster animals. Sign up at the race track and finish one race.", "race", "Rooster race")
 end
@@ -127,12 +143,19 @@ function views.ticket(look: Look): View
 		if look.hasTicket or look.freeTicket or not canEarn or look.counts.coins >= look.ticketPrice then
 			return toMarket(look, title, "Wild animals live in World 1. Step into the portal and choose World 1.", "portal", "World portal")
 		end
-		return views.sell(look)
+		return forCoins(look, "A Zone 1 ticket costs", look.ticketPrice)
 	end
 	if look.hasTicket then
 		return { title = title, text = "Walk through the glowing gate into Zone 1. That uses your ticket, and it lasts until you leave the zone.", at = look.at.gate, label = "Zone 1" }
 	end
-	local how = if look.freeTicket then "Tilly has a free ticket for you." else string.format("Tilly sells Zone 1 tickets for %d coins.", look.ticketPrice)
+	local short = not look.freeTicket and look.counts.coins < look.ticketPrice
+	if short and (look.counts.animals > 0 or look.counts.goods > 0) then
+		return forCoins(look, "A Zone 1 ticket costs", look.ticketPrice)
+	end
+	local how = if look.freeTicket
+		then "Tilly has a free ticket for you."
+		elseif short then string.format("It costs %d coins. Tilly buys back tickets you haven't used, so sell her one of those first.", look.ticketPrice)
+		else string.format("Tilly sells Zone 1 tickets for %d coins.", look.ticketPrice)
 	return { title = title, text = "You need a ticket for Zone 1. " .. how, at = look.at.seller, label = "Tilly" }
 end
 
@@ -152,6 +175,9 @@ function views.place(look: Look): View
 		return views.catch(look)
 	end
 	local title = "Give it a home"
+	if look.inBag < 1 then
+		return { title = title, text = "Your animal ran off your farm! Walk up to it to catch it again. It can't run away from the barn.", at = look.at.loose, label = "Your animal" }
+	end
 	return goHome(look, title, "Your new animal is in your bag.")
 		or intoBarn(look, title, "your animal under Animals", "Your animal is safe in the barn, and it can't run away from there.")
 end
@@ -166,6 +192,9 @@ local function needTrough(look: Look, title: string, kind: "water" | "food", tro
 	end
 	if owned then
 		return intoBarn(look, title, string.format("your %s trough under Food & Water", kind), string.format("Animals eat and drink from troughs, and you have a %s trough already.", kind))
+	end
+	if look.counts.coins < look.troughPrice then
+		return forCoins(look, string.format("A %s trough costs", kind), look.troughPrice)
 	end
 	return toMarket(look, title, string.format("You need a %s trough.", kind), if kind == "water" then "water" else "feed", if kind == "water" then "Marina" else "Aemion")
 end
@@ -228,9 +257,7 @@ function views.buy(look: Look): View
 	if look.counts.coins >= look.feedPrice then
 		return toMarket(look, "Buy some feed", string.format("Buy a bag of %s from Aemion for %d coins.", look.feedName, look.feedPrice), "feed", "Aemion")
 	end
-	local view = table.clone(views.sell(look))
-	view.text = string.format("Feed costs %d coins, so you need %d more. ", look.feedPrice, look.feedPrice - look.counts.coins) .. view.text
-	return view
+	return forCoins(look, "Feed costs", look.feedPrice)
 end
 
 function views.feed(look: Look): View
@@ -248,19 +275,36 @@ function Steps.view(step: string, look: Look): View
 	return views[step](look)
 end
 
--- What has to go up for a step to be done. A new player who already has one of these is
--- past the step: they did it before the tutorial asked, or before they left last time.
+-- What has to go up for a step to be done. Whoever already has one of these is past the
+-- step: they did it before the tutorial asked, or before they left last time.
 local GOALS: { [string]: { string } } = {
 	race = { "speed" },
 	bull = { "strength" },
 	ticket = { "zone", "animals" },
 	catch = { "animals" },
 	place = { "placed" },
-	water = { "water" },
+	water = { "water", "poured" },
 	collect = { "goods", "coins" },
 	sell = { "coins" },
 	buy = { "bags", "feed" },
-	feed = { "feed" },
+	feed = { "feed", "fed" },
+}
+
+-- The steps that a player who has been playing already does once more, unless that can't be
+-- done now. The rest would cost them a ticket, coins or a wait for what they already have.
+local ANEW: { [string]: (Look) -> boolean } = {
+	race = function(look)
+		return not look.speedMaxed
+	end,
+	bull = function(look)
+		return not look.strengthMaxed
+	end,
+	water = function(look)
+		return not look.waterFull
+	end,
+	feed = function(look)
+		return look.counts.bags > 0 and not look.feedFull
+	end,
 }
 
 function Steps.isDone(step: string, look: Look, start: Counts, replay: boolean): boolean
@@ -268,8 +312,9 @@ function Steps.isDone(step: string, look: Look, start: Counts, replay: boolean):
 	if step == "market" then
 		return now.stalls >= #Steps.STALLS
 	end
+	local anew = replay and ANEW[step] ~= nil and ANEW[step](look)
 	for _, key in GOALS[step] do
-		if now[key] > before[key] or (not replay and now[key] > 0) then
+		if now[key] > before[key] or (not anew and now[key] > 0) then
 			return true
 		end
 	end

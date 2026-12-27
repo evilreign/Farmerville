@@ -119,7 +119,7 @@ State.current = {
 	isStudio = false,
 	isAdmin = false,
 	adminPanel = false,
-	tutorial = Tutorial.clean(nil, false),
+	tutorial = Tutorial.clean(nil),
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -167,7 +167,7 @@ local function sanitize(raw: any): PlayerState
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
 		adminPanel = s.adminPanel == true,
-		tutorial = Tutorial.clean(s.tutorial, false),
+		tutorial = Tutorial.clean(s.tutorial),
 	}
 end
 

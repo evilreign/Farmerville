@@ -17,7 +17,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local TutorialService = {}
 
 function TutorialService.replay(player: any)
-	PlayerData.get(player).tutorial = { step = Tutorial.STEPS[1], replay = true }
+	PlayerData.get(player).tutorial = Tutorial.at(Tutorial.STEPS[1], true)
 end
 
 Net.register("TutorialStep", function(player, payload)
@@ -27,7 +27,7 @@ Net.register("TutorialStep", function(player, payload)
 		return Net.fail("Bad request.")
 	end
 	if to > (Tutorial.indexOf(data.tutorial.step) :: number) then
-		data.tutorial = Tutorial.clean({ step = payload.step, replay = data.tutorial.replay }, false)
+		data.tutorial = Tutorial.at(payload.step, data.tutorial.replay)
 	end
 	return { ok = true }
 end)

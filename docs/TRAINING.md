@@ -42,6 +42,10 @@ A pistol shot starts the race and a goofy chase tune plays until the finish, fas
 auto it plays on from race to race. Only the racer hears them. The tune, "Cluck and Run", is our own: the
 notes are written out in `assets/audio/make_race_music.py`.
 
+On a touch screen the arrows and JUMP sit under the thumbs, beside Auto and Leave or, on a phone held upright,
+above them (`TrainingUI.padSpots`). A swipe anywhere else does the same: left and right change lane, up jumps
+(`Input.swipe`). `lune run tests/race_pads/check.luau` checks both on 18 screens.
+
 ### The course round Farmerville
 
 Everyone else sees the racer do three laps of the oval in the farm world. The racer sees something else: a track

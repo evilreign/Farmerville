@@ -455,7 +455,7 @@ function Hud.setRebirthAlert(on: boolean)
 		textSize = 15,
 		stroke = Colors.goldDark,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(0, -8, 0.5, 0),
+		Position = UDim2.new(0, -DockLayout.READY_GAP, 0.5, 0),
 		ZIndex = 4,
 		Parent = b.button,
 	})

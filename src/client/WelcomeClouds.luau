@@ -7,8 +7,9 @@
 -- because the invisible wall round the village (WorldLayout.BOUNDARY_RADIUS) is in front of it,
 -- so the words never read backwards.
 --
--- Each player has them behind their own farm, straight ahead on arriving there, or, without a
--- farm, straight ahead of the spawn. World 1 is too far away to see them.
+-- They hang behind the world portal, above the trees there: walk up to the portal from the
+-- market and they are straight ahead. The place is the same for everyone. World 1 is too far
+-- away to see them.
 --
 --   WelcomeClouds.start()   once
 local ContentProvider = game:GetService("ContentProvider")
@@ -20,13 +21,12 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local UIArt = require(Config:WaitForChild("UIArt"))
 local WorldLayout = require(Config:WaitForChild("WorldLayout"))
-local State = require(script.Parent.State)
 
 local WelcomeClouds = {}
 
 local RADIUS = 950 -- studs from the market. Has to stay well outside WorldLayout.BOUNDARY_RADIUS
-local WIDTH = 0.88 -- times the distance from where you arrive: about 47 degrees of the view
-local HEIGHT = math.rad(21) -- how far above the horizon the middle is from there
+local WIDTH = 800 -- studs, about 48 degrees of the view from the market
+local HEIGHT = 500 -- studs up to the middle. The tallest tree behind the portal and the portal itself stay below the words
 local SEEN_FROM = 2500 -- studs; the far side of the village is 1,750 away, World 1 more than 3,000
 -- The wind: studs to each side, and seconds there and back.
 local DRIFT, DRIFT_TIME = 45, 100
@@ -47,6 +47,7 @@ local started = false
 local function buildSheet(): (Part, { [string]: ImageLabel })
 	local sheet = Instance.new("Part")
 	sheet.Name = "WelcomeClouds"
+	sheet.Size = Vector3.new(WIDTH, WIDTH * SIZE.Y / SIZE.X, 0.05)
 	sheet.Transparency = 1
 	sheet.Anchored = true
 	sheet.CanCollide = false
@@ -80,18 +81,15 @@ local function buildSheet(): (Part, { [string]: ImageLabel })
 	return sheet, labels
 end
 
--- Where the middle of the words hangs, facing the place the player arrives at, and how wide they are.
-local function place(): (CFrame, number)
-	local plot = State.current.plotId and WorldLayout.PLOTS[State.current.plotId]
-	-- At home you stand at the gate and look into the farm; the plot itself looks out of the gate.
-	local from = if plot then plot.front else WorldLayout.SPAWN_CFRAME.Position
-	local look = if plot then -plot.cframe.LookVector else WorldLayout.SPAWN_CFRAME.LookVector
-	from = Vector3.new(from.X, WorldLayout.GROUND_Y, from.Z)
-	-- Straight on from there until RADIUS studs from the market.
+-- Where the middle of the words hangs, facing the portal's front.
+local function place(): CFrame
+	local portal = WorldLayout.PORTAL_CFRAME
+	local look = -portal.LookVector -- the portal faces the market
+	local from = Vector3.new(portal.X, WorldLayout.GROUND_Y, portal.Z)
+	-- Straight on through it until RADIUS studs from the market.
 	local along = from:Dot(look)
 	local distance = math.sqrt(along * along + RADIUS * RADIUS - from:Dot(from)) - along
-	local at = from + look * distance
-	return CFrame.lookAt(at, from) + Vector3.new(0, distance * math.tan(HEIGHT), 0), distance * WIDTH
+	return CFrame.lookAt(from + look * distance, from) + Vector3.new(0, HEIGHT, 0)
 end
 
 function WelcomeClouds.start()
@@ -106,22 +104,8 @@ function WelcomeClouds.start()
 	started = true
 
 	task.spawn(function()
-		while not State.received do
-			task.wait(0.5)
-		end
 		local sheet, labels = buildSheet()
-		local home: CFrame
-		local function hang()
-			local width
-			home, width = place()
-			sheet.Size = Vector3.new(width, width * SIZE.Y / SIZE.X, 0.05)
-		end
-		hang()
-		State.Changed:Connect(function(new, old)
-			if new.plotId ~= old.plotId then
-				hang()
-			end
-		end)
+		local home = place()
 
 		local top = labels.Welcome
 		local topAt = top.Position

@@ -37,7 +37,7 @@ local TEXT = {
 		round = "race",
 		keyboard = "A and D",
 		gamepad = "the D-pad",
-		touch = "the arrow buttons",
+		touch = "a swipe or the arrows",
 	},
 }
 
@@ -193,8 +193,8 @@ export type Overlay = { root: Frame, gained: (text: string) -> (), destroy: () -
 
 -- Calls fn now and whenever the size of the screen changes. corners: Auto and Leave are in the
 -- bottom corners, which leaves the middle to the bull's loops; a phone held upright is too
--- narrow for that. height: of the screen, in the pixels of `root`.
-function TrainingUI.fit(root: Frame, fn: (corners: boolean, height: number) -> ())
+-- narrow for that. height, width: of the screen, in the pixels of `root`.
+function TrainingUI.fit(root: Frame, fn: (corners: boolean, height: number, width: number) -> ())
 	local function measure()
 		local size = root.AbsoluteSize
 		if size.X < 1 then
@@ -202,7 +202,7 @@ function TrainingUI.fit(root: Frame, fn: (corners: boolean, height: number) -> (
 			size = if camera then camera.ViewportSize else Vector2.new(1280, 760)
 		end
 		size /= C.currentScale
-		fn(size.X >= 1100, size.Y)
+		fn(size.X >= 1100, size.Y, size.X)
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(measure)
 	measure()
@@ -292,6 +292,26 @@ export type RaceBar = {
 	destroy: () -> (),
 }
 
+-- Where the race's touch buttons go on a screen of this size, in the pixels of its root: under
+-- the thumbs, at the sides. There they are beside Auto and Leave (440 wide in the middle), or
+-- above them and LevelBar (up to 130) where there is no room, as on a phone held upright.
+export type PadSpots = { edge: number, up: number, arrow: Vector2, gap: number, jump: Vector2 }
+
+function TrainingUI.padSpots(width: number, height: number): PadSpots
+	local side = (width - 440) / 2
+	local beside = side >= 280
+	local edge = if beside then math.clamp(side - 290, 12, 36) else 20
+	local gap = 12
+	local room = if beside then side - 10 else width * 0.52 -- for the two arrows
+	return {
+		edge = edge,
+		up = if beside then math.clamp(height * 0.12, 48, 150) else 160,
+		arrow = Vector2.new(math.clamp((room - edge - gap) / 2, 115, 150), 160),
+		gap = gap,
+		jump = Vector2.new(math.clamp(if beside then side - edge - 10 else width * 0.4, 230, 260), 190),
+	}
+end
+
 function TrainingUI.raceBar(roosterName: string): RaceBar
 	local gui, root = C.screen("TrainingRace", 40)
 	local bar = C.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(560, 14), BackgroundTransparency = 0.1, BackgroundColor3 = Colors.ink, Parent = root })
@@ -311,16 +331,26 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 	local place = big({ TextSize = 26, Position = UDim2.new(0, 0, 0, 30), Size = UDim2.new(1, 0, 0, 34), Parent = bar })
 
 	local touch = UserInputService.TouchEnabled
-	local function pad(text: string, anchor: Vector2, position: UDim2, size: number): TextButton
-		local b = C.button({ text = text, textSize = 34, style = "gold", AnchorPoint = anchor, Position = position, Size = UDim2.fromOffset(size, 110), radius = 34, Parent = root })
+	local function pad(text: string, textSize: number, right: boolean): TextButton
+		local b = C.button({ text = text, textSize = textSize, style = "gold", AnchorPoint = Vector2.new(if right then 1 else 0, 1), radius = 34, Parent = root })
 		b.Visible = touch
 		return b
 	end
+	local leftPad, rightPad, jumpPad = pad("<", 56, false), pad(">", 56, false), pad("JUMP", 52, true)
+	TrainingUI.fit(root, function(_, height, width)
+		local spots = TrainingUI.padSpots(width, height)
+		local arrow, jump = spots.arrow, spots.jump
+		leftPad.Size, rightPad.Size = UDim2.fromOffset(arrow.X, arrow.Y), UDim2.fromOffset(arrow.X, arrow.Y)
+		leftPad.Position = UDim2.new(0, spots.edge, 1, -spots.up)
+		rightPad.Position = UDim2.new(0, spots.edge + arrow.X + spots.gap, 1, -spots.up)
+		jumpPad.Size = UDim2.fromOffset(jump.X, jump.Y)
+		jumpPad.Position = UDim2.new(1, -spots.edge, 1, -spots.up)
+	end)
 	return {
 		root = root,
-		left = pad("<", Vector2.new(0, 1), UDim2.new(0, 36, 1, -46), 110),
-		right = pad(">", Vector2.new(0, 1), UDim2.new(0, 164, 1, -46), 110),
-		jump = pad("JUMP", Vector2.new(1, 1), UDim2.new(1, -36, 1, -46), 170),
+		left = leftPad,
+		right = rightPad,
+		jump = jumpPad,
 		update = function(you, rooster, left)
 			youToken.Position = UDim2.fromScale(math.clamp(you, 0, 1), 0.5)
 			roosterToken.Position = UDim2.fromScale(math.clamp(rooster, 0, 1), 0.5)

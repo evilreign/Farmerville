@@ -40,7 +40,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
   worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
-  tutorial = { step, replay? },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
+  tutorial = { step, replay?, round },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
 ```
@@ -201,7 +201,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
-| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one |
+| `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one, so the good could have been that. The key says what it became |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 | `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |
 

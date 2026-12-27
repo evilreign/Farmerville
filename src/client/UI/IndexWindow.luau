@@ -169,7 +169,7 @@ end
 local function describe(section: AnimalIndex.Section): string
 	local finish = Finishes.get(section.finish)
 	if finish then
-		return string.format("About 1 in %d wild animals, at any size. What they give is worth %sx.", math.round(1 / finish.chance), tostring(finish.times))
+		return string.format("About 1 in %d wild animals, at any size. Half of what they give is %s too, worth %sx.", math.round(1 / finish.chance), string.lower(finish.name), tostring(finish.times))
 	elseif not section.above then
 		return "Ordinary sizes, from 1x up to " .. AnimalInfo.sizeText(AnimalIndex.SECTIONS[2].above :: number) .. "."
 	end
