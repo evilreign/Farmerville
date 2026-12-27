@@ -221,7 +221,15 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 		-- turned the bone, so they hold for every import of the animal. Turn
 		-- them into the bone's frame once, from its rest pose.
 		local nb: Bone? = if hb.Parent and hb.Parent:IsA("Bone") then hb.Parent :: Bone else nil
-		local nCentre, nAxis = Vector3.zero, Vector3.yAxis
+		local nCentre, nAxis, nUp = Vector3.zero, Vector3.yAxis, Vector3.zAxis
+		-- An oval throat (measured.wide: the frogs, whose body runs straight
+		-- into a wide flat head, the crocodile, the cheetah's narrow neck):
+		-- its longer half-axis is the noose, up and down unless `across`.
+		local wide = if type(measured.wide) == "number" then math.clamp(measured.wide, 0.3, 1) else 1
+		if wide >= 0.85 then
+			wide = 1
+		end
+		local hUp: Vector3? = nil
 		if typeof(measured.restCentre) == "Vector3" and typeof(measured.restAxis) == "Vector3" then
 			local rest = restWorld(hb)
 			local model = animal:GetPivot()
@@ -229,18 +237,30 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 			local worldAxis = model:VectorToWorldSpace((measured.restAxis :: Vector3).Unit)
 			centre = rest:PointToObjectSpace(worldAt) / scale
 			axis = rest:VectorToObjectSpace(worldAxis)
+			local worldUp = model.UpVector - worldAxis * model.UpVector:Dot(worldAxis)
+			worldUp = if worldUp.Magnitude > 1e-3 then worldUp.Unit else model.LookVector
+			if measured.across == true then
+				worldUp = worldAxis:Cross(worldUp).Unit
+			end
+			if wide < 1 then
+				hUp = rest:VectorToObjectSpace(worldUp)
+			end
 			if nb then
 				local nRest = restWorld(nb)
 				nCentre = nRest:PointToObjectSpace(worldAt)
 				nAxis = nRest:VectorToObjectSpace(worldAxis)
+				nUp = nRest:VectorToObjectSpace(worldUp)
 			end
 		else
 			nb = nil
+			wide = 1
 		end
+		local lUp = hUp
 		return function(): (Vector3, Vector3, Vector3?)
 			local cf = hb.TransformedWorldCFrame
 			local at: Vector3 = cf:PointToWorldSpace(centre * scale)
 			local dir: Vector3 = cf:VectorToWorldSpace(axis)
+			local up: Vector3? = if lUp then cf:VectorToWorldSpace(lUp) else nil
 			local n = nb
 			if n and n.Parent then
 				-- The noose sits where the neck meets the head: halfway between
@@ -249,9 +269,12 @@ function Lasso.neckOf(animal: Model): (() -> (Vector3, Vector3, Vector3?), numbe
 				local ncf = n.TransformedWorldCFrame
 				at = at:Lerp(ncf:PointToWorldSpace(nCentre), 0.5)
 				dir = (dir + ncf:VectorToWorldSpace(nAxis)).Unit
+				if up then
+					up = (up + ncf:VectorToWorldSpace(nUp)).Unit
+				end
 			end
-			return at, dir, nil
-		end, math.max(r * scale, TUNING.MIN_NOOSE), 1, TUNING.LAND_ABOVE
+			return at, dir, up
+		end, math.max(r * scale, TUNING.MIN_NOOSE), wide, TUNING.LAND_ABOVE
 	end
 	local neck: Bone? = if head and head.Parent and head.Parent:IsA("Bone") then head.Parent :: Bone else nil
 	local size = animal:GetExtentsSize()
