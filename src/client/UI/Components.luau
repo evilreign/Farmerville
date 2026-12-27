@@ -171,15 +171,6 @@ end
 ---------------------------------------------------------------------------
 -- Panels
 ---------------------------------------------------------------------------
--- Paper on the back of a frame, with the picture once it is uploaded. Nothing else may
--- lay out the children of that frame.
-local function paperBack(frame: Frame)
-	Theme.paper(frame, 8)
-	if Art.back(frame, UIArt.Kit.Paper, 0.3) then
-		(frame:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-	end
-end
-
 local FRAME_SCALE = 0.6 -- of a small board's frame
 C.PANEL_EDGE = Art.BEAM * FRAME_SCALE + 13 -- from the edge of a small board to what is on its paper
 C.PANEL_SIGN = 18 -- how far its sign sticks out over the top
@@ -188,12 +179,21 @@ local SIGN_HEIGHT = 48
 -- A small menu for beside the game: a sheet of paper in a wooden frame, with a sign over
 -- its top edge and a close button on the corner. The large one, for a window, is C.board.
 local function boardBack(holder: Frame, body: Frame, opts: { [string]: any }): TextLabel?
-	local back = C.frame({ Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = holder })
-	if not Art.board(back, FRAME_SCALE) then
-		Theme.woodSign(back, Theme.Radius.medium)
+	-- The pictures go straight on the holder. In a frame of their own they would make a
+	-- holder with AutomaticSize take all the height there is, not that of the body.
+	if not Art.board(holder, FRAME_SCALE) then
+		Theme.woodSign(C.frame({ Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = holder }), Theme.Radius.medium)
 	end
 	local beam = Art.BEAM * FRAME_SCALE - 2
-	paperBack(C.frame({ Name = "Paper", Position = UDim2.fromOffset(beam, beam), Size = UDim2.new(1, -beam * 2, 1, -beam * 2), ZIndex = 0, Parent = holder }))
+	local place = { Name = "Paper", Position = UDim2.fromOffset(beam, beam), Size = UDim2.new(1, -beam * 2, 1, -beam * 2), ZIndex = 0 }
+	local paper = Art.back(holder, UIArt.Kit.Paper, 0.3)
+	if paper then
+		for key, value in place do
+			(paper :: any)[key] = value
+		end
+	else
+		Theme.paper(C.frame({ Name = "Paper", Position = place.Position, Size = place.Size, ZIndex = 0, Parent = holder }), 8)
+	end
 	Theme.padding(body, if opts.sign then SIGN_HEIGHT - C.PANEL_SIGN + 9 else C.PANEL_EDGE, C.PANEL_EDGE, C.PANEL_EDGE, C.PANEL_EDGE)
 	if opts.onClose then
 		local close = C.closeButton(holder, opts.onClose, true)
