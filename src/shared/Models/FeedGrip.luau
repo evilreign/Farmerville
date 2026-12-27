@@ -25,7 +25,7 @@ type Body = {
 	press: number, -- how far it sinks into the cloth
 }
 export type PourName = "Pour" | "PourHigh"
-type Pose = { lean: number, upper: number, fore: number, hand: number, pitch: number, height: number, depth: number }
+type Pose = { lean: number, upper: number, fore: number, hand: number, pitch: number, height: number, depth: number, splay: { upper: number, fore: number, hand: number } }
 
 -- The usual blocky avatar, for a character that isn't put together as R15.
 local USUAL: Body = {
@@ -81,14 +81,14 @@ local function handAt(body: Body, pose: Pose): Vector3
 	end
 	return Vector3.new(0, body.waist, 0)
 		+ turned(pose.lean, 0, body.torso)
-		+ turned(pose.upper, Poses.splay.upper, body.upper)
-		+ turned(pose.fore, Poses.splay.fore, body.fore)
-		+ turned(pose.hand, Poses.splay.hand, body.hand)
+		+ turned(pose.upper, pose.splay.upper, body.upper)
+		+ turned(pose.fore, pose.splay.fore, body.fore)
+		+ turned(pose.hand, pose.splay.hand, body.hand)
 end
 
 local function scaleOf(body: Body): Vector3
 	local palms = 2 * (handAt(body, Poses.hold).X - body.width / 2 + body.press)
-	local wide = math.clamp(palms / Poses.gripWidth, 0.3, 3)
+	local wide = math.max(palms / Poses.gripWidth, Poses.narrowest)
 	local tall = math.min(wide * Poses.slim, Poses.tallest)
 	return Vector3.new(wide, tall, tall)
 end
@@ -101,8 +101,8 @@ function FeedGrip.inHand(character: Instance, name: PourName?): CFrame
 	local body = measure(character)
 	local pose: Pose = if name then Poses[name] else Poses.hold
 	local scale = scaleOf(body)
-	return CFrame.Angles(0, 0, math.rad(-Poses.splay.hand))
-		* CFrame.new(-handAt(body, Poses.hold).X, 0, 0)
+	return CFrame.Angles(0, 0, math.rad(-pose.splay.hand))
+		* CFrame.new(-handAt(body, pose).X, 0, 0)
 		* CFrame.Angles(math.rad(pose.pitch), 0, 0)
 		* CFrame.new(0, -pose.height * scale.Y, -pose.depth * scale.Z)
 		* CFrame.Angles(0, math.pi, 0) -- the label away from the player
