@@ -19,6 +19,19 @@ local CrateReveal = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
+-- The stage, with the title above it and the name, rarity and button below it.
+local STAGE = 360
+local ABOVE, BELOW = 46, 144
+-- Kept free at the screen's edges; a phone's home bar is at the bottom.
+local TOP, BOTTOM = 16, 40
+
+-- How big the stage is and where its middle goes on a screen this tall. In the
+-- middle at full size where there is room, higher up and smaller where there isn't.
+function CrateReveal.fit(height: number): (number, number)
+	local size = math.min(1, (height - TOP - BOTTOM) / (ABOVE + STAGE + BELOW))
+	return size, math.min(height / 2 + 4, height - BOTTOM - (STAGE / 2 + BELOW) * size)
+end
+
 local root: Frame? = nil
 local queue: { any } = {}
 local playing = false
@@ -59,10 +72,23 @@ local function playOne(info: { [string]: any })
 		Name = "Stage",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 4),
-		Size = UDim2.fromOffset(360, 360),
+		Size = UDim2.fromOffset(STAGE, STAGE),
 		ZIndex = 2,
 		Parent = overlay,
 	})
+	local stageScale = Instance.new("UIScale")
+	stageScale.Parent = stage
+	local function fit()
+		local height = screen.AbsoluteSize.Y / C.currentScale
+		if done or height <= 1 then
+			return
+		end
+		local size, middle = CrateReveal.fit(height)
+		stageScale.Scale = size
+		stage.Position = UDim2.new(0.5, 0, 0, middle)
+	end
+	maid:give(screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
+	fit()
 
 	local title = C.label({
 		Name = "Title",
@@ -317,9 +343,7 @@ local function playOne(info: { [string]: any })
 		end
 		done = true
 		Theme.tween(overlay, 0.25, { BackgroundTransparency = 1 })
-		local s = Instance.new("UIScale")
-		s.Parent = stage
-		Theme.tween(s, 0.25, { Scale = 0.85 })
+		Theme.tween(stageScale, 0.25, { Scale = stageScale.Scale * 0.85 })
 		task.delay(0.26, function()
 			finished:Fire()
 			maid:clean()
