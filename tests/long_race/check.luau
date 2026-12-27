@@ -362,7 +362,7 @@ if #process.args >= 3 then
 				put({ kind = "race", piece = "BridgeSwing", Scale = 1 }, hook * CFrame.new(0, -Bridges.ROPE, 0))
 				put({ kind = "race", piece = "Roller", Scale = 1 }, hook * CFrame.new(0, -12.7, 0))
 			else
-				put({ kind = "race", piece = o.bridge and special[o.kind] or piece[o.kind], Scale = 1 }, (Course.lying(o.s, across, 3) + up) * back)
+				put({ kind = "race", piece = o.bridge and special[o.kind] or piece[o.kind], Scale = 1 }, (Course.resting(o.s, across, if o.kind == "mud" then 6.2 else 3) + up) * back)
 			end
 		end
 	end
@@ -645,6 +645,18 @@ for _, onPhone in { false, true } do
 			local y = if t.ClassName == "Part" and t.CFrame then t.CFrame.Position.Y + t.Size.Y / 2 - GROUND - up_ else nil
 			if y and t.Name == "Track" and t.Transparency == 0 and up_ > 0.05 then
 				buried["track on a bridge"] = up_
+			end
+			local long = if t.kind == "race" and t.piece == "Mud" then 6.2 elseif t.Name == "Line" then 4.5 else nil
+			if long then -- lies on it, all of it: the boards must not show through
+				local base = if t.CFrame then t.CFrame * CFrame.new(0, -t.Size.Y / 2, 0) else t.Pivot
+				for part = -4, 4 do
+					local p = (base * CFrame.new(0, 0, part / 8 * long)).Position
+					local over = p.Y - GROUND - Course.at((Course.nearest(p.X, p.Z))).Position.Y - Course.SURFACE
+					local least, most = if t.Name == "Line" then -0.02 else -0.005, 0.2
+					if over < least or over > most then
+						buried[t.Name == "Line" and "a line" or "a puddle, over the track"] = over
+					end
+				end
 			end
 			if y and (y < 0.25 or y > 0.6) then
 				buried[t.Name] = y
