@@ -24,7 +24,7 @@ T, R = Matrix.Translation, Matrix.Rotation
 JOINTS = {
     "GnomeHead": (0, 0.02, 1.42), "GnomeArm": (-0.42, 0, 1.36), "BirdhouseBird": (0, -1.02, 5.72),
     "FlyA": (1.6, -1.55, 9.2), "FlyB": (-2.0, -1.5, 8.2), "FlyC": (2.0, -0.7, 2.0),
-    "SundialRingA": (0, 0, 3.02), "SundialRingB": (0, 0, 3.02),
+    "SundialRingA": (0, 0, 5.02), "SundialRingB": (0, 0, 5.02),
     "VentL": (-3.2, -0.12, 11.02), "VentR": (3.2, 0.12, 11.02), "GreenBasket": (0, 0, 10.6),
     "MapleSwing": (5.2, -1.2, 9.4), "ShedVane": (-2.6, 0, 9.5),
     "CrateBody": (0, 0, 0), "CrateLid": (0, 1.9, 3.3),
@@ -428,24 +428,27 @@ def deco_rose_arch(s, rng):
 
 
 def deco_sundial(s, rng):
+    """In a pack of its own, garden_sundial.py."""
     k = s("Body")
     for i in range(8):                                             # a ring of slabs in the grass
         a = TAU * i / 8
         slab(k, rounded(inset([(1.05 * math.cos(a), 1.05 * math.sin(a)), (1.98 * math.cos(a), 1.98 * math.sin(a)), (1.98 * math.cos(a + TAU / 8), 1.98 * math.sin(a + TAU / 8)), (1.05 * math.cos(a + TAU / 8), 1.05 * math.sin(a + TAU / 8))], 0.05), 0.14), 0, 0.12, rng.choice(("slab_a", "slab_b", "cob_b")), 0.04)
     k.lathe([(1.2, 0.0), (1.2, 0.3), (1.12, 0.36), (0.92, 0.36), (0.92, 0.58), (0.84, 0.64), (0.0, 0.64)], 8, "sand_s", caps=False, rot=TAU / 16)
-    prof = [(0.62, 0.64), (0.62, 0.74), (0.46, 0.86), (0.4, 1.2), (0.42, 1.6), (0.6, 1.82), (0.6, 1.9)]
-    n = 24
-    k.loft([[(r * (1 - (0.07 if j % 3 == 0 and 0.8 < z < 1.7 else 0)) * math.cos(TAU * j / n), r * (1 - (0.07 if j % 3 == 0 and 0.8 < z < 1.7 else 0)) * math.sin(TAU * j / n), z) for j in range(n)] for r, z in prof], "sand_s", caps=False)
-    k.lathe([(0.6, 1.9), (0.92, 1.92), (0.96, 1.98), (0.96, 2.06), (0.9, 2.1), (0.0, 2.1)], 24, "bronze", caps=False)
-    k.lathe([(0.82, 2.1), (0.82, 2.115), (0.0, 2.12)], 24, "patina", caps=False)
+    up = 2.0                                                       # the column is this much taller than the dial was first made for
+    prof = [(0.66, 0.64), (0.66, 0.78), (0.6, 0.84), (0.5, 0.98), (0.46, 1.1), (0.45, 1.2), (0.44, 1.8), (0.42, 2.4), (0.4, 3.0), (0.385, 3.5), (0.4, 3.58), (0.46, 3.62), (0.46, 3.7), (0.42, 3.74), (0.6, 1.84 + up), (0.6, 1.9 + up)]
+    n = 48
+    flute = lambda j, z: 1 - (0.075 * (0.5 - 0.5 * math.cos(TAU * j / 4)) if 1.15 < z < 3.55 else 0)
+    k.loft([[(r * flute(j, z) * math.cos(TAU * j / n), r * flute(j, z) * math.sin(TAU * j / n), z) for j in range(n)] for r, z in prof], "sand_s", caps=False)
+    k.lathe([(0.6, 1.9 + up), (0.92, 1.92 + up), (0.96, 1.98 + up), (0.96, 2.06 + up), (0.9, 2.1 + up), (0.0, 2.1 + up)], 24, "bronze", caps=False)
+    k.lathe([(0.82, 2.1 + up), (0.82, 2.115 + up), (0.0, 2.12 + up)], 24, "patina", caps=False)
     for i in range(12):
         a = TAU * i / 12
-        k.beam((0.6 * math.cos(a), 0.6 * math.sin(a), 2.13), (0.76 * math.cos(a), 0.76 * math.sin(a), 2.13), 0.06 if i % 3 else 0.11, 0.03, (0, 0, 1), "gold_b", 0.0)
-    c = 3.02                                                       # the rings: one stands still, two turn inside it
+        k.beam((0.6 * math.cos(a), 0.6 * math.sin(a), 2.13 + up), (0.76 * math.cos(a), 0.76 * math.sin(a), 2.13 + up), 0.06 if i % 3 else 0.11, 0.03, (0, 0, 1), "gold_b", 0.0)
+    c = 3.02 + up                                                  # the rings: one stands still, two turn inside it
     k.lathe([(0.9, -0.05), (0.9, 0.05), (0.8, 0.05), (0.8, -0.05)], 32, "bronze", closed=True, M=T((0, 0, c)) @ R(math.pi / 2, 4, "X"))
     for q in (-1, 1):
-        k.tube([(q * 0.5, 0, 2.1), (q * 0.46, 0, 2.3)], 0.07, "bronze", 6)
-    k.tube([(0, 0, 2.1), (0, 0, 2.2)], 0.16, "bronze", 8)
+        k.tube([(q * 0.5, 0, 2.1 + up), (q * 0.46, 0, 2.3 + up)], 0.07, "bronze", 6)
+    k.tube([(0, 0, 2.1 + up), (0, 0, 2.2 + up)], 0.16, "bronze", 8)
     for z in (-1, 1):
         ball(k, (0, 0, c + z * 0.86), 0.085, "gold_b", 8, 5)
     a = s("SundialRingA")
@@ -747,13 +750,13 @@ for _k in list(D.B.PAINTS):
     if _k.startswith(("lf_", "ndl_", "gld_")):
         D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.5, edge_amt=0.0, top=0.04)
 
-SMALL = {f.__name__: f for f in (deco_flowerpot, deco_gnome, deco_birdhouse, deco_topiary, deco_rose_arch, deco_sundial, land_planter, land_flower_bed, crate_garden)}
+SMALL = {f.__name__: f for f in (deco_flowerpot, deco_gnome, deco_birdhouse, deco_topiary, deco_rose_arch, land_planter, land_flower_bed, crate_garden)}
 BIG = {f.__name__: f for f in (deco_greenhouse, land_shed, land_stone_wall, land_hedge, land_hedge_tall)}
 TREES = {f.__name__: f for f in (deco_golden_maple, land_tree_pine)}
-SIZES = dict(deco_flowerpot=(3, 3, 3), deco_gnome=(2, 2, 3), deco_birdhouse=(3, 3, 8), deco_topiary=(4, 4, 9), deco_rose_arch=(8, 4, 11), deco_sundial=(4, 4, 4), deco_greenhouse=(14, 10, 13),
+SIZES = dict(deco_flowerpot=(3, 3, 3), deco_gnome=(2, 2, 3), deco_birdhouse=(3, 3, 8), deco_topiary=(4, 4, 9), deco_rose_arch=(8, 4, 11), deco_greenhouse=(14, 10, 13),
              deco_golden_maple=(18, 18, 22), land_planter=(4, 4, 3), land_flower_bed=(8, 4, 2.5), land_shed=(10, 8, 11), land_stone_wall=(8, 2.5, 4), land_hedge=(8, 3, 4),
              land_hedge_tall=(8, 3.5, 9), land_tree_pine=(10, 10, 30), crate_garden=(4.1, 4.1, 4))
-WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_garden=1.3, deco_sundial=1.3, BirdhouseBird=1.5)
+WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_garden=1.3, BirdhouseBird=1.5)
 HANG = {"CrateLid": "CrateBody", "CrateGlow": "CrateBody", "GlassL": "VentL", "GlassR": "VentR"}
 HANG.update({"Fly%s%s" % (f, q): "Fly" + f for f in "ABC" for q in "LR"})
 LOOSE = [n for n in JOINTS if n.startswith("Fly")]
@@ -773,7 +776,7 @@ PACK = D.Pack("Garden", {"garden_small": SMALL, "garden_big": BIG, "garden_trees
 def previews(pack):
     D.scene((1800, 1000))
     yaw = math.radians(-18)
-    pack.load({"deco_flowerpot": (-13.5, -9, 0), "deco_gnome": (-10.5, -9.4, yaw), "deco_birdhouse": (-7.2, -8.4, yaw), "deco_topiary": (-2.8, -8, yaw), "deco_sundial": (1.6, -9, 0), "land_planter": (6.2, -9, yaw),
+    pack.load({"deco_flowerpot": (-13.5, -9, 0), "deco_gnome": (-10.5, -9.4, yaw), "deco_birdhouse": (-7.2, -8.4, yaw), "deco_topiary": (-2.8, -8, yaw), "land_planter": (6.2, -9, yaw),
                "land_flower_bed": (12.6, -9, 0), "deco_rose_arch": (-12.5, 0, 0), "land_shed": (-2.4, 1, 0), "deco_greenhouse": (11.4, 1, 0)})
     D.shot("garden_small", (1, -50, 18), (1, -2, 3.8), 40)
     D.scene((1800, 1100))
