@@ -2,7 +2,8 @@
 -- The racer's own course round Farmerville (its way: Shared/Training/LongCourse), in the
 -- look of the tier they own. Only on their screen: everyone else sees them on the oval.
 --
---   local course = RaceCourse.new(tier, parent, s)   put up from `s` on; the rest follows
+--   local course = RaceCourse.new(tier, parent, s, ground)   put up from `s` on; the rest follows.
+--                          `ground` is how high the ground under it is
 --   course.follow(s)       every frame: puts up what is ahead of `s`
 --
 -- The farm world is all round it, so this is only the track, its fence, an arch at each
@@ -41,7 +42,7 @@ export type Course = { follow: (s: number) -> (), ahead: number }
 type Thing = { move: (CFrame) -> (), along: number, offset: number, up: number, turn: number, loose: boolean }
 type Stretch = { Thing }
 
-function RaceCourse.new(tier: number, parent: Instance, start: number): Course
+function RaceCourse.new(tier: number, parent: Instance, start: number, ground: number): Course
 	local theme = Themes[tier]
 	local terrain = Workspace.Terrain
 	-- The first tier has the farm's own ground.
@@ -67,7 +68,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number): Course
 
 	-- Where a race starts, and where it ends and the next one starts.
 	for _, s in { 0, LongCourse.LENGTH } do
-		local at = LongCourse.at(s)
+		local at = LongCourse.at(s) + Vector3.new(0, ground, 0)
 		local arch = Models.race(tier, "Arch", at * CFrame.Angles(0, math.pi, 0) + Vector3.new(0, DOWN, 0), folder)
 		if arch then
 			RaceSigns.write(arch, theme.sign, theme.signColor)
@@ -141,7 +142,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number): Course
 				offset *= rng:NextNumber(NEAR, FAR)
 				turn = rng:NextNumber(0, math.pi * 2)
 			end
-			thing.move(LongCourse.at(index * LENGTH + along, offset) * CFrame.new(0, thing.up, 0) * CFrame.Angles(0, turn, 0))
+			thing.move(LongCourse.at(index * LENGTH + along, offset) * CFrame.new(0, ground + thing.up, 0) * CFrame.Angles(0, turn, 0))
 		end
 	end
 
