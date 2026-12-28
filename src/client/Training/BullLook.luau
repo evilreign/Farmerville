@@ -160,7 +160,7 @@ local function update()
 		local near = (camera.CFrame.Position - rig.pad.Position).Magnitude < AWAKE
 		if near ~= awake[index] then
 			awake[index] = near
-			for _, name in { "Bull_Idle", "Bull_Eyes" } do
+			for _, name in { "Bull_Idle", "Bull_Eyes", "Bull_Wings", "Bull_Orbit" } do
 				if near then
 					rig:play(name, 0.3)
 				else

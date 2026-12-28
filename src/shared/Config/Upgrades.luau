@@ -85,10 +85,10 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(222, 170, 90),
 		tiers = {
 			{ name = "Old Rope", cost = 0, value = 1 },
-			{ name = "Ranch Lasso", cost = 1000, value = 4 },
-			{ name = "Braided Lasso", cost = 6000, value = 16 },
-			{ name = "Leather Lasso", cost = 30000, value = 64 },
-			{ name = "Silver Lasso", cost = 400000, value = 250 },
+			{ name = "Ranch Lasso", cost = 700, value = 4 },
+			{ name = "Braided Lasso", cost = 3500, value = 16 },
+			{ name = "Leather Lasso", cost = 15000, value = 64 },
+			{ name = "Silver Lasso", cost = 250000, value = 250 },
 			{ name = "Golden Lasso", cost = 7000000, value = 1000 },
 			{ name = "Frost Lasso", cost = 400000000, value = 3000 },
 			{ name = "Molten Lasso", cost = 1200000000, value = 9000 },
@@ -107,10 +107,10 @@ Upgrades.LINES = {
 		color = Color3.fromRGB(196, 100, 70),
 		tiers = {
 			{ name = "Worn Sneakers", cost = 0, value = 1 },
-			{ name = "Rubber Boots", cost = 1000, value = 4 },
-			{ name = "Trail Boots", cost = 6000, value = 16 },
-			{ name = "Cowboy Boots", cost = 30000, value = 64 },
-			{ name = "Spurred Boots", cost = 400000, value = 250 },
+			{ name = "Rubber Boots", cost = 700, value = 4 },
+			{ name = "Trail Boots", cost = 3500, value = 16 },
+			{ name = "Cowboy Boots", cost = 15000, value = 64 },
+			{ name = "Spurred Boots", cost = 250000, value = 250 },
 			{ name = "Winged Boots", cost = 7000000, value = 1000 },
 			{ name = "Frost Boots", cost = 400000000, value = 3000 },
 			{ name = "Molten Boots", cost = 1200000000, value = 9000 },
@@ -139,12 +139,12 @@ Upgrades.LINES = {
 			{ name = "Clucky's Farm Run", cost = 0, value = 100 },
 			{ name = "Pippin's Apple Orchard", cost = 100, value = 250 },
 			{ name = "Dusty's Cattle Trail", cost = 600, value = 625 },
-			{ name = "Casey's Railroad", cost = 2500, value = 1600 },
-			{ name = "Sheriff Strut's Main Street", cost = 7500, value = 3900 },
-			{ name = "Six-Peck Pete's Canyon", cost = 20000, value = 9800 },
-			{ name = "Nugget's Gold Mine", cost = 50000, value = 24000 },
-			{ name = "Rumblebeak's Temple", cost = 120000, value = 61000 },
-			{ name = "Mossbeak's Wild Wood", cost = 250000, value = 150000 },
+			{ name = "Casey's Railroad", cost = 1800, value = 1600 },
+			{ name = "Sheriff Strut's Main Street", cost = 5000, value = 3900 },
+			{ name = "Six-Peck Pete's Canyon", cost = 12000, value = 9800 },
+			{ name = "Nugget's Gold Mine", cost = 30000, value = 24000 },
+			{ name = "Rumblebeak's Temple", cost = 80000, value = 61000 },
+			{ name = "Mossbeak's Wild Wood", cost = 200000, value = 150000 },
 			{ name = "Boocluck's Haunted Hollow", cost = 500000, value = 380000 },
 			{ name = "Frostfeather's Glacier", cost = 1500000, value = 950000 },
 			{ name = "Captain Cluckbeard's Cove", cost = 3000000, value = 2400000 },
@@ -167,12 +167,12 @@ Upgrades.LINES = {
 			{ name = "Barrel Buck", cost = 0, value = 110 },
 			{ name = "Haystack Hank", cost = 100, value = 280 },
 			{ name = "Rusty Bucker", cost = 600, value = 715 },
-			{ name = "Tractor Toro", cost = 2500, value = 1800 },
-			{ name = "Ranch Hereford", cost = 7500, value = 4500 },
-			{ name = "Prairie Bison", cost = 20000, value = 11000 },
-			{ name = "Saloon Bronco", cost = 50000, value = 28000 },
-			{ name = "Carousel King", cost = 120000, value = 73000 },
-			{ name = "Rodeo Champion", cost = 250000, value = 180000 },
+			{ name = "Tractor Toro", cost = 1800, value = 1800 },
+			{ name = "Ranch Hereford", cost = 5000, value = 4500 },
+			{ name = "Prairie Bison", cost = 12000, value = 11000 },
+			{ name = "Saloon Bronco", cost = 30000, value = 28000 },
+			{ name = "Carousel King", cost = 80000, value = 73000 },
+			{ name = "Rodeo Champion", cost = 200000, value = 180000 },
 			{ name = "Cactus Jack", cost = 500000, value = 450000 },
 			{ name = "Iron Longhorn", cost = 1500000, value = 1200000 },
 			{ name = "Frozen Fury", cost = 3000000, value = 3000000 },
@@ -182,6 +182,25 @@ Upgrades.LINES = {
 			{ name = "Emerald Dragon", cost = 70000000, value = 87000000 },
 			{ name = "Thunder Titan", cost = 200000000, value = 190000000 },
 			{ name = "Cosmic Taurus", cost = 500000000, value = 420000000 },
+			-- World 2. A bull and the race beside it cost the same.
+			{ name = "Minecart Maverick", cost = 1000000000, value = 920000000 },
+			{ name = "Drillhorn", cost = 1400000000, value = 2000000000 },
+			{ name = "Geode Grinder", cost = 2100000000, value = 4500000000 },
+			{ name = "Ruby Rampage", cost = 3000000000, value = 9800000000 },
+			{ name = "Amber Ancient", cost = 4400000000, value = 22000000000 },
+			{ name = "Tricerabull", cost = 6400000000, value = 48000000000 },
+			{ name = "Glowcap Stomper", cost = 9300000000, value = 105000000000 },
+			{ name = "Moonmoth", cost = 13000000000, value = 230000000000 },
+			{ name = "Prism Breaker", cost = 20000000000, value = 510000000000 },
+			{ name = "Crystal Scorpion", cost = 28000000000, value = 1100000000000 },
+			{ name = "Mammoth Mauler", cost = 41000000000, value = 2500000000000 },
+			{ name = "Aurora Yak", cost = 60000000000, value = 5400000000000 },
+			{ name = "Canyon Colossus", cost = 86000000000, value = 12000000000000 },
+			{ name = "Tyrant Rex", cost = 130000000000, value = 26000000000000 },
+			{ name = "Phoenix Fury", cost = 180000000000, value = 57000000000000 },
+			{ name = "Core Crusher", cost = 260000000000, value = 130000000000000 },
+			{ name = "Golden Griffin", cost = 380000000000, value = 280000000000000 },
+			{ name = "The Inner Sun", cost = 550000000000, value = 610000000000000 },
 		},
 	},
 } :: { Line }
@@ -202,6 +221,9 @@ export type Tiers = { [string]: number }
 -- The tiers out of eighteen are saved next to them, as `race18` and `bull18`: a server
 -- that still runs the nine-tier game reads `race` and `bull` as it always did, and drops
 -- the other two when it saves, so a player can go back and forth between old and new.
+-- Tiers past eighteen come after those, so `race18` and `bull18` count them too. A server that
+-- knows fewer tiers than a save has plays with its own last one and keeps the saved one in
+-- `raceAbove` and `bullAbove`, so that it can hand it on.
 local LAYOUT = 2
 local SIX_TO_NINE: { [string]: { number } } = { race = { 1, 5, 6, 7, 8, 9 }, bull = { 1, 4, 6, 7, 8, 9 } }
 
@@ -229,7 +251,11 @@ function Upgrades.clean(raw: any): Tiers
 				tier = if SIX_TO_NINE[id] then moved(id, raw[id], raw.layout) else raw[id]
 			end
 		end
-		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
+		local last = #Upgrades.BY_ID[id].tiers
+		out[id] = math.floor(math.clamp(tier, 1, last))
+		if SIX_TO_NINE[id] and tier > last and tier < math.huge then
+			out[id .. "Above"] = math.floor(tier)
+		end
 	end
 	return out
 end
@@ -240,7 +266,9 @@ function Upgrades.toSave(tiers: Tiers): { [string]: number }
 	local out: { [string]: number } = table.clone(tiers)
 	out.layout = LAYOUT
 	for id in SIX_TO_NINE do
-		out[id .. "18"] = tiers[id]
+		local above = tiers[id .. "Above"]
+		out[id .. "Above"] = nil :: any
+		out[id .. "18"] = if above and tiers[id] == #Upgrades.BY_ID[id].tiers then above else tiers[id]
 		out[id] = math.min(tiers[id] // 2 + 1, 9)
 	end
 	return out
@@ -268,11 +296,20 @@ function Upgrades.soldAt(shop: string): { Line }
 	return lines
 end
 
+local LARGE = {
+	{ from = 1e15, word = "quadrillion" },
+	{ from = 1e12, word = "trillion" },
+	{ from = 1e9, word = "billion" },
+	{ from = 1e6, word = "million" },
+}
+
 -- "1,500" would need the client's helpers, so numbers are written plainly.
 function Upgrades.describe(line: Line, tier: number): string
 	local value = line.tiers[tier].value
-	if value >= 1e6 then
-		return string.format(line.effect, string.format("%g million", value / 1e6))
+	for _, size in LARGE do
+		if value >= size.from then
+			return string.format(line.effect, string.format("%g %s", value / size.from, size.word))
+		end
 	end
 	return string.format(line.effect, string.format("%g", value))
 end

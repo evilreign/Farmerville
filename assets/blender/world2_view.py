@@ -35,6 +35,11 @@ VIEWS = {
     "wide": ((0, 40, 60), (0, 0, 260), 18),
     "border": ((3, 11, -75), (0, 9, 60), 22),                # through the zone's gate, from the zone before it
     "borderback": ((3, 11, 80), (0, 9, -60), 22),
+    # Zone 9: the rocket
+    "rocket": ((-49, 8, 296), (-53, 28, 352), 17),
+    "rocketdoor": ((-56, 7, 306), (-55, 20, 352), 18),
+    "rocketstreet": ((-20, 14, 215), (-20, 34, 352), 24),
+    "rocketshaft": ((-56, 6, 316), (-56, 58, 352), 15),
     "hub": ((0, 10, -84), (0, 9, 0), 22),
 }
 

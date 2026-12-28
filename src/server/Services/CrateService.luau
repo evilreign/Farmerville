@@ -9,7 +9,8 @@
 -- They are in the save as data.crates, apart from the inventory, so they can't be placed or
 -- traded. What is inside is picked here, the moment it is opened: the crate goes and the item
 -- comes in one step, so nobody loses anything by leaving halfway. What players see after that
--- is only a show (client/CrateShow.luau), sent to everybody near.
+-- is only a show (client/CrateShow.luau), sent to everybody near. So a player can open the next
+-- one while others are still open; each lands clear of all that stand there (CrateSpot).
 --
 -- Requests:
 --   HoldCrate { crateId? }   puts one in their arms; without an id, puts it away
@@ -32,7 +33,12 @@ local CrateService = {}
 
 local SEEN_FROM = 140 -- studs: players this near see it open
 
+-- Seconds from opening a crate until it is gone again and its place is free
+-- (UI/CrateSpin.luau; tests/crate_show compares them).
+CrateService.STANDS = 12
+
 local rng = Random.new()
+local standing: { { at: Vector3, gone: number } } = {} -- everybody's open crates
 
 function CrateService.rollCrate(crate: Catalog.Crate, random: Random): Catalog.Odd
 	local odds = Catalog.crateOdds(crate)
@@ -108,6 +114,21 @@ end
 -------------------------------------------------------------------------------
 -- Opening
 -------------------------------------------------------------------------------
+-- Where the open crates stand now.
+local function taken(): { Vector3 }
+	local now = os.clock()
+	local places = {}
+	for i = #standing, 1, -1 do
+		if standing[i].gone <= now then
+			table.remove(standing, i)
+		else
+			table.insert(places, standing[i].at)
+		end
+	end
+	return places
+end
+
+-- Nothing in here waits, so a crate can't be opened twice, however fast the requests come.
 local function open(player: any, payload: any): any
 	local crateId = Net.check.string(payload.crateId)
 	local crate = crateId and Catalog.CRATES_BY_ID[crateId]
@@ -122,13 +143,21 @@ local function open(player: any, payload: any): any
 		return Net.fail("You can't open a crate right now.")
 	end
 
+	-- Before anything changes hands: what fails up to here costs nobody a crate.
+	local at = CrateSpot.find(character, taken())
 	local item = CrateService.rollCrate(crate, rng).item
 	local left = data.crates[crate.id] - 1
 	data.crates[crate.id] = if left > 0 then left else nil
 	data.inventory[item.id] = (data.inventory[item.id] or 0) + 1
 
-	removeTool(player) -- it falls to the ground now
-	local info = { userId = player.UserId, crateId = crate.id, itemId = item.id, at = CrateSpot.find(character) }
+	PlayerData.markDirty(player)
+	table.insert(standing, { at = at.Position, gone = os.clock() + CrateService.STANDS })
+
+	local tool = findTool(player)
+	if tool and tool:GetAttribute("FV_Crate") == crate.id then
+		removeTool(player) -- it falls to the ground now
+	end
+	local info = { userId = player.UserId, crateId = crate.id, itemId = item.id, at = at }
 	Net.fireCrate(player, info)
 	for _, other in Players:GetPlayers() do
 		local otherRoot = other ~= player and other.Character and other.Character.PrimaryPart

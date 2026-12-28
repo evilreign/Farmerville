@@ -48,7 +48,7 @@ Training is there to catch bigger animals, and the note says so with pictures of
   it, or played before there was one, never sees it.
 - It hides during a chase, a training round and while naming an animal. On phones the note hides in build mode,
   but the arrows stay.
-- **To see it again**: Admin menu, Admin perks on, page 2, **Replay the tutorial**. What you already have doesn't
+- **To see it again**: Admin menu, Admin perks on, page 2, **Replay tutorial**. What you already have doesn't
   count then, so every step waits until you do it again. Only what can't be done now is passed over: training at the
   level limit, and pouring into troughs that are full. Turn the perks off afterwards to use real tickets.
 
@@ -62,7 +62,7 @@ around, jump, zoom, walk to a gold ball and use its prompt, open the bag, close 
   or a finger that moves where theirs should go (`client/UI/FingerHint.luau`). They are drawn with plain frames.
 - A step ends when they have done it, or by itself after 40 seconds. Without room for the ball that step is left out.
 - The question and the basics are saved as the steps `ask` and `basics`, before the first one, so the question comes once.
-  Leaving in the middle of the basics starts them again. **Replay the tutorial** starts with the question too.
+  Leaving in the middle of the basics starts them again. **Replay tutorial** starts with the question too.
 
 ## Tips in the minigames
 

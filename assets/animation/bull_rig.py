@@ -32,11 +32,14 @@ BULL = {
     "BullTurn": ("HumanoidRootPart", (0, 0.5, 0)), "BullPiston": ("BullTurn", (0, 0.5, 0)), "BullBody": ("BullPiston", (0, 2.35, 0)),
     "BullTail": ("BullBody", (0, 3.95, 2.72)), "BullHead": ("BullBody", (0, 3.95, -2.05)), "BullJaw": ("BullHead", (0, 3.78, -3.35)),
     "BullEyeL": ("BullHead", (-0.47, 4.62, -3.8)), "BullEyeR": ("BullHead", (0.47, 4.62, -3.8)),
+    "BullWingL": ("BullBody", (-0.95, 4.3, 1.45)), "BullWingR": ("BullBody", (0.95, 4.3, 1.45)),
+    "BullOrbit": ("HumanoidRootPart", (0, 3.6, 0)), "BullHalo": ("BullBody", (0, 6.6, 2.6)),
 }
 BULL_JOINTS = list(BULL)
 SEAT, GRIP = (0, 4.62, 0.35), (0, 5.0, -0.72)
 RIDER = (0, SEAT[1] - 2.0, SEAT[2])      # bull space = rider's own space + this (the seat is 2 studs above a standing player's feet)
-rig.ALIAS.update(turn="BullTurn", piston="BullPiston", body="BullBody", tail="BullTail", head="BullHead", jaw="BullJaw", eyel="BullEyeL", eyer="BullEyeR")
+rig.ALIAS.update(turn="BullTurn", piston="BullPiston", body="BullBody", tail="BullTail", head="BullHead", jaw="BullJaw", eyel="BullEyeL", eyer="BullEyeR",
+                 wingl="BullWingL", wingr="BullWingR", orbit="BullOrbit", halo="BullHalo")
 
 PLAYER_JOINTS = list(rig.JOINTS)
 
@@ -210,6 +213,7 @@ def B(**kw):
 
 MOVING = ["BullTurn", "BullPiston", "BullBody", "BullTail", "BullHead", "BullJaw"]
 EYES = ["BullEyeL", "BullEyeR"]
+WINGS, RINGS = ["BullWingL", "BullWingR"], ["BullOrbit", "BullHalo"]     # only some of World 2's bulls have these
 
 
 def bull(name, keys, joints=MOVING, **kw):
@@ -229,6 +233,12 @@ def bull_clips():
         t += hold + 0.11
     keys[-1].t = round(keys[-1].t, 3)
     out.append(bull("Bull_Eyes", keys, joints=EYES, loop=True, priority="Action", note="The red eyes dart about, on their own joints, whatever else is playing."))
+    beat = lambda up, back: B(wingl=(0, back, -up), wingr=(0, -back, up))    # degrees up from how they were modelled, and swept back
+    out.append(bull("Bull_Wings", [
+        K(0, beat(0, 0)), K(0.55, beat(11, 3), EASE_ACCEL), K(0.95, beat(-9, -5), EASE_SETTLE), K(1.25, beat(-11, -3)), K(2.0, beat(4, 2)), K(2.4, beat(0, 0))],
+        joints=WINGS, loop=True, priority="Action", note="A slow, heavy beat of the wings, on their own joints, whatever else is playing."))
+    out.append(bull("Bull_Orbit", [K(3 * i, B(orbit=(0, 90 * i, 0), halo=(0, 0, 90 * i)), EASE_LINEAR) for i in range(5)],
+        joints=RINGS, loop=True, priority="Action", note="What floats round a bull and the wheel behind its rider: once right round, evenly."))
     out.append(bull("Bull_Ride", [
         K(0, B(piston=(0.05,))), K(0.2, B(turn=(0, 5, 0), piston=(0.28,), body=(5, 0, 3), head=(-7, 4, 0), tail=(18, 0, 14), jaw=(-6, 0, 0))),
         K(0.4, B(piston=(0.0,), body=(-4, 0, 0), head=(6, 0, 0), tail=(-8, 0, 0))),
