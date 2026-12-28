@@ -75,9 +75,10 @@ def build_model(pack, name):
 
 def mend_thin(objs):
     """Edges of plates and the like can be thinner than a pixel, and would show the colour of whatever is beside them on the
-    texture. They get their colour from the nearest face with the same paint that is wide enough instead."""
+    texture. They get their colour from a face with the same paint that is wide enough instead: one close by that looks the same way,
+    so that it is about as light."""
     size = BL.WP.SIZE
-    wide, widest, thin = {}, {}, []                                                # (model, paint): [(where it is, where on the texture)]
+    wide, widest, thin = {}, {}, []                                                # (model, paint): [(where it is, where on the texture, the way it faces)]
     for o in objs:
         me, model = o.data, o.name.split("__")[0]
         uv = me.uv_layers.active.data
@@ -98,7 +99,7 @@ def mend_thin(objs):
                     across = 4 * s / max(round_, 1e-9)                 # of the biggest circle that fits in it
                     key = (model, me.materials[tri.material_index].name)
                     face = (across, sum((me.vertices[v].co for v in tri.vertices), Vector()) / 3,
-                            (a * (b - c).length + b * (c - a).length + c * (a - b).length) / max(round_, 1e-9) / size)
+                            (a * (b - c).length + b * (c - a).length + c * (a - b).length) / max(round_, 1e-9) / size, tri.normal.copy())
                     if across > widest.get(key, (0,))[0]:
                         widest[key] = face
                     if across > 3:
@@ -106,15 +107,15 @@ def mend_thin(objs):
             if area < THIN * max(far, THIN):
                 thin.append((o, model, island))
             else:
-                for key, where, middle in good:
-                    wide.setdefault(key, []).append((where, middle))
-    for key, (across, where, middle) in widest.items():                # a paint that is only on small things
+                for key, where, middle, nrm in good:
+                    wide.setdefault(key, []).append((where, middle, nrm))
+    for key, (across, where, middle, nrm) in widest.items():                # a paint that is only on small things
         if across > 1 and key not in wide:
-            wide[key] = [(where, middle)]
+            wide[key] = [(where, middle, nrm)]
     trees = {}
     for key, faces in wide.items():
         trees[key] = KDTree(len(faces))
-        for i, (where, _) in enumerate(faces):
+        for i, (where, _, _) in enumerate(faces):
             trees[key].insert(where, i)
         trees[key].balance()
     left = 0
@@ -126,7 +127,8 @@ def mend_thin(objs):
             if key not in trees:
                 left += "Glow" not in o.name
                 continue
-            at = wide[key][trees[key].find(p.center)[1]][1]
+            near = trees[key].find_n(p.center, 16)
+            at = wide[key][max(near, key=lambda q: wide[key][q[1]][2].dot(p.normal) - 0.4 * q[2])[1]][1]
             for i in p.loop_indices:
                 uv[i].uv = at
     print("%d pieces too thin for the texture, %d faces left as they were" % (len(thin), left))
@@ -168,6 +170,8 @@ def load_packs(packs):
     BL.PACKS.clear()
     BL.PACKS.update(keep)
     for look, parts in models.items():
+        if look not in W2.ORDER:                                      # the hat, when a rider is in the picture
+            continue
         one, two = shine()[look]
         for part, o in parts.items():
             if part.startswith(("Glow", "Eye")):

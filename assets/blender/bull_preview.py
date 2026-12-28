@@ -115,11 +115,8 @@ def main():
     if tier > len(BL.ORDER):                                           # just the pack it is in, and the hat
         W2.load()
         name = W2.ORDER[tier - len(BL.ORDER) - 1]
-        models = {"W1_Bull_" + n: parts for n, parts in W2B.load_packs([p for p, names in W2.PACKS.items() if name in names]).items()}
-        old = {p: fns for p, fns in BL.PACKS.items() if p not in W2.PACKS}
-        BL.PACKS.clear()
-        BL.PACKS.update({p: fns for p, fns in old.items() if "Bull_Hat" in fns})
-        models["W1_Bull_Hat"] = BL.load()["W1_Bull_Hat"]
+        packs = [p for p, looks in list(W2.PACKS.items()) if name in looks] + [p for p, looks in BL.PACKS.items() if "Bull_Hat" in looks]
+        models = {"W1_Bull_" + n: parts for n, parts in W2B.load_packs(packs).items()}
     else:
         models = BL.load()
     for name, parts in models.items():
