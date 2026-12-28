@@ -11,7 +11,6 @@
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
---   SellAnimal { uid, confirmed = true } -> { paid }   the animal is gone for good (Orders.animalPrice)
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
 --   RideAnimal { uid, on }           on: its owner gets on its back; off: gets off again
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
@@ -72,7 +71,6 @@ local PenGroup = require(Shared.PenGroup)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
-local Orders = require(Shared.Config.Orders)
 local GroundSpill = require(Shared.Models.GroundSpill)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
@@ -2431,29 +2429,7 @@ local function store(player: any, payload: any): any
 	return { ok = true }
 end
 
-local function sell(player: any, payload: any): any
-	local rec = AnimalService.find(player, payload.uid)
-	if not rec then
-		return Net.fail("That animal isn't yours.")
-	end
-	if rec.placed and rec.placed.loose then
-		return Net.fail(rec.name .. " is on the loose. You'll have to catch it first.")
-	end
-	if payload.confirmed ~= true then
-		return Net.fail("Confirm selling " .. rec.name .. " first.")
-	end
-	local class = AnimalInfo.sizeClass(rec.size)
-	local price = Orders.animalPrice(AnimalInfo.speciesOf(rec.variant), class and class.id, rec.finish)
-	FarmAnimalService.toBag(player, rec)
-	AnimalService.remove(player, rec.uid)
-	-- Not LevelService.earnCoins: the rebirth bonus would make catching animals to sell them pay.
-	local data = PlayerData.get(player)
-	data.coins += price
-	PlayerData.markDirty(player)
-	return { ok = true, paid = price }
-end
-
--- For trades. Anything else that has hold of an animal on a farm belongs in here too.
+-- For trades and for selling. Anything else that has hold of an animal on a farm belongs in here too.
 function FarmAnimalService.keptBy(player: any, rec: any): string?
 	if not rec.placed then
 		return nil
@@ -3140,7 +3116,6 @@ function FarmAnimalService.start()
 	end)
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
-	Net.register("SellAnimal", sell)
 	Net.register("LeashAnimal", leash)
 	Net.register("RideAnimal", rideAnimal)
 	Net.register("CollectGood", collect)

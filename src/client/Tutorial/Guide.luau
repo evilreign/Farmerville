@@ -242,7 +242,7 @@ local function atPrompt(view: Steps.View): Steps.View?
 	for _, prompt in Prompts.all() do
 		local part = prompt.Parent
 		local at = if part and part:IsA("Attachment") then part.WorldPosition elseif part and part:IsA("BasePart") then part.Position else nil
-		if not at or not prompt.Enabled or prompt.Name == Water.WELL_UPGRADE_PROMPT or prompt.Name == "PlayerCardPrompt" or prompt.Name == "SellPrompt" then
+		if not at or not prompt.Enabled or prompt.Name == Water.WELL_UPGRADE_PROMPT or prompt.Name == "PlayerCardPrompt" then
 			continue
 		end
 		local away = ((at - view.at) * Vector3.new(1, 0, 1)).Magnitude
