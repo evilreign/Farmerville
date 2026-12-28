@@ -7,7 +7,7 @@ Writes src/shared/Clips/Rocket.luau as data; Shared.Chase.ClipBuilder makes Keyf
 Both clips are 30 s long and start together, so all times are on the one clock below.
 
 Joints: RocketBody at the base of the rocket (+Y up, +Z front); on it RocketHatchL/R (turn on their outer edge, open at
--90 / +90) and RocketFlameA/B/C (kept inside the hull, y slides them down out of it). RocketDoor1..8: the leaves of the
+-90 / +90) and RocketFlameA/B/C (kept inside the hull; y slides them down into the bell). RocketDoor1..8: the leaves of the
 roof, hinged at the wall, 0 = shut, -88 = hanging open.
 A pose = (rx, ry, rz, x, y, z) in degrees and studs. Most of it is sampled every STEP seconds with straight lines between,
 because easing styles can't follow a curve that long. A joint has keys only while it moves.
@@ -29,12 +29,14 @@ REST = (0, 0, 0, 0, 0, 0)
 
 BODY = "RocketBody"
 FLAMES = {
-    # length: how far down in flight; turns: whole turns from ignition until it is back in, so that it ends as it began
-    "RocketFlameA": dict(length=14.5, start=3.0, full=7.0, turns=11, tilt=1.2, flicker=0.34, beat=(2.3, 3.7), phase=0.0),
-    "RocketFlameB": dict(length=10.0, start=2.4, full=5.2, turns=-14, tilt=1.6, flicker=0.28, beat=(2.9, 4.1), phase=2.1),
-    "RocketFlameC": dict(length=6.5, start=1.8, full=3.6, turns=19, tilt=2.0, flicker=0.2, beat=(3.3, 4.3), phase=4.0),
+    # out: how far down it hangs while it burns, which is where it fits the engine's bell (length + FLAME_TIP - FLAME_TOP in
+    # world2_rocket.py). The bell gets wider downwards, so it may only flicker down from there, never up.
+    # turns: whole turns while it burns, so that it ends as it began
+    "RocketFlameA": dict(out=14.4, turns=11, tilt=0.5, flicker=0.34, beat=(2.3, 3.7), phase=0.0),
+    "RocketFlameB": dict(out=8.4, turns=-14, tilt=0.7, flicker=0.3, beat=(2.9, 4.1), phase=2.1),
+    "RocketFlameC": dict(out=4.4, turns=19, tilt=0.9, flicker=0.25, beat=(3.3, 4.3), phase=4.0),
 }
-FLAMES_IN = 26.0
+FLAMES_IN = 26.0                # the game has hidden them by then (RocketShow.luau), as it does before IGNITE: they jump into place unseen
 DOORS = ["RocketDoor%d" % i for i in range(1, 9)]
 
 
@@ -137,18 +139,14 @@ def body(t):
 
 
 def flame(t, f):
-    if t <= IGNITE or t >= FLAMES_IN:
+    if t < IGNITE - 0.05 or t > FLAMES_IN + 0.05:
         return REST
-    n = f["length"]
-    down = path(t, (IGNITE, 0), (IGNITE + 0.1, f["start"]), (IGNITE + 0.6, f["start"]), (FULL, f["full"]), (LIFTOFF, f["full"] * 1.06), (LIFTOFF + 1.6, n), (GONE, n),
-                (BACK, n * 0.5), (LANDED - 0.6, n * 0.46), (LANDED, n * 0.3), (FLAMES_IN, 0))
-    alive = path(t, (IGNITE, 0.45), (FULL, 1), (GONE, 1), (BACK, 0.6), (LANDED - 0.5, 0.6), (FLAMES_IN, 0))
     a, b = f["beat"]
-    down += f["flicker"] * alive * wave(t, (a, f["phase"], 1), (b, f["phase"] * 2 + 1, 0.9)) * 1.25
+    down = f["out"] + f["flicker"] * (1 + wave(t, (a, f["phase"], 1), (b, f["phase"] * 2 + 1, 0.9)))
     spin = 360 * f["turns"] * (t - IGNITE) / (FLAMES_IN - IGNITE)
     spin = (spin + 180) % 360 - 180
-    rx = f["tilt"] * alive * wave(t, (0.7, f["phase"], 1), (1.3, 1, 0.6))
-    rz = f["tilt"] * alive * wave(t, (0.6, f["phase"] + 2, 1), (1.2, 3, 0.6))
+    rx = f["tilt"] * wave(t, (0.7, f["phase"], 1), (1.3, 1, 0.6))
+    rz = f["tilt"] * wave(t, (0.6, f["phase"] + 2, 1), (1.2, 3, 0.6))
     return (rx, spin, rz, 0, -down, 0)
 
 
@@ -171,7 +169,7 @@ def launch():
         return [(t, (0, side * hatch(t - late), 0, 0, 0, 0), LINEAR) for t in times]
 
     joints = {BODY: [], "RocketHatchL": leaf(-1, 0), "RocketHatchR": leaf(1, 0.05)}
-    fire = grid(IGNITE, FLAMES_IN)                             # it shoots out in the first of these steps
+    fire = [IGNITE - 0.1] + grid(IGNITE, FLAMES_IN) + [FLAMES_IN + 0.1]
     for name, f in FLAMES.items():
         joints[name] = [(t, flame(t, f), LINEAR) for t in fire]
     times = set(fire) | set(grid(LIFTOFF, LIFTOFF + 0.6, 0.05)) | set(grid(GONE - 0.6, GONE, 0.05)) | set(grid(FLAMES_IN, LANDED + 1))

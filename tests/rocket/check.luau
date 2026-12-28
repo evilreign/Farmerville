@@ -81,6 +81,21 @@ end
 check("it goes through the roof without touching it", room > 0.2, room)
 check("the doors hang out of its way, both times", shut < 4, shut)
 check("it stays on its feet", low > -0.15, low)
+-- The flames fit the engine's bell where they hang when they are lit, and further down, but not
+-- higher: there they would come out through its sides (world2_rocket.py has checked the shapes).
+local script = fs.readFile("assets/blender/world2_rocket.py")
+local tip, top = string.match(script, "FLAME_TIP, FLAME_TOP = ([%d%.]+), ([%d%.]+)")
+for _, letter in { "A", "B", "C" } do
+	local length = tonumber(string.match(script, '"Flame' .. letter .. '": %(([%d%.]+)')) :: number
+	local out = length + tonumber(tip) :: number - tonumber(top) :: number
+	local highest, lowest, tilt = -math.huge, math.huge, 0
+	for i = Times.IGNITE * 20, Times.LANDED * 20 + 8 do
+		local pose = at(launch, "RocketFlame" .. letter, i / 20)
+		highest, lowest = math.max(highest, pose[5]), math.min(lowest, pose[5])
+		tilt = math.max(tilt, math.abs(pose[1]), math.abs(pose[3]))
+	end
+	check("flame " .. letter .. " stays inside the bell of the engine", highest <= -out + 0.01 and lowest > -out - 0.8 and tilt <= 1, string.format("%.2f to %.2f, from %.2f", highest, lowest, -out))
+end
 check("the hatch is shut before the server holds the passenger", math.abs(at(launch, "RocketHatchL", Times.ABOARD)[2]) < 2)
 check("and open when they walk in", at(launch, "RocketHatchL", Times.WALK_IN + 0.2)[2] < -70, at(launch, "RocketHatchL", Times.WALK_IN + 0.2)[2])
 

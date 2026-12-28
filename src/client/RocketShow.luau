@@ -41,7 +41,7 @@ local STAND, SILL = 2, 10.5 -- the rocket's feet and the sill of its hatch, abov
 local LANDING, CABIN = 12.5, -0.6 -- in front of the rocket's middle
 local CAMERA_IN = 0.7 -- seconds from the player's own view to the first shot
 local COVER, UNCOVER = 0.8, 0.7
-local FLAMES = { RocketFlameA = 0.3, RocketFlameB = 0.15, RocketFlameC = 0 } -- how much you see through them
+local FLAMES = { RocketFlameA = 0.5, RocketFlameB = 0.3, RocketFlameC = 0 } -- how much you see through them
 local SHAKE = 0.16 -- studs, at most
 local WARM = Color3.fromRGB(255, 170, 90)
 
@@ -95,12 +95,16 @@ end
 
 type Engine = { power: (number, number) -> (), smoke: (number) -> (), destroy: () -> () }
 
--- The engine's fire goes along with the rocket; its smoke rolls out over the court.
+-- The engine's fire goes along with the rocket; its smoke rolls out over the court. A particle is a
+-- picture that reaches half its size to every side, through thin walls too: so all of these begin
+-- further than that below the engine's bell, and none is drawn in front of what hides it (ZOffset).
+-- Inside the bell there are only the flames, which are shaped to fit it (world2_rocket.py).
+local BELL = 3.7 -- its mouth, above the rocket's feet
 local function makeEngine(body: BasePart, court: CFrame): Engine
 	local spot = Instance.new("Attachment")
 	spot.Name = "RocketFire"
 	spot.Parent = body
-	spot.WorldCFrame = court * CFrame.new(0, STAND + 3.6, 0) -- the mouth of the engine
+	spot.WorldCFrame = court * CFrame.new(0, STAND + BELL - 1.7, 0)
 	local fire = emitter(spot, {
 		Texture = "rbxasset://textures/particles/fire_main.dds",
 		Color = ColorSequence.new({
@@ -117,7 +121,6 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		RotSpeed = NumberRange.new(-90, 90),
 		Transparency = curve({ { 0, 0.3 }, { 0.6, 0.5 }, { 1, 1 } }),
 		LockedToPart = true,
-		ZOffset = 1.5, -- in front of the smoke
 	})
 	local trail = emitter(spot, {
 		Texture = "rbxasset://textures/particles/smoke_main.dds",
@@ -129,7 +132,7 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		SpreadAngle = Vector2.new(14, 14),
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-30, 30),
-		Size = curve({ { 0, 3 }, { 1, 11 } }),
+		Size = curve({ { 0, 3 }, { 1, 15 } }),
 		Transparency = curve({ { 0, 1 }, { 0.15, 0.55 }, { 1, 1 } }),
 	})
 	local light = Instance.new("PointLight")
@@ -148,16 +151,16 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		Texture = "rbxasset://textures/particles/smoke_main.dds",
 		Color = ColorSequence.new(Color3.fromRGB(255, 226, 186), Color3.fromRGB(232, 222, 210)),
 		LightInfluence = 0.6,
-		Lifetime = NumberRange.new(1.8, 3),
-		Speed = NumberRange.new(10, 20),
+		Lifetime = NumberRange.new(2.2, 3.6),
+		Speed = NumberRange.new(16, 28), -- it is past the fire before it shows
 		SpreadAngle = Vector2.new(180, 8), -- outwards along the floor
 		EmissionDirection = Enum.NormalId.Front,
 		Drag = 1.2,
 		Acceleration = Vector3.new(0, 1.6, 0),
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-25, 25),
-		Size = curve({ { 0, 2.5 }, { 1, 9 } }),
-		Transparency = curve({ { 0, 1 }, { 0.12, 0.45 }, { 0.6, 0.7 }, { 1, 1 } }),
+		Size = curve({ { 0, 2.6 }, { 0.3, 6 }, { 1, 13 } }),
+		Transparency = curve({ { 0, 1 }, { 0.14, 0.4 }, { 0.6, 0.65 }, { 1, 1 } }),
 	})
 	-- What of the fire comes back off the floor
 	local splash = emitter(pad, {
@@ -165,35 +168,34 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		Color = ColorSequence.new(Color3.fromRGB(255, 206, 120), Color3.fromRGB(230, 90, 38)),
 		LightEmission = 0.9,
 		LightInfluence = 0,
-		Lifetime = NumberRange.new(0.35, 0.6),
-		Speed = NumberRange.new(9, 15),
+		Lifetime = NumberRange.new(0.4, 0.7),
+		Speed = NumberRange.new(12, 22),
 		SpreadAngle = Vector2.new(180, 14),
 		EmissionDirection = Enum.NormalId.Front,
 		Drag = 2,
 		Acceleration = Vector3.new(0, 7, 0),
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-90, 90),
-		ZOffset = 2,
-		Size = curve({ { 0, 3.2 }, { 0.5, 2.8 }, { 1, 0.4 } }),
-		Transparency = curve({ { 0, 0.35 }, { 0.6, 0.55 }, { 1, 1 } }),
+		Size = curve({ { 0, 3 }, { 0.4, 3.8 }, { 1, 0.5 } }),
+		Transparency = curve({ { 0, 0.25 }, { 0.6, 0.5 }, { 1, 1 } }),
 	})
 
 	return {
 		-- 0 is out, 1 is warming up at full, 2 is lifting off.
 		power = function(level, seconds)
 			fire.Enabled = level > 0
-			fire.Rate = 30 + 50 * level
+			fire.Rate = 50 + 70 * level
 			fire.Speed = NumberRange.new(8 + 14 * level, 14 + 20 * level)
-			fire.Size = curve({ { 0, 1.6 + 0.8 * level }, { 0.4, 2 + 1.3 * level }, { 1, 0.4 } })
+			fire.Size = curve({ { 0, 1.8 + 0.7 * level }, { 0.4, 2.2 + 1.5 * level }, { 1, 0.5 } })
 			trail.Enabled = level >= 1.5
-			trail.Rate = 34
+			trail.Rate = 60
 			tween(light, seconds, { Brightness = 1.6 * level })
 		end,
 		smoke = function(rate)
 			clouds.Enabled = rate > 0
 			clouds.Rate = rate
 			splash.Enabled = rate > 0
-			splash.Rate = math.min(rate * 2.5, 50)
+			splash.Rate = math.min(rate * 3, 90)
 		end,
 		destroy = function()
 			fire.Enabled, trail.Enabled, clouds.Enabled, splash.Enabled = false, false, false, false
@@ -443,12 +445,17 @@ local function show(own: boolean, trip: boolean)
 			(prompt :: ProximityPrompt).Enabled = on
 		end
 	end
-	local function flames(on: boolean, seconds: number)
-		for name, through in FLAMES do
-			local flame = rocket:FindFirstChild(name, true)
-			if flame then
-				tween(flame, seconds, { Transparency = if on then through else 1 })
-			end
+	-- The fire grows from the core outwards, and dies down the other way. Without its clip a flame
+	-- would hang in the cabin, so then there is none.
+	local function flame(name: string, on: boolean, seconds: number)
+		local part = rocket:FindFirstChild(name, true)
+		if part and (not on or #tracks > 0) then
+			tween(part, seconds, { Transparency = if on then FLAMES[name] else 1 })
+		end
+	end
+	local function flamesOut(seconds: number)
+		for name in FLAMES do
+			flame(name, false, seconds)
 		end
 	end
 
@@ -462,22 +469,26 @@ local function show(own: boolean, trip: boolean)
 
 	local DUE: { { any } } = {
 		{ Times.IGNITE, function()
-			flames(true, 0.15)
+			flame("RocketFlameC", true, 0.2)
 			engine.power(0.4, 0.6)
-			engine.smoke(6)
+			engine.smoke(12)
 		end },
-		{ (Times.IGNITE + Times.FULL) / 2, function()
+		{ Times.IGNITE + 0.7, function()
+			flame("RocketFlameB", true, 0.6)
+		end },
+		{ Times.IGNITE + 1.7, function()
+			flame("RocketFlameA", true, 0.9)
 			engine.power(0.7, 1.5)
-			engine.smoke(10)
+			engine.smoke(22)
 		end },
 		{ Times.FULL, function()
 			engine.power(1, 1)
-			engine.smoke(16)
+			engine.smoke(32)
 		end },
 		{ Times.LIFTOFF, function()
 			offer(false)
 			engine.power(2, 0.4)
-			engine.smoke(60)
+			engine.smoke(100)
 		end },
 		{ Times.LIFTOFF + 1.6, function()
 			engine.smoke(0)
@@ -490,14 +501,17 @@ local function show(own: boolean, trip: boolean)
 			quiet = play(SoundIds.RocketReturn, own, court, 0)
 			engine.power(1.2, 0.5)
 		end },
-		{ Times.LANDED - 2, function()
+		{ Times.LANDED - 1.2, function()
+			flame("RocketFlameA", false, 1)
+		end },
+		{ Times.LANDED - 0.6, function()
 			engine.smoke(26)
 			engine.power(0.8, 1)
 		end },
 		{ Times.LANDED, function()
 			engine.smoke(0)
 			engine.power(0, 0.8)
-			flames(false, 0.5)
+			flamesOut(0.4)
 		end },
 	}
 	local start, nextDue = os.clock(), 1
@@ -513,7 +527,7 @@ local function show(own: boolean, trip: boolean)
 			track:Stop(0)
 			track:Destroy()
 		end
-		flames(false, 0)
+		flamesOut(0)
 		engine.destroy()
 		quiet()
 		offer(true)

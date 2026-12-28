@@ -265,21 +265,33 @@ def furniture(k, g):
     C.ell(k, "gold_coral", M @ V(0, 0.32, 3.75), (0.26, 0.26, 0.26), 10, 6)
 
 
-# name: length, greatest radius, top radius, lobes, sides, rings, turns (of a lobe on the way down)
-FLAMES = {"FlameA": (16.0, 2.9, 1.7, 6, 30, 11, 0.42), "FlameB": (11.0, 2.0, 1.2, 5, 25, 9, 0.40), "FlameC": (7.0, 1.2, 0.7, 5, 20, 7, 0.34)}
-FLAME_TIP = 1.4                                                # where the tips wait, out of sight in the hull
+# Lit, a flame begins inside the bell, at FLAME_TOP, and fits it: every one is as wide as the bell lets it be, times its part of it. It can
+# only go down from there, because the bell gets wider that way. Until it is lit it waits up in the hull, so the clip slides it down by
+# length + FLAME_TIP - FLAME_TOP (rocket_rig.py). name: length, part of the bell's width, lobes, sides, turns of a lobe on the way down
+FLAMES = {"FlameA": (18.0, 1.0, 6, 30, 0.42), "FlameB": (12.0, 0.72, 5, 25, 0.40), "FlameC": (8.0, 0.44, 5, 20, 0.34)}
+FLAME_TIP, FLAME_TOP = 1.4, 5.0
+BELL_INSIDE = [(r, BELL + (h - 1.05) * 0.5) for r, h in ((3.05, 1.2), (2.4, 2.8), (1.7, 4.4), (0.9, 5.4), (0, 5.5))]
+FIRE = ((1.4, 0.0), (1.95, 0.5), (2.6, 1.25), (2.85, 2.2), (3.0, 3.4))      # radius of the widest flame, and how far below its top
+
+
+def inside(z):
+    """The bell's inner radius at a height above its mouth."""
+    return next(r1 + (r0 - r1) * (z1 - z) / (z1 - z0) for (r0, z0), (r1, z1) in zip(BELL_INSIDE, BELL_INSIDE[1:]) if z <= z1 + 1e-6)
 
 
 def flame(name):
-    """A drop of fire that hangs down. Its soft lobes twist, so that turning it makes them lick downwards."""
-    L, R, top, lobes, sides, m, turns = FLAMES[name]
+    """A tongue of fire that hangs down. Its soft lobes twist, so that turning it makes them lick downwards."""
+    L, part, lobes, sides, turns = FLAMES[name]
+    widest = FIRE[-1][1]
+    prof = [(r * part, d) for r, d in FIRE] + [(FIRE[-1][0] * part * math.cos(PI / 2 * u) ** 0.8, widest + (L - widest) * u) for u in (0.16, 0.32, 0.48, 0.64, 0.8, 0.92)]
+    for r, d in prof:                                         # with a little room for its tilt and the shudder
+        assert FLAME_TOP - d < BELL_INSIDE[0][1] or r + 0.12 < inside(FLAME_TOP - d) * math.cos(PI / 24), "%s comes through the bell" % name
     bm = bmesh.new()
     rings = []
-    for i in range(m):
-        t = (i / m) ** 1.15                                   # 0 at the top, 1 at the tip
-        r = top + (R - top) * math.sin(PI / 2 * min(1, t / 0.3)) if t < 0.3 else R * math.cos(PI / 2 * (t - 0.3) / 0.7) ** 0.85
+    for r, d in prof:
+        t = d / L
         amp = 0.26 * min(1, t / 0.25)
-        rings.append([bm.verts.new((math.cos(a) * q, math.sin(a) * q, FLAME_TIP + L * (1 - t))) for j in range(sides)
+        rings.append([bm.verts.new((math.cos(a) * q, math.sin(a) * q, FLAME_TIP + L - d)) for j in range(sides)
                       for a in (TAU * j / sides,) for q in (r * (1 - amp * (0.5 - 0.5 * math.cos(lobes * (a - TAU * turns * t)))),)])
     a, b = bm.verts.new((0, 0, FLAME_TIP + L)), bm.verts.new((0, 0, FLAME_TIP))
     for j in range(sides):
@@ -326,7 +338,7 @@ def rocket(s):
     up = lambda prof: [(r, BELL + (h - 1.05) * 0.5) for r, h in prof]
     k.lathe([(3.35, 6.6), (3.5, 6.2), (3.2, 5.7), (1.6, 5.6)], 24, GOLD, caps=False)
     k.lathe(up([(1.7, 5.9), (1.75, 5.0), (2.15, 3.8), (2.75, 2.5), (3.3, 1.5), (3.45, 1.2), (3.3, 1.05), (3.05, 1.2)]), 24, RICH, caps=False)
-    k.lathe(up([(3.05, 1.2), (2.4, 2.8), (1.7, 4.4), (0.9, 5.4), (0, 5.5)]), 24, "gold_shade", caps=False)
+    k.lathe(BELL_INSIDE, 24, "gold_shade", caps=False)
     k.lathe([(2.78, 0), (2.98, 0.05), (2.84, 0.31), (2.46, 0.4)], 24, TEAL, at=(0, 0, BELL + 0.625), caps=False)
     # four fins that are its legs; their roots end between the hull and the cabin's wall
     edge = C.sm([V(5.85, 0, 21.5), V(7.0, 0, 17.6), V(8.9, 0, 12.0), V(10.1, 0, 6.0), V(10.4, 0, 0.9)])
