@@ -26,8 +26,8 @@ return {
 		walkSpeed = 2.87,
 		runSpeed = 15.43,
 		fleeSpeed = 22.15,
-		eyes = { left = Vector3.new(-0.248, 0.66, 0.203), right = Vector3.new(0.248, 0.66, 0.203), radius = 0.108, restLeft = Vector3.new(-0.248, 0.22, -0.655), restRight = Vector3.new(0.248, 0.22, -0.655) },
-		neck = { centre = Vector3.new(0, -0.375, -0.304), axis = Vector3.new(0, 0.879, 0.476), radius = 0.601, noose = 0.661, restCentre = Vector3.new(0, -0.313, 0.368), restAxis = Vector3.new(0, 0.498, -0.867) },
+		eyes = { left = Vector3.new(-0.223, 0.813, 0.277), right = Vector3.new(0.223, 0.813, 0.277), radius = 0.1092, restLeft = Vector3.new(-0.223, 0.316, -0.799), restRight = Vector3.new(0.223, 0.316, -0.799) },
+		neck = { centre = Vector3.new(0, -0.355, -0.277), axis = Vector3.new(0, 0.89, 0.455), radius = 0.632, noose = 0.695, restCentre = Vector3.new(0, -0.294, 0.341), restAxis = Vector3.new(0, 0.498, -0.867) },
 	},
 	Wolverine = {
 		walkSpeed = 1.65,
