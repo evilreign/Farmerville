@@ -115,7 +115,15 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are very hard |
 | 2 | 175 | All of Zone 5 and Zone 6. Most of Zone 7 is hard |
 | 3 | 250 | All of Zone 7, Zone 8 and Zone 9, where the Lion and Elephant are hard |
-| 4 and up | 350 and up | Everything in World 1 |
+| 4 | 350 | Everything in World 1. World 2 opens at 300 (`Worlds.MINE_NEEDS`): all of its zones 1 and 2, and the first two animals of zone 3 |
+| 5 | 450 | World 2 zones 3 and 4 |
+| 6 | 575 | World 2 zones 5 and 6 |
+| 7 | 700 | World 2 zones 7 and 8 |
+| 8 | 850 | World 2 zone 9, so everything there is |
+
+In the simulation a normal player digs out the mine after about 6 hours, first catches a World 2 Zone 9 animal after 9.5 and has every animal of both worlds
+after 11.4 (casual: 7.4, 11.6 and 14.1). They have all boots and lassos after about 9.8 hours, so none are missing for World 2,
+but after that coins have little left to buy.
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of a limit of 30, plus 30 for each rebirth (`Levels.clean`), so 10 of 10 becomes 30. If a level comes to need less XP

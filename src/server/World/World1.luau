@@ -718,7 +718,9 @@ local FALLS = {
 
 -- One line of cliffs along a run of the edge. `at(s)` gives the local point on
 -- the floor's edge at s studs along it and the direction into the open.
-local function cliffLine(rng: Random, length: number, at: (number) -> (number, number, number, number), blocked: (number) -> boolean)
+-- `leaveOut(x)`: this rock isn't placed, but the random numbers go on as if it were, so that
+-- the rocks after it stay as they are.
+local function cliffLine(rng: Random, length: number, at: (number) -> (number, number, number, number), blocked: (number) -> boolean, leaveOut: ((number) -> boolean)?)
 	local s = 0
 	local last = 0
 	while s < length do
@@ -747,16 +749,95 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 		local cx, cz = x - ix * back, z - iz * back
 		-- Sits at floor level: its back is buried in the hill.
 		local template = new(cliff.name)
+		local out = leaveOut ~= nil and leaveOut(x)
 		if template then
 			local p = Layout.toWorld(cx, -0.4, cz)
-			Assets.spawn(template, CFrame.new(p) * CFrame.Angles(0, facing(ix, iz) + importTurn(template) + rng:NextNumber(-0.12, 0.12), 0), scale, folders.Cliffs)
-			World1.stats.Cliffs = (World1.stats.Cliffs or 0) + 1
+			local turn = facing(ix, iz) + importTurn(template) + rng:NextNumber(-0.12, 0.12)
+			if not out then
+				Assets.spawn(template, CFrame.new(p) * CFrame.Angles(0, turn, 0), scale, folders.Cliffs)
+				World1.stats.Cliffs = (World1.stats.Cliffs or 0) + 1
+			end
 		end
-		take(cx, cz, 9)
-		take(cx + iz * w * 0.3, cz - ix * w * 0.3, 8)
-		take(cx - iz * w * 0.3, cz + ix * w * 0.3, 8)
+		if not out then
+			take(cx, cz, 9)
+			take(cx + iz * w * 0.3, cz - ix * w * 0.3, 8)
+			take(cx - iz * w * 0.3, cz + ix * w * 0.3, 8)
+		end
 		s += w + rng:NextNumber(-2, 5)
 	end
+end
+
+-- The abandoned mine, buried. It is one model for everybody: each player's own computer takes
+-- away what they have dug out (tag W1_Mine, client/AbandonedMine.luau).
+local SIGN_TILT = math.rad(5.5) -- in world1_mine.py
+local function buildMine()
+	local spot = Layout.MINE
+	take(spot.x, spot.z + 4, 24)
+	take(spot.x, spot.z + 24, 24)
+	-- The end wall goes on beside it.
+	put(new("W1_RedCliff_A"), "Cliffs", spot.x + 36, spot.z - 4, 0, 0.95, 0.4)
+	put(new("W1_RedRock"), "Cliffs", spot.x - 22.5, spot.z + 3, 0, 1.5, 0.4)
+	local model = put(new("W1_AbandonedMine"), "Cliffs", spot.x, spot.z, 0, nil, 0.05)
+	if not model then
+		return
+	end
+	local void = model:FindFirstChild("Void", true)
+	if void and void:IsA("BasePart") then
+		-- put() stands it by its middle; it belongs by its doorway.
+		local off = Layout.toWorld(spot.x, 0, spot.z) - void.Position
+		model:PivotTo(model:GetPivot() + Vector3.new(off.X, 0, off.Z))
+		for _, picture in void:GetChildren() do
+			if picture:IsA("SurfaceAppearance") then
+				picture:Destroy()
+			end
+		end
+		if void:IsA("MeshPart") then
+			void.TextureID = ""
+		end
+		void.Material = Enum.Material.Neon
+		void.Color = Color3.new(0, 0, 0)
+		void.CastShadow = false
+		void:SetAttribute("FV_Styled", true)
+	end
+	for _, d in model:GetDescendants() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		if d.Name == "Throat" then
+			d.CanCollide = false -- seen from inside: its shape would fill the doorway
+		elseif string.sub(d.Name, 1, 5) == "Spoil" then
+			d.Transparency = 1 -- what is dug out comes to lie here
+			d.CanCollide = false
+			d.CanQuery = false
+		end
+	end
+	local glow = model:FindFirstChild("Glow", true)
+	if glow and glow:IsA("BasePart") then
+		Build.decor(glow)
+		lamp(glow, Color3.fromRGB(255, 196, 116), 24)
+		local light = glow:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Enabled = false
+		end
+	end
+	local board = model:FindFirstChild("Sign", true)
+	if board and board:IsA("BasePart") then
+		local plate = Build.part({
+			Name = "Words",
+			Size = Vector3.new(12.2, 3.3, 0.05),
+			CFrame = CFrame.new(board.Position + Vector3.new(0, 0, 0.3)) * CFrame.Angles(0, 0, -SIGN_TILT),
+			Transparency = 1,
+			decor = true,
+			Parent = model,
+		})
+		ValleyKit.label(Enum.NormalId.Back, plate, "ABANDONED MINE", "Keep out!", Color3.fromRGB(58, 38, 24))
+	end
+	local floor = groundY(spot.x, spot.z + 26)
+	for name, at in { DigSpot = spot.dig, DoorSpot = spot.door } do
+		Build.part({ Name = name, Size = Vector3.one, CFrame = CFrame.new(at + Vector3.new(0, floor, 0)), Transparency = 1, decor = true, Parent = model })
+	end
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag("W1_Mine")
 end
 
 local function buildCliffs(rng: Random)
@@ -813,9 +894,12 @@ local function buildCliffs(rng: Random)
 		return s - Layout.VALLEY_HALF_WIDTH + 5, Layout.VALLEY_END_Z, 0, 1
 	end, function(s)
 		return math.abs(s - Layout.VALLEY_HALF_WIDTH + 5 - endX) < 30
+	end, function(x)
+		return x > endX and Layout.MINE.x - x < 40 -- the mine and its own rocks stand here
 	end)
 	put(new("W1_LionRock"), "Cliffs", endX, Layout.VALLEY_END_Z + 2, 0, nil, 0.2)
 	take(endX, Layout.VALLEY_END_Z + 2, 33)
+	buildMine()
 	-- Round the hub, leaving the barrier's side open.
 	local gap = 0.62 -- radians each side of north
 	local arc = TAU - gap * 2

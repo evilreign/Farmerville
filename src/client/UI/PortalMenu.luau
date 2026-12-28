@@ -113,6 +113,8 @@ end
 ---------------------------------------------------------------------------
 local function worldCard(board: Frame, world: Worlds.World, index: number, count: number, win: any)
 	local open = State.current.worlds[tostring(world.id)] == true
+	-- Open to players, but this one hasn't found the way there yet.
+	local locked = not open and world.open and world.unlockHint ~= nil
 	local share = 1 / count
 	local card = C.frame({
 		Name = world.name,
@@ -137,7 +139,7 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 	end
 	C.label({
 		Name = "Blurb",
-		Text = world.blurb,
+		Text = if locked then world.unlockHint else world.blurb,
 		FontFace = Fonts.bodyBold,
 		TextSize = 17,
 		TextColor3 = Colors.woodText,
@@ -148,7 +150,7 @@ local function worldCard(board: Frame, world: Worlds.World, index: number, count
 	})
 	local _, button = C.button({
 		Name = "Go",
-		text = if not open then "Coming soon" elseif world.id == Worlds.HOME then "Go home" else "Travel",
+		text = if locked then "Not found yet" elseif not open then "Coming soon" elseif world.id == Worlds.HOME then "Go home" else "Travel",
 		style = "gold",
 		art = true,
 		font = Fonts.western,

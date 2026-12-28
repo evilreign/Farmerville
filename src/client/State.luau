@@ -13,6 +13,7 @@ local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
 local Tutorial = require(Shared.Config.Tutorial)
 local Upgrades = require(Shared.Config.Upgrades)
+local Worlds = require(Shared.Config.Worlds)
 local Signal = require(script.Parent.Signal)
 
 export type LevelInfo = { level: number, xp: number, needed: number, limit: number }
@@ -50,6 +51,8 @@ export type PlayerState = {
 	autoTickets: boolean, -- buy a missing zone ticket when walking through its gate
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
+	unlocks: { [string]: boolean }, -- what the player has opened for themselves (Worlds.UNLOCKS)
+	mineOpen: boolean, -- the abandoned mine can be dug out: World 2 is open, or they are an admin
 	levels: { speed: LevelInfo, strength: LevelInfo },
 	rebirth: RebirthInfo,
 	trainingBoost: { speed: number, strength: number }, -- everything that multiplies XP, gear and rebirths together
@@ -119,6 +122,8 @@ State.current = {
 	autoTickets = false,
 	ticketsOnSale = {},
 	worlds = {},
+	unlocks = {},
+	mineOpen = false,
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
 	trainingBoost = trainingBoost(nil),
@@ -163,6 +168,8 @@ local function sanitize(raw: any): PlayerState
 		autoTickets = s.autoTickets == true,
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},
+		unlocks = Worlds.cleanUnlocks(s.unlocks),
+		mineOpen = s.mineOpen == true,
 		levels = {
 			speed = levelInfo(type(s.levels) == "table" and s.levels.speed),
 			strength = levelInfo(type(s.levels) == "table" and s.levels.strength),

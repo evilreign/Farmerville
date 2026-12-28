@@ -34,6 +34,8 @@
 --                         CRATES_TO_TRY, the 1% finds too, in your inventory
 --   AdminMaxLand {}       your farm's land at its full size, for free
 --   AdminReplayTutorial {}  the tutorial from its first step again
+--   AdminBuryMine {}      the way into World 2 as for a new player: the mine is buried
+--                         again and the portal in World 2 isn't linked
 --   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
 --                         your Player attribute MatchAnimalStats; off to start
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
@@ -67,6 +69,7 @@ local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
 local FarmAnimalService = require(script.Parent.FarmAnimalService)
 local LevelService = require(script.Parent.LevelService)
+local MineService = require(script.Parent.MineService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
@@ -374,6 +377,11 @@ local function replayTutorial(player: any)
 	return { ok = true }
 end
 
+local function buryMine(player: any)
+	MineService.bury(player)
+	return { ok = true }
+end
+
 -------------------------------------------------------------------------------
 -- To another player
 -------------------------------------------------------------------------------
@@ -652,6 +660,7 @@ function AdminService.start()
 	register("AdminAddDecorations", addDecorations)
 	register("AdminMaxLand", maxLand)
 	register("AdminReplayTutorial", replayTutorial)
+	register("AdminBuryMine", buryMine)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 		state.adminPanel = AdminList.isListed(player)

@@ -82,6 +82,12 @@ World2Layout.ARRIVAL_CFRAME = place(0, 14, 0, -46)
 World2Layout.PORTAL_CFRAME = place(0, 30, 0, 0)
 World2Layout.PORTAL_CLEAR_RADIUS = 12
 
+-- Where the abandoned mine of World 1 comes out, inside Zone 1, and the portal there that is
+-- dead until the player links it.
+World2Layout.LINK_ARRIVAL_CFRAME = place(0, World2Layout.BARRIER_Z - 24, 26, World2Layout.BARRIER_Z - 46)
+World2Layout.LINK_PORTAL_CFRAME = place(32, World2Layout.BARRIER_Z - 48, 0, World2Layout.BARRIER_Z - 40)
+World2Layout.LINK_CLEAR_RADIUS = 14
+
 export type Seller = { zone: number, x: number, z: number, cframe: CFrame }
 World2Layout.SELLER_CLEAR_RADIUS = 7
 World2Layout.SELLERS = {} :: { Seller }

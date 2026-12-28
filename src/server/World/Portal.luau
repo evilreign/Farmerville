@@ -16,6 +16,10 @@
 --                            stands in). "Gate" is the invisible part with the
 --                            ProximityPrompt "PortalPrompt". Sub-models Swirl1..3
 --                            and Orbit1..2 are tagged FV_Spin (client Animator).
+--   LinkPortal_<worldId>     a second portal, at LINK_PORTAL_CFRAME in the world's layout.
+--                            The same, with the attribute Link: the unlock (Worlds.UNLOCKS)
+--                            a player gets by linking it. Until then the client shows it
+--                            dead (client/LinkPortal.luau)
 --   TicketBooth_<worldId>_<zone>    the booth
 --   TicketSeller_<worldId>_<zone>   Tilly, attributes WorldId and Zone; prompt
 --                            "TicketPrompt" on HumanoidRootPart
@@ -143,9 +147,10 @@ end
 
 local HERE = "You are in "
 
-local function buildPortal(worldId: number, cf: CFrame, parent: Instance): Model
+local function buildPortal(worldId: number, cf: CFrame, parent: Instance, link: string?): Model
 	local model = Booth.spawnAsset("Portal", "Portal_Arch", cf, "Stone", "Crystals") or partArch(cf)
-	model.Name = "Portal_" .. worldId
+	model.Name = (if link then "LinkPortal_" else "Portal_") .. worldId
+	model:SetAttribute("Link", link)
 	model:SetAttribute("FV_Object", true)
 	model:SetAttribute("WorldId", worldId)
 	model:SetAttribute("FV_NoSnap", true) -- its effect parts reach below the ground
@@ -351,10 +356,18 @@ local function buildArch(worldId: number, parent: Instance)
 	end
 end
 
+local function buildLink(worldId: number, parent: Instance)
+	local world, spots = Worlds.get(worldId), TravelService.spots(worldId)
+	if world and world.unlock and spots and spots.link and not parent:FindFirstChild("LinkPortal_" .. worldId) then
+		buildPortal(worldId, Booth.onGround(spots.link, 6), parent, world.unlock)
+	end
+end
+
 function Portal.build(world: Instance): Folder
 	local folder = Build.folder("Portal", world)
 	for _, info in Worlds.LIST do
 		buildArch(info.id, folder)
+		buildLink(info.id, folder)
 		buildSellers(info.id, folder)
 	end
 	return folder
@@ -387,7 +400,9 @@ function Portal.ensure()
 	local have: { [number]: boolean } = {}
 	for _, portal in CollectionService:GetTagged(Portal.TAG) do
 		if portal:IsDescendantOf(Workspace) then
-			have[portal:GetAttribute("WorldId") :: number] = true
+			if not portal:GetAttribute("Link") then
+				have[portal:GetAttribute("WorldId") :: number] = true
+			end
 			renameSign(portal)
 		end
 	end
@@ -401,6 +416,7 @@ function Portal.ensure()
 			if not have[info.id] then
 				buildArch(info.id, folder)
 			end
+			buildLink(info.id, folder)
 			buildSellers(info.id, folder)
 		end
 	end
