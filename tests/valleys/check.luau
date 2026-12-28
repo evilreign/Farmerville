@@ -85,7 +85,7 @@ local function pass(seconds: number)
 	clock = stop
 end
 
-local tagged: { [string]: { any } } = { W1_Barrier = { { SetAttribute = function() end } }, W2_Barrier = { {} } }
+local tagged: { [string]: { any } } = { W1_Barrier = { { SetAttribute = function() end } }, W2_Barrier = { { SetAttribute = function() end } } }
 local admins: { [any]: boolean } = {}
 local spawned: { { species: string, at: any } } = {}
 local travel, told, tickets = nil :: any, nil :: string?, {}
@@ -228,6 +228,13 @@ cave.open = true
 check("open: World 2's zones too", #OpenZones.of(ZONES) == #ZONES and #ZONES == 18)
 cave.open = false
 
+local sold = true
+for zone, list in ZONES do
+	local world, own = OpenZones.worldOf(zone)
+	sold = sold and OpenZones.number(world, own) == zone and (Worlds.zone(world, own) :: any).open == (#list > 0)
+end
+check("a zone sells tickets once it has animals: `open` in Worlds.luau for each with a row in Animals.ZONES", sold)
+
 -------------------------------------------------------------------------------
 print("-- who gets through the gates")
 local function person(): any
@@ -292,15 +299,23 @@ end
 check("World 1 has its animals at once, the closed World 2 none", #spawned == 81 and early == 0, #spawned)
 
 walk(alex, World2Layout, 14, -120)
-check("an admin walks into the closed World 2, without a ticket", since() == "entered 10" and #tickets == 0 and alex:GetAttribute("World1Zone") == 10)
-check("the lasso knows which gate", Valleys.of(alex).gate == "Mine Gate" and not Valleys.hasTickets(Valleys.of(alex)))
+check("an admin walks into the closed World 2, on its own ticket", since() == "entered 10" and #tickets == 1 and tickets[1] == 10 and alex:GetAttribute("World1Zone") == 10)
+check("the lasso knows which gate", Valleys.of(alex).gate == "Mine Gate" and Valleys.hasTickets(Valleys.of(alex)))
 walk(alex, World2Layout, -120, -460)
 check("and into the next zone", since() == "entered 11")
 walk(alex, World2Layout, -460, 0)
 check("back out through the Mine Gate, which claims an animal", since() == "entered 10, left 10 barrier" and alex:GetAttribute("World1Zone") == 0)
 
+table.clear(tickets)
 walk(guest, World2Layout, 14, -60)
-check("a guest is turned back at a closed gate", since() == "" and guest.root.Position.Z > -46 and told == "This zone isn't open yet.", told)
+check("a guest is turned back at a closed gate", since() == "" and guest.root.Position.Z > -46 and told == "This zone isn't open yet." and #tickets == 0, told)
+cave.open = true
+walk(guest, World2Layout, 14, -60)
+check("once it is open they need its ticket", since() == "entered 10" and #tickets == 1 and tickets[1] == 10)
+cave.open = false
+walk(guest, World2Layout, -60, 0)
+since()
+table.clear(tickets)
 walk(guest, World1Layout, 14, -80)
 check("World 1 still asks for its ticket", since() == "entered 1" and #tickets == 1 and tickets[1] == 1 and guest:GetAttribute("ValleyWorld") == 1)
 walk(guest, World1Layout, -80, 0)

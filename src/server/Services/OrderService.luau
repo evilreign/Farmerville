@@ -31,6 +31,7 @@ local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
 local Trading = require(Shared.Config.Trading)
 local Worlds = require(Shared.Config.Worlds)
+local OpenZones = require(Shared.OpenZones)
 
 local AdminList = require(script.Parent.AdminList)
 local AnimalService = require(script.Parent.AnimalService)
@@ -102,7 +103,9 @@ local function poolsFor(data: any): Orders.Pools
 			rarities[rarityOf(good)] = true
 		end
 	end
-	local nextZone = Worlds.zone(Orders.WORLDS[1], ticketZone + 1)
+	local nextWorld, nextOwn = OpenZones.worldOf(ticketZone + 1)
+	local nextZone = Worlds.zone(nextWorld, nextOwn)
+	local onward = nextZone ~= nil and nextZone.open and (Worlds.get(nextWorld) :: Worlds.World).open
 	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, special = {}, last = {} }
 	for key, count in data.goods do
 		local good, class, finish = Goods.parse(key)
@@ -123,7 +126,7 @@ local function poolsFor(data: any): Orders.Pools
 		local zoneId = zoneOf(good)
 		pools.zonesBack[id] = math.max(0, ticketZone - zoneId) -- an animal from further on is new too
 		if not unlocked[zoneId] then
-			if nextZone and nextZone.open and zoneId == nextZone.id then
+			if onward and zoneId == ticketZone + 1 then
 				table.insert(pools.ahead, id)
 				pools.zonesBack[id] = -1
 			end
