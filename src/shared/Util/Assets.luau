@@ -174,6 +174,44 @@ local function prepare(model: Model, category: string)
 	end
 end
 
+-- Makes a mesh collide as it looks. Studio can refuse while the mesh is still loading, right
+-- after an import: such ones are kept for finishShapes.
+local EXACT = Enum.CollisionFidelity.PreciseConvexDecomposition
+local unfinished: { any } = {}
+local function exactShape(part: any)
+	if not part:IsA("MeshPart") or part.CollisionFidelity == EXACT then
+		return
+	end
+	local ok = pcall(function()
+		part.CollisionFidelity = EXACT
+	end)
+	if not ok or part.CollisionFidelity ~= EXACT then
+		table.insert(unfinished, part)
+	end
+end
+
+-- Waits a few seconds for those. A bake copies the templates right after this, so one that
+-- isn't finished would give the whole world simple shapes.
+local function finishShapes()
+	for _ = 1, 10 do
+		if #unfinished == 0 then
+			return
+		end
+		task.wait(0.5)
+		local again = unfinished
+		unfinished = {}
+		for _, part in again do
+			exactShape(part)
+		end
+	end
+	local names = {}
+	for _, part in unfinished do
+		table.insert(names, part:GetFullName())
+	end
+	unfinished = {}
+	warn(string.format("[Farmerville] %d models keep a simple collision shape. Run this again: %s", #names, table.concat(names, ", ")))
+end
+
 -- Render settings for foliage templates in ReplicatedStorage.Assets. These
 -- properties can only be set with plugin permissions, so this runs from the
 -- Command Bar (sortAssets and bake call it). Clones keep the settings.
@@ -222,17 +260,13 @@ function Assets.prepareTemplates(): number
 	local arch = Assets.get("Portal", "Portal_Arch")
 	local stone = arch and arch:FindFirstChild("Stone", true)
 	if stone then
-		pcall(function()
-			(stone :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-		end)
+		exactShape(stone)
 	end
 	for _, name in OPEN_SHAPES do
 		local model = Assets.get("World1", name)
 		local body = model and model:FindFirstChild("Body", true)
 		if body then
-			pcall(function()
-				(body :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-			end)
+			exactShape(body)
 		end
 	end
 	-- World 2's are known by a word in their name.
@@ -241,9 +275,7 @@ function Assets.prepareTemplates(): number
 		local body = model:FindFirstChild("Body", true)
 		for _, word in WORLD2_OPEN do
 			if body and string.find(model.Name, word, 1, true) then
-				pcall(function()
-					(body :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-				end)
+				exactShape(body)
 				break
 			end
 		end
@@ -252,20 +284,17 @@ function Assets.prepareTemplates(): number
 	local items = root:FindFirstChild("Items")
 	for _, d in if items then items:GetDescendants() else {} do
 		if d.Name == "Body" and d:IsA("MeshPart") then
-			pcall(function()
-				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-			end)
+			exactShape(d)
 		end
 	end
 	-- The cafe table's pole would otherwise make one big cone of table and stools.
 	local cafe = Assets.get("Props", "Prop_CafeTable")
 	for _, d in if cafe then cafe:GetDescendants() else {} do
 		if d:IsA("MeshPart") then
-			pcall(function()
-				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-			end)
+			exactShape(d)
 		end
 	end
+	finishShapes()
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
 end
@@ -313,7 +342,8 @@ local PREFIXES = {
 --
 -- Studio sometimes turns a file round when importing it. A pack's models stand in
 -- a row along +X in alphabetical order, so the row shows which way it was turned,
--- and it is turned back here. Every model then has its front at +Z, and carries
+-- and it is turned back here. A pack with one model shows it by the side of the middle it
+-- comes in on, so don't move or turn it by hand before this. Every model then has its front at +Z, and carries
 -- the attribute FrontFixed.
 local PACK_PREFIXES = { "W1Pack_", "W2Pack_", "FarmPack_" }
 
@@ -369,10 +399,13 @@ function Assets.splitPacks(from: Instance?): number
 		table.sort(names)
 		-- Which way does the row run?
 		local turn = CFrame.identity
+		local lo2, hi2 = footprint(groups[names[#names]])
+		local along = (lo2 + hi2) / 2 -- one model has no row, but it was made beside the middle too, along +X
 		if #names > 1 then
 			local lo1, hi1 = footprint(groups[names[1]])
-			local lo2, hi2 = footprint(groups[names[#names]])
-			local along = (lo2 + hi2 - lo1 - hi1) / 2
+			along -= (lo1 + hi1) / 2
+		end
+		if math.max(math.abs(along.X), math.abs(along.Z)) > 0.5 then
 			local quarter = math.pi / 2
 			turn = CFrame.Angles(0, -math.round(math.atan2(-along.Z, along.X) / quarter) * quarter, 0)
 		end

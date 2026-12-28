@@ -11,7 +11,10 @@
 -- the visible ground. A downward raycast against Terrain hits the surface the
 -- engine actually built, so everything placed with this module sits on it.
 --
---   Ground.terrainY(x, z)                 -> Y of the terrain surface, or nil
+--   Ground.terrainY(x, z)                 -> Y of the terrain surface, or nil.
+--                                            In World 2, a cave, that is its floor
+--   Ground.roofY(x, z)                    -> Y of the rock overhead in World 2, or nil
+--   Ground.castTop(x, z)                  -> how high a ray down to the ground may start
 --   Ground.footprintY(cf, size, radius?)  -> lowest surface under a footprint
 --   Ground.snap(obj, opts)                -> moves a Model/BasePart so its
 --                                            bounding-box bottom sits on the
@@ -22,6 +25,8 @@
 -- In the offline test harness Raycast always misses: every function then
 -- degrades to "no change" (or the given fallback height). Tests can set
 -- Ground.override = function(x, z) return y end to fake a terrain surface.
+
+local Cave = require(script.Parent.Parent.Config.World2Layout)
 
 local Ground = {}
 
@@ -62,6 +67,21 @@ function Ground.available(): boolean
 	return Ground.override ~= nil or terrainParams() ~= nil
 end
 
+-- Down from CAST_TOP a ray would stop on top of the cave's roof, so in there it starts
+-- halfway between the floor and the roof.
+local function middleOfCave(x: number, z: number): number?
+	local at = Vector3.new(x, 0, z)
+	if not Cave.contains(at) then
+		return nil
+	end
+	local p = Cave.toLocal(at)
+	return Cave.toWorld(0, (Cave.groundHeight(p.X, p.Z) + Cave.ceilingHeight(p.X, p.Z)) / 2, 0).Y
+end
+
+function Ground.castTop(x: number, z: number): number
+	return middleOfCave(x, z) or Ground.CAST_TOP
+end
+
 -- Y of the visible terrain surface at (x, z) (terrain water is ignored), or
 -- nil if nothing was hit (no terrain there, or no physics).
 function Ground.terrainY(x: number, z: number): number?
@@ -74,7 +94,22 @@ function Ground.terrainY(x: number, z: number): number?
 		return nil
 	end
 	local ok, result = pcall(function()
-		return workspace:Raycast(Vector3.new(x, Ground.CAST_TOP, z), Vector3.new(0, -Ground.CAST_DEPTH, 0), rp)
+		return workspace:Raycast(Vector3.new(x, Ground.castTop(x, z), z), Vector3.new(0, -Ground.CAST_DEPTH, 0), rp)
+	end)
+	if ok and result then
+		return (result :: RaycastResult).Position.Y
+	end
+	return nil
+end
+
+function Ground.roofY(x: number, z: number): number?
+	local from = middleOfCave(x, z)
+	local rp = terrainParams()
+	if not (from and rp) then
+		return nil
+	end
+	local ok, result = pcall(function()
+		return workspace:Raycast(Vector3.new(x, from, z), Vector3.new(0, Ground.CAST_DEPTH, 0), rp)
 	end)
 	if ok and result then
 		return (result :: RaycastResult).Position.Y

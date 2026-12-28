@@ -30,7 +30,7 @@ export type Kit = {
 	facing: (dx: number, dz: number) -> number, -- the yaw that looks this way
 	lamp: (part: BasePart, color: Color3, range: number, brightness: number?) -> (),
 	groundY: (x: number, z: number) -> number,
-	ceilingY: (x: number, z: number) -> number,
+	headroom: (x: number, z: number) -> number,
 	layout: typeof(World2Layout),
 	folder: Folder, -- for parts of your own
 	rng: Random,
