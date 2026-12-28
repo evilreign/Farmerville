@@ -148,6 +148,61 @@ Orders.SPECIES_PRICE = {
 	Rhino = 2600000,
 	Lion = 2500000,
 	Elephant = 2900000,
+	-- World 2, 1.6 times as much each zone. That pays for the last boots and lassos by its last zone.
+	-- World 2, zone 1 (Mine Entrance)
+	Skunk = 4400000,
+	RedFox = 4600000,
+	BighornSheep = 4800000,
+	Wolverine = 5100000,
+	Cougar = 5300000,
+	-- World 2, zone 2 (Gem Tunnels)
+	Dodo = 7000000,
+	Procoptodon = 7400000,
+	IrishElk = 7700000,
+	Andrewsarchus = 8100000,
+	Megatherium = 8500000,
+	-- World 2, zone 3 (The Breakthrough)
+	Compsognathus = 11000000,
+	Protoceratops = 12000000,
+	Gallimimus = 12000000,
+	Plateosaurus = 13000000,
+	Kentrosaurus = 14000000,
+	-- World 2, zone 4 (Glowcap Forest)
+	Microraptor = 18000000,
+	Psittacosaurus = 19000000,
+	GlowcapStag = 20000000,
+	Iguanodon = 21000000,
+	Arthropleura = 22000000,
+	-- World 2, zone 5 (Crystal Caverns)
+	Carbuncle = 29000000,
+	Caihong = 30000000,
+	Pulmonoscorpius = 32000000,
+	Ankylosaurus = 33000000,
+	Kosmoceratops = 35000000,
+	-- World 2, zone 6 (Frozen Vault)
+	Leaellynasaura = 46000000,
+	DireWolf = 48000000,
+	WoollyRhino = 51000000,
+	Yeti = 53000000,
+	WoollyMammoth = 55000000,
+	-- World 2, zone 7 (Bone Canyon)
+	Velociraptor = 73000000,
+	Pteranodon = 77000000,
+	Pachycephalosaurus = 81000000,
+	Utahraptor = 85000000,
+	Stegosaurus = 89000000,
+	-- World 2, zone 8 (Lava Fields)
+	FireSalamander = 120000000,
+	Concavenator = 120000000,
+	Carnotaurus = 130000000,
+	Spinosaurus = 140000000,
+	TRex = 140000000,
+	-- World 2, zone 9 (Golden City)
+	Griffin = 190000000,
+	Tsintaosaurus = 200000000,
+	Quetzalcoatlus = 210000000,
+	Giganotosaurus = 220000000,
+	Brachiosaurus = 230000000,
 } :: { [string]: number }
 local DEFAULT_PRICE = 150 -- a new species nobody has priced yet
 
