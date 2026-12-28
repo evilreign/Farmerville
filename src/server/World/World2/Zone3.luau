@@ -104,7 +104,7 @@ return {
 		tint = Color3.fromRGB(255, 246, 214),
 	},
 	floor = Enum.Material.Asphalt,
-	beyond = { along = WALL, floor = Enum.Material.LeafyGrass, patch = Enum.Material.Asphalt },
+	beyond = { along = WALL, floor = Enum.Material.LeafyGrass }, -- the sheet of ground in W2_Path_3 fades one into the other (BLENDS in world2_paths.py)
 	wall = Enum.Material.Rock,
 	props = {
 		{ name = "W2_BreakFallenTrunk", count = 3, r = 9, near = 40 },
