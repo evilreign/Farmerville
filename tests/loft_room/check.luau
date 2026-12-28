@@ -1,7 +1,8 @@
 -- The barn's loft is open up to the roof: no beams or trusses cross it, in any barn.
 --   lune run tests/loft_room/check.luau
 -- 1. Builds every barn (Models/Barn.luau) and looks for parts in the loft's room.
--- 2. The room that BarnPen gives an animal of some height is under the roof that is built.
+-- 2. No post or beam stands in a ground-floor doorway, just inside the wall.
+-- 3. The room that BarnPen gives an animal of some height is under the roof that is built.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -139,6 +140,31 @@ for _, tier in Progression.BARN_TIERS do
 			break
 		end
 	end
+	-- The room of each doorway from the wall's inner face to 3 studs in, above the sill.
+	local blocked: string? = nil
+	local doors = BarnPen.doors(barn, tier)
+	for _, door in doors do
+		for _, part in parts do
+			local half = part.size / 2
+			local middle = V3.new(door.centre.X, door.height / 2, door.centre.Y)
+			if (part.cf.Position - middle).Magnitude > half.Magnitude + door.half + door.height / 2 + 3 then
+				continue -- nowhere near
+			end
+			for i = 0, 20 do
+				local along = door.centre + door.along * (door.half - 0.1) * (i / 10 - 1)
+				for inside = 1.1, 3, 0.2 do
+					local p = along - door.out * inside
+					for y = 1, door.height - 0.2, 0.4 do
+						local q = part.cf:PointToObjectSpace(V3.new(p.X, y, p.Y))
+						if math.abs(q.X) < half.X and math.abs(q.Y) < half.Y and math.abs(q.Z) < half.Z then
+							blocked = string.format("%s in %s", part.name, door.name)
+						end
+					end
+				end
+			end
+		end
+	end
+	check(tier.name .. ": every doorway is clear", blocked == nil and #doors >= 3, blocked)
 	local most = 0
 	while BarnPen.fitsUpper(tier, most + 0.1, 4) do
 		most += 0.1

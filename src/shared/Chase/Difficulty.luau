@@ -55,26 +55,29 @@ local MAX_RATE = 14 -- nobody keeps up more than this
 local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
 
 -- Presses a second it takes to beat a pull (and the lunges' braced slips) in
--- about TUG_TARGET seconds. An even match: 4.5 a second. The weak side is
--- still steep (Alex: above your stats it should be almost impossible), a bit
--- less than before (Alex, 26 Dec: "a bit too hard"): 0.9 -> 5.7, 0.8 -> 7.4,
--- 0.7 -> 9.9, 0.6 -> 13.8 (barely), 0.55 -> 16.8 (out of reach).
+-- about TUG_TARGET seconds. An even match: 4.5 a second. It climbs smoothly, and at 35%
+-- stronger winning is at the edge of human skill (Alex, 28 Dec): 10% -> 6.2, 20% -> 8.4,
+-- 30% -> 11, 35% -> 12.5. Who braces every lunge and uses all the time gets by with about
+-- 2.5 a second less, so 10 there. Most people press a key 5 to 7 times a second, fast ones 8
+-- and the very fastest 10 to 12.
 local function needRate(tr: number): number
-	return 4.5 * tr ^ (if tr < 1 then -2.2 else -0.8)
+	return 4.5 * tr ^ (if tr < 1 then -3.4 else -0.8)
 end
 
 -- One stat well above the animal's makes up for the other being a little
 -- under (Alex: "if one stat is high enough and the other is sort of close,
--- it should be factored in"). `weak` is lifted by up to the square root of
--- `strong`'s edge (capped at 2x, so at most x1.41), fully while it is within
--- 80% of the animal's and fading out by 60%. Nothing changes when both are
--- above or both below.
+-- it should be factored in"). `weak` is lifted by up to the fourth root of
+-- `strong`'s edge (capped at 2x, so at most x1.19), fully while it is within
+-- HELP_FULL of the animal's and fading out to nothing at HELP_NONE, an animal 35%
+-- above you: it can't cover for a gap that big. Nothing changes when both are above or both below.
+local HELP_FULL = 0.95
+local HELP_NONE = 1 / 1.35
 local function compensate(weak: number, strong: number): number
 	if weak >= 1 or strong <= 1 then
 		return weak
 	end
-	local close = clamp((weak - 0.6) / 0.2, 0, 1)
-	local lifted = weak * math.min(strong, 2) ^ (0.5 * close)
+	local close = clamp((weak - HELP_NONE) / (HELP_FULL - HELP_NONE), 0, 1)
+	local lifted = weak * math.min(strong, 2) ^ (0.25 * close)
 	return math.min(lifted, 1)
 end
 
@@ -91,12 +94,14 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 
 	-- Lunges (speed). Even match: one every 2.1 s, 0.85 s to brace, a missed
 	-- brace costs 0.1 of the rope. A faster animal lunges more often, gives
-	-- you less time and rips out more.
-	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 1.2 else 0.5), 1.0, 3.4)
-	local braceWindow = clamp(0.85 * sr ^ (if slowS then 2.0 else 0.6), 0.32, 1.4)
-	local slip = clamp(0.1 / sr ^ (if slowS then 1.4 else 0.5), 0.04, 0.26)
+	-- you less time and rips out more: at 35% faster one every second,
+	-- 0.28 s to brace, half the rope and 5 s in all. Seeing which of two sides it is and
+	-- pressing that key takes people 0.35 to 0.45 s, and the fastest about 0.25.
+	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 2.5 else 0.5), 0.9, 3.4)
+	local braceWindow = clamp(0.85 * sr ^ (if slowS then 3.7 else 0.6), 0.2, 1.4)
+	local slip = clamp(0.1 / sr ^ (if slowS then 5.4 else 0.5), 0.04, 0.6)
 	local bracedSlip = 0.012
-	local timeLimit = clamp(10 * sr ^ (if slowS then 1.1 else 0.4), 6, 14)
+	local timeLimit = clamp(10 * sr ^ (if slowS then 2.3 else 0.4), 4, 14)
 
 	-- Pull (strength): what's left of the needed rate after the start gap
 	-- and the braced lunges are paid for over TUG_TARGET seconds.
@@ -104,10 +109,12 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	local lungeCost = bracedSlip / lungeEvery
 	local pull = math.max(0.015, HEAVE * rate - (TUG_START / TUG_TARGET) - lungeCost)
 
-	-- 0..1 difficulty score from both ratios (log scale, even match = 0.5).
-	local s = 0.5
-		- 0.35 * (math.log(sr) / math.log(2)) * (if slowS then 2.2 else 0.6)
-		- 0.35 * (math.log(tr) / math.log(2)) * (if slowT then 2.2 else 0.5)
+	-- 0..1 difficulty score from both ratios (log scale, even match = 0.5). While one stat
+	-- is under the animal's, spare in the other doesn't lower it: the sign says "Nearly
+	-- impossible" from about 28% above you in either.
+	local bySpeed = -0.35 * (math.log(sr) / math.log(2)) * (if slowS then 2.5 else 0.6)
+	local byStrength = -0.35 * (math.log(tr) / math.log(2)) * (if slowT then 2.5 else 0.5)
+	local s = 0.5 + (if slowS or slowT then math.max(bySpeed, 0) + math.max(byStrength, 0) else bySpeed + byStrength)
 	s = clamp(s, 0, 1)
 	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 

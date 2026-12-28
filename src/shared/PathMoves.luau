@@ -1,20 +1,23 @@
 --!strict
 -- The moving parts of paths that are joined: cogs, koi, lily pads and dragon scales. Pure logic.
 --
--- The model of a moving path is a square with its parts in it. All paths of a kind that touch show
--- one picture, so a model can only show where it fits that picture. PathMoves.plan() finds a place
--- for the model of every path of a shape:
---   1. A whole model (a "cell") stands where a full square of the shape is free, in line with the
---      picture. The picture is cut away there. Of a dragon's rows of scales only the free ones show.
---   2. Where no square fits, the parts go one by one over the picture: a cog into every window, koi and
---      lily pads where they have room.
+-- All paths of a kind that touch show one picture, also the moving ones. PathMoves.plan() finds a place
+-- for the parts that move:
+--   Cogs, koi and lily pads go one by one over the picture: a cog into every window, the others where they
+--   have room. Nothing else of their models shows. A model beside the picture would leave a line.
+--   Dragon scales come as a whole square (a "cell"). It lies over the picture where a full square of the
+--   shape is free, in line with it, and only shows while its scales are up: when the wave of the path
+--   comes by or somebody stands on it (client/DecorClips.luau). At rest there is only the picture, so
+--   no line shows between two tiles. Where cells overlap, each row of scales is only in one of them.
 --
 -- It also works out how far along the path every dragon tile is, from one end to the other, so
 -- that its embers light up in order (Run). Every player sees the same: it goes by the server's clock.
 --
 --   PathMoves.plan(paths, shapes, group, close)   fills `moves` and `run` of the shapes
+--   PathMoves.alone(id)          the moves of a path that touches nothing
 --   PathMoves.runAt(run, x, z)   how far along the path a place on that tile is; nil if it is covered
 --   PathMoves.since(run, now)    seconds since the wave was last at a place
+--   PathMoves.isUp(run, now)     are the scales of a tile up in the wave?
 --   PathMoves.clipTime(run, now) where the clip of a tile is, so that its scales rise with the wave
 
 local PathFaces = require(script.Parent.PathFaces)
@@ -28,8 +31,9 @@ type Face = PathFaces.Face
 type Shape = { frame: Frame, faces: { Face }?, more: { Face }, moves: Moves?, run: Run?, [string]: any }
 
 -- `cell`: where the whole model stands. `rows`: which rows of it show, from the back; nil = all.
--- `spots`: without a cell, where each part turns or swims; a part that isn't in it is hidden.
-export type Moves = { cell: Frame?, home: boolean, rows: { boolean }?, spots: { [string]: Frame } }
+-- `shown`: the cell is there all the time, without the picture.
+-- `spots`: where each part turns or swims; a part that isn't in it is hidden.
+export type Moves = { cell: Frame?, rows: { boolean }?, shown: boolean?, spots: { [string]: Frame } }
 -- `at`: studs from the start of the path to the middle (x, z). The path comes along `from` and goes on
 -- along `to`. `open`: the faces of the tile that aren't under another kind; nil = all.
 export type Run = { at: number, x: number, z: number, from: { PathFaces.Point }, to: { PathFaces.Point }, open: { Face }? }
@@ -37,14 +41,15 @@ export type Run = { at: number, x: number, z: number, from: { PathFaces.Point },
 local SIZE = 8 -- studs along a side of these paths
 local HALF = SIZE / 2
 
--- `stepX`, `stepZ`: moved by so much the model still fits the picture. `rows`: it shows row by row.
+-- `stepX`, `stepZ`: moved by so much the part or the model still fits the picture. `rows`: of its model.
 -- `parts`: the middle of what each part does, from the middle of the model, and the room it needs.
 type Part = { name: string, x: number, z: number, room: number }
-type Kind = { stepX: number, stepZ: number, rows: number?, parts: { Part }, still: PathFaces.Point? }
+type Kind = { stepX: number, stepZ: number, rows: number, parts: { Part }, still: PathFaces.Point? }
 local KINDS: { [string]: Kind } = {
 	path_brook = {
 		stepX = 4,
 		stepZ = 4,
+		rows = 0,
 		parts = {
 			{ name = "PathFish", x = 0, z = 0, room = 1.35 },
 			{ name = "PathFishB", x = -2, z = 2, room = 1.7 },
@@ -55,6 +60,7 @@ local KINDS: { [string]: Kind } = {
 	path_cogs = {
 		stepX = 4,
 		stepZ = 4,
+		rows = 0,
 		parts = {
 			{ name = "PathCogA", x = 2, z = 2, room = 1.45 },
 			{ name = "PathCogB", x = -2, z = 2, room = 1.45 },
@@ -68,7 +74,8 @@ PathMoves.KINDS = KINDS
 
 -- The wave of a dragon path: every `every` seconds, `pace` seconds for each stud. `at` is when the clip
 -- Path_Dragon_Idle has it in the middle of a tile (assets/animation/decor_paths.py).
-local WAVE = { every = 18, at = 12.75, pace = 0.16 }
+-- Its scales are up from `before` to `after` that.
+local WAVE = { every = 18, at = 12.75, pace = 0.16, before = 0.95, after = 2.2 }
 PathMoves.WAVE = WAVE
 local RUNS = "path_dragon"
 
@@ -190,15 +197,14 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 			put(cover, face)
 		end
 	end
-	local taken: { Face } = {} -- squares of the picture that a model shows instead
 	local takenMap: Map, rowsTaken: Map = {}, {}
 
 	local function rowFace(x: number, z: number, n: number): Face
-		local depth = SIZE / (kind.rows :: number)
+		local depth = SIZE / kind.rows
 		local wx, wz = outOf(frame, x, z + HALF - (n - 0.5) * depth)
 		return PathFaces.square(wx, wz, frame.yaw, SIZE, depth)
 	end
-	local function try(i: number, at: Place, home: boolean): boolean
+	local function try(i: number, at: Place): boolean
 		local wx, wz = outOf(frame, at.x, at.z)
 		local face = PathFaces.square(wx, wz, frame.yaw, SIZE, SIZE)
 		if not covered(face, cover) then
@@ -206,9 +212,6 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 		end
 		local rows: { boolean }? = nil
 		if rest(face, takenMap) < SIZE * SIZE - ENOUGH then
-			if not kind.rows then
-				return false
-			end
 			local free, any = {}, false
 			for n = 1, kind.rows do
 				free[n] = rest(rowFace(at.x, at.z, n), rowsTaken) > SIZE * SIZE / kind.rows - ENOUGH
@@ -219,98 +222,75 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 			end
 			rows = free
 		end
-		for n = 1, kind.rows or 0 do
+		for n = 1, kind.rows do
 			if not rows or rows[n] then
 				put(rowsTaken, rowFace(at.x, at.z, n))
 			end
 		end
-		table.insert(taken, face)
 		put(takenMap, face)
 		local shape = shapes[i] :: Shape
-		shape.moves = { cell = { x = wx, z = wz, yaw = frame.yaw }, home = home, rows = rows, spots = {} }
+		shape.moves = { cell = { x = wx, z = wz, yaw = frame.yaw }, rows = rows, spots = {} }
 		return true
 	end
 
 	-- Models that can stay where their path is, then the others round theirs.
 	local waiting = {}
-	for _, i in group do
+	for _, i in if kind.rows > 0 then group else {} do
 		local p = paths[i]
 		local x, z = into(frame, p.x, p.z)
 		local cell = PathLayers.LOOKS[p.id].cell
 		local home = sameTurn(p.yaw, frame.yaw) and math.abs(x - math.round(x / cell) * cell) < 0.01 and math.abs(z - math.round(z / cell) * cell) < 0.01
-		if not (home and try(i, { x = x, z = z, far = 0 }, true)) then
+		if not (home and try(i, { x = x, z = z, far = 0 })) then
 			table.insert(waiting, i)
 		end
 	end
-	local loose = {}
 	for _, i in waiting do
 		local x, z = into(frame, paths[i].x, paths[i].z)
 		local found = false
-		for _, at in places(x, z, 0, 0, kind.stepX, kind.stepZ, if kind.rows then 2 else HALF) do
-			if at.far <= HALF + 0.01 and try(i, at, false) then
+		for _, at in places(x, z, 0, 0, kind.stepX, kind.stepZ, 2) do
+			if try(i, at) then
 				found = true
 				break
 			end
 		end
 		if not found then
-			(shapes[i] :: Shape).moves = { cell = nil, home = false, rows = nil, spots = {} }
-			table.insert(loose, i)
+			(shapes[i] :: Shape).moves = { cell = nil, rows = nil, spots = {} }
 		end
 	end
 
-	-- Part by part.
+	-- Part by part: first those that can stay where they are in their model, then the nearest free
+	-- place. The still picture in a window is only covered if there is no other.
 	local used: { PathFaces.Point } = {}
-	for _, part in kind.parts do
-		for _, i in loose do
-			local x, z = into(frame, paths[i].x, paths[i].z)
-			local list = places(x, z, part.x, part.z, 4, 4, SIZE)
-			local still = kind.still
-			for pass = 1, if still then 2 else 1 do
-				local done = false
-				for _, at in list do
-					if still then
-						local sun = math.abs((at.x - still.x + 4) % 8 - 4) < 0.1 and math.abs((at.z - still.z + 4) % 8 - 4) < 0.1
-						if sun ~= (pass == 2) then
+	for _, i in if #kind.parts > 0 then group else {} do
+		(shapes[i] :: Shape).moves = { cell = nil, rows = nil, spots = {} }
+	end
+	for pass = 1, if kind.still then 3 else 2 do
+		for _, part in kind.parts do
+			for _, i in group do
+				local spots = ((shapes[i] :: Shape).moves :: Moves).spots
+				if spots[part.name] then
+					continue
+				end
+				local x, z = into(frame, outOf(paths[i], part.x, part.z))
+				for _, at in places(x, z, part.x, part.z, kind.stepX, kind.stepZ, if pass == 1 then 0.05 else SIZE) do
+					local still = kind.still
+					if still and pass > 1 then
+						local covers = math.abs((at.x - still.x + HALF) % SIZE - HALF) < 0.1 and math.abs((at.z - still.z + HALF) % SIZE - HALF) < 0.1
+						if covers ~= (pass == 3) then
 							continue
 						end
 					end
 					local wx, wz = outOf(frame, at.x, at.z)
 					local free = at.far <= SIZE
 					for _, u in used do
-						free = free and (u.x - wx) ^ 2 + (u.z - wz) ^ 2 > 1
+						free = free and (u.x - wx) ^ 2 + (u.z - wz) ^ 2 > 0.5
 					end
-					if not free then
-						continue
-					end
-					local face = round(wx, wz, part.room)
-					if covered(face, cover) and rest(face, takenMap) > PathFaces.areaOf({ face }) - 0.01 then
-						table.insert(used, { x = wx, z = wz });
-						((shapes[i] :: Shape).moves :: Moves).spots[part.name] = { x = wx, z = wz, yaw = frame.yaw }
-						done = true
+					-- On its own tile, if that isn't cut, there is room.
+					if free and (pass == 1 and not (shapes[i] :: Shape).faces or covered(round(wx, wz, part.room), cover)) then
+						table.insert(used, { x = wx, z = wz })
+						spots[part.name] = { x = wx, z = wz, yaw = frame.yaw }
 						break
 					end
-				end
-				if done then
-					break
-				end
-			end
-		end
-	end
-
-	-- The picture is cut away under the models.
-	for _, square in taken do
-		local sx, sz = middle(square)
-		for _, i in group do
-			local p = paths[i]
-			if math.abs(p.x - sx) < 12 and math.abs(p.z - sz) < 12 then
-				local shape = shapes[i] :: Shape
-				local all = shape.faces or { tile(p) }
-				local left = PathFaces.without(all, square)
-				if PathFaces.areaOf(left) < PathFaces.areaOf(all) - 0.01 then
-					shape.faces = left
-				end
-				if #shape.more > 0 then
-					shape.more = PathFaces.without(shape.more, square)
 				end
 			end
 		end
@@ -394,6 +374,15 @@ function PathMoves.plan(paths: { Record }, shapes: { [number]: any }, group: { n
 	place(paths, shapes, group)
 end
 
+function PathMoves.alone(id: string): Moves
+	local kind = KINDS[id]
+	local spots = {}
+	for _, part in kind.parts do
+		spots[part.name] = { x = part.x, z = part.z, yaw = 0 }
+	end
+	return { cell = if kind.rows > 0 then { x = 0, z = 0, yaw = 0 } else nil, rows = nil, shown = kind.rows > 0, spots = spots }
+end
+
 function PathMoves.runAt(run: Run, x: number, z: number): number?
 	if run.open then
 		local seen = false
@@ -418,6 +407,11 @@ end
 
 function PathMoves.since(run: number, now: number): number
 	return (now - WAVE.at - run * WAVE.pace) % WAVE.every
+end
+
+function PathMoves.isUp(run: number, now: number): boolean
+	local since = PathMoves.since(run, now)
+	return since < WAVE.after or since > WAVE.every - WAVE.before
 end
 
 function PathMoves.clipTime(run: number, now: number): number

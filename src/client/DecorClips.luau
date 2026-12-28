@@ -16,7 +16,8 @@
 --   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
 --
 -- A dragon scale path lights up from one end to the other (Shared/PathMoves): its embers go by the
--- clock instead of by the marker, and the clips of its tiles are in step with them.
+-- clock instead of by the marker, and the clips of its tiles are in step with them. Its scales only
+-- show while they are up; at rest there is the picture of the path.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +35,7 @@ local DecorClips = {}
 
 local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
+local RISE, SINK = 0.25, 0.45 -- seconds in which dragon scales show before they rise, and go again
 local WAVE_EVERY = 0.06 -- seconds between looks at the waves of dragon scale paths
 local OUT_OF_STEP = 0.3 -- seconds the clip of a tile may be off the wave of its path
 -- How a Glow comes and goes. Gentle on purpose, for players who are sensitive to flashes: keep
@@ -194,7 +196,7 @@ end
 -------------------------------------------------------------------------------
 -- In the world
 -------------------------------------------------------------------------------
-type Entry = { track: AnimationTrack?, speed: number, awake: AnimationTrack?, embers: { Attachment }? }
+type Entry = { track: AnimationTrack?, speed: number, awake: AnimationTrack?, embers: { Attachment }?, up: boolean?, upUntil: number? }
 local entries: { [Model]: Entry } = {}
 local started = false
 
@@ -218,6 +220,19 @@ local function steppedOn(model: Model): boolean
 	return false
 end
 
+-- The scales of a dragon path come out of its picture, or go back into it.
+local function lift(model: Model, entry: Entry, up: boolean)
+	if up == (entry.up == true) then
+		return
+	end
+	entry.up = up
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part:GetAttribute(PathSurface.LIFTS) then
+			fade(part, if up then RISE else SINK, { Transparency = if up then 0 else 1 })
+		end
+	end
+end
+
 local function look(model: Model, entry: Entry, eye: Vector3)
 	local distance = (model:GetPivot().Position - eye).Magnitude
 	local track = entry.track
@@ -237,6 +252,7 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 			t:Destroy()
 		end
 		entry.track, entry.awake, entry.speed = nil, nil, 1
+		lift(model, entry, false)
 		return
 	end
 	local run = model:GetAttribute(PathSurface.RUN)
@@ -262,6 +278,7 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 				entry.awake = DecorClips.play(model, rig.awake, 0.25)
 			elseif entry.awake then
 				local old = entry.awake
+				entry.upUntil = os.clock() + 0.6
 				old:Stop(0.6)
 				task.delay(0.7, function()
 					old:Destroy()
@@ -279,6 +296,8 @@ end
 local function waves(now: number, passed: number)
 	for model, entry in entries do
 		if entry.track and type(model:GetAttribute(PathSurface.RUN)) == "number" then
+			local at = model:GetAttribute(PathSurface.RUN) :: number
+			lift(model, entry, entry.awake ~= nil or os.clock() < (entry.upUntil or 0) or PathMoves.isUp(at, now))
 			local embers = entry.embers
 			if not embers then
 				embers = {}

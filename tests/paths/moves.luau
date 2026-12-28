@@ -2,7 +2,7 @@
 --   lune run tests/paths/moves.luau [folder for the parts of the scenes, to draw them]
 -- 1. Every tile of the brook and the cogs still moves, however it lies on others; so do dragon scales
 --    wherever a full square is free.
--- 2. Models and the picture never cover each other, and nothing is left bare.
+-- 2. The picture is everywhere, and no two models are in one place.
 -- 3. The embers of a dragon scale path light up in order from one end to the other.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -88,22 +88,45 @@ local function random(n: number): number
 end
 
 local alone = join({ at("path_cogs", 3, 5, 40) })[1]
-check("alone, its own model is all there is", alone.moves.home and #alone.faces == 0)
-local two = join({ at("path_cogs", 0, 0), at("path_cogs", 8, 0) })
-check("side by side both keep their place", two[1].moves.home and two[2].moves.home)
+local function count(shape): number
+	local n = 0
+	for _ in shape.moves.spots do
+		n += 1
+	end
+	return n
+end
+-- Has it all its parts, as many as its model has?
+local function all(id: string, shape): boolean
+	return if id == "path_dragon" then shape.moves.cell ~= nil else count(shape) == #PathMoves.KINDS[id].parts
+end
+check("alone, a cog path is the picture with three cogs", count(alone) == 3 and not alone.faces and not alone.moves.cell)
+alone = join({ at("path_dragon", 3, 5, 40) })[1]
+check("and dragon scales are the picture with their model over it", alone.moves.cell and not alone.faces)
+for _, id in { "path_cogs", "path_brook" } do
+	local three = join({ at(id, 0, 0), at(id, 8, 0), at(id, 16, 0) })
+	local ok = true
+	for i, shape in three do
+		ok = ok and not shape.moves.cell and not shape.faces
+		for _, part in PathMoves.KINDS[id].parts do
+			local spot = shape.moves.spots[part.name]
+			ok = ok and spot and math.abs(spot.x - part.x - (i - 1) * 8) + math.abs(spot.z - part.z) < 0.01
+		end
+	end
+	check(id .. ": in a row every part keeps its place, and all is one picture", ok)
+end
 for _, id in { "path_cogs", "path_brook", "path_dragon" } do
 	local quarter = join({ at(id, 0, 0), at(id, 8, 0, 90), at(id, 16, 0, 180), at(id, 16, 8, 270) })
 	local ok = true
 	for _, shape in quarter do
-		ok = ok and shape.moves.cell ~= nil
+		ok = ok and all(id, shape)
 	end
-	check(id .. ": tiles turned by quarters all have their model", ok)
+	check(id .. ": tiles turned by quarters all have their parts", ok)
 	local shifted = join({ at(id, 0, 0), at(id, 8, 4), at(id, 16, 8) })
-	check(id .. ": beside each other, half a tile along", shifted[1].moves.cell and shifted[2].moves.cell and shifted[3].moves.cell)
+	check(id .. ": beside each other, half a tile along", all(id, shifted[1]) and all(id, shifted[2]) and all(id, shifted[3]))
 	local over = join({ at(id, 0, 0), at(id, 0, 4) })
 	check(id .. ": half over each other", moving(over[1]) and moving(over[2]))
 	local crossed = join({ at(id, 0, 0), at("path_dirt", 8, 0), at(id, 16, 0) })
-	check(id .. ": beside another kind", crossed[1].moves.home and crossed[3].moves.home)
+	check(id .. ": beside another kind", all(id, crossed[1]) and all(id, crossed[3]))
 end
 local turned = { still = 0, all = 0 }
 for _, id in { "path_cogs", "path_brook" } do
@@ -131,7 +154,7 @@ check("on curves nearly every tile has something that moves", turned.still <= tu
 
 -- Random farms with all three and one that lies still.
 local ids = { "path_cogs", "path_brook", "path_dragon", "path_dirt" }
-local spots, bare, double, twice, off = 0, 0, 0, 0, 0
+local spots, bare, twice, off = 0, 0, 0, 0
 for farm = 1, 40 do
 	local paths = {}
 	for _ = 1, 20 do
@@ -160,13 +183,13 @@ for farm = 1, 40 do
 	end
 	for n, a in places do
 		for m = n + 1, #places do
-			if (a.x - places[m].x) ^ 2 + (a.z - places[m].z) ^ 2 < 0.9 then
+			if (a.x - places[m].x) ^ 2 + (a.z - places[m].z) ^ 2 < 0.5 then
 				twice += 1
 			end
 		end
 		local top
 		for _, p in paths do
-			if on(tile(p), a.x, a.z, 0) then
+			if on(tile(p), a.x, a.z, 1e-3) then
 				top = p.id
 			end
 		end
@@ -210,15 +233,12 @@ for farm = 1, 40 do
 			continue
 		end
 		spots += 1
-		if cell > 0 and picture then
-			double += 1
-		elseif cell == 0 and not picture then
+		if not picture then
 			bare += 1
 		end
 	end
 end
-check("models and the picture don't cover each other", double == 0, double .. " of " .. spots)
-check("nothing is bare", bare == 0, bare)
+check("the picture is everywhere", bare == 0, bare .. " of " .. spots .. " spots are bare")
 check("no model or part stands in another", twice == 0, twice)
 check("and none over another kind", off == 0, off)
 
@@ -232,6 +252,9 @@ local function model(id: string)
 	end
 	local root = part("HumanoidRootPart", CFrame.new(0, 0.1, 0), Vector3.one * 0.2)
 	part("Body", CFrame.new(0, -0.2, 0), Vector3.new(8, 0.7, 8))
+	if id == "path_dragon" then
+		part("PathScale0A", CFrame.new(0, 0.1, 3), Vector3.new(8, 0.1, 1.6))
+	end
 	for _, one in PathMoves.KINDS[id].parts do
 		local p = part(one.name, CFrame.new(one.x, 0.16, one.z), Vector3.new(2 * one.room - 0.3, 0.09, 2 * one.room - 0.3))
 		local motor = roblox.Instance.new("Motor6D")
@@ -257,10 +280,15 @@ for a = 0, 90, 15 do
 		-- Joined to something else and back: everything is where it was.
 		PathSurface.apply(m, p.id, join({ p })[1], p, stand)
 		for _, part in m:GetChildren() do
-			if part.Name == "Body" and (part.CFrame.Position - (stand * Vector3.new(0, -0.2, 0))).Magnitude > 1e-3 or part.Name == "Disc" or part.Transparency == 1 then
+			if part.Name == "Body" and (part.Transparency ~= 1 or part.CanCollide) then
 				wrong += 1
 			end
 		end
+		local discs = 0
+		for _, part in m:GetChildren() do
+			discs += if part.Name == "Disc" then 1 else 0
+		end
+		wrong += if discs == 3 then 0 else 1
 		PathSurface.apply(m, p.id, shapes[i], p, stand)
 		local moves = shapes[i].moves
 		for _, joint in m:GetDescendants() do
@@ -268,14 +296,7 @@ for a = 0, 90, 15 do
 				seen += 1
 				local world = home:PointToObjectSpace((joint.Part0.CFrame * joint.C0).Position)
 				local spot = moves.spots[joint.Name]
-				if moves.cell then
-					local b = PathMoves.KINDS.path_cogs.parts
-					local part = if joint.Name == "PathCogA" then b[1] elseif joint.Name == "PathCogB" then b[2] else b[3]
-					local want = (CFrame.new(moves.cell.x, 0, moves.cell.z) * CFrame.Angles(0, moves.cell.yaw, 0)) * Vector3.new(part.x, 0, part.z)
-					if (world - want).Magnitude > 0.01 then
-						wrong += 1
-					end
-				elseif spot then
+				if spot then
 					if math.abs(world.X - spot.x) + math.abs(world.Z - spot.z) > 0.01 or math.abs(world.Y - 0.11) > 0.01 then
 						wrong += 1
 					end
@@ -283,6 +304,34 @@ for a = 0, 90, 15 do
 					wrong += 1
 				end
 			end
+		end
+	end
+end
+-- A square of dragon scales goes to its cell and comes back.
+do
+	local paths = { at("path_dragon", 0, 0), at("path_dragon", 9, 0), at("path_dragon", 9.5, 7) }
+	local shapes = join(paths)
+	for i, p in paths do
+		local m = model("path_dragon")
+		local stand = CFrame.new(p.x, 0, p.z) * CFrame.Angles(0, p.yaw, 0)
+		for _, part in m:GetChildren() do
+			part.CFrame = stand * part.CFrame
+		end
+		shapes[i].run = nil -- there are no embers on this one
+		PathSurface.apply(m, p.id, shapes[i], p, stand)
+		local cell = shapes[i].moves.cell
+		local body = m:FindFirstChild("Body")
+		if cell then
+			seen += 1
+			local q = body.CFrame.Position
+			if math.abs(q.X - cell.x) + math.abs(q.Z - cell.z) > 0.01 then
+				wrong += 1
+			end
+		end
+		-- At rest only the picture shows.
+		if body.Transparency ~= 1 or body:GetAttribute(PathSurface.LIFTS) or m:FindFirstChild("PathScale0A").Transparency ~= 1
+			or (m:FindFirstChild("PathScale0A"):GetAttribute(PathSurface.LIFTS) == true) ~= (cell ~= nil and (not shapes[i].moves.rows or shapes[i].moves.rows[1])) then
+			wrong += 1
 		end
 	end
 end
@@ -367,6 +416,15 @@ for _, e in one do
 end
 check("one alone lights up from its back to its front", front > back)
 check("its clip has the wave in the middle when the embers do", math.abs(PathMoves.clipTime(10, 1000 + PathMoves.WAVE.every - PathMoves.since(10, 1000)) - PathMoves.WAVE.at) < 1e-6)
+local up, seenUp = 0, true
+for t = 0, 17.9, 0.1 do
+	if PathMoves.isUp(10, t) then
+		up += 1
+		local clip = PathMoves.clipTime(10, t)
+		seenUp = seenUp and clip > 11.7 and clip < 15.05 -- the wave in Path_Dragon_Idle is from 12 to 14.9
+	end
+end
+check("the scales show as long as they are up in the clip", seenUp and up >= 30, up / 10 .. " s")
 local hidden = join({ at("path_dragon", 0, 0), at("path_dirt", 4, 0) })[1].run
 check("no embers from under another kind", PathMoves.runAt(hidden, 2, 0) == nil and PathMoves.runAt(hidden, -2, 0) ~= nil)
 

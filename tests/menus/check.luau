@@ -139,7 +139,7 @@ node = function(path: string)
 	})
 end
 local services = {
-	Players = { LocalPlayer = player, PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
+	Players = { LocalPlayer = player, PlayerAdded = signal("PlayerAdded"), PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
 		return others
 	end },
 	Workspace = { GetServerTimeNow = function()
@@ -209,6 +209,7 @@ local riding: any = nil
 local answers = {
 	RenameAnimal = { ok = true, name = "Daisy" },
 	PlaceAnimal = { ok = true, needsConfirm = true },
+	SellAnimal = { ok = true, paid = 68 },
 	ReadSuggestions = {
 		ok = true,
 		page = 1,
@@ -611,6 +612,23 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	end
 	fire(find(root, "ToBag"), "Activated")
 	check(s[1] .. ": collect and put away", table.concat(asked, " ") == (if s[3] == llama then "Collect StoreAnimal" else "StoreAnimal"), table.concat(asked, " "))
+	AnimalPanel.show(s[3])
+	table.clear(asked)
+	fire(find(root, "Sell"), "Activated")
+	look(s[1] .. "_sell", s[2], { "FV_AnimalPanel" })
+	local question = find(root, "Question").Text
+	check(s[1] .. ": asks before it sells", #asked == 0 and AnimalPanel.isSelling() and string.find(question, if s[3] == llama then "1,008 coins" else "520 coins", 1, true) ~= nil, question)
+	fire(find(root, "Keep"), "Activated")
+	check(s[1] .. ": keeping it goes back", #asked == 0 and not AnimalPanel.isSelling() and find(root, "Actions").Visible and not find(root, "Choices").Visible)
+	fire(find(root, "SellYes"), "Activated")
+	check(s[1] .. ": nothing sells without the question", #asked == 0)
+	fire(find(root, "Sell"), "Activated")
+	fire(find(root, "SellYes"), "Activated")
+	check(s[1] .. ": sells and closes", asked[1] == "SellAnimal" and lastArgs.uid == "x" and lastArgs.confirmed == true and find(root, "AnimalPanel") == nil, asked[1])
+	AnimalPanel.show(s[3], true)
+	check(s[1] .. ": opens on the question", AnimalPanel.isSelling() and not find(root, "Actions").Visible)
+	fire(find(root, "Keep"), "Activated")
+	check(s[1] .. ": and keeping it closes that", find(root, "AnimalPanel") == nil)
 	AnimalPanel.show(s[3])
 	fire(find(root, "Close"), "Activated")
 	check(s[1] .. ": closes", find(root, "AnimalPanel") == nil)
@@ -1029,7 +1047,10 @@ end
 
 State.current.isAdmin = true
 on(PC)
-load("src/client/UI/AdminPanel").init()
+local visited: any = nil
+load("src/client/UI/AdminPanel").init(function(other)
+	visited = other
+end)
 local admin = playerGui.FV_Admin
 fire(find(admin, "Toggle"), "Activated")
 look("admin", PC, { "FV_Admin" })
@@ -1049,6 +1070,111 @@ for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGH
 		check(string.format("admin_%s: page %d ends on the screen", name, page), bottom <= height, string.format("%d of %d", bottom, height))
 		check(string.format("admin_%s: page %d scrolls if it has to", name, page), view.ScrollingEnabled == (screen == SMALL))
 	end
+end
+on(PC)
+fire(admin.Root, ".AbsoluteSize")
+do
+	-- Any animal, in any look, at exactly the size that was typed
+	local page, list = find(admin, "Page3"), find(admin, "Page5")
+	local function press(name: string, root: any?)
+		fire(find(root or page, name), "Activated")
+	end
+	local function spawned(): any
+		table.clear(asked)
+		press("Spawn")
+		check("admin spawn: asks the server once", #asked == 1 and asked[1] == "AdminSpawnExact", table.concat(asked, " "))
+		return lastArgs
+	end
+	answers.AdminSpawnExact = { ok = true, label = "x", size = 1, count = 1, distance = 30 }
+	press("Tab3", admin)
+	check("admin spawn: the page is up", page.Visible and not list.Visible and find(page, "LookName").Text == "Brown Frog", find(page, "LookName").Text)
+	look("admin_spawn", PC, { "FV_Admin" })
+	press("Animal")
+	check("admin spawn: the list takes its place", list.Visible and not page.Visible)
+	look("admin_list", PC, { "FV_Admin" })
+	local Zones = load("src/shared/Animals").ZONES
+	local missing = {}
+	for _, zone in Zones do
+		for _, species in zone do
+			-- Only what is imported: here that is what ANIMALS has.
+			local has = false
+			for _, name in ANIMALS do
+				has = has or string.match(name, "^[^_]+") == species
+			end
+			if (find(list, "Pick_" .. species) ~= nil) ~= has then
+				table.insert(missing, species)
+			end
+		end
+	end
+	check("admin spawn: every imported animal is in the list, and no other", #missing == 0, table.concat(missing, " "))
+	local search = find(list, "Search")
+	search.Text = " HIGHL"
+	fire(search, ".Text")
+	check("admin spawn: the search looks at the looks too", find(list, "Pick_Cow").Visible and not find(list, "Pick_Frog").Visible and not find(list, "None").Visible)
+	search.Text = "zzz"
+	fire(search, ".Text")
+	check("admin spawn: and says when there is nothing", find(list, "None").Visible and not find(list, "Pick_Cow").Visible)
+	search.Text = ""
+	fire(search, ".Text")
+	press("Pick_Cow", list)
+	check("admin spawn: back on the page with that animal", page.Visible and not list.Visible and find(page, "LookName").Text == "Highland Cow", find(page, "LookName").Text)
+	press("More", find(page, "Look"))
+	check("admin spawn: the next look", find(page, "LookName").Text == "Holstein Cow")
+	local box = find(page, "SizeBox")
+	for typed, size in { ["3.37"] = 3.37, ["7,25x"] = 7.25, [" 2 "] = 2, ["0"] = 1, ["900"] = 25, ["1.239"] = 1.24 } do
+		box.Text = typed
+		fire(box, "FocusLost")
+		local sent = spawned()
+		check(string.format("admin spawn: size %q", typed), sent.size == size and sent.variant == "Cow_Holstein" and sent.finish == nil and sent.count == 1, sent.size)
+	end
+	for _, typed in { "", "big", "1.2.3", ".", "-4", "nan", "inf", "0x10" } do
+		press("2x")
+		box.Text = typed
+		fire(box, "FocusLost")
+		local sent = spawned().size
+		check(string.format("admin spawn: %q keeps the size there was", typed), sent == (if typed == "0x10" then 10 else 2) and box.Text ~= "", sent)
+	end
+	press("6x")
+	press("More", find(page, "Size"))
+	press("Diamond")
+	press("5")
+	local sent = spawned()
+	check("admin spawn: all choices together", sent.size == 6.5 and sent.finish == "Diamond" and sent.count == 5 and find(page, "LookName").Text == "Diamond Cow", find(page, "LookName").Text)
+	check("admin spawn: a diamond cow has one look", not find(find(page, "Look"), "More").Active)
+	press("Ordinary")
+	check("admin spawn: an ordinary one has more", find(find(page, "Look"), "More").Active and spawned().finish == nil)
+
+	-- To another player
+	local function other(id: number, name: string, account: string)
+		return { UserId = id, DisplayName = name, Name = account }
+	end
+	others = { player }
+	press("Tab4", admin)
+	check("admin players: alone", find(admin, "Nobody").Visible)
+	look("admin_players_alone", PC, { "FV_Admin" })
+	local zoe, dusty = other(21, "Zoe", "zoe_1"), other(22, "Dusty", "dusty_farms_with_a_very_long_name")
+	others = { player, zoe, dusty }
+	send("PlayerAdded")
+	check("admin players: both are there, by name", not find(admin, "Nobody").Visible and find(admin, "Visit_" .. dusty.Name).LayoutOrder < find(admin, "Visit_zoe_1").LayoutOrder and find(admin, "Visit_" .. player.DisplayName) == nil)
+	press("Visit_zoe_1", admin)
+	check("admin players: goes to the one that was pressed", visited == zoe)
+	look("admin_players", PC, { "FV_Admin" })
+	send("PlayerRemoving", zoe)
+	check("admin players: gone when they leave", find(admin, "Visit_zoe_1") == nil and find(admin, "Visit_" .. dusty.Name) ~= nil)
+	for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
+		on(screen)
+		fire(admin.Root, ".AbsoluteSize")
+		for tab, title in { [3] = "admin_spawn_", [4] = "admin_players_" } do
+			press("Tab" .. tab, admin)
+			look(title .. name, screen, { "FV_Admin" })
+			local view = find(admin, "Pages")
+			local bottom = find(admin, "Menu").Position.Y.Offset + 39 + 28 + 4 + 32 + 4 + view.Size.Y.Offset + C.PANEL_EDGE
+			check(title .. name .. ": ends on the screen", bottom <= (screen[2] - screen[3]) / C.currentScale, bottom)
+		end
+	end
+	others = { player }
+	send("PlayerRemoving", dusty)
+	press("Tab1", admin)
 end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")

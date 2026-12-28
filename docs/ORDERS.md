@@ -12,6 +12,12 @@ Walk up to Hank and press **E**:
 - **Sell what's in my hand** sells one of the item in the player's hand.
 - **Sell everything** sells every item in the bag, after a second press to confirm.
 
+## Selling an animal
+
+Players can sell an animal itself, from its panel or by looking at it and pressing **X**. It pays `ANIMAL_SHARE`
+(20%) of what one of its items sells for, with its size and gold or diamond counted (`Orders.animalPrice`), and no
+rebirth bonus. That is for making room, not for earning: keeping the animal gives a whole item every few minutes.
+
 ## Orders
 
 - The board holds 10 orders. 4 ask for one item, 4 for two and 2 for three (`SIZES_OF_BOARD`). Each can be filled once.
