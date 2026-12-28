@@ -265,7 +265,7 @@ end
 local items = {}
 
 ---------------------------------------------------------------------------
--- Stone Birdbath (Common): carved limestone bowl on a fluted column, a robin.
+-- Stone Birdbath (Uncommon): carved limestone bowl on a fluted column, a robin.
 ---------------------------------------------------------------------------
 items.deco_birdbath = function(model: Model, size: Vector3, rng: Random)
 	local lime = rgb(198, 190, 174)
