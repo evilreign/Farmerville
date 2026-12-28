@@ -4,7 +4,7 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 
-from race_chickens import RaceChicken, collar, cone, dress, path
+from race_chickens import RaceChicken, cone, dress, path
 from race_chickens import bc, rot_x, sd_ellipsoid, sd_roundcone, sd_sphere
 from race_chickens import Part, SIDES, const_w, mix, rgb, smoothstep
 from race_courses import TAU, V, along, cone as spire, puddle, ring, rocks, sign, sol, torus, vine
@@ -34,10 +34,10 @@ DARK, HOT = (rgb(40, 42, 52), rgb(92, 98, 112)), (rgb(226, 74, 20), rgb(255, 164
 class Screw:
     """A drill from a to b: a cone r wide with a thread wound round it."""
 
-    def __init__(self, a, b, r, turns, depth=0.24, power=0.85):
+    def __init__(self, a, b, r, turns, depth=0.24, power=0.85, foot=0.0):
         self.a, d = np.array(a, float), np.array(b, float) - np.array(a, float)
         self.L, self.r, self.turns, self.depth, self.power = np.linalg.norm(d), r, turns, depth, power
-        self.d = d / self.L
+        self.d, self.foot = d / self.L, foot            # foot: how far up the thread begins
         self.u = np.cross(self.d, (1.0, 0, 0))
         self.u /= np.linalg.norm(self.u)
         self.v = np.cross(self.d, self.u)
@@ -49,13 +49,34 @@ class Screw:
     def crest(self, P):
         """1 on the thread, 0 in the groove."""
         h, _, a = self.local(P)
-        return 0.5 + 0.5 * np.cos(a - 2 * np.pi * self.turns * h / self.L)
+        c = 0.5 + 0.5 * np.cos(a - 2 * np.pi * self.turns * h / self.L)
+        return c * smoothstep(self.foot, self.foot + 0.06, h) if self.foot else c
 
     def __call__(self, P):
         h, d, _ = self.local(P)
         t = np.clip(1 - h / self.L, 0, 1)
         r = self.r * t ** self.power * (1 - self.depth + 2 * self.depth * smoothstep(0.25, 0.75, self.crest(P))) + 0.006
         return bc.smax((d - r) * 0.62, np.maximum(-h, h - self.L), 0.008)
+
+
+def wing_edge(P):
+    """The outline of a wing, one smooth leaf: below 0 inside it, about -0.16 in the middle."""
+    return sd_ellipsoid(np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1), (0.3, -0.12, 0.975), (0.24, 0.345, 0.168), rot_x(-10))
+
+
+def plate_wings(bird, parts, gap=0.05, thick=0.058):
+    """The chicken's folded wings, but thicker and standing well clear of the body, so that neither the mesh nor the paint
+    of the one runs into the other. Also used by geode.py and magnet.py."""
+    def sdf(sx):
+        def f(P):
+            d = bird.torso_sdf(P)
+            off = gap * smoothstep(1.095, 1.02, P[:, 2] - 0.06 * (P[:, 1] + 0.1))
+            return bc.smax(np.abs(d - off - thick / 2) - thick / 2, np.maximum(wing_edge(P), -P[:, 0] * sx), 0.03)
+        return f
+    for p in parts:
+        if p.region == "wing":
+            p.sdf = sdf(SIDES[p.name[-1]])
+    return parts
 
 
 class Bird(RaceChicken):
@@ -68,8 +89,11 @@ class Bird(RaceChicken):
     IRIS = rgb(255, 120, 40)
     PAL = dict(base=rgb(246, 176, 36), light=rgb(255, 214, 82), deep=rgb(190, 116, 22), neck=rgb(246, 176, 36), edge=rgb(222, 142, 20),
         tail=rgb(120, 130, 146), leg=rgb(104, 114, 132), beak=rgb(250, 134, 40), comb=rgb(150, 160, 176))
-    HORN = Screw((0, 0.405, 1.8), (0, 0.63, 2.4), 0.15, 3.4, 0.22, 0.95)
+    HORN = Screw((0, 0.405, 1.8), (0, 0.63, 2.4), 0.15, 3.4, 0.22, 0.95, 0.05)
     BEAK = Screw((0, 0.6, 1.572), (0, 0.79, 1.53), 0.052, 1.8, 0.2, 0.9)
+
+    def build_parts(self):
+        return plate_wings(self, super().build_parts())
 
     def extras(self):
         w = const_w(Head=1)
@@ -79,11 +103,11 @@ class Bird(RaceChicken):
         def disc(P, r, z0, z1, k=0.012):
             q = (P - top) @ tilt
             return bc.smax(np.hypot(q[:, 0], q[:, 1] * 0.94) - r, np.abs(q[:, 2] - (z0 + z1) / 2) - (z1 - z0) / 2, k)
-        out = [Part("cap", lambda P: disc(P, 0.205, -0.03, 0.012), 0.0, w, "yellow", tau=0.006),
+        out = [Part("cap", lambda P: disc(P, 0.205, -0.045, 0.012), 0.0, w, "yellow", tau=0.006),
                Part("dome", lambda P: bc.smax(sd_ellipsoid((P - top) @ tilt, (0, 0, 0), (0.172, 0.178, 0.1)), -((P - top) @ tilt)[:, 2], 0.01), 0.0, w, "yellow", tau=0.006),
+               Part("chuck", cone((0, 0.41, 1.8), (0, 0.432, 1.86), 0.125, 0.115), 0.0, w, "dark", tau=0.006),
                Part("horn", self.HORN, 0.0, w, "horn", tau=0.006),
                Part("sheath", self.BEAK, 0.0, w, "sheath", tau=0.006)]
-        out.append(collar("yellow", 1.19, 0.05, 0.016))
 
         def breast(P):                                          # a thick steel plate on the front, with an edge to it
             d = np.abs(self.torso_sdf(P) - 0.012) - 0.026
@@ -116,9 +140,6 @@ class Bird(RaceChicken):
                 return bc.smax((d - r0 - (r1 - r0) * np.clip(h / 0.13, 0, 1)) * 0.9, np.maximum(z0 - h, h - z1), 0.006)
             out.append(Part("tip", (lambda m, r: lambda P: m(P, r * 0.98, r * 1.5, 0, 0.13))(mouth, r), 0.0, tail, "mouth", tau=0.006))
             hot.append((tip + ax * 0.13, ax, r * 1.12))
-        for s, sx in SIDES.items():                             # a bolt through each shoulder
-            out.append(Part("bolt" + s, (lambda sx: lambda P: bc.smax(np.hypot(P[:, 1] - 0.13, P[:, 2] - 1.04) - 0.062, np.abs(np.abs(P[:, 0]) - 0.335) - 0.035 + 9 * (P[:, 0] * sx < 0), 0.012))(sx), 0.0,
-                const_w(Chest=1), "dark", tau=0.006))
         self.hot = hot
         return out
 
@@ -127,8 +148,8 @@ class Bird(RaceChicken):
         wing = region == "wing"
         paint = mix(YELLOW[0], YELLOW[1], smoothstep(-0.5, 0.7, N[:, 2]))
         col = np.where(wing[:, None], paint, col)
-        lane = np.abs((((y * 0.8 + z) / 0.235 + 0.3) % 1) - 0.5) * 0.235  # broad warning stripes over the end of the wing
-        col = mix(col, DARK[0] * 1.15, wing * smoothstep(0.055, 0.063, lane) * smoothstep(-0.12, -0.13, y) * smoothstep(1.03, 1.02, z))
+        lane = ((y + 0.4 * (z - 0.97)) / 0.3 + 0.52) % 1    # two broad warning stripes over the end of the wing
+        col = np.where((wing & (lane < 0.5) & (y < 0.02) & (z - 0.06 * (y + 0.1) < 1.05))[:, None], mix(DARK[0], DARK[1], 0.6 * smoothstep(-0.5, 0.7, N[:, 2])), col)
         neck = np.isin(region, ["neck"])
         rung = 0.5 + 0.5 * np.cos((z + 0.35 * (y - 0.3)) * 2 * np.pi / 0.085)
         col = np.where((neck & (z > 1.1) & (z < 1.49))[:, None], mix(DARK[0], DARK[1], 0.75 * rung), col)
@@ -138,6 +159,7 @@ class Bird(RaceChicken):
             col = np.where((region == name)[:, None], mix(lo, mix(hi[0], hi[1], smoothstep(-0.5, 0.7, N[:, 2] + 0.3 * N[:, 1])), smoothstep(0.35, 0.55, c)), col)
         h, _, _ = self.HORN.local(P)
         col = mix(col, STEEL[1], (region == "horn") * smoothstep(0.52, 0.54, h))
+        col = np.where(((region == "horn") & (h < 0.05))[:, None], mix(DARK[0], DARK[1], 0.4), col)      # the chuck that holds it
         for at, ax, r in self.hot:
             q = P - at
             h = q @ ax

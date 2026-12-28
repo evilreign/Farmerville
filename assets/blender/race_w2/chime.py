@@ -4,10 +4,12 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 
-from race_chickens import (Part, RaceChicken, SIDES, bc, collar, cone as ccone, const_w, dress, mix, path, rgb, sd_ellipsoid, sd_sphere, smin, smoothstep)
+from race_chickens import (Part, RaceChicken, SIDES, bc, collar, cone as ccone, const_w, dress, mix, path, rgb, sd_ellipsoid, smoothstep)
 from race_courses import TAU, V, along, puddle, sign, smooth, sol, spike, torus, vine
 from race_courses2 import X90, Y90, ball
-from race_w2.moth import curve, frame, plate
+from race_w2.forge import calm, crisp
+from race_w2.moth import curve, plate
+from race_w2.phoenix import Blade
 
 PAINTS = {
     "chime_ice": sol((116, 178, 236), (208, 238, 255), 0.45), "chime_white": sol((196, 214, 242), (255, 255, 255), 0.45), "chime_rose": sol((228, 134, 176), (255, 210, 226), 0.45),
@@ -27,37 +29,48 @@ class Bird(RaceChicken):
     TARGET_TRIS = 6300
     TRIS = (2000, 8000)
     LO, HI = (-0.76, -1.25, -0.03), (0.76, 0.9, 2.45)
-    DROP = ("comb", "wattle", "tail")
+    DROP = ("comb", "wattle", "tail", "wingL", "wingR")
     IRIS = rgb(255, 128, 178)
     PAL = dict(base=rgb(150, 200, 244), light=rgb(238, 250, 255), deep=rgb(104, 136, 218), neck=rgb(214, 236, 255), edge=rgb(66, 74, 124),
         tail=rgb(150, 200, 244), leg=rgb(134, 150, 196), beak=rgb(255, 200, 120), comb=rgb(214, 224, 240))
+    WING = ((0.075, 0.31, 0.165), (0.372, -0.08, 0.99), -12)   # the sleeve of the folded one: its half sizes, middle and tilt
     PIPES = ((-0.3, 0.5), (-0.155, 0.7), (0.0, 0.9), (0.155, 0.7), (0.3, 0.5))
 
     def pipe_axis(self, x):
         t = math.radians(60)
         return np.array((x * 0.72, -0.47 + 0.25 * abs(x), 1.1)), np.array((x * 0.5, -math.cos(t), math.sin(t))) / np.linalg.norm((x * 0.5, -math.cos(t), math.sin(t)))
 
+    def paint(self, parts, P, N, variant, fp):
+        self.parts = parts
+        return super().paint(parts, P, N, variant, fp)
+
     def extras(self):
-        out, w = [], const_w(Head=1)
+        out, w, self.blades = [], const_w(Head=1), {}
         turn = bc.rot_z(32)                                 # a tuning fork for a comb, set askew so that it reads from every side
         c = np.array((0, 0.41, 1.7))
         at = lambda x, z: tuple(c + turn @ np.array((x, 0, z)))
-        out.append(Part("fork", path([at(0, -0.02), at(0, 0.13)], [0.034, 0.034]), 0.008, w, "silver", tau=0.006))
+        out.append(Part("fork", path([at(0, -0.02), at(0, 0.13)], [0.034, 0.034]), 0.008, w, "gold", tau=0.006))
         bend = [at(-0.105, 0.5), at(-0.105, 0.25), at(-0.075, 0.165), at(0, 0.13), at(0.075, 0.165), at(0.105, 0.25), at(0.105, 0.5)]
-        out.append(Part("tines", path(bend, [0.032, 0.034, 0.036, 0.038, 0.036, 0.034, 0.032]), 0.006, w, "silver", tau=0.006))
-        out.append(Part("foot", lambda P: sd_ellipsoid(P, (0, 0.41, 1.7), (0.075, 0.085, 0.045)), 0.01, w, "silver", tau=0.006))
+        out.append(Part("tines", path(bend, [0.032, 0.034, 0.036, 0.038, 0.036, 0.034, 0.032]), 0.006, w, "gold", tau=0.006))
+        out.append(Part("foot", lambda P: sd_ellipsoid(P, (0, 0.41, 1.705), (0.062, 0.07, 0.04)), 0.01, w, "gold", tau=0.006))
 
         chest = const_w(Chest=0.75, Spine=0.25)
-        shirt = lambda P: bc.smax(np.abs(self.torso_sdf(P) - 0.012) - 0.016, np.maximum(0.16 - P[:, 1], 0.72 - P[:, 2]), 0.02)
+        half = lambda z: 0.075 + 0.95 * np.clip(1.0 - z, 0, 1) ** 1.35        # how far the coat stands open in front
+        shirt = lambda P: bc.smax(np.abs(self.torso_sdf(P) - 0.008) - 0.02, np.maximum(0.1 - P[:, 1], 0.7 - P[:, 2]), 0.02)
         out.append(Part("shirt", shirt, 0.0, chest, "shirt", tau=0.008))
 
         def coat(P):                                        # cut away in front, down to a point behind
             x, y, z = P.T
-            d = np.abs(self.torso_sdf(P) - 0.028) - 0.02
-            opening = 0.05 + 0.62 * np.clip(1.12 - z, 0, 1)
-            d = bc.smax(d, np.where(y > 0.05, (opening - np.abs(x)) * 0.85, -1.0), 0.012)
-            hem = 0.8 + 0.12 * smoothstep(-0.25, 0.25, y)
-            return bc.smax(bc.smax(d, hem - z, 0.012), 0.55 * (y - 0.1) + z - 1.2, 0.02)
+            d = np.abs(self.torso_sdf(P) - 0.03) - 0.024
+            d = bc.smax(d, np.where(y > 0.0, (half(z) - np.abs(x)) * 0.8, -1.0), 0.014)
+            return bc.smax(d, 0.8 + 0.1 * smoothstep(-0.25, 0.25, y) - z, 0.014)
+
+        def satin(P):                                       # the lapels: a broad band along its edge
+            x, y, z = P.T
+            a = np.abs(x) - half(z)
+            wide = 0.085 * smoothstep(0.84, 1.08, z)
+            return bc.smax(np.abs(self.torso_sdf(P) - 0.05) - 0.022, np.maximum(np.maximum(-a, a - wide) * 0.8, np.maximum(0.1 - y, 0.86 - z)), 0.012)
+        out.append(Part("lapel", satin, 0.0, chest, "satin", tau=0.006))
 
         def coat_w(P):
             y = P[:, 1]
@@ -67,14 +80,12 @@ class Bird(RaceChicken):
         tails = curve([(0, -0.11), (0.2, -0.12), (0.42, -0.09), (0.6, 0.02), (0.44, 0.09), (0.2, 0.11), (0, 0.11)])
         for sx in (-1, 1):
             out.append(Part("tails", plate(tails, (sx * 0.12, -0.44, 0.98), (sx * 0.14, -0.62, -0.72), (sx * 1.0, 0.0, 0.1), 0.024, -0.35 * sx), 0.02, const_w(Hips=0.75, Tail1=0.25), "tails", tau=0.008))
-            lapel = curve([(0, -0.02), (0.1, 0.075), (0.2, 0.05), (0.33, 0.0), (0.2, -0.03), (0.08, -0.035)], 4)
-            out.append(Part("lapel", plate(lapel, (sx * 0.085, 0.415, 1.16), (sx * 0.28, 0.24, -1.0), (sx * 0.95, -0.3, 0.2), 0.02, 0.0), 0.0, chest, "satin", tau=0.006))
-        out.append(collar("shirt", 1.215, 0.045, 0.004))
+        out.append(collar("shirt", 1.225, 0.05, 0.006))
         n = const_w(Neck=0.55, Chest=0.45)
         for sx in (-1, 1):                                  # the bow tie
-            wing = curve([(0, -0.03), (0.09, -0.075), (0.16, -0.085), (0.17, 0.0), (0.16, 0.085), (0.09, 0.075), (0, 0.03)], 3)
-            out.append(Part("bow", plate(wing, (0, 0.475, 1.2), (sx * 1, -0.12, 0.05), (0, 0.05, 1), 0.032, 0.0, 0.02), 0.01, n, "bow", tau=0.006))
-        out.append(Part("knot", lambda P: sd_ellipsoid(P, (0, 0.485, 1.2), (0.042, 0.045, 0.05)), 0.0, n, "bow", tau=0.006))
+            wing = curve([(0, -0.035), (0.1, -0.09), (0.18, -0.105), (0.19, 0.0), (0.18, 0.105), (0.1, 0.09), (0, 0.035)], 3)
+            out.append(Part("bow", plate(wing, (0, 0.475, 1.2), (sx * 1, -0.12, 0.05), (0, 0.05, 1), 0.036, 0.0, 0.02), 0.01, n, "bow", tau=0.006))
+        out.append(Part("knot", lambda P: sd_ellipsoid(P, (0, 0.49, 1.2), (0.048, 0.05, 0.056)), 0.0, n, "bow", tau=0.006))
 
         tail = const_w(Tail1=0.5, Tail2=0.5)                # the organ
         out.append(Part("rump", ccone((0, -0.36, 1.08), (0, -0.52, 1.2), 0.15, 0.1), 0.06, const_w(Hips=0.5, Tail1=0.5), "coat"))
@@ -91,49 +102,67 @@ class Bird(RaceChicken):
                 a = q @ d
                 rad = np.linalg.norm(q - a[:, None] * d, axis=1)
                 return bc.smax(rad - r - 0.016, np.abs(a - L + 0.03) - 0.032, 0.008)
-            out.append(Part("cap", ring, 0.0, tail, "silver", tau=0.005))
+            out.append(Part("cap", ring, 0.0, tail, "gold", tau=0.005))
         rail = [tuple(self.pipe_axis(x)[0] + self.pipe_axis(x)[1] * 0.3 + (0, -0.062, -0.03)) for x in (-0.38, -0.155, 0, 0.155, 0.38)]
-        out.append(Part("rail", path(rail, [0.034] * 5), 0.0, tail, "silver", tau=0.005))
+        out.append(Part("rail", path(rail, [0.034] * 5), 0.0, tail, "gold", tau=0.005))
         rail2 = [tuple(self.pipe_axis(x)[0] + self.pipe_axis(x)[1] * 0.3 + (0, 0.062, 0.03)) for x in (-0.38, -0.155, 0, 0.155, 0.38)]
-        out.append(Part("rail", path(rail2, [0.034] * 5), 0.0, tail, "silver", tau=0.005))
-        b = const_w(WingR_Upper=1)                          # the baton, under his right wing
-        out.append(Part("baton", path([(0.4, -0.12, 0.98), (0.43, 0.3, 1.17), (0.45, 0.62, 1.31)], [0.024, 0.022, 0.018]), 0.0, b, "baton", tau=0.005))
-        out.append(Part("grip", ccone((0.392, -0.2, 0.945), (0.402, -0.1, 0.99), 0.045, 0.032), 0.0, b, "bow", tau=0.005))
-        for s, sx in SIDES.items():                         # white cuffs on the sleeves
-            out.append(Part("cuff", (lambda sx: lambda P: bc.smax(np.abs(self.torso_sdf(P) - 0.05) - 0.036, np.maximum(np.abs(P[:, 1] + 0.27 - 0.35 * (P[:, 2] - 0.97)) - 0.035, np.maximum(np.abs(P[:, 2] - 0.97) - 0.1, 0.1 - P[:, 0] * sx)), 0.012))(sx),
-                0.004, const_w(**{f"Wing{s}_Lower": 1}), "shirt", tau=0.005))
+        out.append(Part("rail", path(rail2, [0.034] * 5), 0.0, tail, "gold", tau=0.005))
+        size, mid, tip = self.WING                          # the left wing, folded: a sleeve, a cuff and three feathers of crystal
+        low = calm(bc.chain_w([(-0.33, 0.14, 1.1), (-0.33, -0.12, 1.02), (-0.31, -0.6, 0.94)], ["WingL_Upper", "WingL_Lower"], blend=0.3), 0.6)
+        turn = bc.rot_x(tip)
+        out.append(Part("sleeve", lambda P: bc.smax(sd_ellipsoid(P, (-mid[0], mid[1], mid[2]), size, turn), -0.27 - P[:, 1], 0.015), 0.004, low, "coat", tau=0.006))
+        out.append(Part("cuff", lambda P: bc.smax(sd_ellipsoid(P, (-mid[0], mid[1], mid[2]), tuple(q + 0.03 for q in size), turn), np.abs(P[:, 1] + 0.275) - 0.034, 0.014), 0.0, low, "cuff", tau=0.006))
+        for i, (z, dz, L) in enumerate(((0.86, -0.02, 0.24), (0.925, 0.03, 0.33), (0.99, 0.09, 0.38))):
+            self.quill(out, "quillL%d" % i, [(-0.385, -0.22, z), (-0.405, -0.28 - L * 0.5, z + dz * 0.4), (-0.395, -0.28 - L, z + dz)], [0.055, 0.062, 0.012], (1, 0, 0), low)
+        up = const_w(WingR_Upper=0.35, Chest=0.65)          # the right one is raised, and the whole cavern holds its breath
+        S, E, H = (0.27, 0.08, 1.06), (0.47, -0.02, 1.1), (0.58, 0.02, 1.36)
+        out.append(Part("arm", path([S, E, H], [0.125, 0.105, 0.075]), 0.02, up, "coat", tau=0.01))
+        out.append(Part("cuff", ccone((0.572, 0.018, 1.34), (0.592, 0.024, 1.39), 0.092, 0.092), 0.0, up, "cuff", tau=0.006))
+        for i, (dx, dy, L) in enumerate(((-0.09, 0.05, 0.2), (0.05, 0.12, 0.2), (0.02, -0.1, 0.24))):
+            self.quill(out, "quillR%d" % i, [(0.6, 0.025, 1.4), (0.605 + dx * 0.6, 0.03 + dy * 0.6, 1.4 + L * 0.55), (0.61 + dx, 0.03 + dy, 1.4 + L)], [0.045, 0.05, 0.012], (0.75, 0.65, 0), up)
+        out.append(Part("baton", path([(0.61, 0.03, 1.44), (0.6, 0.12, 1.7), (0.585, 0.22, 2.0)], [0.026, 0.024, 0.02]), 0.0, up, "baton", tau=0.005))
+        out.append(Part("grip", lambda P: sd_ellipsoid(P, (0.612, 0.02, 1.44), (0.042, 0.042, 0.06)), 0.0, up, "bow", tau=0.005))
         return out
+
+    def quill(self, out, name, pts, widths, normal, bones):
+        self.blades[name] = b = Blade(pts, widths, 0.026, normal)
+        out.append(Part(name, b, 0.008, bones, name, tau=0.006))
 
     def shade(self, col, region, P, N, fp):
         x, y, z = P.T
-        blue, ice, rose, deep = rgb(140, 196, 246), rgb(244, 251, 255), rgb(255, 176, 206), rgb(92, 126, 216)
+        blue, ice, rose, deep = rgb(112, 186, 250), rgb(232, 248, 255), rgb(255, 158, 200), rgb(66, 112, 220)
+        sheen = smoothstep(-0.4, 0.8, N[:, 2])
+        on = lambda name, c0, c1, col, grow=0.006: mix(col, mix(c0, c1, sheen), crisp(self.parts, P, name, grow))
         glass = np.isin(region, ["body", "neck", "drum", "head"])
         rng = np.random.default_rng(11)                     # broad planes, blue in the depths and rose where the light comes through
-        dirs = rng.normal(size=(22, 3))
+        dirs = rng.normal(size=(16, 3))
         dirs /= np.linalg.norm(dirs, axis=1)[:, None]
         dots = N @ dirs.T
         k = np.argmax(dots, 1)
-        two = np.sort(dots, 1)[:, -2:]
-        shades = np.array([mix(mix(blue[None], rose[None], np.array([(0.0, 0.7, 0.1, 0.35)[i % 4]])), ice[None], np.array([(0.25, 0.3, 0.8, 0.45, 0.1)[i % 5]]))[0] for i in range(22)])
-        c = mix(shades[k], deep, 0.35 * smoothstep(0.95, 0.6, z))
-        c = mix(c, ice, 0.75 * smoothstep(0.03, 0.006, two[:, 1] - two[:, 0]))
+        shades = np.array([mix(mix(blue[None], rose[None], np.array([(0.0, 0.6, 0.1, 0.3)[i % 4]])), ice[None], np.array([(0.1, 0.2, 0.55, 0.3, 0.0)[i % 5]]))[0] for i in range(16)])
+        c = mix(shades[k], deep, 0.45 * smoothstep(0.95, 0.6, z))
         col = np.where(glass[:, None], c, col)
-        black, sheen = rgb(24, 26, 52), rgb(74, 80, 128)
-        cloth = np.isin(region, ["coat", "tails", "wing"])
-        col = np.where(cloth[:, None], mix(black, sheen, smoothstep(-0.1, 1.0, N[:, 2] * 0.8 + 0.2 * np.abs(N[:, 0]))), col)
-        e, _ = bc.scallops(y, z, 0.1, 0.085)
-        col = mix(col, rgb(104, 114, 168), (region == "wing") * 0.5 * e)
-        lining = (region == "tails") & (N[:, 2] < -0.25)
-        col = np.where(lining[:, None], rgb(214, 74, 130), col)
-        for i, (px, L) in enumerate(self.PIPES):
+        for i, (px, L) in enumerate(self.PIPES):            # the organ: blue at the foot, its own colour at the mouth
             p, d = self.pipe_axis(px)
             a = (P - p) @ d / L
-            facet = 0.5 + 0.5 * np.sign(np.sin(np.arctan2(N[:, 0], N[:, 1] + 0.4 * N[:, 2]) * 3))
-            c = mix(mix(deep, blue, smoothstep(0.0, 0.35, a)), rose, smoothstep(0.35, 0.95, a) * 0.9)
-            c = mix(c, ice, 0.12 + 0.34 * facet)
+            tint = (rose, blue, ice, blue, rose)[i]
+            c = mix(deep, tint, smoothstep(0.05, 0.5, a)) * (0.88 + 0.14 * sheen)[:, None]
             col = np.where((region == "pipe%d" % i)[:, None], c, col)
-        return dress(col, region, N, {"silver": (rgb(150, 162, 192), rgb(250, 252, 255)), "shirt": (rgb(212, 216, 236), rgb(255, 255, 255)), "satin": (rgb(66, 72, 122), rgb(126, 136, 190)),
-            "bow": (rgb(206, 52, 112), rgb(255, 128, 172)), "baton": (rgb(236, 232, 226), rgb(255, 255, 255))})
+        for name, b in self.blades.items():
+            m = region == name
+            if m.any():
+                t, u, _, _, W = b.where(P[m])
+                col[m] = mix(mix(deep, blue, smoothstep(0, 0.5, t)), ice, 0.25 + 0.5 * smoothstep(-0.006, 0.006, u))
+        col = on("shirt", rgb(206, 214, 238), rgb(255, 255, 255), col, 0.003)
+        col = on("coat", rgb(22, 24, 58), rgb(70, 78, 136), col, 0.02)
+        col = on("tails", rgb(22, 24, 58), rgb(70, 78, 136), col, 0.004)
+        lining = (region == "tails") & (N[:, 2] < -0.25)
+        col = np.where(lining[:, None], rgb(214, 74, 130), col)
+        col = on("satin", rgb(92, 104, 176), rgb(160, 174, 232), col, 0.003)
+        col = on("cuff", rgb(206, 214, 238), rgb(255, 255, 255), col, 0.003)
+        col = on("gold", rgb(220, 148, 56), rgb(255, 226, 140), col, 0.004)
+        col = on("bow", rgb(206, 44, 108), rgb(255, 122, 170), col, 0.004)
+        return dress(col, region, N, {"baton": (rgb(236, 232, 226), rgb(255, 255, 255))})
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -205,14 +234,14 @@ def metronome(s, M, h):
 def lyre(s, M, h):
     """In M's XZ plane on M's origin."""
     k = s.k
-    k.lathe([(0.2 * h, 0), (0.2 * h, 0.07 * h), (0.1 * h, 0.13 * h)], 10, "chime_silver", M=M)
+    k.lathe([(0.2 * h, 0), (0.2 * h, 0.07 * h), (0.1 * h, 0.13 * h)], 10, "chime_gold", M=M)
     ball(k, (0, 0, 0.22 * h), 0.17 * h, "chime_rose", 12, 7, 0.8, M @ Matrix.Diagonal((1.5, 0.7, 1, 1)))
     for e in (-1, 1):
         pts, rads = smooth([(e * 0.08 * h, 0, 0.2 * h), (e * 0.32 * h, 0, 0.34 * h), (e * 0.33 * h, 0, 0.58 * h), (e * 0.23 * h, 0, 0.78 * h), (e * 0.3 * h, 0, 0.94 * h), (e * 0.42 * h, 0, 0.93 * h)],
                            [0.06 * h, 0.062 * h, 0.055 * h, 0.045 * h, 0.04 * h, 0.03 * h], 3)
-        k.tube([M @ p for p in pts], rads, "chime_silver", 7)
-        ball(k, (e * 0.42 * h, 0, 0.9 * h), 0.055 * h, "chime_silver", 8, 5, 1, M)
-    k.tube([M @ V(-0.3 * h, 0, 0.78 * h), M @ V(0.3 * h, 0, 0.78 * h)], 0.035 * h, "chime_silver", 7)
+        k.tube([M @ p for p in pts], rads, "chime_gold", 7)
+        ball(k, (e * 0.42 * h, 0, 0.9 * h), 0.055 * h, "chime_gold", 8, 5, 1, M)
+    k.tube([M @ V(-0.3 * h, 0, 0.78 * h), M @ V(0.3 * h, 0, 0.78 * h)], 0.035 * h, "chime_gold", 7)
     for x in (-0.12, 0, 0.12):
         s.part("Glow").tube([M @ V(x * h, 0, 0.26 * h), M @ V(x * h, 0, 0.78 * h)], 0.016 * h, "r_glow", 5)
 
@@ -250,8 +279,7 @@ def bale(s):                                                # the great bell, on
     for e in (-1, 1):
         k.lathe([(0.34, 0.7), (0.22, 1.0), (0.2, 3.7), (0.34, 3.85), (0.34, 4.1), (0.12, 4.25), (0, 4.55)], 10, "chime_silver", at=(e * 1.85, 0, 0))
     k.tube([(-1.85, 0, 3.75), (-0.9, 0, 4.12), (0, 0, 4.22), (0.9, 0, 4.12), (1.85, 0, 3.75)], [0.17, 0.2, 0.22, 0.2, 0.17], "chime_night", 8)
-    bell(s, Matrix.Translation((0, 0, 4.12)), 1.56, sides=20)
-    note(k, Matrix.Translation((-0.24, -0.95, 1.95)) @ Matrix.Rotation(0.0, 4, "X") @ Matrix.Rotation(-0.12, 4, "X"), 0.95, "chime_night", 1, 0.7)
+    bell(s, Matrix.Translation((0, 0, 4.12)), 1.56, "chime_gold", sides=20)
 
 
 def mud(s):                                                 # spilt ink, and what was written with it
@@ -270,7 +298,7 @@ def mud(s):                                                 # spilt ink, and wha
 def boost(s):
     k = s.k
     note(k, Matrix.Translation((-0.24, 0, 0.62)), 2.1, "chime_gold", 1, 1.1)
-    torus(s.part("Glow"), Matrix.Translation((-0.2, 0, 0.62)) @ Matrix.Rotation(0.3, 4, "Y"), 0.78, 0.065, "r_glow", 20, 5)
+    torus(s.part("Glow"), Matrix.Translation((-0.2, 0, 0.62)) @ Matrix.Rotation(0.3, 4, "Y"), 0.62, 0.065, "r_glow", 20, 5)
 
 
 def roller(s):                                              # the bass drum has left
@@ -312,11 +340,11 @@ def arch(s):
         plinth(k, (e * 11.7, 0, 0), 4.6, 3.0, 2.2)
         g.box((3.4, 0.12, 0.3), (e * 11.7, -1.53, 1.1), "r_glow", 0)
         for i, (x, y, h, r) in enumerate(((10.1, -0.2, 9.4, 0.62), (11.6, 0.3, 13.0, 0.82), (13.1, -0.2, 9.4, 0.62), (10.85, -1.0, 5.0, 0.4), (12.35, -1.0, 5.0, 0.4))):
-            pipe(s, (e * x, y, 2.1), h, r, ("chime_ice", "chime_white", "chime_ice", "chime_rose", "chime_rose")[i], sides=12 if r > 0.5 else 9)
+            pipe(s, (e * x, y, 2.1), h, r, ("chime_ice", "chime_white", "chime_ice", "chime_rose", "chime_rose")[i], sides=10 if r > 0.5 else 8)
         k.box((4.3, 2.0, 0.42), (e * 11.6, 0, 8.3), "chime_silver", 0.08)
         for i, (x, h) in enumerate(((8.2, 3.3), (6.7, 2.8), (5.2, 2.35), (3.8, 1.95))):    # a rank along the beam
-            pipe(s, (e * x, 0, 13.45), h, 0.5, KEYS[(i + 1) % 4], sides=9, mouth=False)
-        bell(s, Matrix.Translation((e * 7.7, -0.1, 12.6)), 0.95, sides=12)
+            pipe(s, (e * x, 0, 13.45), h, 0.5, KEYS[(i + 1) % 4], sides=8, mouth=False)
+        bell(s, Matrix.Translation((e * 7.7, -0.1, 12.6)), 0.95, "chime_gold", sides=10)
         k.tube([(e * 5.0, -0.5, 12.2), (e * 5.0, -0.3, 13.0)], 0.13, "chime_silver", 6)
     rows = lambda z: [(x, 0, z + 0.35 * (1 - (x / 10.6) ** 2)) for x in (-10.6, -8, -5.3, -2.7, 0, 2.7, 5.3, 8, 10.6)]
     k.loft([[V(x, y, z + u) for y, u in ((-0.6, -0.36), (0.6, -0.36), (0.6, 0.36), (-0.6, 0.36))] for x, _, z in rows(13.0)], "chime_night", bevel=0.0)
@@ -376,7 +404,7 @@ def hanging(s, x, z, i):
         F = Matrix.Translation((x, 0, z)) @ Matrix.Rotation(math.pi / 4, 4, "Z")
         note(s.k, F @ Matrix.Translation((-0.16, 0, -0.82)), 0.8, "chime_velvet", 1, 1.3)
     else:
-        bell(s, Matrix.Translation((x, 0, z)), 0.42, sides=10)
+        bell(s, Matrix.Translation((x, 0, z)), 0.42, "chime_gold", sides=8)
 
 
 def emblem(s, M):

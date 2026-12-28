@@ -109,7 +109,10 @@ def along_w(p, *names):
 	"""Weights that pass from one bone to the next along the curve p."""
 	def f(P):
 		t = place(P, p)[1] * (len(names) - 1)
-		return {b: np.clip(1 - np.abs(t - j), 0, 1) for j, b in enumerate(names)}
+		out = {}
+		for j, b in enumerate(names):		# the same bone may come more than once
+			out[b] = out.get(b, 0) + np.clip(1 - np.abs(t - j), 0, 1)
+		return out
 	return f
 
 
@@ -168,6 +171,19 @@ def rays(P, F, base, tips, r=0.013):
 		t = np.clip((q[:, :2] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
 		d = np.minimum(d, np.linalg.norm(q[:, :2] - a - t[:, None] * (b - a), axis=1))
 	return smoothstep(r * 1.5, r * 0.7, d)
+
+
+def wing_mask(P, soft=0.012):
+	"""1 inside the outline of a folded wing, for the wing and for the body under it. The wing is a thin shell: whatever is
+	painted on the body there shines through its edges as smudges, so stripes and gradients of the body stop at this mask."""
+	q = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
+	return smoothstep(soft, 0.0, bc.wing_patch(q, (0.3, -0.1, 0.97), (0.2, 0.32, 0.165), -10))
+
+
+def neck_band(P, region, z, half, names=("neck", "body")):
+	"""The paint of a collar() by where it lies, not by which part is nearest: its edges come out clean."""
+	near_ = np.isin(region, names) & (P[:, 1] > 0.0) & (P[:, 2] > 0.95)
+	return near_ * smoothstep(half + 0.007, half - 0.001, np.abs(P[:, 2] - z + 0.5 * (P[:, 1] - 0.27)))
 
 
 # ---- shared: parts of a course ----
@@ -323,12 +339,10 @@ class Bird(RaceChicken):
 		for i, (p, inn) in enumerate(self.curves):
 			m = region == "arm%d" % i
 			if m.any():
-				j, t = place(P[m], p)
-				q = P[m] - p[j]
-				side = np.sum(q * inn[j], 1) / np.maximum(np.linalg.norm(q, axis=1), 1e-6)
-				top = mix(rgb(20, 90, 114), rgb(56, 170, 168), smoothstep(0.0, 0.85, t))
-				under = mix(rgb(250, 150, 122), rgb(255, 210, 178), smoothstep(0.0, 0.7, t))
-				col[m] = mix(top, under, smoothstep(0.05, 0.35, side) * smoothstep(0.1, 0.22, t))
+				# One broad sweep by where it is, not by which part of the arm it is: the coils fold over themselves in the
+				# texture, so a pale underside, or tips of another colour, came out as specks.
+				t = np.linalg.norm(P[m] - (0, -0.3, 1.0), axis=1)
+				col[m] = mix(mix(mix(rgb(20, 88, 114), rgb(40, 158, 164), smoothstep(0.2, 0.6, t)), rgb(250, 132, 112), smoothstep(0.62, 0.96, t)), rgb(255, 196, 160), smoothstep(0.96, 1.2, t))
 		for i, (F, base, tips) in enumerate(self.fins):
 			m = region == "fin%d" % i
 			q = np.linalg.norm(P - F[0], axis=1) / max(np.hypot(*t) for t in tips)
@@ -336,7 +350,9 @@ class Bird(RaceChicken):
 			f = mix(f, rgb(255, 226, 190), 0.75 * rays(P, F, base, tips))
 			col = np.where(m[:, None], f, col)
 		col = np.where((region == "whisker")[:, None], mix(coral, rgb(255, 180, 146), smoothstep(1.45, 1.2, z)), col)
-		return dress(col, region, N, {"gold": GOLD, "pearl": (rgb(236, 206, 226), rgb(255, 253, 248))})
+		col = dress(col, region, N, {"gold": GOLD, "pearl": (rgb(236, 206, 226), rgb(255, 253, 248))})
+		gold = mix(*GOLD, smoothstep(-0.4, 0.8, N[:, 2]))
+		return mix(col, gold, neck_band(P, region, 1.165, 0.03))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -528,7 +544,7 @@ def arch(s):
 		arm(k, [V(e * 0.9, 0.4, 13.9), V(e * 3.2, -0.9, 14.8), V(e * 5.8, -0.95, 14.6), V(e * 8.2, -1.15, 14.6), V(e * 10.6, -1.35, 13.4), V(e * 12.6, -1.3, 11.6), V(e * 13.5, 0.2, 9.9), V(e * 12.0, 1.75, 8.6), V(e * 10.1, 0.5, 7.4),
 			V(e * 10.6, -1.35, 6.2), V(e * 12.5, -1.4, 5.0), V(e * 13.1, -0.6, 3.8), V(e * 13.4, -0.5, 2.6), V(e * 14.1, -0.5, 2.1), V(e * 14.6, -0.5, 2.7), V(e * 14.2, -0.5, 3.4), V(e * 13.8, -0.5, 3.0)],
 			0.85, 0.2, 9, 2, lambda p, e=e: V(e * 11.6 - p.x, -p.y, 0) if p.z < 11.5 else V(0, 0.4, -1), mid=0.5)
-		arm(k, [V(e * 1.9, 0.6, 14.2)] + [V(e * x, 0.4, z) for x, z in ((3.6, 14.7), (5.2, 15.7), (5.7, 16.9), (4.9, 17.6), (3.9, 17.2), (3.9, 16.4), (4.5, 16.3))], 0.6, 0.16, 10, 3, (0, -e, 0))
+		arm(k, [V(e * 1.9, 0.6, 14.2)] + [V(e * x, 0.4, z) for x, z in ((3.6, 14.7), (5.2, 15.7), (5.7, 16.9), (4.9, 17.6), (3.9, 17.2), (3.9, 16.4), (4.5, 16.3))], 0.6, 0.16, 8, 2, (0, -e, 0))
 		pts = [V(e * 7.6, -0.6, 13.6), V(e * 7.7, -1.7, 13.7), V(e * 7.7, -2.0, 12.6), V(e * 7.7, -2.0, 11.7)]
 		k.tube(*smooth(pts, [0.16, 0.13, 0.1, 0.1], 2), "kraken_deep", 6)
 		lamp(s, (e * 7.7, -2.0, 11.9), 0.85, "kraken_coral")

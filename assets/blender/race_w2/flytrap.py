@@ -73,6 +73,7 @@ class Bird(RaceChicken):
         for a, L in ((-38, 0.24), (0, 0.3), (38, 0.24)):    # three leaves for a comb
             t = math.radians(a)
             out.append(Part("crest", plate(LEAF * (L / 0.5, L / 0.36), (0, 0.4, 1.665), (math.sin(t), 0.12, math.cos(t)), (math.cos(t), 0.0, -math.sin(t)), 0.02, 0.3), 0.012, const_w(Head=1), "leaf", tau=0.008))
+        out.append(Part("crestfoot", lambda P: sd_ellipsoid(P, (0, 0.415, 1.69), (0.1, 0.05, 0.05)), 0.02, const_w(Head=1), "leaf", tau=0.008))    # no gaps under them
         tail = const_w(Tail1=0.45, Tail2=0.55)
         for (at, d, _), pts in zip(self.TRAPS, ([(0.05, -0.38, 1.12), (0.14, -0.62, 1.2), (0.1, -0.82, 1.36), (0.14, -0.82, 1.58)], [(-0.05, -0.38, 1.1), (-0.16, -0.6, 1.02), (-0.22, -0.8, 1.08), (-0.22, -0.86, 1.24)])):
             p = pts + [tuple(at)]
@@ -128,7 +129,7 @@ class Bird(RaceChicken):
             n = n if n @ (m - u * (m @ u)) > 0 else -n
             c = np.where(((N @ n) > 0.3)[:, None], mix(red, rose, smoothstep(0.1, 0.24, (P - at) @ (u / np.linalg.norm(u)))), mix(deep, green, smoothstep(0.0, 0.2, (P - at) @ u)))
             col = np.where((region == "jaw%d%d" % (i, e > 0))[:, None], c, col)
-        leaf = region == "leaf"
+        leaf = np.isin(region, ["leaf", "wing"])                 # its wings are leaves from the shoulder on
         col = np.where(leaf[:, None], mix(deep, rgb(142, 208, 84), smoothstep(-0.5, 0.8, N[:, 2] + 0.5 * np.abs(N[:, 0]))), col)
         return dress(col, region, N, {"lash": (rgb(238, 226, 130), rgb(255, 250, 196)), "vine": (deep, green), "thorn": (rgb(206, 52, 78), rgb(255, 140, 120)), "cuff": (deep, green)})
 

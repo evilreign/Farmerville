@@ -16,16 +16,17 @@ PAINTS = {
     "vimana_ivory": sol((226, 212, 184), (255, 248, 228), 0.45), "vimana_gold": sol((222, 160, 58), (255, 222, 122), 0.6),
     "vimana_amber": sol((196, 120, 44), (236, 170, 74), 0.6), "vimana_teal": sol((24, 122, 136), (62, 174, 178), 0.5),
     "vimana_deep": sol((20, 72, 96), (36, 108, 126), 0.5), "vimana_sand": sol((198, 172, 134), (234, 214, 178), 0.6),
+    "vimana_mist": sol((168, 184, 204), (226, 234, 242), 0.5), "vimana_storm": sol((92, 108, 142), (138, 154, 184), 0.5), "vimana_gloom": sol((22, 28, 58), (38, 48, 86), 0.5),
     "vimana_aqua": sol((120, 222, 216), (196, 250, 240), 0.4),
 }
 THEME = {
     "rooster": "Vimana", "chicken": "Vimana", "size": 2.45, "boost": "TAKE OFF!",
-    "hits": {"bale": "MAYDAY!", "hurdle": "GROUNDED!", "mud": "HARD LANDING!", "roller": "DIZZY!"},
+    "hits": {"bale": "MAYDAY!", "hurdle": "GROUNDED!", "mud": "TURBULENCE!", "roller": "DIZZY!"},
     "sign": "AGARTHA SKYSHIPS", "signColor": (190, 255, 244),
     "track": ("Slate", ((82, 146, 154), (72, 134, 144))), "infield": ("Slate", (30, 80, 100)),
     "glow": (70, 245, 222), "tint": (120, 196, 200),
 }
-FACE = (0.98, 0.2, -0.03)
+FACE = (1.04, 0.235, -0.03)
 IVORY, EDGE, GOLDEN, SHADE = rgb(255, 246, 224), rgb(222, 206, 176), rgb(255, 204, 84), rgb(206, 138, 44)
 AQUA, TEAL, FOAM = rgb(60, 236, 220), rgb(16, 126, 142), rgb(214, 255, 248)
 
@@ -86,7 +87,7 @@ class Bird(RaceChicken):
         tiers = [(0.15, 1.66), (0.178, 1.69), (0.178, 1.712), (0.122, 1.73), (0.122, 1.8), (0.152, 1.82), (0.152, 1.842), (0.092, 1.86), (0.092, 1.915), (0.118, 1.935), (0.118, 1.955),
             (0.062, 1.972), (0.086, 2.015), (0.072, 2.06), (0.034, 2.11), (0.03, 2.135), (0.042, 2.17), (0.026, 2.22), (0.012, 2.35)]
         out.append(Part("crown", turned((0, 0.385, 0), (0, 0, 1), tiers), 0.0, w, "crown", tau=0.008))
-        out.append(collar("gold", 1.215, 0.045, 0.012))
+        out.append(collar("gold", 1.215, 0.05, 0.034))
         out.append(Part("core", turned(self.CORE, (0, 1, 0.08), [(0.135, -0.1), (0.135, 0.02), (0.115, 0.036), (0.1, 0.03), (0.07, 0.055), (0.004, 0.07)]), 0.0, const_w(Chest=1), "core", tau=0.006))
         for s, sx in SIDES.items():
             # The shoulder: discs one upon another, and three broad vanes that ride on the wing bones.
@@ -149,7 +150,8 @@ class Bird(RaceChicken):
         # Discs and core: rings of ivory and gold round a turquoise heart.
         q = np.linalg.norm(np.stack([y - 0.04, z - 1.06], 1), axis=1)
         disc = region == "disc"
-        c = np.where((q > 0.195)[:, None], gold, np.where((q > 0.135)[:, None], pearl, np.where((q > 0.088)[:, None], gold, mix(FOAM, AQUA, smoothstep(0.0, 0.06, q)))))
+        c = np.where((q > 0.212)[:, None], pearl, mix(gold, pearl, smoothstep(0.17, 0.16, q)) * 1.0)        # its rim is the hull's own white
+        c = np.where((q > 0.142)[:, None], c, np.where((q > 0.135)[:, None], pearl, np.where((q > 0.088)[:, None], gold, mix(FOAM, AQUA, smoothstep(0.0, 0.06, q)))))
         col = np.where(disc[:, None], c, col)
         q = np.linalg.norm((P - self.CORE)[:, [0, 2]], axis=1)
         col = np.where((region == "core")[:, None], np.where((q > 0.098)[:, None], gold, mix(FOAM, AQUA, smoothstep(0.02, 0.085, q))), col)
@@ -274,20 +276,32 @@ def bale(s):                                                # one that came down
     halo(None, g, (0, 0, 0.07), 1.05, 0.13, 20)
 
 
-def mud(s):                                                 # a landing pool, its lights on
+def swell(k, key, r, z, a0, a1, w, h, n=9, turn=0.0, inward=0.35):
+    """An arm of cloud: it winds inwards from r, round and soft, thick in the middle and thin at both ends."""
+    pts, rads = [], []
+    for i in range(n + 1):
+        t = i / n
+        a, q = turn + a0 + (a1 - a0) * t, r * (1 - inward * t)
+        pts.append(V(math.cos(a) * q, math.sin(a) * q * 1.28, z))
+        rads.append(w * (0.22 + 0.78 * math.sin(math.pi * min(1, t * 1.15 + 0.08)) if t < 0.85 else 0.22 + 0.6 * (1 - t) / 0.15 * 0.6))
+    rows = []
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized()
+        o = V(-d.y, d.x, 0)
+        rows.append([p + o * rads[i] * c + V(0, 0, rads[i] / w * h * e) for c, e in ((-1, -0.3), (-0.62, 0.6), (0, 1.0), (0.62, 0.6), (1, -0.3))])
+    k.loft(rows, key)
+
+
+def mud(s):                                                 # a hole in the sky: cloud going round and round, and down
     k, g = s.k, s.part("Glow")
-    el = lambda r, z, n=24, a=0.0: [V(math.cos(TAU * i / n + a) * r, math.sin(TAU * i / n + a) * r * 1.28, z) for i in range(n)]
-    k.loft([el(r, z) for r, z in ((2.0, 0.0), (2.35, 0.0), (2.28, 0.2), (2.08, 0.24), (2.0, 0.24))], "vimana_ivory", caps=False)
-    k.loft([el(r, z) for r, z in ((2.04, 0.2), (2.0, 0.28), (1.86, 0.28), (1.8, 0.1))], "vimana_gold", caps=False)
-    k.loft([el(r, z) for r, z in ((1.84, 0.12), (0.02, 0.13))], "vimana_deep", caps=False)
-    k.loft([el(r, z) for r, z in ((1.42, 0.13), (1.4, 0.16), (0.98, 0.16), (0.96, 0.13))], "vimana_teal", caps=False)
-    g.loft([el(r, z) for r, z in ((1.7, 0.12), (1.68, 0.17), (1.56, 0.17), (1.54, 0.12))], "r_glow", caps=False)
-    g.loft([el(r, z, 16) for r, z in ((0.5, 0.13), (0.46, 0.2), (0.02, 0.21))], "r_glow", caps=False)
-    for i in range(4):                                      # four broad arrows that say: here
-        a = TAU * i / 4 + math.pi / 4
-        M = Matrix.Diagonal((1, 1.28, 1, 1)) @ Rot(a, 4, "Z")
-        q = [(0.68, 0), (1.12, 0.3), (1.34, 0.3), (1.0, 0), (1.34, -0.3), (1.12, -0.3)]
-        k.loft([[M @ V(x, y, z) for x, y in q] for z in (0.15, 0.2)], "vimana_gold")
+    el = lambda r, z, n=24, wob=0.0: [V(math.cos(TAU * i / n) * r * (1 + wob * math.sin(TAU * i / n * 5)), math.sin(TAU * i / n) * r * 1.28 * (1 + wob * math.sin(TAU * i / n * 5)), z) for i in range(n)]
+    k.loft([el(r, z, 30, 0.05) for r, z in ((2.02, 0.0), (2.2, 0.12), (2.05, 0.28), (1.8, 0.26), (1.55, 0.08))], "vimana_mist", caps=False)
+    k.loft([el(r, z) for r, z in ((1.75, 0.07), (0.9, 0.06), (0.02, 0.05))], "vimana_gloom", caps=False)
+    for i in range(3):                                      # three great arms of mist, and the storm between them
+        a = TAU * i / 3
+        swell(k, "vimana_mist", 1.68, 0.12, 0.0, 2.9, 0.34, 0.3, 11, a, 0.72)
+        swell(k, "vimana_storm", 1.5, 0.1, 0.0, 2.7, 0.24, 0.17, 9, a + 1.05, 0.74)
+    swell(g, "r_glow", 1.02, 0.11, 0.0, 4.6, 0.09, 0.1, 13, 0.4, 0.72)
 
 
 def boost(s):                                               # a very small ship in a great hurry
@@ -297,9 +311,9 @@ def boost(s):                                               # a very small ship 
     bud(k, (0, 0, 1.58), 0.42, 0.92, sides=14)
     g.lathe([(0, 0.0), (0.14, 0.3), (0.2, 0.55), (0.15, 0.68)], 10, "r_glow")
     for e in (-1, 1):
-        for a, L in ((0.75, 0.62), (0.1, 0.55)):
+        for a, L in ((0.75, 0.46), (0.1, 0.38)):
             plume(Rot(0 if e > 0 else math.pi, 4, "Z"), (0.34, 1.22), a - 0.4, L, 0.34, [(k, "vimana_amber", 0.2), (k, "vimana_gold", 1.0)], 0.7, 0.07, 0.6)
-    halo(None, g, (0, 0, 1.24), 0.62, 0.09, 20)
+    halo(None, g, (0, 0, 1.24), 0.66, 0.09, 20)
 
 
 def roller(s):                                              # a gyroscope as tall as a cart
@@ -354,9 +368,9 @@ def arch(s):
     for e in (-1, 1):
         x = e * 11.2
         zz, rr = dock(k, g, (x, 0, 0), 10.6, 1.45)
-        bud(k, (x, 0, zz + 0.2), rr * 1.05, 2.6, sides=14)
+        bud(k, (x, 0, zz + 0.2), rr * 1.05, 2.6, sides=10)
         for z, r in ((3.3, 1.95), (6.6, 1.8)):
-            halo(k, g, (x, 0, z), r, 0.14, 22)
+            halo(k, g, (x, 0, z), r, 0.14, 14)
         vanes(k, (x, 0, 9.4), rr * 0.9, 2.5, 1.15, 2, 0.75, 0.0 if e > 0 else math.pi, t=0.12)
     # Rings within rings: the bridge between the towers.
     def bow(kit, key, half, z0, rise, w, d, n=22, y=0.0):

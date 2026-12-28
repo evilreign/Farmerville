@@ -5,11 +5,13 @@ import numpy as np
 from mathutils import Matrix
 
 import bird_common as bc
-from bird_common import Part, SIDES, chain_w, const_w, mix, rgb, sd_ellipsoid, sd_roundbox, sd_roundcone, smax, smin, smoothstep
+from bird_common import Part, SIDES, chain_w, const_w, mix, rgb, sd_ellipsoid, sd_roundcone, smax, smin, smoothstep
 from race_bridge_looks import wall
 from race_chickens import GOLD, RaceChicken, path
 from race_courses import TAU, V, along, ring, sign, sol, vine
 from race_courses2 import X90, Y90, ball
+from race_w2.forge import calm, crisp
+from race_w2.moth import curve, plate
 
 PAINTS = {
     "tomb_sand": sol((222, 190, 136), (250, 228, 180), 0.7), "tomb_tan": sol((186, 142, 92), (222, 180, 124), 0.7),
@@ -45,6 +47,13 @@ class Bird(RaceChicken):
     PAL = dict(base=rgb(34, 62, 164), light=rgb(76, 116, 220), deep=rgb(20, 34, 104), neck=rgb(255, 206, 96), edge=rgb(24, 44, 124),
                tail=rgb(34, 62, 164), leg=rgb(246, 188, 72), beak=rgb(240, 116, 34), comb=rgb(246, 188, 72))
 
+    TIPS = ((0.84, 0.16), (0.7, -0.015), (0.54, -0.15))     # a folded wing seen from its side: how far back, how high
+    WING = curve([(0, 0.1), (0.3, 0.125), (0.6, 0.165), TIPS[0], (0.8, 0.09), (0.62, 0.045), TIPS[1], (0.66, -0.07), (0.48, -0.085), TIPS[2], (0.44, -0.18), (0.2, -0.165), (0, -0.12)], 3)
+
+    def paint(self, parts, P, N, variant, fp):
+        self.parts = parts
+        return super().paint(parts, P, N, variant, fp)
+
     def extras(self):
         w, out = const_w(Head=1), []
 
@@ -74,20 +83,15 @@ class Bird(RaceChicken):
         out.append(Part("scarab", lambda P: sd_ellipsoid(P, (0, 0.475, 0.9), (0.085, 0.06, 0.1)), 0.0, const_w(Chest=1), "scarab", tau=0.006))
         out.append(Part("belt", lambda P: smax(np.abs(self.torso_sdf(P) - 0.01) - 0.03, np.abs(P[:, 2] - 0.7 + 0.12 * P[:, 1]) - 0.04, 0.02), 0.0, const_w(Hips=0.6, Spine=0.4), "gold", tau=0.008))
 
-        for s, sx in SIDES.items():                         # falcon wings: four long feathers and a shoulder of gold
-            ww = chain_w([(sx * 0.33, 0.16, 1.08), (sx * 0.34, -0.12, 1.02), (sx * 0.31, -0.55, 0.96)], [f"Wing{s}_Upper", f"Wing{s}_Lower"], blend=0.3)
-            for i, (z0, a, L) in enumerate(((0.875, 8, 0.5), (0.98, -1, 0.66), (1.085, -10, 0.78))):
-                t = math.radians(a)
-                x0 = 0.36 + 0.024 * i
-                c = (sx * (x0 - 0.02), 0.06 - math.cos(t) * L / 2, z0 - math.sin(t) * L / 2)
-                R = bc.rot_z(-sx * 4) @ bc.rot_x(a)
-                out.append(Part(f"feather{i}", (lambda c, L, R: lambda P: sd_ellipsoid(P, c, (0.027, L / 2, 0.088), R))(c, L, R), 0.004, ww, f"feather{i}", tau=0.006))
-            out.append(Part("shoulder", (lambda sx: lambda P: sd_ellipsoid(P, (sx * 0.365, 0.075, 0.99), (0.075, 0.155, 0.165), bc.rot_x(-14)))(sx), 0.004, const_w(**{f"Wing{s}_Upper": 1}), "shoulder", tau=0.006))
+        for s, sx in SIDES.items():                         # falcon wings: three broad feathers and a shoulder of gold
+            ww = calm(chain_w([(sx * 0.33, 0.16, 1.08), (sx * 0.34, -0.12, 1.02), (sx * 0.31, -0.55, 0.96)], [f"Wing{s}_Upper", f"Wing{s}_Lower"], blend=0.3), 0.55)
+            out.append(Part("wing" + s, plate(self.WING, (sx * 0.365, 0.1, 0.985), (-sx * 0.05, -1, 0), (sx * 0.12, 0, 1), 0.032), 0.004, ww, "wings", tau=0.006))
+            out.append(Part("shoulder", (lambda sx: lambda P: sd_ellipsoid(P, (sx * 0.37, 0.09, 0.98), (0.075, 0.15, 0.175), bc.rot_x(-14)))(sx), 0.004, calm(const_w(**{f"Wing{s}_Upper": 1}), 0.55), "shoulder", tau=0.006))
 
         tail = const_w(Tail1=0.5, Tail2=0.5)
         out.append(Part("rump", lambda P: sd_ellipsoid(P, (0, -0.46, 1.16), (0.17, 0.11, 0.13), bc.rot_x(30)), 0.03, tail, "gold", tau=0.01))
         for i, sx in enumerate((-2, -1, 0, 1, 2)):          # a fan of five broad plumes
-            a = math.radians(sx * 27)
+            a = math.radians(sx * 24)
             L = 1.04 - 0.08 * abs(sx)
             d = np.array((math.sin(a) * 0.92, -0.5 * math.cos(a) - 0.12, 0.9 * math.cos(a)))
             d /= np.linalg.norm(d)
@@ -105,38 +109,61 @@ class Bird(RaceChicken):
                 return smax(D, np.maximum(-q[:, 2], q[:, 2] - L), 0.02)
             out.append(Part(f"plume{i}", plume, 0.004, tail, f"plume{i % 2}", tau=0.006))
 
-        b = const_w(Chest=0.5, Spine=0.5)                   # crook and flail, crossed on his back
-        out.append(Part("crook", path([(0.2, -0.17, 1.12), (-0.3, -0.03, 1.72), (-0.37, -0.01, 1.84), (-0.47, 0.0, 1.88), (-0.55, 0.01, 1.8), (-0.53, 0.01, 1.7)], [0.034, 0.034, 0.034, 0.034, 0.034, 0.03]), 0.0, b, "crook", tau=0.006))
-        out.append(Part("flail", path([(-0.2, -0.1, 1.12), (0.4, 0.0, 1.86)], [0.034, 0.034]), 0.0, b, "crook", tau=0.006))
-        for i, (x, y) in enumerate(((0.52, 0.05), (0.56, -0.09))):
-            out.append(Part("strand", path([(0.4, 0.0, 1.86), (x - 0.03, y, 1.78), (x + 0.01, y * 1.2, 1.54)], [0.03, 0.028, 0.05]), 0.0, b, "strand", tau=0.006))
+        b = const_w(Chest=0.5, Spine=0.5)                   # the crook of a king, slung on his back
+        A, d = np.array((-0.16, -0.2, 1.1)), np.array((0.6, 0.02, 0.8))
+        d /= np.linalg.norm(d)
+        side = np.array((0.72, -0.5, -0.4))               # the hook opens out and back, so that it reads from every side
+        side -= d * (side @ d)
+        side /= np.linalg.norm(side)
+        L, r = 0.84, 0.13
+        c = A + d * L + side * r
+        hook = [tuple(c + r * (-math.cos(a) * side + math.sin(a) * d)) for a in [math.radians(q) for q in (0, 30, 60, 90, 120, 150, 180, 212)]]
+        self.staff = [tuple(A), tuple(A + d * L * 0.5)] + hook
+        out.append(Part("crook", path(self.staff, [0.05] * (len(self.staff) - 1) + [0.044]), 0.0, b, "crook", tau=0.006))
+        out.append(Part("knob", lambda P: np.linalg.norm(P - np.array(hook[-1]), axis=1) - 0.066, 0.0, b, "gold", tau=0.006))
         return out
 
     def shade(self, col, region, P, N, fp):
         x, y, z = P.T
         lit = lambda c: mix(c[0], c[1], smoothstep(-0.5, 0.8, N[:, 2]))
         gold, lapis, turq = lit(GOLD), lit(LAPIS), lit(TURQ)
-        pick = lambda m, a, b: np.where(np.asarray(m)[:, None], a, b)
-        on = lambda name, c, col: np.where((region == name)[:, None], c, col)
+        soft = lambda q, w=0.005: smoothstep(-w, w, q)      # 0 to 1 where q passes 0, a texel or two wide: no steps in the edge
+        on = lambda name, c, col, grow=0.004: mix(col, c, crisp(self.parts, P, name, grow))
+        plume_ = np.isin(region, ["plume0", "plume1"])
+        col = np.where(np.isin(region, ["neck", "head"])[:, None], gold, col)
+        col = np.where((region == "body")[:, None], lapis, col)
+        r = np.linalg.norm(P - np.array((0, 0.24, 1.25)), axis=1)               # the great collar: gold, turquoise, gold, lapis
+        rings = mix(mix(mix(lapis, gold, soft(r - 0.215)), turq, soft(r - 0.285)), gold, soft(r - 0.35))
+        col = np.where(plume_[:, None], col, on("broad", rings, col, 0.01))
         d = np.linalg.norm(P - np.array((0, 0.62, 1.78)), axis=1)               # broad stripes running back and down from the brow
-        lap = (np.abs(x) > 0.11) * (y > 0.35) * (z < 1.45)
-        col = on("cloth", pick(np.where(lap, z > 1.19, np.sin(d * TAU / 0.18) > 0), gold, lapis), col)
-        r = np.linalg.norm(P - np.array((0, 0.24, 1.25)), axis=1)
-        col = on("broad", pick(r > 0.35, gold, pick(r > 0.285, turq, pick(r > 0.215, gold, lapis))), col)
-        col = on("beard", pick(z < 1.27, gold, lapis), col)
-        col = on("crook", pick(np.abs(z - 1.56) > 0.06, gold, lapis), col)
-        col = on("strand", pick(z < 1.62, turq, gold), col)
-        col = on("hood", pick((N[:, 1] > 0.2) * (np.hypot(x / 0.085, (z - 1.895) / 0.072) < 1), turq, gold), col)
-        for i, (c, tip) in enumerate(((lapis, gold), (turq, gold), (lapis, gold))):
-            col = on(f"feather{i}", pick(y < (-0.31, -0.44, -0.55)[i], tip, c), col)
-        ny = (y - 0.075) / 0.15
-        nz = (z - 0.99) / 0.165
-        q = np.hypot(ny, nz)
-        col = on("shoulder", pick(q > 0.72, gold, pick(q > 0.42, lapis, turq)), col)
+        lap = (np.abs(x) > 0.135) * (y > 0.34) * (z < 1.45)
+        stripes = np.where(lap, np.where((np.abs(z - 1.27) < 0.05) | (z < 1.13), -1.0, 1.0) * np.minimum(np.abs(np.abs(z - 1.27) - 0.05), np.abs(z - 1.13)), np.sin(d * TAU / 0.18) * 0.03)
+        stripes = np.where((np.abs(x) < 0.135) * (y > 0.36) * (z < 1.5), 1.0, stripes)
+        col = on("cloth", mix(lapis, gold, soft(stripes)), col, 0.002)
+        col = on("beard", mix(gold, lapis, soft(z - 1.27)), col)
+        along_ = np.full(len(P), 0.0)                       # how far up the crook, for its bands
+        best, at = np.full(len(P), 9.0), 0.0
+        for p, q in zip(self.staff, self.staff[1:]):
+            p, q = np.array(p), np.array(q)
+            n = np.linalg.norm(q - p)
+            t = np.clip((P - p) @ (q - p) / n ** 2, 0, 1)
+            away = np.linalg.norm(P - p - t[:, None] * (q - p), axis=1)
+            along_, best = np.where(away < best, at + t * n, along_), np.minimum(best, away)
+            at += n
+        col = on("crook", mix(lapis, gold, soft(np.sin(along_ * TAU / 0.26 + 0.5) * 0.04)), col, 0.0)
+        col = np.where((region == "hood")[:, None], mix(gold, turq, (N[:, 1] > 0.0) * soft((1 - np.hypot(x / 0.085, (z - 1.895) / 0.072)) * 0.08)), col)
+        a, v = 0.1 - y, z - 0.985                           # three broad feathers a side, their points dipped in gold
+        up, low = v - 0.03 - 0.02 * a, v + 0.055 + 0.055 * a
+        c = mix(mix(lapis, turq, soft(low)), lapis, soft(up))
+        which = np.where(up > 0, 0, np.where(low > 0, 1, 2))
+        near = np.hypot(a - np.array(self.TIPS)[which, 0], v - np.array(self.TIPS)[which, 1])
+        col = on("wings", mix(c, gold, soft(0.17 - near)), col, 0.0)
+        q = np.hypot((y - 0.09) / 0.15, (z - 0.98) / 0.175)
+        col = on("shoulder", mix(mix(turq, lapis, soft((q - 0.42) * 0.15)), gold, soft((q - 0.74) * 0.15)), col, 0.0)
         u = np.linalg.norm(P - np.array((0, -0.44, 1.14)), axis=1)
         for i, (c, tip) in enumerate(((lapis, gold), (gold, lapis))):
-            col = on(f"plume{i}", pick(u > 0.8, tip, pick(u > 0.66, turq, c)), col)
-        col = on("scarab", pick(np.abs(z - 0.945) < 0.012, gold, pick((np.abs(x) < 0.01) * (z < 0.945), gold, turq)), col)
+            col = np.where((region == f"plume{i}")[:, None], mix(mix(c, turq, soft(u - 0.66)), tip, soft(u - 0.8)), col)
+        col = on("scarab", mix(turq, gold, soft(z - 0.945)), col, 0.0)
         col = on("gold", gold, col)
         a = np.stack([np.abs(x), y, z], 1)                  # the painted eye of a king
         c = fp["eyeR"] * (np.sign(fp["eyeR"][0]), 1, 1)
@@ -171,7 +198,7 @@ def ankh(k, M, q, key, t=0.12):
     k.loft(rows, key)
     k.prism([(-0.17 * q, 0.25 * q), (0.17 * q, 0.25 * q), (0.12 * q, 0.0), (0.2 * q, -1.0 * q), (-0.2 * q, -1.0 * q), (-0.12 * q, 0.0)], -t * q * 1.05, t * q * 1.05, key, axis="Y", M=M)
     for e in (-1, 1):
-        k.prism([(e * 0.08 * q, -0.05 * q), (e * 0.62 * q, -0.12 * q), (e * 0.62 * q, 0.26 * q), (e * 0.08 * q, 0.16 * q)], -t * q * 0.95, t * q * 0.95, key, axis="Y", M=M)
+        k.prism([(e * 0.08 * q, -0.05 * q), (e * 0.52 * q, -0.12 * q), (e * 0.52 * q, 0.26 * q), (e * 0.08 * q, 0.16 * q)], -t * q * 0.95, t * q * 0.95, key, axis="Y", M=M)
 
 
 def glyph(k, M, q, which, key="r_glow", t=0.07):
@@ -365,10 +392,8 @@ def rail(s):
     cobra(s, Matrix.Translation((-4.0, 0, 1.2)), 0.78)
     k.box((7.1, 0.62, 0.34), (0.0, 0, 0.17), "tomb_tan", 0.05)
     k.box((7.1, 0.44, 0.96), (0.0, 0, 0.78), "tomb_sand", 0.0)
-    for i in range(3):                                      # broad panels of lapis
-        k.box((1.75, 0.52, 0.5), (-2.3 + i * 2.3, 0, 0.78), "tomb_lapis", 0.04)
-        for e in (-1, 1):
-            g.box((0.9, 0.05, 0.12), (-2.3 + i * 2.3, e * 0.27, 0.78), "r_glow", 0)
+    k.box((7.12, 0.52, 0.62), (0.0, 0, 0.8), "tomb_lapis", 0.0)      # one broad inlay from post to post
+    g.box((7.13, 0.57, 0.16), (0.0, 0, 0.8), "r_glow", 0)
     k.loft([[V(x, sy * d, z) for sy, d, z in ((-1, 0.22, 1.24), (-1, 0.42, 1.52), (-1, 0.42, 1.68), (1, 0.42, 1.68), (1, 0.42, 1.52), (1, 0.22, 1.24))] for x in (-3.55, 3.55)], "tomb_gold")
 
 

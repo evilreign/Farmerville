@@ -9,7 +9,7 @@ from race_chickens import GOLD, RaceChicken, dress
 from race_courses import TAU, V, along, flame, ring, sign, smooth, sol, spike, torus
 from race_courses2 import X90, Y90, ball, letter_bars
 from mathutils import Matrix, Vector
-from race_w2.kraken import along_w, curl, fade, fine, finger, frame, hull, near, place, sash, slab, tendril, tube
+from race_w2.kraken import along_w, curl, fade, fine, finger, frame, hull, near, place, sash, slab, tendril, tube, wing_mask
 
 wood = lambda c0, c1, gap, w=0.7, mode="v": ("planks", dict(c0=c0, c1=c1, w=w, mode=mode, gap=gap))
 
@@ -131,12 +131,16 @@ class Bird(RaceChicken):
 		for i, p in enumerate(self.plumes):
 			m = region == "plume%d" % i
 			if m.any():
-				t = place(P[m], p)[1]
-				col[m] = mix(mix(rgb(84, 34, 38), rgb(34, 40, 58), smoothstep(0.1, 0.55, t)), rgb(240, 190, 96), smoothstep(0.78, 0.92, t))
+				t = np.linalg.norm(P[m] - p[0], axis=1) / np.linalg.norm(p[-1] - p[0])
+				col[m] = mix(mix(rgb(84, 34, 38), rgb(36, 46, 74), smoothstep(0.05, 0.4, t)), rgb(214, 58, 48), smoothstep(0.55, 0.95, t))
 		horn = smoothstep(1.98, 2.2, z)
 		col = np.where((region == "horn")[:, None], mix(mix(rgb(226, 204, 164), rgb(255, 246, 222), smoothstep(-0.4, 0.8, N[:, 2])), rgb(112, 82, 66), horn), col)
 		body = np.isin(region, ["body", "drum"])
 		col = mix(col, rgb(244, 170, 98), body * 0.8 * smoothstep(0.3, 0.9, N[:, 1]) * smoothstep(1.1, 0.8, z))
+		up = smoothstep(0.8, 1.1, z)
+		wing = mix(mix(rgb(150, 62, 38), rgb(206, 104, 56), up), mix(rgb(34, 42, 68), rgb(60, 74, 112), up), smoothstep(-0.12, -0.24, y + 0.25 * (z - 0.95)))
+		on = np.where(region == "wing", 1.0, np.isin(region, ["body", "neck"]) * wing_mask(P))		# the body under it too, or it smudges the wing
+		col = mix(col, wing, on)
 		edge = smoothstep(0.55, 0.52, z)
 		col = np.where((region == "axe")[:, None], mix(rgb(112, 124, 144), rgb(232, 240, 248), edge), col)
 		cape = mix(rgb(56, 66, 92), rgb(110, 124, 152), smoothstep(-0.2, 0.9, N[:, 2]))
@@ -331,7 +335,7 @@ def decora(s):
 	"""A longship the ice caught, sail and all."""
 	k, g = s.k, s.part("Glow")
 	drift(k, (0, 0, 0), 3.9, 2.9, 0.9, 16, 5, "viking_floe")
-	R = Matrix.Translation((0, 0, 0.35)) @ Matrix.Rotation(0.12, 4, "Z") @ Matrix.Rotation(-0.07, 4, "Y")
+	R = Matrix.Translation((0.2, 0, 0.35)) @ Matrix.Rotation(0.12, 4, "Z") @ Matrix.Rotation(-0.07, 4, "Y") @ Matrix.Scale(0.93, 4)
 	rows = [R.to_4x4() @ V(0, 0, 0)] and []
 	H = ((-3.4, 0.1, 3.6, 2.5), (-2.9, 0.62, 3.0, 1.4), (-1.8, 1.25, 2.5, 0.4), (0, 1.5, 2.3, 0.1), (1.8, 1.25, 2.5, 0.4), (2.9, 0.62, 3.0, 1.4), (3.4, 0.1, 3.6, 2.5))
 	for x, w, top_, keel in H:

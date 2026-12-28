@@ -8,6 +8,7 @@ import race_chickens as C
 from race_chickens import Part, RaceChicken, SIDES, bc, chain_w, const_w, dress, mix, path, rgb, rot_x, smoothstep
 from race_courses import B, Matrix, TAU, V, along, ball, cone, puff, sign, smooth, sol, torus, vine  # noqa: F401
 from race_courses2 import X90, Y90
+from race_w2.kraken import wing_mask
 
 PAINTS = {
     "dino_leaf": sol((30, 106, 50), (78, 162, 58), 1.0), "dino_leaf2": sol((66, 138, 38), (132, 196, 62), 1.0), "dino_leaf3": sol((18, 84, 66), (48, 136, 92), 1.0),
@@ -83,7 +84,7 @@ class Bird(RaceChicken):
         # Saddles over the back and round the tail, each running out to a point down the side
         back = np.isin(region, ["body", "dtail"])
         u = (y + 1.12) / 0.27
-        half = 0.3 * smoothstep(np.where(y < -0.45, 0.8 + 0.1 * smoothstep(-0.7, -1.2, y), 0.78), 1.22, z)
+        half = (1 - wing_mask(P)) * 0.3 * smoothstep(np.where(y < -0.45, 0.8 + 0.1 * smoothstep(-0.7, -1.2, y), 0.78), 1.22, z)
         col = mix(col, rgb(14, 74, 84), 0.9 * back * (y < 0.24) * smoothstep(0.03, 0.0, np.abs(u - np.round(u)) - half) * (half > 0.01))
         # Plates across the chest and under the tail
         front = np.isin(region, ["body", "neck"]) * smoothstep(0.25, 0.42, N[:, 1] - 0.9 * np.abs(x)) * smoothstep(1.42, 1.36, z)
@@ -91,6 +92,8 @@ class Bird(RaceChicken):
         col = mix(col, mix(mix(rgb(222, 172, 98), rgb(255, 236, 182), smoothstep(0.0, 0.9, step)), rgb(255, 244, 206), 0.2 * lit), front)
         top = smoothstep(0.8, 1.12, z)                      # by height, not by which way it faces: the wing is thin
         col = np.where(wing[:, None], mix(mix(rgb(24, 104, 106), rgb(52, 156, 142), top), mix(rgb(222, 98, 42), rgb(255, 162, 74), top), smoothstep(-0.26, -0.28, y + 0.25 * (z - 0.95))), col)
+        under = np.isin(region, ["body", "neck"]) * wing_mask(P)    # plain, or it smudges the wing
+        col = mix(col, mix(rgb(24, 104, 106), rgb(52, 156, 142), top), under)
         q, r, a = self.frill_q(P)
         rim = self.edge(a) - r
         t = a / (math.pi * 0.72) * 3.5
@@ -99,6 +102,8 @@ class Bird(RaceChicken):
         f = mix(f, cream, smoothstep(0.05, 0.042, rim))
         col = np.where((region == "frill")[:, None], f, col)
         horn = mix(cream, rgb(150, 92, 62), smoothstep(0.68, 0.8, np.where(z > 1.85, y, 0.0)))
+        head = mix(mix(deep, teal, smoothstep(-0.7, 0.1, N[:, 2])), light, 0.45 * smoothstep(0.2, 1, N[:, 2]))
+        horn = mix(horn, head, (y > 0.5) * smoothstep(1.672, 1.655, z))     # the foot of the one on its nose stays skin
         col = np.where((region == "horn")[:, None], horn, col)
         return col
 
@@ -214,7 +219,7 @@ def eye(k, M, r):
 
 def baby(k, M, q, key="dino_teal", frill="dino_rust", shut=False):
     """The head of a very young Triceratops, looking along M's -Y; q its radius."""
-    ball(k, (0, 0, 0), q, key, 12, 7, 0.94, M)
+    ball(k, (0, 0, 0), q, key, 12 if q > 0.5 else 10, 7 if q > 0.5 else 5, 0.94, M)
     F_ = M @ Matrix.Translation((0, 0.28 * q, 0.28 * q)) @ Matrix.Rotation(-0.3, 4, "X") @ X90
     n = 21
     out = lambda r, z: [F_ @ V(math.sin(TAU * j / n) * r * q * (1 + 0.07 * math.cos(7 * TAU * j / n)), math.cos(TAU * j / n) * r * q * (1 + 0.07 * math.cos(7 * TAU * j / n)), z * q) for j in range(n)]
@@ -364,7 +369,7 @@ def longneck(s, e, keys, key2):
     P_ = lambda x, y, z: V(e * x, y, z)
     a, b = keys
     hide(k, [P_(15.0, 0.6, 4.4), P_(14.0, 0.7, 5.0), P_(12.4, 0.5, 5.4), P_(11.2, 0.1, 6.4), P_(10.6, -0.2, 8.3), P_(10.1, -0.3, 10.6), P_(8.7, -0.4, 13.2), P_(6.3, -0.45, 14.9), P_(4.0, -0.5, 15.2)],
-         [1.5, 2.2, 2.35, 1.95, 1.4, 1.12, 0.92, 0.8, 0.72], (a, a, b), 12, 3)
+         [1.5, 2.2, 2.35, 1.95, 1.4, 1.12, 0.92, 0.8, 0.72], (a, a, b), 10, 3)
     hide(k, [P_(14.2, 1.2, 4.4), P_(15.2, 1.5, 3.3), P_(15.5, 0.6, 2.0), P_(15.1, -1.2, 1.1), P_(13.4, -2.3, 0.7)], [1.5, 0.95, 0.62, 0.42, 0.12], (a, a, b), 8, 2)
     for x, y in ((11.6, -1.0), (11.7, 1.75), (14.2, -0.75), (14.2, 1.95)):
         k.lathe([(0.98, 0), (0.86, 0.7), (0.76, 1.8), (0.86, 3.6), (0.4, 5.2)], 10 if y < 0 else 7, a, at=P_(x, y, 0))

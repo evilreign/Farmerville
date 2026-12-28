@@ -10,6 +10,7 @@ from race_bridge_looks import wall, wood
 from race_chickens import RaceChicken, cone as spine, noise, path
 from race_courses import TAU, V, along, lantern, ring, sign, sol, torus, vine
 from race_courses2 import X90, Y90, ball
+from race_w2.forge import crisp
 
 PAINTS = {
     "bones_bone": sol((214, 194, 156), (252, 242, 214), 0.8), "bones_old": sol((176, 148, 112), (222, 198, 158), 0.8),
@@ -43,22 +44,26 @@ class Bird(RaceChicken):
     DROP = ("comb", "wattle", "tail", "wingL", "wingR")
     PAL = dict(base=rgb(70, 58, 82), light=rgb(112, 94, 124), deep=rgb(42, 34, 54), neck=rgb(86, 70, 98), edge=rgb(54, 44, 66),
                tail=rgb(70, 58, 82), leg=rgb(236, 218, 180), beak=rgb(255, 178, 52), comb=rgb(236, 218, 180))
-    TAIL = [(0, -0.42, 1.12), (0, -0.62, 1.17), (0, -0.83, 1.27), (0, -1.02, 1.44), (0, -1.15, 1.66), (0, -1.19, 1.92)]
+    TAIL = [(0, -0.42, 1.12), (0, -0.67, 1.2), (0, -0.92, 1.36), (0, -1.1, 1.6), (0, -1.17, 1.92)]
+
+    def paint(self, parts, P, N, variant, fp):
+        self.parts = parts
+        return super().paint(parts, P, N, variant, fp)
 
     def extras(self):
         w, out = const_w(Head=1), []
 
-        def skull(P):
+        def skull(P):                                       # worn low, as a helm: his own eyes look out under its brows
             q = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
-            d = sd_ellipsoid(q, (0, 0.33, 1.77), (0.175, 0.2, 0.13))
-            d = smin(d, sd_roundbox(q, (0, 0.6, 1.79), (0.108, 0.235, 0.078), 0.05, bc.rot_x(-5)), 0.09)
-            d = smin(d, sd_roundcone(q, (0.135, 0.3, 1.74), (0.128, 0.3, 1.55), 0.055, 0.036), 0.05)   # cheeks, behind the eyes
-            d = smin(d, sd_roundcone(q, (0.115, 0.5, 1.86), (0.17, 0.34, 1.905), 0.046, 0.024), 0.03)    # brows
-            return smax(d, np.minimum(1.655 - q[:, 2], q[:, 1] - 0.36), 0.02)                          # nothing low in front
-        out.append(Part("skull", skull, 0.012, w, "bone", tau=0.008))
+            d = sd_ellipsoid(q, (0, 0.32, 1.7), (0.195, 0.205, 0.175))
+            d = smin(d, sd_roundbox(q, (0, 0.6, 1.768), (0.122, 0.25, 0.082), 0.055, bc.rot_x(-6)), 0.09)
+            d = smin(d, sd_roundcone(q, (0.165, 0.29, 1.66), (0.15, 0.31, 1.45), 0.06, 0.04), 0.05)    # cheeks, behind the eyes
+            d = smin(d, sd_roundcone(q, (0.125, 0.56, 1.775), (0.205, 0.33, 1.83), 0.05, 0.034), 0.025)   # brows
+            return smax(d, np.minimum(1.685 - 0.05 * np.clip(q[:, 1] - 0.5, 0, 1) - q[:, 2], q[:, 1] - 0.37), 0.02)     # nothing low in front
+        out.append(Part("skull", skull, 0.008, w, "bone", tau=0.008))
         for sx in (-1, 1):
-            for y, L, r in ((0.7, 0.115, 0.036), (0.8, 0.13, 0.034)):
-                out.append(Part("tooth", spine((sx * 0.088, y, 1.735), (sx * 0.094, y + 0.012, 1.735 - L), r, 0.009), 0.01, w, "tooth", tau=0.006))
+            for y, L, r in ((0.7, 0.13, 0.042), (0.81, 0.15, 0.04)):
+                out.append(Part("tooth", spine((sx * 0.1, y, 1.72), (sx * 0.106, y + 0.012, 1.72 - L), r, 0.01), 0.01, w, "tooth", tau=0.006))
 
         def ribs(P):                                        # three broad pairs, off one broad backbone
             T = self.torso_sdf(P)
@@ -72,29 +77,29 @@ class Bird(RaceChicken):
             return smax(np.abs(T - 0.02) - 0.03, d, 0.025)
         back = lambda P: {"Hips": np.clip(0.5 - P[:, 1] / 0.35, 0, 1), "Chest": np.clip(0.5 + P[:, 1] / 0.35, 0, 1)}
         out.append(Part("ribs", ribs, 0.008, back, "bone", tau=0.008))
-        for (y, z), L, b in (((0.02, 1.25), 0.2, "Spine"), ((-0.22, 1.27), 0.24, "Hips")):              # two tall spines on the back
+        for (y, z), L, b in (((-0.06, 1.26), 0.24, "Spine"),):      # one tall spine on the back
             out.append(Part("fin", spine((0, y, z - 0.02), (0, y - 0.1, z + L), 0.06, 0.03), 0.03, const_w(**{b: 1}), "bone", tau=0.01))
         for (y, z, r), b in (((0.15, 1.36, 0.075), "Neck2"), ((0.07, 1.17, 0.085), "Neck")):            # and two on the neck
             out.append(Part("nape", (lambda c, r: lambda P: sd_ellipsoid(P, c, (r, r * 0.85, r * 0.72), bc.rot_x(28)))((0, y, z), r), 0.015, const_w(**{b: 1}), "bone", tau=0.01))
         out.append(Part("heart", lambda P: sd_ellipsoid(P, (0, 0.44, 0.97), (0.085, 0.06, 0.1)), 0.0, const_w(Chest=1), "amber", tau=0.005))
 
         T = self.TAIL
-        tw = chain_w(T, ["Tail1", "Tail1", "Tail2", "Tail2", "Tail2"], blend=0.4, start="Hips")
-        out.append(Part("cord", path([(0, -0.3, 1.08)] + T, [0.17, 0.1, 0.06, 0.05, 0.045, 0.04, 0.02]), 0.06, tw, "body"))
-        for i in range(5):
+        tw = chain_w(T, ["Tail1", "Tail1", "Tail2", "Tail2"], blend=0.4, start="Hips")
+        out.append(Part("cord", path([(0, -0.3, 1.08)] + T, [0.17, 0.11, 0.075, 0.065, 0.055, 0.02]), 0.06, tw, "body"))
+        for i in range(4):                                  # three great vertebrae and the tip
             a, b = np.array(T[i]), np.array(T[i + 1])
             d = (b - a) / np.linalg.norm(b - a)
             up = np.array((0, d[2], -d[1]))
             up = up if up[2] > 0 or up[1] < 0 else -up
-            r, m = (0.155, 0.14, 0.125, 0.11, 0.08)[i], (a + b) / 2 - 0.02 * d
-            if i == 4:
-                out.append(Part("tip", spine(tuple(a), tuple(b + 0.05 * d), 0.082, 0.015), 0.006, tw, "bone", tau=0.008))
+            r, m = (0.175, 0.155, 0.135, 0.09)[i], (a + b) / 2 - 0.02 * d
+            if i == 3:
+                out.append(Part("tip", spine(tuple(a), tuple(b + 0.05 * d), 0.095, 0.015), 0.006, tw, "bone", tau=0.008))
                 break
 
             def vertebra(P, m=m, d=d, up=up, r=r, i=i):
                 q = P - m
                 l, rad = q @ d, np.linalg.norm(q - np.outer(q @ d, d), axis=1)
-                D = smax(np.abs(l) - 0.076, rad - r * (0.8 + 0.2 * smoothstep(0.0, 0.07, np.abs(l))), 0.025)
+                D = smax(np.abs(l) - 0.092, rad - r * (0.8 + 0.2 * smoothstep(0.0, 0.07, np.abs(l))), 0.025)
                 D = smin(D, sd_roundcone(P, m, m + up * r * 2.0 - d * 0.03, r * 0.42, r * 0.24), 0.03)
                 if i == 0:
                     return D
@@ -112,8 +117,8 @@ class Bird(RaceChicken):
                     for e in (-1, 1):
                         d = smin(d, sd_ellipsoid(P, np.array(p) + e * n, (r * 1.35,) * 3), 0.02)
                 return d
-            out.append(Part("arm" + s, (lambda S, E: lambda P: limb(P, S, E, 0.047))(S, E), 0.012, u, "bone", tau=0.01))
-            out.append(Part("fore" + s, (lambda E, H: lambda P: limb(P, E, H, 0.04))(E, H), 0.01, lo, "bone", tau=0.01))
+            out.append(Part("arm" + s, (lambda S, E: lambda P: limb(P, S, E, 0.047))(S, E), 0.012, u, "limb", tau=0.01))
+            out.append(Part("fore" + s, (lambda E, H: lambda P: limb(P, E, H, 0.04))(E, H), 0.01, lo, "limb", tau=0.01))
             for dx, dz in ((0.03, 0.045), (-0.02, -0.04)):
                 out.append(Part("claw", path([H, (H[0] + sx * dx, 0.25, H[2] + dz), (H[0] + sx * dx * 0.6, 0.3, H[2] + dz - 0.09)], [0.04, 0.036, 0.012]), 0.01, lo, "amber", tau=0.008))
         return out
@@ -124,15 +129,13 @@ class Bird(RaceChicken):
         col = mix(col, rgb(122, 92, 138), dark * 0.5 * smoothstep(0.2, 0.9, noise(P, 6, 11)))           # smoke
         warm = np.exp(-(np.linalg.norm(P - np.array((0, 0.44, 0.97)), axis=1) / 0.17) ** 2)             # lit by its own heart
         col = mix(col, rgb(255, 128, 30), dark * 0.85 * warm)
-        for name, (c0, c1) in dict(bone=BONE, tooth=(rgb(248, 226, 178), rgb(255, 252, 236)), amber=AMBER).items():
-            col = np.where((region == name)[:, None], mix(c0, c1, smoothstep(-0.5, 0.8, N[:, 2])), col)
+        for name, (c0, c1) in dict(bone=BONE, limb=BONE, tooth=(rgb(248, 226, 178), rgb(255, 252, 236)), amber=AMBER).items():
+            col = mix(col, mix(c0, c1, smoothstep(-0.5, 0.8, N[:, 2])), crisp(self.parts, P, name, 0.0 if name == "limb" else 0.007))
         b = region == "bone"
         col = mix(col, rgb(184, 150, 108), b * 0.4 * smoothstep(0.3, 0.9, noise(P, 10, 5)))
-        a = np.stack([np.abs(x), y, z], 1)
+        a = np.stack([np.abs(x), y, z], 1)                  # one window in the snout a side, and one nostril
         head = b * (y > 0.2) * (z > 1.6)
-        col = mix(col, rgb(58, 40, 48), head * soft_ell(a, (0.165, 0.42, 1.79), (0.07, 0.062, 0.05), 0.12))      # one big socket a side, a coal in it
-        col = mix(col, rgb(255, 156, 24), head * soft_ell(a, (0.165, 0.42, 1.79), (0.06, 0.036, 0.03), 0.3))
-        col = mix(col, rgb(82, 58, 58), head * soft_ell(a, (0.105, 0.62, 1.8), (0.04, 0.07, 0.03), 0.12))
+        col = mix(col, rgb(66, 46, 54), head * soft_ell(a, (0.14, 0.615, 1.79), (0.05, 0.06, 0.032), 0.12))
         return col
 
 
@@ -267,7 +270,7 @@ def hurdle(s):                                              # somebody's thigh b
 
 
 def bale(s):                                                # still hungry
-    boulders(s, "bones_red", ((-1.75, 0.5, 1.4), (1.7, 0.7, 1.3), (0.2, 1.5, 2.0)))
+    boulders(s, "bones_red", ((-1.5, 0.5, 1.4), (1.5, 0.7, 1.3), (0.2, 1.0, 2.0)))
     boulder(s.k, (0, 0.5, 0), 2.9, "bones_pale", 1, 0.24)
     rex(s, Matrix.Translation((0, 0.75, 1.6)) @ Matrix.Rotation(-0.24, 4, "X"), 1.13, jaw=0.24)
 
@@ -289,7 +292,7 @@ def boost(s):                                               # amber, and somebod
     for a in (0, math.pi):
         footprint(k, Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0, -0.36, 1.2)), 0.6, 0.12, "bones_deep")
     for e in (-1, 1):
-        vine(k, [(0, 0, 0.12), (e * 0.55, 0, 0.32), (e * 0.86, 0, 1.0), (e * 0.8, 0, 1.75)], [0.13, 0.14, 0.12, 0.03], "bones_bone", 7)
+        vine(k, [(0, 0, 0.12), (e * 0.42, 0, 0.3), (e * 0.72, 0, 0.95), (e * 0.66, 0, 1.75)], [0.13, 0.14, 0.12, 0.03], "bones_bone", 7)
     ball(k, (0, 0, 0.16), 0.2, "bones_bone", 9, 6)
 
 
@@ -343,7 +346,7 @@ def decora(s):                                              # the big one, still
         k.tube([F @ (pts[i] + ax * d.length * 0.45), F @ (pts[i] + ax * d.length * 0.45 + side * r * 2.0)], [r * 0.42, r * 0.24], "bones_bone", 6)
     vine(k, [F @ V(-0.8, 0, 1.5), F @ V(-1.7, 0, 1.3), F @ V(-2.6, 0, 1.6), F @ V(-2.95, 0, 2.3)], [0.2, 0.17, 0.12, 0.04], "bones_bone", 7)
     for i, (x, z) in enumerate(((0.75, 5.8), (1.05, 4.85), (1.05, 3.9))):     # three ribs round a heart of amber
-        vine(k, [F @ V(x, -0.05, z), F @ V(x - 0.8, -0.35, z + 0.12 - 0.12 * i), F @ V(x - 1.75 + 0.1 * i, -0.4, z - 0.45), F @ V(x - 2.15 + 0.2 * i, -0.15, z - 1.0 + 0.1 * i)], [0.2, 0.21, 0.17, 0.08], "bones_bone", 7, 3)
+        vine(k, [F @ V(x, -0.05, z), F @ V(x - 0.8, -0.35, z + 0.12 - 0.12 * i), F @ V(x - 1.75 + 0.1 * i, -0.4, z - 0.45), F @ V(x - 2.15 + 0.2 * i, -0.15, z - 1.0 + 0.1 * i)], [0.2, 0.21, 0.17, 0.08], "bones_bone", 6, 3)
     g.lathe([(0.42, 0), (0.36, 0.28), (0, 0.4)], 10, "r_glow", M=F @ Matrix.Translation((-0.35, 0.02, 4.0)) @ X90)
     femur(k, F @ V(1.0, -0.15, 2.4), F @ V(2.5, -0.15, 1.5), 0.25, "bones_bone")
     femur(k, F @ V(2.45, -0.15, 1.3), F @ V(1.7, -0.15, 0.35), 0.2, "bones_bone")

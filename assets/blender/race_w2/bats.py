@@ -69,6 +69,16 @@ class Bird(RaceChicken):
     TIPS = ((0.2, 0.66), (0.5, 0.5), (0.6, 0.2), (0.4, -0.1))
     FAN = ((-0.36, 0.24), (-0.17, 0.52), (0.17, 0.52), (0.36, 0.24))
 
+    def is_face(self, c):
+        """The wings too get their own place in the texture: in one piece with the body they lie over the ruff in it, and
+        the paint of the one turns up on the other."""
+        P = np.array([c[:]], float)
+        return super().is_face(c) or bool(abs(c[0]) > 0.2 and c[2] > 0.95 and self.torso_sdf(P)[0] > 0.035)
+
+    @staticmethod
+    def ear_half(t):
+        return 0.16 * np.sin(np.pi * np.clip(0.1 + 0.9 * t, 0, 1)) ** 0.75 * (1 - 0.25 * t) + 0.004
+
     @staticmethod
     def wing_frame(sx):
         lean = np.radians(42)
@@ -82,22 +92,23 @@ class Bird(RaceChicken):
     def extras(self):
         out, w = [], const_w(Head=1)
         for s, sx in SIDES.items():                             # the ears: tall leaves, cupped to the front
-            base, R = np.array((sx * 0.075, 0.37, 1.665)), rot_x(6) @ bc.rot_y(sx * 21)
+            base, R = np.array((sx * 0.07, 0.345, 1.665)), rot_x(6) @ bc.rot_y(sx * 21)
 
             def ear(P, base=base, R=R):
                 q = (P - base) @ R
                 t = np.clip(q[:, 2] / 0.6, 0, 1)
-                half = 0.16 * np.sin(np.pi * np.clip(0.2 + 0.8 * t, 0, 1)) ** 0.75 * (1 - 0.25 * t) + 0.004
+                half = self.ear_half(t)
                 bow = q[:, 1] - 2.6 * q[:, 0] ** 2 * (1 - 0.35 * t) + 0.05 * t ** 2
-                return bc.smax(bc.smax(np.abs(bow) * 0.72 - 0.02, (np.abs(q[:, 0]) - half) * 0.8, 0.012), np.maximum(-q[:, 2] - 0.03, q[:, 2] - 0.6), 0.012)
+                return bc.smax(bc.smax(np.abs(bow) * 0.72 - 0.026, (np.abs(q[:, 0]) - half) * 0.8, 0.012), np.maximum(-q[:, 2] - 0.03, q[:, 2] - 0.6), 0.012)
             out.append(Part("ear" + s, ear, 0.02, w, "ear", tau=0.008))
-            out.append(Part("fang", cone((sx * 0.032, 0.575, 1.525), (sx * 0.034, 0.585, 1.45), 0.02, 0.006), 0.0, w, "fang", tau=0.004))
+            out.append(Part("fang", cone((sx * 0.04, 0.57, 1.525), (sx * 0.042, 0.58, 1.445), 0.021, 0.007), 0.0, w, "fang", tau=0.004))
         n = 9                                                   # a ruff of long tufts
         for i in range(n):
             a = 2 * np.pi * i / n
             c, d = np.sin(a), np.cos(a)
-            p0, p1 = (c * 0.09, 0.24 + d * 0.09, 1.27 - d * 0.05), (c * 0.215, 0.215 + d * 0.21, 1.13 - d * 0.1)
-            p2 = (c * 0.285, 0.2 + d * 0.29, 1.03 - d * 0.1)
+            out_ = 1 - 0.3 * c * c * (d < 0.6)                  # shorter at the sides, clear of the shoulders
+            p0, p1 = (c * 0.09, 0.24 + d * 0.09, 1.27 - d * 0.05), (c * 0.215 * out_, 0.235 + d * 0.21, 1.14 - d * 0.1)
+            p2 = (c * 0.285 * out_, 0.24 + d * 0.27, 1.03 - d * 0.1 + 0.07 * (out_ < 1))
             out.append(Part("ruff", path([p0, p1, p2], [0.085, 0.075, 0.012]), 0.02, const_w(Neck=0.5, Chest=0.5), "ruff", tau=0.01))
 
         def web(frame, outline, thick, bow, name, bones, k=0.0):
@@ -118,7 +129,7 @@ class Bird(RaceChicken):
                 return {up: (1 - t) * (1 - root), lo: t * (1 - root), "Chest": root}
             at = lambda p, lift=0.0: tuple(o + u * p[0] + v * p[1] + m * (0.08 * math.sin(math.pi * min(1, max(0, p[0] / 0.6))) + lift))
             outline = [(0, -0.02), self.HAND] + bows(self.TIPS, (0.08, 0.2), 0.3)
-            out.append(web(fr, outline, 0.015, lambda a, b: 0.08 * np.sin(np.pi * np.clip(a / 0.6, 0, 1)), "web" + s, wingw))
+            out.append(web(fr, outline, 0.021, lambda a, b: 0.08 * np.sin(np.pi * np.clip(a / 0.6, 0, 1)), "web" + s, wingw))
             out.append(Part("arm", path([tuple(o - v * 0.02), at((-0.045, 0.16)), at(self.HAND)], [0.075, 0.05, 0.043]), 0.01, wingw, "arm", tau=0.008))
             for tip in self.TIPS[:3]:
                 mid = tuple(self.HAND[i] * 0.45 + tip[i] * 0.55 + (0.03 if i else 0.02) for i in (0, 1))
@@ -128,10 +139,10 @@ class Bird(RaceChicken):
         fr = o, u, v, m = self.tail_frame()
         tail = const_w(Tail1=0.5, Tail2=0.5)
         out.append(Part("rump", cone((0, -0.38, 1.08), (0, -0.52, 1.24), 0.15, 0.07), 0.06, const_w(Hips=0.4, Tail1=0.6), "body"))
-        out.append(web(fr, [(0.07, -0.05), (-0.07, -0.05)] + bows(self.FAN, (0, 0.1), 0.26), 0.016, lambda a, b: 0.7 * a * a, "fan", tail))
+        out.append(web(fr, [(0.07, -0.05), (-0.07, -0.05)] + bows(self.FAN, (0, 0.1), 0.26), 0.021, lambda a, b: 0.7 * a * a, "fan", tail))
         for tip in self.FAN:
             pt = lambda q: tuple(o + u * tip[0] * q + v * tip[1] * q + m * 0.7 * (tip[0] * q) ** 2)
-            out.append(Part("spine", path([pt(0.0), pt(0.5), pt(1.0)], [0.042, 0.032, 0.016]), 0.006, tail, "arm", tau=0.006))
+            out.append(Part("spine", path([pt(0.0), pt(0.35), pt(0.7), pt(1.0)], [0.046, 0.044, 0.038, 0.024]), 0.006, tail, "arm", tau=0.006))
         return out
 
     def shade(self, col, region, P, N, fp):
@@ -156,8 +167,8 @@ class Bird(RaceChicken):
         ear = region == "ear"
         inner = ear * smoothstep(0.1, 0.4, N[:, 1])
         col = np.where(ear[:, None], mix(self.PAL["base"], self.PAL["light"], smoothstep(1.8, 2.2, z)), col)
-        side = np.abs(np.abs(x) - (0.075 + 0.38 * (z - 1.665)))
-        col = mix(col, mix(rgb(178, 70, 132), rgb(255, 150, 186), smoothstep(1.7, 2.1, z)), inner * smoothstep(0.125, 0.105, side))
+        side = np.abs(np.abs(x) - (0.07 + 0.38 * (z - 1.665)))
+        col = mix(col, mix(rgb(178, 70, 132), rgb(255, 150, 186), smoothstep(1.7, 2.1, z)), inner * smoothstep(-0.026, -0.036, side - self.ear_half(np.clip((z - 1.665) / 0.56, 0, 1))))
         beak = (region == "beak") | (region == "fang") & (z > 1.505)
         col = np.where(beak[:, None], mix(rgb(226, 142, 48), rgb(255, 214, 112), smoothstep(-0.6, 0.6, N[:, 2])), col)
         region = np.where(beak, "beak", region)
@@ -368,25 +379,25 @@ def arch(s):
     k, g = s.k, s.part("Glow")
     for e in (-1, 1):                                       # where the roof has grown down to the floor
         prof = [(2.1, 0), (1.75, 0.7), (1.3, 2.6), (1.38, 3.2), (0.98, 5.6), (0.94, 7.0), (1.12, 8.6), (1.06, 9.2), (1.5, 11.4), (2.0, 13.0), (1.5, 14.3), (0.5, 14.9)]
-        n = 12
+        n = 10
         rows = [[V(e * 11.3 + math.cos(a) * w, math.sin(a) * w * 0.95, z) for a in [TAU * j / n for j in range(n)] for w in [r * (1 + 0.08 * math.sin(3 * a + e) + 0.05 * math.sin(5 * a + z * 0.4))]] for r, z in prof]
         k.loft(rows[:5], "bats_rock")
         k.loft(rows[4:8], "bats_pale")
         k.loft(rows[7:], "bats_rock")
-        drip(k, (e * 13.4, -0.9, 0), 4.6, 0.85, seed=2)
+        drip(k, (e * 13.4, -0.9, 0), 4.6, 0.85, seed=2, sides=8)
         for x, h, r in ((8.75, 2.4, 0.55),):
-            drip(k, (e * x, -0.1, 12.6), h, r, -1, seed=x, sides=9)
+            drip(k, (e * x, -0.1, 12.6), h, r, -1, seed=x, sides=7)
         sleeper(s, (e * 7.15, -0.55, 12.6), 1.5, e * 0.12)
         k.tube([(e * 11.3, -1.2, 9.6), (e * 11.3, -2.2, 9.9), (e * 11.3, -2.3, 9.5)], [0.16, 0.12, 0.09], "bats_bone", 6)
         lantern(s, (e * 11.3, -2.3, 9.55), 0.75)
-        drip(k, (e * 11.4, 0, 14.4), 2.7, 0.75, seed=7)
+        drip(k, (e * 11.4, 0, 14.4), 2.7, 0.75, seed=7, sides=8)
         M = Matrix.Translation((e * 0.5, -0.95, 14.55)) @ (Matrix.Identity(4) if e > 0 else Matrix.Diagonal((-1, 1, 1, 1)))
         wing(k, M, 2.75, tips=((1.0, 0.7), (1.72, 0.42), (1.8, -0.2), (1.05, -0.5)), hand=(0.72, 0.5), root=((0, 0.1), (0, -0.42)), r=0.06, bow=0.12)
     top_, rad = smooth([(-11.6, 0, 12.9), (-8.0, 0, 13.2), (-4.0, 0, 13.6), (0, 0, 13.5), (4.0, 0, 13.6), (8.0, 0, 13.2), (11.6, 0, 12.9)], [1.2, 0.95, 1.05, 0.95, 1.05, 0.95, 1.2], 1)
-    k.tube(top_, rad, "bats_rock", 10)
+    k.tube(top_, rad, "bats_rock", 8)
     moon(s, Matrix.Translation((0, 0.1, 15.55)) @ X90, 2.35, 0.4)
-    ball(k, (0, -0.95, 14.35), 0.66, "bats_fur", 12, 7, 1.25)
-    face(s, Matrix.Translation((0, -1.3, 15.05)), 0.7, True)
+    ball(k, (0, -0.95, 14.35), 0.66, "bats_fur", 10, 6, 1.25)
+    face(s, Matrix.Translation((0, -1.3, 15.05)), 0.7, True, (10, 7))
     sign(s, 11.0, key="bats_dark", frame="bats_fur", y=-0.95)
 
 

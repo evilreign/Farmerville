@@ -114,7 +114,7 @@ class Bird(RaceChicken):
     TARGET_TRIS = 6000
     TRIS = (2000, 8000)
     LO, HI = (-0.78, -1.3, -0.03), (0.78, 0.85, 2.5)
-    DROP = ("comb", "wattle", "tail")
+    DROP = ("comb", "wattle", "tail", "wingL", "wingR")
     IRIS = rgb(255, 206, 92)
     EYE = (0.034, 0.034, 0.037)
     PAL = dict(base=rgb(172, 148, 226), light=rgb(216, 200, 252), deep=rgb(118, 96, 184), neck=rgb(226, 214, 255), edge=rgb(126, 100, 200),
@@ -129,7 +129,7 @@ class Bird(RaceChicken):
         out = []
         for s, sx in SIDES.items():
             at, u, v = self.sheet(sx)
-            back = const_w(Spine=0.62, Chest=0.24, **{f"Wing{s}_Upper": 0.14})
+            back = const_w(Spine=0.55, Chest=0.25, **{f"Wing{s}_Upper": 0.2})
             out.append(Part("hind" + s, plate(HIND, at - (sx * 0.0, 0.03, 0.02), u, v, 0.02, 0.25 * sx), 0.02, back, "hind", tau=0.008))
             out.append(Part("fore" + s, plate(FORE, at + (sx * 0.0, 0.035, 0.03), u, v, 0.022, 0.12 * sx), 0.02, back, "fore", tau=0.008))
             out.append(Part("shoulder" + s, ccone((sx * 0.09, 0.03, 1.13), (sx * 0.2, 0.0, 1.32), 0.09, 0.05), 0.05, const_w(Spine=0.7, Chest=0.3), "fluff", tau=0.012))

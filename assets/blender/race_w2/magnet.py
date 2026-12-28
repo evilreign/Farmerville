@@ -5,9 +5,10 @@ import math
 import numpy as np
 
 import race_chickens as C
-from race_chickens import Part, RaceChicken, SIDES, bc, const_w, dress, mix, path, rgb, rot_x, smoothstep
+from race_chickens import Part, RaceChicken, SIDES, bc, const_w, dress, mix, rgb, rot_x, smoothstep
 from race_courses import B, Matrix, TAU, V, along, ball, cone, puddle, ring, sign, smooth, sol, spike, torus, vine  # noqa: F401
 from race_courses2 import X90, Y90, bolt
+from race_w2.drill import plate_wings
 
 PAINTS = {
     "magnet_red": sol((186, 34, 40), (236, 72, 62), 0.6), "magnet_blue": sol((34, 78, 190), (78, 138, 246), 0.6),
@@ -67,18 +68,21 @@ class Bird(RaceChicken):
     COMB = U((0, 0.35, 1.875), bc.rot_z(-90), 0.115, 0.05, 0.052, 0.15, 0.085)
     BARS = (((0.47, 0.0, 1.3), (0.074, 0.21, 0.074), 20, -16), ((0.33, -0.14, 1.6), (0.064, 0.16, 0.064), -24, 14))
 
+    def build_parts(self):
+        return plate_wings(self, super().build_parts())
+
     def extras(self):
         tail, head = const_w(Tail1=0.5, Tail2=0.5), const_w(Head=1)
         out = [Part("rump", C.cone((0, -0.36, 1.06), (0, -0.56, 1.16), 0.17, 0.09), 0.06, tail, "steel", tau=0.01),
                Part("tailU", self.TAIL.sdf, 0.0, tail, "tailU", tau=0.006), Part("combU", self.COMB.sdf, 0.0, head, "combU", tau=0.006)]
         t, c = self.TAIL, self.COMB                         # what jumps from pole to pole
-        for h, dy in ((0.13, 0.0), (0.27, 0.0)):
-            pts = [t.world((math.cos(a) * t.r, dy, t.leg - 0.02 + math.sin(a) * h)) for a in np.linspace(math.pi, 0, 7)]
-            out.append(Part("arc", path(pts, [0.027] * 7), 0.0, tail, "arc", tau=0.005))
+        for h in (0.15, 0.33):
+            pts = [t.world((math.cos(a) * t.r, 0, t.leg - 0.02 + math.sin(a) * h)) for a in np.linspace(math.pi, 0, 17)]
+            out.append(Part("arc", (lambda pts: lambda P: bc.sd_capsule_path(P, pts, [0.036] * 17))(pts), 0.0, tail, "arc", tau=0.005))
         for zz in (0.02, 0.13):                             # two turns of copper round each leg of it
             out.append(Part("coil", (lambda zz: lambda P: bc.smax(np.maximum(np.abs(np.abs(t.q(P)[:, 0]) - t.r) - t.hw, np.abs(t.q(P)[:, 1]) - t.hd) - 0.032, np.abs(t.q(P)[:, 2] - zz) - 0.036, 0.02))(zz), 0.0, tail, "coil", tau=0.006))
-        pts = [c.world((math.cos(a) * c.r, 0, c.leg - 0.01 + math.sin(a) * 0.09)) for a in np.linspace(math.pi, 0, 5)]
-        out.append(Part("arc", path(pts, [0.024] * 5), 0.0, head, "arc", tau=0.005))
+        arc = [c.world((math.cos(a) * c.r, 0, c.leg - 0.01 + math.sin(a) * 0.1)) for a in np.linspace(math.pi, 0, 13)]
+        out.append(Part("arc", lambda P: bc.sd_capsule_path(P, arc, [0.031] * 13), 0.0, head, "arc", tau=0.005))
         for sx in (-1, 1):                                  # iron that can't leave him alone
             for (x, y, z), half, a, b in self.BARS:
                 R = bc.rot_y(sx * b) @ rot_x(a)
@@ -104,7 +108,7 @@ class Bird(RaceChicken):
         wing = region == "wing"                             # a pole on either side, silver at the end of it
         top = smoothstep(0.78, 1.12, z)
         c = np.where((x < 0)[:, None], mix(RED[0], RED[1], top), mix(BLUE[0], BLUE[1], top))
-        c = mix(c, mix(rgb(140, 150, 172), rgb(206, 214, 230), top), smoothstep(-0.262, -0.27, y))
+        c = mix(c, mix(rgb(140, 150, 172), rgb(206, 214, 230), top), smoothstep(-0.192, -0.2, y + 0.35 * (z - 0.97)))
         col = np.where(wing[:, None], c, col)
         for name, u in (("tailU", self.TAIL), ("combU", self.COMB)):
             col = np.where((region == name)[:, None], u.paint(P, N), col)
@@ -176,14 +180,14 @@ def field(g, pts, t, per=6, sides=5):
 def hurdle(s):                                              # two magnets with an iron bar between them that touches neither
     k, g = s.k, s.part("Glow")
     for e in (-1, 1):
-        M = Matrix.Translation((e * 1.92, 0, 1.02)) @ Matrix.Rotation(-e * math.pi / 2, 4, "Y")
+        M = Matrix.Translation((e * 1.66, 0, 1.02)) @ Matrix.Rotation(-e * math.pi / 2, 4, "Y")
         shoe(k, M, 0.62, 0.24, 0.3, 0.62, 0.3, 5)
-        k.box((1.0, 1.1, 0.18), (e * 1.98, 0, 0.09), "magnet_dark", 0.05)
-    slab(k, (0, 0, 1.32), (2.3, 0.4, 0.4), "magnet_steel", 0.0, 0.0, 0.0, 0.06)
+        k.box((1.0, 1.1, 0.18), (e * 1.74, 0, 0.09), "magnet_dark", 0.05)
+    slab(k, (0, 0, 1.32), (1.84, 0.4, 0.4), "magnet_steel", 0.0, 0.0, 0.0, 0.06)
     for e, key in ((-1, "magnet_red"), (1, "magnet_blue")):
-        slab(k, (e * 0.86, 0, 1.32), (0.34, 0.46, 0.46), key, 0, 0, 0, 0.05)
+        slab(k, (e * 0.66, 0, 1.32), (0.34, 0.46, 0.46), key, 0, 0, 0, 0.05)
     for z, up in ((1.66, 0.16), (0.42, 0.28)):
-        field(g, [(-1.28, 0, z), (-0.6, 0, z + up * 0.75), (0, 0, z + up), (0.6, 0, z + up * 0.75), (1.28, 0, z)], 0.055, 3)
+        field(g, [(-1.02, 0, z), (-0.5, 0, z + up * 0.75), (0, 0, z + up), (0.5, 0, z + up * 0.75), (1.02, 0, z)], 0.055, 3)
 
 
 def bale(s):                                                # a lifting magnet that won't give back what it has lifted
@@ -194,7 +198,7 @@ def bale(s):                                                # a lifting magnet t
         coil(k, Matrix.Translation((e * 1.28, 0, 1.15)), 0.66, 1.15, 3, 0.14, n=12, sy=1.12)
     slab(k, (0, 0.05, 1.15), (1.6, 1.7, 1.7), "magnet_iron", 0.0, 0.12, 0.2, 0.16)
     slab(k, (0.05, 0.0, 2.5), (1.15, 1.2, 0.72), "magnet_steel", 0.0, -0.2, -0.3, 0.12)
-    for x, y, z, q, b in ((-1.95, -0.4, 0.5, 0.95, 0.25), (1.9, -0.35, 0.42, 0.8, -0.3)):
+    for x, y, z, q, b in ((-1.68, -0.62, 0.46, 0.85, 0.2), (1.7, -0.6, 0.4, 0.75, -0.25)):
         slab(k, (x, y, z), (q, q, q), "magnet_dark", 0.1, b, b * 2, 0.1)
     girder(k, Matrix.Translation((0, 0.85, 0.42)) @ Matrix.Rotation(0.1, 4, "Z"), 4.1, 0.22, 0.32, "magnet_steel")
     field(g, [(-1.62, -0.3, 3.6), (-0.95, -0.4, 4.25), (0, -0.45, 4.5), (0.95, -0.4, 4.25), (1.62, -0.3, 3.6)], 0.075, 4)

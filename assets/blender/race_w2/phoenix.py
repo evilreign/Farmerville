@@ -70,9 +70,14 @@ class Blade:
             c = np.clip(along_, 0, L)
             off = q - c[:, None] * d
             dist = np.linalg.norm(off, axis=1)
+            beyond = np.abs(along_ - c)                         # only its two ends end: at a bend the next piece carries on
+            if 0 < i:
+                beyond = np.where(along_ < 0, 0, beyond)
+            if i < len(self.p) - 2:
+                beyond = np.where(along_ > L, 0, beyond)
             m = dist < best
             best[m], t[m], u[m], v[m] = dist[m], (self.at[i] + c[m]) / self.length, off[m] @ s, off[m] @ np.cross(s, d)
-            over[m], W[m] = np.abs(along_ - c)[m], self.w[i] + (self.w[i + 1] - self.w[i]) * c[m] / L
+            over[m], W[m] = beyond[m], self.w[i] + (self.w[i + 1] - self.w[i]) * c[m] / L
         return t, u, v, over, W
 
     def __call__(self, P):
@@ -103,7 +108,7 @@ class Bird(RaceChicken):
     TARGET_TRIS = 6400
     TRIS = (2000, 8000)
     LO, HI = (-0.8, -1.62, -0.03), (0.8, 0.85, 2.62)
-    DROP = ("comb", "wattle", "tail")
+    DROP = ("comb", "wattle", "tail", "wingL", "wingR")
     IRIS = rgb(255, 232, 110)
     EYE = (0.032, 0.032, 0.035)
     PAL = dict(base=rgb(206, 42, 42), light=rgb(244, 84, 50), deep=rgb(150, 22, 42), neck=rgb(255, 150, 48), edge=rgb(150, 22, 42),

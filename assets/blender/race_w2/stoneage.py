@@ -8,6 +8,7 @@ import race_chickens as C
 from race_chickens import Part, RaceChicken, bc, cone as spikepart, const_w, dress, mix, path, rgb, smoothstep
 from race_courses import B, Matrix, TAU, V, along, ball, cone, flame, puddle, sign, smooth, sol, torus, vine  # noqa: F401
 from race_courses2 import X90, Y90
+from race_w2.kraken import neck_band, wing_mask
 
 PAINTS = {
     "stoneage_rock": sol((142, 126, 110), (200, 184, 162), 0.9), "stoneage_rock2": sol((108, 96, 90), (158, 144, 132), 0.9), "stoneage_slab": sol((206, 168, 120), (244, 212, 164), 0.7),
@@ -39,7 +40,8 @@ class Bird(RaceChicken):
     DROP = ("comb", "wattle", "tail")
     PAL = dict(base=rgb(124, 78, 58), light=rgb(178, 122, 88), deep=rgb(78, 48, 42), neck=rgb(160, 104, 72), edge=rgb(92, 54, 44),
                tail=rgb(228, 104, 40), leg=rgb(240, 178, 96), beak=rgb(252, 194, 92), comb=rgb(228, 104, 40))
-    AXE = (np.array((0.27, -0.1, 1.08)), np.array((-0.25, -0.27, 1.8)))
+    CLUB = (np.array((0.32, -0.13, 1.1)), np.array((-0.29, -0.25, 1.78)))
+    TEETH = [((sx * 0.13, 0.45 - 0.06 * abs(sx), 1.13 + 0.035 * abs(sx)), (sx * 0.16, 0.6 - 0.075 * abs(sx), 0.93 + 0.05 * abs(sx))) for sx in (-1, 0, 1)]
 
     def pelt(self, P):
         """From the left shoulder down across the chest, its hem cut with a flint, and a flap of it over the back."""
@@ -49,6 +51,8 @@ class Bird(RaceChicken):
         zig = np.abs(((a * 5 / math.pi + 0.5) % 1) * 2 - 1)
         front = np.maximum.reduce([0.0 - y, (z - 1.06 + 0.8 * x) * 0.78, (0.69 + 0.085 * zig - z) * 0.8])
         back = np.maximum.reduce([y - 0.1, -0.25 - y + 0.4 * x, (1.09 - z), (x + 0.1 + 0.3 * y) * 0.9])
+        q = np.stack([np.abs(x), y, z], 1)                  # it goes round the wings, not under them
+        d = bc.smax(d, 0.022 - bc.wing_patch(q, (0.3, -0.1, 0.97), (0.2, 0.32, 0.165), -10), 0.02)
         return bc.smax(d, np.minimum(front, back), 0.025)
 
     def extras(self):
@@ -66,25 +70,16 @@ class Bird(RaceChicken):
             return bc.smin(d, np.minimum(bc.sd_sphere(q, (0.3, 0, 0.042), 0.056), bc.sd_sphere(q, (0.3, 0, -0.042), 0.056)), 0.03)
         out.append(Part("bone", bone, 0.0, head, "bone", tau=0.008))
         out.append(Part("brow", path([(-0.105, 0.475, 1.688), (-0.05, 0.535, 1.672), (0.05, 0.535, 1.672), (0.105, 0.475, 1.688)], [0.02, 0.034, 0.034, 0.02]), 0.012, head, "hair", tau=0.008))
-        # An axe on his back: a stick, a stone and something to hold them together
-        a, b = self.AXE
-        out.append(Part("haft", spikepart(tuple(a), tuple(b + (b - a) * 0.12), 0.036, 0.046), 0.0, back, "wood", tau=0.006))
-        d = (b - a) / np.linalg.norm(b - a)
-        n = np.cross(d, (0, 1.0, 0)); n /= np.linalg.norm(n)
-        R = np.stack([n, np.cross(d, n), d], 1)
-
-        def stone(P):
-            q = (P - (b - d * 0.02)) @ R
-            u = q[:, 0] + 0.05
-            wide = 0.075 + 0.085 * smoothstep(-0.05, -0.27, u) - 0.02 * smoothstep(0.05, 0.2, u)
-            thick = 0.07 - 0.2 * np.maximum(-u - 0.06, 0)
-            return bc.smax(bc.smax(np.abs(q[:, 1]) - thick, np.abs(q[:, 2]) - wide, 0.04), np.abs(u + 0.055) - 0.235, 0.05) * 0.85
-        out.append(Part("stone", stone, 0.0, back, "stone", tau=0.008))
-        for off in (-0.125, 0.105):
-            out.append(Part("lash", (lambda c: lambda P: bc.sd_roundcone(P, tuple(c - d * 0.02), tuple(c + d * 0.02), 0.064, 0.064))(b + d * off), 0.0, back, "lash", tau=0.006))
+        # A club on his back: half a tree, thin where he holds it
+        a, b = self.CLUB
+        d = b - a
+        out.append(Part("club", path([tuple(a), tuple(a + d * 0.4), tuple(a + d * 0.72), tuple(b)], [0.044, 0.056, 0.125, 0.15]), 0.0, back, "club", tau=0.006))
+        out.append(Part("knob", lambda P: bc.sd_sphere(P, tuple(a), 0.066), 0.02, back, "club", tau=0.006))
+        for s, sx in (("L", -1), ("R", 1)):                 # shoulders: they close the gap at the front of the wings
+            out.append(Part("shoulder", spikepart((sx * 0.235, 0.15, 1.06), (sx * 0.25, 0.14, 0.92), 0.105, 0.1), 0.045, const_w(Chest=1), "body", tau=0.01))
         out.append(C.collar("lash", 1.2, 0.022, 0.016))
-        for sx in (-1, 0, 1):                               # one tooth for every fight he remembers
-            out.append(Part("tooth", spikepart((sx * 0.115, 0.43 - 0.045 * abs(sx), 1.135 + 0.03 * abs(sx)), (sx * 0.13, 0.545 - 0.05 * abs(sx), 0.97 + 0.03 * abs(sx)), 0.043, 0.012), 0.0, const_w(Neck=0.4, Chest=0.6), "bone", tau=0.006))
+        for p0, p1 in self.TEETH:                           # one tooth for every fight he remembers
+            out.append(Part("tooth", spikepart(p0, p1, 0.056, 0.014), 0.0, const_w(Neck=0.4, Chest=0.6), "bone", tau=0.006))
         tail = const_w(Tail1=0.5, Tail2=0.5)
         for sx, t, L, r in ((0, 62, 0.72, 0.1), (-0.55, 44, 0.7, 0.092), (0.55, 48, 0.66, 0.092), (-1, 24, 0.58, 0.084), (1, 20, 0.62, 0.084), (0, 30, 0.68, 0.09)):
             t = math.radians(t)
@@ -99,8 +94,9 @@ class Bird(RaceChicken):
         top = smoothstep(0.8, 1.12, z)
         wing = region == "wing"
         w = mix(rgb(104, 62, 48), rgb(158, 104, 74), top)
-        w = mix(w, mix(rgb(206, 88, 36), rgb(248, 140, 62), top), smoothstep(-0.255, -0.275, y + 0.2 * (z - 0.95)))
-        col = np.where(wing[:, None], w, col)
+        w = mix(w, mix(rgb(206, 88, 36), rgb(248, 140, 62), top), smoothstep(-0.2, -0.3, y + 0.2 * (z - 0.95)))
+        # the body under it gets the same paint: wing and flank are one island of the texture, else each smudges the other
+        col = mix(col, w, np.where(wing, 1.0, np.isin(region, ["body", "neck"]) * wing_mask(P)))
         fur = mix(rgb(226, 158, 70), rgb(255, 212, 130), lit)
         u = z * 0.9 - 0.62 * x - 0.35 * np.minimum(y, 0.1)  # a few broad stripes, each running thin to one side
         s = (u - 0.71) / 0.165
@@ -110,7 +106,17 @@ class Bird(RaceChicken):
         col = np.where((region == "plume")[:, None], plume, col)
         hair = mix(mix(rgb(214, 82, 30), rgb(255, 148, 60), lit), rgb(255, 190, 96), 0.7 * smoothstep(1.86, 2.08, z))
         col = np.where((region == "hair")[:, None], hair, col)
-        return dress(col, region, N, {"bone": (rgb(222, 208, 178), rgb(255, 252, 236)), "wood": (rgb(122, 78, 48), rgb(188, 134, 86)), "stone": (rgb(116, 116, 122), rgb(196, 194, 190)), "lash": (rgb(116, 70, 44), rgb(176, 118, 74))})
+        # The club: bark, a grip of hide, and the cut end of the tree
+        a, b = self.CLUB
+        t = (P - a) @ (b - a) / ((b - a) @ (b - a))
+        club = mix(rgb(120, 72, 42), rgb(190, 126, 74), lit)
+        club = mix(club, mix(rgb(196, 132, 78), rgb(250, 200, 128), lit), smoothstep(1.0, 1.05, t))
+        club = mix(club, mix(rgb(92, 46, 34), rgb(150, 84, 54), lit), smoothstep(0.33, 0.31, t))
+        col = np.where((region == "club")[:, None], club, col)
+        col = dress(col, region, N, {"bone": (rgb(222, 208, 178), rgb(255, 252, 236)), "lash": (rgb(116, 70, 44), rgb(176, 118, 74))})
+        col = mix(col, rgb(84, 44, 32), neck_band(P, region, 1.2, 0.02, ("neck", "body", "lash")))
+        tooth = np.min([spikepart(p0, p1, 0.056, 0.014)(P) for p0, p1 in self.TEETH], 0)
+        return mix(col, mix(rgb(222, 208, 178), rgb(255, 252, 236), lit), smoothstep(0.014, 0.008, tooth) * (y > 0.3))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -152,13 +158,13 @@ def tusk(k, pts, r, sides=9, per=4, tip=0.04, key="stoneage_ivory"):
     vine(k, pts, [r * (1 - 0.55 * (i / n) ** 1.4) if i < n else r * tip * 2 for i in range(n + 1)], key, sides, per)
 
 
-def lashing(k, M, r, h=0.4, key="stoneage_rope", sides=10):
-    """Rope, three turns of it, round M's Z."""
-    prof = []
-    for i in range(3):
-        z = -h / 2 + h * (i + 0.5) / 3
-        prof += [(r, z - h / 6), (r * 1.13 + 0.03, z), (r, z + h / 6)]
-    k.lathe([(r * 0.9, -h / 2)] + prof + [(r * 0.9, h / 2)], sides, key, M=M)
+def lashing(k, M, r, h=0.4, key="stoneage_rope", sides=8, turns=2):
+    """A few turns of rope round M's Z."""
+    prof = [(r, -h / 2)]
+    for i in range(turns):
+        z = -h / 2 + h * (i + 0.5) / turns
+        prof += [(r * 1.13 + 0.03, z), (r, z + h / 2 / turns)]
+    k.lathe(prof, sides, key, M=M, caps=False)
 
 
 def log(k, a, b, r, key="stoneage_log", end="stoneage_wood", sides=9, r1=None):
@@ -223,26 +229,26 @@ def skin(k, M, w, h, key="stoneage_hide", t=0.05, neck=True):
     k.prism([(x * w, z * h) for x, z in pts], -t, t, key, axis="Y", M=M)
 
 
-def mammoth(s, M, q, trunk="down", tusks=1.0, per=3):
+def mammoth(s, M, q, trunk="down", tusks=1.0, per=2, small=False):
     """A woolly one's head, q its radius, looking along M's -Y."""
     k = s.k
-    ball(k, (0, 0, 0), q, "stoneage_fur", 13, 8, 1.08, M)
-    ball(k, (0, 0, 0), 0.62 * q, "stoneage_fur2", 11, 6, 0.95, M @ Matrix.Translation((0, 0.1 * q, 0.82 * q)))
+    ball(k, (0, 0, 0), q, "stoneage_fur", 11 if small else 13, 7 if small else 8, 1.08, M)
+    ball(k, (0, 0, 0), 0.62 * q, "stoneage_fur2", 9, 5, 0.95, M @ Matrix.Translation((0, 0.1 * q, 0.82 * q)))
     R = M.to_3x3()
     for i in range(5):                                      # the fringe
         a = (i - 2) * 0.42
         cone(k, M @ V(math.sin(a) * 0.5 * q, -0.32 * q - math.cos(a) * 0.12 * q, 1.12 * q), R @ V(math.sin(a) * 0.9, -0.85, -0.95), 0.72 * q, 0.24 * q, "stoneage_fur2", 5)
     for e in (-1, 1):
-        ball(k, (0, 0, 0), 0.5 * q, "stoneage_fur2", 10, 6, 1.15, M @ Matrix.Translation((e * 1.08 * q, 0.12 * q, 0.12 * q)) @ Matrix.Rotation(e * 0.35, 4, "Y") @ Matrix.Diagonal((0.72, 0.3, 1, 1)))
+        ball(k, (0, 0, 0), 0.5 * q, "stoneage_fur2", 9, 5, 1.15, M @ Matrix.Translation((e * 1.08 * q, 0.12 * q, 0.12 * q)) @ Matrix.Rotation(e * 0.35, 4, "Y") @ Matrix.Diagonal((0.72, 0.3, 1, 1)))
         for i in range(3):                                  # and whiskers
             cone(k, M @ V(e * (0.62 + 0.13 * i) * q, (-0.5 + 0.34 * i) * q, -0.35 * q), R @ V(e * 0.3, -0.1, -1), 0.95 * q, 0.27 * q, "stoneage_fur" if i % 2 else "stoneage_fur2", 5)
         E = M @ Matrix.Translation((e * 0.44 * q, -0.86 * q, 0.2 * q)) @ Matrix.Rotation(e * 0.42, 4, "Z")
-        ball(k, (0, 0, 0), 0.2 * q, "stoneage_white", 9, 6, 1.15, E @ Matrix.Diagonal((1, 0.5, 1, 1)))
-        ball(k, (0, 0, 0), 0.12 * q, "stoneage_eye", 8, 5, 1.2, E @ Matrix.Translation((-e * 0.02 * q, -0.07 * q, -0.02 * q)) @ Matrix.Diagonal((1, 0.5, 1, 1)))
-        tusk(k, [M @ V(e * x * q, y * q, z * q) for x, y, z in ((0.42, -0.62, -0.42), (0.66, -1.02 * tusks, -0.78), (1.0, -1.36 * tusks, -0.72), (1.2, -1.52 * tusks, -0.3), (1.12, -1.6 * tusks, 0.16))], 0.17 * q, 8, per)
+        ball(k, (0, 0, 0), 0.2 * q, "stoneage_white", 9, 5, 1.15, E @ Matrix.Diagonal((1, 0.5, 1, 1)))
+        ball(k, (0, 0, 0), 0.12 * q, "stoneage_eye", 7, 4, 1.2, E @ Matrix.Translation((-e * 0.02 * q, -0.07 * q, -0.02 * q)) @ Matrix.Diagonal((1, 0.5, 1, 1)))
+        tusk(k, [M @ V(e * x * q, y * q, z * q) for x, y, z in ((0.42, -0.62, -0.42), (0.66, -1.02 * tusks, -0.78), (1.0, -1.36 * tusks, -0.72), (1.2, -1.52 * tusks, -0.3), (1.12, -1.6 * tusks, 0.16))], 0.17 * q, 7 if small else 8, per)
     paths = {"down": ((0, -0.78, 0.0), (0, -1.14, -0.3), (0, -1.26, -0.78), (0, -1.42, -1.14), (0, -1.72, -1.2), (0, -1.88, -0.98)),
              "up": ((0, -0.78, 0.0), (0, -1.2, -0.36), (0.04, -1.6, -0.5), (0.1, -1.98, -0.2), (0.12, -2.02, 0.35), (0.1, -1.72, 0.62))}[trunk]
-    vine(k, [M @ V(x * q, y * q, z * q) for x, y, z in paths], [0.38 * q, 0.34 * q, 0.27 * q, 0.22 * q, 0.18 * q, 0.15 * q], "stoneage_skin", 10, per)
+    vine(k, [M @ V(x * q, y * q, z * q) for x, y, z in paths], [0.38 * q, 0.34 * q, 0.27 * q, 0.22 * q, 0.18 * q, 0.15 * q], "stoneage_skin", 8 if small else 10, per)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -256,24 +262,24 @@ def hurdle(s):                                              # what is left of di
     femur(k, (-1.95, 0, 1.38), (1.95, 0, 1.38), 0.33)
     swirl(k, Matrix.Translation((-1.75, -0.66, 0.55)) @ X90, 0.3, 0.05, 1.5, 12)
     swirl(k, Matrix.Translation((1.75, -0.66, 0.55)) @ X90, 0.3, 0.05, 1.5, 12)
-    fire(s, (0, 0.05, 0), 0.42, 5, 3)
+    fire(s, (0, 0.05, 0), 0.42, 4, 3)
 
 
 def bale(s):                                                # he was here first
     k, g = s.k, s.part("Glow")
-    ball(k, (0, 0, 0), 1.62, "stoneage_fur", 14, 8, 0.96, Matrix.Translation((0, 0.55, 1.95)) @ Matrix.Diagonal((1.0, 1.05, 1, 1)))
+    ball(k, (0, 0, 0), 1.62, "stoneage_fur", 12, 6, 0.96, Matrix.Translation((0, 0.55, 1.95)) @ Matrix.Diagonal((1.0, 1.05, 1, 1)))
     for x, y in ((-0.95, -0.45), (0.95, -0.45), (-0.95, 1.4), (0.95, 1.4)):
-        k.lathe([(0.56, 0), (0.54, 0.3), (0.5, 1.5)], 9, "stoneage_fur2", at=(x, y, 0))
+        k.lathe([(0.56, 0), (0.5, 1.5)], 8, "stoneage_fur2", at=(x, y, 0))
         if y < 0:
-            ball(k, (0, 0, 0), 0.46, "stoneage_ivory", 9, 5, 0.6, Matrix.Translation((x, y - 0.2, 0.18)))
+            ball(k, (0, 0, 0), 0.46, "stoneage_ivory", 8, 4, 0.6, Matrix.Translation((x, y - 0.2, 0.18)))
     n = 10
     for i in range(n):                                      # his skirts
         a = TAU * (i + 0.5) / n
         cone(k, (math.cos(a) * 1.42, 0.55 + math.sin(a) * 1.5, 1.6), (math.cos(a) * 0.3, math.sin(a) * 0.3, -1), 1.2, 0.5, "stoneage_fur" if i % 2 else "stoneage_fur2", 5)
-    mammoth(s, Matrix.Translation((0, -0.55, 2.95)), 1.16, "up", 0.95)
+    mammoth(s, Matrix.Translation((0, -0.55, 2.95)), 1.16, "up", 0.95, 2, True)
     for e in (-1, 1):                                       # a torch either side: he likes the warm
         k.tube([(e * 1.95, -0.5, 0), (e * 2.05, -0.55, 1.5)], [0.11, 0.13], "stoneage_log2", 7)
-        lashing(k, Matrix.Translation((e * 2.05, -0.55, 1.5)), 0.17, 0.3, "stoneage_hide2", 8)
+        k.lathe([(0.2, -0.16), (0.24, 0.14)], 8, "stoneage_hide2", at=(e * 2.05, -0.55, 1.5))
         flame(g, (e * 2.05, -0.55, 1.62), 0.85, 0.22, "r_glow")
 
 
@@ -345,10 +351,10 @@ def arch(s):
         boulder(k, (e * 11.0, 0, 0), (3.5, 3.4, 4.0), "stoneage_rock", 11 + e, 9, 0.86)
         boulder(k, (e * 10.85, 0.05, 3.8), (2.7, 2.7, 3.2), "stoneage_rock2", 21 + e, 9, 0.84, 0.3)
         boulder(k, (e * 11.0, 0, 6.8), (3.6, 3.0, 1.35), "stoneage_rock", 31 + e, 9, 0.9, -0.15)
-        swirl(k, Matrix.Translation((e * 11.0, -1.78, 2.05)) @ X90, 0.95, 0.13, 2.0, 20)
+        swirl(k, Matrix.Translation((e * 11.0, -1.78, 2.05)) @ X90, 0.95, 0.13, 2.0, 18)
         # the tusks, out of the stones and over
         tusk(k, [(e * 10.9, 0, 7.9), (e * 12.3, -0.1, 10.0), (e * 12.2, -0.2, 13.0), (e * 10.2, -0.25, 15.6), (e * 7.2, -0.3, 16.8), (e * 4.9, -0.3, 16.6)], 0.92, 11, 4)
-        lashing(k, along((e * 11.35, -0.02, 8.5), (e * 0.55, 0, 1)), 0.98, 0.9, sides=12)
+        lashing(k, along((e * 11.35, -0.02, 8.5), (e * 0.55, 0, 1)), 0.98, 0.9, sides=12, turns=3)
         boulder(k, (e * 13.5, -0.5, 0), (1.9, 2.0, 1.7), "stoneage_rock2", 41 + e, 8)
         log(k, (e * 9.65, -1.95, 0), (e * 9.75, -1.75, 4.6), 0.2, "stoneage_log2", "stoneage_log", 7)     # torches
         k.lathe([(0.22, 0), (0.5, 0.35), (0.52, 0.6), (0.3, 0.55)], 9, "stoneage_hide2", at=(e * 9.75, -1.75, 4.5))
@@ -358,7 +364,7 @@ def arch(s):
         for x in (7.85, 9.6):
             k.tube([(e * x, -0.4, 12.75), (e * x, -0.45, 11.95)], 0.07, "stoneage_rope", 5)
     log(k, (-12.9, 0, 12.75), (12.9, 0, 12.75), 0.45, "stoneage_log", "stoneage_wood", 10)
-    mammoth(s, Matrix.Translation((0, 0.1, 14.75)), 1.75, "up", 1.0, 3)
+    mammoth(s, Matrix.Translation((0, 0.1, 14.75)), 1.75, "up", 1.0)
     for e in (-1, 1):
         k.tube([(e * 4.3, -0.4, 12.75), (e * 4.3, -0.85, 12.3)], 0.13, "stoneage_rope", 6)
     sign(s, 11.05, key="stoneage_slab", frame="stoneage_log", y=-0.9)
@@ -419,14 +425,14 @@ def hut(s, at, r, h):
 
 def decora(s):                                              # home
     k, g = s.k, s.part("Glow")
-    hut(s, (0.75, 0.9, 0), 2.45, 5.3)
-    zz = totem(s, (-2.75, 0.4, 0), 0.92, (("stoneage_hide2", "cross"), ("stoneage_yellow", "smile"), ("stoneage_ochre", "beak")))
+    hut(s, (0.98, 0.9, 0), 2.35, 5.3)
+    zz = totem(s, (-2.6, 0.4, 0), 0.9, (("stoneage_hide2", "cross"), ("stoneage_yellow", "smile"), ("stoneage_ochre", "beak")))
     for e in (-1, 1):                                       # the top one means to fly
         for i in range(3):
-            k.box((1.55 - 0.3 * i, 0.16 + 0.03 * i, 0.4), (0, 0, 0), ("stoneage_ochre", "stoneage_yellow", "stoneage_slab")[i], 0.05,
-                  M=Matrix.Translation((-2.75 + e * (1.45 - 0.13 * i), 0.4, 5.45 - 0.4 * i)) @ Matrix.Rotation(-e * 0.3, 4, "Y"))
-    k.lathe([(0.8, 0), (0.95, 0.3), (0.95, 0.5), (0.4, 0.45)], 11, "stoneage_rock2", at=(-2.75, 0.4, zz - 0.02))
-    flame(g, (-2.75, 0.4, zz + 0.35), 2.0, 0.6, "r_glow")
+            k.box((1.2 - 0.24 * i, 0.16 + 0.03 * i, 0.4), (0, 0, 0), ("stoneage_ochre", "stoneage_yellow", "stoneage_slab")[i], 0.05,
+                  M=Matrix.Translation((-2.6 + e * (1.2 - 0.1 * i), 0.4, 5.33 - 0.4 * i)) @ Matrix.Rotation(-e * 0.3, 4, "Y"))
+    k.lathe([(0.8, 0), (0.95, 0.3), (0.95, 0.5), (0.4, 0.45)], 11, "stoneage_rock2", at=(-2.6, 0.4, zz - 0.02))
+    flame(g, (-2.6, 0.4, zz + 0.35), 2.0, 0.6, "r_glow")
     fire(s, (-0.6, -2.55, 0), 0.72, 6, 3)
     for e in (-1, 1):                                       # and dinner is nearly ready
         log(k, (-0.6 + e * 1.25, -2.55, 0), (-0.6 + e * 1.12, -2.55, 1.9), 0.1, "stoneage_log2", "stoneage_log", 6)
