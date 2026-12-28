@@ -209,6 +209,7 @@ local riding: any = nil
 local answers = {
 	RenameAnimal = { ok = true, name = "Daisy" },
 	PlaceAnimal = { ok = true, needsConfirm = true },
+	SellAnimal = { ok = true, paid = 68 },
 	ReadSuggestions = {
 		ok = true,
 		page = 1,
@@ -611,6 +612,23 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	end
 	fire(find(root, "ToBag"), "Activated")
 	check(s[1] .. ": collect and put away", table.concat(asked, " ") == (if s[3] == llama then "Collect StoreAnimal" else "StoreAnimal"), table.concat(asked, " "))
+	AnimalPanel.show(s[3])
+	table.clear(asked)
+	fire(find(root, "Sell"), "Activated")
+	look(s[1] .. "_sell", s[2], { "FV_AnimalPanel" })
+	local question = find(root, "Question").Text
+	check(s[1] .. ": asks before it sells", #asked == 0 and AnimalPanel.isSelling() and string.find(question, if s[3] == llama then "1,008 coins" else "520 coins", 1, true) ~= nil, question)
+	fire(find(root, "Keep"), "Activated")
+	check(s[1] .. ": keeping it goes back", #asked == 0 and not AnimalPanel.isSelling() and find(root, "Actions").Visible and not find(root, "Choices").Visible)
+	fire(find(root, "SellYes"), "Activated")
+	check(s[1] .. ": nothing sells without the question", #asked == 0)
+	fire(find(root, "Sell"), "Activated")
+	fire(find(root, "SellYes"), "Activated")
+	check(s[1] .. ": sells and closes", asked[1] == "SellAnimal" and lastArgs.uid == "x" and lastArgs.confirmed == true and find(root, "AnimalPanel") == nil, asked[1])
+	AnimalPanel.show(s[3], true)
+	check(s[1] .. ": opens on the question", AnimalPanel.isSelling() and not find(root, "Actions").Visible)
+	fire(find(root, "Keep"), "Activated")
+	check(s[1] .. ": and keeping it closes that", find(root, "AnimalPanel") == nil)
 	AnimalPanel.show(s[3])
 	fire(find(root, "Close"), "Activated")
 	check(s[1] .. ": closes", find(root, "AnimalPanel") == nil)
