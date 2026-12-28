@@ -34,8 +34,9 @@ eye, bump = D.eye, D.bump
 blade, tuft, FEATHER = F.blade, F.tuft, G.FEATHER
 
 PAINTS = {
-    "w9_plume": G.hair((226, 204, 166), (255, 248, 226)),
-    "w9_plume_d": G.hair((196, 164, 118), (238, 212, 168)),
+    "w9_plume": G.hair((140, 90, 50), (190, 134, 82)),
+    "w9_plume_d": G.hair((112, 70, 42), (156, 104, 62)),
+    "w9_nape": G.hair((204, 150, 66), (246, 206, 124)),
     "w9_wing": G.hair((176, 122, 66), (226, 176, 108)),
     "w9_wing_d": G.hair((118, 78, 46), (172, 122, 76)),
     "w9_paw": sol((190, 138, 78), (220, 168, 104), 2),
@@ -244,8 +245,8 @@ def quetzalcoatlus_egg(k, rng):
             H = loc(P)
             x, y, z = H.T
             f = mix(flat(P, cream), sand, step(-0.06, 0.06, z + 0.06 * y))
-            f = mix(f, col(238, 200, 128), step(-0.16, -0.3, y))
-            f = mix(f, col(112, 78, 58), step(-0.8, -1.15, y))
+            f = mix(f, col(142, 118, 104), step(-0.32, -0.46, y))
+            f = mix(f, col(92, 74, 68), step(-0.8, -1.15, y))
             f = mix(f, rust, step(0.1, 0.17, z + 0.1 * (y + 0.1)) * step(-0.5, -0.36, y))
             f = mix(f, brown, 0.7 * step(0.07, 0.2, y) * step(-0.1, 0.05, z))
             return mix(c, f, step(0.06, 0.0, face(H)) * step(0.22, 0.1, y))
@@ -428,7 +429,7 @@ def griffin_feather(k, rng):
 
     def whole(P):
         return smin(body(P), face(loc(P)) * sc, 0.08)
-    lion, dark, pale, gold_, beak_ = col(206, 154, 88), col(160, 108, 58), col(250, 238, 210), col(244, 190, 74), col(238, 168, 48)
+    lion, dark, pale, gold_, beak_ = col(206, 154, 88), col(160, 108, 58), col(154, 102, 60), col(244, 200, 84), col(238, 168, 48)
 
     def paint(P, N):
         H = loc(P)
@@ -436,11 +437,13 @@ def griffin_feather(k, rng):
         c = mix(flat(P, lion), dark, 0.6 * step(0.3, 0.9, N[:, 1]))
         front = step(0.2, -0.05, P[:, 1]) * step(0.62, 0.8, P[:, 2])
         c = mix(c, pale, front)
-        c = mix(c, beak_, step(0.05, 0.02, cone_(P, (0.33, -0.12, 0.95), (0.33, -0.34, 0.42), 0.13, 0.075)) * step(0.86, 0.76, P[:, 2]))
+        c = mix(c, beak_, step(0.045, 0.03, cone_(P, (0.33, -0.12, 0.95), (0.33, -0.34, 0.42), 0.13, 0.075)) * step(0.74, 0.66, P[:, 2]) * step(-0.1, -0.16, P[:, 1]))
         c = mix(c, beak_, step(-0.4, -0.48, P[:, 0]))
-        f = mix(flat(P, pale), col(224, 196, 150), step(0.1, 0.24, z))
-        f = mix(f, gold_, step(-0.21, -0.26, y))
-        f = mix(f, col(74, 60, 56), step(-0.42, -0.5, y))
+        f = mix(flat(P, pale), col(128, 82, 48), step(0.1, 0.24, z))
+        f = mix(f, col(224, 170, 88), step(0.1, 0.24, y))
+        f = mix(f, gold_, step(-0.24, -0.28, y))
+        f = mix(f, col(128, 144, 174), step(-0.32, -0.36, y))
+        f = mix(f, col(46, 50, 66), step(-0.42, -0.5, y))
         return mix(c, f, step(0.08, 0.0, face(H)))
     sculpt(k, whole, (-0.95, -0.95, 0.2), (1.25, 1.15, 2.35), 0.042, paint, share=0.3, keep=lambda P: 0.6 * step(0.06, 0.0, face(loc(P))))
     with placed(k, head):
@@ -448,8 +451,6 @@ def griffin_feather(k, rng):
             look(k, face, s, -0.13, 0.055, 0.07, (150, 112, 70), slant=0.25)
             nostril(k, face, (s * 0.9, -0.31, 0.03), (-s, 0, 0), (0.01, 0.026, 0.014))
             line(k, [touch(face, (s * 0.9, y, z), (-s, 0, 0), 0.002) for y, z in ((-0.19, -0.07), (-0.27, -0.065), (-0.35, -0.065), (-0.41, -0.085))], 0.012, "w9_line")
-            blade(k, [(s * 0.08, 0.08, 0.2), (s * 0.1, 0.2, 0.24), (s * 0.12, 0.33, 0.23), (s * 0.13, 0.46, 0.19)], 0.1, (s * 0.4, 0, 1), "w9_plume_d", 0.35)  # the crown, swept back
-        blade(k, [(0, 0.04, 0.22), (0, 0.18, 0.28), (0, 0.34, 0.29), (0, 0.5, 0.26)], 0.11, (0, 0, 1), "w9_plume", 0.35)
     # neck hackles and chest, broad and lying flat
     for row, (z, m, L) in enumerate(((1.72, 11, 0.3), (1.5, 12, 0.33), (1.26, 12, 0.34), (1.02, 12, 0.3))):
         for i in range(m):
@@ -461,7 +462,7 @@ def griffin_feather(k, rng):
             q = touch(whole, o + d * 1.0, -d)
             if (q - o).length > 0.5:
                 continue
-            tuft(k, q, d, (0, 0, -1), L * rng.uniform(0.92, 1.1), 0.13, 0.03, "w9_plume" if (i + row) % 3 else "w9_plume_d", 0.24, shape=FEATHER)
+            tuft(k, q, d, (0, 0, -1), L * rng.uniform(0.92, 1.1), 0.13, 0.03, "w9_nape" if row < 2 and d.y > -0.6 else "w9_plume" if (i + row) % 3 else "w9_plume_d", 0.24, shape=FEATHER)
     # the wings, folded along the back: three broad layers each
     for s in (-1, 1):
         for j, (L, w, key) in enumerate(((1.15, 0.17, "w9_wing_d"), (0.95, 0.17, "w9_wing"), (0.66, 0.15, "w9_plume"))):
@@ -511,7 +512,7 @@ def tsintaosaurus_skin(k, rng):
     def crest(H):
         """It starts at the tip of the snout, runs up over it and stands up, leaning a little back."""
         pts = curve([(0, -0.44, 0.03), (0, -0.25, 0.1), (0, -0.09, 0.26), (0, 0.02, 0.52), (0, 0.13, 0.8), (0, 0.27, 1.08)], 4)
-        return tube_(H, pts, np.interp(np.linspace(0, 1, len(pts)), (0, 0.3, 0.55, 0.75, 0.9, 1), (0.05, 0.12, 0.185, 0.2, 0.14, 0.05)), (2.1, 1, 1)) * 0.6
+        return tube_(H, pts, np.interp(np.linspace(0, 1, len(pts)), (0, 0.3, 0.55, 0.75, 0.9, 1), (0.05, 0.11, 0.14, 0.18, 0.2, 0.12)), (2.1, 1, 1)) * 0.6
 
     def skull(H):
         d = join(0.1, oval_(H, (0, 0.05, 0.0), (0.245, 0.29, 0.24)), cone_(H, (0, -0.1, -0.04), (0, -0.42, -0.11), 0.2, 0.13))
@@ -537,7 +538,7 @@ def tsintaosaurus_skin(k, rng):
         t = np.clip((1.36 - z) / 0.82, 0, 1)
         hollow = np.maximum((np.sqrt(x * x + y * y) - (0.15 + 0.2 * t ** 0.8)) * 0.85, z - 1.1)
         return -smin(-d, hollow, 0.02)
-    hide, back, pale, red, bill_, inside = col(214, 186, 140), col(166, 120, 84), col(250, 236, 204), col(206, 74, 52), col(112, 96, 88), col(236, 200, 166)
+    hide, back, pale, red, bill_, inside = col(230, 212, 176), col(204, 158, 100), col(250, 238, 212), col(210, 146, 48), col(112, 96, 88), col(236, 200, 166)
 
     def paint(P, N):
         H = loc(P)
@@ -552,8 +553,8 @@ def tsintaosaurus_skin(k, rng):
         f = mix(f, back, 0.6 * step(0.05, 0.2, z))
         f = mix(f, bill_, step(-0.47, -0.55, y))
         w = step(0.05, 0.0, crest(H)) * step(0.06, 0.2, z)
-        q = mix(flat(P, red), col(246, 168, 70), step(0.42, 0.5, z - 0.4 * y) * step(0.66, 0.58, z - 0.4 * y))
-        q = mix(q, col(246, 168, 70), step(0.8, 0.88, z - 0.4 * y))
+        q = mix(flat(P, red), col(250, 240, 214), step(0.42, 0.5, z - 0.4 * y) * step(0.66, 0.58, z - 0.4 * y))
+        q = mix(q, col(250, 240, 214), step(0.8, 0.88, z - 0.4 * y))
         return mix(c, mix(f, q, w), step(0.08, 0.0, face(H)))
     sculpt(k, whole, (-1.0, -1.05, 0.4), (0.95, 0.95, 2.85), 0.036, paint, share=0.55, keep=lambda P: 0.3 * step(0.06, 0.0, face(loc(P))))
     with placed(k, head):

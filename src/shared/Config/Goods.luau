@@ -158,7 +158,7 @@ add("spinosaurus_egg", "Spinosaurus Egg", "Spinosaurus", "SpinosaurusEgg", "egg"
 add("trex_tooth", "T. Rex Tooth", "TRex", "TRexTooth", "ball", rgb(244, 232, 204), "Big tooth. Small arms. Nobody laughs.")
 -- World 2, zone 9
 add("griffin_feather", "Griffin Feather", "Griffin", "GriffinFeather", "tuft", rgb(236, 176, 62), "Solid gold, and it still tickles.")
-add("tsintaosaurus_skin", "Tsintaosaurus Crest Skin", "Tsintaosaurus", "TsintaosaurusSkin", "ball", rgb(216, 92, 56), "Every party needs a hat like this.")
+add("tsintaosaurus_skin", "Tsintaosaurus Crest Skin", "Tsintaosaurus", "TsintaosaurusSkin", "ball", rgb(214, 160, 76), "Every party needs a hat like this.")
 add("quetzalcoatlus_egg", "Quetzalcoatlus Egg", "Quetzalcoatlus", "QuetzalcoatlusEgg", "egg", rgb(250, 240, 214), "Special delivery. No signature needed.")
 add("giganotosaurus_tooth", "Giganotosaurus Tooth", "Giganotosaurus", "GiganotosaurusTooth", "ball", rgb(246, 234, 206), "First prize for the biggest bite.")
 add("brachiosaurus_tooth", "Brachiosaurus Tooth", "Brachiosaurus", "BrachiosaurusTooth", "ball", rgb(132, 166, 80), "It has a wobbly one coming next.")
