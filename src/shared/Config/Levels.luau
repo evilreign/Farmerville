@@ -35,15 +35,30 @@ Levels.GROWTH = {
 	{ to = 175, times = 1.0787 },
 	{ to = 250, times = 1.075 },
 	{ to = 300, times = 1.0255 },
-	-- World 2 (it opens at 300): these go with runs and bulls 19 to 36, and make it take twice as long as World 1 (owner's request).
-	{ to = 350, times = 1.09 },
-	{ to = 450, times = 1.063 },
-	{ to = 575, times = 1.048 },
-	{ to = 700, times = 1.045 },
-	{ to = 850, times = 1.036 },
-	{ to = 1300, times = 1.0094 },
-	{ to = math.huge, times = 1.006 },
 }
+-- Set this to true in the change that brings the first runs AND bulls past tier 18 (tests/rebirth_levels
+-- fails until then). Without those upgrades nobody could pay for these levels; with them, levels that
+-- stay cheap would rush players through World 2, which should take twice as long as World 1 (owner's request).
+Levels.WORLD2_TIERS = false
+for _, band in
+	if Levels.WORLD2_TIERS
+		then {
+			{ to = 350, times = 1.09 },
+			{ to = 450, times = 1.063 },
+			{ to = 575, times = 1.048 },
+			{ to = 700, times = 1.045 },
+			{ to = 850, times = 1.036 },
+			{ to = 1300, times = 1.0094 },
+			{ to = math.huge, times = 1.006 },
+		}
+		else {
+			{ to = 350, times = 1.0255 },
+			{ to = 1300, times = 1.0094 },
+			{ to = math.huge, times = 1.006 },
+		}
+do
+	table.insert(Levels.GROWTH, band)
+end
 
 -- The level both stats need for a rebirth, which is also as high as they go before it:
 -- 50, 100, 175, 250, 350, 450, 575, 700 and so on. The step to the next one grows by 25
