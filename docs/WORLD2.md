@@ -22,7 +22,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 5. Without `--draft`, `world2_packs.py` writes the real packs to `assets/World2/`.
 
 ## The path
-`assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. If the pack isn't imported, the builder paints the old terrain path.
+`assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in). If the pack isn't imported, the builder paints the old terrain path.
 
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 
