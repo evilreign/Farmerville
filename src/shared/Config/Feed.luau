@@ -50,8 +50,8 @@ end
 
 -- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
 -- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
--- Zones 10 to 12 are World 2's first three.
-local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }
+-- Zones 10 to 18 are World 2's. There is no rarity above Mythic, so all of them from 11 on have it.
+local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6 }
 local open = OpenZones.of(Animals.ZONES)
 local topTier = 1 -- the best feed any animal needs that players can get to
 local tierOf: { [string]: number } = {}

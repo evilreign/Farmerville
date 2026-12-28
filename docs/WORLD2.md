@@ -35,11 +35,11 @@ Check: `lune run tests/mine/check.luau`
 ## The animals
 | Zone | Animals, weakest first (`Animals.ZONES`) | Strength |
 |---|---|---|
-| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine, cougar | 275 to 310 |
-| 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 315 to 350 |
-| 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 355 to 400 |
+| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine, cougar | 295 to 332 |
+| 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 340 to 385 |
+| 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 395 to 440 |
 
-Zones 4 to 9 have none yet. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
+Zones 4 to 9 have none yet; their stats are planned (docs/CHASE.md, "The strength rule"), and what every World 2 animal's item is worth is in `Orders.SPECIES_PRICE`. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
