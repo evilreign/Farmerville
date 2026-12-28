@@ -274,9 +274,12 @@ def hanging(s, look, x, z, i):
         gem(k, (x, 0, z - 0.45), 0.36, R2.GEMS[i % 5], "d_white")
 
 
+ROPES = {"Lava": "r_iron", "Castle": "r_gold", "Clock": "t_brass", "Space": "r_hull", "Diamond": "r_gold", "Cloud": "r_gold", "Temple": "e_moss", "Wood": "r_leaf", "Railway": "t_black"}
+
+
 def line(s, look):
     k = s.k
-    rope = {"Lava": "r_iron", "Castle": "r_gold", "Clock": "t_brass", "Space": "r_hull", "Diamond": "r_gold", "Cloud": "r_gold", "Temple": "e_moss", "Wood": "r_leaf", "Railway": "t_black"}.get(look, "rope")
+    rope = ROPES.get(look, "rope")
     for e in (-1, 1):
         k.lathe([(0.2, 0), (0.15, 0.2), (0.12, 3.5), (0.2, 3.6), (0.2, 3.75), (0, 3.9)], 8, key(look, "beam"), at=(e * SPAN / 2, 0, 0))
     high = lambda x: 2.35 + 1.2 * (2 * x / SPAN) ** 2
@@ -420,19 +423,24 @@ def gantry(s, look):
     k.tube([(-0.5, 0, HOOK), (0.5, 0, HOOK)], 0.16, "r_iron", 8)
 
 
+# What the weight hangs from: a chain of this, or a rope of that
+CHAINS = {"Lava": "r_iron", "Castle": "r_gold", "Clock": "r_gold", "Space": "r_iron", "Railway": "r_iron", "Mine": "r_iron", "Pirate": "r_iron", "Haunted": "r_iron"}
+SWING_ROPES = {"Cloud": "r_gold", "Diamond": "r_gold"}
+
+
 def swing(s, look):
     """From the pin (z = ROPE) down to the claw that holds the weight."""
     k = s.k
-    chain = look in ("Lava", "Castle", "Clock", "Space", "Railway", "Mine", "Pirate", "Haunted")
+    chain = CHAINS.get(look)
     if look == "Temple":
         vine(k, [(0, 0, 0.7), (0.1, 0, ROPE * 0.35), (-0.08, 0, ROPE * 0.7), (0, 0, ROPE - 0.1)], [0.2, 0.17, 0.2, 0.17], "e_moss", 8, 5)
     elif chain:
         n = 9
         for i in range(n):
             z = 1.05 + (ROPE - 1.35) * (i + 0.5) / n
-            torus(k, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi / 2 * (i % 2), 4, "Z") @ X90 @ Matrix.Diagonal((0.62, 1.5, 1, 1)), 0.36, 0.1, "r_gold" if look in ("Castle", "Clock") else "r_iron", 12, 5)
+            torus(k, Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.pi / 2 * (i % 2), 4, "Z") @ X90 @ Matrix.Diagonal((0.62, 1.5, 1, 1)), 0.36, 0.1, chain, 12, 5)
     else:
-        k.tube([(0, 0, 0.7), (0, 0, ROPE - 0.1)], 0.17, "r_gold" if look in ("Cloud", "Diamond") else "rope", 8)
+        k.tube([(0, 0, 0.7), (0, 0, ROPE - 0.1)], 0.17, SWING_ROPES.get(look, "rope"), 8)
     torus(k, Matrix.Translation((0, 0, ROPE - 0.18)) @ Y90, 0.28, 0.1, "r_iron", 12, 5)
     k.lathe([(0.7, 0.32), (0.62, 0.55), (0.3, 0.75), (0.22, 1.1), (0, 1.15)], 10, key(look, "trim"))
     for i in range(4):                                          # over the shoulders of a ball 1.9 in radius
@@ -512,7 +520,7 @@ def preview(look):
         o.rotation_mode = "XYZ"
         o.rotation_euler = (0, 0, -0.25 if piece in ("BridgeBoards", "BridgeGate") else 0)
     SA.setup_preview_scene((1280, 720), 8 if WP.DRAFT else 24)
-    if look in ("Ice", "Cloud", "Diamond"):
+    if look in RC.BRIGHT:
         bpy.context.scene.view_settings.exposure -= 0.8
     SA.render(os.path.join("/tmp/w1draft" if WP.DRAFT else SA.PREV, "race_bridge_%s.png" % look.lower()), (0, -27, 8.5), (0.6, 0, 3.0), 38)
 
