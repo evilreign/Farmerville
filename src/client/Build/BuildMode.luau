@@ -185,9 +185,11 @@ local function outOfReach(): { Instance }?
 		return nil
 	end
 	local list = { s.plotModel:FindFirstChild("Barn") }
+	local wanted = s.practice.wanted
 	local items = s.plotModel:FindFirstChild("Items")
 	for _, model in if items then items:GetChildren() else {} do
-		if isOff(model) then
+		-- What the lesson asks for can also be picked through something that stands before it.
+		if isOff(model) or (wanted and wanted.Parent and model ~= wanted) then
 			table.insert(list, model)
 		end
 	end
