@@ -18,6 +18,10 @@
 --                         MAX_EXACT at once, in front of you
 --   AdminClearAnimals {}  removes the ones spawned in any of these ways
 --   AdminVisit { userId } puts you beside that player, in whichever world they are
+--   AdminBring { userId } puts that player beside you. Not in the middle of a chase or training,
+--                         nor in a world that isn't open to them. An animal on their lasso, or one
+--                         they ride, goes home as with any teleport, and a ticket they lose their
+--                         trip on comes back
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
@@ -69,6 +73,8 @@ local PlotService = require(script.Parent.PlotService)
 local RideService = require(script.Parent.RideService)
 local TicketService = require(script.Parent.TicketService)
 local TravelService = require(script.Parent.TravelService)
+local Valleys = require(ReplicatedStorage.Shared.Valleys)
+local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
 local TutorialService = require(script.Parent.TutorialService)
 
 local AdminService = {}
@@ -432,7 +438,8 @@ local function standing(player: any): Model?
 	return if character and character.Parent and rootOf(player) and humanoid and humanoid.Health > 0 then character else nil
 end
 
-local function visit(player: any, payload: any)
+-- The other player of a request, or why the admin can't go to them or bring them now.
+local function otherOf(player: any, payload: any): (any, string?)
 	local other: any = nil
 	for _, one in Players:GetPlayers() do
 		if one.UserId == payload.userId then
@@ -440,15 +447,27 @@ local function visit(player: any, payload: any)
 		end
 	end
 	if not other then
-		return Net.fail("They have left the game.")
+		return nil, "They have left the game."
 	elseif other == player then
-		return Net.fail("That's you.")
+		return nil, "That's you."
 	elseif not standing(other) then
-		return Net.fail(other.DisplayName .. " isn't on their feet right now. Try again in a moment.")
+		return nil, other.DisplayName .. " isn't on their feet right now. Try again in a moment."
 	elseif player:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) == true then
-		return Net.fail("Finish your training first!")
+		return nil, "Finish your training first!"
 	end
-	local why = TravelService.blocked(player)
+	return other, TravelService.blocked(player)
+end
+
+local function putBeside(character: Model, other: any)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.Sit = false
+	character:PivotTo(besidePlayer(other, character))
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
+	root.AssemblyLinearVelocity = Vector3.zero
+end
+
+local function visit(player: any, payload: any)
+	local other, why = otherOf(player, payload)
 	if why then
 		return Net.fail(why)
 	end
@@ -469,12 +488,87 @@ local function visit(player: any, payload: any)
 	if not character then
 		return Net.fail("You can't travel right now.")
 	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.Sit = false
-	character:PivotTo(besidePlayer(other, character))
-	local root = rootOf(player) :: BasePart
-	root.AssemblyLinearVelocity = Vector3.zero
+	putBeside(character, other)
 	return { ok = true, noStateChange = true, name = other.DisplayName }
+end
+
+local BROUGHT = "BroughtTo" -- Player attribute while they are brought: their screen is covered (client Loading)
+local COVER = 0.5 -- seconds that takes
+
+-- Why `other` can't be brought to the admin now.
+local function cantBring(player: any, other: any): string?
+	local name = other.DisplayName
+	if not standing(other) then
+		return name .. " isn't on their feet right now. Try again in a moment."
+	elseif not PlayerData.get(other) then
+		return name .. "'s farm is still loading. Try again in a moment."
+	elseif other:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) == true then
+		return name .. " is training. Try again when they're done."
+	elseif TravelService.blocked(other) then
+		return name .. " is in the middle of a chase. Try again when it's over."
+	end
+	local root = standing(player) and rootOf(player)
+	if not root then
+		return "You can't do that right now."
+	end
+	local world = TravelService.worldOf(player)
+	if world ~= Worlds.HOME and not TravelService.mayVisit(other, world) then
+		return (Worlds.get(world) :: Worlds.World).name .. " isn't open yet, so only admins can be here."
+	elseif not Workspace:Raycast(root.Position, Vector3.new(0, -FIND_GROUND, 0), solid()) then
+		return "There's no ground under you for them to stand on."
+	end
+	return nil
+end
+
+local function bringNow(player: any, other: any): any
+	task.wait(COVER)
+	if not other.Parent then
+		return Net.fail(other.DisplayName .. " has left the game.")
+	end
+	local why = cantBring(player, other)
+	if why then
+		return Net.fail(why)
+	end
+	if not TravelService.loadAhead(other, (rootOf(player) :: BasePart).Position) then
+		return Net.fail(other.DisplayName .. " can't be moved right now. Try again in a moment.")
+	end
+	-- That took a while, so everything is asked again.
+	if not AdminList.isAdmin(player) then
+		return Net.fail("Admins only.")
+	elseif not other.Parent then
+		return Net.fail(other.DisplayName .. " has left the game.")
+	end
+	why = TravelService.blocked(player) or cantBring(player, other)
+	if why then
+		return Net.fail(why)
+	end
+	-- Being brought costs no ticket, and nobody loses one over it.
+	TicketService.brought(other, Valleys.zoneAt((rootOf(player) :: BasePart).Position))
+	TravelService.leaving(other, TravelService.worldOf(player))
+	local character = standing(other)
+	if not character then
+		return Net.fail(other.DisplayName .. " can't be moved right now. Try again in a moment.")
+	end
+	putBeside(character, player)
+	Net.notify(other, player.DisplayName .. " brought you to them.", "info")
+	return { ok = true, noStateChange = true, name = other.DisplayName }
+end
+
+local function bring(player: any, payload: any)
+	local other, why = otherOf(player, payload)
+	why = why or cantBring(player, other)
+	if why then
+		return Net.fail(why)
+	elseif other:GetAttribute(BROUGHT) then
+		return Net.fail(other.DisplayName .. " is already on their way.")
+	end
+	other:SetAttribute(BROUGHT, player.DisplayName)
+	local ok, result = pcall(bringNow, player, other)
+	other:SetAttribute(BROUGHT, nil) -- whatever happened, or their screen stays covered
+	if not ok then
+		error(result, 0)
+	end
+	return result
 end
 
 -------------------------------------------------------------------------------
@@ -544,6 +638,7 @@ function AdminService.start()
 	register("AdminSpawnSized", spawnSized)
 	register("AdminSpawnExact", spawnExact)
 	register("AdminVisit", visit)
+	register("AdminBring", bring)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
 	register("AdminLevelUp", levelUp)

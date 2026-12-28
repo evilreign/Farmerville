@@ -78,6 +78,17 @@ local function world()
 		Character = character,
 		GameplayPaused = false,
 		WaitForChild = any,
+		GetAttribute = function()
+			return w.by
+		end,
+		GetAttributeChangedSignal = function()
+			return { Connect = function(_, fn)
+				w.bring = function(by)
+					w.by = by
+					task.spawn(fn)
+				end
+			end }
+		end,
 		CharacterAdded = { Connect = function(_, fn)
 			onSpawn = fn
 		end },
@@ -345,6 +356,32 @@ do -- My Farm and Market
 	check("until it is there", not w.shown())
 	w.respawn()
 	check("respawning on loaded land isn't", not w.shown())
+end
+
+do -- brought to an admin
+	local w = joined()
+	w.bring("Boss")
+	pass(0.5)
+	check("brought: covered before they are moved", w.shown())
+	check("brought: no trip of their own meanwhile", w.loading.travel("Home", nil, error) == nil)
+	w.root.Position = Vector3.new(5000, 3, 0)
+	w.bring(nil)
+	pass(1)
+	check("brought: covered until the ground is there", w.shown())
+	w.loadedX[5000] = true
+	pass(3)
+	check("brought: then it opens", not w.shown())
+	w.bring("Boss")
+	pass(1)
+	w.bring(nil)
+	pass(4)
+	check("brought: opens again when they weren't moved after all", not w.shown())
+	w.bring("Boss")
+	pass(25)
+	check("brought: opens by itself when the server says nothing more", not w.shown())
+	w.bring(nil)
+	pass(1)
+	check("brought: and stays open", not w.shown())
 end
 
 if failed > 0 then
