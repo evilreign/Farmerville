@@ -112,8 +112,10 @@ end
 function input.GetMouseLocation()
 	return Vector2.zero
 end
+local lastInput = Enum.UserInputType.MouseMovement
+local bound: { [string]: any } = {}
 function input.GetLastInputType()
-	return Enum.UserInputType.MouseMovement
+	return lastInput
 end
 
 local others, serverTime = { player } :: { any }, 1000
@@ -147,7 +149,11 @@ local services = {
 	GuiService = { TouchControlsEnabled = true },
 	Lighting = Instance.new("Folder"),
 	RunService = { Heartbeat = signal("Heartbeat"), RenderStepped = signal("RenderStepped") },
-	ContextActionService = { BindActionAtPriority = function() end, UnbindAction = function() end },
+	ContextActionService = { BindActionAtPriority = function(_, name, f)
+		bound[name] = f
+	end, UnbindAction = function(_, name)
+		bound[name] = nil
+	end },
 	CollectionService = { GetTagged = function()
 		return {}
 	end },
@@ -303,6 +309,7 @@ local stubs = {
 		screenRay = function()
 			return { Origin = Vector3.zero, Direction = Vector3.new(0, -1, 0) }
 		end,
+		raycast = function() end,
 		rayPlane = function()
 			return Vector3.zero
 		end,
@@ -628,6 +635,32 @@ for _, s in { { "place", PC }, { "place_phone", PHONE }, { "place_small_phone", 
 	check(s[1] .. ": pick another spot", playerGui:FindFirstChild("FV_AnimalWarning") == nil and AnimalPlacer.active)
 	fire(find(playerGui.FV_AnimalPlacer, "Button", "Cancel"), "Activated")
 	check(s[1] .. ": cancel", playerGui:FindFirstChild("FV_AnimalPlacer") == nil)
+end
+do
+	on(PC)
+	lastInput = Enum.UserInputType.Gamepad1
+	camera.CFrame = CFrame.new(0, 20, 0) * CFrame.Angles(math.rad(-45), 0, 0)
+	AnimalPlacer.start("b")
+	send("RenderStepped")
+	look("place_gamepad", PC, { "FV_AnimalPlacer" })
+	check("a gamepad: its keys are shown", playerGui.FV_AnimalPlacer.Root.Keys.Visible)
+	local function press(key)
+		for _, state in { Enum.UserInputState.Begin, Enum.UserInputState.End } do
+			if bound.FV_AnimalPad then
+				bound.FV_AnimalPad("FV_AnimalPad", state, { KeyCode = key })
+			end
+		end
+		send("RenderStepped")
+	end
+	press(Enum.KeyCode.ButtonR1)
+	press(Enum.KeyCode.ButtonR2)
+	local warning = playerGui:FindFirstChild("FV_AnimalWarning")
+	check("a gamepad: RT places, and the question has a button chosen", warning ~= nil)
+	press(Enum.KeyCode.ButtonB)
+	check("a gamepad: B closes the question", playerGui:FindFirstChild("FV_AnimalWarning") == nil and AnimalPlacer.active)
+	press(Enum.KeyCode.ButtonB)
+	check("a gamepad: B again puts the animal back", not AnimalPlacer.active and bound.FV_AnimalPad == nil)
+	lastInput = Enum.UserInputType.MouseMovement
 end
 
 local function windows(name: string, screen, open: () -> ())

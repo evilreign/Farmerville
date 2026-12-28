@@ -35,7 +35,8 @@ local INVENTORY = { [GNOME] = 1, [FENCE] = 3 }
 
 export type Device = "touch" | "keys" | "pad"
 -- What to do now: a button to press, a place in the world, or only words.
-export type Hint = { text: string, detail: string?, picture: string?, button: GuiObject?, at: Vector3?, label: string?, model: Model? }
+export type Hint = { text: string, detail: string?, picture: string?, button: GuiObject?, at: Vector3?, label: string?, model: Model?, key: string? }
+-- key: the gamepad's own button for it; without one, `button` is chosen and A presses it.
 -- s: build mode's session. did(what): since the step began.
 type Look = { s: any, practice: any, device: Device, did: (what: string) -> boolean, from: Vector3? }
 -- onBoard: it is about the board, so what is selected is let go of. Its buttons take the note's room.
@@ -83,6 +84,14 @@ local function cancelHint(look: Look, sign: string): Hint
 	return key(look, "Tap the cross", "Cancel", "Press X", "Press B", sign, { keys = "key:X", pad = "pad:B" })
 end
 
+-- What a gamepad presses for the selected item.
+local PAD: { [string]: { string } } = {
+	Move = { "RT", "Press RT to pick it up" },
+	Turn = { "RB", "Press RB to turn it" },
+	Store = { "Y", "Press Y to store it" },
+	Gate = { "X", "Press X for a gate" },
+}
+
 local function pick(look: Look, id: string, words: string, detail: string?): Hint
 	local s = look.s
 	if s.mode ~= "select" then
@@ -124,6 +133,9 @@ local function onPlaced(look: Look, id: string, word: string, name: string, word
 	elseif s.mode ~= "select" then
 		return cancelHint(look, if s.mode == "fence" then "Stop" else "Cancel")
 	elseif s.selected and s.selected.model == model then
+		if look.device == "pad" then
+			return { text = PAD[name][2], detail = detail, button = action(name), key = PAD[name][1] }
+		end
 		return press(look, words, action(name), detail)
 	end
 	local verb = if look.device == "touch" then "Tap" else "Click"
@@ -165,7 +177,7 @@ local ORDER: { Step } = {
 		end,
 		hint = function(look)
 			if holdsGnome(look) then
-				return key(look, "Tap here to turn it", "TurnRight", "Press R to turn it", "Press the D-pad right to turn it", "Turn", { keys = "key:R" })
+				return key(look, "Tap here to turn it", "TurnRight", "Press R to turn it", "Press RB to turn it", "Turn", { keys = "key:R" })
 			end
 			return onPlaced(look, GNOME, "gnome", "Turn", "Press Turn")
 		end,
@@ -403,10 +415,10 @@ local function show(look: Look, hint: Hint, praise: boolean)
 		right = noteLimit(look.device),
 	})
 	local button = if praise then nil else hint.button
-	ButtonHint.set(button, if button then (if look.device == "touch" then "Tap here" elseif look.device == "pad" and button:IsA("TextButton") then "Press A" else "Here") else nil, TutorialCard.bounds)
+	ButtonHint.set(button, if button then (if look.device == "touch" then "Tap here" elseif look.device == "pad" and button:IsA("TextButton") then "Press " .. (hint.key or "A") else "Here") else nil, TutorialCard.bounds)
 	Pointer.set(if praise then nil else hint.at, hint.label)
 	-- A gamepad gets the button chosen for it, and lets go of it when there is none.
-	local choose = if look.device == "pad" and button and button:IsA("TextButton") then button else nil
+	local choose = if look.device == "pad" and not hint.key and button and button:IsA("TextButton") then button else nil
 	if this.chosen ~= choose then
 		if this.chosen and GuiService.SelectedObject == this.chosen then
 			GuiService.SelectedObject = nil

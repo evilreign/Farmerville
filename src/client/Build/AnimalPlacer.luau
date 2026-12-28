@@ -8,8 +8,11 @@
 --   AnimalPlacer.aim()        where the animal would go now, if it can
 --
 -- Click to place, R / Shift+R / Q / E to turn (E only with no prompt in reach), X / Esc / right-click to cancel.
+-- On a gamepad it stands where the middle of the screen points: RT places, LB and RB turn
+-- (held, smoothly), B cancels.
 -- On touch screens it follows a finger or goes where you tap, and the Place button confirms.
 local CollectionService = game:GetService("CollectionService")
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +22,8 @@ local UserInputService = game:GetService("UserInputService")
 local Fingers = require(script.Parent.Fingers)
 local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
+local PadAim = require(script.Parent.PadAim)
+local BuildUI = require(script.Parent.BuildUI)
 local Prompts = require(script.Parent.Prompts)
 local State = require(script.Parent.Parent.State)
 local Net = require(script.Parent.Parent.Net)
@@ -41,6 +46,10 @@ local AnimalPlacer = {}
 AnimalPlacer.active = false
 
 local ASK_SECONDS = 0.25 -- between two questions about the spot
+
+local PAD_ACTION = "FV_AnimalPad"
+local PAD_TURNS: { [string]: number } = { ButtonL1 = 1, ButtonR1 = -1, DPadLeft = 1, DPadRight = -1 }
+local TURN_HOLD, TURN_SPEED = 0.2, 90 -- a longer press turns smoothly, this many degrees a second
 
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
@@ -134,8 +143,10 @@ local function warnUnsafe(weak: string?)
 		maid:clean()
 		if session == s then
 			s.warning = nil
+			s.closeWarning = nil
 		end
 	end
+	s.closeWarning = closeWarning
 	local gui, root = C.screen("FV_AnimalWarning", 40, true)
 	C.freeMouse(root)
 	maid:give(gui)
@@ -183,7 +194,7 @@ local function warnUnsafe(weak: string?)
 	})
 	local row = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 3, Parent = body })
 	Theme.list(row, Enum.FillDirection.Horizontal, 12)
-	C.button({ text = "Pick another spot", style = "gold", art = true, font = Fonts.western, Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 1, Parent = row, onClick = closeWarning })
+	local another = C.button({ text = "Pick another spot", style = "gold", art = true, font = Fonts.western, Size = UDim2.new(0.5, -6, 1, 0), LayoutOrder = 1, Parent = row, onClick = closeWarning })
 	C.button({
 		text = "Place anyway",
 		style = "danger",
@@ -197,6 +208,10 @@ local function warnUnsafe(weak: string?)
 			send(true, weak ~= nil)
 		end,
 	})
+	if s.pad then
+		GuiService.SelectedObject = another
+		maid:give(PadAim.letGo)
+	end
 end
 
 send = function(confirmed: boolean, weak: boolean?)
@@ -260,8 +275,15 @@ local function buildBar(s: any)
 		Size = UDim2.new(1, -220, 0, 22),
 		Parent = body,
 	})
+	-- On a gamepad the keys stand on top of the board.
+	local keys = C.frame({ Name = "Keys", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -132), Size = UDim2.fromOffset(660, 34), Visible = false, Parent = root })
+	Theme.list(keys, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
+	for i, pair in { { "RT", "Place" }, { "RB", "Turn" }, { "B", "Cancel" } } do
+		BuildUI.keySign(pair[1], pair[2], keys, i)
+	end
 	local buttons = C.frame({ Name = "Buttons", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(206, 44), Parent = body })
 	Theme.list(buttons, Enum.FillDirection.Horizontal, 8)
+	s.keys = keys
 	C.button({ text = "Cancel", style = "wood", art = true, font = Fonts.western, Size = UDim2.fromOffset(99, 44), textSize = 16, LayoutOrder = 1, Parent = buttons, onClick = AnimalPlacer.stop })
 	C.button({
 		text = "Place",
@@ -312,7 +334,17 @@ local function update()
 		local camera = workspace.CurrentCamera
 		s.ray = camera and Placement.screenRay(camera.ViewportSize / 2, true)
 	end
-	if s.ray then
+	s.pad = PadAim.isOn(s.pad)
+	s.keys.Visible = s.pad
+	local turn, clock = s.turn, os.clock()
+	if turn and (turn.last or clock - turn.since >= TURN_HOLD) then
+		s.yaw += turn.way * TURN_SPEED * math.min(clock - (turn.last or clock), 0.1)
+		turn.last = clock
+	end
+	if s.pad then
+		s.ray = nil
+		ray = PadAim.ray(s.groundY, { s.ghost })
+	elseif s.ray then
 		ray = s.ray -- on touch it stays there while the camera turns
 	else
 		ray = Placement.screenRay(UserInputService:GetMouseLocation(), true)
@@ -403,6 +435,8 @@ function AnimalPlacer.start(uid: string)
 		problem = nil,
 		graph = nil,
 		nextGraph = 0,
+		pad = PadAim.isOn(),
+		turn = nil,
 	} :: any
 	session = s
 	AnimalPlacer.active = true
@@ -451,6 +485,44 @@ function AnimalPlacer.start(uid: string)
 			end
 		end
 	end))
+	if s.pad then
+		PadAim.letGo() -- of the button it was picked with
+	end
+	ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState, input: InputObject)
+		local key = input.KeyCode
+		local turn = s.turn
+		if turn and turn.key == key and state ~= Enum.UserInputState.Begin then
+			s.turn = nil
+			if not turn.last then
+				s.yaw += turn.way * 15
+			end
+		end
+		if session ~= s or GuiService.MenuIsOpen or (GuiService.SelectedObject and key ~= Enum.KeyCode.ButtonB) then
+			return Enum.ContextActionResult.Pass
+		elseif state ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Sink
+		end
+		s.pad = true
+		if key == Enum.KeyCode.ButtonB then
+			if s.closeWarning then
+				s.closeWarning()
+			elseif GuiService.SelectedObject then
+				PadAim.letGo()
+			else
+				AnimalPlacer.stop()
+			end
+		elseif s.warning then
+			return Enum.ContextActionResult.Sink
+		elseif key == Enum.KeyCode.ButtonR2 then
+			task.spawn(send, false)
+		else
+			s.turn = { key = key, way = PAD_TURNS[key.Name], since = os.clock(), last = nil }
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
+	maid:give(function()
+		ContextActionService:UnbindAction(PAD_ACTION)
+	end)
 	-- A finger anywhere on the screen moves it along, and a tap sends it there.
 	maid:give(Fingers.watch("FV_AnimalDrag", {
 		grab = function()
