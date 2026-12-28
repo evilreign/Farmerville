@@ -63,6 +63,7 @@ local TradingUI = require(script.Parent.UI.TradingUI)
 local OrderTruck = require(script.Parent.OrderTruck)
 local SuggestionUI = require(script.Parent.UI.SuggestionUI)
 local TradeUI = require(script.Parent.UI.TradeUI)
+local PlayerCard = require(script.Parent.UI.PlayerCard)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Building = require(script.Parent.Build.Building)
 local Hammer = require(script.Parent.Build.Hammer)
@@ -135,6 +136,7 @@ end
 -- small it looks: a fingertip needs more than a mouse.
 local CLICK_RADIUS, TAP_RADIUS = 24, 44
 local PICK_RANGE = 900
+local PLAYER_RANGE = 300
 
 local function mayInspect(): boolean
 	-- With a crate in your arms a click opens that.
@@ -159,13 +161,15 @@ local function animalAt(point: Vector2, radius: number, range: number?, onlyOnIt
 	return animal, if table.find(mine, animal) then AnimalPanel.show elseif table.find(wild, animal) then Scout.show else nil
 end
 
--- Only one thing at a time shows how it is doing: this closes the animal's.
-local function letGoOfAnimal()
+-- Only one thing at a time shows how it is doing: this closes the animal's or the player's.
+local function closeLooks()
 	AnimalPanel.hide()
 	Scout.release()
+	PlayerCard.hide()
 end
 
 local function showAnimal(animal: Model, show: (Model) -> ())
+	PlayerCard.hide()
 	if show == AnimalPanel.show then
 		Scout.release()
 	else
@@ -192,19 +196,67 @@ local function animalOver(point: Vector2, radius: number, hit: Instance, item: M
 	return animalAt(point, radius, ray and Placement.seenAt(ray, if onWell then well :: any else item), true)
 end
 
--- Outside build mode a click on or near one of your animals shows how it is
+-- The other player on or near a click.
+local function playerAt(point: Vector2, radius: number, range: number, onlyOnThem: boolean?): Player?
+	local characters, who = {}, {}
+	for _, other in Players:GetPlayers() do
+		if other ~= Context.player and other.Character then
+			table.insert(characters, other.Character)
+			who[other.Character] = other
+		end
+	end
+	local character = AnimalPick.at(point, radius, characters, range, onlyOnThem)
+	return if character then who[character] else nil
+end
+
+-- The player a click is right on, with no animal and none of the placed things in front of them.
+-- A fence is looked past, as for an animal. item: what the click is on besides them.
+local function playerOver(point: Vector2, item: Model?): Player?
+	local ray = Placement.screenRay(point, true)
+	if not ray then
+		return nil
+	end
+	local range = PLAYER_RANGE
+	if item and not Placement.isFence(item) then
+		range = math.min(range, Placement.seenAt(ray, item) or range)
+	end
+	local other = playerAt(point, 0, range, true)
+	if not other then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	local list: { Instance } = { other.Character :: Model }
+	for _, name in { "FarmAnimals", "WildAnimals" } do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			table.insert(list, folder)
+		end
+	end
+	params.FilterDescendantsInstances = list
+	local first = workspace:Raycast(ray.Origin, ray.Direction.Unit * range, params)
+	return if first and first.Instance:IsDescendantOf(other.Character :: Model) then other else nil
+end
+
+-- Outside build mode a click on another player shows their card, a click on or near one of your animals shows how it is
 -- doing, a click on or near a wild one shows its Speed and Strength, a click on
 -- something you placed opens build mode with it selected, and a click on your barn
 -- shows how much space it gives. Any well shows its tier.
-local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
+-- livingOnly: just animals and players. notPlayers: build mode saw what the click is for.
+local function inspectAt(point: Vector2, radius: number, livingOnly: boolean, notPlayers: boolean?)
 	if not mayInspect() then
 		return
 	end
-	local ray = if animalsOnly then nil else Placement.screenRay(point, true)
+	local ray = if livingOnly then nil else Placement.screenRay(point, true)
 	local result = ray and Placement.raycast(ray, "select", nil)
 	local model, plot = nil :: Model?, nil :: Model?
 	if result then
 		model, plot = Placement.placedModelFrom(result.Instance)
+	end
+	local other = if notPlayers then nil else playerOver(point, model)
+	if other then
+		PlayerCard.show(other)
+		return
 	end
 	local animal, show
 	if result and model then
@@ -219,6 +271,11 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 		return
 	end
 	if not result or not model then
+		-- A miss by a few pixels still counts when there is nothing else there.
+		other = if notPlayers then nil else playerAt(point, radius, PLAYER_RANGE)
+		if other then
+			PlayerCard.show(other)
+		end
 		return
 	end
 	if BuildMode.edit(model, plot, point) then
@@ -237,7 +294,7 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 		end
 	end
 	if EnclosurePopup.isOpen() then
-		letGoOfAnimal()
+		closeLooks()
 	end
 end
 
@@ -324,6 +381,7 @@ function App.start(player: Player?)
 		if active then
 			EnclosurePopup.hide()
 			AnimalPanel.hide()
+			PlayerCard.hide()
 			AnimalPlacer.stop()
 		end
 	end)
@@ -351,7 +409,7 @@ function App.start(player: Player?)
 			return false
 		end
 		BuildMode.exit()
-		inspectAt(point, radius, false)
+		inspectAt(point, radius, false, true)
 		return true
 	end
 	local function placeAnimal(uid: string)
@@ -509,7 +567,7 @@ function App.start(player: Player?)
 			end
 		end
 	end)
-	-- Where the thumbstick is, a tap only counts for animals.
+	-- Where the thumbstick is, a tap only counts for animals and players.
 	TouchTap.connect(mayInspect, function(point, onStick)
 		inspectAt(point, TAP_RADIUS, onStick)
 	end)
@@ -541,6 +599,7 @@ function App.start(player: Player?)
 		end
 		AnimalPlacer.stop()
 	end)
+	PlayerCard.start(localPlayer, mayInspect, closeLooks)
 	Animator.start()
 	DecorClips.start()
 	AnimalAnimator.start()

@@ -971,6 +971,62 @@ for _, s in { { "", PC }, { "_phone", PHONE }, { "_small_phone", SMALL }, { "_up
 	check("trade" .. to .. ": closing leaves", asked[1] == "LeaveTrade" and Window.current == nil, asked[1])
 end
 
+-- The card of another player
+do
+	local Card = load("src/client/UI/PlayerCard")
+	local free = true
+	local put = 0 -- times what else was up got put away
+	Card.start(player, function()
+		return free
+	end, function()
+		put += 1
+	end)
+	local traits: any = { Speed = 128, Strength = 1140 }
+	local friend = another(12, "Marina", "marina_farms", traits)
+	local long = another(13, "TheLongestDisplayName", "a_name_as_long_as_20", { Speed = 12345678, Strength = 98765432, Trading = true })
+	local new = another(14, "Dusty", "dusty77", {})
+	for name, screen in { player_card = PC, player_card_phone = PHONE, player_card_small_phone = SMALL, player_card_upright_phone = UPRIGHT, player_card_tiny_phone = TINY } do
+		on(screen)
+		local root = function()
+			return playerGui.FV_PlayerCard.Root
+		end
+		Card.show(long)
+		look(name .. "_long", screen, { "FV_PlayerCard" })
+		check(name .. ": somebody who trades can't be asked", find(root(), "Trade").Text == "Trading" and not find(root(), "Trade").Active)
+		put = 0
+		Card.show(friend)
+		check(name .. ": from one player to another", Card.shown() == friend and put == 1 and #root():GetChildren() == 3, #root():GetChildren()) -- the scale, the card and the outline
+		look(name, screen, { "FV_PlayerCard" })
+		check(name .. ": name, Speed and Strength", find(root(), "Title", "Marina") ~= nil and find(root(), "Account").Text == "@marina_farms" and find(find(root(), "Speed"), "Value").Text == "128" and find(find(root(), "Strength"), "Value").Text == "1,140")
+		table.clear(asked)
+		fire(find(root(), "Trade"), "Activated")
+		check(name .. ": asks for a trade", asked[1] == "AskTrade" and lastArgs.userId == 12)
+		check(name .. ": and says so", find(root(), "Trade").Text == "Asked..." and not find(root(), "Trade").Active, find(root(), "Trade").Text)
+		fire(find(root(), "Trade"), "Activated")
+		check(name .. ": once", #asked == 1, #asked)
+		send("PlayerRemoving", friend) -- also forgets that they were asked
+		check(name .. ": closes when they leave", Card.shown() == nil)
+		Card.show(new)
+		check(name .. ": no levels yet", find(find(root(), "Speed"), "Value").Text == "...")
+		fire(find(root(), "Close"), "Activated")
+		check(name .. ": closes", Card.shown() == nil and find(root(), "PlayerCard") == nil)
+	end
+	on(PC)
+	free = false
+	Card.show(friend)
+	check("player card: not while something else has the screen", Card.shown() == nil)
+	free = true
+	lastInput = Enum.UserInputType.Gamepad1
+	Card.show(friend)
+	check("player card, gamepad: the button is chosen", services.GuiService.SelectedObject == find(playerGui.FV_PlayerCard, "Trade"))
+	fire(find(playerGui.FV_PlayerCard, "Trade"), "Activated")
+	check("player card, gamepad: free to walk after asking", services.GuiService.SelectedObject == nil and Card.shown() == friend)
+	bound.FV_PlayerCard("FV_PlayerCard", Enum.UserInputState.Begin)
+	check("player card, gamepad: B closes it", Card.shown() == nil and bound.FV_PlayerCard == nil)
+	lastInput = Enum.UserInputType.MouseMovement
+	check("player card: no errors", #problems == 0, problems[1])
+end
+
 State.current.isAdmin = true
 on(PC)
 load("src/client/UI/AdminPanel").init()
