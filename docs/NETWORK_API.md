@@ -73,6 +73,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
 | `AdminSpawnSized` | `{ class, finish? }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic`, and `Gold` or `Diamond` (of a kind whose look is imported) | `label, size, distance` |
+| `AdminSpawnExact` | `{ variant, size, finish?, count? }` admins only, exactly this wild animal in front of you: `variant` such as `Horse_Bay`, `size` 1 to 25 in steps of 0.01, `finish` `Gold` or `Diamond` if its look is imported, `count` 1 to 10 | `label, size, count, distance` |
+| `AdminVisit` | `{ userId }` admins only, puts you beside that player, in any world, on a farm or riding. Refused during your own chase or training | `name` |
 | `AdminClearIndex` | `{}` admins only, shows you an empty animal index while your perks are on; the real one is kept | – |
 | `AdminFillIndex` | `{}` admins only, shows you an index with every animal caught at every size, in gold and in diamond, while your perks are on; the real one is kept | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |

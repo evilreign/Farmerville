@@ -125,6 +125,33 @@ local function travelToMarket()
 end
 App.travelToMarket = travelToMarket
 
+-- Admin menu: to another player, wherever they are.
+local function visitPlayer(other: Player)
+	if Training.isPlaying() then
+		return
+	end
+	if BuildMode.active then
+		BuildMode.exit()
+	end
+	local function go()
+		Window.close()
+		-- Nil when they are too far off for this computer to know where.
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local result = Loading.travel(string.format("Going to %s...", other.DisplayName), root and root.Position, function()
+			return Net.call("AdminVisit", { userId = other.UserId })
+		end)
+		if result and result.ok then
+			Notifications.show(string.format("You're with %s.", other.DisplayName), "success")
+		end
+	end
+	-- Admins have tickets without end, so only an animal on the lasso is worth a question.
+	if Context.player:GetAttribute("LeadingAnimal") then
+		LeaveWarning.check(go)
+	else
+		go()
+	end
+end
+
 local function devCoins()
 	local result = Net.call("DevAddCoins", {})
 	if result.ok then
@@ -371,7 +398,7 @@ function App.start(player: Player?)
 	-- flight (F / admin menu / mobile buttons)
 	Flight.init(localPlayer)
 	FlightControls.init()
-	AdminPanel.init()
+	AdminPanel.init(visitPlayer)
 	Flight.Changed:Connect(function(flying, fast)
 		Hud.setFlying(flying, fast)
 		FlightControls.setVisible(flying)
