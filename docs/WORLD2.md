@@ -39,6 +39,7 @@ music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/v
 ## Closed in, and blended
 - The rock over the ceiling reaches past the blocks beside it (`rockTop`): beside a wall the ceiling can rise 30 studs from one block to the next, and a layer of one thickness would let the sky in. The check looks for ways out of the cave.
 - Zones run into each other: the light over 120 studs each side of a gate (`World2Light`), the walls along a slanting line (`wallMaterial`), and up to 90 studs from a gate some wall rocks and small things come from the zone behind it (`mixedZone`).
+- While a player is in the cave, `World2Light` puts a dark shell round it, so that rock that has not come in yet shows no sky. `Loading` keeps the screen covered until there is rock on every side.
 - Pictures of a gate: `world2_view.py --zone 6 --view border,borderback`.
 
 ## The path

@@ -10,6 +10,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cave = require(ReplicatedStorage.Shared.Config.World2Layout)
 local LoadingScreen = require(ReplicatedStorage.Shared.LoadingScreen)
 local State = require(script.Parent.State)
 local Bubble = require(script.Parent.UI.Bubble)
@@ -21,6 +22,8 @@ local COVER = 0.45 -- seconds it takes to cover the screen
 local SLOW = 0.7 -- a teleport that takes longer than this gets covered after all
 local STEADY = 0.3 -- seconds the ground has to be there without a pause
 local TRAVEL_LIMIT, JOIN_LIMIT = 6, 10 -- longest wait once the player is there, for a slow phone
+local CAVE_LIMIT = 12 -- the same in World 2: its rock is all round the player, and without it they see the sky
+local DRAW = 1 -- seconds from when that rock is there until it is drawn
 local NEAR = 250 -- studs round the player whose models are waited for
 local AT_ONCE, BATCH = 4, 12 -- how many batches of models load together, and how many in each
 local PAUSE_SIGN = 0.5 -- seconds of a pause before the sign about it shows
@@ -39,6 +42,23 @@ local function groundAt(at: Vector3): boolean
 	params.FilterDescendantsInstances = if player.Character then { player.Character } else {}
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	return workspace:Raycast(at + Vector3.new(0, 10, 0), Vector3.new(0, -600, 0), params) ~= nil
+end
+
+-- In the cave: rock overhead and on every side.
+local function rockRound(at: Vector3): boolean
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	params.FilterType = Enum.RaycastFilterType.Include
+	local eye = at + Vector3.new(0, 6, 0)
+	for _, slope in { 0.35, 1.2 } do
+		for turn = 0, 7 do
+			local a = turn * math.pi / 4
+			if not workspace:Raycast(eye, Vector3.new(math.cos(a), slope, math.sin(a)) * 420, params) then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 local function waitFor(limit: number, done: () -> boolean): boolean
@@ -106,8 +126,18 @@ end
 -- longer than `limit` seconds.
 local function settle(limit: number)
 	local stop = os.clock() + limit
+	local start = rootOf()
+	local inCave = start ~= nil and Cave.contains(start.Position)
+	if inCave then
+		stop += CAVE_LIMIT - TRAVEL_LIMIT
+		waitFor(stop - os.clock(), function()
+			local root = rootOf()
+			return root == nil or not Cave.contains(root.Position) or rockRound(root.Position)
+		end)
+		task.wait(DRAW)
+	end
 	local since: number? = nil
-	waitFor(limit, function()
+	waitFor(stop - os.clock(), function()
 		local root = rootOf()
 		if not root or player.GameplayPaused or not groundAt(root.Position) then
 			since = nil
