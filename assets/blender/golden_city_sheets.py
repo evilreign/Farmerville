@@ -34,5 +34,43 @@ S.COMPARE = {
 	"Brachiosaurus": (("Museum skull (close relative)", "giraffatitan_skull_big.jpg", WHOLE, False), ("Skeleton drawing", "brachio_skeletal_big.jpg", WHOLE, False)),
 }
 
+
+
+def solid_wings(objects):
+	"""Hiding back faces blackens the many layers of a folded wing in Cycles. Its feathers have an underside, so they can do without."""
+	for o in objects:
+		names = {g.index for g in o.vertex_groups if g.name.startswith("Wing")} if o.type == "MESH" else ()
+		if not names:
+			continue
+		wing = [sum(g.weight for g in v.groups if g.group in names) > 0.5 for v in o.data.vertices]
+		mat = o.data.materials[0].copy()
+		nt = mat.node_tree
+		for mix in [n for n in nt.nodes if n.type == "MIX_SHADER"]:
+			nt.links.new(mix.inputs[1].links[0].from_socket, mix.outputs[0].links[0].to_socket)
+			nt.nodes.remove(mix)
+		o.data.materials.append(mat)
+		for f in o.data.polygons:
+			if wing[f.vertices[0]]:
+				f.material_index = len(o.data.materials) - 1
+
+
+wild, shiny = S.P.bring, F.bring
+
+
+def bring_wild(*args):
+	arm = wild(*args)
+	solid_wings(S.bpy.data.objects)
+	return arm
+
+
+def bring_shiny(name, finish):
+	out = shiny(name, finish)
+	if finish == "Gold":
+		solid_wings([out[1]])
+	return out
+
+
+S.P.bring, F.bring = bring_wild, bring_shiny
+
 if __name__ == "__main__":
 	S.main()

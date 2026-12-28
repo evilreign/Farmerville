@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -111,7 +112,7 @@ def main():
 	usual = colours[0]
 	tile = lambda i: f"{TILES}/{name}_{i:02d}.png"
 	labels = ["Side", "Front", "Back, three-quarter", "Face close-up", "Squint", "Next to a player", "Walking", "Running", "Mouth open"]
-	labels += [f"Colour {i + 1}: {c}" for i, c in enumerate(colours)] + ["Gold", "Diamond", "Head comparison: ours"] + [c[0] for c in COMPARE[name]]
+	labels += [f"Colour {i + 1}: {re.sub('(?<=[a-z])(?=[A-Z])', ' ', c)}" for i, c in enumerate(colours)] + ["Gold", "Diamond", "Head comparison: ours"] + [c[0] for c in COMPARE[name]]
 
 	def scene(colour=usual):
 		P.stage((W, H), samples)
