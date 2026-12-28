@@ -88,9 +88,9 @@ Paths of one kind that touch are one path, at any angle:
   `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
   same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
 - The brook, the cogs and the dragon scales have models of their own from `FarmPack_Paths.glb`, which move. `src/shared/PathMoves.luau`
-  finds a place for each in the shape: the whole model where a full square of the shape is free, in line with the picture; otherwise the
-  cogs, koi and lily pads one by one over the picture. The scales can't go one by one, so on a bend at a slant they lie still.
-  The other models in the pack are only what the pictures are taken from.
+  finds places for their parts in the shape. Cogs, koi and lily pads lie on the picture; the bodies of those models never show, because a
+  model beside the picture leaves lines. Dragon scales only come as a full square: it takes the place of the picture where one is free, with
+  its embers level with the picture. On a bend at a slant they lie still.
 - A dragon scale path lights up from one end to the other, into every arm of a crossing. The server gives each ember its distance along the
   path (`PathRun`), and `client/DecorClips.luau` lights them by the server's clock. The clip `Path_Dragon_Idle` has its wave at
   `PathMoves.WAVE`: change both together.

@@ -34,7 +34,8 @@ PathSurface.TAG = "FV_Path" -- the models of the paths on farms
 PathSurface.KIND = "PathKind"
 -- A part that moves over the picture is this much higher than in its model. A cog has a dark window under
 -- it, so that the cog in the picture isn't seen.
-local OVER = { PathFish = 0.11, PathFishB = 0.11, PathPadA = 0.05, PathPadB = 0.05, PathCogA = 0.11, PathCogB = 0.11, PathCogC = 0.11 }
+local OVER = { PathFish = 0.09, PathFishB = 0.09, PathPadA = 0.12, PathPadB = 0.12, PathCogA = 0.11, PathCogB = 0.11, PathCogC = 0.11 }
+local RAISE = 0.045 -- a square of dragon scales: its embers are level with the picture round it
 local DISC = { color = rgb(80, 63, 71), radius = 1.41, top = 0.21 }
 
 -- The loose stuff of each path: its sides, its slope into the grass, and what lies over the seam to
@@ -57,6 +58,7 @@ PathSurface.LOOSE = LOOSE
 
 -- These have moving parts; PathMoves says where they show.
 local MOVING = PathMoves.KINDS
+local SCALES = "path_dragon"
 
 local function kind(id: string): string
 	return PathLayers.LOOKS[id].like or id
@@ -184,7 +186,7 @@ end
 local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: CFrame)
 	local model = pool.model
 	local cell = moves.cell
-	local at = if cell then home * CFrame.new(cell.x, 0, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
+	local at = if cell then home * CFrame.new(cell.x, RAISE, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
 	local parts, joints = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") then
@@ -235,9 +237,11 @@ local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: 
 		if not shows and was == nil then
 			part:SetAttribute(WAS, part.Transparency)
 			part.Transparency = 1
+			part.CanCollide, part.CanQuery = false, false
 		elseif shows and was ~= nil then
 			part.Transparency = was :: number
 			part:SetAttribute(WAS, nil)
+			part.CanCollide, part.CanQuery = part.Name == "Body", part.Name == "Body"
 		end
 	end
 end
@@ -256,9 +260,6 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 	if moves then
 		arrange(pool, moves, home, home * CFrame.new(rec.x, 0, rec.z) * CFrame.Angles(0, rec.yaw, 0))
 	end
-	-- Its own model is all there is of it.
-	local moving = moves ~= nil and moves.home and shape.faces ~= nil and #shape.faces == 0
-
 	local top = PathLayers.LOOKS[id].top
 	local loose = LOOSE[kind(id)]
 	for _, piece in PathSurface.pieces(id, shape, rec) do
@@ -284,12 +285,12 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 			local band = take(pool, "Part", "Seam")
 			band.Size = Vector3.new(length, 0.05, BAND)
 			-- Strips that cross each other never lie in one plane.
-			band.CFrame = along * CFrame.new(0, top + BAND_LIFT + (n % 8) * 0.001 + (if MOVING[id] or MOVING[line.other] then 0.04 else 0) - 0.025, 0)
+			band.CFrame = along * CFrame.new(0, top + BAND_LIFT + (n % 8) * 0.001 + (if id == SCALES or line.other == SCALES then 0.09 else 0) - 0.025, 0)
 			band.Transparency = 1
 			band.CanCollide, band.CanQuery = false, false
 			picture(band, Enum.NormalId.Top, PathPictures.seam, (line.x1 * 7.3 + line.z1 * 3.1) % BAND_REPEAT, 0, BAND_REPEAT, BAND, if other.rank < loose.rank then other.color else loose.color, 0)
 			band.Parent = model
-		elseif loose.slope and not moving then
+		elseif loose.slope then
 			local slope = loose.slope
 			local fall = top + 0.03
 			local edge = take(pool, "Part", "Edge")
@@ -320,7 +321,7 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 	local moves = shape.moves
 	if moves then
 		local cell = moves.cell
-		table.insert(words, if cell then from(cell.x, cell.z) .. tostring(moves.home) else "-")
+		table.insert(words, if cell then from(cell.x, cell.z) else "-")
 		for n, row in moves.rows or {} do
 			table.insert(words, if row then tostring(n) else "")
 		end
@@ -373,7 +374,7 @@ function PathSurface.covered(model: Model)
 end
 
 function PathSurface.alone(model: Model, id: string, size: number)
-	draw(model, id, PathShape.alone(size), { x = 0, z = 0, yaw = 0 }, CFrame.identity)
+	draw(model, id, PathShape.alone(size, id), { x = 0, z = 0, yaw = 0 }, CFrame.identity)
 end
 
 return PathSurface
