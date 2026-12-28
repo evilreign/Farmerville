@@ -124,7 +124,7 @@ export type Species = {
 	--   Zone 8  204-240, strength 213-235  Meerkat, Zebra, Gazelle, Hyena, KingCobra
 	--   Zone 9  226-270, strength 239-270  Giraffe, Cheetah, Rhino, Lion, Elephant
 	-- World 2:
-	--   Zone 1 (Mine Entrance)     270-306, strength 275-302  Skunk, RedFox, BighornSheep, Wolverine
+	--   Zone 1 (Mine Entrance)     270-306, strength 275-310  Skunk, RedFox, BighornSheep, Wolverine, Cougar
 	--   Zone 2 (Gem Tunnels)       308-352, strength 315-350  Dodo, Procoptodon, IrishElk, Andrewsarchus, Megatherium
 	--   Zone 3 (The Breakthrough)  350-402, strength 355-400  Compsognathus, Protoceratops, Gallimimus, Plateosaurus, Kentrosaurus
 	-- The weakest animal of a zone is always stronger than the strongest one of the zone before
@@ -700,6 +700,17 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.22, -0.123), axis = Vector3.new(0, 0.954, 0.301), radius = 0.529, noose = 0.513, restCentre = Vector3.new(0, -0.123, 0.22), restAxis = Vector3.new(0, 0.301, -0.954) },
 		clipIds = {},
 	},
+	Cougar = {
+		walkSpeed = 2.87,
+		runSpeed = 15.43,
+		fleeSpeed = 22.15,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 300, strength = 310 },
+		eyes = { left = Vector3.new(-0.223, 0.813, 0.277), right = Vector3.new(0.223, 0.813, 0.277), radius = 0.1092, restLeft = Vector3.new(-0.223, 0.316, -0.799), restRight = Vector3.new(0.223, 0.316, -0.799) },
+		neck = { centre = Vector3.new(0, -0.355, -0.277), axis = Vector3.new(0, 0.89, 0.455), radius = 0.632, noose = 0.612, restCentre = Vector3.new(0, -0.294, 0.341), restAxis = Vector3.new(0, 0.498, -0.867) },
+		clipIds = {},
+	},
 	-- World 2, zone 2 (Gem Tunnels)
 	Dodo = {
 		walkSpeed = 1.07,
@@ -853,7 +864,7 @@ Animals.ZONES = {
 	{ "Iguana", "Armadillo", "Vulture", "Warthog", "Baboon" }, -- savannah
 	{ "Meerkat", "Zebra", "Gazelle", "Hyena", "KingCobra" },
 	{ "Giraffe", "Cheetah", "Rhino", "Lion", "Elephant" },
-	{ "Skunk", "RedFox", "BighornSheep", "Wolverine" }, -- World 2: Mine Entrance
+	{ "Skunk", "RedFox", "BighornSheep", "Wolverine", "Cougar" }, -- World 2: Mine Entrance
 	{ "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium" }, -- Gem Tunnels
 	{ "Compsognathus", "Protoceratops", "Gallimimus", "Plateosaurus", "Kentrosaurus" }, -- The Breakthrough
 } :: { { string } }

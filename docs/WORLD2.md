@@ -17,7 +17,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 ## The animals
 | Zone | Animals, weakest first (`Animals.ZONES`) | Strength |
 |---|---|---|
-| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine | 275 to 302 |
+| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine, cougar | 275 to 310 |
 | 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 315 to 350 |
 | 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 355 to 400 |
 

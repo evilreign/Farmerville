@@ -59,6 +59,7 @@ species.
 | Red fox | `RedFox_Red`, `RedFox_Silver`, `RedFox_Cross`, `RedFox_Platinum` | `RedFox_<Clip>` |
 | Bighorn sheep | `BighornSheep_Brown`, `BighornSheep_Dark`, `BighornSheep_Desert`, `BighornSheep_White` | `BighornSheep_<Clip>` |
 | Wolverine | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Grey`, `Wolverine_Blonde` | `Wolverine_<Clip>` |
+| Cougar | `Cougar_Tawny`, `Cougar_Grey`, `Cougar_Red`, `Cougar_Dark` | `Cougar_<Clip>` |
 | Dodo | `Dodo_Grey`, `Dodo_Brown`, `Dodo_Dark`, `Dodo_White` | `Dodo_<Clip>` |
 | Procoptodon | `Procoptodon_Tawny`, `Procoptodon_Grey`, `Procoptodon_Rust`, `Procoptodon_Cream` | `Procoptodon_<Clip>` |
 | Irish elk | `IrishElk_Chestnut`, `IrishElk_Dark`, `IrishElk_Dun`, `IrishElk_White` | `IrishElk_<Clip>` |
@@ -69,10 +70,6 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
-| Skunk (asset only, not in the game yet) | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
-| Red Fox (asset only, not in the game yet) | `RedFox_Red`, `RedFox_Cross`, `RedFox_Silver`, `RedFox_Platinum` | `RedFox_<Clip>` |
-| Bighorn Sheep (asset only, not in the game yet) | `BighornSheep_Brown`, `BighornSheep_Desert`, `BighornSheep_Dark`, `BighornSheep_White` | `BighornSheep_<Clip>` |
-| Wolverine (asset only, not in the game yet) | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Blonde`, `Wolverine_Grey` | `Wolverine_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -219,9 +216,9 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 
 ### The Mine Entrance animals (World 2, zone 1)
 
-Skunk, red fox, bighorn sheep and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb` and `Wolverine.glb` from
+Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
-items yet. The cougar joins them once its face is done: add it to `Animals.SPECIES` and to the tenth list of `Animals.ZONES`.
+items yet.
 
 World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).

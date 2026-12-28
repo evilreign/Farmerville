@@ -535,6 +535,16 @@ AnimalStats.SPECIES = {
 			tagline = "Small bear, big temper",
 		},
 	},
+	Cougar = {
+		cinematic = {
+			displayName = "Wild Cougar",
+			dustColor = Color3.fromRGB(176, 148, 116),
+			buck = 0.85,
+			weave = 0.75,
+			chaseSpeedScale = 1.0,
+			tagline = "You never hear it coming",
+		},
+	},
 	Dodo = {
 		cinematic = {
 			displayName = "Wild Dodo",
