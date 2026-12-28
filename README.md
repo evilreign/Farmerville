@@ -72,6 +72,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
 | Click or tap another player | Their card: name, Speed, Strength and a button to ask them for a trade. An animal or one of your things in front of them goes first, and in build mode a click stays with building. On a gamepad, walk up to them and press **D-pad up**; **B** closes it. Check: `lune run tests/animal_click/check.luau` |
+| Look at one of your animals from close by, press **X** (D-pad down on a gamepad, a tap on the sign on a phone) | Sell it. Its panel asks first and shows the price, which is low: a fifth of what one of its items sells for (`Orders.ANIMAL_SHARE`). The Sell button in the panel does the same |
 | Ride in an animal's menu | Get on its back and ride it round Farmerville with the walking controls. X, B on a gamepad or the Get off button to get off. Check: `lune run tests/riding/check.luau` |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
