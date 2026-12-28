@@ -1210,6 +1210,9 @@ do
 	local N = 60000
 	local Finishes = load("src/shared/Config/Finishes")
 	for zone, species in Zoo.ZONES do
+		if #species == 0 then
+			continue -- no animals yet, so none come out (World1Service)
+		end
 		-- One example of each kind, by the words on the sign: "Zebra Big nil".
 		local count, example = {}, {}
 		for _ = 1, N do

@@ -823,6 +823,12 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.409, -0.227), axis = Vector3.new(0, 0.923, 0.385), radius = 0.489, noose = 0.542, wide = 0.75, restCentre = Vector3.new(0, -0.107, 0.455), restAxis = Vector3.new(0, 0.119, -0.993) },
 		clipIds = {},
 	},
+	-- World 2, zone 4 (Glowcap Forest)
+	-- World 2, zone 5 (Crystal Caverns)
+	-- World 2, zone 6 (Frozen Vault)
+	-- World 2, zone 7 (Bone Canyon)
+	-- World 2, zone 8 (Lava Fields)
+	-- World 2, zone 9 (Golden City)
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -852,8 +858,8 @@ do
 	end
 end
 
--- Which zone each species lives in, weakest first. Counted on through the worlds: 10 to 12 are
--- World 2's first three (OpenZones.luau, which also says which ones players can get to yet).
+-- Which zone each species lives in, weakest first. Counted on through the worlds: 10 to 18 are
+-- World 2's (OpenZones.luau, which also says which ones players can get to yet).
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
@@ -867,6 +873,19 @@ Animals.ZONES = {
 	{ "Skunk", "RedFox", "BighornSheep", "Wolverine", "Cougar" }, -- World 2: Mine Entrance
 	{ "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium" }, -- Gem Tunnels
 	{ "Compsognathus", "Protoceratops", "Gallimimus", "Plateosaurus", "Kentrosaurus" }, -- The Breakthrough
+	-- An empty zone has no animals yet.
+	-- Zone 13, Glowcap Forest
+	{},
+	-- Zone 14, Crystal Caverns
+	{},
+	-- Zone 15, Frozen Vault
+	{},
+	-- Zone 16, Bone Canyon
+	{},
+	-- Zone 17, Lava Fields
+	{},
+	-- Zone 18, Golden City
+	{},
 } :: { { string } }
 
 -- Variants with their own body have their own neck.
