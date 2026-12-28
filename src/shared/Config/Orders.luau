@@ -8,6 +8,7 @@
 --   Orders.fillAll(orders, goods) which orders to fill with which items for the most coins
 --   Orders.multiplier(keys)       how many times the pay these items make it
 --   Orders.payout(order, keys)    what it pays for exactly those items
+--   Orders.animalPrice(species, class, finish)  what an animal itself sells for
 --   Orders.windowAt(time)          the number of the 5 minutes that `time` (os.time) is in
 --
 -- `key` is a goods key: "<good id>", "<good id>:Big" or "<good id>:Big:Gold" (Config/Goods.luau).
@@ -201,6 +202,15 @@ function Orders.price(key: string): number
 		price = Orders.SPECIES_PRICE[species] or price
 	end
 	return price * Orders.timesOf(class, finish)
+end
+
+-- An animal sells for this share of what one of its items does. Low on purpose: selling is for making
+-- room, and must stay a worse way to earn than keeping the animal, which gives a whole item every few minutes.
+Orders.ANIMAL_SHARE = 0.2
+
+-- Coins for the animal itself. Exactly this, without the rebirth bonus.
+function Orders.animalPrice(species: string, class: string?, finish: string?): number
+	return math.floor((Orders.SPECIES_PRICE[species] or DEFAULT_PRICE) * Orders.timesOf(class, finish) * Orders.ANIMAL_SHARE + 0.5)
 end
 
 -- Every key of a good, the least valuable first. For the same price the ordinary
