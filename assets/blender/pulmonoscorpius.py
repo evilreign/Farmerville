@@ -500,6 +500,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 	def paint(self, P, N, region, variant):
 		"""Every piece from its own length: a paler joint, broad soft growth bands, faint fine growth lines, a worn rear edge."""
 		C, k = self.COATS[variant], self.now
+		self.etched = 0.4 if variant in ("Amber", "Sandy") else 1.0  # at full depth the grooves of a light shell look like wood grain
 		col = np.zeros((len(P), 3))
 		if not hasattr(self, "memo"):
 			f = lambda s, o=3, seed=0.0: fbm(P, s, o, seed).astype(np.float32)
@@ -533,7 +534,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		g, lip = self.lines(along + 0.2 * (vein - 0.5), 0.085)
 		fade = smoothstep(0.36, 0.60, vein + 0.6 * (cloud - 0.5))
 		r, _ = self.lines(across + 0.35 * (vein - 0.5), 0.13)
-		return c * (1 - on * (0.13 * g * fade - 0.06 * lip * fade + 0.055 * r * (1 - 0.6 * fade)))[:, None]
+		return c * (1 - self.etched * on * (0.13 * g * fade - 0.06 * lip * fade + 0.055 * r * (1 - 0.6 * fade)))[:, None]
 
 	def lacquer(self, C, c, p, n, cloud, vein, t, q):
 		"""Polished cuticle: a broad soft light along the top with a brighter core, dark lower edges, fine grooves."""
@@ -980,5 +981,16 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		return Z.camera(tuple(c + d * 24), tuple(c), lens=85)
 
 
+def diamond():
+	"""finishes.py with more facets: its usual number, spread over forty pieces, leaves the legs as needles."""
+	import finishes
+	finishes.FACETS, finishes.MOST_FACETS, finishes.FACE_FACETS = 3300, 5200, 500
+	finishes.bake_animal("Pulmonoscorpius_Black")
+	finishes.export_stone("Pulmonoscorpius_Black", "Pulmonoscorpius")
+
+
 if __name__ == "__main__":
-	gem_common.main(Pulmonoscorpius)
+	if "--diamond" in sys.argv:  # after the export
+		diamond()
+	else:
+		gem_common.main(Pulmonoscorpius)

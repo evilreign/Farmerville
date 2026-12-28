@@ -71,7 +71,7 @@ class Ankylosaurus(Kentrosaurus):
 	LO, HI = (-2.75, -8.9, -0.1), (2.75, 7.7, 5.3)
 	SIZE = ((4.0, 5.4), (15.2, 16.8), (4.6, 5.4))
 	TOE, HEEL, SOLE = 0.5, -0.4, 0.62
-	LID = dict(Dino.LID, open=42, close=35, low=-60, low_close=47)
+	LID = dict(Dino.LID, open=33, close=26, low=-60, low_close=47)
 	EYE_SEGS, LID_SEGS = 16, 12
 	EYE = dict(r=0.108, sink=0.5, origin=(0.3, 6.08, 2.36), aim=(1, 0.05, 0.0), gaze=(0.9, 0.42, 0.0))
 	HEAD_LOOK = (0, 0.05, -0.1, 2.9)
@@ -96,7 +96,7 @@ class Ankylosaurus(Kentrosaurus):
 		startle=dict(jump=0.1, crouch=0.07, pitch=4, neck=7, jaw=0.7),
 		struggle=dict(back=0.04, crouch=0.12, pitch=2, thrash=8, step=0.09, tail=0),
 		exhausted=dict(crouch=0.06, pitch=-1.5, neck=-20, head=2, jaw=0.4, heave=0.035))
-	HORN = dict(horn=rgb(134, 100, 68), root=rgb(106, 76, 48), tip=rgb(172, 142, 106), claw=rgb(92, 80, 64), beak=rgb(78, 66, 54), iris=rgb(104, 62, 30))
+	HORN = dict(horn=rgb(134, 100, 68), root=rgb(106, 76, 48), tip=rgb(172, 142, 106), claw=rgb(92, 80, 64), beak=rgb(78, 66, 54), iris=rgb(76, 47, 28))
 	COATS = {
 		"Brown": dict(HORN, hide=rgb(158, 118, 76), back=rgb(118, 82, 50), belly=rgb(208, 178, 134), dark=rgb(52, 36, 26), band=rgb(92, 60, 38), lid=rgb(176, 136, 92)),
 		"Slate": dict(HORN, hide=rgb(120, 121, 121), back=rgb(82, 84, 87), belly=rgb(182, 176, 164), dark=rgb(38, 38, 41), band=rgb(62, 65, 70), lid=rgb(140, 141, 140),
