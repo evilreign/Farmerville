@@ -18,8 +18,8 @@ from scipy.spatial import cKDTree
 
 # The right arm (x, y, z), and the wing finger's line from the knuckle to its tip: (x, y, z, radius of the finger, width of the furled skin)
 ARM = dict(blade=(0.3, -0.75, 3.2), top=(0.5, -0.62, 2.95), joint=(0.86, -1.2, 2.4), wrist=(0.98, -0.56, 1.32), foot=(1.08, 0.3, 0.2))
-WING = [(1.09, 0.25, 0.17, 0.06, 0.01), (1.11, -0.46, 0.9, 0.09, 0.09), (1.08, -1.08, 1.6, 0.095, 0.17), (1.05, -1.68, 2.24, 0.105, 0.3),
-	(1.02, -2.2, 2.78, 0.09, 0.38), (0.95, -2.62, 3.36, 0.066, 0.32), (0.87, -2.92, 4.02, 0.042, 0.16), (0.82, -3.12, 4.66, 0.012, 0.012)]
+WING = [(1.09, 0.25, 0.17, 0.06, 0.01), (1.11, -0.46, 0.9, 0.09, 0.09), (1.08, -1.08, 1.6, 0.095, 0.17), (1.03, -1.7, 2.18, 0.105, 0.34),
+	(0.96, -2.24, 2.68, 0.09, 0.42), (0.85, -2.7, 3.18, 0.066, 0.36), (0.7, -3.06, 3.7, 0.042, 0.19), (0.56, -3.32, 4.24, 0.014, 0.014)]
 FOLD = 0.45  # share of that line where the finger's second bone takes over
 PLEATS, PLEAT = 3, 0.04
 FINGERS = [(48, 0.27), (88, 0.31), (128, 0.27)]  # (degrees outwards, length)
@@ -30,8 +30,26 @@ UPPER = [(-0.12, -0.02, 0.1, 0.2, 0.2), (0.15, -0.03, 0.2, 0.34, 0.3), (0.42, -0
 	(1.3, -0.235, 0.145, 0.262, 0.16), (2.0, -0.27, 0.105, 0.2, 0.11), (2.7, -0.28, 0.068, 0.117, 0.06), (3.12, -0.278, 0.04, 0.05, 0.03), (3.32, -0.268, 0.014, 0.014, 0.014)]
 LOWER = [(0.12, -0.38, 0.13, 0.1, 0.2), (0.6, -0.41, 0.175, 0.1, 0.27), (1.0, -0.43, 0.15, 0.1, 0.28), (1.4, -0.43, 0.12, 0.1, 0.26),
 	(2.0, -0.405, 0.085, 0.07, 0.17), (2.7, -0.35, 0.052, 0.04, 0.085), (3.02, -0.32, 0.034, 0.03, 0.045), (3.14, -0.308, 0.014, 0.014, 0.014)]
-CREST = [(-1.86, 1.04, 0.022, 0.03, 0.03), (-1.68, 0.96, 0.032, 0.09, 0.09), (-1.3, 0.8, 0.042, 0.15, 0.15), (-0.8, 0.62, 0.055, 0.185, 0.185),
-	(-0.35, 0.44, 0.075, 0.2, 0.2), (0.02, 0.25, 0.11, 0.2, 0.2), (0.45, 0.02, 0.1, 0.18, 0.15)]
+CREST = [(-2.0, 0.94, 0.02, 0.085, 0.085), (-1.75, 0.88, 0.03, 0.115, 0.12), (-1.3, 0.75, 0.042, 0.15, 0.155), (-0.8, 0.56, 0.055, 0.185, 0.19),
+	(-0.35, 0.36, 0.075, 0.205, 0.215), (0.02, 0.18, 0.11, 0.2, 0.21), (0.45, 0.0, 0.1, 0.17, 0.15)]
+CREST_ROOT = [(-0.34, 0.35, 0.01, 0.03, 0.03), (-0.16, 0.27, 0.05, 0.1, 0.1), (0.02, 0.18, 0.1, 0.17, 0.16), (0.45, 0.0, 0.1, 0.17, 0.15)]
+
+
+def sheet(corners, r):
+	"""A three-cornered flap of skin, 2 r thick."""
+	a, b, c = corners
+	n = unit(np.cross(b - a, c - a))
+
+	def f(P):
+		d = np.min([_len(P - q - seg_t(P, q, w)[:, None] * (w - q)) for q, w in ((a, b), (b, c), (c, a))], 0)
+		over = np.all([(P - q) @ np.cross(n, w - q) > 0 for q, w in ((a, b), (b, c), (c, a))], 0)
+		return np.where(over, np.abs((P - a) @ n), d) - r
+	return f
+
+
+def blend(A, B, t):
+	"""Weights A where t is 1, B where it is 0."""
+	return {n: A.get(n, 0) * t + B.get(n, 0) * (1 - t) for n in {*A, *B}}
 
 
 def bounding(*args, **kw):
@@ -46,7 +64,7 @@ class Pteranodon(Dino):
 	SPECIES = "Pteranodon"
 	VARIANTS = ["Red", "Blue", "Yellow", "Black"]
 	BIPED = False
-	SPINE = [(-2.5, 1.92, 0.03, 0.03, 0.03), (-2.3, 2.05, 0.09, 0.08, 0.1), (-2.0, 2.24, 0.24, 0.2, 0.25), (-1.62, 2.46, 0.38, 0.32, 0.38),
+	SPINE = [(-2.42, 2.11, 0.045, 0.045, 0.045), (-2.27, 2.16, 0.065, 0.06, 0.065), (-2.03, 2.27, 0.15, 0.13, 0.15), (-1.62, 2.46, 0.38, 0.32, 0.38),
 		(-1.2, 2.72, 0.43, 0.37, 0.44), (-0.75, 2.98, 0.55, 0.43, 0.68), (-0.32, 3.2, 0.51, 0.4, 0.66), (0.0, 3.4, 0.36, 0.33, 0.44),
 		(0.22, 3.68, 0.275, 0.28, 0.32), (0.32, 4.02, 0.235, 0.24, 0.25), (0.36, 4.34, 0.215, 0.22, 0.23), (0.52, 4.6, 0.2, 0.2, 0.22)]
 	TAIL_CUTS = (1.9, 1.0)
@@ -59,20 +77,21 @@ class Pteranodon(Dino):
 	LIP = [(0.68, -0.37), (1.2, -0.39), (2.0, -0.375), (2.7, -0.335), (3.45, -0.295)]
 	JAW_AT, MOUTH_DEPTH, MOUTH_INSET, CHEEK = (0.3, -0.34), (0.07, 0.06), 0.8, 0.16
 	GAPE = 17
-	NOSTRILS = (0.16, 1.22, -0.13, 0.075, 0.014, -14)
+	NOSTRILS = (0.16, 1.26, -0.13, 0.085, 0.019, -14)
 	VOXEL = 0.029
 	LO, HI = (-1.6, -2.75, -0.08), (1.6, 3.8, 6.4)
 	SIZE = ((2.4, 3.4), (6.5, 7.4), (5.7, 6.4))
-	SCALE = 0.0225
+	SCALE = 0.0245
 	WRINKLES = 0.9
-	EMBOSS = 0.36
-	TRIS = 4550
+	EMBOSS = 0.3
+	TRIS = 4540
 	EYE_SEGS, LID_SEGS = 15, 12
 	TOE, HEEL, SOLE = 0.75, -0.12, 0.5
 	EYE = dict(r=0.088, sink=0.5, origin=(0.02, 0.8, 4.55), aim=(1, 0.0, 0.1), gaze=(0.93, 0.36, 0.03))
 	HEAD_LOOK = (0, 0.55, 0.05, 3.6)
 	SNOUT_Y, SNOUT_MAX = 3.2, 0.12
 	START_AIR = 0
+	WING_OUT = 0.25  # degrees a wing opens for each degree its arm swings forwards
 	NECK = dict(at=(0, 0.3, 3.95), axis=(0, 0.2, 1), reach=0.6)
 	GAIT = bounding(2.35, walk=(30, 0.64, 0.5, 0.09), run=(15, 0.42, 0.72, 0.17), flee=(12, 0.36, 0.84, 0.21), track=0.0,
 		front=dict(paw=[(0, 4), (0.1, 0), (0.72, 0), (0.87, -8), (1, -24), (1.3, -46), (1.65, -26), (1.94, 5)]))
@@ -83,30 +102,30 @@ class Pteranodon(Dino):
 		run=dict(bob=0.02, roll=1, yaw=1.5, neck=-10, pump=0, tail=3, jaw=0),
 		flee=dict(bob=0.02, roll=1, yaw=1.5, pitch=-3, neck=-16, pump=0, tail=3, jaw=-7),
 		graze=dict(hips=-6, chest=-12, neck=-48, head=2, crouch=0.08, bow=0.16, up=0.07),
-		struggle=dict(back=0.07, crouch=0.07, pitch=5, thrash=10, step=0.1, tail=6, neck=4),
+		struggle=dict(back=0.07, crouch=0.07, pitch=5, thrash=10, step=0.22, tail=6, neck=4),
 		exhausted=dict(crouch=0.09, pitch=-3, neck=-26, head=2, bow=0.07, jaw=0.45, heave=0.045),
 	)
 	FOLDS = [
 		([(0.62, 4.28), (0.42, 4.1), (0.14, 4.12)], 0.016, 0.03, 1),  # under the head
 		([(0.12, 3.02), (-0.08, 3.25), (-0.1, 3.62)], 0.024, 0.04, 1),  # neck into chest
 		([(-1.1, 3.05), (-1.08, 2.75), (-1.02, 2.4)], 0.028, 0.045, 1),  # behind the shoulder
-		([(-1.2, 2.55), (-1.28, 2.2), (-1.42, 1.95)], 0.022, 0.04, -1),  # in front of the thigh
+		([(-1.2, 2.55), (-1.28, 2.42), (-1.36, 2.28)], 0.022, 0.04, -1),  # in front of the thigh
 	]
 	HORN = dict(iris=rgb(214, 148, 44), claw=rgb(66, 52, 44), beak=rgb(222, 194, 146), tip=rgb(66, 50, 42))
 	COATS = {
-		"Red": dict(HORN, hide=rgb(146, 98, 64), back=rgb(98, 60, 40), belly=rgb(228, 206, 168), wing=rgb(120, 76, 52), crest=rgb(176, 36, 26), crest2=rgb(238, 160, 74), edge=rgb(74, 22, 22),
+		"Red": dict(HORN, rim=rgb(120, 62, 40), hide=rgb(146, 98, 64), back=rgb(98, 60, 40), belly=rgb(228, 206, 168), wing=rgb(120, 76, 52), crest=rgb(176, 36, 26), crest2=rgb(238, 160, 74), edge=rgb(74, 22, 22),
 			dark=rgb(46, 28, 22), lid=rgb(180, 122, 84)),
-		"Blue": dict(HORN, hide=rgb(134, 136, 142), back=rgb(86, 90, 100), belly=rgb(216, 214, 206), wing=rgb(102, 106, 116), crest=rgb(32, 92, 176), crest2=rgb(122, 200, 214), edge=rgb(20, 36, 84),
+		"Blue": dict(HORN, rim=rgb(86, 98, 120), hide=rgb(134, 136, 142), back=rgb(86, 90, 100), belly=rgb(216, 214, 206), wing=rgb(102, 106, 116), crest=rgb(32, 92, 176), crest2=rgb(122, 200, 214), edge=rgb(20, 36, 84),
 			dark=rgb(36, 38, 46), lid=rgb(160, 164, 172), iris=rgb(222, 160, 50), claw=rgb(58, 58, 64), beak=rgb(208, 200, 180), tip=rgb(54, 56, 66)),
-		"Yellow": dict(HORN, hide=rgb(182, 146, 98), back=rgb(138, 102, 62), belly=rgb(236, 220, 184), wing=rgb(154, 116, 74), crest=rgb(236, 176, 34), crest2=rgb(250, 226, 130), edge=rgb(122, 66, 22),
+		"Yellow": dict(HORN, rim=rgb(166, 118, 60), hide=rgb(182, 146, 98), back=rgb(138, 102, 62), belly=rgb(236, 220, 184), wing=rgb(154, 116, 74), crest=rgb(236, 176, 34), crest2=rgb(250, 226, 130), edge=rgb(122, 66, 22),
 			dark=rgb(62, 42, 26), lid=rgb(206, 168, 112), iris=rgb(196, 92, 34)),
-		"Black": dict(HORN, hide=rgb(58, 56, 58), back=rgb(34, 33, 37), belly=rgb(232, 228, 218), wing=rgb(46, 45, 49), crest=rgb(30, 29, 33), crest2=rgb(236, 232, 222), edge=rgb(22, 21, 24),
+		"Black": dict(HORN, rim=rgb(96, 94, 96), hide=rgb(58, 56, 58), back=rgb(34, 33, 37), belly=rgb(232, 228, 218), wing=rgb(46, 45, 49), crest=rgb(30, 29, 33), crest2=rgb(236, 232, 222), edge=rgb(22, 21, 24),
 			dark=rgb(18, 17, 20), lid=rgb(150, 146, 142), iris=rgb(206, 60, 34), claw=rgb(40, 38, 40), beak=rgb(226, 206, 166), tip=rgb(40, 36, 36)),
 	}
 
 	# -- skeleton --
 	def __init__(self, voxel_scale=1.0):
-		self.upper, self.lower, self.crest = Trunk(UPPER), Trunk(LOWER), Trunk(CREST)
+		self.upper, self.lower, self.crest, self.crest_root = Trunk(UPPER), Trunk(LOWER), Trunk(CREST), Trunk(CREST_ROOT)
 		super().__init__(voxel_scale)
 
 	@staticmethod
@@ -160,20 +179,24 @@ class Pteranodon(Dino):
 		# The skull: beak and face in one long wedge, a fuller back of the head, the crest as a blade.
 		self.add("face", self.in_head(self.upper), 0.12, self.head_w, "head")
 		self.head("temple", (0.12, 0.1, -0.12), (0.135, 0.2, 0.24), k=0.1, pair=True)
-		self.head_cone("brow", (0.185, 0.12, 0.17), (0.15, 0.62, 0.075), 0.062, 0.035, k=0.045, pair=True)
+		self.head("brow", (0.168, 0.3, 0.158), (0.072, 0.23, 0.052), k=0.05, rot=-10, pair=True)
 		self.head_cone("cheekbone", (0.17, 0.18, -0.2), (0.15, 0.95, -0.29), 0.085, 0.05, k=0.07, pair=True)
 		self.add("jaw", self.in_head(self.lower), 0.05, self.head_w, "jaw")
-		self.head("pouch", (0, 0.62, -0.58), (0.13, 0.5, 0.17), k=0.12, region="jaw")
+		self.head("pouch", (0, 0.6, -0.6), (0.115, 0.5, 0.19), k=0.12, region="jaw")
 		self.head("throat", (0, 0.12, -0.42), (0.15, 0.3, 0.24), k=0.16, region="jaw")
-		self.add("crest", self.in_head(self.crest), 0.1, const_w(Head=1), "crest", 0.03)
+		self.add("crest", self.in_head(self.crest_root), 0.06, const_w(Head=1), "head", 0.03)
 
 	def arm_shape(self, s, sx):
 		"""Shoulder to knuckle, three short fingers flat on the ground, turned out and back."""
 		w = self.leg_w("F" + s, own=(0.0, 1.0))
 		blade, top, elbow, wrist, hand = (self.arm_at(k, sx) for k in ("blade", "top", "joint", "wrist", "foot"))
-		self.add("shoulder" + s, cone(blade, top, 0.27, 0.27), 0.22, w, "torso")
+		self.add("shoulder" + s, cone(blade - (0, 0, 0.08), top, 0.24, 0.26), 0.26, w, "torso")
 		self.add("arm" + s, cone(top, elbow, 0.25, 0.17), 0.14, w, "leg")
 		self.add("forearm" + s, tube([elbow, elbow + 0.35 * (wrist - elbow), wrist], (0.155, 0.17, 0.125)), 0.09, w, "leg")
+		skin = lambda P: smoothstep(0.42, 0.82, np.abs(P[:, 0]))
+		on, off = self.leg_w("F" + s, own=(-9, -8)), self.axis_w
+		fold = [np.array(q) * (sx, 1, 1) for q in ((0.4, -0.85, 2.86), (0.85, -1.22, 2.36), (0.3, -1.62, 2.5))]
+		self.add("armpit" + s, sheet(fold, 0.045), 0.1, lambda P: blend(on(P), off(P), skin(P)), "torso")
 		self.add("wrist" + s, ell(wrist, (0.13, 0.135, 0.15)), 0.06, w, "leg")
 		self.add("palm" + s, tube([wrist, 0.5 * (wrist + hand), hand + (0, 0, 0.02)], (0.12, 0.095, 0.105)), 0.05, w, "leg")
 		self.add("knuckle" + s, ell(hand * (1, 1, 0) + (0, 0, 0.12), (0.125, 0.125, 0.125)), 0.05, w, "foot")
@@ -189,14 +212,14 @@ class Pteranodon(Dino):
 		m = np.nonzero(np.abs(d) < 0.12)[0]
 		if len(m):
 			a, b = self.head_ab(P[m])
-			d[m] += 0.045 * smoothstep(1.0, 0.15, np.hypot((a - 0.86) / 0.3, (b + 0.1 + 0.2 * (a - 0.86)) / 0.12)) * smoothstep(0.04, 0.1, np.abs(P[m, 0]))
+			d[m] += 0.055 * smoothstep(1.0, 0.1, np.hypot((a - 0.8) / 0.36, (b + 0.09 + 0.2 * (a - 0.8)) / 0.14)) * smoothstep(0.04, 0.1, np.abs(P[m, 0]))
 		return d
 
 	# -- the wings --
-	def wing_line(self, n=19):
+	def wing_line(self, n=16):
 		return smooth_path(WING, n)
 
-	def wing_mesh(self, sx, n=19, across=2 * PLEATS + 3):
+	def wing_mesh(self, sx, n=16, across=2 * PLEATS + 3):
 		"""Rings along the wing finger: round the finger itself, over the pleats on the outside, back along the flat inside.
 		Returns (points, faces, place along the wing 0..1 and across it 0..1 for each point)."""
 		L = self.wing_line(n)
@@ -209,7 +232,7 @@ class Pteranodon(Dino):
 			out = unit(np.array([1.0, 0, 0]) - T[i][0] * T[i])
 			fore = np.cross(out, T[i])
 			fore = fore if fore[2] > 0 else -fore  # towards the arm and the back
-			lean = fore - 0.12 * out  # it lies in towards the body
+			lean = fore - 0.3 * out  # it lies in towards the body
 			deep = PLEAT * min(1, wide / 0.4)
 			ring = [(-0.7 * r, 0.7 * r, 0), (0.0, r, 0)]  # the finger's outside
 			for t in outer[1:-1]:
@@ -239,13 +262,91 @@ class Pteranodon(Dino):
 			return (place[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
 		return self.once("wing", P, f).T
 
+	def crest_mesh(self, n=17, m=10):
+		"""The blade: rings along its line, thin at the upper and lower edge, closed by a round tip."""
+		T = self.crest
+		end = T.length(5.3)
+		V = []
+		for q in np.linspace(0, 1, n):
+			s = end * q ** 1.25
+			w, up, down, _ = T.radii(np.array([s]))[0]
+			c, t = (np.array([np.interp(s, T.L, K[:, k]) for k in (0, 1)]) for K in (T.C, T.T))
+			tip = 0.16
+			k = math.sqrt(max(1 - (1 - min(s / tip, 1)) ** 2, 0.004))
+			for j in range(m):
+				g = TAU * j / m
+				v = math.sin(g) * (up if math.sin(g) > 0 else down) * k
+				a, b = c + v * np.array([-t[1], t[0]])
+				V.append(self.hp(math.cos(g) * w * k, a, b))
+		F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n - 1) for j in range(m)]
+		return V, F + [tuple(range(m)), tuple((n - 1) * m + j for j in range(m))[::-1]]
+
 	def extras(self):
+		self.piece("crest", *self.crest_mesh(), "Head", lambda P, N, C: self.paint(P, N, np.full(len(P), "crest", object), self.variant), 1.2, self.hp(0, 0, 0.2))
 		self.tongue(0.95, 1.9, 0.045, sink=0.6)
 		for s, sx in SIDES.items():
 			V, F, place = self.wing_mesh(sx)
 			self.piece("wing" + s, V, F, f"Wing{s}1", lambda P, N, C: self.paint(P, N, np.full(len(P), "wing", object), self.variant), 1.0)
 			far = smoothstep(FOLD - 0.13, FOLD + 0.13, place[:, 0])
 			self.pieces[-1]["each"] = [{f"Wing{s}1": 1 - w, f"Wing{s}2": w} if 0 < w < 1 else {f"Wing{s}{1 + round(float(w))}": 1.0} for w in map(float, far)]
+
+	def body_mesh(self):
+		"""Thinning out folds a few triangles over on neck and face. There the points are smoothed and put back on the surface;
+		where that is not enough, the shortest edge is closed up."""
+		ob = super().body_mesh()
+		V = np.array([v.co[:] for v in ob.data.vertices])
+		every = [tuple(p.vertices) for p in ob.data.polygons]
+		F = np.array([f for f in every if len(f) == 3 and self.kind[f[0]] == Z.BODY])
+		rest = [f for f in every if self.kind[f[0]] != Z.BODY]
+		# Along the middle it leaves loose flaps: triangles that hang on the skin by one side only.
+		_, side, uses = np.unique(np.sort(F[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), 1), axis=0, return_inverse=True, return_counts=True)
+		F = F[(uses[side.ravel()].reshape(-1, 3) == 1).sum(1) < 2]
+		step = 1e-3 * np.eye(3)
+		slope = lambda P: np.stack([self.sdf(P + e) - self.sdf(P - e) for e in step], 1) / 2e-3
+
+		def folded():
+			n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+			g = slope(V[F].mean(1))
+			return ((n * g).sum(1) < 0.45 * _len(n) * _len(g)) & (V[F][:, :, 2].min(1) > 0.25) & (V[F][:, :, 1].min(1) > -1.9)
+		for _ in range(5):
+			beside = defaultdict(set)
+			for f in F.tolist():
+				for i in f:
+					beside[i].update(f)
+			for _ in range(5):
+				bad = folded()
+				move = [i for i in np.unique(F[bad]) if V[i, 2] > 0.004]
+				if not move:
+					break
+				P = np.array([V[[j for j in beside[i] if j != i]].mean(0) for i in move])
+				g = slope(P)
+				V[move] = P - (self.sdf(P) / np.maximum((g * g).sum(1), 0.2))[:, None] * g
+			bad = folded()
+			if not bad.any():
+				break
+			touched = set()
+			for f in F[bad].tolist():
+				for i, j in sorted(zip(f, f[1:] + f[:1]), key=lambda e: _len(V[e[0]] - V[e[1]])):
+					if not touched & (beside[i] | beside[j]) and len((beside[i] & beside[j]) - {i, j}) == 2:
+						touched |= beside[i] | beside[j]
+						F[F == j] = i
+						break
+			F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
+			_, twin, count = np.unique(np.sort(F, 1), axis=0, return_inverse=True, return_counts=True)
+			F = F[count[twin.ravel()] == 1]  # two on the same three points: nothing between them
+		print(f"body: {int(bad.sum())} folded triangles left", flush=True)
+		V[:, 2] = np.maximum(V[:, 2], 0)
+		F = [tuple(f) for f in F.tolist()] + rest
+		keep = np.unique([i for f in F for i in f])
+		new = np.zeros(len(V), int)
+		new[keep] = np.arange(len(keep))
+		self.kind, self.side = self.kind[keep], self.side[keep]
+		me = bpy.data.meshes.new("Body")
+		me.from_pydata(V[keep].tolist(), [], [tuple(int(new[i]) for i in f) for f in F])
+		ob.data = me
+		return ob
+
+	# -- coat --
 
 	def build_mesh(self):
 		ob = super().build_mesh()
@@ -262,9 +363,9 @@ class Pteranodon(Dino):
 		"""Face, crest, hands and feet keep more of their triangles."""
 		a, b = self.head_ab(P)
 		w = 1 - 0.68 * smoothstep(1.05, 0.7, np.hypot(a - 0.5, b + 0.15)) * smoothstep(-0.45, -0.25, a)
-		w = np.minimum(w, smoothstep(0.03, 0.1, self.trunk(P)) * 0.35 + 0.65)
-		w = np.where(self.in_head(self.crest)(P) < 0.03, np.minimum(w, 0.4), w)
-		return np.where(P[:, 2] < 0.25, 0.3, w)
+		w = np.minimum(w, smoothstep(0.03, 0.1, self.trunk(P)) * 0.2 + 0.6)
+		w = np.where(self.in_head(self.crest)(P) < 0.06, np.minimum(w, 0.4), w)
+		return np.where(P[:, 2] < 0.25, 0.36, w)
 
 	def uv_scale(self, c):
 		a, b = self.head_ab(c[None])
@@ -307,14 +408,14 @@ class Pteranodon(Dino):
 		return super().two_bones(basis, P, up, lo, F, P[sh].to_3x3() @ self.rig.rest[sh].to_3x3().inverted() @ leg["pole"], top)
 
 	def pose(self, clip, f):
-		"""The wing tips hold their place while the arm swings below them."""
+		"""The wing tips hold their place while the arm swings below them; an arm that reaches forwards lifts its wing off the flank."""
 		basis = super().pose(clip, f)
 		if clip != "Squint":
 			P = self.rig.fk(basis)
-			for s in SIDES:
+			for s, sx in SIDES.items():
 				d = (P[f"LegF{s}_Lower"] @ self.rig.rest[f"LegF{s}_Lower"].inverted()).to_3x3() @ Vector((0, 0.55, -0.83))
 				turn = math.degrees(math.atan2(d.y, -d.z)) - math.degrees(math.atan2(0.55, 0.83))
-				basis[f"Wing{s}1"] = self.rig.basis(f"Wing{s}1", Rx(-0.1 * turn))
+				basis[f"Wing{s}1"] = self.rig.basis(f"Wing{s}1", Rz(sx * self.WING_OUT * max(turn, 0)) @ Rx(-0.1 * turn))
 				basis[f"Wing{s}2"] = self.rig.basis(f"Wing{s}2", Rx(-0.35 * turn))
 		return basis
 
@@ -339,7 +440,7 @@ class Pteranodon(Dino):
 		at, o = self.sdf(P), 0
 		for d in reach:
 			o = o + np.clip(1 - (self.sdf(P + N * d) - at) / d, 0, 1) / len(reach)
-		return o
+		return o * np.where(self.in_head(self.crest)(P) < 0.03, smoothstep(0.08, 0.0, at), 1)  # nothing shades the crest, which is no part of that surface
 
 	def horn(self, P, region):
 		"""1 on the beak, passing into the skin of the face."""
@@ -382,7 +483,7 @@ class Pteranodon(Dino):
 			u, v, on = r
 			w = v + 0.5 * big + 0.25 * fine
 			c = mix(np.tile(C["crest"], (len(P), 1)), C["crest2"], 0.92 * smoothstep(0.45, -0.35, w + 1.1 * smoothstep(0.75, 0.15, u) - (0.45 if pied else 0)))
-			c = mix(c, C["edge"], 0.7 * np.maximum(smoothstep(0.5, 1.05, w), smoothstep(0.24, 0.04, u + 0.1 * big)))
+			c = mix(c, C["edge"], 0.6 * np.maximum(smoothstep(0.75, 1.1, w), 0.8 * smoothstep(0.16, 0.0, u + 0.1 * big)))
 			grain = noise3(np.stack([P[:, 0] * 9, u * 5, v * 5], 1) + 50) - 0.5
 			col = mix(col, c * (1 + 0.22 * grain + 0.2 * big)[:, None], on)
 		m = region == "wing"
@@ -395,7 +496,7 @@ class Pteranodon(Dino):
 		a, b = self.head_ab(P)
 		Q = np.stack([P[:, 0], a, b], 1)
 		s, v, _, R = self.crest.coords(Q)
-		on = np.maximum(smoothstep(-0.02, -0.16, a) * (region == "crest"), smoothstep(0.12, 0.0, self.crest(Q) + 0.05 * (fbm(P, 5, 2, 9) - 0.5))) * np.isin(region, ["crest", "head"]) * smoothstep(0.62, 0.3, a)
+		on = smoothstep(0.08, 0.0, self.crest(Q) + 0.05 * (fbm(P, 5, 2, 9) - 0.5)) * (region != "wing") * smoothstep(0.62, 0.3, a)
 		return s / self.crest.L[-1], v / np.maximum(R[:, 1], 0.02), on
 
 	def wing_colour(self, P, C, big, fine, streak):
@@ -437,7 +538,7 @@ class Pteranodon(Dino):
 		self.spread(A, self.necks, 0, -14 * rear + q((0, 0), (5, 8), (11, 0), (33, 0)))
 		A["Head"] = [-10 * rear + q((0, 0), (11, 4), (17, -4), (23, 6), (33, 0)), q((0, 0), (9, 0), (13, 8), (18, -8), (23, 0), (33, 0)), 0]
 		A["Jaw"][0] = -self.GAPE * q((0, 0), (5, 0.1), (11, 1), (18, 0.9), (24, 0.2), (29, 0), (33, 0))
-		self.wag(A, 0, t, pitch=-8 * rear)
+		self.wag(A, 0, t, pitch=-60 * rear)
 		self.breathe(T, 0.02 * H * q((0, 0), (6, 1), (13, -0.4), (22, 0.7), (33, 0)))
 
 	def leg_target(self, clip, t, f, key, leg, P):
@@ -449,11 +550,50 @@ class Pteranodon(Dino):
 			return self.air_follow(P, leg, dx=side * 0.62 * up, dy=-0.1 * up, dz=0.12 * up, pitch=-30 * up, blend=0.3)
 		return super().leg_target(clip, t, f, key, leg, P)
 
-	def clash_groups(self, P, region):
-		"""Beak and crest stay clear of trunk, arms and legs."""
-		a, _ = self.head_ab(P)
-		head = np.isin(region, ["head", "jaw", "crest"]) & ((a > 1) | (a < -0.6))
-		return {"head": (head, np.isin(region, ["torso", "leg", "foot"]) & (P[:, 2] < 3.3))}
+	def self_check(self, clips=None, every=1):
+		"""The base takes a point for inside when the nearest triangle faces away, which goes wrong behind a thin blade or in
+		front of a toe: the nearest spot there is an edge between faces. So crest, wings, claws, beak and feet are tested here
+		by winding number."""
+		names = [p["name"] for p in self.pieces]
+		for p in self.pieces:
+			p["name"] = "tooth-" + p["name"]
+		try:
+			bad = super().self_check(clips, every)
+		finally:
+			for p, n in zip(self.pieces, names):
+				p["name"] = n
+		rest = np.array([v.co[:] for v in self.ob.data.vertices])
+		body = self.kind == Z.BODY
+		F = np.array([t for p in self.ob.data.polygons if max(self.kind[i] for i in p.vertices) in (Z.BODY, MOUTH)
+			for t in ((p.vertices[0], p.vertices[i], p.vertices[i + 1]) for i in range(1, len(p.vertices) - 1))])  # the skin, closed by the mouth's lining
+		region = np.full(len(rest), "", object)
+		region[body] = self.regions(rest[body])
+		hard = np.array([k >= PIECE and names[k - PIECE] != "tongue" for k in self.kind])
+		hard[hard] = self.sdf(rest[hard]) > 0.04  # not the roots, which sit in the skin
+		beak = np.isin(region, ["head", "jaw"]) & (self.head_ab(rest)[0] > 1)
+		own = beak | (region == "foot") & (rest[:, 2] < 0.42) & (rest[:, 2] > 0.1)
+		idx = np.nonzero(hard | own)[0]
+		part = lambda i: names[self.kind[i] - PIECE] if self.kind[i] >= PIECE else str(region[i])
+		for clip in clips or [c for c in self.CLIPS if c != "Squint"]:
+			hits = {}
+			for f in range(0, self.CLIPS[clip] + 1, every):
+				V = self.pose_verts(clip, f)
+				tri = V[F]
+				n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+				nv = np.zeros_like(V)
+				for k in range(3):
+					np.add.at(nv, F[:, k], n)
+				P = V[idx] + 0.012 * nv[idx] / np.maximum(_len(nv[idx]), 1e-9)[:, None] * own[idx][:, None]
+				a, b, c = (tri[None, :, k].astype(np.float32) - P[:, None].astype(np.float32) for k in range(3))
+				la, lb, lc = (np.sqrt((v * v).sum(-1)) for v in (a, b, c))
+				det = (a * np.cross(b, c)).sum(-1)
+				den = la * lb * lc + (a * b).sum(-1) * lc + (b * c).sum(-1) * la + (c * a).sum(-1) * lb
+				for i in idx[np.abs(np.arctan2(det, den).sum(1) / TAU) > 0.6]:
+					hits.setdefault(part(i), []).append(f)
+			for n, fs in hits.items():
+				bad.append(f"{clip}: {n} is inside the body in frames {sorted(set(fs))}")
+		print("\n".join("  WRONG " + b for b in bad) if bad else f"  {len(idx)} points of crest, wings, claws, beak and feet stay outside the skin", flush=True)
+		return bad
 
 	def view(self, name):
 		"""The whole animal, crest and all."""

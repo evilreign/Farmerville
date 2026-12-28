@@ -14,7 +14,7 @@ Startle 33, Flee 11, Struggle 24, Exhausted 72, Squint 48.
 
 from collections import defaultdict
 
-from dino_common import (SIDES, TAU, Dino, Trunk, Z, _len, bands, bpy, cone, fbm, flat_cone, main, math, mix, np, rgb, smoothstep, spline, two_legs, unit)
+from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Trunk, Z, _len, bands, bpy, cone, fbm, flat_cone, main, math, mix, np, rgb, smoothstep, spline, two_legs, unit)
 
 
 class Velociraptor(Dino):
@@ -22,10 +22,10 @@ class Velociraptor(Dino):
 	VARIANTS = ["Tan", "Rust", "Slate", "Olive"]
 	SIZE = ((0.6, 1.4), (7.6, 8.4), (3.3, 3.75))
 	# tail tip, tail (4), hips, belly, chest (3), neck (4), skull
-	SPINE = [(-5.0, 2.4, 0.026, 0.028, 0.028), (-4.0, 2.4, 0.052, 0.056, 0.058), (-3.0, 2.385, 0.082, 0.09, 0.098), (-2.1, 2.37, 0.115, 0.13, 0.155),
-		(-1.3, 2.36, 0.165, 0.18, 0.25), (-0.65, 2.335, 0.235, 0.22, 0.37), (0.0, 2.3, 0.285, 0.24, 0.44), (0.5, 2.28, 0.305, 0.24, 0.46),
-		(0.95, 2.29, 0.29, 0.24, 0.43), (1.28, 2.38, 0.235, 0.215, 0.34), (1.52, 2.57, 0.18, 0.18, 0.245), (1.66, 2.81, 0.15, 0.16, 0.195),
-		(1.74, 3.05, 0.138, 0.145, 0.165), (1.87, 3.24, 0.13, 0.13, 0.15), (2.03, 3.3, 0.12, 0.12, 0.14)]
+	SPINE = [(-5.0, 2.4, 0.032, 0.034, 0.034), (-4.0, 2.4, 0.052, 0.056, 0.058), (-3.0, 2.385, 0.082, 0.09, 0.098), (-2.1, 2.37, 0.115, 0.13, 0.155),
+		(-1.3, 2.36, 0.165, 0.18, 0.25), (-0.65, 2.335, 0.235, 0.22, 0.37), (0.0, 2.3, 0.285, 0.24, 0.44), (0.5, 2.28, 0.31, 0.24, 0.49),
+		(0.95, 2.29, 0.295, 0.24, 0.47), (1.28, 2.38, 0.24, 0.22, 0.375), (1.52, 2.57, 0.198, 0.195, 0.265), (1.66, 2.81, 0.17, 0.178, 0.22),
+		(1.74, 3.05, 0.158, 0.162, 0.19), (1.87, 3.24, 0.148, 0.155, 0.17), (2.03, 3.3, 0.13, 0.15, 0.15)]
 	TAIL_CUTS = (5.4, 4.4, 3.4, 2.3, 1.2)
 	FORE_CUTS = (6.6, 7.7, 8.8, 9.8, 10.8, 11.8, 13.2)
 	RIBS = (6.6, 8.8)
@@ -33,17 +33,19 @@ class Velociraptor(Dino):
 	ARM = dict(top=(0.215, 1.12, 2.08), joint=(0.31, 0.76, 1.7), foot=(0.28, 1.17, 1.55), tip=(0.26, 1.52, 1.3), soft=0.05)
 	HEAD_AT, TILT, HEAD_LONG = (1.93, 3.31), 9, 1.05
 	# The skull and the lower jaw as lofts along (a, b), like SPINE: from the back of the head to the tip of the snout.
-	SKULL = [(-0.06, 0.05, 0.085, 0.08, 0.1), (0.05, 0.05, 0.14, 0.115, 0.16, 2.3), (0.17, 0.045, 0.164, 0.13, 0.17, 2.5), (0.28, 0.035, 0.154, 0.13, 0.165, 2.5),
-		(0.39, 0.02, 0.12, 0.122, 0.145, 2.4), (0.48, 0.005, 0.088, 0.106, 0.125, 2.4), (0.62, 0.0, 0.07, 0.083, 0.105, 2.5), (0.78, 0.0, 0.063, 0.074, 0.09, 2.5),
-		(0.92, 0.002, 0.063, 0.09, 0.085, 2.3), (1.0, -0.005, 0.05, 0.066, 0.075), (1.045, -0.02, 0.024, 0.03, 0.042)]
-	MANDIBLE = [(0.06, -0.11, 0.09, 0.05, 0.06), (0.25, -0.12, 0.118, 0.06, 0.095), (0.45, -0.12, 0.092, 0.05, 0.09), (0.7, -0.105, 0.067, 0.04, 0.083),
-		(0.9, -0.09, 0.057, 0.04, 0.078), (0.98, -0.085, 0.043, 0.03, 0.062), (1.02, -0.085, 0.022, 0.02, 0.032)]
-	LIP = [(0.42, -0.128), (0.55, -0.115), (0.7, -0.104), (0.84, -0.086), (0.94, -0.078), (1.08, -0.088)]
+	SKULL = [(-0.1, 0.02, 0.07, 0.06, 0.08), (-0.04, 0.04, 0.105, 0.098, 0.12), (0.05, 0.05, 0.145, 0.11, 0.16, 2.3), (0.17, 0.045, 0.166, 0.125, 0.17, 2.5), (0.28, 0.035, 0.156, 0.13, 0.165, 2.5),
+		(0.39, 0.02, 0.122, 0.122, 0.145, 2.4), (0.48, 0.005, 0.09, 0.104, 0.13, 2.4), (0.62, -0.005, 0.07, 0.081, 0.12, 2.5), (0.78, -0.005, 0.057, 0.067, 0.1, 2.5),
+		(0.9, 0.0, 0.05, 0.068, 0.092, 2.3), (0.96, -0.016, 0.045, 0.058, 0.093, 2.3), (1.01, -0.025, 0.039, 0.036, 0.09, 2.3), (1.035, -0.028, 0.033, 0.012, 0.086, 2.2)]
+	MANDIBLE = [(0.06, -0.11, 0.09, 0.05, 0.075), (0.25, -0.125, 0.112, 0.06, 0.1), (0.45, -0.125, 0.08, 0.05, 0.09), (0.7, -0.12, 0.056, 0.04, 0.072),
+		(0.88, -0.11, 0.045, 0.04, 0.064), (0.98, -0.112, 0.041, 0.03, 0.046), (1.03, -0.112, 0.034, 0.024, 0.022)]
+	LIP = [(0.42, -0.112), (0.5, -0.126), (0.6, -0.127), (0.71, -0.112), (0.81, -0.096), (0.9, -0.094), (0.99, -0.104), (1.1, -0.115)]
 	JAW_AT = (0.1, -0.1)
 	MOUTH_DEPTH, MOUTH_INSET = (0.05, 0.034), 0.12
 	GAPE = 24
-	NOSTRILS = (0.05, 0.945, 0.03, 0.044, 0.021, 12)
+	CHEEK = 0.32
+	NOSTRILS = (0.04, 0.92, 0.026, 0.036, 0.015, 14)
 	EYE = dict(r=0.066, sink=0.8, origin=(0.01, 2.225, 3.3), aim=(1, 0.28, 0.08), gaze=(0.92, 0.39, 0.02))
+	LID = dict(open=36, low=-46, close=30, low_close=34, angry=15)
 	HEAD_LOOK = (0, 0.18, -0.07, 1.15)
 	NECK = dict(at=(0, 1.62, 2.75), axis=(0, 0.4, 0.92), reach=0.6)
 	VOXEL = 0.019
@@ -55,24 +57,24 @@ class Velociraptor(Dino):
 	FOLD_X = 0.05
 	SCALE = 0.021
 	EMBOSS = 0.4
-	TRIS = 6200
-	FACE_DETAIL = 0.3
+	TRIS = 4350
+	FACE_DETAIL = 0.25
 	CLAW = rgb(50, 43, 38)
 	# back: over the spine; band: stripes on back and tail (`bands` strong, one every `every` studs); mask: the stripe through the eye.
 	COATS = {
-		"Tan": dict(hide=rgb(190, 146, 92), back=rgb(146, 100, 58), belly=rgb(232, 212, 172), band=rgb(104, 66, 38), bands=0.85, every=0.46, mask=rgb(88, 54, 34),
-			bare=rgb(150, 112, 74), dark=rgb(52, 34, 24), lid=rgb(170, 126, 82), iris=rgb(222, 146, 40), claw=CLAW),
-		"Rust": dict(hide=rgb(162, 82, 44), back=rgb(122, 56, 32), belly=rgb(226, 190, 150), band=rgb(56, 30, 22), bands=1.0, every=0.4, mask=rgb(52, 28, 22),
-			bare=rgb(118, 72, 48), dark=rgb(40, 22, 18), lid=rgb(150, 82, 50), iris=rgb(230, 164, 48), claw=CLAW),
-		"Slate": dict(hide=rgb(118, 122, 126), back=rgb(52, 55, 61), belly=rgb(212, 210, 202), band=rgb(44, 46, 52), bands=0.8, every=0.5, mask=rgb(38, 40, 46),
-			bare=rgb(88, 88, 90), dark=rgb(28, 29, 33), lid=rgb(116, 118, 120), iris=rgb(232, 158, 44), claw=CLAW),
-		"Olive": dict(hide=rgb(124, 112, 62), back=rgb(76, 70, 40), belly=rgb(208, 196, 148), band=rgb(48, 44, 28), bands=0.9, every=0.44, mask=rgb(44, 40, 28),
-			bare=rgb(104, 92, 60), dark=rgb(34, 31, 22), lid=rgb(126, 114, 70), iris=rgb(226, 170, 52), claw=CLAW),
+		"Tan": dict(hide=rgb(190, 146, 92), back=rgb(146, 100, 58), belly=rgb(216, 188, 142), band=rgb(104, 66, 38), bands=0.85, every=0.46, mask=rgb(88, 54, 34),
+			bare=rgb(150, 112, 74), dark=rgb(52, 34, 24), lid=rgb(146, 104, 64), iris=rgb(222, 146, 40), claw=CLAW),
+		"Rust": dict(hide=rgb(162, 82, 44), back=rgb(122, 56, 32), belly=rgb(212, 166, 122), band=rgb(56, 30, 22), bands=1.0, every=0.4, mask=rgb(52, 28, 22),
+			bare=rgb(118, 72, 48), dark=rgb(40, 22, 18), lid=rgb(130, 68, 40), iris=rgb(230, 164, 48), claw=CLAW),
+		"Slate": dict(hide=rgb(118, 122, 126), back=rgb(52, 55, 61), belly=rgb(184, 182, 174), band=rgb(44, 46, 52), bands=0.8, every=0.5, mask=rgb(38, 40, 46),
+			bare=rgb(88, 88, 90), dark=rgb(28, 29, 33), lid=rgb(92, 94, 98), iris=rgb(232, 158, 44), claw=CLAW),
+		"Olive": dict(hide=rgb(124, 112, 62), back=rgb(76, 70, 40), belly=rgb(190, 176, 124), band=rgb(48, 44, 28), bands=0.9, every=0.44, mask=rgb(44, 40, 28),
+			bare=rgb(104, 92, 60), dark=rgb(34, 31, 22), lid=rgb(100, 90, 54), iris=rgb(226, 170, 52), claw=CLAW),
 	}
 	M = dict(look=26, quick=True, sway=0.015, tail=2.5, breath=0.8,
 		walk=dict(bob=0.018, roll=1.6, yaw=3.5, sway=0.015, neck=0, pump=4, tail=3),
-		run=dict(bob=0.035, roll=1.5, yaw=4, sway=0.0, pitch=-3, neck=-26, pump=3, tail=3, lift=2),
-		flee=dict(bob=0.04, roll=1.5, yaw=4, sway=0.0, pitch=-5, neck=-38, pump=3, tail=4, lift=4),
+		run=dict(bob=0.035, roll=1.5, yaw=4, sway=0.0, pitch=-3, neck=-26, pump=3, tail=3, lift=2, arm=6, fore=4),
+		flee=dict(bob=0.04, roll=1.5, yaw=4, sway=0.0, pitch=-5, neck=-38, pump=3, tail=4, lift=4, arm=10, fore=4),
 		graze=dict(hips=-24, chest=-6, neck=-60, head=24, crouch=0.2, bites=4, up=0.12),
 		startle=dict(jump=0.22, crouch=0.09, pitch=9, neck=12, jaw=0.8))
 
@@ -94,10 +96,21 @@ class Velociraptor(Dino):
 			self.add("breast" + s, lambda P, sx=sx: Z.sd_ellipsoid(P, (sx * 0.16, 1.1, 2.14), (0.11, 0.24, 0.23), Z.rot_x(-25)), 0.14, self.axis_w, "torso")
 			self.sickle(s)
 			self.hand(s)
-		self.add("skull", self.along_head(self.SKULL), 0.05, self.head_w, "head")
+		self.add("skull", self.along_head(self.SKULL), 0.07, self.head_w, "head")
 		self.add("jaw", self.along_head(self.MANDIBLE), 0.012, self.head_w, "jaw")
-		self.head_cone("brow", (0.146, 0.19, 0.126), (0.108, 0.43, 0.07), 0.037, 0.028, k=0.026, pair=True)
-		self.head("cheek", (0.112, 0.15, -0.06), (0.062, 0.115, 0.09), k=0.04, pair=True)
+		self.head_cone("brow", (0.122, 0.17, 0.106), (0.088, 0.5, 0.04), 0.046, 0.026, k=0.05, pair=True)
+		self.head_cone("ridge", (0.15, 0.235, 0.107), (0.098, 0.425, 0.094), 0.029, 0.023, k=0.024, pair=True)
+		self.head("cheek", (0.12, 0.14, -0.065), (0.066, 0.13, 0.1), k=0.045, pair=True)
+
+	def head_w(self, P):
+		"""The skin just behind the corner of the mouth gives as much as the lips in front of it, so the cheek stretches without a crease."""
+		a, b = self.head_ab(P)
+		c = self.LIP[0][0]
+		g = b - self.lip(a)
+		half = 0.5 * np.exp(-(g / (0.12 * self.HEAD_LONG)) ** 2)
+		near = smoothstep(c - 0.6 * (c - self.JAW_AT[0]), c, a)
+		j = (1 - near) * super().head_w(P)["Jaw"] + near * np.where(g < 0, 1 - half, half)
+		return {"Head": 1 - j, "Jaw": j}
 
 	def sdf(self, P):
 		"""A shallow hollow in front of the eye, where the skull has its great opening: it sets off snout, brow and cheek."""
@@ -129,9 +142,9 @@ class Velociraptor(Dino):
 		down = unit(np.array([0, 0, -1.0]) + d[2] * d)
 		curl = unit(np.array([-sx * 0.75, 0, 0]) + 0.65 * down)
 		end = a + 0.17 * d
-		self.add("palm" + s, lambda P: Z.sd_roundcone(P, a, end, 0.05, 0.056), 0.03, self.arm_w(s), "arm")
+		self.add("palm" + s, lambda P: Z.sd_roundcone(P, a, end, 0.054, 0.066), 0.03, self.arm_w(s), "arm")
 		for i, (long, off, r) in enumerate(((0.25, 0.036, 0.031), (0.38, 0.0, 0.032), (0.31, -0.036, 0.027))):
-			root = end - d * 0.08 - down * off
+			root = end - d * 0.1 - down * off
 			way = unit(d - down * off * 5)
 			pts = [root + way * long * t + curl * 0.2 * long * t * t for t in (0, 0.4, 0.75, 1.0, 1.1)]
 			self.spike(f"finger{s}{i}", pts, (r * 0.8, r, r * 0.9, r * 0.8), f"LegF{s}_Hoof", self.finger_skin, 6)
@@ -147,21 +160,23 @@ class Velociraptor(Dino):
 		return paint
 
 	def finger_skin(self, P, N, C):
-		return C["bare"] * (0.76 + 0.16 * smoothstep(-0.6, 0.8, N[:, 2]) + 0.14 * (fbm(P, 14, 2, 6) - 0.5))[:, None]
+		col = C["bare"] * (0.8 + 0.16 * smoothstep(-0.6, 0.8, N[:, 2]) + 0.14 * (fbm(P, 14, 2, 6) - 0.5))[:, None]
+		return self.hide(P, N, np.full(len(P), "hand", object), C, col)
 
 	def extras(self):
-		self.teeth(True, [0.2, 0.36, 0.51, 0.65, 0.78, 0.9], lambda q: 0.036 * (1 - 0.3 * abs(q - 0.5)), 0.0085, inset=0.013, lean=0.35, n=5)
+		self.teeth(True, [0.2, 0.36, 0.51, 0.65, 0.78, 0.9], lambda q: 0.042 * (1 - 0.3 * abs(q - 0.5)), 0.0085, inset=0.013, lean=0.35, n=5)
 		self.teeth(False, [0.28, 0.44, 0.58, 0.72, 0.85], 0.024, 0.007, inset=0.022, lean=0.3, n=5)
 		self.tongue(0.45, 0.86, 0.034)
 
 	def detail(self, P):
-		"""The feet are small and the neck is thin: they keep more of their triangles."""
-		thin = np.maximum(smoothstep(0.45, 0.3, P[:, 2]), smoothstep(2.4, 2.7, P[:, 2]))
-		return np.minimum(super().detail(P), 1 - 0.5 * thin)
+		"""Feet and hands are small and the neck is thin: they keep more of their triangles. Most of all the narrow tip of the snout."""
+		thin = np.maximum.reduce([smoothstep(0.45, 0.3, P[:, 2]), smoothstep(2.4, 2.7, P[:, 2]), smoothstep(0.3, 0.2, _len(np.abs(P) - (0.26, 1.35, 1.42)))])
+		tip = smoothstep(0.24, 0.12, _len(P - self.hp(0, 0.98, -0.07)))
+		return np.minimum(super().detail(P), 1 - 0.5 * thin) * (1 - 0.6 * tip)
 
 	def body_mesh(self):
 		"""Thinning out folds a few triangles over on back, chin and feet. There the points are smoothed and put back on the surface;
-		where that is not enough, the shortest edge is closed up."""
+		where that is not enough, the shortest edge is closed up. The blunt tip of the snout needs none of it."""
 		ob = super().body_mesh()
 		V = np.array([v.co[:] for v in ob.data.vertices])
 		every = [tuple(p.vertices) for p in ob.data.polygons]
@@ -176,7 +191,7 @@ class Velociraptor(Dino):
 		def folded():
 			n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
 			g = slope(V[F].mean(1))
-			return ((n * g).sum(1) < 0.45 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01)
+			return ((n * g).sum(1) < 0.45 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01) & (self.head_ab(V[F].mean(1))[0] < 0.9)
 		for _ in range(5):
 			beside = defaultdict(set)
 			for f in F.tolist():
@@ -255,6 +270,13 @@ class Velociraptor(Dino):
 		col = mix(col, C["band"], 0.45 * smoothstep(0.85, 0.05, P[:, 2]) * np.isin(region, ["leg", "foot"]))
 		return col * (1 + 0.22 * wob + 0.12 * fine)[:, None]
 
+	def lie(self, P, region):
+		"""The wrinkles of the neck fade out towards the skull: none ends at it like a collar."""
+		U, A, share = super().lie(P, region)
+		a, _ = self.head_ab(P)
+		near = self.in_face(P) | np.isin(region, ["head", "jaw"])
+		return U, A, np.where(near, np.minimum(share, 0.12 + 0.88 * smoothstep(0.05, -0.25, a)), share)
+
 	# -- motion --
 	def wag(self, A, size, t, n=1, late=0.09, at=0.0, pitch=0.0, zero=False):
 		"""The tail is stiffened by long bony rods: it swings from its root as one piece and hardly gives further out."""
@@ -268,6 +290,8 @@ class Velociraptor(Dino):
 		s = lambda n, ph=0.0: math.sin(TAU * (n * t + ph))
 		for i in range(2, len(self.TAIL_CUTS)):
 			A[f"Tail{i + 1}"] = [0.25 * v for v in A[f"Tail{i + 1}"]]
+		if clip in ("Run", "Flee"):  # the elbows give way to the thighs
+			self.arms(A, out=10)
 		if clip == "Idle":  # a quick dip of the head at each look, and once a low chirp
 			A["Head"][0] += spline(f, [(0, 0), (12, 0), (15, -9), (18, 0), (46, 0), (49, -11), (53, 0), (72, 0)])
 			A["Jaw"][0] = -7 * spline(f, [(0, 0), (31, 0), (33, 1), (35, 0.2), (37, 1), (40, 0), (72, 0)])
@@ -275,6 +299,54 @@ class Velociraptor(Dino):
 			u = (t * self.M["graze"]["bites"]) % 1.0
 			A["Tail1"][0] += 7
 			A["Head"][1] += 10 * spline(u, [(0, 0), (0.5, 0), (0.6, 1), (0.7, -1), (0.8, 0.6), (0.9, 0), (1, 0)])
+
+
+	def self_check(self, clips=None, every=1):
+		"""The base takes a point for inside when the nearest triangle faces away, which goes wrong in front of a fingertip or
+		a toe: the nearest spot there is an edge between faces. So claws and fingers are tested here by winding number, and
+		so are feet, forearms and shins, which the base leaves out."""
+		names = [p["name"] for p in self.pieces]
+		for p in self.pieces:
+			p["name"] = "tooth-" + p["name"]
+		try:
+			bad = super().self_check(clips, every)
+		finally:
+			for p, n in zip(self.pieces, names):
+				p["name"] = n
+		rest = np.array([v.co[:] for v in self.ob.data.vertices])
+		body = self.kind == Z.BODY
+		F = np.array([t for p in self.ob.data.polygons if max(self.kind[i] for i in p.vertices) in (Z.BODY, MOUTH)
+			for t in ((p.vertices[0], p.vertices[i], p.vertices[i + 1]) for i in range(1, len(p.vertices) - 1))])  # the skin, closed by the mouth's lining
+		region = np.full(len(rest), "", object)
+		region[body] = self.regions(rest[body])
+		hard = np.array([k >= PIECE and names[k - PIECE].startswith(("claw", "finger")) for k in self.kind])
+		hard[hard] = self.sdf(rest[hard]) > 0.03  # not the roots, which sit in the skin of toe and palm
+		elbow, wrist = (np.array(self.ARM[n]) for n in ("joint", "foot"))
+		right = rest * (np.where(rest[:, :1] < 0, -1, 1) * (1, 0, 0) + (0, 1, 1))
+		limb = (region == "arm") & (Z.seg_t(right, elbow, wrist) > 0.35) | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 0.8) & (rest[:, 2] > 0.15)
+		idx = np.nonzero(hard | limb)[0]
+		part = lambda i: names[self.kind[i] - PIECE] if self.kind[i] >= PIECE else str(region[i])
+		for clip in clips or [c for c in self.CLIPS if c != "Squint"]:
+			hits = {}
+			for f in range(0, self.CLIPS[clip] + 1, every):
+				V = self.pose_verts(clip, f)
+				tri = V[F]
+				n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+				nv = np.zeros_like(V)
+				for k in range(3):
+					np.add.at(nv, F[:, k], n)
+				P = V[idx] + 0.01 * nv[idx] / np.maximum(_len(nv[idx]), 1e-9)[:, None] * limb[idx][:, None]
+				a, b, c = (tri[None, :, k].astype(np.float32) - P[:, None].astype(np.float32) for k in range(3))
+				la, lb, lc = (np.sqrt((v * v).sum(-1)) for v in (a, b, c))
+				det = (a * np.cross(b, c)).sum(-1)
+				den = la * lb * lc + (a * b).sum(-1) * lc + (b * c).sum(-1) * la + (c * a).sum(-1) * lb
+				w = np.arctan2(det, den).sum(1) / TAU
+				for i in idx[np.abs(w) > 0.6]:
+					hits.setdefault(part(i), []).append(f)
+			for n, fs in hits.items():
+				bad.append(f"{clip}: {n} is inside the body in frames {sorted(set(fs))}")
+		print("\n".join("  WRONG " + b for b in bad) if bad else f"  {len(idx)} points of claws, fingers, forearms and feet stay outside the skin", flush=True)
+		return bad
 
 
 if __name__ == "__main__":

@@ -21,7 +21,7 @@ import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from dino_common import (SIDES, TAU, Dino, Z, _len, bands, cone, const_w, defaultdict, ell, fbm, main, math, mix, rgb, rot_x, sd_roundbox, seg_t, smoothstep, two_legs, unit)  # noqa: E402
+from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Z, _len, bands, cone, const_w, defaultdict, ell, fbm, main, math, mix, rgb, rot_x, sd_roundbox, seg_t, smooth_path, smoothstep, tube, two_legs, unit)  # noqa: E402
 
 # The right hand, palm inwards: the fingers lie one below the other, the thumb on top.
 WRIST = np.array([1.02, 3.02, 2.92])
@@ -63,7 +63,7 @@ class Utahraptor(Dino):
 	TOE, HEEL, SOLE = 0.85, -0.3, 0.95
 	SNOUT_Y, SNOUT_MAX = 5.0, 0.2
 	SCALE = 0.041
-	TRIS = 5000
+	TRIS = 5150
 	GAIT = two_legs(4.3, walk=(30, 0.64, 0.62, 0.08), run=(18, 0.4, 0.74, 0.12), flee=(14, 0.33, 0.84, 0.15), track=0.05)
 	M = dict(look=18, tail=3.5,
 		walk=dict(bob=0.022, roll=3, yaw=4.5, sway=0.03, neck=-6, pump=2.5, tail=4),
@@ -110,8 +110,9 @@ class Utahraptor(Dino):
 		a, b, c = ((x, *p) for p in TOE2)
 		self.add("toe2a" + s, cone(a, b, 0.17, 0.145), 0.07, const_w(**half), "foot", 0.03)
 		self.add("toe2b" + s, cone(b, c, 0.15, 0.165), 0.03, const_w(**half), "foot", 0.02)
-		pts = [(x, *p) for p in SICKLE]
-		self.spike("sickle" + s, pts, (0.13, 0.135, 0.13, 0.12, 0.105, 0.085, 0.056), half, self.claw_paint(pts[0], pts[-1]), 8, flat=((1, 0, 0), 0.68))
+		curve = smooth_path([(x, *p, r) for p, r in zip(SICKLE, (0.13, 0.135, 0.13, 0.12, 0.105, 0.085, 0.056, 0.0))], 11)
+		pts = curve[:, :3]
+		self.spike("sickle" + s, pts, curve[:, 3], half, self.claw_paint(pts[0], pts[-1]), 8, flat=((1, 0, 0), 0.68))
 
 	def claw_paint(self, root, tip):
 		root, tip = np.asarray(root, float), np.asarray(tip, float)
@@ -143,24 +144,39 @@ class Utahraptor(Dino):
 			return sd_roundbox(np.stack([P[:, 0], a, b], 1), np.array(c), np.array(half), rad)
 		self.add(name, f, k, self.head_w, region)
 
+	def head_tube(self, name, pts, rad, k, region="head"):
+		"""A tube through the points (x, a, b) on both sides of the head."""
+		for sx in (-1, 1):
+			self.add(name, tube([self.hp(sx * x, a, b) for x, a, b in pts], rad), k, self.head_w, region)
+
 	def skull(self):
-		self.head("cranium", (0, 0.4, 0.04), (0.36, 0.5, 0.34), 0.2)
+		self.head("cranium", (0, 0.36, 0.03), (0.35, 0.56, 0.35), 0.2)
 		# The snout: high all the way, flat-sided, cut off square in front.
-		self.head_cone("snout", (0, 0.72, 0.05), (0, 1.5, 0.045), 0.345, 0.31, 0.14, squash=(0.8, 1.0))
-		self.head_box("muzzle", (0, 1.6, 0.02), (0.215, 0.37, 0.3), 0.14, 0.1)
+		self.head_cone("snout", (0, 0.72, 0.04), (0, 1.5, 0.04), 0.34, 0.31, 0.14, squash=(0.74, 1.0))
+		self.head_box("muzzle", (0, 1.6, 0.02), (0.215, 0.37, 0.3), 0.17, 0.1)
 		self.head("nose", (0, 1.62, 0.3), (0.12, 0.24, 0.07), 0.08)
-		self.head_cone("ridge", (0.24, 0.8, 0.335), (0.14, 1.25, 0.32), 0.07, 0.04, 0.05, pair=True)
-		self.head_cone("brow", (0.33, 0.3, 0.285), (0.27, 0.86, 0.325), 0.085, 0.068, 0.05, pair=True)
-		self.head_cone("cheek", (0.29, 0.34, -0.16), (0.19, 1.0, -0.13), 0.14, 0.1, 0.1, pair=True)
-		self.head("jawmuscle", (0.27, 0.22, -0.3), (0.19, 0.28, 0.36), 0.12, pair=True, rot=-12)
-		self.head_cone("lip", (0.17, 0.9, -0.14), (0.1, 1.78, -0.15), 0.08, 0.08, 0.06, pair=True)
-		self.head_cone("ramus", (0.2, 0.34, -0.47), (0.11, 1.66, -0.37), 0.21, 0.13, 0.08, "jaw", pair=True)
-		self.head("chin", (0, 1.72, -0.39), (0.2, 0.25, 0.155), 0.07, "jaw")
+		# One ridge from the temple over the eye and down the edge of the snout.
+		self.head_tube("brow", [(0.17, -0.22, 0.02), (0.285, 0.2, 0.23), (0.308, 0.58, 0.295), (0.24, 0.92, 0.305), (0.17, 1.3, 0.28), (0.13, 1.6, 0.22)],
+			(0.1, 0.1, 0.088, 0.075, 0.058, 0.05), 0.09)
+		# The cheekbone under the eye, and the upper jaw running out of it.
+		self.head_tube("cheek", [(0.27, 0.1, -0.1), (0.3, 0.45, -0.16), (0.235, 0.85, -0.18), (0.165, 1.25, -0.15), (0.12, 1.75, -0.15)], (0.12, 0.12, 0.11, 0.095, 0.08), 0.08)
+		self.head("jawmuscle", (0.27, 0.24, -0.36), (0.18, 0.3, 0.34), 0.1, pair=True, rot=-14)
+		# The lower jaw: deep under the cheek, tapering to a firm chin.
+		self.head_tube("ramus", [(0.17, 0.2, -0.45), (0.175, 0.52, -0.53), (0.15, 0.92, -0.485), (0.108, 1.35, -0.415), (0.08, 1.7, -0.4)], (0.2, 0.215, 0.18, 0.145, 0.135), 0.08, "jaw")
+		self.head("chin", (0, 1.7, -0.4), (0.2, 0.27, 0.16), 0.08, "jaw")
+
+	def sdf(self, P):
+		"""The hollow of the skull's big window between eye and nostril, shallow under the skin."""
+		d = super().sdf(P)
+		m = np.nonzero(np.abs(d) < 0.25)[0]
+		a, b = self.head_ab(P[m])
+		d[m] += 0.03 * smoothstep(1.0, 0.1, np.hypot((a - 1.02) / 0.32, (b - 0.09) / 0.17)) * smoothstep(0.05, 0.15, np.abs(P[m, 0]))
+		return d
 
 	def extras(self):
 		"""Strong, bent back, few and well apart; the front ones of the lower jaw lean forward."""
 		size = lambda q: 0.1 + 0.05 * math.sin(math.pi * min(1.0, 1.25 * q))
-		self.teeth(True, [0.26, 0.39, 0.52, 0.65, 0.77, 0.89], size, 0.034, inset=0.045, lean=0.45, n=5)
+		self.teeth(True, [0.26, 0.39, 0.52, 0.65, 0.77, 0.89], size, 0.034, inset=0.07, lean=0.45, n=5)
 		self.teeth(False, [0.33, 0.46, 0.59, 0.71], 0.105, 0.03, inset=0.06, lean=0.4, n=5)
 		self.teeth(False, [0.8, 0.91], 0.1, 0.029, inset=0.06, lean=-0.35, n=5)
 		self.tongue(0.85, 1.6, 0.12)
@@ -180,7 +196,7 @@ class Utahraptor(Dino):
 			n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
 			g = slope(V[F].mean(1))
 			return ((n * g).sum(1) < 0.45 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01)
-		for _ in range(5):
+		for _ in range(12):
 			beside = defaultdict(set)
 			for f in F.tolist():
 				for i in f:
@@ -217,11 +233,14 @@ class Utahraptor(Dino):
 		return ob
 
 	def detail(self, P):
-		"""Hands and feet are thin and keep more of their triangles."""
+		"""Hands and feet are thin and keep more of their triangles, and so do the crook of the elbow, the shin and the heel,
+		and the head as far back as the nape."""
 		m = np.stack([np.sign(P[:, 0]), *np.ones((2, len(P)))], 1)
 		hand = smoothstep(1.2, 0.8, _len(P - (WRIST + 0.4 * HAND) * m))
-		foot = smoothstep(1.1, 0.7, P[:, 2])
-		return super().detail(P) * (1 - 0.6 * np.maximum(hand, foot))
+		elbow = smoothstep(0.75, 0.45, _len(P - np.array(self.ARM["joint"]) * m))
+		foot = np.maximum(smoothstep(1.1, 0.7, P[:, 2]), 0.45 * smoothstep(3.2, 2.7, P[:, 2]) * (P[:, 1] < 1.5))
+		crown = smoothstep(1.5, 1.2, _len(P - self.hp(0, 0.95, 0)))
+		return np.minimum(super().detail(P), 1 - 0.75 * crown) * (1 - 0.6 * np.maximum.reduce([hand, elbow, foot]))
 
 	# -- colours --
 	def heights(self, P, region):
@@ -278,10 +297,62 @@ class Utahraptor(Dino):
 			A["Head"][1] += 6 * s(6) * max(0.0, s(3)) ** 2
 			for i, k in enumerate((0.4, 0.2, 0.05)):
 				A[f"Tail{i + 1}"][0] -= k * A["Hips"][0]
+			self.arms(A, fore=22, hand=10)  # folded up under the chest, clear of the ground
 		elif clip == "Struggle":  # the arms claw at the rope
 			for q, sx in SIDES.items():
 				A[f"LegF{q}_Upper"][0] += 12 * sx * s(1)
 				A[f"LegF{q}_Hoof"][0] += 14 * s(2, 0.3)
+
+	def self_check(self, clips=None, every=1):
+		"""The base takes a point for inside when the nearest triangle faces away, which goes wrong in front of a fingertip or
+		a toe: the nearest spot there is an edge between faces. So the claws are tested here by winding number, and so are
+		hands, feet and shins, which the base leaves out."""
+		names = [p["name"] for p in self.pieces]
+		for p in self.pieces:
+			p["name"] = "tooth-" + p["name"]
+		try:
+			bad = super().self_check(clips, every)
+		finally:
+			for p, n in zip(self.pieces, names):
+				p["name"] = n
+		rest = np.array([v.co[:] for v in self.ob.data.vertices])
+		body = self.kind == Z.BODY
+		F = np.array([t for p in self.ob.data.polygons if max(self.kind[i] for i in p.vertices) in (Z.BODY, MOUTH)
+			for t in ((p.vertices[0], p.vertices[i], p.vertices[i + 1]) for i in range(1, len(p.vertices) - 1))])  # the skin, closed by the mouth's lining
+		region = np.full(len(rest), "", object)
+		region[body] = self.regions(rest[body])
+		hard = np.array([k >= PIECE and names[k - PIECE].startswith(("claw", "nail", "sickle")) for k in self.kind])
+		hard[hard] = self.sdf(rest[hard]) > 0.05  # not the roots, which sit in the finger's own skin
+		elbow = np.array(self.ARM["joint"])
+		q = np.abs(rest * (1, 0, 0)) + rest * (0, 1, 1)
+		limb = (region == "arm") & (seg_t(q, elbow, WRIST) > 0.5) | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 1.5) & (rest[:, 2] > 0.1)
+		idx = np.nonzero(hard | limb)[0]
+		part = lambda i: names[self.kind[i] - PIECE] if self.kind[i] >= PIECE else str(region[i])
+
+		def inside(V):
+			"""The points of idx that lie inside the skin; those of the skin itself are first moved a little outwards."""
+			tri = V[F]
+			n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+			nv = np.zeros_like(V)
+			for k in range(3):
+				np.add.at(nv, F[:, k], n)
+			P = V[idx] + 0.02 * nv[idx] / np.maximum(_len(nv[idx]), 1e-9)[:, None] * limb[idx][:, None]
+			a, b, c = (tri[None, :, k].astype(np.float32) - P[:, None].astype(np.float32) for k in range(3))
+			la, lb, lc = (np.sqrt((v * v).sum(-1)) for v in (a, b, c))
+			det = (a * np.cross(b, c)).sum(-1)
+			den = la * lb * lc + (a * b).sum(-1) * lc + (b * c).sum(-1) * la + (c * a).sum(-1) * lb
+			w = np.arctan2(det, den).sum(1) / TAU
+			return idx[np.abs(w) > 0.6]
+		idx = np.setdiff1d(idx, inside(rest))  # points in the notch between two fingers touch the next one
+		for clip in clips or [c for c in self.CLIPS if c != "Squint"]:
+			hits = {}
+			for f in range(0, self.CLIPS[clip] + 1, every):
+				for i in inside(self.pose_verts(clip, f)):
+					hits.setdefault(part(i), []).append(f)
+			for n, fs in hits.items():
+				bad.append(f"{clip}: {n} is inside the body in frames {sorted(set(fs))}")
+		print("\n".join("  WRONG " + b for b in bad) if bad else f"  {len(idx)} points of claws, hands, shins and feet stay outside the skin", flush=True)
+		return bad
 
 
 if __name__ == "__main__":

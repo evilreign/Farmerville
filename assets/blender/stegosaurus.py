@@ -19,30 +19,31 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from dino_common import (PIECE, SIDES, Dino, _len, bands, cone, ell, fbm, four_legs, main, mix, noise3, rgb,  # noqa: E402
-	rot_x, smoothstep, spline, unit)
+import zone6_common as Z  # noqa: E402
+from dino_common import (MOUTH, PIECE, SIDES, Dino, Trunk, _len, bands, cone, ell, fbm, four_legs, main, mix, monotone, noise3,  # noqa: E402
+	rgb, rot_x, smoothstep, spline, unit)
 from kentrosaurus import Kentrosaurus  # noqa: E402
 
 # The plates from neck to tail, left and right in turn: y of the root, degrees out from the ridge of the back, height, half
 # its width, degrees it leans back and outwards.
 PLATES = [
-	(5.62, 30, 0.42, 0.16, 12, 13),
-	(5.08, 28, 0.54, 0.20, 12, 13),
-	(4.48, 26, 0.72, 0.27, 12, 13),
-	(3.80, 24, 1.00, 0.37, 13, 13),
-	(3.05, 22, 1.34, 0.50, 14, 13),
-	(2.22, 19, 1.72, 0.64, 15, 13),
-	(1.30, 17, 2.10, 0.78, 15, 13),
-	(0.30, 15, 2.45, 0.91, 14, 13),
-	(-0.80, 14, 2.75, 1.01, 12, 13),
-	(-1.95, 14, 2.95, 1.08, 10, 13),
-	(-3.08, 16, 2.70, 1.00, 10, 13),
-	(-4.10, 20, 2.20, 0.84, 12, 14),
-	(-5.00, 24, 1.74, 0.67, 14, 15),
-	(-5.78, 27, 1.36, 0.53, 16, 16),
-	(-6.46, 30, 1.05, 0.41, 18, 17),
-	(-7.04, 33, 0.80, 0.32, 20, 18),
-	(-7.54, 36, 0.58, 0.24, 22, 19),
+	(5.52, 30, 0.42, 0.17, 12, 13),
+	(5.0, 28, 0.54, 0.22, 12, 13),
+	(4.42, 26, 0.72, 0.30, 12, 13),
+	(3.76, 24, 0.98, 0.42, 13, 13),
+	(3.02, 22, 1.30, 0.55, 14, 13),
+	(2.2, 19, 1.64, 0.70, 15, 13),
+	(1.28, 17, 2.0, 0.86, 15, 13),
+	(0.26, 15, 2.34, 1.0, 14, 13),
+	(-0.86, 14, 2.62, 1.11, 12, 13),
+	(-2.05, 14, 2.78, 1.18, 10, 13),
+	(-3.22, 16, 2.55, 1.07, 10, 13),
+	(-4.26, 20, 2.1, 0.90, 12, 14),
+	(-5.16, 24, 1.68, 0.72, 14, 15),
+	(-5.92, 27, 1.32, 0.56, 16, 16),
+	(-6.58, 30, 1.02, 0.43, 18, 17),
+	(-7.14, 33, 0.78, 0.34, 20, 18),
+	(-7.62, 36, 0.57, 0.25, 22, 19),
 ]
 # The spikes of one side: y of the root, degrees out from the ridge, direction (x outwards), length, radius.
 SPIKES = [
@@ -50,37 +51,50 @@ SPIKES = [
 	(-8.9, 74, (0.66, -0.74, 0.20), 1.75, 0.13),
 ]
 # Half the width of a plate over its height: a narrow foot, broad shoulders, a pointed top.
-KITE = [(0, 0.66), (0.24, 0.86), (0.46, 1.0), (0.6, 0.88), (0.78, 0.56), (0.91, 0.24), (1.0, 0.0)]
+KITE = [(0, 0.66), (0.24, 0.87), (0.46, 1.0), (0.62, 0.9), (0.78, 0.63), (0.91, 0.3), (1.0, 0.0)]
+# The head from the neck to the beak: (a, top, bottom, half its width, squareness). A long low box with a straight top.
+SKULL = [
+	(-0.3, 0.17, -0.2, 0.19, 2.2),
+	(0.0, 0.265, -0.325, 0.255, 2.4),
+	(0.38, 0.29, -0.36, 0.262, 2.6),
+	(0.75, 0.238, -0.345, 0.22, 2.6),
+	(1.1, 0.168, -0.295, 0.178, 2.5),
+	(1.3, 0.11, -0.28, 0.147, 2.4),
+	(1.44, 0.045, -0.275, 0.122, 2.3),
+	(1.54, -0.035, -0.27, 0.092, 2.2),
+	(1.605, -0.115, -0.265, 0.064, 2.0),
+	(1.64, -0.175, -0.26, 0.034, 2.0),
+]
 
 
 class Stegosaurus(Kentrosaurus):
 	SPECIES = "Stegosaurus"
 	VARIANTS = ["Olive", "Rust", "Sandy", "Slate"]
 	SPINE = [(-9.6, 4.42, 0.15, 0.14, 0.15), (-8.4, 4.38, 0.26, 0.26, 0.28), (-6.8, 4.42, 0.4, 0.46, 0.5), (-5.0, 4.64, 0.64, 0.74, 0.86),
-		(-3.5, 5.0, 0.95, 1.08, 1.34), (-2.0, 5.27, 1.3, 1.45, 1.95), (-0.4, 5.12, 1.52, 1.45, 2.4), (1.2, 4.6, 1.42, 1.27, 2.1),
-		(2.6, 4.02, 1.05, 0.98, 1.3), (3.7, 3.76, 0.7, 0.7, 0.82), (4.7, 3.82, 0.49, 0.5, 0.56), (5.6, 4.0, 0.33, 0.34, 0.37), (6.3, 4.1, 0.22, 0.21, 0.24)]
+		(-3.5, 5.0, 0.95, 1.08, 1.34), (-2.0, 5.27, 1.3, 1.45, 2.08), (-0.4, 5.12, 1.54, 1.45, 2.7), (1.2, 4.6, 1.44, 1.27, 2.38),
+		(2.6, 4.02, 1.05, 0.98, 1.42), (3.7, 3.76, 0.7, 0.7, 0.82), (4.7, 3.82, 0.49, 0.5, 0.56), (5.6, 4.0, 0.32, 0.33, 0.35), (6.3, 4.1, 0.22, 0.21, 0.22)]
 	TAIL_CUTS, FORE_CUTS = (4.3, 3.4, 2.5, 1.6, 0.8), (5.7, 6.9, 8.4, 10.0, 11.7)
 	TOES_B = [(-34, 0.46), (0, 0.52), (34, 0.46)]
 	TOES_F = [(-72, 0.32), (-36, 0.36), (0, 0.38), (36, 0.36), (72, 0.32)]
 	RIBS = (5.7, 7.7)
 	HIND = dict(x=0.98, top=(-1.9, 5.2), knee=(-1.6, 3.1), ankle=(-2.12, 1.2), ball=(-1.95, 0.36), ground=-1.75, toe=0.25, soft=(0.36, 0.26, 0.17, 0.14))
 	FRONT = dict(x=1.02, blade=(1.6, 4.3), top=(2.4, 2.95), joint=(1.95, 1.75), foot=(2.18, 0.5), ground=2.33, toe=0.16, soft=(0.36, 0.25, 0.16, 0.12))
-	HEAD_AT, TILT, HEAD_LONG = (6.22, 4.1), 13, 1.45
-	LIP = [(0.72, -0.075), (0.95, -0.09), (1.2, -0.115), (1.36, -0.155), (1.6, -0.225)]
+	HEAD_AT, TILT, HEAD_LONG = (6.22, 4.1), 8, 1.55
+	LIP = [(0.7, -0.06), (0.9, -0.085), (1.15, -0.105), (1.35, -0.14), (1.5, -0.195), (1.7, -0.27)]
 	JAW_AT, MOUTH_INSET, MOUTH_DEPTH, GAPE = (0.2, -0.1), 0.17, (0.055, 0.055), 16
-	NOSTRILS = (0.085, 1.16, 0.0, 0.055, 0.032, 14)
-	VOXEL = 0.043
+	NOSTRILS = (0.135, 1.2, 0.03, 0.07, 0.035, -14)
+	VOXEL = 0.04
 	LO, HI = (-1.95, -9.9, -0.1), (1.95, 8.0, 7.2)
 	SIZE = ((3.2, 5.0), (17.2, 18.8), (9.3, 10.4))
 	TOE, HEEL, SOLE = 0.62, -0.52, 0.8
-	EYE = dict(r=0.082, sink=0.5, origin=(0.02, 6.66, 4.1), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.03))
+	EYE = dict(r=0.066, sink=0.5, origin=(0.02, 6.64, 4.17), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.03))
 	HEAD_LOOK = (0, 0.2, -0.12, 2.0)
 	NECK = dict(at=(0, 5.0, 3.85), axis=(0, 1, 0.16), reach=1.9)
 	SCALE = 0.052
-	TRIS = 4250
+	TRIS = 4380
 	GAIT = four_legs(5.2, walk=(46, 0.7, 0.44, 0.05), run=(24, 0.5, 0.5, 0.08), flee=(19, 0.45, 0.56, 0.1))
 	FOLDS = [
-		([(5.95, 4.4), (5.78, 4.1), (5.72, 3.85), (5.8, 3.55)], 0.02, 0.05, -1),  # behind the jaw
+		([(6.15, 4.4), (6.0, 4.15), (5.95, 3.9), (6.05, 3.6)], 0.03, 0.055, -1),  # behind the jaw
 		([(5.1, 4.3), (4.92, 3.95), (4.86, 3.6), (4.95, 3.2)], 0.04, 0.065, -1),  # neck
 		([(4.2, 4.4), (4.0, 3.9), (3.92, 3.4), (4.0, 2.9)], 0.05, 0.1, -1),  # in front of the shoulder
 		([(1.0, 5.1), (1.05, 4.4), (1.2, 3.7), (1.45, 3.0)], 0.07, 0.11, 1),  # behind the shoulder
@@ -97,10 +111,10 @@ class Stegosaurus(Kentrosaurus):
 		flee=dict(bob=0.025, roll=1.8, yaw=3, pitch=-1.5, neck=1, pump=2.6, tail=4, lift=-5, jaw=-6),
 		graze=dict(hips=-3, chest=-9, neck=-42, head=-4, crouch=0.02, bow=0.07, bites=3, up=0.05),
 		startle=dict(jump=0.06, crouch=0.05, pitch=4, neck=7, jaw=0.7),
-		struggle=dict(back=0.03, crouch=0.04, pitch=2.5, thrash=9, step=0.05, tail=10),
+		struggle=dict(back=0.03, crouch=0.04, pitch=2.5, thrash=9, step=0.05, tail=14),
 		exhausted=dict(crouch=0.045, pitch=-2, neck=-24, head=2, jaw=0.4, heave=0.03))
 	# foot, plate, edge: the plates, from the skin to their rim.
-	HORN = dict(horn=rgb(186, 168, 134), root=rgb(112, 98, 76), tip=rgb(66, 56, 46), claw=rgb(92, 82, 68), beak=rgb(66, 60, 50), iris=rgb(196, 128, 48))
+	HORN = dict(horn=rgb(172, 150, 114), root=rgb(112, 98, 76), tip=rgb(66, 56, 46), claw=rgb(92, 82, 68), beak=rgb(66, 60, 50), iris=rgb(196, 128, 48))
 	COATS = {
 		"Olive": dict(HORN, hide=rgb(130, 120, 78), back=rgb(94, 90, 56), belly=rgb(192, 176, 134), dark=rgb(42, 40, 30), band=rgb(56, 54, 36), lid=rgb(144, 138, 92),
 			foot=rgb(66, 54, 36), plate=rgb(168, 84, 36), edge=rgb(206, 124, 58)),
@@ -142,11 +156,11 @@ class Stegosaurus(Kentrosaurus):
 		wide = unit(t - (t @ d) * d)
 		thick = np.cross(d, wide)
 		big = r > 0.45
-		U = (0.0, 0.0, 0.24, 0.46, 0.6, 0.78, 0.91) if big else (0.0, 0.0, 0.24, 0.46, 0.6, 0.82)
-		lens = [(1, 0), (0.87, 0.62), (0.3, 1), (-0.3, 1), (-0.87, 0.62)] if big else [(1, 0), (0.75, 0.75), (0, 1), (-0.75, 0.75)]
+		U = (0.0, 0.0, 0.16, 0.32, 0.47, 0.62, 0.76, 0.88, 0.96) if big else (0.0, 0.0, 0.22, 0.44, 0.62, 0.8, 0.93)
+		lens = [(1, 0), (0.62, 0.9), (-0.62, 0.9)]
 		lens = np.array(lens + [(-a, -b) for a, b in lens])
 		n, deep = len(lens), 0.045 + 0.05 * r
-		half = lambda u: r * np.interp(u, *np.array(KITE).T)
+		half = lambda u: r * monotone(*np.array(KITE).T, np.asarray(u, float))
 		back = lambda u: -0.34 * r * np.asarray(u) ** 2  # the point lies a little behind the middle
 		foot = root + np.outer(lens[:, 0] * half(0), wide) + np.outer(lens[:, 1] * deep, thick)
 		skin = self.skin_at(foot, d, 0.9 * r + 0.1)
@@ -170,8 +184,13 @@ class Stegosaurus(Kentrosaurus):
 			cloud = fbm(np.stack([x * 1.5 + 30, u * 2 + long * 11, np.zeros(len(P))], 1), 1.0, 3, 4) - 0.5
 			c = mix(np.tile(C["foot"], (len(P), 1)), C["plate"], smoothstep(0.05, 0.5, u + 0.35 * slow + 0.1 * cloud))
 			c = mix(c, C["edge"], 0.85 * smoothstep(0.3, 0.02, rim + 0.16 * cloud) * smoothstep(0.08, 0.42, u))
+			# Shallow furrows, where the blood vessels ran, fan out from the root; the horn between them has a fine grain.
+			way = np.stack([x / np.maximum(half(u) / r, 0.25) * (3 + 4 * r) + 0.9 * cloud + 40, u * 1.8 + long * 5 + 9, np.zeros(len(P))], 1)
+			furrow = smoothstep(0.13, 0.0, np.abs(noise3(way) - 0.5)) * smoothstep(0.02, 0.16, u) * smoothstep(0.02, 0.22, rim)
+			grain = fbm(q / 0.16, 1.0, 3, 6) - 0.5
+			c = mix(c, C["foot"], 0.34 * furrow)
 			c = mix(c, C["back"], 0.75 * smoothstep(0.14, 0.0, self.sdf(P) + 0.05 * cloud))  # skin creeps up the root
-			return c * ((1 + 0.34 * slow + 0.3 * cloud) * (0.95 + 0.1 * smoothstep(-0.4, 0.8, N[:, 2])))[:, None]
+			return c * ((1 + 0.34 * slow + 0.3 * cloud + 0.3 * grain) * (0.95 + 0.1 * smoothstep(-0.4, 0.8, N[:, 2])))[:, None]
 		self.piece(name, V, F, self.root_w(root), paint, 0.6, root)
 
 	def extras(self):
@@ -201,29 +220,45 @@ class Stegosaurus(Kentrosaurus):
 			self.add("breast" + s, ell((sx * 0.5, 2.6, 3.2), (0.6, 0.75, 0.85)), 0.6, self.axis_w, "torso")
 		self.toes("B", self.TOES_B, (0.27, 0.22), k=0.06, pad=(0.44, 0.48, 0.34))
 		self.toes("F", self.TOES_F, (0.175, 0.145), k=0.045, pad=(0.35, 0.36, 0.26))
-		self.head("skull", (0, 0.32, 0.03), (0.215, 0.4, 0.24), k=0.14)
-		self.head_cone("snout", (0, 0.5, 0.045), (0, 1.22, -0.01), 0.215, 0.108, k=0.1, squash=(0.84, 1))
-		self.head("brow", (0.135, 0.46, 0.165), (0.07, 0.2, 0.05), k=0.06, pair=True, rot=-6)
-		self.head("cheek", (0.12, 0.5, -0.11), (0.09, 0.3, 0.12), k=0.08, pair=True)
-		self.head("jowl", (0.13, 0.24, -0.1), (0.085, 0.16, 0.15), k=0.07, pair=True)
-		self.head_cone("jaw", (0, 0.3, -0.165), (0, 1.26, -0.195), 0.145, 0.074, k=0.05, region="jaw", squash=(0.95, 0.95))
-		self.head("beak", (0, 1.3, -0.075), (0.082, 0.17, 0.095), k=0.05, rot=-18)
-		self.head("tip", (0, 1.42, -0.155), (0.042, 0.055, 0.085), k=0.045, rot=-24)
+		at = [(self.hp(0, a, (top + low) / 2), w, (top - low) / 2, sq) for a, top, low, w, sq in SKULL]
+		self.add("skull", Trunk([(c[1], c[2], w, r, r, sq) for c, w, r, sq in at]), 0.12, self.head_w, "head")
+		self.head("brow", (0.208, 0.45, 0.205), (0.078, 0.26, 0.042), k=0.07, pair=True, rot=-7)
+		self.head_cone("ridge", (0.225, 0.3, 0.0), (0.135, 1.05, 0.01), 0.062, 0.036, k=0.06, pair=True)  # under the eye to the nostril
+		self.head("cheek", (0.17, 0.62, -0.15), (0.085, 0.3, 0.09), k=0.06, pair=True, rot=-4)
+		self.head("jowl", (0.185, 0.14, -0.09), (0.105, 0.19, 0.19), k=0.07, pair=True)
 		for name, flat, root, d, t, long, r in self.armour():  # low collars of skin
 			if flat:
 				wide = unit(t - (t @ d) * d)
 				R = np.stack([np.cross(d, wide), wide, d], 1)
-				self.add("collar", ell(root, (0.1 + 0.13 * r, 0.72 * r, 0.07), R), 0.12 + 0.12 * r, self.collar_w(root), "torso")
+				self.add("collar", ell(root, (0.1 + 0.13 * r, 0.6 * r, 0.07), R), 0.12 + 0.12 * r, self.collar_w(root), "torso")
 			else:
 				self.add("collar", cone(root - 0.12 * d, root + 0.06 * d, 1.3 * r, 1.08 * r), 0.8 * r, self.collar_w(root), "torso")
 
 	def detail(self, P):
 		"""The legs, and most of all the feet, keep more triangles than the body."""
 		low = 1 - 0.3 * smoothstep(3.0, 2.2, P[:, 2]) - 0.25 * smoothstep(1.1, 0.6, P[:, 2])
-		return Dino.detail(self, P) * low * (1 - 0.5 * smoothstep(-7.8, -8.6, P[:, 1]))
+		tip = 1 - 0.6 * smoothstep(7.4, 7.6, P[:, 1])  # the rounding of the beak
+		chest = 1 - 0.35 * smoothstep(0.75, 1.0, np.abs(P[:, 0])) * smoothstep(0.2, 0.8, P[:, 1])  # the outline from the front
+		return Dino.detail(self, P) * low * tip * chest * (1 - 0.5 * smoothstep(-7.8, -8.6, P[:, 1]))
 
 	def scales(self, P, region):
-		return Dino.scales(self, P, region) * np.where(np.isin(region, ["head", "jaw"]), 0.85, 1.0)
+		"""The head is small on this body and wears finer scales than the base would give it. They get finer in steps from the
+		neck on, each with a ragged border: a size that changes from scale to scale would draw them out into hairs."""
+		a, _ = self.head_ab(P)
+		a = np.where(P[:, 1] > 4.4, a + 1.6 * self.once("ragged", P, lambda: fbm(P, 5.0, 3, 13) - 0.5), -9)
+		k = np.select([a > 0.5, a > 0.02, a > -0.45, a > -1.0], [0.42, 0.52, 0.66, 0.82], 1.0)
+		return self.SCALE * np.where(P[:, 1] > 4.4, k, Dino.scales(self, P, region) / self.SCALE)
+
+	def uv_scale(self, c):
+		return 2.7 if Dino.uv_scale(self, c) > 1 else 1.0
+
+	def head_w(self, P):
+		"""The base's, but the cheek gives right from the corner of the mouth on, so that no crease tears open there."""
+		a, b = self.head_ab(P)
+		c, h = self.LIP[0][0], self.JAW_AT[0]
+		wide = 0.05 + 0.4 * (c - h) * smoothstep(c, h, a)
+		jaw = smoothstep(wide, -wide, b - self.lip(a)) * smoothstep(h - 0.18, h + 0.3, a)
+		return {"Head": 1 - jaw, "Jaw": jaw}
 
 	def nostril(self, P):
 		"""On the sides of the snout, not across it."""
@@ -233,7 +268,8 @@ class Stegosaurus(Kentrosaurus):
 	def beak(self, P):
 		"""1 on the horn of the beak, above and below."""
 		a, b = self.head_ab(P)
-		return smoothstep(1.2, 1.27, a - 0.25 * b)
+		ragged = self.once("ragged", P, lambda: fbm(P, 5.0, 3, 13) - 0.5)
+		return smoothstep(1.29, 1.37, a + 0.2 * b + 0.3 * ragged)
 
 	def smooth_skin(self, P, region):
 		return 1 - self.beak(P) * np.isin(region, ["head", "jaw"])
@@ -284,13 +320,28 @@ class Stegosaurus(Kentrosaurus):
 				A[f"Tail{i + 1}"][1] += spline(f, [(0, 0), (6 + i, -3), (13 + i, 10), (20 + i, -7), (26 + i, 1.5), (33, 0)])
 
 	def self_check(self, clips=None, every=1):
-		"""The base's checks, and that no plate or spike runs into another one."""
-		bad = Dino.self_check(self, clips, every)
-		hard = [(p["name"], np.nonzero(self.kind == PIECE + k)[0], p["F"]) for k, p in enumerate(self.pieces) if p["name"].startswith(("plate", "spike"))]
+		"""The base's checks, but the base takes a point for inside when the nearest triangle faces away, which goes wrong high
+		up beside a collar. So plates are tested by winding number here. And no plate or spike may run into another one."""
+		names = [p["name"] for p in self.pieces]
+		for p in self.pieces:
+			p["name"] = "tooth-" * p["name"].startswith("plate") + p["name"]
+		try:
+			bad = Dino.self_check(self, clips, every)
+		finally:
+			for p, n in zip(self.pieces, names):
+				p["name"] = n
+		rest = np.array([v.co[:] for v in self.ob.data.vertices])
+		skin = np.array([(p.vertices[0], p.vertices[i], p.vertices[i + 1]) for p in self.ob.data.polygons
+			if max(self.kind[i] for i in p.vertices) in (Z.BODY, MOUTH) for i in range(1, len(p.vertices) - 1)])  # closed by the mouth's lining
+		hard = [(n, np.nonzero(self.kind == PIECE + k)[0], self.pieces[k]["F"]) for k, n in enumerate(names) if n.startswith(("plate", "spike"))]
+		free = np.concatenate([i for n, i, _ in hard if n.startswith("plate")])
+		free = free[self.sdf(rest[free]) > 0.05]  # not the roots, which sit in their collars
 		for clip in clips or [c for c in self.CLIPS if c != "Squint"]:
 			hits, least = {}, (9.0, 0, "", "")
 			for f in range(0, self.CLIPS[clip] + 1, 2):
 				V = self.pose_verts(clip, f)
+				for i in free[self.inside(V[free], V[skin])]:
+					hits.setdefault((names[self.kind[i] - PIECE], "the body"), f)
 				trees = [BVHTree.FromPolygons(V[i].tolist(), F) for _, i, F in hard]
 				for i, (a, _, _) in enumerate(hard):
 					for j in range(max(0, i - 4), i):
@@ -302,7 +353,16 @@ class Stegosaurus(Kentrosaurus):
 			for (a, b), f in hits.items():
 				bad.append(f"{clip}: {a} touches {b} at frame {f}")
 				print("  WRONG " + bad[-1])
+		print(f"  {len(free)} points of plates tested against the skin", flush=True)
 		return bad
+
+	@staticmethod
+	def inside(P, tri):
+		"""Which points lie inside a closed skin: how often it winds round them."""
+		a, b, c = (tri[None, :, k].astype(np.float32) - P[:, None].astype(np.float32) for k in range(3))
+		la, lb, lc = (np.sqrt((v * v).sum(-1)) for v in (a, b, c))
+		den = la * lb * lc + (a * b).sum(-1) * lc + (b * c).sum(-1) * la + (c * a).sum(-1) * lb
+		return np.abs(np.arctan2((a * np.cross(b, c)).sum(-1), den).sum(1)) > 0.6 * math.tau
 
 
 if __name__ == "__main__":
