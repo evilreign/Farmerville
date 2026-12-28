@@ -2,7 +2,7 @@
 --   lune run tests/paths/moves.luau [folder for the parts of the scenes, to draw them]
 -- 1. Every tile of the brook and the cogs still moves, however it lies on others; so do dragon scales
 --    wherever a full square is free.
--- 2. Models and the picture never cover each other, and nothing is left bare.
+-- 2. The picture is everywhere, and no two models are in one place.
 -- 3. The embers of a dragon scale path light up in order from one end to the other.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -101,7 +101,7 @@ local function all(id: string, shape): boolean
 end
 check("alone, a cog path is the picture with three cogs", count(alone) == 3 and not alone.faces and not alone.moves.cell)
 alone = join({ at("path_dragon", 3, 5, 40) })[1]
-check("and dragon scales are their model", alone.moves.cell and #alone.faces == 0)
+check("and dragon scales are the picture with their model over it", alone.moves.cell and not alone.faces)
 for _, id in { "path_cogs", "path_brook" } do
 	local three = join({ at(id, 0, 0), at(id, 8, 0), at(id, 16, 0) })
 	local ok = true
@@ -154,7 +154,7 @@ check("on curves nearly every tile has something that moves", turned.still <= tu
 
 -- Random farms with all three and one that lies still.
 local ids = { "path_cogs", "path_brook", "path_dragon", "path_dirt" }
-local spots, bare, double, twice, off = 0, 0, 0, 0, 0
+local spots, bare, twice, off = 0, 0, 0, 0
 for farm = 1, 40 do
 	local paths = {}
 	for _ = 1, 20 do
@@ -233,15 +233,12 @@ for farm = 1, 40 do
 			continue
 		end
 		spots += 1
-		if cell > 0 and picture then
-			double += 1
-		elseif cell == 0 and not picture then
+		if not picture then
 			bare += 1
 		end
 	end
 end
-check("models and the picture don't cover each other", double == 0, double .. " of " .. spots)
-check("nothing is bare", bare == 0, bare)
+check("the picture is everywhere", bare == 0, bare .. " of " .. spots .. " spots are bare")
 check("no model or part stands in another", twice == 0, twice)
 check("and none over another kind", off == 0, off)
 
@@ -255,6 +252,9 @@ local function model(id: string)
 	end
 	local root = part("HumanoidRootPart", CFrame.new(0, 0.1, 0), Vector3.one * 0.2)
 	part("Body", CFrame.new(0, -0.2, 0), Vector3.new(8, 0.7, 8))
+	if id == "path_dragon" then
+		part("PathScale0A", CFrame.new(0, 0.1, 3), Vector3.new(8, 0.1, 1.6))
+	end
 	for _, one in PathMoves.KINDS[id].parts do
 		local p = part(one.name, CFrame.new(one.x, 0.16, one.z), Vector3.new(2 * one.room - 0.3, 0.09, 2 * one.room - 0.3))
 		local motor = roblox.Instance.new("Motor6D")
@@ -324,10 +324,13 @@ do
 		if cell then
 			seen += 1
 			local q = body.CFrame.Position
-			if math.abs(q.X - cell.x) + math.abs(q.Z - cell.z) > 0.01 or body.Transparency == 1 then
+			if math.abs(q.X - cell.x) + math.abs(q.Z - cell.z) > 0.01 then
 				wrong += 1
 			end
-		elseif body.Transparency ~= 1 then
+		end
+		-- At rest only the picture shows.
+		if body.Transparency ~= 1 or body:GetAttribute(PathSurface.LIFTS) or m:FindFirstChild("PathScale0A").Transparency ~= 1
+			or (m:FindFirstChild("PathScale0A"):GetAttribute(PathSurface.LIFTS) == true) ~= (cell ~= nil and (not shapes[i].moves.rows or shapes[i].moves.rows[1])) then
 			wrong += 1
 		end
 	end
@@ -413,6 +416,15 @@ for _, e in one do
 end
 check("one alone lights up from its back to its front", front > back)
 check("its clip has the wave in the middle when the embers do", math.abs(PathMoves.clipTime(10, 1000 + PathMoves.WAVE.every - PathMoves.since(10, 1000)) - PathMoves.WAVE.at) < 1e-6)
+local up, seenUp = 0, true
+for t = 0, 17.9, 0.1 do
+	if PathMoves.isUp(10, t) then
+		up += 1
+		local clip = PathMoves.clipTime(10, t)
+		seenUp = seenUp and clip > 11.7 and clip < 15.05 -- the wave in Path_Dragon_Idle is from 12 to 14.9
+	end
+end
+check("the scales show as long as they are up in the clip", seenUp and up >= 30, up / 10 .. " s")
 local hidden = join({ at("path_dragon", 0, 0), at("path_dirt", 4, 0) })[1].run
 check("no embers from under another kind", PathMoves.runAt(hidden, 2, 0) == nil and PathMoves.runAt(hidden, -2, 0) ~= nil)
 

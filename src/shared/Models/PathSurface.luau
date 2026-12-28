@@ -30,12 +30,13 @@ local LOOK = "PathLook" -- attribute: how the path is drawn now
 local WAS = "PathShown" -- attribute of the parts of a moving path: how see-through they are
 local HOME = "PathHome" -- attribute of those parts and their joints: where they are in a model by itself
 PathSurface.RUN = "PathRun" -- attribute: how far along its path a tile or an ember is; false if it is covered
+PathSurface.LIFTS = "PathLifts" -- attribute of the parts that only show while a dragon's scales are up
 PathSurface.TAG = "FV_Path" -- the models of the paths on farms
 PathSurface.KIND = "PathKind"
 -- A part that moves over the picture is this much higher than in its model. A cog has a dark window under
 -- it, so that the cog in the picture isn't seen.
 local OVER = { PathFish = 0.09, PathFishB = 0.09, PathPadA = 0.12, PathPadB = 0.12, PathCogA = 0.11, PathCogB = 0.11, PathCogC = 0.11 }
-local RAISE = 0.045 -- a square of dragon scales: its embers are level with the picture round it
+local RAISE = 0.1 -- a square of dragon scales: its embers lie over the picture
 local DISC = { color = rgb(80, 63, 71), radius = 1.41, top = 0.21 }
 
 -- The loose stuff of each path: its sides, its slope into the grass, and what lies over the seam to
@@ -186,7 +187,7 @@ end
 local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: CFrame)
 	local model = pool.model
 	local cell = moves.cell
-	local at = if cell then home * CFrame.new(cell.x, RAISE, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
+	local at = if cell then home * CFrame.new(cell.x, if moves.shown then 0 else RAISE, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
 	local parts, joints = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") then
@@ -232,6 +233,12 @@ local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: 
 		local row = string.match(part.Name, "^PathScale(%d+)")
 		if row and moves.rows then
 			shows = moves.rows[(tonumber(row) :: number) + 1]
+		end
+		if cell and not moves.shown then
+			part:SetAttribute(PathSurface.LIFTS, if shows and part.Name ~= "Body" then true else nil)
+			shows = false
+		else
+			part:SetAttribute(PathSurface.LIFTS, nil)
 		end
 		local was = part:GetAttribute(WAS)
 		if not shows and was == nil then
