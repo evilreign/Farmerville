@@ -100,7 +100,7 @@ end
 -------------------------------------------------------------------------------
 -- The game's modules, loaded from src
 -------------------------------------------------------------------------------
-local stubs = { Ground = { terrainY = function() end } }
+local stubs = {}
 local loaded = {}
 local env
 local function node(path)
@@ -153,15 +153,35 @@ local terrain = {
 		assert(#mat == 32)
 	end,
 }
+-- The rock as Studio builds it from the voxels: the floor 2 studs above the heights in the
+-- Layout (measured), and the ceiling taken to be as much below. A ray that starts in rock
+-- finds nothing.
+local OFF = 2
+local caveLayout
 local place = {
 	FindFirstChildOfClass = function()
 		return terrain
+	end,
+	Raycast = function(_, from, way)
+		local at = caveLayout.toLocal(from)
+		if caveLayout.floorDistance(at.X, at.Z) >= caveLayout.EDGE_WIDTH then
+			return nil
+		end
+		local floor, ceiling = caveLayout.groundHeight(at.X, at.Z) + OFF, caveLayout.ceilingHeight(at.X, at.Z) - OFF
+		local top = math.max(floor, ceiling + caveLayout.ROOF_THICKNESS)
+		local y = if way.Y < 0 then (if at.Y >= top then top elseif at.Y >= floor and at.Y <= ceiling then floor else nil)
+			elseif at.Y >= floor and at.Y <= ceiling then ceiling
+			else nil
+		return if y then { Position = caveLayout.toWorld(at.X, y, at.Z) } else nil
 	end,
 }
 env = {
 	Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2, UDim = roblox.UDim,
 	Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, Region3 = roblox.Region3,
+	RaycastParams = { new = function()
+		return {}
+	end },
 	Random = Random, workspace = place, require = load, task = { wait = function() end },
 	warn = function(...)
 		print("warn:", ...)
@@ -218,10 +238,11 @@ for _, file in if fs.isDir(packs) then fs.readDir(packs) else {} do
 end
 
 -------------------------------------------------------------------------------
+caveLayout = load(node("src/shared/Config/World2Layout"))
 local world = Instance.new("Folder")
 load(node("src/server/World/World2")).build(world)
 local cave = world:FindFirstChild("World2")
-local Layout = load(node("src/shared/Config/World2Layout"))
+local Layout = caveLayout
 check(cave ~= nil and voxelChunks > 0, "World 2 is built")
 
 local placed, zones = {}, {}
@@ -229,7 +250,7 @@ for i in Layout.ZONES do
 	zones[i] = { triangles = 0, lights = 0, models = 0 }
 end
 local FOLDERS = { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Paths" }
-local inTrail, inLane, inRoof, loosePillars = {}, {}, {}, {}
+local inTrail, inLane, inRoof, loosePillars, sunk, loose = {}, {}, {}, {}, {}, {}
 for _, folder in FOLDERS do
 	for _, m in cave[folder]:GetChildren() do
 		local name = m:GetAttribute("AssetName")
@@ -254,6 +275,16 @@ for _, folder in FOLDERS do
 		for _, part in partsOf(m) do
 			flat = flat and not part.CanCollide
 		end
+		-- Everything but what hangs stands on the floor the player sees.
+		if folder ~= "Hanging" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
+			table.insert(sunk, string.format("%s (at %.1f, floor %.1f)", name, spot.Y, OFF))
+		end
+		if folder == "Paths" and high.Y < OFF + 0.05 then
+			table.insert(sunk, name .. " is under the floor")
+		end
+		if folder == "Hanging" and high.Y < Layout.ceilingHeight(spot.X, spot.Z) - OFF then
+			table.insert(loose, name)
+		end
 		if folder == "Props" and not flat then
 			local across = string.find(name, "Arch") or string.find(name, "Gate")
 			local radius = math.min(high.X - low.X, high.Z - low.Z) / 2
@@ -263,17 +294,29 @@ for _, folder in FOLDERS do
 			if not across and Layout.inTunnelLane(at.X, at.Z, 0) then
 				table.insert(inLane, name)
 			end
-			local over = high.Y - Layout.ceilingHeight(at.X, at.Z)
+			local over = high.Y - (Layout.ceilingHeight(at.X, at.Z) - OFF)
 			if string.find(name, "Pillar") then -- holds the roof up, so it has to meet it
 				if over < 0 or over > 4 then
 					table.insert(loosePillars, string.format("%s (%.0f past the ceiling)", name, over))
 				end
-			elseif over > 1 then
+			-- The gem walls are rock themselves: their tops may run on into it.
+			elseif over > (if string.find(name, "GemWall") then 3 else 1) then
 				table.insert(inRoof, string.format("%s (%.0f high, ceiling %.0f)", name, high.Y, Layout.ceilingHeight(at.X, at.Z)))
 			end
 		end
 	end
 end
+local barriers = 0
+for _, d in cave:GetDescendants() do
+	if d.Name == "Words" then
+		check(d.CFrame.Position.Y > OFF + 5, "words on a barrier are at eye height")
+	elseif string.match(d.Name, "^Zone%dBarrier$") then
+		barriers += if math.abs(d.CFrame.Position.Y - d.Size.Y / 2 - OFF) < 0.1 then 1 else 0
+	end
+end
+check(barriers == #Layout.ZONES, "every barrier stands on the floor")
+check(#sunk == 0, "everything stands on the floor " .. table.concat(sunk, ", ", 1, math.min(#sunk, 8)))
+check(#loose == 0, "what hangs reaches the ceiling " .. table.concat(loose, ", "))
 check(#inTrail == 0, "nothing stands on the trail " .. table.concat(inTrail, ", "))
 check(#inLane == 0, "nothing stands in front of a tunnel " .. table.concat(inLane, ", "))
 check(#inRoof == 0, "nothing reaches into the ceiling " .. table.concat(inRoof, ", "))

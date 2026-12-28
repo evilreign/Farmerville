@@ -44,7 +44,7 @@ local function build(kit: Types.Kit, zone)
 	for _, spot in PILLARS do
 		local side, at = spot[1], zone.top - spot[2]
 		local x = side * (layout.halfWidth(at, side) - spot[3])
-		kit.put("W2_MinePillar", x, at, kit.facing(-side, 0), { scale = (kit.ceilingY(x, at) + 1.5) / PILLAR, lamp = false })
+		kit.put("W2_MinePillar", x, at, kit.facing(-side, 0), { scale = (kit.headroom(x, at) + 1.5) / PILLAR, lamp = false })
 		kit.take(x, at, 8)
 	end
 end

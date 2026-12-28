@@ -185,7 +185,8 @@ models, but only 6 imports and 15 textures.
 
 The meshes in a pack are named `<Model>__<Part>` and stand in alphabetical order along +X.
 Studio can turn a file round when importing it. `Assets.splitPacks` sees which way the row
-runs and turns it back, so every model from a pack faces +Z (it carries the attribute
+runs and turns it back (a pack with one model: which side of the middle it is on, so don't
+move it by hand), so every model from a pack faces +Z (it carries the attribute
 `FrontFixed`).
 
 Parts the game can use: `Fan` on `W1_Windpump` (turns round its Z axis), `Water` on the

@@ -27,4 +27,4 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 
 ## Into Studio
-Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). The builder warns with the names of models that are missing and leaves them out.
+Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal (`TravelService.mayVisit`), and the gates between the zones open for them (`client/World2Barriers`). The builder warns with the names of models that are missing and leaves them out.

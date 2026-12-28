@@ -230,12 +230,25 @@ local function take(x: number, z: number, r: number)
 	table.insert(taken, { x = x, z = z, r = r })
 end
 
+-- Local heights of the floor and the rock overhead as Roblox really builds them. The
+-- terrain comes out about 2 studs off the heights in the Layout, so those are only used
+-- where there is no terrain to measure.
 local function groundY(x: number, z: number): number
-	if Layout.floorDistance(x, z) <= 4 then
-		return 0
+	local d = Layout.floorDistance(x, z)
+	if d > -6 and d <= 4 then
+		-- Near a wall it begins to rise, so there it is measured on the trail beside it.
+		z = math.min(z, 30)
+		x = Layout.trailX(z)
 	end
 	local p = Layout.toWorld(x, 0, z)
-	return Ground.terrainY(p.X, p.Z) or Layout.groundHeight(x, z)
+	local y = Ground.terrainY(p.X, p.Z)
+	return if y then y - Layout.ORIGIN.Y else Layout.groundHeight(x, z)
+end
+
+local function ceilingY(x: number, z: number): number
+	local p = Layout.toWorld(x, 0, z)
+	local y = Ground.roofY(p.X, p.Z)
+	return if y then y - Layout.ORIGIN.Y else Layout.ceilingHeight(x, z)
 end
 
 local function new(name: string): Instance?
@@ -299,9 +312,20 @@ local function put(name: string, folder: string, x: number, z: number, yaw: numb
 end
 
 local function buildPaths()
-	put("W2_Path_Hub", "Paths", 0, HUB_PATH_Z, 0, { sink = PATH_SINK, flat = true })
+	-- Some floors are a little uneven (ice). A path lies on the highest spot under it, and
+	-- its edges reach PATH_SINK down.
+	local function lay(name: string, z: number, from: number, to: number)
+		local highest = -math.huge
+		for at = from, to, 8 do
+			for side = -8, 8, 8 do
+				highest = math.max(highest, groundY(Layout.trailX(at) + side, at))
+			end
+		end
+		put(name, "Paths", 0, z, 0, { sink = PATH_SINK + groundY(0, z) - highest, flat = true })
+	end
+	lay("W2_Path_Hub", HUB_PATH_Z, Layout.BARRIER_Z + 4, 24)
 	for _, zone in Layout.ZONES do
-		put("W2_Path_" .. zone.id, "Paths", 0, (zone.top + zone.bottom) / 2, 0, { sink = PATH_SINK, flat = true })
+		lay("W2_Path_" .. zone.id, (zone.top + zone.bottom) / 2, zone.bottom + 4, zone.top - 4)
 	end
 end
 
@@ -313,7 +337,7 @@ local function hang(name: string, x: number, z: number, yaw: number, opts: Types
 		return nil
 	end
 	local height = Assets.templateHeight(template) * (if opts and opts.scale then opts.scale else 1)
-	return spawnAt(template, "Hanging", Layout.toWorld(x, Layout.ceilingHeight(x, z) - height + HANG_INTO, z), yaw, opts)
+	return spawnAt(template, "Hanging", Layout.toWorld(x, ceilingY(x, z) - height + HANG_INTO, z), yaw, opts)
 end
 
 -- Yaw that turns an asset's front towards the local direction (dx, dz).
@@ -417,8 +441,9 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 		last = pick
 		local x, z, ix, iz = at(mid)
 		local cx, cz = x - ix * 9, z - iz * 9
-		-- Sits at floor level: its back is buried in the wall.
-		spawnAt(new(list[pick].name), "Cliffs", Layout.toWorld(cx, -0.4, cz), facing(ix, iz) + rng:NextNumber(-0.12, 0.12), { scale = scale })
+		-- Sits at the level of the floor in front of it: its back is buried in the wall.
+		local floor = groundY(x + ix * 4, z + iz * 4)
+		spawnAt(new(list[pick].name), "Cliffs", Layout.toWorld(cx, floor - 0.4, cz), facing(ix, iz) + rng:NextNumber(-0.12, 0.12), { scale = scale })
 		take(cx, cz, 9)
 		take(cx + iz * w * 0.3, cz - ix * w * 0.3, 8)
 		take(cx - iz * w * 0.3, cz + ix * w * 0.3, 8)
@@ -480,6 +505,7 @@ end
 -------------------------------------------------------------------------------
 local function buildGate(zone: Layout.Zone)
 	local z = zone.top
+	local floor = groundY(0, z)
 	local title = "ZONE " .. zone.id
 	local skin = skinOf(zone)
 	local gate = put(if new(skin.gate) then skin.gate else SKINS.mine.gate, "Gate", 0, z, 0)
@@ -507,7 +533,7 @@ local function buildGate(zone: Layout.Zone)
 	local barrier = Build.part({
 		Name = "Zone" .. zone.id .. "Barrier",
 		Size = Vector3.new(Layout.BARRIER_WIDTH + (if zone.id > 1 then 4 else 0), Layout.BARRIER_HEIGHT, 1),
-		CFrame = CFrame.new(Layout.toWorld(0, Layout.BARRIER_HEIGHT / 2, z)),
+		CFrame = CFrame.new(Layout.toWorld(0, floor + Layout.BARRIER_HEIGHT / 2, z)),
 		Material = M.Glass,
 		Color = rgb(255, 222, 170),
 		Transparency = 0.82,
@@ -516,13 +542,13 @@ local function buildGate(zone: Layout.Zone)
 	})
 	barrier:SetAttribute("Zone", zone.id)
 	-- Not World 1's tag: its tickets don't open these. They stay shut until World 2 has a
-	-- service of its own.
+	-- service of its own, except for admins (client/World2Barriers).
 	barrier:AddTag("W2_Barrier")
 	for side = -1, 1, 2 do
 		local plate = Build.part({
 			Name = "Words",
 			Size = Vector3.new(24, 7, 0.05),
-			CFrame = CFrame.new(Layout.toWorld(0, 6.8, z + side * 0.6)),
+			CFrame = CFrame.new(Layout.toWorld(0, floor + 6.8, z + side * 0.6)),
 			Transparency = 1,
 			decor = true,
 			Parent = holder,
@@ -653,7 +679,9 @@ local function buildZone(zone: Layout.Zone, look: Types.Scenery, rng: Random)
 			facing = facing,
 			lamp = ValleyKit.lamp,
 			groundY = groundY,
-			ceilingY = Layout.ceilingHeight,
+			headroom = function(x: number, z: number): number
+				return ceilingY(x, z) - groundY(x, z)
+			end,
 			layout = Layout,
 			folder = folders.Props,
 			rng = rng,

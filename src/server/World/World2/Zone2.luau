@@ -7,7 +7,7 @@ local Types = require(script.Parent.Types)
 -- the floor's edge to the model's middle }.
 local WALLS = {
 	{ "W2_GemWall_B", 1, 66, 1, 2 },
-	{ "W2_GemWall_C", -1, 92, 0.95, 2 },
+	{ "W2_GemWall_C", -1, 92, 0.9, 2 },
 	{ "W2_GemStrongroom", 1, 167, 0.9, 3 },
 	{ "W2_GemMotherlode", -1, 209, 0.8, -1.5 },
 	{ "W2_GemWall_A", 1, 262, 0.95, 2 },
@@ -68,7 +68,7 @@ local function build(kit: Types.Kit, zone: any)
 	for _, p in PILLARS do
 		local x, z = p[1], zone.top - p[2]
 		-- Hung from the ceiling at just the size that reaches the floor.
-		kit.hang("W2_GemPillar", x, z, p[3], { scale = (kit.ceilingY(x, z) + 2.5) / PILLAR_HEIGHT })
+		kit.hang("W2_GemPillar", x, z, p[3], { scale = (kit.headroom(x, z) + 2.5) / PILLAR_HEIGHT })
 		kit.take(x, z, 9)
 	end
 end
