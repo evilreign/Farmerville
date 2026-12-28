@@ -592,6 +592,46 @@ AnimalInfo.SPECIES = {
 	-- World 2, zone 6 (Frozen Vault)
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
+	FireSalamander = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 130,
+		waterPerHour = 38,
+		foodPerHour = 26,
+		growSeconds = 1590,
+	},
+	Concavenator = {
+		space = 42,
+		maxWater = 200,
+		maxFood = 230,
+		waterPerHour = 54,
+		foodPerHour = 44,
+		growSeconds = 1620,
+	},
+	Carnotaurus = {
+		space = 46,
+		maxWater = 220,
+		maxFood = 255,
+		waterPerHour = 58,
+		foodPerHour = 49,
+		growSeconds = 1650,
+	},
+	Spinosaurus = {
+		space = 50,
+		maxWater = 250,
+		maxFood = 270,
+		waterPerHour = 66,
+		foodPerHour = 52,
+		growSeconds = 1680,
+	},
+	TRex = {
+		space = 52,
+		maxWater = 240,
+		maxFood = 290,
+		waterPerHour = 62,
+		foodPerHour = 56,
+		growSeconds = 1710,
+	},
 	-- World 2, zone 9 (Golden City)
 } :: { [string]: Base }
 

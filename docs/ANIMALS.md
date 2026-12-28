@@ -214,6 +214,14 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
+### The Lava Fields animals (World 2, zone 8)
+
+Fire salamander, Concavenator, Carnotaurus, Spinosaurus and T. rex: import `FireSalamander.glb`, `Concavenator.glb`, `Carnotaurus.glb`,
+`Spinosaurus.glb` and `TRex.glb` from `assets/Animals/Combined/`, their `_Diamond.glb` files from `assets/Animals/` and
+`FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/`. They have no items yet. The four dinosaurs follow
+`assets/blender/DINOSAUR_SKIN.md`. The salamander has long stripes and smooth skin, without the real one's spots and pore rows.
+On the Spinosaurus and the Concavenator people sit in front of the sail or hump, and passengers find no room.
+
 ### The Mine Entrance animals (World 2, zone 1)
 
 Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
@@ -635,6 +643,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
+# World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus, spinosaurus, trex (w2z8_common.py on dino_common.py).
+# FAST=1 with --draft for a quick look; w2z8_sheets.py makes the labelled picture of each.
+/tmp/bvenv/bin/python assets/blender/trex.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

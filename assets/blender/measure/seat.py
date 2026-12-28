@@ -40,8 +40,11 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
     'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1,
+    'Concavenator': 0.92,  # in front of the hump
+    'Spinosaurus': 0.86,  # by the shoulders, in front of the sail
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
+LAST = {'Spinosaurus': 0.78, 'Concavenator': 0.84}  # the last place to sit, where the back goes on but not for people: a sail, a hump
 GAITS = ('Idle', 'Walk', 'Run', 'Flee')
 STILL = {'Meerkat': 'Graze'}  # in place of Idle (Shared/Riding.luau): it stands up on its hind legs
 SINK = 0.05  # the middle of a leg 1 stud thick, under its skin
@@ -159,6 +162,9 @@ class Animal:
 
     def rear(self, z):
         """The last place to sit on its back: from there on it falls away, or is only a tail."""
+        if self.species in LAST:
+            hips, front = self.at('Hips')[2], self.at('Neck')[2]
+            return hips + (front - hips) * LAST[self.species]
         hips = max(z, self.at('Hips')[2])
         top = self.height(self.rest, hips)
         deep = 0.12 * top

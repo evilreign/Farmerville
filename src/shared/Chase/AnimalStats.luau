@@ -650,6 +650,56 @@ AnimalStats.SPECIES = {
 	-- World 2, zone 6 (Frozen Vault)
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
+	FireSalamander = {
+		cinematic = {
+			displayName = "Wild Fire Salamander",
+			dustColor = Color3.fromRGB(120, 104, 96),
+			buck = 0.6,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Born in the embers",
+		},
+	},
+	Concavenator = {
+		cinematic = {
+			displayName = "Wild Concavenator",
+			dustColor = Color3.fromRGB(134, 110, 96),
+			buck = 0.75,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "The hunter with a hump",
+		},
+	},
+	Carnotaurus = {
+		cinematic = {
+			displayName = "Wild Carnotaurus",
+			dustColor = Color3.fromRGB(132, 104, 92),
+			buck = 0.85,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "All horns, hardly any arms",
+		},
+	},
+	Spinosaurus = {
+		cinematic = {
+			displayName = "Wild Spinosaurus",
+			dustColor = Color3.fromRGB(126, 108, 98),
+			buck = 0.85,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "King of the lava river",
+		},
+	},
+	TRex = {
+		cinematic = {
+			displayName = "Wild T. Rex",
+			dustColor = Color3.fromRGB(124, 102, 90),
+			buck = 0.95,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "The boss of all dinosaurs",
+		},
+	},
 	-- World 2, zone 9 (Golden City)
 } :: { [string]: { cinematic: Cinematic } }
 
