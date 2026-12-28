@@ -21,7 +21,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 | 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 315 to 350 |
 | 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 355 to 400 |
 
-Zones 4 to 9 have none yet. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
+Zones 4 to 9 have none yet: their rows in `Animals.ZONES` are empty until they do. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 

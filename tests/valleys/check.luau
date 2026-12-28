@@ -225,7 +225,7 @@ local wasOpen = cave.open
 cave.open = false
 check("closed: only World 1's zones", #OpenZones.of(ZONES) == 9)
 cave.open = true
-check("open: World 2's zones too", #OpenZones.of(ZONES) == #ZONES and #ZONES == 12)
+check("open: World 2's zones too", #OpenZones.of(ZONES) == #ZONES and #ZONES == 18)
 cave.open = false
 
 -------------------------------------------------------------------------------
