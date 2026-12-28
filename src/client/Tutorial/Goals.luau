@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local OpenZones = require(Shared.OpenZones)
 local Finishes = require(Shared.Config.Finishes)
 local SizeWorth = require(Shared.Config.SizeWorth)
 
@@ -70,7 +71,7 @@ function Goals.row(stat: Stat | "both", levels: Levels, caught: string?): { Goal
 	end
 	local zones: { [string]: number } = {}
 	local nearest: string? = nil
-	for zone, list in Animals.ZONES do
+	for zone, list in OpenZones.of(Animals.ZONES) do
 		for _, species in list do
 			zones[species] = zone
 			if isAhead(species) and (not nearest or need(species, stat) < need(nearest, stat)) then
@@ -95,7 +96,7 @@ function Goals.row(stat: Stat | "both", levels: Levels, caught: string?): { Goal
 		table.insert(out, {
 			species = species,
 			name = AnimalInfo.speciesName(species),
-			line = if stat == "both" then "Zone " .. zones[species] else string.format("%s %d", if stat == "speed" then "Speed" else "Strength", need(species, stat)),
+			line = if stat == "both" then OpenZones.label(zones[species]) else string.format("%s %d", if stat == "speed" then "Speed" else "Strength", need(species, stat)),
 		})
 	end
 	return out

@@ -1,6 +1,8 @@
 --!strict
--- World 1 while the game runs: who is in the hub or in which zone, tickets at
--- the barriers, and the wild animals of the valley (docs/WORLD1.md).
+-- World 1 and World 2 while the game runs: who is in a hub or in which zone, tickets at
+-- the barriers, and the wild animals of the two valleys (docs/WORLD1.md, docs/WORLD2.md).
+-- Zones are counted on through the worlds (Shared/Valleys.luau): 1 to 9 are World 1's and
+-- 10 to 18 World 2's.
 --
 --   World1Service.start()               after ChaseService.start()
 --   World1Service.EnteredZone           BindableEvent (player, zone), also between zones
@@ -9,13 +11,16 @@
 --       how = "barrier": walked back through the first barrier into the hub
 --             (this is when a led animal is claimed)
 --       how = "other": teleported, died, flew out or left the game
---   World1Service.zoneOf(player)        0 in the hub, 1 to 6 in a zone, nil elsewhere
+--   World1Service.zoneOf(player)        0 in a hub, 1 to 18 in a zone, nil elsewhere
 --   World1Service.setTicketGate(spend)  spend(player, zone) -> (ok, message?).
 --       Called each time a player crosses into a deeper zone; it takes a ticket,
 --       lets them through on the one they used, or refuses. Without a gate the
---       zones are free to enter. Going back towards the hub is always free.
+--       zones are free to enter. Going back towards the hub is always free. This is for
+--       World 1 only: World 2 has no tickets yet. While it isn't open, only admins get through
+--       its gates.
 --
--- The Player attribute World1Zone mirrors zoneOf for clients.
+-- The Player attribute World1Zone mirrors zoneOf for clients, in both worlds, and ValleyWorld
+-- says which of the two it is.
 --
 -- Animals: at most MAX_ANIMALS live in each zone, of the species that
 -- Animals.ZONES gives it, the weakest in Zone 1. A zone it has no species for
@@ -24,6 +29,8 @@
 -- only then despawns, so there is always someone new on the way. It can still
 -- be chased on its way there. Animals spawned by other code (the admin panel)
 -- aren't counted, but they leave the same way.
+--
+-- A world that isn't open yet gets its animals when the first admin walks in.
 --
 -- Now and then one is gold or diamond (Config/Finishes.luau). It stays longer. Nobody is
 -- told: players find it by looking.
@@ -39,8 +46,9 @@ local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
-local Layout = require(Shared:WaitForChild("Config"):WaitForChild("World1Layout"))
+local Valleys = require(Shared:WaitForChild("Valleys"))
 local WildOdds = require(Shared:WaitForChild("WildOdds"))
+local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 
 local ChaseService = require(script.Parent.ChaseService)
 local Net = require(script.Parent.Net)
@@ -51,7 +59,7 @@ local World1Service = {}
 World1Service.EnteredZone = Instance.new("BindableEvent")
 World1Service.LeftZone = Instance.new("BindableEvent")
 
-local WORLD_ID = 1 -- in Config/Worlds
+local TICKET_WORLD = 1 -- the world whose gates ask for a ticket (setTicketGate)
 
 World1Service.MAX_ANIMALS = 16 -- in each zone
 local START_ANIMALS = 9 -- in each zone, already grazing when the server starts
@@ -73,10 +81,10 @@ local started = false
 -------------------------------------------------------------------------------
 -- Players and the barrier
 -------------------------------------------------------------------------------
--- awayUntil: just teleported out of World 1. For a moment after that the server can
+-- awayUntil: just teleported out of a valley, awayFrom. For a moment after that the server can
 -- still get old positions from the player's own computer, back in the zone they left.
 -- Those must not count as walking in, or they would cost a ticket or turn them back.
-type Presence = { zone: number?, last: Vector3?, character: Model?, awayUntil: number? }
+type Presence = { zone: number?, last: Vector3?, character: Model?, valley: Valleys.Valley?, awayUntil: number?, awayFrom: number? }
 local AWAY_TIME = 5 -- seconds
 local presence: { [Player]: Presence } = {}
 local spendTicket: ((Player, number) -> (boolean, string?))? = nil
@@ -103,13 +111,27 @@ function World1Service.setTicketGate(spend: (Player, number) -> (boolean, string
 	markBarriers()
 end
 
-local function setZone(player: Player, p: Presence, zone: number?)
+local function setZone(player: Player, p: Presence, zone: number?, valley: Valleys.Valley?)
 	p.zone = zone
+	p.valley = valley
+	player:SetAttribute(Valleys.ATTRIBUTE, valley and valley.world)
 	player:SetAttribute("World1Zone", zone)
 end
 
--- Back in front of the barrier they tried to pass: the one after `from`.
-local function turnBack(character: Model, root: BasePart, from: number)
+-- Whether a player may go on into this zone. Message: what it cost or why not.
+local function admit(player: Player, valley: Valleys.Valley, zone: number): (boolean, string?)
+	if valley.world == TICKET_WORLD then
+		if spendTicket then
+			return spendTicket(player, zone)
+		end
+		return true, nil
+	end
+	return TravelService.mayVisit(player, valley.world), "This zone isn't open yet."
+end
+
+-- Back in front of the barrier they tried to pass: the one after `from`, by the valley's own count.
+local function turnBack(character: Model, root: BasePart, valley: Valleys.Valley, from: number)
+	local Layout = valley.layout
 	local here = Layout.toLocal(root.Position)
 	local half = Layout.BARRIER_WIDTH / 2 - 3
 	local to = Layout.toWorld(math.clamp(here.X, -half, half), root.Position.Y, Layout.ZONES[from + 1].top + 5)
@@ -125,12 +147,21 @@ local function track(player: Player, p: Presence)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local alive = character ~= nil and root ~= nil and root:IsA("BasePart") and humanoid ~= nil and humanoid.Health > 0
 	local position = if alive then (root :: BasePart).Position else nil
-	local now = position and Layout.zoneAt(position)
+	local valley = position and Valleys.at(position)
+	local now = position and Valleys.zoneAt(position)
 	if p.awayUntil then
 		if os.clock() > p.awayUntil or p.character ~= character then
 			p.awayUntil = nil
-		else
-			now = nil
+		elseif valley and valley.world == p.awayFrom then
+			valley, now = nil, nil
+		end
+	end
+	if p.zone and p.valley ~= valley then
+		-- Out of the valley they were in. Into the other one, they start there from nothing.
+		local zone = p.zone
+		setZone(player, p, nil, nil)
+		if zone > 0 then
+			World1Service.LeftZone:Fire(player, zone, "other")
 		end
 	end
 	local before = p.zone
@@ -141,36 +172,34 @@ local function track(player: Player, p: Presence)
 		return
 	end
 	if before and before > 0 and now and now > 0 and now < before then
-		setZone(player, p, now) -- back towards the hub, on the same ticket
+		setZone(player, p, now, valley) -- back towards the hub, on the same ticket
 		World1Service.EnteredZone:Fire(player, now)
 	elseif before and before > 0 and not (now and now > 0) then
 		local how = "other"
-		if now == 0 and position and not jumped then
+		if now == 0 and position and valley and not jumped then
+			local Layout = valley.layout
 			local at = Layout.toLocal(position)
 			if math.abs(at.X) <= Layout.BARRIER_WIDTH / 2 + 2 and at.Y < Layout.BARRIER_HEIGHT + 10 then
 				how = "barrier"
 			end
 		end
-		setZone(player, p, now)
+		setZone(player, p, now, valley)
 		World1Service.LeftZone:Fire(player, before, how)
-	elseif now and now > 0 then
-		local ok, message = true, nil :: string?
-		if spendTicket then
-			ok, message = spendTicket(player, now)
-		end
+	elseif now and now > 0 and valley then
+		local ok, message = admit(player, valley, now)
 		if ok then
-			setZone(player, p, now)
+			setZone(player, p, now, valley)
 			World1Service.EnteredZone:Fire(player, now)
 		else
-			turnBack(character :: Model, root :: BasePart, before or 0)
+			turnBack(character :: Model, root :: BasePart, valley, math.max((before or 0) - valley.before, 0))
 			p.last = (root :: BasePart).Position
 			if before == nil then
-				setZone(player, p, 0)
+				setZone(player, p, 0, valley)
 			end
 			Net.notify(player, message or ("You need a Zone " .. now .. " ticket."), "error")
 		end
 	else
-		setZone(player, p, now)
+		setZone(player, p, now, valley)
 	end
 end
 
@@ -204,9 +233,11 @@ end
 -- A spot in a zone for an animal to roam round, at most `reach` studs along
 -- the valley from `z`, far enough from the barriers that it stays in its zone.
 local function roamSpot(rng: Random, zone: number, z: number?, reach: number): Vector3
-	local top, bottom = Layout.ZONES[zone].top - 85, Layout.ZONES[zone].bottom + 62
+	local valley, line = Valleys.zone(zone)
+	assert(valley and line, "no such zone")
+	local top, bottom = line.top - 85, line.bottom + 62
 	local at = if z then math.clamp(z + rng:NextNumber(-reach, reach), bottom, top) else rng:NextNumber(bottom, top)
-	return Layout.toWorld(rng:NextNumber(-34, 34), 0, at)
+	return valley.layout.toWorld(rng:NextNumber(-34, 34), 0, at)
 end
 
 local function moveIn(model: Model, zone: number, rng: Random): Resident
@@ -243,11 +274,20 @@ local function waitForRoom(model: Model, to: Vector3)
 	end
 end
 
-local function tunnelsOf(zone: number): { Layout.Tunnel }
+type Tunnel = { zone: number, z: number, inward: Vector3, hidden: Vector3, void: Vector3, front: Vector3 }
+
+local function tunnelsOf(zone: number): { Tunnel }
 	local list = {}
-	for _, t in Layout.TUNNELS do
-		if t.zone == zone then
-			table.insert(list, t)
+	local valley, line = Valleys.zone(zone)
+	if not valley or not line then
+		return list
+	end
+	for _, t in valley.layout.TUNNELS do
+		if t.zone == line.id then
+			-- The layout's height is not quite the real floor's (2 studs under it in the cave), and in
+			-- the dark there may be no ground to find: an animal in there stands as high as outside.
+			local up = Vector3.new(0, AnimalNav.ground(t.front.X, t.front.Z, t.front.Y) - t.front.Y, 0)
+			table.insert(list, { zone = zone, z = t.z, inward = t.inward, hidden = t.hidden + up, void = t.void + up, front = t.front + up })
 		end
 	end
 	return list
@@ -300,10 +340,10 @@ end
 
 -- The nearest tunnel an animal can get to: one of the zone it is in, since the
 -- barriers are between the others.
-local function nearestTunnel(from: Vector3, fallback: number?): Layout.Tunnel?
-	local zone = Layout.zoneAt(from)
+local function nearestTunnel(from: Vector3, fallback: number?): Tunnel?
+	local zone = Valleys.zoneAt(from)
 	local tunnels = tunnelsOf(if zone and zone > 0 then zone else fallback or 0)
-	local tunnel: Layout.Tunnel? = nil
+	local tunnel: Tunnel? = nil
 	local best = math.huge
 	for _, t in tunnels do
 		local d = (t.front - from).Magnitude
@@ -318,7 +358,7 @@ end
 -- be chased until it is in front of the opening. False when it didn't leave:
 -- somebody chased it, or it couldn't get there. `goingIn` is called when it
 -- can no longer be stopped.
-local function leaveBy(model: Model, tunnel: Layout.Tunnel, hurry: boolean, goingIn: (() -> ())?): boolean
+local function leaveBy(model: Model, tunnel: Tunnel, hurry: boolean, goingIn: (() -> ())?): boolean
 	local species = model:GetAttribute("Species") :: string
 	local size = Animals.sizeOf(model)
 	local distance = (Animals.currentCFrame(model).Position - tunnel.front).Magnitude
@@ -354,11 +394,11 @@ end
 -- nobody is in would stand still there. Returns the middle of where it can roam,
 -- clear of the gates, or nil outside the zones.
 function World1Service.brokeLoose(model: Model, at: Vector3): Vector3?
-	local zone = Layout.zoneAt(at)
-	if not zone then
+	local valley, zone = Valleys.at(at), Valleys.zoneAt(at)
+	if not valley or not zone then
 		return nil
 	end
-	zone = math.max(zone, 1) -- led just past the Meadow Gate: back into the meadow
+	zone = math.max(zone, valley.before + 1) -- led just past the first gate: back into its first zone
 	for _, r in residents do
 		if r.model == model then
 			r.zone = zone
@@ -367,7 +407,7 @@ function World1Service.brokeLoose(model: Model, at: Vector3): Vector3?
 			r.leaveAt = math.max(r.leaveAt, os.clock() + TRY_AGAIN.Max)
 		end
 	end
-	return roamSpot(rngRest, zone, Layout.toLocal(at).Z, 0)
+	return roamSpot(rngRest, zone, valley.layout.toLocal(at).Z, 0)
 end
 
 -- A resident has had enough of the meadow.
@@ -380,7 +420,7 @@ local function goHome(resident: Resident, rng: Random)
 	end
 	if resident.tries > 1 then
 		-- It keeps failing, so there may be no way through for one this big: try another.
-		local tunnels = tunnelsOf(tunnel.zone)
+		local tunnels = tunnelsOf(Valleys.zoneAt(tunnel.front) or resident.zone)
 		tunnel = tunnels[rng:NextInteger(1, #tunnels)]
 	end
 	resident.tries += 1
@@ -396,7 +436,9 @@ local function goHome(resident: Resident, rng: Random)
 	resident.leaveAt = os.clock() + rng:NextNumber(TRY_AGAIN.Min, TRY_AGAIN.Max)
 	if model.Parent and not model:GetAttribute("ChasedBy") and CollectionService:HasTag(model, ChaseService.TAG) then
 		ChaseService.hold(model) -- stop here, not at the end of the leg it is on
-		local z = Layout.toLocal(model:GetPivot().Position).Z
+		local at = model:GetPivot().Position
+		local valley = Valleys.at(at)
+		local z = if valley then valley.layout.toLocal(at).Z else nil
 		ChaseService.roam(model, roamSpot(rng, resident.zone, z, 60), ROAM)
 	end
 end
@@ -405,7 +447,7 @@ end
 -- stays, and the admin panel's next clear takes it.
 local function sendHome(model: Model): boolean
 	local at = Animals.currentCFrame(model).Position
-	local tunnel = if Layout.contains(at) then nearestTunnel(at) else nil
+	local tunnel = if Valleys.at(at) then nearestTunnel(at) else nil
 	if not tunnel then
 		return false
 	end
@@ -424,7 +466,8 @@ end
 -- goes, so nine zones cost the server no more than the ones being played in.
 local SIGHT = 160 -- studs beyond the zone's ends
 
-local function zoneWatched(zone: Layout.Zone): boolean
+local function zoneWatched(valley: Valleys.Valley, zone: Valleys.Zone): boolean
+	local Layout = valley.layout
 	for player in presence do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") and Layout.contains(root.Position) then
@@ -448,7 +491,8 @@ local function rest(zone: number, resting: boolean)
 			ChaseService.hold(r.model)
 		else
 			local here = r.model:GetPivot().Position
-			ChaseService.roam(r.model, roamSpot(rngRest, zone, Layout.toLocal(here).Z, 20), ROAM)
+			local valley = Valleys.at(here)
+			ChaseService.roam(r.model, roamSpot(rngRest, zone, if valley then valley.layout.toLocal(here).Z else nil, 20), ROAM)
 		end
 	end
 end
@@ -470,6 +514,58 @@ local function populate(zone: number, rng: Random)
 			ChaseService.roam(model, at, ROAM)
 		end
 	end
+end
+
+-- Animals come and go in this zone from now on.
+local function startZone(valley: Valleys.Valley, line: Valleys.Zone)
+	local zone = valley.before + line.id
+	local world = Worlds.get(valley.world)
+	local rng = Random.new()
+	local populated = world ~= nil and world.open
+	if populated then
+		populate(zone, rng)
+	end
+	local watched = populated
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			watched = zoneWatched(valley, line)
+			local ok, err = pcall(function()
+				if watched and not populated then
+					populated = true
+					populate(zone, rng)
+				end
+				rest(zone, not watched)
+			end)
+			if not ok then
+				warn("[Farmerville] Wild animals:", err)
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(rng:NextNumber(SPAWN_EVERY.Min, SPAWN_EVERY.Max))
+			if not watched then
+				continue
+			end
+			local ok, err = pcall(function()
+				if World1Service.animalCount(zone) < World1Service.MAX_ANIMALS then
+					comeOut(zone, rng)
+				end
+				for _, r in residents do
+					if r.zone == zone and not r.busy and not r.leaving and not r.resting and os.clock() > r.leaveAt and not r.model:GetAttribute("ChasedBy") and not r.model:GetAttribute("LedBy") then
+						if not playerNear(Animals.currentCFrame(r.model).Position, COMPANY) then
+							task.spawn(goHome, r, rng)
+							break -- one at a time
+						end
+					end
+				end
+			end)
+			if not ok then
+				warn("[Farmerville] Wild animals:", err)
+			end
+		end
+	end)
 end
 
 -------------------------------------------------------------------------------
@@ -496,7 +592,8 @@ function World1Service.start()
 	TravelService.onTravel(function(player: Player, from: number, to: number)
 		local p = presence[player]
 		if p then
-			p.awayUntil = if from == WORLD_ID and to ~= WORLD_ID then os.clock() + AWAY_TIME else nil
+			p.awayUntil = if from ~= Worlds.HOME and to ~= from then os.clock() + AWAY_TIME else nil
+			p.awayFrom = from
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
@@ -512,57 +609,28 @@ function World1Service.start()
 			for player, p in presence do
 				local ok, err = pcall(track, player, p)
 				if not ok then
-					warn("[Farmerville] World 1 barrier:", err)
+					warn("[Farmerville] A zone's barrier:", err)
 				end
 			end
 		end
 	end)
 
 	if #Animals.list() == 0 then
-		warn("[Farmerville] World 1: no animals in ReplicatedStorage.Assets.Animals, so none will come out of the tunnels (see docs/ANIMALS.md).")
+		warn("[Farmerville] No animals in ReplicatedStorage.Assets.Animals, so none will come out of the tunnels (see docs/ANIMALS.md).")
 		return
 	end
 	ChaseService.sendHome = sendHome
-	for _, zone in Layout.ZONES do
-		local rng = Random.new()
-		populate(zone.id, rng)
-		local watched = true
-		task.spawn(function()
-			while true do
-				task.wait(1)
-				watched = zoneWatched(zone)
-				local ok, err = pcall(rest, zone.id, not watched)
-				if not ok then
-					warn("[Farmerville] World 1 animals:", err)
+	for _, valley in Valleys.LIST do
+		-- Not in an older baked place without this valley.
+		if #CollectionService:GetTagged(valley.barrier) > 0 then
+			for _, line in valley.layout.ZONES do
+				if Animals.ZONES[valley.before + line.id] then
+					startZone(valley, line)
 				end
 			end
-		end)
-		task.spawn(function()
-			while true do
-				task.wait(rng:NextNumber(SPAWN_EVERY.Min, SPAWN_EVERY.Max))
-				if not watched then
-					continue
-				end
-				local ok, err = pcall(function()
-					if World1Service.animalCount(zone.id) < World1Service.MAX_ANIMALS then
-						comeOut(zone.id, rng)
-					end
-					for _, r in residents do
-						if r.zone == zone.id and not r.busy and not r.leaving and not r.resting and os.clock() > r.leaveAt and not r.model:GetAttribute("ChasedBy") and not r.model:GetAttribute("LedBy") then
-							if not playerNear(Animals.currentCFrame(r.model).Position, COMPANY) then
-								task.spawn(goHome, r, rng)
-								break -- one at a time
-							end
-						end
-					end
-				end)
-				if not ok then
-					warn("[Farmerville] World 1 animals:", err)
-				end
-			end
-		end)
+		end
 	end
-	print(string.format("[Farmerville] World 1: %d animals in %d zones, %d tunnels", #residents, #Layout.ZONES, #Layout.TUNNELS))
+	print(string.format("[Farmerville] %d wild animals in the valleys", #residents))
 end
 
 return World1Service

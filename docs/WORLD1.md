@@ -49,6 +49,8 @@ one to the next at the gates without starting over (`src/client/Music.luau`).
 
 A zone with no player in or near it rests: its animals stand still and none come or go.
 
+The same service (`World1Service.luau`) runs World 2's zones, numbered 10 and up (`src/shared/Valleys.luau`, docs/WORLD2.md).
+
 ## Tickets and claiming
 
 - A ticket seller stands in front of every gate, on the right (`World1Layout.SELLERS`, built by

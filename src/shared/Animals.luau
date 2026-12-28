@@ -124,6 +124,7 @@ export type Species = {
 	--   Zone 8  204-240, strength 213-235  Meerkat, Zebra, Gazelle, Hyena, KingCobra
 	--   Zone 9  226-270, strength 239-270  Giraffe, Cheetah, Rhino, Lion, Elephant
 	-- World 2:
+	--   Zone 1 (Mine Entrance)     270-306, strength 275-302  Skunk, RedFox, BighornSheep, Wolverine
 	--   Zone 2 (Gem Tunnels)       308-352, strength 315-350  Dodo, Procoptodon, IrishElk, Andrewsarchus, Megatherium
 	--   Zone 3 (The Breakthrough)  350-402, strength 355-400  Compsognathus, Protoceratops, Gallimimus, Plateosaurus, Kentrosaurus
 	-- The weakest animal of a zone is always stronger than the strongest one of the zone before
@@ -654,7 +655,52 @@ Animals.SPECIES = {
 		neck = { centre = Vector3.new(0, -0.533, -0.062), axis = Vector3.new(0, 0.989, 0.145), radius = 1.487, noose = 1.637, restCentre = Vector3.new(0, -0.12, 0.523), restAxis = Vector3.new(0, 0.25, -0.968) },
 		clipIds = {},
 	},
-	-- World 2, zone 2 (Gem Tunnels). In no zone list until that map is in the game, so none come out yet.
+	-- World 2, zone 1 (Mine Entrance)
+	Skunk = {
+		walkSpeed = 1.25,
+		runSpeed = 4.60,
+		fleeSpeed = 7.20,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 270, strength = 275 },
+		eyes = { left = Vector3.new(-0.165, 0.445, 0.095), right = Vector3.new(0.165, 0.445, 0.095), radius = 0.05, restLeft = Vector3.new(-0.165, 0.039, -0.453), restRight = Vector3.new(0.165, 0.039, -0.453) },
+		neck = { centre = Vector3.new(0, -0.143, -0.04), axis = Vector3.new(0, 0.88, 0.474), radius = 0.353, noose = 0.345, restCentre = Vector3.new(0, -0.022, 0.147), restAxis = Vector3.new(0, 0.361, -0.933) },
+		clipIds = {},
+	},
+	RedFox = {
+		walkSpeed = 3.40,
+		runSpeed = 10.51,
+		fleeSpeed = 14.77,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 306, strength = 284 },
+		eyes = { left = Vector3.new(-0.171, 0.407, 0.029), right = Vector3.new(0.171, 0.407, 0.029), radius = 0.0728, restLeft = Vector3.new(-0.171, 0.029, -0.407), restRight = Vector3.new(0.171, 0.029, -0.407) },
+		neck = { centre = Vector3.new(0, -0.162, -0.451), axis = Vector3.new(0, 0.751, 0.661), radius = 0.506, noose = 0.490, restCentre = Vector3.new(0, -0.451, 0.162), restAxis = Vector3.new(0, 0.661, -0.751) },
+		clipIds = {},
+	},
+	BighornSheep = {
+		walkSpeed = 3.00,
+		runSpeed = 15.00,
+		fleeSpeed = 21.00,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 298, strength = 293 },
+		eyes = { left = Vector3.new(-0.31, 0.473, 0.14), right = Vector3.new(0.31, 0.473, 0.14), radius = 0.094, restLeft = Vector3.new(-0.31, -0.226, -0.438), restRight = Vector3.new(0.31, -0.226, -0.438) },
+		neck = { centre = Vector3.new(0, 0.001, -0.743), axis = Vector3.new(0, 0.042, 0.999), radius = 0.636, noose = 0.635, wide = 0.80, restCentre = Vector3.new(0, -0.537, 0.514), restAxis = Vector3.new(0, 0.692, -0.722) },
+		clipIds = {},
+	},
+	Wolverine = {
+		walkSpeed = 1.65,
+		runSpeed = 7.60,
+		fleeSpeed = 11.50,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 282, strength = 302 },
+		eyes = { left = Vector3.new(-0.174, 0.508, 0.118), right = Vector3.new(0.174, 0.508, 0.118), radius = 0.052, restLeft = Vector3.new(-0.174, 0.118, -0.508), restRight = Vector3.new(0.174, 0.118, -0.508) },
+		neck = { centre = Vector3.new(0, -0.22, -0.123), axis = Vector3.new(0, 0.954, 0.301), radius = 0.529, noose = 0.513, restCentre = Vector3.new(0, -0.123, 0.22), restAxis = Vector3.new(0, 0.301, -0.954) },
+		clipIds = {},
+	},
+	-- World 2, zone 2 (Gem Tunnels)
 	Dodo = {
 		walkSpeed = 1.07,
 		runSpeed = 4.50,
@@ -795,7 +841,8 @@ do
 	end
 end
 
--- Which World 1 zone each species lives in, weakest first.
+-- Which zone each species lives in, weakest first. Counted on through the worlds: 10 to 12 are
+-- World 2's first three (OpenZones.luau, which also says which ones players can get to yet).
 Animals.ZONES = {
 	{ "Frog", "Duck", "Chicken", "Rabbit", "Turkey" },
 	{ "Sheep", "Goat", "Pig", "Llama", "Donkey" },
@@ -806,6 +853,9 @@ Animals.ZONES = {
 	{ "Iguana", "Armadillo", "Vulture", "Warthog", "Baboon" }, -- savannah
 	{ "Meerkat", "Zebra", "Gazelle", "Hyena", "KingCobra" },
 	{ "Giraffe", "Cheetah", "Rhino", "Lion", "Elephant" },
+	{ "Skunk", "RedFox", "BighornSheep", "Wolverine" }, -- World 2: Mine Entrance
+	{ "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium" }, -- Gem Tunnels
+	{ "Compsognathus", "Protoceratops", "Gallimimus", "Plateosaurus", "Kentrosaurus" }, -- The Breakthrough
 } :: { { string } }
 
 -- Variants with their own body have their own neck.

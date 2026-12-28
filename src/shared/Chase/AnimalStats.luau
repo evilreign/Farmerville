@@ -495,6 +495,46 @@ AnimalStats.SPECIES = {
 			tagline = "It never forgets a lasso",
 		},
 	},
+	Skunk = {
+		cinematic = {
+			displayName = "Wild Skunk",
+			dustColor = Color3.fromRGB(150, 138, 124),
+			buck = 0.5,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Hold your nose",
+		},
+	},
+	RedFox = {
+		cinematic = {
+			displayName = "Wild Red Fox",
+			dustColor = Color3.fromRGB(172, 146, 116),
+			buck = 0.65,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Sly, and it knows it",
+		},
+	},
+	BighornSheep = {
+		cinematic = {
+			displayName = "Wild Bighorn Sheep",
+			dustColor = Color3.fromRGB(166, 152, 132),
+			buck = 0.8,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "It will not back down",
+		},
+	},
+	Wolverine = {
+		cinematic = {
+			displayName = "Wild Wolverine",
+			dustColor = Color3.fromRGB(140, 122, 102),
+			buck = 0.9,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Small bear, big temper",
+		},
+	},
 	Dodo = {
 		cinematic = {
 			displayName = "Wild Dodo",

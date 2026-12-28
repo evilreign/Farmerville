@@ -17,7 +17,7 @@
 
 local Config = require(script.Parent.Config)
 local WorldLayout = require(script.Parent.Parent.Config.WorldLayout)
-local World1Layout = require(script.Parent.Parent.Config.World1Layout)
+local Valleys = require(script.Parent.Parent.Valleys)
 local AnimalNav = require(script.Parent.Parent.AnimalNav)
 local AnimalHerd = require(script.Parent.Parent.AnimalHerd)
 local PenWalk = require(script.Parent.Parent.PenWalk)
@@ -44,10 +44,10 @@ local function rotate(dir: Vector3, degrees: number): Vector3
 	return (CFrame.Angles(0, math.rad(degrees), 0) * dir).Unit
 end
 
--- How far a World 1 point is beyond its zone's floor (negative = inside it).
-local function pastZone(at: Vector3, zone: number): number
-	local p = World1Layout.toLocal(at)
-	return math.max(World1Layout.zoneDistance(p.X, p.Z, zone), p.Z - World1Layout.BARRIER_Z)
+-- How far a point is beyond the floor of a zone, by the valley's own count (negative = inside it).
+local function pastZone(layout: any, at: Vector3, zone: number): number
+	local p = layout.toLocal(at)
+	return math.max(layout.zoneDistance(p.X, p.Z, zone), p.Z - layout.BARRIER_Z)
 end
 
 -- Plans a flee path starting at `start` (ground point under the animal),
@@ -65,8 +65,9 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 	local travelled = 0
 	local stuck = 0 -- tries in a row without a way on
 	-- The smooth curve through the points cuts corners a little.
-	local inWorld1 = World1Layout.contains(start)
-	local zone = World1Layout.zoneAt(start) or 0
+	local valley = Valleys.at(start)
+	local layout = if valley then valley.layout else nil
+	local zone = if layout then layout.zoneAt(start) or 0 else 0
 	local side = body.side + 0.5 + math.min(body.spine * 0.3, 2)
 
 	-- What is in the way is looked up once every couple of steps.
@@ -123,20 +124,20 @@ function Path.plan(start: Vector3, awayFrom: Vector3, weave: number, seed: numbe
 						for i = 1, if #close > 0 then #points - 3 else 0 do
 							score -= math.max(0, LOOP - flat(np - points[i]).Magnitude) * LOOP_COST
 						end
-						if inWorld1 then
+						if layout then
 							-- In the valley: away from its walls, and never through a barrier.
-							local over = pastZone(np, zone) + VALLEY_EDGE
+							local over = pastZone(layout, np, zone) + VALLEY_EDGE
 							if over > 0 then
 								score -= over * 2.5
 							end
-							if over > VALLEY_EDGE - 4 and over > pastZone(pos, zone) + VALLEY_EDGE then
+							if over > VALLEY_EDGE - 4 and over > pastZone(layout, pos, zone) + VALLEY_EDGE then
 								score = -math.huge -- right at the wall: only ways back in
 							end
 						elseif r > EDGE then
 							-- Near the boundary: prefer turning back inwards.
 							score -= (r - EDGE) * 2 + math.max(0, d:Dot(flat(np).Unit)) * 30
 						end
-						if not inWorld1 and r < WorldLayout.MARKET_INNER_RADIUS then
+						if not layout and r < WorldLayout.MARKET_INNER_RADIUS then
 							score -= 25 -- keep the stampede out of the market stalls
 						end
 						if score > bestScore then

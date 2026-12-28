@@ -1,5 +1,5 @@
 --!strict
--- World 1 on the client:
+-- World 1 on the client, and the parts of it that World 2 has too:
 --   * opens the zone barriers for this player when they may pass (they hold
 --     its ticket, auto-buy can pay for it, or they are already inside), and says so when they may not;
 --   * warns them near the way out if they are leaving without an animal, and
@@ -15,7 +15,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World1Layout"))
+local Valleys = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Valleys"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
 local ZoneNeeds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneNeeds"))
 local Chase = require(script.Parent.Chase.Controller)
@@ -130,19 +130,20 @@ local function runLeaving(player: Player)
 		task.wait(0.2)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local zone = player:GetAttribute("World1Zone")
-		if not (root and root:IsA("BasePart") and type(zone) == "number" and zone > 0) then
+		local valley = Valleys.of(player)
+		if not (root and root:IsA("BasePart") and valley and type(zone) == "number" and zone > 0) then
 			warned, before, remindAt = false, nil, nil
 			continue
 		end
 		local now = os.clock()
-		local out = Layout.BARRIER_Z - Layout.toLocal(root.Position).Z
+		local out = valley.layout.BARRIER_Z - valley.layout.toLocal(root.Position).Z
 		local animal = player:GetAttribute("LeadingAnimal")
 		if animal then
 			-- The first message comes from the server as the lasso goes on.
 			remindAt = remindAt or now + REMIND_EVERY
 			if now > (remindAt :: number) then
 				remindAt = now + REMIND_EVERY
-				Notifications.show(string.format("Take your %s back to the Meadow Gate to claim it!", tostring(animal)), "info")
+				Notifications.show(string.format("Take your %s back to the %s to claim it!", tostring(animal), valley.gate), "info")
 			end
 		else
 			remindAt = nil
@@ -150,7 +151,7 @@ local function runLeaving(player: Player)
 				warned = false
 			end
 			local leaving = before ~= nil and out < (before :: number) - 0.4
-			if not warned and leaving and out < WARN_WITHIN then
+			if not warned and leaving and out < WARN_WITHIN and Valleys.hasTickets(valley) then
 				warned, warnedAt = true, now
 				Notifications.show("You haven't caught an animal yet! If you leave now, your ticket is wasted.", "error")
 			end

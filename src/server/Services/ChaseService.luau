@@ -57,6 +57,7 @@ local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
 local Riding = require(Shared:WaitForChild("Riding"))
+local Valleys = require(Shared:WaitForChild("Valleys"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
@@ -458,7 +459,8 @@ local function begin(player: Player, payload: any): any
 		return failFor("Get off your animal first.", SOON)
 	end
 	if LeadService.isLeading(player) then
-		return Net.fail("You can only bring back one animal at a time. Lead this one back to the Meadow Gate first.")
+		local valley = Valleys.of(player)
+		return Net.fail(string.format("You can only bring back one animal at a time. Lead this one back to the %s first.", if valley then valley.gate else "gate"))
 	end
 	local breath = (cooldownUntil[player] or 0) - os.clock()
 	if breath > 0 then
@@ -733,12 +735,12 @@ function ChaseService.crowdSize(): number
 	return n
 end
 
--- Whether a crowd around `centre` may use a spot. In World 1 that is only the
+-- Whether a crowd around `centre` may use a spot. In Worlds 1 and 2 that is only the
 -- walkable floor of the valley, not the hub or behind the walls.
 local function crowdFilter(centre: Vector3): (Vector3) -> boolean
-	local module = Shared:WaitForChild("Config"):FindFirstChild("World1Layout")
-	local layout = module and (require :: any)(module)
-	if not layout or not layout.contains(centre) then
+	local valley = Valleys.at(centre)
+	local layout = if valley then valley.layout else nil
+	if not layout then
 		return function()
 			return true
 		end

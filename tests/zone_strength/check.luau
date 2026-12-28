@@ -1,5 +1,6 @@
 -- Strength by zone (src/shared/Animals.luau), read as text because the module needs Roblox.
 --   lune run tests/zone_strength/check.luau
+-- Zones 10 to 12 are World 2's first three.
 -- 1. Every animal in Animals.ZONES has its strength.
 -- 2. The weakest animal of a zone is stronger than the strongest one of the zone before.
 local fs = require("@lune/fs")
@@ -60,7 +61,7 @@ for line in string.gmatch(list, "[^\n]+") do
 		before = strongest or before
 	end
 end
-check("the zones were found", zone >= 9, zone)
+check("the zones were found", zone >= 12, zone)
 
 if failed > 0 then
 	error(failed .. " failed")
