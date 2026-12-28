@@ -303,7 +303,7 @@ One file, `assets/Shops/Hammer_Farm.glb`, with one texture: the hammer players h
 
 It doesn't need a bake. Until then a hammer made of simple parts stands in. The script is
 `assets/blender/hammer.py`, and `src/shared/Models/Hammer.luau` makes the tool. The picture on the
-hotbar is the `Hammer` icon below. Check: `lune run tests/hammer/check.luau`.
+numbered bar is the `Hammer` icon below. Check: `lune run tests/hammer/check.luau`.
 
 ## Hank's Trading Post
 

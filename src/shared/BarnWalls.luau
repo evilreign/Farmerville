@@ -40,20 +40,9 @@ local function levelOf(tier: Tier, y: number): Tier
 	return upper
 end
 
--- The height of the roof over a point `x` studs from the middle of the building
--- (the roof profile in Models/Barn.luau).
+-- The height of the roof over a point `x` studs from the middle of the building.
 local function roofOver(tier: Tier, x: number): number
-	local W = tier.width
-	local u = math.max(W / 2 - math.abs(x), 0)
-	local rise
-	if tier.tier < 6 then
-		rise = u * 0.84
-	elseif u < W * 0.15 then
-		rise = u * 2
-	else
-		rise = W * 0.3 + (u - W * 0.15) * 3 / 7
-	end
-	return tier.groundHeight + tier.upperHeight + rise
+	return tier.groundHeight + tier.upperHeight + BarnPen.roofRise(tier, x)
 end
 
 -- The pieces of the line from a to b that lie in a wall, as shares of its length.

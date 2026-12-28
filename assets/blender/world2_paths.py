@@ -4,7 +4,7 @@
 
 Roblox paints its terrain in blocks of 4 studs, so a path of terrain has stepped edges. These follow World2Layout.trailX,
 get wider and narrower, and dip under the floor at both edges, where the texture has faded to the colour of that floor.
-Everything is flat dirt with two wheel ruts: no stones, holes or spots (docs/WORLD2.md).
+Everything is flat dirt with two wheel ruts, or big flat slabs in the Golden City: no small stones, holes or spots (docs/WORLD2.md).
 
 A zone's floor changed? Change FLOORS, run this again and import the pack.
 In the game (World/World2/init.luau) W2_Path_<zone> lies with its middle halfway down the zone, SINK studs into the floor.
@@ -36,15 +36,17 @@ LOOKS = {
     "limestone": ((92, 134, 134), (142, 164, 150), (104, 134, 128)),
     "ice": ((208, 230, 242), (234, 242, 248), (184, 208, 226)),
     "pavement": ((176, 146, 116), (206, 178, 142), (162, 130, 102)),
-    "brick": ((214, 168, 136), (232, 200, 160), (196, 154, 122)),
+    "slabs": ((214, 168, 136), (236, 214, 176), (214, 176, 128)),   # paving on Brick: (floor, palest slab, darkest slab)
 }
 # What each zone's path runs through: (from this many studs in, floor)
 FLOORS = {1: [(0, "asphalt")], 2: [(0, "asphalt")], 3: [(0, "asphalt"), (62, "leafygrass")], 4: [(0, "limestone")], 5: [(0, "limestone")],
-          6: [(0, "ice")], 7: [(0, "pavement")], 8: [(0, "pavement")], 9: [(0, "pavement")]}
+          6: [(0, "ice")], 7: [(0, "pavement")], 8: [(0, "pavement")], 9: [(0, "pavement"), (58, "slabs")]}
+ENDS = {9: 318}                                              # studs in, where a path stops short: the city square begins
 PIECE = 100                                                  # studs in one part, so the far ones can be drawn simply
 # Across the path: (place, -1 to 1; height over the floor)
 SHAPE = ((-1.0, -0.42), (-0.9, 0.05), (-0.72, 0.16), (-0.54, 0.17), (-0.42, 0.07), (-0.3, 0.18), (0, 0.22),
          (0.3, 0.18), (0.42, 0.07), (0.54, 0.17), (0.72, 0.16), (0.9, 0.05), (1.0, -0.42))
+FLAT = tuple((s, min(h, 0.05) if abs(s) > 0.8 else 0.14) for s, h in SHAPE)   # paving has no ruts
 RUTS = 0.54                                                  # the ruts and their edges lie within this
 
 
@@ -75,6 +77,46 @@ def noise(rng, along, across):
     return n / (2.2 * n.std())
 
 
+def paint_slabs(rng, floor, pale, dark):
+    """Few, big, flat slabs with soft thin joints, laid in rows across the path."""
+    rows = 15
+    across = np.linspace(-1, 1, W)[None] * HALF              # studs
+    along = np.arange(H)[:, None] * TILE / H
+    wave = noise(rng, 200, 120) * 0.12
+    c = np.empty((H, W, 3))
+    edge = np.full((H, W), 9.0)                              # studs to the nearest joint
+    outside = np.zeros((H, W))
+    ends = np.arange(rows + 1) * TILE / rows
+    ends[1:-1] += rng.uniform(-0.5, 0.5, rows - 1)
+    last = 0.5
+    for i in range(rows):
+        a, b = ends[i], ends[i + 1]
+        here = (along + wave >= a) & (along + wave < b)
+        if i in (0, rows - 1):                               # the texture repeats: the wave may carry a joint over its end
+            here |= (along + wave < 0) if i == 0 else (along + wave >= TILE)
+        cut = rng.uniform(0.8, 2.4) * (-1 if last > 0 else 1)   # joints never line up from row to row
+        last = cut
+        lo, hi = -HALF * rng.uniform(0.84, 0.92), HALF * rng.uniform(0.84, 0.92)
+        for x0, x1 in ((lo, cut), (cut, hi)):
+            inside = here & (across + wave >= x0) & (across + wave < x1)
+            c[inside] = pale + (dark - pale) * rng.uniform(0.0, 0.75)
+        away = np.minimum.reduce([np.abs(along + wave - a), np.abs(along + wave - b), np.abs(across + wave - cut) + 0 * along, np.abs(across + wave - lo) + 0 * along, np.abs(across + wave - hi) + 0 * along])
+        edge = np.where(here, away, edge)
+        outside = np.where(here & ((across + wave < lo) | (across + wave >= hi)), 1.0, outside)
+    stone = 1 - outside
+    c = np.where(outside[..., None] > 0, floor, c)
+    worn = noise(rng, 90, 60) * 0.022
+    for size, amount in (((70, 90), 0.025), ((30, 44), 0.016)):
+        n = noise(rng, *size)
+        worn = worn + (smooth(0.28, 0.4, n) - smooth(0.28, 0.4, -n)) * amount
+    c = c * (1 + worn * stone)[..., None]
+    rim = (1 - smooth(0.12, 0.34, edge)) * stone
+    c += (np.minimum(pale * 1.05, 255) - c) * (rim * 0.4)[..., None]   # a worn, paler rim
+    joint = 1 - smooth(0.05, 0.13, edge)
+    c += ((floor * 0.86) - c) * (joint * 0.75 * stone)[..., None]
+    return c
+
+
 def paint(name):
     floor, dirt, rut = (np.array(c, float) for c in LOOKS[name])
     rng = np.random.default_rng(sum(map(ord, name)))
@@ -97,6 +139,9 @@ def paint(name):
     for along, across, amount in ((130, 40, 0.045), (60, 16, 0.04), (26, 9, 0.022)):
         n = noise(rng, along, across)
         tone = tone + (smooth(0.28, 0.4, n) - smooth(0.28, 0.4, -n)) * amount
+    if name == "slabs":
+        rng = np.random.default_rng(9)
+        c, tone, inside = paint_slabs(rng, floor, dirt, rut), 0 * tone, inside
     c = np.clip(c * (1 + tone * (0.3 + 0.7 * inside))[..., None], 0, 255).astype(np.uint8)
     path = os.path.join(SA.TEX, "w2_path_%s.png" % name)
     img = bpy.data.images.new("w2_path_" + name, W, H, alpha=False)
@@ -109,16 +154,16 @@ def paint(name):
     return SA.tex_material("w2_path_" + name, path, rough=0.95)
 
 
-def strip(name, stations, half, middle, mat, corners=()):
+def strip(name, stations, half, middle, mat, corners=(), shape=SHAPE):
     """A piece of path. stations: studs along; half(t) -> left, right half width; middle(t) -> x. Ahead (+Y) is into the zone."""
-    n = len(SHAPE)
+    n = len(shape)
     verts, uvs, faces = [], [], []
     for t in stations:
         left, right = half(t)
         x0, x1, dt = middle(t), middle(t + 0.5), 0.5
         lean = math.hypot(x1 - x0, dt)
         nx, ny = dt / lean, -(x1 - x0) / lean                # straight across the path
-        for s, h in SHAPE:
+        for s, h in shape:
             d = abs(s) * HALF                                # the ruts keep their distance; what is wider is trodden ground
             if abs(s) > RUTS:
                 d = RUTS * HALF + (abs(s) - RUTS) / (1 - RUTS) * ((left if s < 0 else right) - RUTS * HALF)
@@ -162,13 +207,14 @@ def zone_path(zone, mats):
     def half(t):
         free = float(smooth(4, 30, min(t, LENGTH - t)))      # every path is the same width where two meet
         return HALF + 1.1 * left(t) * free, HALF + 1.1 * right(t) * free
-    cuts = sorted({*range(0, LENGTH + 1, PIECE), *(at for at, _ in FLOORS[zone])})
+    end = ENDS.get(zone, LENGTH)
+    cuts = sorted({*range(0, end, PIECE), end, *(at for at, _ in FLOORS[zone])})
     parts = []
     for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
         floor = [f for at, f in FLOORS[zone] if at <= a][-1]
         steps = max(1, round((b - a) / STEP))
         corners = ((-REACH, 0), (REACH, 0), (-REACH, LENGTH), (REACH, LENGTH)) if i == 0 else ()
-        parts.append(strip("W2_Path_%d__Path%d" % (zone, i + 1), [a + (b - a) * k / steps for k in range(steps + 1)], half, lambda t: trail(top - t), mats[floor], corners))
+        parts.append(strip("W2_Path_%d__Path%d" % (zone, i + 1), [a + (b - a) * k / steps for k in range(steps + 1)], half, lambda t: trail(top - t), mats[floor], corners, FLAT if floor == "slabs" else SHAPE))
     return parts
 
 
