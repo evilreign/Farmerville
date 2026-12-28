@@ -2,8 +2,8 @@
 -- Where build mode's board goes, in the screen's own units (Components.screen).
 --   BuildLayout.place(width, height, scale, touch) -> { left, width, bottom, controls }
 --
--- On a computer it stands in the middle, above Roblox's hotbar (the hammer's slot).
--- On a touch screen the hotbar is hidden, and the board goes between the HUD's dock
+-- On a computer it stands in the middle, above the numbered bar (the hammer's slot).
+-- On a touch screen that bar is hidden, and the board goes between the HUD's dock
 -- and the jump button; on a narrow one (a phone held upright) it goes above both.
 local DockLayout = require(script.Parent.Parent.UI.DockLayout)
 
@@ -12,7 +12,7 @@ local BuildLayout = {}
 BuildLayout.HEIGHT = 136 -- of the board
 BuildLayout.TABS = 50 -- what stands on top of it takes this much more
 local WIDEST = 900
-local HOTBAR = 74 -- pixels
+local HOTBAR = 74 -- pixels, HotbarShown.HEIGHT
 local EDGE = 12
 -- Roblox's jump button: how far in from the right and up from the bottom it reaches, in
 -- pixels, on a phone and on a tablet (a screen of more than 500 on its short side).

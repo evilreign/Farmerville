@@ -40,7 +40,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Placement = require(script.Parent.Placement)
@@ -59,6 +58,7 @@ local Context = require(script.Parent.Parent.Context)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = require(script.Parent.Parent.UI.Components)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
+local HotbarShown = require(script.Parent.Parent.UI.HotbarShown)
 local Bubble = require(script.Parent.Parent.UI.Bubble)
 local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 
@@ -143,11 +143,6 @@ local function shiftDown(): boolean
 		return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 	end)
 	return ok and down == true
-end
-
--- On a phone the board needs the place where the hammer's slot is.
-local function showHotbar(on: boolean)
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, on)
 end
 
 local function setWalking(on: boolean)
@@ -757,7 +752,7 @@ local function setTouchMode(on: boolean)
 	end
 	s.touchMode = on
 	s.ui:setTouch(on)
-	showHotbar(not on)
+	HotbarShown.set(not on) -- on a phone the board needs its place
 	if s.selected then
 		showActionBar(s.selected.model)
 	elseif on and s.mode ~= "select" and not s.aimRay then
@@ -1523,11 +1518,11 @@ function BuildMode.enter(itemId: string?)
 	maid:give(function()
 		s.ui:destroy()
 	end)
-	local hotbar = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+	local hotbar = HotbarShown.get()
 	maid:give(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, hotbar)
+		HotbarShown.set(hotbar)
 	end)
-	showHotbar(not s.touchMode)
+	HotbarShown.set(not s.touchMode)
 	maid:give(function()
 		if not s.walk then
 			setWalking(s.touchControls)

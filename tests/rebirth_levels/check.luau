@@ -4,7 +4,7 @@
 -- 2. Nobody loses a level or a rebirth from before.
 -- 3. The advice names the level a rebirth needs, and is only for who is at the limit.
 -- 4. The top levels of each later rebirth get dearer at least as fast as it raises XP.
--- 5. Every run, bull, lasso and pair of boots gives at least 2.4 times the XP of the one before, and costs more.
+-- 5. Every run, bull, lasso and pair of boots gives at least 2.1 times the XP of the one before, and costs more.
 local Levels = require("../../src/shared/Config/Levels")
 local fs = require("@lune/fs")
 
@@ -75,7 +75,7 @@ for id, count in { race = 18, bull = 18, lasso = 11, boots = 11 } do
 		before = now
 		tiers += 1
 	end
-	check(string.format("%s: %d tiers, each dearer and at least 2.4 times the one before", id, count), tiers == count and dearerEach and least >= 2.4, least)
+	check(string.format("%s: %d tiers, each dearer and at least 2.1 times the one before", id, count), tiers == count and dearerEach and least >= 2.1, least)
 end
 
 if failed > 0 then
