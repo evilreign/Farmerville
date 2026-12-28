@@ -62,9 +62,8 @@ PAINTS = {
     "z3_compyegg": sol((226, 214, 186), (252, 244, 222), 1.5),
     "z3_plateoegg": ("z3_bands", dict(c0=(250, 236, 200), c1=(196, 184, 126), bands=[(0.52, 0.15), (1.12, 0.12)])),
     "z3_gold": sol((226, 164, 46), (255, 220, 112)),
-    "z3_boot": sol((186, 66, 44), (220, 98, 62), 1.8),
-    "z3_boot_d": sol((116, 44, 38), (144, 58, 46), 1.8),
-    "z3_sole": sol((240, 228, 200), (255, 248, 228)),
+    "z3_wood": sol((126, 78, 44), (172, 114, 68), 1.8),
+    "z3_wood_d": sol((98, 60, 36), (136, 88, 52), 1.8),
 }
 B.PAINTS.update(PAINTS)
 B.FINISH.update({key: dict(ao_dist=0.35, ao_amt=0.5, edge_amt=0.2, edge_r=0.03) for key in PAINTS})
@@ -245,7 +244,7 @@ def nape(s, h):
 
 COMPY = dict(hide=(176, 104, 58), back=(112, 62, 38), belly=(240, 216, 174), mask=(92, 48, 32), lid=(140, 84, 52))
 PROTO = dict(hide=(210, 188, 154), back=(172, 142, 106), belly=(240, 228, 200), mark=(104, 68, 46), frill=(228, 208, 170), beak=(66, 55, 50), lid=(166, 134, 100))
-GALLI = dict(hide=(236, 214, 176), back=(204, 172, 130), belly=(252, 238, 210), beak=(186, 158, 130), inside=(150, 98, 70), lid=(196, 160, 120))
+GALLI = dict(hide=(232, 212, 168), back=(168, 134, 92), belly=(255, 246, 220), beak=(98, 84, 80), inside_l=(236, 206, 172), lid=(120, 92, 64))
 PLATEO = dict(hide=(146, 148, 78), back=(84, 92, 50), belly=(238, 226, 176), lid=(104, 106, 60))
 KENTRO = dict(hide=(152, 158, 106), back=(118, 126, 82), belly=(222, 216, 170), mark=(62, 72, 52), beak=(58, 55, 54), plate=(238, 222, 184), lid=(108, 114, 76))
 
@@ -369,55 +368,81 @@ def scale_shield(k, M):
 
 
 def gallimimus_skin(k, rng):
-    """It ran right out of its skin, and out of one boot."""
+    """Shed whole, like a snake's, and hung over a wooden rail: the empty hide, its tail, its legs and its face."""
     c = GALLI
     ready(k)
-    foot = Hide(k, [(0.37, 0, 0.74, 0.32), (0.36, 0, 0.6, 0.33), (0.28, 0, 0.42, 0.34, 0.34, 0.33), (-0.02, 0, 0.34, 0.34, 0.27, 0.24), (-0.4, 0, 0.31, 0.36, 0.23, 0.22), (-0.7, 0, 0.29, 0.32, 0.19, 0.2)], (0, 0, 0), 4, 20,
-                ups=[(-1, 0, 0), (-1, 0, 0), (-0.8, 0, 0.8), (0, 0, 1), (0, 0, 1), (0, 0, 1)], key="z3_boot", ends=(False, True))
-    k.tube(ring(0.31, (0.37, 0, 0.74), 20), 0.055, "z3_boot_d", 8, closed=True)
-    k.lathe([(0, 0.73), (0.28, 0.73), (0.28, 0.755), (0, 0.755)], 20, "z3_line", at=(0.37, 0, 0))
-    blob(k, (-0.78, 0, 0.27), (0.27, 0.325, 0.19), "z3_sole", 18, 10)  # the toe cap
-    for a, q in ((0, 1), (180, -1)):  # two stripes, for speed
-        for s in (2.35, 2.75):
-            k.tube([foot.at(s + 0.3 * t, a + q * (-38 + 62 * t))[0] for t in (0, 0.25, 0.5, 0.75, 1)], [0.022, 0.034, 0.036, 0.034, 0.022], "z3_sole", 7)
-    sole = [(p.x, p.y) for p in curve([(0.72, 0, 0), (0.62, -0.3, 0), (0.2, -0.34, 0), (-0.2, -0.33, 0), (-0.62, -0.4, 0), (-0.95, -0.24, 0), (-1.02, 0, 0), (-0.95, 0.24, 0), (-0.62, 0.4, 0), (-0.2, 0.33, 0), (0.2, 0.34, 0), (0.62, 0.3, 0)], 3)]
-    k.loft([[(x * f, y * f, z) for x, y in sole] for f, z in ((0.95, 0), (1, 0.04), (1, 0.15), (0.95, 0.2))], "z3_sole")
-    for s in (3.0, 3.42, 3.84):  # laces
-        k.tube([foot.at(s, a, 0.01)[0] for a in range(30, 151, 15)], 0.034, "z3_sole", 7)
-    way, top, wide = math.radians(-38), 2.75, 0.72
+    top, bar = 2.12, 0.085
+    k.tube([(-1.2, 0.04, top - 0.02), (-0.4, 0, top), (0.4, 0, top - 0.01), (1.2, 0.03, top + 0.01)], bar, "z3_wood", 10)
+    for x in (-1.0, 1.0):  # crossed legs, so that it stands by itself
+        for s in (-1, 1):
+            k.tube([(x, s * 0.5, 0), (x + 0.01, s * 0.2, 1.3), (x, -s * 0.09, top + 0.26)], [0.085, 0.08, 0.07], "z3_wood", 9)
+        k.tube([(x, -0.33, 0.72), (x, 0.33, 0.72)], 0.055, "z3_wood_d", 8)
+        k.tube(ring(0.145, (x, 0, top - 0.02), 14, Matrix.Rotation(math.pi / 2, 3, "Y")), 0.04, "leather", 6, closed=True)
 
-    def open_(s, a):
-        """How far out of the opening a point is: 0 in the middle, 1 on its edge. It narrows upwards, like a coat."""
-        d = abs((a - way + math.pi) % TAU - math.pi)
-        return max(d / (wide * max(0.05, 1 - max(0, s - 0.2) / (top - 0.2)) ** 0.6), 1.2 * step(top - 0.1, top + 0.1, s))
+    def band(x):
+        """Broad dark bands across the back, which run on over the neck and the tail."""
+        return 0.75 * step(0.35, 0.85, 0.5 + 0.5 * math.cos((x - 0.3) * TAU / 0.42))
 
-    def shape(s, a):
-        fold = 0.055 * math.sin(s * 4.6 + 0.8 * math.sin(a + 0.6)) * step(0.4, 1.0, s) * (1 - step(3.4, 4.6, s))
-        hem = 0.09 * math.sin(3 * a + 0.4) * (1 - step(0.2, 1.4, s))
-        return (1 + fold + hem) * (1 - 0.6 * (1 - step(0.66, 1.0, open_(s, a))))
+    mid, half = 0.28, 0.56
+    rows, cols = 30, 26
 
-    def skin(s, h, a, p):
-        base = mix(mix(c["belly"], c["hide"], step(-0.7, 0.0, h)), c["back"], 0.8 * step(0.2, 0.9, h))
-        base = mix(c["belly"], base, step(0.0, 0.6, s))
-        return mix(mix((112, 68, 50), c["inside"], step(0.2, 0.8, open_(s, a))), base, step(0.84, 1.0, open_(s, a)))
-    neck = [(0.38, 0, 0.64, 0.5), (0.38, 0, 0.88, 0.43), (0.39, 0, 1.12, 0.38), (0.43, 0, 1.38, 0.32), (0.5, 0.0, 1.64, 0.25), (0.53, 0, 1.88, 0.2), (0.45, -0.01, 2.1, 0.185), (0.3, -0.04, 2.2, 0.19)]
-    body = Hide(k, neck, skin, 6, 44, ups=[(1, 0, 0)] * 6 + [(0.8, 0, 0.6), (0.3, 0, 1)], ends=(False, True), shape=shape)
-    lip = []
-    for i in range(13):  # its soft rolled edge
-        s = 2.68 * i / 12
-        lip.append((s, wide * max(0.05, 1 - max(0, s - 0.2) / (top - 0.2)) ** 0.6 * 1.03))
-    pts = [body.at(s, math.degrees(way - w))[0] for s, w in lip] + [body.at(s, math.degrees(way + w))[0] for s, w in reversed(lip)]
-    tint(k, tube(k, curve(pts, 2), 0.034, 8), c["belly"])
-    hem = [body.at(0, math.degrees(way + wide * 1.03 + (TAU - 2.06 * wide) * i / 40))[0] for i in range(41)]
-    tint(k, tube(k, hem, 0.034, 8), c["belly"])
-    M = pose((0.32, -0.04, 2.2), -142, -14, 0, 0.92)
-    head = Hide(k, [(-0.02, 0, 0, 0.18, 0.18, 0.18), (0.16, 0, 0.02, 0.23, 0.22, 0.2), (0.38, 0, 0.01, 0.23, 0.21, 0.19), (0.6, 0, -0.03, 0.18, 0.14, 0.15), (0.82, 0, -0.07, 0.15, 0.1, 0.11), (1.0, 0, -0.1, 0.13, 0.075, 0.08)],
-                lambda s, h, a, p: mix(mix(mix(c["belly"], c["hide"], step(-0.7, 0.0, h)), c["back"], 0.7 * step(0.3, 0.9, h)), c["beak"], step(2.9, 3.6, s)), 4, 18, M=M)
-    mouth(k, head, 1.9, 5.0, -14, dip=-6)
+    def sheet(u, v, side):
+        """u: -1 to 1 across the rail; v: 0 the front hem, 1 the back hem."""
+        front, back = 1.3 - 0.14 * math.cos(2.2 * u) + 0.05 * math.sin(5 * u + 1), 1.05 + 0.08 * math.sin(4 * u)
+        R, arc = bar + 0.05, math.pi * (bar + 0.05)
+        q = v * (front + arc + back) - front
+        x = mid + u * half * (1 + 0.1 * min(1, abs(q - arc / 2) / 1.2))
+        if q < 0:
+            y, z, n, low = -R - 0.1 * (-q) ** 0.8, top + q, Vector((0, -1, 0.05)), -q / front
+        elif q < arc:
+            w = q / arc * math.pi
+            y, z, n, low = -R * math.cos(w), top + R * math.sin(w), Vector((0, -math.cos(w), math.sin(w))), 0
+        else:
+            y, z, n, low = R + 0.1 * (q - arc) ** 0.8, top - (q - arc), Vector((0, 1, 0.05)), (q - arc) / back
+        fold = 0.075 * min(1, low * 1.6) * math.sin(u * 6.4 + 0.7 + 0.6 * low)
+        return Vector((x, y, z)) + n * (fold + side * 0.028), low
+    rings, col = [], []
+    for i in range(rows + 1):
+        r = []
+        for side, us in ((1, range(cols + 1)), (-1, range(cols, -1, -1))):
+            for j in us:
+                u = 2 * j / cols - 1
+                p, low = sheet(u, i / rows, side)
+                r.append(p)
+                edge = max(step(0.86, 1.0, low), step(0.9, 1.0, abs(u)))
+                col.append(mix(mix(c["hide"], c["back"], band(p.x) * (1 - 0.55 * low)), c["belly"], 0.85 * edge) if side > 0 else c["inside_l"])
+        rings.append(r)
+    for v, q in zip(k.loft(rings, "z3_hide"), col):
+        draw(k, v, q)
+
+    def limb(x, z, L, yaw):
+        """An empty leg hanging from the hem, flat, with its three toes."""
+        y = -0.29
+        pts = [(x, y + 0.1, z + 0.42, 0.24), (x, y + 0.03, z + 0.16, 0.23), (x + 0.01, y, z - 0.04, 0.15), (x + yaw * 0.05, y, z - L * 0.55, 0.085), (x + yaw * 0.07, y - 0.03, z - L, 0.09)]
+        Hide(k, [(a, b, d, w, 0.04, 0.04) for a, b, d, w in pts], lambda s, h, a, p: mix(c["hide"], c["back"], 0.5 * step(2.2, 4, s)), 3, 14, ups=[(0, -1, 0)] * 5)
+        for t in (-1, 0, 1):
+            e = Vector((x + yaw * 0.07, y - 0.03, z - L))
+            d = Vector((t * 0.5 + yaw * 0.1, -0.12, -1)).normalized()
+            Hide(k, [(*(e + d * f), w, 0.042, 0.042) for f, w in ((-0.03, 0.05), (0.13, 0.055), (0.24, 0.045))], c["back"], 2, 8, ups=[(0, -1, 0)] * 3)
+            k.tube([e + d * 0.24, e + d * 0.33, e + d * 0.39], [0.034, 0.024, 0.006], "z3_claw", 7)
+    limb(0.02, 0.92, 0.36, -1)
+    limb(0.56, 0.92, 0.36, 1)
+    tail = [(0.72, 0, 2.11, 0.12, 0.12), (0.82, -0.01, 2.13, 0.155, 0.155), (0.93, -0.09, 2.13, 0.145, 0.15), (1.02, -0.2, 2.02, 0.1, 0.13), (1.07, -0.25, 1.65, 0.075, 0.1), (1.05, -0.28, 1.25, 0.05, 0.07), (1.12, -0.32, 0.92, 0.02, 0.03)]
+    Hide(k, [(x, y, z, w, h, h) for x, y, z, w, h in tail], lambda s, h, a, p: mix(c["hide"], c["back"], 0.75 * step(0.3, 0.8, 0.5 + 0.5 * math.cos(s * 4.6))), 5, 14,
+         ups=[(0, 0, 1), (0, -0.3, 1), (0.4, -0.6, 0.7), (0.8, -0.6, 0.3), (0.8, -0.6, 0), (0.8, -0.6, 0), (0.8, -0.6, 0)])
+    # the neck comes over the rail and lets the head hang
+    neck = [(-0.14, 0, 2.11, 0.12, 0.12), (-0.26, 0, 2.15, 0.165, 0.165), (-0.38, -0.05, 2.23, 0.165, 0.175), (-0.48, -0.2, 2.28, 0.15, 0.17), (-0.52, -0.37, 2.2, 0.145, 0.165), (-0.54, -0.48, 1.94, 0.15, 0.17), (-0.54, -0.5, 1.7, 0.17, 0.18)]
+    crease = lambda s, a: 1 + 0.045 * math.sin(s * 9) * step(0.3, 1, s) * (1 - step(5, 6, s))
+    Hide(k, [(x, y, z, w, h, h) for x, y, z, w, h in neck], lambda s, h, a, p: mix(mix(mix(c["belly"], c["hide"], step(-0.7, 0.0, h)), c["back"], 0.75 * step(0.3, 0.8, 0.5 + 0.5 * math.cos(s * 3.6)) * step(-0.3, 0.3, h) * (1 - step(5, 5.8, s))), c["back"], 0.5 * step(0.3, 0.9, h)), 5, 16,
+         ups=[(0, 0, 1), (0, 0, 1), (0, -0.2, 1), (-0.5, -0.5, 0.8), (-0.5, -0.9, 0.3), (-0.5, -0.9, 0), (-0.5, -0.9, 0.1)], shape=crease)
+    M = pose((-0.53, -0.44, 1.64), -128, -8, 0, 1.15)
+    head = Hide(k, [(-0.06, 0, 0, 0.17, 0.18, 0.18), (0.12, 0, 0.03, 0.22, 0.22, 0.2), (0.34, 0, 0.02, 0.22, 0.2, 0.19), (0.56, 0, -0.03, 0.165, 0.135, 0.145), (0.78, 0, -0.07, 0.14, 0.1, 0.11), (0.98, 0, -0.1, 0.125, 0.08, 0.085)],
+                lambda s, h, a, p: mix(mix(mix(c["belly"], c["hide"], step(-0.7, 0.0, h)), c["back"], 0.7 * step(0.3, 0.9, h)), c["beak"], step(2.8, 3.5, s)), 4, 20, M=M)
+    mouth(k, head, 1.75, 5.0, -8, dip=-16)
     nostrils(k, head, 3.9, 38, 0.026, "z3_line")
     for a in (22, 158):
-        p, out = head.at(1.85, a)
-        eye(k, p - out * 0.035, out + M.to_3x3() @ Vector((0.6, 0, 0)), 0.115, lid=c["lid"])
+        p, out = head.at(1.8, a)
+        eye(k, p - out * 0.035, out + M.to_3x3() @ Vector((0.5, 0, 0)), 0.115, lid=c["lid"])
 
 
 def plateosaurus_egg(k, rng):

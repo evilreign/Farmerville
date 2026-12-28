@@ -56,6 +56,8 @@ PAINTS = {
     "z2_claw": sol((222, 200, 160), (252, 240, 212), 2),
     "z2_claw_d": sol((52, 44, 42), (84, 72, 66), 2),
     # dodo
+    "z2_amber": sol((196, 120, 34), (240, 176, 70)),
+    "z2_tongue": sol((196, 92, 94), (226, 128, 122)),
     "z2_iris": sol((238, 220, 160), (252, 240, 196)),
     "z2_grey": hair((126, 126, 134), (204, 204, 212)),
     "z2_grey_d": hair((104, 104, 113), (172, 172, 182)),
@@ -72,9 +74,9 @@ PAINTS = {
     "z2_hide_d": sol((206, 156, 106), (232, 188, 138), 2),
     "z2_cord": sol((176, 58, 44), (216, 92, 66), 3),
     # andrewsarchus
-    "z2_bris": hair((48, 32, 26), (134, 90, 58)),
-    "z2_bris_d": hair((34, 23, 21), (88, 58, 42)),
-    "z2_bris_l": hair((92, 60, 40), (190, 138, 92)),
+    "z2_bris": hair((46, 35, 31), (122, 90, 66)),
+    "z2_bris_d": hair((34, 26, 25), (82, 61, 49)),
+    "z2_bris_l": hair((92, 68, 50), (184, 144, 104)),
     "z2_ruff": hair((150, 108, 70), (222, 178, 128)),
     # megatherium
     "z2_rug": hair((112, 68, 42), (184, 126, 80)),
@@ -556,74 +558,78 @@ def layer_lathe(k, prof, sides, paint):
 
 
 def andrewsarchus_hair(k, rng):
-    """A stout hand broom of coarse mane; you hold it by the neck of the beast itself."""
-    head = Matrix.Translation((0.28, 0.08, 2.22)) @ turned(42, 8) @ Matrix.Scale(1.1, 4)
+    """A stout hand broom of coarse mane; you hold it by the neck of the beast itself, which would rather you did not."""
+    head = Matrix.Translation((0.2, 0.06, 2.2)) @ turned(38, 3) @ Matrix.Scale(1.12, 4)
     loc, sc = into(head)
 
+    def gape(H):
+        """The open mouth: a wedge that starts at the corner of the lips, below the eye."""
+        f = np.maximum(-0.3 - H[:, 1], 0)
+        return (np.abs(H[:, 2] + 0.2 + 0.3 * f) - 0.03 - 0.23 * f) * 0.95 + 8 * np.maximum(H[:, 1] + 0.3, 0)
+
     def face(H):
-        skull = oval_(H, (0, 0.05, 0.02), (0.33, 0.36, 0.33))
-        cheek = oval_(H, (0, -0.06, -0.16), (0.42, 0.38, 0.3))
-        snout = cone_(H * np.array((0.95, 1, 1)), (0, -0.16, -0.02), (0, -0.98, -0.15), 0.325, 0.245)
-        nose = oval_(H, (0, -1.04, -0.14), (0.285, 0.2, 0.225))
-        jaw = cone_(H, (0, -0.12, -0.28), (0, -0.96, -0.385), 0.25, 0.165)
-        brow = join(0.02, oval_(H, (0.24, -0.2, 0.17), (0.08, 0.15, 0.045)), oval_(H, (-0.24, -0.2, 0.17), (0.08, 0.15, 0.045)))
-        return join(0.05, join(0.14, skull, cheek, snout, nose), jaw, brow)
+        skull = oval_(H, (0, 0.05, 0.05), (0.36, 0.36, 0.3))
+        cheek = join(0.06, oval_(H, (0.27, -0.05, -0.1), (0.19, 0.3, 0.25)), oval_(H, (-0.27, -0.05, -0.1), (0.19, 0.3, 0.25)))
+        snout = cone_(H * np.array((0.88, 1, 1.08)), (0, -0.15, -0.02), (0, -0.8, -0.1), 0.3, 0.2)
+        nose = oval_(H, (0, -0.9, -0.06), (0.19, 0.14, 0.13))
+        lip = join(0.05, oval_(H, (0.13, -0.8, -0.18), (0.13, 0.2, 0.12)), oval_(H, (-0.13, -0.8, -0.18), (0.13, 0.2, 0.12)))
+        jaw = cone_(H * np.array((0.85, 1, 1)), (0, -0.08, -0.3), (0, -0.76, -0.55), 0.24, 0.15)
+        brow = join(0.02, oval_(H, (0.2, -0.27, 0.2), (0.14, 0.12, 0.06)), oval_(H, (-0.2, -0.27, 0.2), (0.14, 0.12, 0.06)))
+        d = join(0.05, join(0.1, skull, cheek, snout), join(0.05, nose, lip), jaw, brow)
+        return -smin(-d, gape(H), 0.04)
 
     def neck(P):
-        return tube_(P, curve([(0.0, 0.02, 1.15), (0.06, 0.1, 1.55), (0.22, 0.18, 2.0)], 3), np.linspace(0.45, 0.52, 7))
+        return tube_(P, curve([(0.0, 0.02, 1.15), (0.05, 0.1, 1.55), (0.16, 0.2, 2.0)], 3), np.linspace(0.45, 0.54, 7))
 
     def beast(P):
-        return smin(np.maximum(neck(P), 1.12 - P[:, 2]), face(loc(P)) * sc, 0.16)
+        return smin(np.maximum(neck(P), 1.12 - P[:, 2]), face(loc(P)) * sc, 0.12)
 
     def paint(P, N):
         H = loc(P)
         x, y, z = H.T
-        c = mix(flat(P, col(164, 122, 86)), col(206, 164, 118), step(-0.1, -0.4, z) * step(-0.8, -0.3, y))
-        c = mix(c, col(92, 62, 46), step(0.02, 0.24, z + 0.2 * (np.abs(x) < 0.1)))
-        c = mix(c, col(66, 50, 46), step(-0.4, -0.78, y + 0.2 * z))
-        n = mix(flat(P, col(186, 138, 92)), col(222, 176, 124), step(0.3, -0.5, N[:, 1]))
+        c = mix(flat(P, col(132, 104, 80)), col(232, 198, 150), step(0.04, -0.2, z) * step(-0.7, -0.35, y))
+        c = mix(c, col(74, 56, 48), step(0.06, 0.24, z + 0.12 * (np.abs(x) < 0.12)))
+        c = mix(c, col(66, 53, 50), step(-0.42, -0.7, y))
+        c = mix(c, col(34, 28, 30), step(0.03, 0.0, oval_(H, (0, -0.93, -0.03), (0.17, 0.14, 0.1))))
+        c = mix(c, col(134, 46, 48), step(0.035, 0.012, np.abs(gape(H))) * step(-0.3, -0.36, y))
+        n = mix(flat(P, col(120, 88, 62)), col(160, 122, 86), step(0.3, -0.5, N[:, 1]))
         return mix(n, c, step(0.06, -0.06, face(H)))
-    sculpt(k, beast, (-1.35, -1.4, 1.0), (1.0, 1.0, 2.95), 0.05, paint, 0.4, lambda P: 0.7 * step(0.1, 0.0, face(loc(P))))
+    sculpt(k, beast, (-1.35, -1.4, 1.0), (1.0, 1.0, 2.95), 0.045, paint, 0.25, lambda P: 0.75 * step(0.1, 0.0, face(loc(P))))
     with placed(k, head):
+        blob(k, (0, -0.56, -0.41), (0.12, 0.26, 0.045), "z2_tongue", 14, 8, Matrix.Rotation(math.radians(18), 3, "X"))
         for s in (-1, 1):
-            at = touch(face, (s * 0.9, -0.24, 0.09), (-s, 0.12, 0), 0.0)
-            out = Vector((s, -0.5, 0.05))
-            eye(k, at - out.normalized() * 0.024, 0.064, out)
-            blob(k, touch(face, (s * 0.12, -1.5, -0.08), (0, 1, 0), 0.0), (0.055, 0.016, 0.04), "z2_eye", 10, 7)
-            lips = [touch(face, (s * 0.7, y, z), (-s, 0, 0), 0.002) for y, z in ((-0.44, -0.19), (-0.56, -0.26), (-0.76, -0.325), (-0.96, -0.335))] + [touch(face, (s * 0.1, -1.5, -0.33), (0, 1, 0), 0.0)]
-            line(k, lips, 0.026)
-            p = touch(face, (s * 0.7, -0.66, -0.29), (-s, 0, 0), 0.02)
-            k.tube([p + Vector((0, 0, 0.02)), p + Vector((s * 0.01, 0, -0.02)), p + Vector((s * 0.008, 0, -0.06)), p + Vector((0, 0, -0.08))], [0.045, 0.048, 0.034, 0.012], "z2_claw", 8)
-            p = touch(face, (s * 0.7, -0.88, -0.33), (-s, 0, 0), 0.01)
-            k.tube([p + Vector((0, 0, 0.03)), p + Vector((s * 0.03, 0, -0.1)), p + Vector((s * 0.015, 0.02, -0.27))], [0.075, 0.072, 0.016], "z2_claw", 8)
-            lean = Matrix.Rotation(math.radians(s * 16), 3, "Y") @ Matrix.Rotation(math.radians(s * 24), 3, "Z")
-            with placed(k, Matrix.Translation((s * 0.24, 0.1, 0.26)) @ lean.to_4x4()):
-                blob(k, (0, 0, 0.09), (0.115, 0.06, 0.15), "z2_ear_d", 12, 9)
-                blob(k, (0, -0.035, 0.08), (0.07, 0.04, 0.095), "z2_ear_l", 10, 8)
-    # a scraggy ruff under the jaw and round the neck
-    for row, (z, m, L) in enumerate(((1.9, 15, 0.38), (1.72, 16, 0.38), (1.54, 17, 0.18))):
+            at = touch(face, (s * 0.24, -1.2, 0.1), (0, 1, 0), 0.0)
+            g = np.array(at)
+            out = Vector([float(face((g + e)[None])[0] - face((g - e)[None])[0]) for e in np.eye(3) * 0.03]).normalized()
+            out = (out + Vector((s * 0.1, -0.25, 0))).normalized()
+            eye(k, at + out * 0.012, 0.064, out, "z2_amber")
+            blob(k, touch(face, (s * 0.075, -1.5, -0.04), (0, 1, 0), 0.0), (0.035, 0.014, 0.028), "z2_eye", 10, 7)
+            # the big fangs, above and below, and one shearing tooth behind them
+            for x, y, z, h, r in ((0.17, -0.82, -0.25, -0.27, 0.062), (0.17, -0.55, -0.2, -0.12, 0.062), (0.12, -0.8, -0.5, 0.2, 0.05)):
+                p = Vector((s * x, y, z))
+                k.tube([p - UP * h * 0.2, p + UP * h * 0.4 + Vector((s * 0.012, -0.01, 0)), p + UP * h + Vector((0, 0.03, 0))], [r, r * 0.82, 0.008], "z2_claw", 9)
+            lean = Matrix.Rotation(math.radians(s * 30), 3, "Y") @ Matrix.Rotation(math.radians(s * 20), 3, "Z")
+            with placed(k, Matrix.Translation((s * 0.29, 0.06, 0.24)) @ lean.to_4x4()):
+                blob(k, (0, 0, 0.1), (0.12, 0.055, 0.2), "z2_ear_d", 12, 9)
+                blob(k, (0, -0.033, 0.09), (0.072, 0.036, 0.135), "z2_ear_l", 10, 8)
+    # the shaggy coat: from the brow back over the crown, and all round the neck, lying flat like a wolf's
+    H = head.to_3x3().normalized()
+    back, side = H @ Vector((0, 1, 0)), H @ Vector((1, 0, 0))
+    for i in range(16):
+        x, y = ((i * 0.618) % 1 * 2 - 1) * 0.2, -0.08 + 0.4 * i / 15
+        q = touch(beast, head @ Vector((x, y, 0.8)), -(H @ UP))
+        tuft(k, q, H @ Vector((x, 0.2, 1)), back - UP * 0.15, 0.32 * rng.uniform(0.85, 1.2), 0.11, 0.07, ("z2_bris", "z2_bris_d", "z2_bris_l")[i % 3], 0.3, curl=rng.uniform(-0.06, 0.06))
+    for row, (z, m, L) in enumerate(((2.4, 16, 0.44), (2.22, 18, 0.46), (2.04, 20, 0.42), (1.86, 20, 0.4), (1.7, 20, 0.34), (1.54, 20, 0.18))):
         for i in range(m):
             a = TAU * (i + 0.5 * (row % 2)) / m
             d = Vector((math.cos(a), math.sin(a), 0))
-            c = Vector((0.08 + 0.14 * (z - 1.5), 0.12, z))
-            q = touch(beast, c + d * 1.2, -d)
-            if (q - c).length > 0.72 or d.dot(Vector((0.55, 0.8, 0))) > 0.75:
+            c = Vector((0.06 + 0.12 * (z - 1.5), 0.1 + 0.14 * (z - 1.5), z))
+            q = touch(beast, c + d * 1.3, -d)
+            h = head.inverted() @ q
+            if (q - c).length > 0.9 or (h.y < -0.02 and float(face(np.array(h)[None])[0]) < 0.03):
                 continue
-            tuft(k, q, d, (0, 0, -1), L * rng.uniform(0.85, 1.2), 0.1, 0.06, ("z2_ruff", "z2_ruff", "z2_bris_l")[(i + row) % 3], 0.3, curl=rng.uniform(-0.08, 0.08))
-    # the mane from the crown down the back of the neck
-    H = head.to_3x3().normalized()
-    crest = curve([head @ Vector((0, -0.16, 0.3)), head @ Vector((0, 0.15, 0.36)), head @ Vector((0, 0.42, 0.1)), (0.36, 0.58, 1.9), (0.14, 0.46, 1.42)], 5)
-    n = len(crest) - 1
-    back = H @ Vector((0, 1, 0))
-    side = H @ Vector((1, 0, 0))
-    for i in range(54):
-        t = (i + 0.5) / 54
-        p = crest[int(t * n)].lerp(crest[min(int(t * n) + 1, n)], t * n % 1)
-        s = (-1, 1, 0, -0.5, 0.5)[i % 5]
-        up = (H @ Vector((0, 0.75, 1))).lerp(back + Vector((0, 0, -0.5)), min(1, t * 1.3)).normalized()
-        L = (0.3 + 0.1 * math.sin(math.pi * min(1, 0.2 + t))) * rng.uniform(0.75, 1.25)
-        b = p + side * s * 0.12 - up * 0.1
-        blade(k, [b, b + up * L * 0.45 + side * s * 0.05, b + up * L * 0.8 + side * s * 0.09 + back * 0.06 - UP * 0.04, b + up * L * 0.95 + side * s * 0.1 + back * 0.2 - UP * 0.22], 0.085, side * (s or 0.3) + up * 0.2, ("z2_bris_d", "z2_bris", "z2_bris_d", "z2_bris")[i % 4], 0.5)
+            key = ("z2_bris", "z2_bris_d", "z2_bris")[(i + row) % 3] if d.y > -0.35 else ("z2_ruff", "z2_bris_l", "z2_ruff")[(i + row) % 3]
+            tuft(k, q, d, back * 0.5 - UP if z > 1.75 else -UP, L * rng.uniform(0.85, 1.2), 0.13, 0.07, key, 0.3, curl=rng.uniform(-0.08, 0.08))
     # the band that holds the broom together
     k.lathe([(0.3, 1.06), (0.47, 1.07), (0.52, 1.13), (0.52, 1.31), (0.47, 1.37), (0.3, 1.37)], 28, "leather", closed=True)
     for z in (1.12, 1.31):
