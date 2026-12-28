@@ -461,7 +461,13 @@ do
 					end
 				end
 			end
-			if spot.Y < 3 or (spot.Y < 60 and spot.Y > Layout.ceilingHeight(spot.X, spot.Z) - 4) then
+			for _, m in cave.Tunnels:GetChildren() do -- their boxes hold the open space in front of the mouth too
+				local mouth = Layout.toLocal(getPivot(m).Position)
+				if (mouth - spot).Magnitude < 21 then
+					blind[m.Name .. " " .. t] = true
+				end
+			end
+			if spot.Y < Layout.groundHeight(spot.X, spot.Z) + 3 or (spot.Y < 60 and spot.Y > Layout.ceilingHeight(spot.X, spot.Z) - 4) then
 				blind["rock " .. t] = true
 			end
 		end

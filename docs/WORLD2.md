@@ -44,10 +44,21 @@ music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/v
 
 ## The rocket to World 3
 It stands in a court beside the Palace of the Sun, 352 studs into Zone 9, under a shaft in the roof that golden doors keep shut.
-`Rocket.luau` places it, `assets/blender/world2_rocket.py` makes the models (`world2_packs.py --only Rocket` writes both packs) and
-`Services/RocketService.luau` answers the hold at its door: "Coming soon" until World 3 is open in `Worlds.luau` and has a
-`World3Layout`, then it takes the player there. The take-off itself (doors, rocket, sound) is still to be made.
-A camera that follows it up has to stop below the dark shell round the cave, whose roof is 230 studs up.
+`Rocket.luau` places it and hangs what moves on Motor6Ds; `assets/blender/world2_rocket.py` and `world2_rocketshaft.py` make the
+models (`world2_packs.py --only Rocket` writes both packs). `Services/RocketService.luau` answers the hold at its hatch: "Coming soon"
+until World 3 is open in `Worlds.luau` and has a `World3Layout`, then it takes the player there. Until then an admin with their perks
+on can launch it all the same, and comes back to the hatch.
+
+The launch lasts 17 seconds: the player walks in, the hatch shuts, the engine warms up while the doors in the roof open on a stone
+shaft that ends in the dark, and the rocket flies up it. Everyone near sees it, and sees it come back down until second 30; only the
+passenger has the camera and a Skip button. Several players can launch at once: each client shows its own player's launch first.
+- `Shared/RocketTimes.luau` is the clock. The clips, the sounds and the show all go by it, so a change there means making those again.
+- `Rocket_Launch` and `Rocket_Doors` are ordinary clips (`Shared/Clips/Rocket.luau`, made by `assets/animation/rocket_rig.py`).
+- `client/RocketShow.luau` does the fire, smoke, light, sound and the walk; `client/RocketShots.luau` holds the camera's places.
+- `assets/audio/make_rocket_audio.py` makes the two sounds.
+- The rock inside the shaft is taken out in the bake (`FillCylinder` in `Rocket.luau`). The camera stops below the first of the
+  three see-through black discs in it, and well below the dark shell round the cave, whose roof is 230 studs up.
+Until the clips are uploaded (`tools/upload_clips_and_sounds.ps1`) they only play in Studio. Test: `tests/rocket`.
 Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
 
 ## The path

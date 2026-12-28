@@ -176,6 +176,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
+| `SkipRocket` | `{}` the passenger of the rocket doesn't want to see the rest of the launch | – |
 | `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `RefundTicket` | `{ worldId, zoneId }` gives back the unused ticket for that zone that was bought last | `coins`: what it cost, now back with the player. Fails for a free ticket |

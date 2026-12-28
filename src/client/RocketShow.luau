@@ -41,7 +41,7 @@ local STAND, SILL = 2, 10.5 -- the rocket's feet and the sill of its hatch, abov
 local LANDING, CABIN = 12.5, -0.6 -- in front of the rocket's middle
 local CAMERA_IN = 0.7 -- seconds from the player's own view to the first shot
 local COVER, UNCOVER = 0.8, 0.7
-local FLAMES = { RocketFlameA = 0.45, RocketFlameB = 0.3, RocketFlameC = 0 } -- how much you see through them
+local FLAMES = { RocketFlameA = 0.3, RocketFlameB = 0.15, RocketFlameC = 0 } -- how much you see through them
 local SHAKE = 0.16 -- studs, at most
 local WARM = Color3.fromRGB(255, 170, 90)
 
@@ -100,7 +100,7 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 	local spot = Instance.new("Attachment")
 	spot.Name = "RocketFire"
 	spot.Parent = body
-	spot.WorldCFrame = court * CFrame.new(0, STAND + 1.4, 0)
+	spot.WorldCFrame = court * CFrame.new(0, STAND + 3.6, 0) -- the mouth of the engine
 	local fire = emitter(spot, {
 		Texture = "rbxasset://textures/particles/fire_main.dds",
 		Color = ColorSequence.new({
@@ -117,6 +117,7 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		RotSpeed = NumberRange.new(-90, 90),
 		Transparency = curve({ { 0, 0.3 }, { 0.6, 0.5 }, { 1, 1 } }),
 		LockedToPart = true,
+		ZOffset = 1.5, -- in front of the smoke
 	})
 	local trail = emitter(spot, {
 		Texture = "rbxasset://textures/particles/smoke_main.dds",
@@ -158,6 +159,24 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		Size = curve({ { 0, 2.5 }, { 1, 9 } }),
 		Transparency = curve({ { 0, 1 }, { 0.12, 0.45 }, { 0.6, 0.7 }, { 1, 1 } }),
 	})
+	-- What of the fire comes back off the floor
+	local splash = emitter(pad, {
+		Texture = "rbxasset://textures/particles/fire_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(255, 206, 120), Color3.fromRGB(230, 90, 38)),
+		LightEmission = 0.9,
+		LightInfluence = 0,
+		Lifetime = NumberRange.new(0.35, 0.6),
+		Speed = NumberRange.new(9, 15),
+		SpreadAngle = Vector2.new(180, 14),
+		EmissionDirection = Enum.NormalId.Front,
+		Drag = 2,
+		Acceleration = Vector3.new(0, 7, 0),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-90, 90),
+		ZOffset = 2,
+		Size = curve({ { 0, 3.2 }, { 0.5, 2.8 }, { 1, 0.4 } }),
+		Transparency = curve({ { 0, 0.35 }, { 0.6, 0.55 }, { 1, 1 } }),
+	})
 
 	return {
 		-- 0 is out, 1 is warming up at full, 2 is lifting off.
@@ -173,9 +192,11 @@ local function makeEngine(body: BasePart, court: CFrame): Engine
 		smoke = function(rate)
 			clouds.Enabled = rate > 0
 			clouds.Rate = rate
+			splash.Enabled = rate > 0
+			splash.Rate = math.min(rate * 2.5, 50)
 		end,
 		destroy = function()
-			fire.Enabled, trail.Enabled, clouds.Enabled = false, false, false
+			fire.Enabled, trail.Enabled, clouds.Enabled, splash.Enabled = false, false, false, false
 			tween(light, 0.5, { Brightness = 0 })
 			Debris:AddItem(spot, 3)
 			Debris:AddItem(pad, 4)
@@ -443,15 +464,15 @@ local function show(own: boolean, trip: boolean)
 		{ Times.IGNITE, function()
 			flames(true, 0.15)
 			engine.power(0.4, 0.6)
-			engine.smoke(8)
+			engine.smoke(6)
 		end },
 		{ (Times.IGNITE + Times.FULL) / 2, function()
 			engine.power(0.7, 1.5)
-			engine.smoke(16)
+			engine.smoke(10)
 		end },
 		{ Times.FULL, function()
 			engine.power(1, 1)
-			engine.smoke(26)
+			engine.smoke(16)
 		end },
 		{ Times.LIFTOFF, function()
 			offer(false)

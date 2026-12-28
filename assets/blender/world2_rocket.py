@@ -27,6 +27,7 @@ PAD_TOP = 2.0                                                  # the rocket stan
 DOOR = 8.5                                                     # the sill of its door, above its feet
 SPINE = ((3.3, 6.5), (4.6, 9.0), (5.75, 15.0), (6.2, 22.0), (6.05, 29.0), (5.35, 36.0), (4.2, 42.0), (3.35, 46.0), (2.2, 49.6), (1.0, 52.4), (0.4, 53.6))
 SIDES = 32
+BELL = 3.7                                                     # the mouth of its engine, above its feet
 
 
 def hull(z):
@@ -321,11 +322,12 @@ def rocket(s):
     furniture(k, g)
     for e in (-1, 1):
         hatch(s.part("HatchL" if e < 0 else "HatchR"), e)
-    # engine: a collar, then the bell, dark inside
+    # engine: a collar, then the bell, dark inside, high enough over the court that its fire shows while it warms up
+    up = lambda prof: [(r, BELL + (h - 1.05) * 0.5) for r, h in prof]
     k.lathe([(3.35, 6.6), (3.5, 6.2), (3.2, 5.7), (1.6, 5.6)], 24, GOLD, caps=False)
-    k.lathe([(1.7, 5.9), (1.75, 5.0), (2.15, 3.8), (2.75, 2.5), (3.3, 1.5), (3.45, 1.2), (3.3, 1.05), (3.05, 1.2)], 24, RICH, caps=False)
-    k.lathe([(3.05, 1.2), (2.4, 2.8), (1.7, 4.4), (0.9, 5.4), (0, 5.5)], 24, "gold_shade", caps=False)
-    k.lathe([(2.78, 0), (2.98, 0.1), (2.84, 0.62), (2.46, 0.8)], 24, TEAL, at=(0, 0, 2.3), caps=False)
+    k.lathe(up([(1.7, 5.9), (1.75, 5.0), (2.15, 3.8), (2.75, 2.5), (3.3, 1.5), (3.45, 1.2), (3.3, 1.05), (3.05, 1.2)]), 24, RICH, caps=False)
+    k.lathe(up([(3.05, 1.2), (2.4, 2.8), (1.7, 4.4), (0.9, 5.4), (0, 5.5)]), 24, "gold_shade", caps=False)
+    k.lathe([(2.78, 0), (2.98, 0.05), (2.84, 0.31), (2.46, 0.4)], 24, TEAL, at=(0, 0, BELL + 0.625), caps=False)
     # four fins that are its legs; their roots end between the hull and the cabin's wall
     edge = C.sm([V(5.85, 0, 21.5), V(7.0, 0, 17.6), V(8.9, 0, 12.0), V(10.1, 0, 6.0), V(10.4, 0, 0.9)])
     inner = C.sm([V(9.0, 0, 0.9), V(8.5, 0, 3.6), V(7.0, 0, 6.2), V(4.2, 0, 7.6)])

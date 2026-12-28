@@ -20,12 +20,12 @@ local SHOTS: { Shot } = {
 	{ from = 0, eye = { V(5, 16.5, 28), V(2.5, 15.5, 23.5) }, aim = { V(0, 14, 2), V(0, 14, 2) }, fov = 60 },
 	-- The engine, between the stair and an arm of the court
 	{ from = 4.3, eye = { V(-22, 5, 9.5), V(-25, 6, 11) }, aim = { V(0, 7, 0), V(0, 11, 0) }, fov = 62 },
-	-- Up along the rocket to the doors in the roof
-	{ from = 7.4, eye = { V(-15, 4, 25), V(-14, 4, 24) }, aim = { V(0, 50, 0), V(0, 66, 0) }, fov = 70 },
+	-- Over the sign, up along the rocket to the doors in the roof
+	{ from = 7.4, eye = { V(-10, 13.5, 26), V(-9, 13.5, 25) }, aim = { V(0, 52, 0), V(0, 68, 0) }, fov = 70 },
 	-- It leaves...
-	{ from = Times.LIFTOFF - 0.4, eye = { V(-20, 6, 33), V(-20, 5, 32) }, aim = { V(0, 22, 0), V(0, 26, 0) }, fov = 70, rides = true },
+	{ from = Times.LIFTOFF - 0.4, eye = { V(-22, 4.5, 9.5), V(-23, 4.5, 10) }, aim = { V(0, 11, 0), V(0, 14, 0) }, fov = 75, rides = true },
 	-- ...and we go after it
-	{ from = 14, eye = { V(-4, -25, 8), V(-3, -22, 6) }, aim = { V(0, 12, 0), V(0, 12, 0) }, fov = 70, rides = true },
+	{ from = 14, eye = { V(-2, -25, -8.5), V(-1.5, -22, -7) }, aim = { V(0, 12, 0), V(0, 12, 0) }, fov = 70, rides = true },
 }
 
 function RocketShots.at(t: number, base: number): (Vector3, Vector3, number)
