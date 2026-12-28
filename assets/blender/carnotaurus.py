@@ -36,7 +36,7 @@ def head_point(x, a, b):
 
 class Carnotaurus(MeatEater):
 	SPECIES = "Carnotaurus"
-	VARIANTS = ["Red", "Black", "Brown", "Ash"]
+	VARIANTS = ["Red", "Orange", "Brown", "Ash"]
 	SPINE = [(-10.6, 5.2, 0.06, 0.06, 0.06), (-8.6, 5.06, 0.22, 0.22, 0.25), (-6.5, 5.03, 0.47, 0.43, 0.52), (-4.4, 5.06, 0.8, 0.66, 0.86),
 		(-2.5, 5.1, 1.08, 0.86, 1.18), (-1.0, 5.15, 1.16, 0.95, 1.34), (0.4, 5.2, 1.1, 0.95, 1.4), (1.7, 5.2, 1.15, 0.92, 1.6),
 		(2.9, 5.3, 1.12, 0.95, 1.62), (3.9, 5.62, 0.93, 0.9, 1.32), (4.65, 6.1, 0.73, 0.76, 0.94), (5.2, 6.68, 0.62, 0.68, 0.72),
@@ -76,7 +76,7 @@ class Carnotaurus(MeatEater):
 	COATS = {
 		"Red": dict(hide=rgb(126, 47, 34), back=rgb(74, 30, 26), band=rgb(38, 28, 28), belly=rgb(180, 148, 126), snout=rgb(96, 60, 52), leg=rgb(92, 42, 34),
 			dark=rgb(28, 18, 17), lid=rgb(110, 54, 42), iris=rgb(206, 116, 38), claw=rgb(44, 38, 36), horn=rgb(84, 69, 60)),
-		"Black": dict(hide=rgb(178, 98, 44), back=rgb(54, 40, 34), band=rgb(34, 28, 26), belly=rgb(196, 160, 118), snout=rgb(62, 48, 42), leg=rgb(58, 44, 37),
+		"Orange": dict(hide=rgb(178, 98, 44), back=rgb(54, 40, 34), band=rgb(34, 28, 26), belly=rgb(196, 160, 118), snout=rgb(62, 48, 42), leg=rgb(58, 44, 37),
 			dark=rgb(22, 17, 15), lid=rgb(92, 62, 42), iris=rgb(222, 150, 44), claw=rgb(42, 37, 35), horn=rgb(76, 63, 55)),
 		"Brown": dict(hide=rgb(134, 88, 54), back=rgb(74, 46, 30), band=rgb(56, 35, 25), belly=rgb(196, 164, 124), snout=rgb(98, 66, 46), leg=rgb(88, 57, 38),
 			dark=rgb(34, 23, 17), lid=rgb(118, 78, 50), iris=rgb(196, 122, 42), claw=rgb(54, 44, 38), horn=rgb(94, 76, 62)),

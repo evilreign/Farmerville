@@ -30,18 +30,19 @@ W, H = G.W, G.H
 TILES = "/tmp/lava_sheets"
 REFS = os.environ.get("REFS", "/tmp/refs/crops")
 # Name on the sheet, what it was, the four colours (first: the usual one), how much of the head a close-up shows, how far in front
-# of the eyes and under them its middle is, and the pictures its head is compared with.
+# of the eyes and under them its middle is, and the pictures it is compared with
+# (label, file, the part to show). None with spots, beads or pits: Alex has trypophobia.
 ANIMALS = {
 	"FireSalamander": ("Fire Salamander", "living amphibian, made giant", "Ember Lava Amber Blue", 2.7, 0.0, 0.15,
-		(("Real salamanders, from above", "salamander_algira_photos.jpg"), ("Real salamander, side", "salamander_gait_front.jpg"))),
+		(("Real body shape, drawn", "salamander_side_drawing.jpg", (0, 0, 1, 0.75)),)),
 	"Concavenator": ("Concavenator", "hunter with a hump", "Orange Red Black Sand", 3.4, 0.25, 0.3,
-		(("Relative: Acrocanthosaurus, drawn alive", "acro_life_skull.jpg"), ("Relative's body outline", "acrocanthosaurus_body_outline.jpg"))),
-	"Carnotaurus": ("Carnotaurus", "horned hunter", "Red Black Brown Ash", 3.9, 0.15, 0.35,
-		(("Real skull", "carno_skull.jpg"), ("Drawn alive", "carno_life.jpg"))),
+		(("Skull of a relative, Acrocanthosaurus", "acro_life_skull.jpg", (0, 0.46, 1, 1)), ("Relative's body outline", "acrocanthosaurus_body_outline.jpg"))),
+	"Carnotaurus": ("Carnotaurus", "horned hunter", "Red Orange Brown Ash", 3.9, 0.15, 0.35,
+		(("Real skull", "carno_skull.jpg"), ("Drawn alive", "carno_body_life.jpg"))),
 	"Spinosaurus": ("Spinosaurus", "sail-backed fish hunter", "Red Orange Swamp Blue", 5.0, 0.95, 0.35,
-		(("Museum model of the head", "spino_flesh.jpg"), ("Real snouts", "spino_rostra.jpg"))),
+		(("Scientists' reconstruction", "spino_flesh.jpg", (0, 0.39, 1, 0.71)), ("Skulls of its family, drawn", "spinosaur_skulls_compared.jpg"))),
 	"TRex": ("T. Rex", "king of the dinosaurs", "Black Red Ash Brown", 5.4, 0.35, 0.55,
-		(("Real skull", "trex_skull_side.jpg"), ("Relative, drawn alive", "tyrannosaur_life.jpg"))),
+		(("Real skull", "trex_skull_side.jpg"), ("Copy of a real skull", "trex_skull_print.jpg"))),
 }
 LABELS = ["Side", "Front", "Back, three-quarter", "Face close-up", "Face from the front", "Skin close-up", "Mouth open", "Squint",
 	"Next to a player", "Walking", "Running"]
@@ -150,7 +151,10 @@ def main():
 		if i < 19:
 			sheet.paste(Image.open(tile(i)).convert("RGB"), (x, y + bar))
 			continue
-		im = Image.open(os.path.join(REFS, compare[i - 19][1])).convert("RGB")
+		_, path, *part = compare[i - 19]
+		im = Image.open(os.path.join(REFS, path)).convert("RGB")
+		if part:
+			im = im.crop([round(p * im.size[k % 2]) for k, p in enumerate(part[0])])
 		k = min(W / im.width, H / im.height)
 		im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
 		d.rectangle((x, y + bar, x + W - 1, y + bar + H - 1), fill="white")
