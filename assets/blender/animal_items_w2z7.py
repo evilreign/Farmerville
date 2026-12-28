@@ -37,8 +37,8 @@ PAINTS = {
     "w7_line": sol((58, 38, 30), (72, 48, 38)),
     "w7_raptoregg": ("blotch", dict(c0=(132, 200, 194), c1=(168, 222, 210), scale=1.3, at=0.5, soft=0.3)),
     "w7_domeegg": ("blotch", dict(c0=(255, 246, 226), c1=(250, 234, 206), scale=1.5, at=0.5, soft=0.3)),
-    "w7_spike": sol((92, 68, 52), (128, 100, 78)),
-    "w7_cushion": sol((58, 116, 150), (92, 158, 190), 2),
+    "w7_spike": sol((206, 196, 174), (238, 230, 210)),
+    "w7_cushion": sol((176, 52, 44), (214, 84, 66), 2),
     "w7_ivory": sol((236, 220, 184), (255, 248, 226)),
     "w7_wood": sol((108, 68, 42), (150, 100, 62), 2),
     "w7_cord": sol((64, 44, 36), (96, 68, 52), 4),
@@ -330,7 +330,7 @@ def pteranodon_skin(k, rng):
     claw(k, [tilt @ Vector((0, 0, top + z)) for z in (-0.06, 0.08, 0.2)], 0.07, "w7_stick", 9)
 
 
-PACHY = dict(hide=col(170, 98, 66), back=col(122, 64, 44), belly=col(232, 198, 158), band=col(78, 42, 34), dome=col(214, 178, 116), beak=col(132, 100, 76), lid=(200, 144, 106), limb=(150, 84, 56))
+PACHY = dict(hide=col(146, 144, 142), back=col(98, 98, 104), belly=col(218, 210, 194), band=col(72, 72, 82), dome=col(44, 108, 196), beak=col(74, 78, 90), lid=(112, 136, 168), limb=(132, 130, 130), face=col(104, 134, 172))
 PACHY_FACE = [(0.0, 0.02, 0.24, 0.16, 0.3), (0.25, 0.0, 0.37, 0.24, 0.36), (0.6, -0.02, 0.4, 0.26, 0.35), (0.85, -0.04, 0.345, 0.26, 0.3), (1.1, -0.07, 0.255, 0.23, 0.26),
     (1.35, -0.11, 0.185, 0.17, 0.21), (1.55, -0.15, 0.15, 0.12, 0.19, 2.2), (1.66, -0.18, 0.135, 0.115, 0.18, 2.3), (1.725, -0.21, 0.11, 0.09, 0.15, 2.1), (1.765, -0.24, 0.055, 0.045, 0.08)]
 PACHY_DOME = [(0.08, 0.1, 0.2, 0.15, 0.1), (0.15, 0.1, 0.33, 0.35, 0.2), (0.3, 0.1, 0.42, 0.51, 0.2), (0.52, 0.1, 0.44, 0.57, 0.2), (0.76, 0.1, 0.395, 0.48, 0.2),
@@ -374,13 +374,13 @@ def pachycephalosaurus_egg(k, rng):
         band = step(0.4, 0.62, 0.5 + 0.5 * np.cos(spine.far(P) * TAU / 0.46)) * (spine.along(P) < 2.6) * step(-0.6, -0.1, N[:, 2])
         n = mix(n, c["band"], 0.8 * band * (1 - limb))
         n = mix(n, c["back"], 0.6 * step(0.3, 0.1, P[:, 2]) * limb)
-        f = mix(flat(P, c["hide"]), c["belly"], step(-0.18, -0.42, b))
+        f = mix(flat(P, c["face"]), c["belly"], step(-0.18, -0.42, b))
         at = np.interp(a, [-0.3, 0.1, 0.5, 0.78, 1.1, 1.45], [-0.18, -0.09, 0.0, 0.02, -0.03, -0.08])
         f = mix(f, c["band"], 0.7 * step(0.13, 0.06, np.abs(b - at)) * step(-0.2, 0.2, a) * step(1.4, 1.0, a))
         edge = np.interp(a, [0.0, 0.2, 0.5, 0.75, 1.0, 1.25, 1.4], [0.24, 0.24, 0.27, 0.3, 0.27, 0.17, 0.1])
         bald = step(-0.03, 0.03, b - edge) * step(1.3, 1.2, a + 0.6 * np.abs(x))
         f = mix(f, c["band"], 0.45 * np.clip(4 * bald * (1 - bald), 0, 1))
-        f = mix(f, mix(flat(P, c["dome"]), col(238, 208, 150), step(0.45, 0.7, b)), bald)
+        f = mix(f, mix(flat(P, c["dome"]), col(86, 156, 236), step(0.45, 0.7, b)), bald)
         f = mix(f, c["beak"], step(1.36, 1.42, a))
         return mix(n, f, step(0.14, 0.02, face(head.loc(P))) * step(-0.15, 0.1, a))
     S.sculpt(k, whole, (-1.25, -1.45, -0.1), (1.35, 1.3, 2.2), 0.049, paint, 0.475, lambda P: 0.42 * step(0.1, 0.0, face(head.loc(P))) + 0.3 * step(0.12, 0.05, np.abs(head.loc(P)[:, 2] - 0.27)) * step(0.1, 0.0, face(head.loc(P))))
@@ -512,7 +512,7 @@ def utahraptor_tooth(k, rng):
     k.tube(cord[:-1], 0.036, "w7_cord", 8, closed=True)
 
 
-STEGO = dict(hide=col(158, 146, 94), back=col(108, 104, 64), belly=col(222, 206, 162), band=col(70, 68, 44), beak=col(78, 70, 58), limb=(158, 146, 94), lid=(140, 132, 88), horn=(236, 216, 176), root=(150, 118, 78))
+STEGO = dict(hide=col(132, 138, 98), back=col(84, 92, 66), belly=col(206, 200, 160), band=col(58, 64, 48), beak=col(62, 62, 62), limb=(132, 138, 98), lid=(118, 124, 90), horn=(236, 216, 176), root=(150, 118, 78))
 
 
 def stegosaurus_spike(k, rng):
@@ -572,7 +572,7 @@ def stegosaurus_spike(k, rng):
         leaf = [(-0.2, 0), (-0.4, 0.42), (-0.3, 0.66), (0, 1.0), (0.3, 0.66), (0.4, 0.42), (0.2, 0)]
         leaf = [(p_.x, p_.y) for p_ in curve([(u, v, 0) for u, v in leaf], 3)]
         rings = [[a + d * (u * h * f) + o * (v * h * (f if v > 0 else 1)) + side * y for u, v in leaf] for f, y in ((0.82, -0.045), (0.95, -0.03), (1, 0), (0.95, 0.03), (0.82, 0.045))]
-        D.tint(k, k.loft(rings, "z3_hide"), lambda v, a=a, o=o, h=h: D.mix((122, 84, 52), (226, 150, 78), D.step(0.1, 0.8, (v - a).dot(o) / h)))
+        D.tint(k, k.loft(rings, "z3_hide"), lambda v, a=a, o=o, h=h: D.mix((128, 70, 40), (224, 116, 52), D.step(0.1, 0.8, (v - a).dot(o) / h)))
     for s, q in ((-1, (-0.16, -0.4)), (1, (0.76, -0.4))):  # round feet with three broad nails
         for t in (-1, 0, 1):
             u = math.radians(-90 + 34 * t)
