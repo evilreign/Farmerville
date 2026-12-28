@@ -128,7 +128,7 @@ local OPEN_SHAPES = {
 }
 
 -- Words in the names of World 2 models you can walk under or into: their Body collides as it looks, not as a box round it.
-local WORLD2_OPEN = { "Arch", "Gate", "Mouth", "Bridge", "House", "Frame", "Rail", "W2_Glow", "W2_Crystal", "W2_Frost" }
+local WORLD2_OPEN = { "Arch", "Gate", "Mouth", "Bridge", "House", "Frame", "Rail", "Rocket", "W2_Glow", "W2_Crystal", "W2_Frost" }
 
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
 -- collide, glowing lamp parts get a warm light. Category tunes collisions.

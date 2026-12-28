@@ -104,7 +104,7 @@ Worlds.LIST = {
 		name = "World 3",
 		theme = "Unexplored",
 		blurb = "Strange lights have been seen here.",
-		open = false,
+		open = false, -- also starts the rocket at the end of World 2 (RocketService), once its World3Layout is there
 		color = Color3.fromRGB(158, 122, 200),
 		zones = {},
 	},

@@ -41,6 +41,13 @@ music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/v
 - Zones run into each other: the light over 120 studs each side of a gate (`World2Light`), the walls along a slanting line (`wallMaterial`), and up to 90 studs from a gate some wall rocks and small things come from the zone behind it (`mixedZone`).
 - Pictures of a gate: `world2_view.py --zone 6 --view border,borderback`.
 
+## The rocket to World 3
+It stands in a court beside the Palace of the Sun, 352 studs into Zone 9, under a shaft in the roof that golden doors keep shut.
+`Rocket.luau` places it, `assets/blender/world2_rocket.py` makes the models (`world2_packs.py --only Rocket` writes both packs) and
+`Services/RocketService.luau` answers the hold at its door: "Coming soon" until World 3 is open in `Worlds.luau` and has a
+`World3Layout`, then it takes the player there. The take-off itself (doors, rocket, sound) is still to be made.
+Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
+
 ## The path
 `assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in). If the pack isn't imported, the builder paints the old terrain path.
 

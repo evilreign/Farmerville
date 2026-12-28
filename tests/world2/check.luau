@@ -339,7 +339,7 @@ for _, folder in FOLDERS do
 			flat = flat and not part.CanCollide
 		end
 		-- Everything but what hangs stands on the floor the player sees.
-		if folder ~= "Hanging" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
+		if folder ~= "Hanging" and name ~= "W2_Rocket" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
 			table.insert(sunk, string.format("%s (at %.1f, floor %.1f)", name, spot.Y, OFF))
 		end
 		-- The rocks along the walls leave every gate free.
@@ -396,6 +396,63 @@ for i, zone in Layout.ZONES do
 	local z = zones[i]
 	print(string.format("      Zone %d %s: %d models, %d triangles, %d lights", i, zone.name, z.models, z.triangles, z.lights))
 	check(z.triangles <= MAX_TRIANGLES and z.lights <= MAX_LIGHTS, "Zone " .. i .. " is light enough for phones")
+end
+-- The rocket to World 3: room to walk round its court and up its stair, and a free way up into
+-- the shaft, whose upper end is in the rock on every side.
+do
+	local function boxOf(m)
+		local lo, hi = bounds(partsOf(m), CFrame.new())
+		return Layout.toLocal(lo), Layout.toLocal(hi)
+	end
+	local rocket, shaft = cave.Props:FindFirstChild("W2_Rocket"), cave.Hanging:FindFirstChild("W2_RocketShaft")
+	local prompt = nil
+	for _, d in cave.Props:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d:HasTag("FV_RocketPrompt") then
+			prompt = d
+		end
+	end
+	check(rocket ~= nil and shaft ~= nil and prompt ~= nil and cave.Props:FindFirstChild("W2_RocketPad") ~= nil, "the rocket stands in its court")
+	if rocket and shaft and prompt then
+		local frame = getPivot(rocket)
+		local at = Layout.toLocal(frame.Position)
+		local _, nose = boxOf(rocket)
+		local mouth, crown = boxOf(shaft)
+		local free, buried = nose.Y < mouth.Y - 5, true
+		for i = 0, 23 do
+			local dx, dz = math.sin(i / 24 * math.pi * 2), math.cos(i / 24 * math.pi * 2)
+			free = free and Layout.ceilingHeight(at.X + dx * 9, at.Z + dz * 9) - OFF > mouth.Y
+			buried = buried and crown.Y > Layout.ceilingHeight(at.X + dx * 11, at.Z + dz * 11)
+		end
+		check(free, "nothing is in the rocket's way up to the shaft")
+		check(buried, "the shaft ends in the rock on every side")
+		-- The dais, and the stair with some room round it
+		local spots = { { at, 14.5 } }
+		for ahead = 16, 32, 4 do
+			table.insert(spots, { at + frame:VectorToWorldSpace(Vector3.new(0, 0, ahead)), 5 })
+		end
+		local close = {}
+		for _, m in cave.Props:GetChildren() do
+			local name = m:GetAttribute("AssetName")
+			if not name or string.find(name, "Rocket") then
+				continue
+			end
+			local solid = false
+			for _, part in partsOf(m) do
+				solid = solid or part.CanCollide
+			end
+			local lo, hi = boxOf(m)
+			for _, spot in if solid then spots else {} do
+				local dx, dz = math.max(lo.X - spot[1].X, spot[1].X - hi.X, 0), math.max(lo.Z - spot[1].Z, spot[1].Z - hi.Z, 0)
+				if math.sqrt(dx * dx + dz * dz) < spot[2] then
+					table.insert(close, name)
+					break
+				end
+			end
+		end
+		check(#close == 0, "nothing stands in the rocket's court " .. table.concat(close, ", "))
+		local door = frame:PointToObjectSpace(prompt.Parent.CFrame.Position)
+		check(math.abs(door.X) < 0.1 and door.Z > 6 and door.Z < 12 and door.Y > 9 and door.Y < 13, "the prompt is at the rocket's door")
+	end
 end
 local sky = leaks()
 check(sky == nil, "no sky shows between the rocks " .. (if sky then "(zones " .. table.concat(sky, ", ") .. ")" else ""))

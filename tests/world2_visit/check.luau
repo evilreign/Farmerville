@@ -222,6 +222,43 @@ check("shut again with the perks off", here.CanCollide and late.CanCollide)
 local builder = fs.readFile("src/server/World/World2/init.luau")
 check("the builder uses that tag", string.find(builder, 'AddTag("W2_Barrier")', 1, true) ~= nil)
 
+-------------------------------------------------------------------------------
+-- The rocket to World 3
+-------------------------------------------------------------------------------
+local hold: any = nil
+local prompt: any = { Triggered = { Connect = function(_, f)
+	hold = f
+end } }
+tagged = { prompt }
+services.CollectionService.GetTagged = function(_, tag)
+	return if tag == "FV_RocketPrompt" then tagged else {}
+end
+modules.TravelService = Travel
+modules.Rocket = { PROMPT_TAG = "FV_RocketPrompt" }
+local told: { string } = {}
+modules.Net.notify = function(_, message)
+	table.insert(told, message)
+end
+load("src/server/Services/RocketService.luau").start()
+check("the rocket says Coming soon", prompt.ActionText == "Coming soon" and prompt.ObjectText == "Rocket to World 3", prompt.ActionText)
+boss.perks = true
+local before = boss.root.CFrame
+hold(boss)
+hold(plain)
+check("...to an admin too, and nobody goes anywhere", #told == 2 and boss.root.CFrame == before and string.find(told[1], "coming soon", 1, true) ~= nil, told[1])
+-- Once World 3 is open and built, the same prompt flies there.
+Worlds.get(3).open = true
+local spots = Travel.spots
+local landing = roblox.CFrame.new(20000, 0, 0)
+Travel.spots = function(world)
+	return if world == 3 then { arrival = landing, portal = landing } else spots(world)
+end
+table.insert(ground, landing.Position + FLOOR)
+load("src/server/Services/RocketService.luau").start()
+check("when World 3 opens it says Fly", prompt.ActionText == "Fly", prompt.ActionText)
+hold(plain)
+check("...and takes a player there", Travel.worldOf(plain) == 3, told[3])
+
 print(if failed == 0 then "all good" else failed .. " failed")
 if failed > 0 then
 	require("@lune/process").exit(1)
