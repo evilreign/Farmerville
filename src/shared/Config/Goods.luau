@@ -128,10 +128,10 @@ add("plateosaurus_egg", "Plateosaurus Egg", "Plateosaurus", "PlateosaurusEgg", "
 add("kentrosaurus_spike", "Kentrosaurus Spike", "Kentrosaurus", "KentrosaurusSpike", "ball", rgb(224, 170, 110), "It grew one too many. Lucky you.")
 -- World 2, zone 4
 add("microraptor_egg", "Microraptor Egg", "Microraptor", "MicroraptorEgg", "egg", rgb(70, 96, 160), "Four wings, one egg, no plans to share.")
-add("psittacosaurus_quill", "Psittacosaurus Quill", "Psittacosaurus", "PsittacosaurusQuill", "tuft", rgb(196, 166, 92), "It writes back.")
+add("psittacosaurus_quill", "Psittacosaurus Quill", "Psittacosaurus", "PsittacosaurusQuill", "tuft", rgb(170, 140, 92), "It writes back.")
 add("glowcap_stag_milk", "Glowcap Stag Milk", "GlowcapStag", "GlowcapStagMilk", "bottle", rgb(150, 84, 48), "Glows in the dark. So will you.")
 add("iguanodon_egg", "Iguanodon Egg", "Iguanodon", "IguanodonEgg", "egg", rgb(104, 140, 72), "Thumbs up from the parent.")
-add("arthropleura_skin", "Arthropleura Shed Skin", "Arthropleura", "ArthropleuraSkin", "ball", rgb(210, 132, 72), "Sleeps one. Has far more legs than that.")
+add("arthropleura_skin", "Arthropleura Shed Skin", "Arthropleura", "ArthropleuraSkin", "ball", rgb(196, 102, 56), "Sleeps one. Has far more legs than that.")
 -- World 2, zone 5
 add("carbuncle_fur", "Carbuncle Fur", "Carbuncle", "CarbuncleFur", "tuft", rgb(240, 210, 192), "The gem is not for sale. It checked.")
 add("caihong_scale", "Caihong Rainbow Scale", "Caihong", "CaihongScale", "ball", rgb(120, 72, 150), "It can't stop looking at itself.")

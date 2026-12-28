@@ -222,8 +222,8 @@ def microraptor_egg(k, rng):
 
 def psittacosaurus_quill(k, rng):
     """An ink pot that is its parrot-beaked head, and one of the great quills from its tail standing in it."""
-    hide, back, belly = col(158, 136, 72), col(96, 88, 48), col(232, 210, 158)
-    mask, horn, horn_d = col(58, 48, 34), col(242, 206, 136), col(196, 142, 78)
+    hide, back, belly = col(150, 122, 74), col(92, 76, 50), col(222, 198, 150)
+    mask, horn, horn_d = col(62, 48, 38), col(214, 186, 146), col(160, 132, 102)
     head = Matrix.Translation((0, 0, 0.84)) @ turned(12, 0)
     loc, sc = into(head)
     top = 0.52
@@ -233,7 +233,7 @@ def psittacosaurus_quill(k, rng):
         skull = oval_(H, (0, 0.12, 0.06), (0.52, 0.56, 0.62))
         front = oval_(H, (0, -0.24, 0.08), (0.36, 0.42, 0.46))
         q = H * np.array((1.4, 1, 1))
-        beak = tube_(q, curve([(0, -0.4, 0.2), (0, -0.64, 0.1), (0, -0.82, -0.1), (0, -0.87, -0.4)], 3), spread((0.32, 0.31, 0.21, 0.05), 10)) / 1.2
+        beak = tube_(q, curve([(0, -0.4, 0.2), (0, -0.58, 0.1), (0, -0.7, -0.1), (0, -0.7, -0.33)], 3), spread((0.32, 0.31, 0.21, 0.05), 10)) / 1.2
         low = cone_(H * np.array((1.15, 1, 1)), (0, 0.05, -0.34), (0, -0.55, -0.36), 0.34, 0.13)
         x = np.abs(H[:, 0])
         cheek = tube_(np.stack([x, H[:, 1], H[:, 2]], 1), curve([(0.26, -0.02, -0.06), (0.62, 0.06, -0.16), (0.98, 0.18, -0.3)], 3), spread((0.3, 0.2, 0.085), 7))
@@ -253,7 +253,7 @@ def psittacosaurus_quill(k, rng):
         c = mix(flat(P, hide), back, step(0.12, 0.5, z + 0.25 * y))
         c = mix(c, belly, step(-0.16, -0.36, z + 0.1 * step(-0.2, -0.5, y)) * step(1.0, 0.7, x))
         c = mix(c, mask, 0.8 * step(0.1, 0.05, np.abs(z - 0.13 + 0.55 * (y + 0.18))) * step(-0.42, -0.3, y) * step(0.42, 0.25, y))
-        c = mix(c, horn, step(0.6, 0.82, x + 0.2 * y))
+        c = mix(c, mask, 0.8 * step(0.5, 0.85, x + 0.2 * y))
         edge = y + 0.52 + 0.5 * np.maximum(-0.12 - z, 0) * step(-0.12, -0.2, z) * 0.2
         b = mix(flat(P, horn), horn_d, 0.85 * step(-0.15, -0.42, z) * step(-0.7, -0.8, y))
         c = mix(c, b, step(0.02, -0.015, edge) * step(0.6, 0.5, x))
@@ -282,7 +282,7 @@ def psittacosaurus_quill(k, rng):
     with placed(k, head):
         reptile_eyes(k, face, (-0.2, 0.16), 0.15, 0.55, "z3_amber", (166, 134, 82), 0.04)
         for s in (-1, 1):
-            line(k, [touch(face, (s * 0.8, y, z), (-s, 0, 0), 0.0) for y, z in ((-0.1, -0.05), (-0.26, -0.19), (-0.44, -0.25), (-0.58, -0.24), (-0.72, -0.28))], 0.02, "w4_line")
+            line(k, [touch(face, (s * 0.8, y, z), (-s, 0, 0), 0.0) for y, z in ((-0.26, -0.19), (-0.35, -0.23), (-0.44, -0.25), (-0.54, -0.25), (-0.62, -0.28))], 0.02, "w4_line")
             p = touch(face, (s * 0.6, -0.54, 0.3), (-s, 0, 0))
             blob(k, p, (0.012, 0.036, 0.024), "w4_dark", 9, 6, Matrix.Rotation(math.radians(-35), 3, "X"))
 
@@ -405,7 +405,7 @@ def glowcap_stag_milk(k, rng):
 def iguanodon_egg(k, rng):
     """It sits up with its egg in its lap, and has just the thumb for telling you how it is getting on."""
     hide, back, belly = col(124, 146, 84), col(70, 92, 52), col(226, 216, 166)
-    beak = col(112, 98, 78)
+    beak = col(78, 74, 74)
     A.egg(k, 1.26, "w4_iguan_egg", Matrix.Translation((0, -0.62, 0.04)) @ Matrix.Rotation(math.radians(4), 4, "X"), 30, 20)
     head = Matrix.Translation((-0.02, -0.16, 2.3)) @ turned(14, 8)
     loc, sc = into(head)
@@ -482,7 +482,7 @@ def iguanodon_egg(k, rng):
 
 def arthropleura_skin(k, rng):
     """The long empty skin, rolled up like a sleeping bag and strapped. The end with the face on it stays out."""
-    coat, pale, deep, under = (224, 144, 76), (252, 208, 148), (176, 96, 46), (240, 200, 150)
+    coat, pale, deep, under = (196, 102, 56), (232, 166, 106), (130, 62, 36), (220, 168, 118)
     c0, R, gap = Vector((0, 0.2, 0.92)), 0.8, 0.2
     D.ready(k)
 
@@ -556,7 +556,7 @@ def arthropleura_skin(k, rng):
         m = np.stack([np.abs(H[:, 0]), H[:, 1], H[:, 2]], 1)
         shield = oval_(H, (0, -0.06, 0.0), (0.46, 0.38, 0.24))
         chin = oval_(H, (0, -0.16, -0.14), (0.3, 0.28, 0.17))
-        stalk = cone_(m, (0.24, -0.14, 0.06), (0.4, -0.28, 0.2), 0.12, 0.13)
+        stalk = cone_(m, (0.28, -0.1, 0.03), (0.42, -0.16, 0.07), 0.13, 0.14)
         return join(0.07, shield, chin, stalk)
 
     def paint(P, N):
@@ -566,10 +566,10 @@ def arthropleura_skin(k, rng):
     sculpt(k, lambda P: face(loc(P)) * sc, (-0.75, -1.75, 1.15), (0.75, -0.55, 2.2), 0.04, paint, 0.55, lambda P: 0.6 * step(-0.1, -0.2, loc(P)[:, 1]))
     with placed(k, head):
         for e in (-1, 1):
-            out = Vector((e * 0.42, -0.86, 0.12)).normalized()
-            p = touch(face, Vector((e * 0.4, -0.28, 0.2)) + out * 0.5, -out)
-            D.eye(k, p - out * 0.02, out, 0.125, "z3_amber", lid=(190, 112, 58))
-            q = curve([(e * 0.14, -0.34, 0.12), (e * 0.2, -0.42, 0.36), (e * 0.34, -0.4, 0.64), (e * 0.58, -0.42, 0.78), (e * 0.8, -0.5, 0.72)], 4)
+            out = Vector((e * 0.8, -0.6, 0.12)).normalized()
+            p = touch(face, Vector((e * 0.42, -0.16, 0.07)) + out * 0.5, -out)
+            D.eye(k, p - out * 0.02, out, 0.125, "z3_amber", lid=(70, 46, 40))
+            q = curve([(e * 0.15, -0.36, 0.0), (e * 0.26, -0.6, -0.01), (e * 0.52, -0.74, 0.06), (e * 0.78, -0.74, 0.3), (e * 0.9, -0.66, 0.68)], 4)
             vs = D.tube(k, q, [float(v) for v in spread((0.055, 0.05, 0.045, 0.04, 0.034, 0.014), len(q))], 9)
             t, _ = along(np.array([tuple(v.co) for v in vs]), q)
             for v, u in zip(vs, t):
