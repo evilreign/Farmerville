@@ -2,12 +2,13 @@
 
     python assets/blender/bull_preview.py OUT.png LOOK "BullClip@t RiderClip@t" ... [--cam front|side|back|game] [--size 640x520] [--samples 8]
 
-One picture per pose, side by side. LOOK is the tier, 1 to 18. The rider is plain R15 blocks with the real hat. --draft uses the
+One picture per pose, side by side. LOOK is the tier, 1 to 36. The rider is plain R15 blocks with the real hat. --draft uses the
 draft pack in /tmp/w1draft.
 """
 import math
 import os
 import pickle
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +16,8 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "animation")]
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 import bull as BL  # noqa: E402
+import bull_w2 as W2  # noqa: E402
+import bull_w2.build as W2B  # noqa: E402
 import bull_rig as BR  # noqa: E402
 import chase_r15 as rig  # noqa: E402
 import small_assets as SA  # noqa: E402
@@ -98,7 +101,8 @@ def saved_clips():
 def main():
     from PIL import Image
     a = sys.argv[1:]
-    out, look = a[0], "W1_Bull_" + BL.ORDER[int(a[1]) - 1]
+    tier = int(a[1])
+    out, look = a[0], "W1_Bull_" + (BL.ORDER + W2.ORDER)[tier - 1]
     shots = [x for x in a[2:] if "@" in x]
     riders, bulls = saved_clips()
     clips = {c.name: c for c in riders + bulls}
@@ -108,7 +112,13 @@ def main():
     w, h = map(int, arg("--size", "640x520").split("x"))
     SA.setup_preview_scene((w, h), int(arg("--samples", "8")))
     bpy.context.scene.render.threads = 4
-    models = BL.load()
+    if tier > len(BL.ORDER):                                           # just the pack it is in, and the hat
+        W2.load()
+        name = W2.ORDER[tier - len(BL.ORDER) - 1]
+        packs = [p for p, looks in list(W2.PACKS.items()) if name in looks] + [p for p, looks in BL.PACKS.items() if "Bull_Hat" in looks]
+        models = {"W1_Bull_" + n: parts for n, parts in W2B.load_packs(packs).items()}
+    else:
+        models = BL.load()
     for name, parts in models.items():
         for o in parts.values():
             o.hide_render = not (name == look or name == "W1_Bull_Hat")
@@ -125,8 +135,7 @@ def main():
                 ride = sampled
         W = bull_world(pose)
         for part, o in models[look].items():
-            j = {"GlowBody": "BullBody", "GlowHead": "BullHead"}.get(part, "Bull" + part)
-            o.matrix_world = GAME @ W.get(j, Matrix.Identity(4)) @ GAME
+            o.matrix_world = GAME @ W.get("Bull" + re.sub("^Glow2?", "", part), Matrix.Identity(4)) @ GAME
         hat = models["W1_Bull_Hat"]["Body"]
         hat.hide_render = ride is None
         if ride:

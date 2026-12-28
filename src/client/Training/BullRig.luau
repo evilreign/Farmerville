@@ -1,7 +1,7 @@
 --!strict
 -- One mechanical bull on this player's screen: joints, clips, eyes and steam.
 --
--- The moving parts are welded to seven small invisible parts joined by Motor6Ds,
+-- The moving parts are welded to twelve small invisible parts joined by Motor6Ds,
 -- which the clips in Shared/Clips/Bull.luau move through a normal Animator. That
 -- is why a bull can change its look without stopping: only what is welded on changes.
 --
@@ -41,11 +41,15 @@ local JOINTS = {
 	{ "BullJaw", "BullHead", Vector3.new(0, 3.78, -3.35) },
 	{ "BullEyeL", "BullHead", Vector3.new(-0.47, 4.62, -3.8) },
 	{ "BullEyeR", "BullHead", Vector3.new(0.47, 4.62, -3.8) },
+	-- Only some of World 2's bulls have these.
+	{ "BullWingL", "BullBody", Vector3.new(-0.95, 4.3, 1.45) },
+	{ "BullWingR", "BullBody", Vector3.new(0.95, 4.3, 1.45) },
+	{ "BullOrbit", "HumanoidRootPart", Vector3.new(0, 3.6, 0) },
+	{ "BullHalo", "BullBody", Vector3.new(0, 6.6, 2.6) },
 } :: { { any } }
-local CARRIES = { GlowBody = "BullBody", GlowHead = "BullHead" } -- other parts go on "Bull" .. their name
 local SEAT = Vector3.new(0, 4.62, 0.35)
 local NOSTRILS = { Vector3.new(-0.27, 3.98, -5), Vector3.new(0.27, 3.98, -5) }
-local STACKS = { Vector3.new(-0.88, 6.25, -1), Vector3.new(0.88, 6.25, -1) }
+local STACK = Vector3.new(0.88, 6.25, -1) -- the right one; the other is its mirror image
 
 BullRig.BUCK_HIT = 0.5 -- seconds into a buck clip that it lands
 -- By the way BullRide's bull bucks: LEFT, RIGHT, UP, DOWN. The camera looks the bull in the face, so
@@ -60,7 +64,6 @@ local SMALL_MOOS = { "BullMooShort", "BullMooShort2", "BullMooShort3", "BullMooS
 local SMALL_MOO = { volume = 0.3, pitch = 1.2 } -- on every buck: soft, and about over by the next one
 local STEP_SNORT = 0.5 -- seconds after a step is over
 local PUFFS = 0.3 -- of the bucks come with a puff of steam
-local FENCE_DROP = 4.5
 local rng = Random.new()
 
 -- Which bucks of a ride have been shown so far.
@@ -138,7 +141,7 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 	Instance.new("Animator").Parent = controller
 	controller.Parent = model
 
-	local headAt, bodyAt = places.BullHead, places.BullBody
+	local headAt = places.BullHead
 	local nostrils, stacks = {}, {}
 	for _, at in NOSTRILS do
 		local a = Instance.new("Attachment")
@@ -159,9 +162,8 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 			LightInfluence = 0.7,
 		}))
 	end
-	for _, at in STACKS do
-		local a = Instance.new("Attachment")
-		a.Position = at - bodyAt
+	for _ = 1, 2 do
+		local a = Instance.new("Attachment") -- setLook puts it on top of its chimney
 		a.Parent = carriers.BullBody
 		table.insert(stacks, emitter(a, "smoke_main.dds", {
 			Size = NumberSequence.new(0.5, 2),
@@ -258,7 +260,7 @@ function BullRig.setLook(self: Rig, tier: number)
 			continue
 		end
 		d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-		local name = CARRIES[d.Name] or "Bull" .. d.Name
+		local name = "Bull" .. string.gsub(d.Name, "^Glow2?", "") -- GlowHead and Glow2Head go with the head
 		local carrier = self.carriers[name]
 		if carrier then
 			local weld = Instance.new("Weld")
@@ -277,7 +279,9 @@ function BullRig.setLook(self: Rig, tier: number)
 	for _, e in self.nostrils do
 		e.Color = ColorSequence.new(info.steam)
 	end
-	for _, e in self.stacks do
+	local stackAt = (info.stackAt or STACK) - Vector3.new(0, 2.35, 0) -- from BullBody
+	for i, e in self.stacks do
+		(e.Parent :: Attachment).Position = if i == 1 then stackAt * Vector3.new(-1, 1, 1) else stackAt
 		e.Color = ColorSequence.new(info.steam)
 		e.Enabled = info.stacks
 	end
@@ -342,7 +346,7 @@ function BullRig.stop(self: Rig, name: string, fade: number?)
 end
 
 -- The sounds are uploaded ones (Shared/Chase/SoundIds). A bigger bull has a
--- slightly deeper voice: much further from 1 and it stops sounding like a cow.
+-- slightly deeper voice, up to the last of World 1: much further from 1 and it stops sounding like a cow.
 local function soundOf(self: Rig, name: string): Sound?
 	local have = self.sounds[name]
 	if have then
@@ -366,7 +370,7 @@ function BullRig.sound(self: Rig, name: string, volume: number, pitch: number?)
 	local sound = soundOf(self, name)
 	if sound then
 		sound.Volume = volume
-		sound.PlaybackSpeed = (1.06 - 0.015 * self.tier) * (pitch or 1) * rng:NextNumber(0.95, 1.05)
+		sound.PlaybackSpeed = (1.06 - 0.015 * math.min(self.tier, 18)) * (pitch or 1) * rng:NextNumber(0.95, 1.05)
 		sound.TimePosition = 0
 		sound:Play()
 	end
@@ -419,6 +423,15 @@ end
 -------------------------------------------------------------------------------
 -- A new look
 -------------------------------------------------------------------------------
+-- How far down the fence has to go to be out of sight.
+local function fenceHeight(self: Rig): number
+	local top = 4.5
+	for part, at in self.fixed do
+		top = math.max(top, at.Y - self.pad.Y + part.Size.Y / 2 + 0.2)
+	end
+	return top
+end
+
 -- Slides the mat's fence and trim down into the ground (or back up out of it).
 local function slide(self: Rig, from: number, to: number, seconds: number, style: Enum.EasingStyle, direction: Enum.EasingDirection)
 	for part, at in self.fixed do
@@ -451,7 +464,7 @@ function BullRig.change(self: Rig, tier: number)
 		end)
 	end
 	at(CHANGE.sink, function()
-		slide(self, 0, FENCE_DROP, 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		slide(self, 0, fenceHeight(self), 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	end)
 	at(CHANGE.cloud, function()
 		self.cloud.Color = ColorSequence.new(BullModels.LOOKS[tier].steam)
@@ -464,7 +477,7 @@ function BullRig.change(self: Rig, tier: number)
 			return
 		end
 		self:setLook(tier)
-		slide(self, FENCE_DROP, 0, 0.75, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		slide(self, fenceHeight(self), 0, 0.75, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		self.sparks:Emit(40)
 		self.cloud:Emit(20)
 		self.cloud.Enabled = false
