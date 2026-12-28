@@ -155,6 +155,14 @@ local function visitPlayer(other: Player)
 	end
 end
 
+-- Admin menu: another player to you.
+local function bringPlayer(other: Player)
+	local result = Net.call("AdminBring", { userId = other.UserId })
+	if result.ok then
+		Notifications.show(string.format("%s is here.", other.DisplayName), "success")
+	end
+end
+
 local function devCoins()
 	local result = Net.call("DevAddCoins", {})
 	if result.ok then
@@ -401,7 +409,7 @@ function App.start(player: Player?)
 	-- flight (F / admin menu / mobile buttons)
 	Flight.init(localPlayer)
 	FlightControls.init()
-	AdminPanel.init(visitPlayer)
+	AdminPanel.init(visitPlayer, bringPlayer)
 	Flight.Changed:Connect(function(flying, fast)
 		Hud.setFlying(flying, fast)
 		FlightControls.setVisible(flying)

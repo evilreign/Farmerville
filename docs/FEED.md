@@ -9,17 +9,24 @@ The same six as for water, with the same size, capacity and price (`src/shared/C
 table in docs/UPGRADES.md each one from the third on takes about 15 to 50 minutes to earn: Aluminum after 1 hour of
 play, Concrete after 2, Gilded after 4 and Marble after 5. The price doesn't go up with how many a player has.
 
-| Trough | Price | Holds |
-|---|---|---|
-| Plastic | 500 | 200 |
-| Wooden | 2,000 | 600 |
-| Aluminum | 50,000 | 1,500 |
-| Concrete | 750,000 | 3,000 |
-| Gilded | 10,000,000 | 5,000 |
-| Marble | 100,000,000 | 8,000 |
+| Trough | Rarity | Price | Holds |
+|---|---|---|---|
+| Plastic | Common | 500 | 200 |
+| Wooden | Uncommon | 2,000 | 600 |
+| Aluminum | Rare | 50,000 | 1,500 |
+| Concrete | Epic | 750,000 | 3,000 |
+| Gilded | Legendary | 10,000,000 | 5,000 |
+| Marble | Mythic | 100,000,000 | 8,000 |
+
+The rarity only shows on the trough's card. Any animal uses any trough, and crates don't give them.
 
 They only work inside
 a closed fence or in the barn. One trough can hold several kinds of feed at once.
+
+Pointing at a trough, tapping it, or looking at it with a gamepad shows its card
+(`src/client/UI/TroughCard.luau`): name, rarity, how full it is and each feed in it. One of yours that
+animals can't get to has a red "!" over it (`src/client/TroughSigns.luau`). Close by, a few words over the
+nearest "!" say why, and the card says what to do about it.
 
 ## Feed
 

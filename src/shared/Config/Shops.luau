@@ -9,7 +9,8 @@ local Progression = require(script.Parent.Progression)
 export type Shop = {
 	id: string,
 	stall: number,
-	title: string, -- sign above the stall
+	title: string, -- sign above the stall, and the title of its menu
+	signText: string?, -- the same words in two lines, for the sign, where one line would be too small
 	npcName: string,
 	tagline: string,
 	open: boolean,
@@ -49,7 +50,8 @@ local Shops: { Shop } = {
 	{
 		id = "water",
 		stall = 3,
-		title = "Wells & Troughs",
+		title = "Wells, Buckets & Troughs",
+		signText = "Wells, Buckets\n& Troughs",
 		npcName = "Marina",
 		tagline = "Troughs from plastic to marble, bigger buckets and faster wells.",
 		open = true,

@@ -1,7 +1,9 @@
 -- The Admin menu's Players page: everybody else in the server, each with a button that takes you
--- to them (server AdminService, AdminVisit). Only for AdminPanel.
---   AdminPlayers.build(page, visit, changed) -> onShow
+-- to them or brings them to you, whichever is chosen over the list (server AdminService,
+-- AdminVisit and AdminBring). Only for AdminPanel.
+--   AdminPlayers.build(page, visit, bring, changed) -> onShow
 --       visit(other)   goes there (App)
+--       bring(other)   brings them here (App); returns when it is over
 --       changed()      the page has another height
 local Players = game:GetService("Players")
 
@@ -13,13 +15,41 @@ local AdminPlayers = {}
 
 local ROW = 44
 
-function AdminPlayers.build(page: Frame, visit: (any) -> (), changed: () -> ()): () -> ()
-	C.label({ Name = "Title", Text = "Teleport to", FontFace = Theme.Fonts.western, TextSize = 19, TextColor3 = Theme.Colors.woodText, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = page })
+function AdminPlayers.build(page: Frame, visit: (any) -> (), bring: (any) -> (), changed: () -> ()): () -> ()
+	local modes = C.frame({ Name = "Modes", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 0, Parent = page })
+	Theme.list(modes, Enum.FillDirection.Horizontal, 8)
+	local title = C.label({ Name = "Title", Text = "", FontFace = Theme.Fonts.western, TextSize = 17, TextColor3 = Theme.Colors.woodText, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = page })
+	local bringing = false
+	local modeButtons: { any } = {}
+	local function choose(on: boolean)
+		bringing = on
+		title.Text = if on then "Who should come to you?" else "Who do you want to go to?"
+		modeButtons[1].setStyle(if on then "wood" else "gold")
+		modeButtons[2].setStyle(if on then "gold" else "wood")
+	end
+	for i, text in { "Go to them", "Bring to me" } do
+		local _, api = C.button({
+			Name = if i == 1 then "Go" else "Bring",
+			text = text,
+			style = "wood",
+			art = true,
+			textSize = 15,
+			Size = UDim2.new(0.5, -4, 0, 32),
+			LayoutOrder = i,
+			Parent = modes,
+			onClick = function()
+				choose(i == 2)
+			end,
+		})
+		modeButtons[i] = api
+	end
+	choose(false)
 	local nobody = C.label({ Name = "Nobody", Text = "Nobody else is in this server.", FontFace = Theme.Fonts.bodyBold, TextSize = 16, TextColor3 = Theme.Colors.woodText, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 2, Parent = page })
 	local rows: { [any]: GuiObject } = {}
 
 	local function add(other: any)
-		local button = C.button({
+		local button, api
+		button, api = C.button({
 			Name = "Visit_" .. other.Name,
 			text = "",
 			style = "wood",
@@ -27,7 +57,13 @@ function AdminPlayers.build(page: Frame, visit: (any) -> (), changed: () -> ()):
 			Size = UDim2.new(1, 0, 0, ROW),
 			Parent = page,
 			onClick = function()
-				visit(other)
+				if not bringing then
+					visit(other)
+					return
+				end
+				api.setEnabled(false)
+				bring(other)
+				api.setEnabled(true)
 			end,
 		})
 		local function words(name: string, text: string, y: number, height: number, font: Font, color: Color3)

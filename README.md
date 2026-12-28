@@ -59,12 +59,13 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | In build mode: drag | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
 | In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold stands where the middle of the screen points while you walk and look around, until the check button. A finger on it drags it to another place on the screen. Animals are placed the same way. Check: `lune run tests/build_touch/check.luau` |
 | In build mode: **?** | The build lesson again, or the end of it (docs/TUTORIAL.md) |
-| In build mode on a gamepad | What you hold stands where the middle of the screen points, while the sticks walk and look around. **RT** places or selects, **LB** and **RB** (or D-pad left and right) turn, D-pad up and down take another item, **LT** switches Snap, **B** cancels and then leaves. A selected item: **RT** moves it, **LT** moves the whole pen, **Y** stores it, **X** makes a gate. Animals are placed the same way. Check: `lune run tests/build_touch/pad.luau` |
+| In build mode on a gamepad | What you hold stands where the middle of the screen points, while the sticks walk and look around. **RT** places or selects, **LB** and **RB** (or D-pad left and right) turn, D-pad up and down take another item, **LT** switches Snap, **B** cancels and then leaves. A selected item: **RT** moves it, **LT** moves the whole pen, **Y** stores it, the right stick pressed stores all the fences that hang together, **X** makes a gate. Animals are placed the same way. Check: `lune run tests/build_touch/pad.luau` |
 | In build mode: move a fence | Its ends join other fences, the barn or the grid |
 | **R** / **Shift+R** | Rotate 15 degrees. While you hold an item, keep it down to turn smoothly and let go at any angle; the next press lines it up again. Fences and paths keep to steps. The turn buttons on a phone and the D-pad do the same |
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
+| **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. Not while an animal in there could get out |
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
