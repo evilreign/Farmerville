@@ -344,6 +344,40 @@ check("a thing that lands on a path stands on it", result.ok and math.abs(trough
 result = moveAll(walls[1], 0, 40)
 check("and comes down again beside it", result.ok and math.abs(trough.y) < 1e-4, result.error or trough.y)
 
+-- "Store all": the fences that hang together, whether they close a pen or not.
+walls = pen(-80, -80, 16, 16)
+trough = rec("trough_wooden", -72, -72)
+local spur = rec("fence_t2", -60, -80, { len = 8 }) -- goes on from a corner of the pen
+local apart = rec("fence_t1", -40, -80, { len = 8 })
+farm(walls, { trough, spur, apart })
+local bag = table.clone(state.data.inventory)
+local animals = 0
+PlotService.penWatchers[1] = function(_, was, after)
+	return if FarmPens.at(was, -72, -72) and not FarmPens.at(after, -72, -72) then animals else 0
+end
+count, animals = total(), 1
+local function storeAll(fence: any, n: number?): any
+	return handlers.StoreFences(player, { uid = fence.uid, count = n })
+end
+result = storeAll(walls[1], 9)
+check("not with an animal in the pen", not result.ok and total() == count and string.find(result.error, "An animal lives in there", 1, true) == 1, result.error)
+animals = 3
+check("it says how many", string.find(storeAll(walls[1]).error, "3 animals", 1, true) == 1)
+animals = 0
+check("not when the fences are others than the player saw", not storeAll(walls[1], 8).ok and total() == count)
+check("nor by something else than a fence", not storeAll(trough).ok and not handlers.StoreFences(player, {}).ok)
+result = storeAll(walls[1], 9)
+check("all of them go in the bag, the gate too", result.ok and result.stored == 9 and state.data.inventory.fence_t1 == bag.fence_t1 + 8 and state.data.inventory.fence_t2 == 1, result.error)
+check("and only they", total() == "2 2 2" and state.records[trough.uid] ~= nil and state.records[apart.uid] ~= nil, total())
+check("the pen is gone", areaAt(-72, -72) == 0)
+check("a second press finds nothing", not storeAll(walls[1], 9).ok and state.data.inventory.fence_t1 == bag.fence_t1 + 8)
+-- Two runs that only meet at the barn are two.
+local one = rec("fence_t1", LEFT - 4, 40, { len = 8 })
+local two = rec("fence_t1", LEFT - 4, 30, { len = 8 })
+farm({ one, two })
+result = storeAll(one)
+check("the barn doesn't tie fences together", result.ok and result.stored == 1 and state.records[two.uid] ~= nil, result.stored)
+
 if failed > 0 then
 	error(failed .. " failed")
 end

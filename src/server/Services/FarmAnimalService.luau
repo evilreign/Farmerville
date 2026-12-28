@@ -2854,6 +2854,19 @@ local function penMoved(player: any, group: PenGroup.Group, motion: PenGroup.Mot
 	end
 end
 
+-- Fences are about to be stored all at once: how many animals could get out, that can't now?
+-- One that is out on the leash counts where it lives.
+local function wouldGetOut(player: any, before: FarmPens.Farm, after: FarmPens.Farm): number
+	local count = 0
+	for _, a in farms[player] or {} do
+		local p, _, up = homeOf(a)
+		if a.alive and not up and FarmPens.strengthAt(before, p.X, p.Y) >= a.tier and FarmPens.strengthAt(after, p.X, p.Y) < a.tier then
+			count += 1
+		end
+	end
+	return count
+end
+
 -- A place on the barn's ground floor for an animal, as near as can be. Nil when it
 -- doesn't fit in, or there is no space left.
 type Newcomer = { player: any, plot: any, rec: any, side: number, spine: number }
@@ -3071,6 +3084,7 @@ function FarmAnimalService.start()
 	folder = f :: Folder
 
 	table.insert(PlotService.penMovers, penMoved)
+	table.insert(PlotService.penWatchers, wouldGetOut)
 	table.insert(PlotService.barnGrowers, barnGrows)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil

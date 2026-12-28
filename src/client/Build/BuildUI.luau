@@ -11,7 +11,7 @@
 --   ui:showAll()                every kind of item, from the first one
 --   ui:nextItem(1 or -1) -> itemId?   the one after or before the item in hand
 --   ui:setActions(buttons?, pad?)   touch and gamepad: what can be done with the selected item, in the
---                               same place as turn and place; { text, icon, emoji, fn, key }, the main
+--                               same place as turn and place; { text, icon, emoji, fn, key, style? }, the main
 --                               one first. pad: they show their `key`, the gamepad's button
 --   BuildUI.tile(opts) -> button, api   a wooden button with a picture and a word
 --   BuildUI.touchControls(parent, callbacks) -> frame, turnButtons   turn, cancel and confirm for thumbs
@@ -604,6 +604,7 @@ function BuildUI:setActions(buttons: { { [string]: any } }?, pad: boolean?)
 		local column, row = place % 2, place // 2
 		BuildUI.tile({
 			Name = b.text,
+			style = b.style,
 			icon = b.icon,
 			emoji = b.emoji,
 			text = b.text,

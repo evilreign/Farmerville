@@ -25,7 +25,7 @@
 -- Controls (gamepad): what is in the middle of the screen counts, and what you hold follows it
 -- while you walk and look around. RT place / select, LB and RB (or D-pad left and right) turn,
 -- D-pad up and down take the previous / next item, LT snap, B cancel and then leave. A selected
--- item: RT move, LT move all, Y store, X gate.
+-- item: RT move, LT move all, Y store, right stick pressed store all, X gate.
 --
 -- Controls (touch): tap an item to select it, or press it and drag it straight away. What you
 -- place or move stands where the middle of the screen points while you walk and look around,
@@ -88,7 +88,7 @@ local DRAG_START = 1 -- studs an item has to be dragged before it leaves its pla
 local DRAG_ACTION = "FV_BuildDrag"
 local PAD_ACTION = "FV_BuildPad"
 local PAD_TURNS: { [string]: number } = { ButtonL1 = 1, ButtonR1 = -1, DPadLeft = 1, DPadRight = -1 }
-local PAD_ACTIONS: { [string]: string } = { ButtonL2 = "LT", ButtonY = "Y", ButtonX = "X" } -- for the selected item
+local PAD_ACTIONS: { [string]: string } = { ButtonL2 = "LT", ButtonY = "Y", ButtonX = "X", ButtonR3 = "R3" } -- for the selected item
 local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
 local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
@@ -315,6 +315,10 @@ local function hideActionBar()
 		s.actionBar:Destroy()
 		s.actionBar = nil
 	end
+	for _, box in s.groupBoxes do
+		box:Destroy()
+	end
+	table.clear(s.groupBoxes)
 	s.ui:setActions(nil)
 end
 
@@ -441,7 +445,38 @@ end
 local beginMove: (Model) -> ()
 local beginPenMove: (Model) -> ()
 
-local function showActionBar(model: Model)
+local showActionBar: (Model, boolean?) -> ()
+
+-- "Store all": the first press shows which fences go and asks, the second one stores them.
+local function storeAll(model: Model, fences: { Model }, sure: boolean)
+	local s = session
+	if s.busy then
+		return
+	elseif not sure then
+		showActionBar(model, true)
+		for _, one in fences do
+			local box = Instance.new("SelectionBox")
+			box.Adornee = one.PrimaryPart or one
+			box.Color3 = Placement.INVALID_COLOR
+			box.LineThickness = 0.08
+			box.Parent = Placement.clientFolder()
+			table.insert(s.groupBoxes, box)
+		end
+		return
+	end
+	s.busy = true
+	local result = call("StoreFences", { uid = model:GetAttribute("Uid"), count = #fences })
+	s.busy = false
+	if result.ok then
+		notify(string.format("Stored %d fences in your inventory.", #fences), "success")
+	end
+	if session == s then
+		deselect()
+	end
+end
+
+-- sure: "Store all" was pressed once.
+showActionBar = function(model: Model, sure: boolean?)
 	hideActionBar()
 	local s = session
 	s.actions = {}
@@ -471,6 +506,14 @@ local function showActionBar(model: Model)
 			rotateSelected(-90)
 		end })
 		table.insert(buttons, { text = "Store", key = "Y", icon = icons.Store, emoji = "📦", fn = storeSelected })
+	end
+	if isFence and not s.practice and s.plotModel then
+		local fences = PenMove.joined(model, s.plotModel, s.plotCF)
+		if #fences > 1 then
+			table.insert(buttons, { text = if sure then "Sure? " .. #fences else "Store all", key = "R3", style = if sure then "danger" else nil, icon = icons.Store, emoji = "📦", fn = function()
+				storeAll(model, fences, sure == true)
+			end })
+		end
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
@@ -505,7 +548,7 @@ local function showActionBar(model: Model)
 	uiScale.Parent = inner
 	Theme.list(inner, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	for i, b in buttons do
-		BuildUI.tile({ Name = b.text, icon = b.icon, emoji = b.emoji, text = b.text, Size = Vector2.new(tile, tile), LayoutOrder = i, Parent = inner, onClick = b.fn })
+		BuildUI.tile({ Name = b.text, style = b.style, icon = b.icon, emoji = b.emoji, text = b.text, Size = Vector2.new(tile, tile), LayoutOrder = i, Parent = inner, onClick = b.fn })
 	end
 	gui.Parent = Context.playerGui
 	s.actionBar = gui
@@ -1358,6 +1401,7 @@ function BuildMode.enter(itemId: string?)
 		touchMode = lastInputIsTouch(),
 		padMode = PadAim.isOn(),
 		prompts = true,
+		groupBoxes = {}, -- round the fences that "Store all" asks about
 		actions = {}, -- of the selected item, by the gamepad's button
 		aimPoint = nil,
 	}
@@ -1615,8 +1659,8 @@ function BuildMode.enter(itemId: string?)
 		end
 		if session ~= s or (GuiService.SelectedObject and key ~= Enum.KeyCode.ButtonB) or GuiService.MenuIsOpen then
 			return Enum.ContextActionResult.Pass
-		elseif (key == Enum.KeyCode.ButtonX or key == Enum.KeyCode.ButtonY) and not (s.mode == "select" and s.selected) then
-			return Enum.ContextActionResult.Pass -- for a prompt
+		elseif (key == Enum.KeyCode.ButtonX or key == Enum.KeyCode.ButtonY or key == Enum.KeyCode.ButtonR3) and not (s.mode == "select" and s.selected) then
+			return Enum.ContextActionResult.Pass -- for a prompt, or the camera
 		elseif state ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Sink
 		end
@@ -1654,7 +1698,7 @@ function BuildMode.enter(itemId: string?)
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonR1, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonR1, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonR3, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown)
 	maid:give(function()
 		ContextActionService:UnbindAction(PAD_ACTION)
 	end)

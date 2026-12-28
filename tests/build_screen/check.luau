@@ -346,8 +346,8 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
 	if s[1] == "phone_fence" or s[1] == "console_fence" then
 		local list = {}
-		for i, a in { { "Move", "Move" }, { "Move all", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "No gate", "Fence" } } do
-			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear(""), key = ({ "RT", "LT", "RB", "Y", "X" })[i] }
+		for i, a in { { "Move", "Move" }, { "Move all", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "Sure? 24", "Store" }, { "No gate", "Fence" } } do
+			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear(""), key = ({ "RT", "LT", "RB", "Y", "R3", "X" })[i], style = if i == 5 then "danger" else nil }
 		end
 		ui:setActions(list, pad)
 	end

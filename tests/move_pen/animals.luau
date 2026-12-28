@@ -74,6 +74,21 @@ check("but its place moves", math.abs(records.leashed.placed.x - goal("leashed")
 check("one beside the pen stays", (where("outside") - v(6, -10)).Magnitude < 0.01)
 check("and so does one in the barn", (where("barn") - v(-8, 20)).Magnitude < 0.01)
 check("no animal is lost or doubled", #plot.data.animals == 4 and #server.animals() == 4)
+
+-- "Store all": who could get out?
+local function penOf(sides: { any }): any
+	return FarmPens.build(sides, plot.data.barn, Progression.BARN_TIERS[plot.data.barnTier])
+end
+local round = { v(10, -14), v(28, -14), v(28, 6), v(10, 6) }
+local sides = {}
+for i, a in round do
+	table.insert(sides, { id = "g" .. i, a = a, b = round[i % 4 + 1], tier = 99 })
+end
+local strong, none = penOf(sides), penOf({})
+local watch = server.PlotService.penWatchers[1]
+check("storing the fence would let out the one in it and the one on the leash", watch(player, strong, none) == 2, watch(player, strong, none))
+check("nobody gets out when the pen stays", watch(player, strong, strong) == 0)
+check("those that are loose already don't count", watch(player, none, none) == 0)
 if failed > 0 then
 	error(failed .. " failed")
 end
