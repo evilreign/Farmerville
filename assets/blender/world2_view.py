@@ -33,6 +33,8 @@ VIEWS = {
     "side": ((34, 12, 175), (-70, 7, 215), 24),
     "other": ((-34, 12, 215), (70, 7, 175), 24),
     "wide": ((0, 40, 60), (0, 0, 260), 18),
+    "border": ((3, 11, -75), (0, 9, 60), 22),                # through the zone's gate, from the zone before it
+    "borderback": ((3, 11, 80), (0, 9, -60), 22),
     "hub": ((0, 10, -84), (0, 9, 0), 22),
 }
 
@@ -52,8 +54,8 @@ def at(x, y, z):
     return Vector((x, -z, y))
 
 
-def flat(name, color, trail=None):
-    """Painted ground; where the vertices say so, it runs softly into the trail's colour."""
+def painted(name):
+    """Rock in the colour of the terrain's material at each vertex, with soft brushwork."""
     m = bpy.data.materials.new(name)
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Roughness"].default_value = 1
@@ -65,30 +67,24 @@ def flat(name, color, trail=None):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    lin = SA.srgb(tuple(c * 255 for c in color))
     ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.35, 0.65
-    ramp.color_ramp.elements[0].color = tuple(c * 0.82 for c in lin[:3]) + (1,)
-    ramp.color_ramp.elements[1].color = tuple(min(1, c * 1.12) for c in lin[:3]) + (1,)
+    ramp.color_ramp.elements[0].color = (0.82, 0.82, 0.82, 1)
+    ramp.color_ramp.elements[1].color = (1.12, 1.12, 1.12, 1)
     nt.links.new(n.outputs["Fac"], ramp.inputs["Fac"])
-    out = ramp.outputs["Color"]
-    if trail:
-        a, mix, edge = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeMapRange")
-        a.attribute_name, mix.data_type = "trail", "RGBA"
-        edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.3, 0.7
-        nt.links.new(a.outputs["Fac"], edge.inputs["Value"])
-        nt.links.new(edge.outputs["Result"], mix.inputs["Factor"])
-        nt.links.new(out, mix.inputs["A"])
-        mix.inputs["B"].default_value = SA.srgb(tuple(c * 255 for c in trail))
-        out = mix.outputs["Result"]
+    a, mix = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeMix")
+    a.attribute_name, mix.data_type, mix.blend_type = "rock", "RGBA", "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1
+    nt.links.new(a.outputs["Color"], mix.inputs["A"])
+    nt.links.new(ramp.outputs["Color"], mix.inputs["B"])
+    out = mix.outputs["Result"]
     nt.links.new(out, b.inputs["Base Color"])
     return m
 
 
 def rock(data, lo, hi):
     """The floor, walls and ceiling between two local z, from the grid the game's layout gave."""
-    look = data["looks"][ZONE - 1]
-    mats = [flat("floor", look["floor"], look["trail"]), flat("wall", look["wall"]), flat("beyond", look.get("beyond") or look["floor"], look["trail"])]
-    cells = {(x, z): (f, c, k) for x, z, f, c, k in data["grid"] if lo - 8 <= z <= hi + 8}
+    mats = [painted("floor"), painted("wall")]
+    cells = {(x, z): (f, c, k, below, above) for x, z, f, c, k, below, above in data["grid"] if lo - 8 <= z <= hi + 8}
     for name, pick in (("Floor", 0), ("Ceiling", 1)):
         index, verts, faces, kinds = {}, [], [], []
         for key, cell in cells.items():
@@ -98,14 +94,15 @@ def rock(data, lo, hi):
             quad = [(x, z), (x + 4, z), (x + 4, z - 4), (x, z - 4)]
             if all(q in index for q in quad):
                 faces.append([index[q] for q in quad])
-                kinds.append(1 if pick or cell[2] == 2 else 2 if cell[2] == 3 else 0)
+                kinds.append(1 if pick or cell[2] == 2 else 0)
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
         for m in mats:
             me.materials.append(m)
         me.polygons.foreach_set("material_index", kinds)
         me.polygons.foreach_set("use_smooth", [True] * len(faces))
-        me.attributes.new("trail", "FLOAT", "POINT").data.foreach_set("value", [float(c[2] == 1) for c in cells.values()])
+        shades = me.attributes.new("rock", "FLOAT_COLOR", "POINT")
+        shades.data.foreach_set("color", [v for c in cells.values() for v in SA.srgb(tuple(255 * u for u in (c[3 + pick] or c[4 - pick] or (0.5, 0.5, 0.5))))])
         o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
 
@@ -131,6 +128,9 @@ def main():
             models.setdefault(o.name.split("__")[0], []).append((o.data, o.location.copy(), shiny, o.name.split("__")[1].split(".")[0]))
         bpy.data.objects.remove(o)
     look = data["looks"][ZONE - 1]
+    if "border" in names[0] and ZONE > 1:                    # in a gate the light is halfway between the two zones
+        before = data["looks"][ZONE - 2]
+        look = {k: [(p + q) / 2 for p, q in zip(v, before[k])] if k in ("ambient", "haze", "tint") else (v + before[k]) / 2 if k == "density" else v for k, v in look.items()}
     ambient = SA.srgb(tuple(c * 255 for c in look["ambient"]))
     sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
     for link in list(sc.world.node_tree.links):
