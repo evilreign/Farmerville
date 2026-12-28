@@ -123,7 +123,7 @@ local OPEN_SHAPES = {
 	"W1_BambooRaft", "W1_CaveMouth_C", "W1_CaveMouth_D", "W1_DugoutCanoe", "W1_ExplorerTent", "W1_Hammock", "W1_JungleFalls",
 	"W1_JungleGate", "W1_JungleTemple", "W1_Lagoon", "W1_MangroveRoots", "W1_RopeBridge", "W1_StiltHut", "W1_TempleArch", "W1_VineArch",
 	-- the savannah
-	"W1_AcaciaLog", "W1_BaobabArch", "W1_Boardwalk", "W1_BoneRibs", "W1_Campfire", "W1_CaveMouth_E", "W1_CaveMouth_F", "W1_LionRock", "W1_RockArch",
+	"W1_AbandonedMine", "W1_AcaciaLog", "W1_BaobabArch", "W1_Boardwalk", "W1_BoneRibs", "W1_Campfire", "W1_CaveMouth_E", "W1_CaveMouth_F", "W1_LionRock", "W1_RockArch",
 	"W1_SafariTent", "W1_SafariTower", "W1_SafariTruck", "W1_SavannahFalls", "W1_SavannahGate", "W1_WateringHole",
 }
 

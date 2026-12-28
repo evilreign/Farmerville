@@ -84,6 +84,8 @@ return {
 	Feed_Tear = 129358590781761,
 	Feed_Pour = 94639603622368,
 	Feed_PourHigh = 79906406071959,
+	Dig_Pickaxe = 0,
+	Dig_Shovel = 0,
 	Bull_Idle = 101819473225088,
 	Bull_Eyes = 134088843625778,
 	Bull_Ride = 81964786338652,

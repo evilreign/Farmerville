@@ -27,6 +27,9 @@ where the wild animals live. Wild animals don't appear in the farm world.
   Nobody is told when one comes out or where it is: players find it by looking. For each zone
   with players in it that is a gold one about every 2 hours and a diamond one about every 7; more
   often when players catch animals and make room.
+- **Abandoned mine**: at the far end, right of the stone lion, half buried. Players dig it out and it takes
+  them to World 2 (docs/WORLD2.md, "The way in"). `World1Layout.MINE` says where; `W1Pack_SavannahMine` is
+  the model.
 
 | Zone | Length | Look | Animals, weakest first (`Animals.ZONES`) |
 |---|---|---|---|
@@ -103,6 +106,7 @@ game.Players.LocalPlayer.Character:PivotTo(CFrame.new(5000, 5, 14))
 | `src/server/Services/World1Service.luau` | Who is in which zone, tickets at the barrier, the animals |
 | `src/client/World1.luau` | Opens the barrier for you if you may pass; the blinking eyes in the tunnels |
 | `assets/blender/world1.py` | Makes the assets |
+| `assets/blender/world1_mine.py` | Makes the abandoned mine. `world1_mine_view.py` takes pictures of it: buried, half dug and open |
 
 **Moving things**: the swirls in the tunnels turn (`SWIRL_SPEED` in `World1.luau`, tag `FV_Spin`). Models
 listed in `FIRES` there burn: their `Glow` part gets flames, embers, smoke and light, and the client

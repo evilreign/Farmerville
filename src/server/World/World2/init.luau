@@ -785,6 +785,10 @@ local function buildZone(zone: Layout.Zone, look: Types.Scenery, rng: Random)
 			if Layout.zoneDistance(x, z, zone.id) > -item.r or z > zone.top - 30 or z < zone.bottom + 30 then
 				return false
 			end
+			local link = Layout.toLocal(Layout.LINK_PORTAL_CFRAME.Position)
+			if (x - link.X) ^ 2 + (z - link.Z) ^ 2 < (item.r + Layout.LINK_CLEAR_RADIUS) ^ 2 then
+				return false -- the portal under it needs the headroom
+			end
 			return true
 		end)
 	end

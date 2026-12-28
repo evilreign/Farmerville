@@ -87,6 +87,15 @@ for _, zone in World1Layout.ZONES do
 	table.insert(World1Layout.SELLERS, { zone = zone.id, x = x, z = z, cframe = place(x, z, 0, z + 14) })
 end
 
+-- The abandoned mine, the way down into World 2, in the end wall beside the great lion. Its
+-- dark begins at (x, z) and it faces the valley (+Z). World1.luau builds it.
+World1Layout.MINE = {
+	x = 42,
+	z = World1Layout.VALLEY_END_Z - 5,
+	dig = World1Layout.toWorld(42, 3, World1Layout.VALLEY_END_Z + 21), -- where the prompts are
+	door = World1Layout.toWorld(42, 4, World1Layout.VALLEY_END_Z + 5),
+}
+
 local function smoothstep(e0: number, e1: number, x: number): number
 	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)
 	return t * t * (3 - 2 * t)
