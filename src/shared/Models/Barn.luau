@@ -1212,6 +1212,18 @@ function Barn.build(model: Model, tier: any, rng: Random)
 			end
 		end
 	end
+	-- A ground-floor post on the pen side that would stand in a doorway stands beside it instead,
+	-- at the nearer jamb.
+	local function besideDoors(z: number): number
+		for _, c in sideDoors do
+			local centre = -D / 2 + c
+			local clear = sdw / 2 + 0.45 + 0.3 -- half the doorway, half the post and a gap
+			if math.abs(z - centre) < clear then
+				return centre + (if z < centre then -clear else clear)
+			end
+		end
+		return z
+	end
 	-- wall posts at each bent on both storeys. Nothing crosses the loft: tall animals and
 	-- things stand up there, right up to the roof (owner's request)
 	for _, z in bents do
@@ -1221,7 +1233,7 @@ function Barn.build(model: Model, tier: any, rng: Random)
 			if not onStairs then
 				blk(V3(0.7, joistY - yF, 0.9), CF(xi0 + 0.35, yF + (joistY - yF) / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
 			end
-			blk(V3(0.7, joistY - yF, 0.9), CF(xi1 - 0.35, yF + (joistY - yF) / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
+			blk(V3(0.7, joistY - yF, 0.9), CF(xi1 - 0.35, yF + (joistY - yF) / 2, besideDoors(z)), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
 		end
 		if not overOpening then
 			blk(V3(0.7, U, 0.9), CF(xi0 + 0.35, G + U / 2, z), MAT.Wood, vary(PAL.timber, 0.05), DECOR)
