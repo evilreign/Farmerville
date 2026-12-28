@@ -448,7 +448,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	end, isAdmin = function()
 		return false
 	end }
-	local Check = setmetatable({ string = function(value)
+	local Check = setmetatable({ finite = function(value)
+		return type(value) == "number" and value == value and math.abs(value) ~= math.huge
+	end, string = function(value)
 		return if type(value) == "string" then value else nil
 	end, int = function(value, min, max)
 		return if type(value) == "number" and value % 1 == 0 and value >= min and value <= max then value else nil
@@ -533,9 +535,12 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	server.PlotService = loaded["src/server/Services/PlotService"]
 	server.run = run
 	server.workspace = workspace
-	-- One of the services that are left out, for real.
-	function server.real(name: string): any
+	-- One of the services that are left out, for real. `with`: stand-ins for it, by path.
+	function server.real(name: string, with: { [string]: any }?): any
 		local path = "src/server/Services/" .. name
+		for at, standIn in with or {} do
+			loaded[at] = standIn
+		end
 		real[path], loaded[path] = true, nil
 		return run(path)
 	end

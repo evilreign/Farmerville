@@ -1,7 +1,10 @@
 -- The Admin button in the top-right corner and the menu under it. Only shown
 -- to players the server lists as admins (src/server/Admins.luau); the server
 -- checks again on every action (src/server/Services/AdminService.luau).
---   AdminPanel.init()
+--   AdminPanel.init(visit)   visit(other): goes to that player (App)
+-- Pages 1 and 2 are here, the Spawn page in AdminSpawn and the Players page in AdminPlayers.
+local AdminPlayers = require(script.Parent.AdminPlayers)
+local AdminSpawn = require(script.Parent.AdminSpawn)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
@@ -30,7 +33,7 @@ local ABOVE = TOP + 39 + 28 + GAP + ROW + GAP
 local BELOW = C.PANEL_EDGE + 4
 local started = false
 
-function AdminPanel.init()
+function AdminPanel.init(visit: (any) -> ())
 	if started then
 		return
 	end
@@ -61,14 +64,15 @@ function AdminPanel.init()
 	-- As high as its page, or what the screen has room for: then the page scrolls.
 	local view = C.scroll({ Name = "Pages", Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2, Visible = false, ScrollBarImageColor3 = Theme.Colors.woodEdge, ScrollBarImageTransparency = 0, Parent = body })
 
-	-- The pages, and the numbered buttons under the sign that switch them.
+	-- The pages, and the buttons under the sign that switch them.
 	local pages: { Frame } = {}
 	local tabs: { any } = {}
+	local onShow: { [number]: () -> () } = {}
 	local shownPage = 1
 	local function fit()
 		local content = -GAP
 		for _, item in pages[shownPage]:GetChildren() do
-			if item:IsA("GuiObject") then
+			if item:IsA("GuiObject") and item.Visible then
 				content += item.Size.Y.Offset + GAP
 			end
 		end
@@ -85,11 +89,14 @@ function AdminPanel.init()
 		view.Visible = State.current.isAdmin
 		for i, frame in pages do
 			frame.Visible = State.current.isAdmin and i == number
-			tabs[i].setStyle(if i == number then "gold" else "wood")
+			if tabs[i] then
+				tabs[i].setStyle(if i == number or (i == 3 and number == 5) then "gold" else "wood")
+			end
 		end
 		fit()
 	end
-	local function newPage(number: number): Frame
+	-- Without a `tab` only another page leads there.
+	local function newPage(number: number, tab: string?, width: number?): Frame
 		local frame = C.frame({
 			Name = "Page" .. number,
 			Size = UDim2.fromScale(1, 0),
@@ -98,24 +105,32 @@ function AdminPanel.init()
 			Parent = view,
 		})
 		Theme.list(frame, Enum.FillDirection.Vertical, GAP)
-		local _, tab = C.button({
+		pages[number] = frame
+		if not tab then
+			return frame
+		end
+		local _, api = C.button({
 			Name = "Tab" .. number,
-			text = tostring(number),
+			text = tab,
 			style = "wood",
 			art = true,
-			textSize = 17,
-			Size = UDim2.fromOffset(64, 28),
+			textSize = 16,
+			Size = UDim2.fromOffset(width or 34, 28),
 			LayoutOrder = number,
 			Parent = header,
 			onClick = function()
 				view.CanvasPosition = Vector2.zero
+				if onShow[number] then
+					onShow[number]()
+				end
 				showPage(number)
 			end,
 		})
-		pages[number], tabs[number] = frame, tab
+		tabs[number] = api
 		return frame
 	end
-	local page1, page2 = newPage(1), newPage(2)
+	local page1, page2 = newPage(1, "1"), newPage(2, "2")
+	local spawnPage, playersPage, animalList = newPage(3, "Spawn", 66), newPage(4, "Players", 78), newPage(5)
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -346,6 +361,12 @@ function AdminPanel.init()
 	action(page2, 8, "Replay the tutorial", "AdminReplayTutorial", function()
 		return "The tutorial starts again from the first step."
 	end)
+
+	onShow[3] = AdminSpawn.build(spawnPage, animalList, function(choosing)
+		view.CanvasPosition = Vector2.zero
+		showPage(if choosing then 5 else 3)
+	end)
+	onShow[4] = AdminPlayers.build(playersPage, visit, fit)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
