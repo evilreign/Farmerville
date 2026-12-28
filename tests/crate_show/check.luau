@@ -92,6 +92,16 @@ for name, size in { computer = { 1920, 1080 }, phone = { 844, 390 }, upright = {
 	check("the camera on a " .. name, d > 7 and d < 28, string.format("%.1f studs", d))
 end
 
+-- Several beside each other: further back, and never closer than for one.
+for _, aspect in { 16 / 9, 390 / 844 } do
+	local one, two = CrateSpin.distance(aspect, 70), CrateSpin.distance(aspect, 70, 4.5)
+	check("two crates fit", two >= one and (two - 0.5) * math.tan(math.rad(35)) * aspect >= CrateSpin.SIDE + 4.5 - 1e-6, string.format("%.1f studs", two))
+end
+-- The server keeps a crate's place free of others until it is gone.
+local stands = tonumber(string.match(fs.readFile("src/server/Services/CrateService.luau"), "CrateService%.STANDS = ([%d%.]+)")) :: number
+local lasts = CrateSpin.WHEEL + PrizeSpin.plan(CrateSpin.PACE).total + CrateSpin.REVEAL + CrateSpin.HOLD + CrateSpin.LEAVE
+check("the server knows how long it stands there", stands >= lasts and stands < lasts + 2, string.format("%.2f of %.0f seconds", lasts, stands))
+
 if failed > 0 then
 	error(failed .. " checks failed")
 end
