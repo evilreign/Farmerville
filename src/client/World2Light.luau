@@ -12,7 +12,7 @@ local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local World2Light = {}
 
-local FADE = 45 -- studs on each side of a gate
+local FADE = 120 -- studs on each side of a gate
 local LOOK_EVERY = 0.1
 
 type Look = { ambient: Color3, haze: Color3, density: number, tint: Color3 }
@@ -41,7 +41,8 @@ local function readLooks(): { Look }?
 	return looks
 end
 
-local function mix(a: Look, b: Look, t: number): Look
+local function mix(a: Look, b: Look, along: number): Look
+	local t = along * along * (3 - 2 * along) -- begins and ends softly
 	return {
 		ambient = a.ambient:Lerp(b.ambient, t),
 		haze = a.haze:Lerp(b.haze, t),
