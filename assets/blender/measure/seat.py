@@ -39,7 +39,7 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.2, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.25,
     'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
-    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1,
+    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1,
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
 GAITS = ('Idle', 'Walk', 'Run', 'Flee')

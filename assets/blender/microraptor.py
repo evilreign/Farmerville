@@ -14,10 +14,9 @@ Clips (24 fps): Idle 72 (snapping looks, the hands open and close), Walk 18, Run
 Flee 9, Struggle 24, Exhausted 72, Squint 48.
 """
 
-from collections import Counter
-
 from compsognathus import Compsognathus
-from dino_common import (SIDES, TAU, Z, _len, bands, bpy, cone, fbm, flat_cone, main, math, mix, np, rgb, smoothstep, spline, two_legs, unit)
+from dino_common import (SIDES, TAU, Z, _len, bands, cone, fbm, flat_cone, main, math, mix, np, rgb, smoothstep, spline, two_legs, unit)
+from w2z4_mesh import drop_loose
 
 
 class Microraptor(Compsognathus):
@@ -130,26 +129,7 @@ class Microraptor(Compsognathus):
 		self.tongue(0.26, 0.5, 0.024)
 
 	def body_mesh(self):
-		"""Thinning out with symmetry leaves loose triangles across the middle line, on top of a skin that is already closed:
-		black fins on the nape and tail. They are the ones with an edge of their own on another edge that has two faces too many."""
-		ob = super().body_mesh()
-		me = ob.data
-		F = [tuple(p.vertices) for p in me.polygons]
-		edges = lambda f: [frozenset((f[k], f[(k + 1) % len(f)])) for k in range(len(f))]
-		skin = lambda f: self.kind[f[0]] == Z.BODY
-		loose = True
-		while loose:
-			count = Counter(e for f in F if skin(f) for e in edges(f))
-			loose = {f for f in F if skin(f) and min(count[e] for e in edges(f)) == 1 and max(count[e] for e in edges(f)) > 2}
-			F = [f for f in F if f not in loose]
-		print(f"loose triangles dropped: {len(me.polygons) - len(F)}; open edges left: {sum(n == 1 for n in count.values())}", flush=True)
-		new = bpy.data.meshes.new("Body")
-		new.from_pydata([v.co[:] for v in me.vertices], [], F)
-		new.validate()
-		ob.data = new
-		bpy.data.meshes.remove(me)
-		new.name = "Body"
-		return ob
+		return drop_loose(self, super().body_mesh())
 
 	def detail(self, P):
 		"""Elbows and wrists fold sharply and keep their triangles."""

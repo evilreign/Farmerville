@@ -70,6 +70,11 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Microraptor | `Microraptor_NightBlue`, `Microraptor_ForestGreen`, `Microraptor_Rust`, `Microraptor_PaleMoss` | `Microraptor_<Clip>` |
+| Psittacosaurus | `Psittacosaurus_MossBrown`, `Psittacosaurus_LeafGreen`, `Psittacosaurus_Ochre`, `Psittacosaurus_DuskyRed` | `Psittacosaurus_<Clip>` |
+| Glowcap Stag | `GlowcapStag_MossGreen`, `GlowcapStag_MoonWhite`, `GlowcapStag_DarkBrown`, `GlowcapStag_BlueGlow` | `GlowcapStag_<Clip>` |
+| Iguanodon | `Iguanodon_FernGreen`, `Iguanodon_Brown`, `Iguanodon_Grey`, `Iguanodon_DarkStriped` | `Iguanodon_<Clip>` |
+| Arthropleura | `Arthropleura_RustBrown`, `Arthropleura_BlackAndGold`, `Arthropleura_MossGreen`, `Arthropleura_DarkRed` | `Arthropleura_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -213,6 +218,13 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+
+### The animals of Glowcap Forest (World 2, zone 4)
+
+Microraptor, psittacosaurus, glowcap stag, iguanodon and arthropleura: import the five files of those names from
+`assets/Animals/Combined/`, the five `_Diamond.glb` files and `GlowcapStag_Gold.glb` from `assets/Animals/`, and
+`FarmPack_GoldWorld2Z4.glb` from `assets/Finishes/`, then run `sortImported()` and `sortAssets()`. The arthropleura has
+20 broad smooth plates instead of the real 28 to 32 knobbly ones: rows of small dark gaps and bumps upset people with trypophobia.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
@@ -635,6 +647,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
+# World 2, zone 4: microraptor, psittacosaurus, iguanodon (dino_common.py, w2z4_mesh.py), glowcap_stag (gem_common.py) and
+# arthropleura (zone8_common.py).
+/tmp/bvenv/bin/python assets/blender/iguanodon.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

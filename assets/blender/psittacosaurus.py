@@ -12,6 +12,7 @@ can raise and rattle them.
 
 from dino_common import *
 from dino_common import _len
+from w2z4_mesh import drop_loose
 
 BIG = 1.12  # the head is drawn with a skull of length 1 (a from 0 at the back to 1 at the beak), and built this much larger
 HEAD_AT, TILT = (2.08, 3.2), 10
@@ -87,7 +88,7 @@ class Psittacosaurus(Dino):
 		run=dict(bob=0.035, pitch=-6, neck=-10, tail=5, lift=2, arm=10, fore=2),  # the arms are held forward, clear of the knees
 		flee=dict(bob=0.045, pitch=-10, neck=-18, tail=6, lift=3, arm=16, fore=0),
 		graze=dict(hips=-34, chest=-10, neck=-52, head=8, crouch=0.14, up=0.14),
-		startle=dict(jump=0.21, crouch=0.09, pitch=7, neck=8),
+		startle=dict(jump=0.235, crouch=0.09, pitch=7, neck=8),
 		exhausted=dict(neck=-30, head=6))
 	FOLD_X = 0.06
 	FOLDS = [
@@ -269,7 +270,7 @@ class Psittacosaurus(Dino):
 		me = bpy.data.meshes.new("Body")
 		me.from_pydata(V[keep].tolist(), [], [tuple(int(new[i]) for i in f) for f in F])
 		ob.data = me
-		return ob
+		return drop_loose(self, ob)
 
 	@staticmethod
 	def no_slivers(V, F, poor=0.3):

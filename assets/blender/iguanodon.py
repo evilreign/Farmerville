@@ -21,6 +21,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dino_common import (SIDES, Dino, Trunk, _len, bands, cone, ell, fbm, flat_cone, four_legs, main, mix, noise3, rgb, rot_x,  # noqa: E402
 	smoothstep, spline, tube, unit)
+from w2z4_mesh import drop_loose  # noqa: E402
 
 # The skull and the lower jaw as lofts in head coordinates, back to front: a, b, half width, height above, depth below, squareness.
 # Measured from the photographed skulls in shares of the skull's length, 2.85 studs: highest far back, a long nearly straight
@@ -201,6 +202,9 @@ class Iguanodon(Dino):
 			c = mix(np.tile(C["root"] if key == "spike" else C[key] * 0.8, (len(P), 1)), C[key] if key == "spike" else np.minimum(C[key] * 1.35, 1), smoothstep(0.0, 0.5, t + 0.2 * streak))
 			return c * ((1 + 0.22 * streak) * (0.84 + 0.24 * smoothstep(-0.4, 0.9, N[:, 2])))[:, None]
 		return paint
+
+	def body_mesh(self):
+		return drop_loose(self, super().body_mesh())
 
 	def detail(self, P):
 		"""Hands and feet keep more of their triangles; the tail and the long flat flanks need few."""
