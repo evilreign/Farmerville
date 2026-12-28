@@ -25,7 +25,8 @@ Zones 4 to 9 have none yet. In the code zones are counted on from World 1's nine
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
-Before it opens to players: tickets and prices (`Worlds.luau`; until then its gates are free), items for its animals to give, and
+Before it opens to players: tickets and prices (`Worlds.luau`; the server lets everyone who may visit through for free, but
+`src/client/World2Barriers.luau` opens the barriers only for admins), items for its animals to give, and
 music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/valleys/check.luau`
 
 ## Change a zone

@@ -110,7 +110,9 @@ local fakes: any = {
 	AnimalInfo = { rollSize = function()
 		return 1
 	end },
-	AnimalNav = {},
+	AnimalNav = { ground = function(_, _, y)
+		return y
+	end },
 	AnimalHerd = { freeSpot = function() end, near = function()
 		return {}
 	end, limit = function()
@@ -134,6 +136,8 @@ local fakes: any = {
 	end },
 	TravelService = { onTravel = function(f)
 		travel = f
+	end, mayVisit = function(player)
+		return admins[player] == true
 	end },
 }
 local players: { any } = {}

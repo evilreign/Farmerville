@@ -50,7 +50,6 @@ local Valleys = require(Shared:WaitForChild("Valleys"))
 local WildOdds = require(Shared:WaitForChild("WildOdds"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 
-local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
 local Net = require(script.Parent.Net)
 local TravelService = require(script.Parent.TravelService)
@@ -127,8 +126,7 @@ local function admit(player: Player, valley: Valleys.Valley, zone: number): (boo
 		end
 		return true, nil
 	end
-	local world = Worlds.get(valley.world)
-	return (world ~= nil and world.open) or AdminList.isAdmin(player), "This zone isn't open yet."
+	return TravelService.mayVisit(player, valley.world), "This zone isn't open yet."
 end
 
 -- Back in front of the barrier they tried to pass: the one after `from`, by the valley's own count.
@@ -286,7 +284,10 @@ local function tunnelsOf(zone: number): { Tunnel }
 	end
 	for _, t in valley.layout.TUNNELS do
 		if t.zone == line.id then
-			table.insert(list, t)
+			-- The layout's height is not quite the real floor's (2 studs under it in the cave), and in
+			-- the dark there may be no ground to find: an animal in there stands as high as outside.
+			local up = Vector3.new(0, AnimalNav.ground(t.front.X, t.front.Z, t.front.Y) - t.front.Y, 0)
+			table.insert(list, { zone = zone, z = t.z, inward = t.inward, hidden = t.hidden + up, void = t.void + up, front = t.front + up })
 		end
 	end
 	return list

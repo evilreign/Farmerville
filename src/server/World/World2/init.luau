@@ -541,8 +541,8 @@ local function buildGate(zone: Layout.Zone)
 		Parent = holder,
 	})
 	barrier:SetAttribute("Zone", zone.id)
-	-- Not World 1's tag: its tickets don't open these. They stay shut until World 2 has a
-	-- service of its own, except for admins (client/World2Barriers).
+	-- Not World 1's tag: its tickets don't open these. They stay shut
+	-- for everyone but admins (client/World2Barriers), as World1Service has it on the server.
 	barrier:AddTag("W2_Barrier")
 	for side = -1, 1, 2 do
 		local plate = Build.part({
