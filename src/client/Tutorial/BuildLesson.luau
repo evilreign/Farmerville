@@ -35,7 +35,8 @@ local INVENTORY = { [GNOME] = 1, [FENCE] = 3 }
 
 export type Device = "touch" | "keys" | "pad"
 -- What to do now: a button to press, a place in the world, or only words.
-export type Hint = { text: string, detail: string?, picture: string?, button: GuiObject?, at: Vector3?, label: string?, model: Model?, key: string? }
+export type Hint = { text: string, detail: string?, picture: string?, button: GuiObject?, at: Vector3?, label: string?, model: Model?, picked: Model?, key: string? }
+-- model: the thing to click or look at. picked: it is, and the hint is about it.
 -- key: the gamepad's own button for it; without one, `button` is chosen and A presses it.
 -- s: build mode's session. did(what): since the step began.
 type Look = { s: any, practice: any, device: Device, did: (what: string) -> boolean, from: Vector3? }
@@ -134,9 +135,11 @@ local function onPlaced(look: Look, id: string, word: string, name: string, word
 		return cancelHint(look, if s.mode == "fence" then "Stop" else "Cancel")
 	elseif s.selected and s.selected.model == model then
 		if look.device == "pad" then
-			return { text = PAD[name][2], detail = detail, button = action(name), key = PAD[name][1] }
+			return { text = PAD[name][2], detail = detail, button = action(name), key = PAD[name][1], picked = model }
 		end
-		return press(look, words, action(name), detail)
+		local hint = press(look, words, action(name), detail)
+		hint.picked = model
+		return hint
 	end
 	local verb = if look.device == "touch" then "Tap" else "Click"
 	return {
@@ -474,6 +477,7 @@ local function tick()
 		until not step.done(look)
 	end
 	local hint = step.hint(look)
+	this.practice.wanted = hint.model or hint.picked
 	this.seeking = if hint.model then this.seeking or os.clock() else nil
 	if hint.model and os.clock() - (this.seeking :: number) >= HELP_SECONDS then
 		BuildMode.selectPractice(hint.model)
