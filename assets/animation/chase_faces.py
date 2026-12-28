@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "src", "shared", "Chase", "FaceFrames.luau")
 SKIP = ("RaceChicken_",)  # race chickens never get chased
 FACE_BONES = ("Head", "Jaw", "EarL", "EarR")  # ears (and the comb and horns, skinned to Head) count as face
+ANTLERS = {"IrishElk": 0.45}  # these don't: studs above the Head bone where they start. Eleven studs wide, they'd push the close-up far away
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -96,11 +97,12 @@ class GLB:
 def measure(path):
     g = GLB(path)
     p, main = g.skinned()
-    face = p[np.isin(main, FACE_BONES)]
+    head = g.world[g.node("Head")]
+    above = ANTLERS.get(os.path.basename(path).split("_")[0], np.inf)
+    face = p[np.isin(main, FACE_BONES) & (p[:, 1] - head[1, 3] < above)]
     lo = np.percentile(face, 0.5, axis=0)
     hi = np.percentile(face, 99.5, axis=0)
     centre = (lo + hi) / 2
-    head = g.world[g.node("Head")]
     local = (np.linalg.inv(head) @ np.append(centre, 1))[:3]
     rest = centre - head[:3, 3]
     return local, hi - lo, centre, rest
