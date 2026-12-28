@@ -126,7 +126,7 @@ def fang(k, root, tip, r, key="w8_tooth", bend=(0, 0, 0)):
 def carnotaurus_egg(k, rng):
     """An egg cup with a temper: the short deep face is the cup, and its two horns keep hold of the egg."""
     start(k)
-    hide, back, band, belly, snout = col(200, 78, 48), col(116, 44, 36), col(62, 34, 34), col(232, 190, 154), col(124, 66, 56)
+    hide, back, band, belly, snout = col(196, 62, 52), col(108, 38, 40), col(58, 34, 38), col(214, 178, 160), col(128, 58, 56)
     M = Matrix.Translation((0, 0.42, 1.2)) @ turned(10, 4) @ Matrix.Scale(0.62, 4)
     loc, sc = into(M)
     wide = lambda a: np.interp(a, [-0.2, 0.9, 1.7, 2.6], [1.5, 1.5, 1.22, 1.16])
@@ -190,7 +190,7 @@ def carnotaurus_egg(k, rng):
         n = touch(beast, M @ Vector((s * 0.8, -2.36, 0.2)), M.to_3x3() @ Vector((-s, 0.25, 0)))
         o = out_of(beast, n)
         blob(k, n - o * 0.004, (0.05, 0.014, 0.032), "w8_mouth", 10, 6, (-o).to_track_quat("Y", "Z").to_matrix())
-        horn(k, [M @ Vector((s * 0.56, -1.08, 0.62)), M @ Vector((s * 0.86, -1.04, 0.88)), Vector((s * 0.76, -0.04, 2.04)), Vector((s * 0.66, 0.04, 2.28))], (0.185, 0.175, 0.12, 0.02), (82, 62, 56), (206, 184, 150))
+        horn(k, [M @ Vector((s * 0.56, -1.08, 0.62)), M @ Vector((s * 0.86, -1.04, 0.88)), Vector((s * 0.76, -0.04, 2.04)), Vector((s * 0.66, 0.04, 2.28))], (0.185, 0.175, 0.12, 0.02), (48, 44, 46), (96, 88, 86))
 
 
 def hung_jaw(jaw, joint, deg):
@@ -205,7 +205,7 @@ def hung_jaw(jaw, joint, deg):
 def trex_tooth(k, rng):
     """One tooth, far too much for two tiny arms. The big head has to look over the top."""
     start(k)
-    hide, back, band, belly = col(112, 88, 72), col(62, 48, 43), col(236, 122, 44), col(218, 184, 148)
+    hide, back, band, belly = col(106, 98, 94), col(56, 52, 56), col(236, 122, 44), col(192, 180, 166)
     M = Matrix.Translation((0.02, 0.62, 2.12)) @ turned(12, 3) @ Matrix.Scale(0.45, 4)
     loc, sc = into(M)
     skull = loft([(-0.12, 0, 0.6, 0.42, 0.45), (0.35, 0.02, 0.9, 0.54, 0.52, 2.3), (0.8, 0.02, 0.92, 0.58, 0.55, 2.4), (1.15, 0.02, 0.7, 0.6, 0.56, 2.4), (1.5, 0, 0.53, 0.56, 0.56, 2.5),
@@ -253,7 +253,7 @@ def trex_tooth(k, rng):
     for s in (-1, 1):
         at = touch(beast, M @ Vector((s * 0.5, -3, 0.26)), M.to_3x3() @ Vector((s * 0.08, 1, 0)))
         out = out_of(beast, at)
-        D.eye(k, at - out * 0.03, out + Vector((0, -0.8, 0)), 0.12, lid=(84, 58, 46))
+        D.eye(k, at - out * 0.03, out + Vector((0, -0.8, 0)), 0.12, lid=(72, 64, 64))
         n = touch(beast, M @ Vector((s * 0.9, -2.86, 0.06)), M.to_3x3() @ Vector((-s, 0.3, 0)))
         o = out_of(beast, n)
         blob(k, n - o * 0.004, (0.042, 0.012, 0.026), "w8_mouth", 10, 6, (-o).to_track_quat("Y", "Z").to_matrix())
@@ -280,7 +280,7 @@ def trex_tooth(k, rng):
 def fire_salamander_skin(k, rng):
     """Shed in one piece and left to dry on a hot rock: the empty skin lies over it like a blanket."""
     start(k)
-    black, warm, lining, fire, glow = col(46, 37, 39), col(78, 54, 48), col(150, 104, 80), col(250, 128, 28), col(255, 204, 84)
+    black, warm, lining, fire, glow = col(48, 44, 50), col(68, 60, 66), col(132, 110, 104), col(250, 128, 28), col(255, 204, 84)
     M = Matrix.Translation((0, -0.66, 1.2)) @ turned(6, 52) @ Matrix.Scale(0.6, 4)
     loc, sc = into(M)
     skull = loft([(-0.1, 0, 0.6, 0.4, 0.42), (0.4, 0, 0.72, 0.41, 0.42, 2.2), (0.75, 0, 0.75, 0.41, 0.41, 2.3), (1.1, 0, 0.72, 0.39, 0.39, 2.3), (1.45, 0, 0.62, 0.33, 0.34, 2.2), (1.7, 0, 0.47, 0.26, 0.27, 2.1), (1.83, 0, 0.28, 0.17, 0.17), (1.89, 0, 0.1, 0.07, 0.07)])
@@ -374,7 +374,7 @@ def fire_salamander_skin(k, rng):
     for s in (-1, 1):
         at = touch(whole, M @ Vector((s * 1.3, -1.2, 0.52)), M.to_3x3() @ Vector((-s, 0.05, -0.22)))
         out = out_of(whole, at)
-        D.eye(k, at - out * 0.045, out + Vector((0, -0.7, 0.1)), 0.135, lid=(120, 72, 52))
+        D.eye(k, at - out * 0.045, out + Vector((0, -0.7, 0.1)), 0.135, lid=(92, 76, 76))
     side = [(0.55, 0.0), (0.8, -0.11), (1.1, -0.125), (1.4, -0.09)]
     pts = [Vector((s * 1.2, -a, b)) for s, row in ((-1, side), (1, side[::-1])) for a, b in row]
     pts[4:4] = [Vector((-0.42, -2.3, -0.05)), Vector((0, -2.4, -0.03)), Vector((0.42, -2.3, -0.05))]
@@ -481,7 +481,7 @@ def concavenator_scale(k, rng):
 def spinosaurus_egg(k, rng):
     """The river giant as a ferry: it swims flat, its sail set, with one passenger."""
     start(k)
-    hide, back, band, belly, sail = col(164, 128, 100), col(92, 72, 66), col(92, 44, 40), col(230, 204, 166), col(222, 82, 50)
+    hide, back, band, belly, sail = col(140, 128, 124), col(80, 72, 78), col(84, 42, 44), col(206, 194, 180), col(222, 82, 50)
     # the water
     k.lathe([(0, 0), (1.18, 0), (1.27, 0.06), (1.28, 0.13), (1.22, 0.185), (1.08, 0.19), (0.98, 0.165), (0.86, 0.17), (0.76, 0.19), (0, 0.19)], 40, "w8_water", M=Matrix.Diagonal((1, 0.86, 1, 1)))
     for q, w in ((0.98, 0.05), (0.66, 0.04)):  # two broad ripples
@@ -543,7 +543,7 @@ def spinosaurus_egg(k, rng):
     for s in (-1, 1):
         at = touch(beast, M @ Vector((s * 1.4, -0.86, 0.16)), M.to_3x3() @ Vector((-s, 0, 0)))
         out = out_of(beast, at)
-        D.eye(k, at - out * 0.03, out + M.to_3x3() @ Vector((0, -1.0, 0)), 0.09, lid=(120, 92, 74))
+        D.eye(k, at - out * 0.03, out + M.to_3x3() @ Vector((0, -1.0, 0)), 0.09, lid=(104, 94, 94))
         n = touch(beast, M @ Vector((s * 1.2, -1.92, 0.0)), M.to_3x3() @ Vector((-s, 0, 0)))
         o = out_of(beast, n)
         blob(k, n - o * 0.004, (0.032, 0.01, 0.016), "w8_mouth", 10, 6, (-o).to_track_quat("Y", "Z").to_matrix())
@@ -552,7 +552,7 @@ def spinosaurus_egg(k, rng):
             fang(k, t, t - UP * L, 0.028)
         # hands paddling at its sides
         p = Vector((-0.55, 0.05 + s * 0.52, 0.22))
-        D.Hide(k, [(-0.3, 0.05 + s * 0.24, 0.36, 0.13), (-0.38, 0.05 + s * 0.42, 0.28, 0.09), (*p, 0.075)], (150, 116, 92), 4, 12)
+        D.Hide(k, [(-0.3, 0.05 + s * 0.24, 0.36, 0.13), (-0.38, 0.05 + s * 0.42, 0.28, 0.09), (*p, 0.075)], (118, 107, 106), 4, 12)
         for j in (-1, 0, 1):
             k.tube([p + Vector((0, j * 0.035, 0.01)), p + Vector((-0.12, j * 0.07, 0.02)), p + Vector((-0.2, j * 0.085, -0.03))], [0.045, 0.034, 0.008], "w8_claw", 7)
 
