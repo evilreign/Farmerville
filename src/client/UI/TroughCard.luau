@@ -1,8 +1,11 @@
 -- The card of a trough: its name and rarity, how full it is, each feed in it, and what is
 -- wrong when animals can't use it.
 --   TroughCard.problem(model) -> Problem?     title: a few words, for the sign over the trough too
---   TroughCard.create(parent) -> { holder, show(model, mine), size() }
---   TroughCard.spot(point, size, screen, taken) -> Vector2   its top left corner, clear of `taken`
+--   TroughCard.create(parent) -> { holder, show(model, mine), size(), moveTo(corner) }
+--   TroughCard.spot(about, size, screen, taken) -> Vector2   its top left corner, beside `about`
+--       and clear of `taken`
+--   TroughCard.keeper() -> { step(about, size, screen, taken, dt) -> Vector2, reset() }
+--       the same, but it stays where it is beside the trough for as long as it can
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
@@ -17,10 +20,11 @@ local TroughCard = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local WIDTH = 384
-local SMALLEST = 0.8 -- on a phone it isn't scaled down as far as the menus: there is little on it
-local GAP = 16 -- pixels between the card and what it is about
+local WIDTH = 280
+local SMALLEST = 0.9 -- on a phone it isn't scaled down as far as the menus: its text is small already
+local GAP = 10 -- pixels between the card and the trough
 local EDGE = 8 -- and between it and the edge of the screen
+local GLIDE = 14 -- how fast it goes to a new place beside the trough
 
 export type Problem = { title: string, fix: string }
 export type Box = { low: Vector2, high: Vector2 }
@@ -29,14 +33,14 @@ function TroughCard.problem(model: Instance): Problem?
 	if model:GetAttribute("TroughActive") ~= true then
 		return {
 			title = "Needs a fence around it",
-			fix = "Animals only use a trough in a closed pen or in the barn. Build a fence all the way around it, with your animals inside.",
+			fix = "Close a fence around it and your animals, or put it in the barn.",
 		}
 	end
 	local names = model:GetAttribute("CantReach")
 	if type(names) == "string" and names ~= "" then
 		return {
 			title = "Animals can't reach it",
-			fix = names .. " can't get to this trough. Give it more room, away from walls and the stairs.",
+			fix = names .. " can't get to it. Give it more room, away from walls and the stairs.",
 		}
 	end
 	return nil
@@ -61,27 +65,35 @@ local function words(props: { [string]: any }): TextLabel
 end
 
 function TroughCard.create(parent: Instance)
-	local holder, body, title = C.panel({
+	local holder, body = C.panel({
 		Name = "TroughCard",
-		style = "board",
-		sign = "Trough",
-		signTextSize = 22,
+		style = "paper",
+		radius = 9,
+		shadowStrength = 0.7,
+		shadowOffset = 3,
 		active = false, -- clicks are for the trough
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = parent,
 	})
 	holder.Visible = false
-	-- There is no close button beside the sign, so the long names get its room.
-	local plate = holder:FindFirstChild("Sign") :: Frame
-	plate.Size = UDim2.new(1, -24, 0, plate.Size.Y.Offset)
-	Theme.list(body, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center)
+	local border = body:FindFirstChildOfClass("UIStroke")
+	if border then
+		border.Color = Colors.woodEdge
+		border.Thickness = 2.5
+	end
+	Theme.padding(body, 7, 10, 9, 10)
+	Theme.list(body, Enum.FillDirection.Vertical, 5, Enum.HorizontalAlignment.Center)
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
 
 	local api = { holder = holder }
 	local made: { Instance } = {}
-	local shown = "" -- what the card says now, so that it is only made again when that changes
+	-- What is on the card. It is only made again when that changes: while animals eat or
+	-- somebody pours, just the numbers and the bar move.
+	local shown = ""
+	local fill: Frame, amountText: TextLabel
+	local feedTexts: { [string]: TextLabel } = {}
 
 	local function row(name: string, height: number, order: number): Frame
 		local frame = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, height), LayoutOrder = order, Parent = body })
@@ -89,51 +101,34 @@ function TroughCard.create(parent: Instance)
 		return frame
 	end
 
-	local function meter(amount: number, capacity: number, isFeed: boolean)
-		local track = row("Meter", 24, 3)
+	local function meter(isFeed: boolean)
+		local track = row("Meter", 9, 3)
 		track.BackgroundTransparency = 0
 		track.BackgroundColor3 = Colors.paperInset
 		Theme.corner(track, 999)
-		Theme.stroke(track, Colors.woodEdge, 2, 0)
-		local share = math.clamp(amount / math.max(capacity, 1), 0, 1)
-		if share > 0 then
-			local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, BackgroundColor3 = if isFeed then Colors.gold else Colors.sky, Size = UDim2.fromScale(share, 1), Parent = track })
-			Theme.corner(fill, 999)
-		end
-		words({
-			Name = "Amount",
-			Text = if amount < 0.5 then "Empty" else string.format("%s / %s %s", Util.commas(math.floor(amount + 0.5)), Util.commas(capacity), if isFeed then "feed" else "water"),
-			FontFace = Fonts.bodyHeavy,
-			TextSize = 16,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 2,
-			Parent = track,
-		})
+		Theme.stroke(track, Colors.woodEdge, 1.5, 0)
+		fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, BackgroundColor3 = if isFeed then Colors.gold else Colors.sky, Size = UDim2.fromScale(0, 1), Parent = track })
+		Theme.corner(fill, 999)
 	end
 
-	local function feedRow(bag: Feed.Bag, amount: number, order: number)
-		local line = row("Feed_" .. bag.rarity, 24, order)
-		words({ Name = "FeedName", Text = bag.name, FontFace = Fonts.bodyBold, TextSize = 16, TextWrapped = false, Size = UDim2.fromScale(0.6, 1), Parent = line })
-		local right = C.frame({ Name = "Right", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.5, 1), Parent = line })
-		Theme.list(right, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
-		C.rarityPill(bag.rarity, { textSize = 14, tight = true, LayoutOrder = 1, Parent = right })
-		words({ Name = "Amount", Text = Util.commas(amount), FontFace = Fonts.number, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Size = UDim2.new(0, 44, 1, 0), LayoutOrder = 2, Parent = right })
+	local function feedRow(bag: Feed.Bag, order: number)
+		local line = row("Feed_" .. bag.rarity, 17, order)
+		local left = C.frame({ Name = "Left", Size = UDim2.new(1, -38, 1, 0), Parent = line })
+		Theme.list(left, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+		words({ Name = "FeedName", Text = bag.name, FontFace = Fonts.bodyBold, TextSize = 14, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 1, Parent = left })
+		words({ Name = "Rarity", Text = bag.rarity, FontFace = Fonts.bodyHeavy, TextSize = 14, TextColor3 = C.rarityTextColor(bag.rarity, Colors.paperBottom), TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 2, Parent = left })
+		feedTexts[bag.id] = words({ Name = "Amount", Text = "", FontFace = Fonts.number, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 38, 1, 0), Parent = line })
 	end
 
 	local function warning(problem: Problem)
-		local box = C.frame({ Name = "Problem", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(250, 204, 182), LayoutOrder = 2, Parent = body })
+		local box = C.frame({ Name = "Problem", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(250, 204, 182), LayoutOrder = 10, Parent = body })
 		table.insert(made, box)
-		Theme.corner(box, 8)
-		Theme.stroke(box, Colors.coralDark, 2, 0)
-		Theme.padding(box, 9, 10, 10, 46)
-		Theme.list(box, Enum.FillDirection.Vertical, 2)
-		-- The mark stands in the margin of the title, which has the box's layout around it.
-		local head = words({ Name = "What", Text = problem.title, FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodBad, TextWrapped = false, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 1, Parent = box })
-		local mark = C.frame({ Name = "Mark", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(-23, 1), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 0, BackgroundColor3 = Colors.coralDark, Parent = head })
-		Theme.corner(mark, 999)
-		C.label({ Name = "Sign", Text = "!", FontFace = Fonts.headingHeavy, TextSize = 20, TextColor3 = Colors.white, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = mark })
-		words({ Name = "Fix", Text = problem.fix, FontFace = Fonts.bodyBold, TextSize = 16, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = box })
+		Theme.corner(box, 6)
+		Theme.stroke(box, Colors.coralDark, 1.5, 0)
+		Theme.padding(box, 4, 7, 6, 7)
+		Theme.list(box, Enum.FillDirection.Vertical, 1)
+		words({ Name = "What", Text = problem.title, FontFace = Fonts.western, TextSize = 14, TextColor3 = Colors.woodBad, TextWrapped = false, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 1, Parent = box })
+		words({ Name = "Fix", Text = problem.fix, FontFace = Fonts.bodyBold, TextSize = 14, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = box })
 	end
 
 	-- mine: only its owner hears what is wrong with it.
@@ -145,44 +140,55 @@ function TroughCard.create(parent: Instance)
 			return
 		end
 		local isFeed = Feed.TROUGHS_BY_ID[id] ~= nil
-		local amount = tonumber(model:GetAttribute(if isFeed then "Feed" else "Water")) or 0
 		local problem = if mine then TroughCard.problem(model) else nil
+		local inside = if isFeed then feeds(model) else {}
 		scale.Scale = math.max(SMALLEST / C.currentScale, 1)
 		holder.Visible = true
 
-		local says = table.concat({ id, math.floor(amount + 0.5), tostring(model:GetAttribute("FeedMix")), if problem then problem.fix else "" }, "|")
-		if says == shown then
-			return
+		local says = id .. "|" .. (if problem then problem.fix else "")
+		for _, feed in inside do
+			says ..= "|" .. feed.bag.id
 		end
-		shown = says
-		for _, old in made do
-			old:Destroy()
+		if says ~= shown then
+			shown = says
+			for _, old in made do
+				old:Destroy()
+			end
+			table.clear(made)
+			table.clear(feedTexts)
+			local head = row("Head", 22, 1)
+			words({ Name = "Title", Text = info.name, FontFace = Fonts.western, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(1, 0, 0, 20), Parent = head })
+			local line = row("Line", 20, 2)
+			C.rarityPill(info.rarity, { textSize = 14, tight = true, Parent = line })
+			amountText = words({ Name = "Holds", Text = "", FontFace = Fonts.bodyHeavy, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.6, 1), Parent = line })
+			meter(isFeed)
+			for _, feed in inside do
+				feedRow(feed.bag, 3 + feed.bag.tier)
+			end
+			if problem then
+				warning(problem)
+			end
 		end
-		table.clear(made)
-		if title then
-			title.Text = info.name
-		end
-		local badges = row("Badges", 24, 1)
-		Theme.list(badges, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-		C.rarityPill(info.rarity, { textSize = 14, Parent = badges })
-		if problem then
-			warning(problem)
-		end
-		meter(amount, info.capacity, isFeed)
-		for _, feed in if isFeed then feeds(model) else {} do
-			feedRow(feed.bag, feed.amount, 3 + feed.bag.tier)
+
+		local amount = tonumber(model:GetAttribute(if isFeed then "Feed" else "Water")) or 0
+		amountText.Text = if amount < 0.5 then "Empty" else string.format("%s / %s %s", Util.commas(math.floor(amount + 0.5)), Util.commas(info.capacity), if isFeed then "feed" else "water")
+		local share = if amount < 0.5 then 0 else math.clamp(amount / info.capacity, 0, 1)
+		fill.Size = UDim2.fromScale(share, 1)
+		fill.Visible = share > 0
+		for _, feed in inside do
+			feedTexts[feed.bag.id].Text = Util.commas(feed.amount)
 		end
 	end
 
-	-- In pixels of the screen, with the sign that sticks out over the top.
+	-- In pixels of the screen.
 	function api.size(): Vector2
-		return holder.AbsoluteSize + Vector2.new(0, C.PANEL_SIGN * C.currentScale * scale.Scale)
+		return holder.AbsoluteSize
 	end
 
-	-- corner: where size() begins, in pixels of the screen.
+	-- corner: in pixels of the screen.
 	function api.moveTo(corner: Vector2)
 		local at = corner / C.currentScale
-		holder.Position = UDim2.fromOffset(at.X, at.Y + C.PANEL_SIGN * scale.Scale)
+		holder.Position = UDim2.fromOffset(at.X, at.Y)
 	end
 
 	return api
@@ -192,44 +198,76 @@ local function overlaps(low: Vector2, high: Vector2, box: Box): boolean
 	return low.X < box.high.X and high.X > box.low.X and low.Y < box.high.Y and high.Y > box.low.Y
 end
 
--- Over `point`, else under it or beside it: the first place that is on the screen and leaves
--- free what is in `taken`, such as the "Sell" sign of an animal at the trough.
-function TroughCard.spot(point: Vector2, size: Vector2, screen: Vector2, taken: { Box }): Vector2
-	local function onScreen(corner: Vector2): Vector2
-		return Vector2.new(
-			math.clamp(corner.X, EDGE, math.max(screen.X - size.X - EDGE, EDGE)),
-			math.clamp(corner.Y, EDGE, math.max(screen.Y - size.Y - EDGE, EDGE))
-		)
+local function onScreen(corner: Vector2, size: Vector2, screen: Vector2): Vector2
+	return Vector2.new(
+		math.clamp(corner.X, EDGE, math.max(screen.X - size.X - EDGE, EDGE)),
+		math.clamp(corner.Y, EDGE, math.max(screen.Y - size.Y - EDGE, EDGE))
+	)
+end
+
+local function fits(corner: Vector2, size: Vector2, screen: Vector2, taken: { Box }): boolean
+	if (onScreen(corner, size, screen) - corner).Magnitude > 0.5 then
+		return false
 	end
-	local first = onScreen(point - Vector2.new(size.X / 2, size.Y + GAP))
-	for _, way in { Vector2.new(0, -1), Vector2.new(0, 1), Vector2.new(1, 0), Vector2.new(-1, 0) } do
-		-- Its middle, this way from the point, and then on past everything that is there.
-		local corner = point + way * (size / 2 + Vector2.one * GAP) - size / 2
-		if way.Y == 0 then
-			corner = Vector2.new(corner.X, onScreen(corner).Y)
-		else
-			corner = Vector2.new(onScreen(corner).X, corner.Y)
+	for _, box in taken do
+		if overlaps(corner, corner + size, box) then
+			return false
 		end
+	end
+	return true
+end
+
+-- Over `about`, else under it or beside it: the first place that is on the screen and leaves
+-- free what is in `taken`, such as the "Sell" sign of an animal at the trough. With no such
+-- place it goes over it, as far as the screen allows.
+function TroughCard.spot(about: Box, size: Vector2, screen: Vector2, taken: { Box }): Vector2
+	local middle = (about.low + about.high) / 2 - size / 2
+	local over = onScreen(Vector2.new(middle.X, about.low.Y - GAP - size.Y), size, screen)
+	for _, way in { Vector2.new(0, -1), Vector2.new(0, 1), Vector2.new(1, 0), Vector2.new(-1, 0) } do
+		local corner = onScreen(middle, size, screen)
+		-- Past the box, this way.
+		local function past(box: Box, gap: number)
+			corner = Vector2.new(
+				if way.X > 0 then box.high.X + gap elseif way.X < 0 then box.low.X - gap - size.X else corner.X,
+				if way.Y > 0 then box.high.Y + gap elseif way.Y < 0 then box.low.Y - gap - size.Y else corner.Y
+			)
+		end
+		past(about, GAP)
 		for _ = 1, #taken do
 			for _, box in taken do
 				if overlaps(corner, corner + size, box) then
-					if way.Y < 0 then
-						corner = Vector2.new(corner.X, box.low.Y - size.Y - EDGE)
-					elseif way.Y > 0 then
-						corner = Vector2.new(corner.X, box.high.Y + EDGE)
-					elseif way.X > 0 then
-						corner = Vector2.new(box.high.X + EDGE, corner.Y)
-					else
-						corner = Vector2.new(box.low.X - size.X - EDGE, corner.Y)
-					end
+					past(box, EDGE)
 				end
 			end
 		end
-		if (onScreen(corner) - corner).Magnitude < 0.5 then
+		if fits(corner, size, screen, taken) then
 			return corner
 		end
 	end
-	return first
+	return over
+end
+
+-- Prompts come and go, and the "Sell" one walks along with its animal. So the card only
+-- looks for another place when it can't stay in the one it has, and then it glides there.
+function TroughCard.keeper()
+	local at: Vector2?, goal, lastSize = nil, Vector2.zero, Vector2.zero -- from the top middle of the trough
+	local api = {}
+	function api.reset()
+		at = nil
+	end
+	function api.step(about: Box, size: Vector2, screen: Vector2, taken: { Box }, dt: number): Vector2
+		local from = Vector2.new((about.low.X + about.high.X) / 2, about.low.Y)
+		local now = at
+		local jump = now == nil or size ~= lastSize -- new, or its text changed
+		if jump or not fits(from + goal, size, screen, taken) then
+			goal = TroughCard.spot(about, size, screen, taken) - from
+		end
+		lastSize = size
+		local here = if jump or not now then goal else now:Lerp(goal, 1 - math.exp(-GLIDE * dt))
+		at = here
+		return onScreen(from + here, size, screen)
+	end
+	return api
 end
 
 return TroughCard
