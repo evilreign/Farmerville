@@ -226,7 +226,6 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
-| `SellAnimal` | `{ uid, confirmed: true }` sells one of your animals, out on the farm or in the bag (not a loose one). It is gone for good | `paid`: `Orders.animalPrice`, without the rebirth bonus |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |
@@ -261,6 +260,7 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
+| `SellAnimals` | `{ uids, confirmed = true }` your own animals, in the bag or at home on the farm; not one on the leash, ridden or on the loose, and not during a trade. All or nothing, and they are gone for good | `paid, count`: `Orders.animalPrice`, without the rebirth bonus |
 
 ## Training minigames (docs/TRAINING.md)
 

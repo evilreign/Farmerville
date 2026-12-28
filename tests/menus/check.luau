@@ -209,7 +209,7 @@ local riding: any = nil
 local answers = {
 	RenameAnimal = { ok = true, name = "Daisy" },
 	PlaceAnimal = { ok = true, needsConfirm = true },
-	SellAnimal = { ok = true, paid = 68 },
+	SellAnimals = { ok = true, paid = 1580, count = 3 },
 	ReadSuggestions = {
 		ok = true,
 		page = 1,
@@ -502,12 +502,12 @@ local function shown(inst, top): boolean
 	end
 	return true
 end
--- (The inventory's bag and the order board cover the panel that they are in, the pills are a rarity's own color,
+-- (The inventory's bag, the order board and Hank's menu cover the panel that they are in, the pills are a rarity's own color,
 -- a coin has a shine, and a button that is switched off is gray on purpose.)
 -- A surface that is light and has hardly any colour: what the old menus were made of.
 local function pale(root): string?
 	for _, d in root:GetDescendants() do
-		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and d.Name ~= "Shine" and not (d:IsA("TextButton") and not d.Active) and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and (d:FindFirstChild("BiggerBanner", true) or d:FindFirstChild("Awning", true))) and shown(d, root) then
+		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and d.Name ~= "Shine" and not (d:IsA("TextButton") and not d.Active) and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and (d:FindFirstChild("BiggerBanner", true) or d:FindFirstChild("Awning", true) or d:FindFirstChild("Speech", true))) and shown(d, root) then
 			local gradient = d:FindFirstChildOfClass("UIGradient")
 			local points = if gradient then gradient.Color.Keypoints else { { Value = Color3.new(1, 1, 1) } }
 			local tint = d.BackgroundColor3
@@ -612,23 +612,6 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	end
 	fire(find(root, "ToBag"), "Activated")
 	check(s[1] .. ": collect and put away", table.concat(asked, " ") == (if s[3] == llama then "Collect StoreAnimal" else "StoreAnimal"), table.concat(asked, " "))
-	AnimalPanel.show(s[3])
-	table.clear(asked)
-	fire(find(root, "Sell"), "Activated")
-	look(s[1] .. "_sell", s[2], { "FV_AnimalPanel" })
-	local question = find(root, "Question").Text
-	check(s[1] .. ": asks before it sells", #asked == 0 and AnimalPanel.isSelling() and string.find(question, if s[3] == llama then "1,008 coins" else "520 coins", 1, true) ~= nil, question)
-	fire(find(root, "Keep"), "Activated")
-	check(s[1] .. ": keeping it goes back", #asked == 0 and not AnimalPanel.isSelling() and find(root, "Actions").Visible and not find(root, "Choices").Visible)
-	fire(find(root, "SellYes"), "Activated")
-	check(s[1] .. ": nothing sells without the question", #asked == 0)
-	fire(find(root, "Sell"), "Activated")
-	fire(find(root, "SellYes"), "Activated")
-	check(s[1] .. ": sells and closes", asked[1] == "SellAnimal" and lastArgs.uid == "x" and lastArgs.confirmed == true and find(root, "AnimalPanel") == nil, asked[1])
-	AnimalPanel.show(s[3], true)
-	check(s[1] .. ": opens on the question", AnimalPanel.isSelling() and not find(root, "Actions").Visible)
-	fire(find(root, "Keep"), "Activated")
-	check(s[1] .. ": and keeping it closes that", find(root, "AnimalPanel") == nil)
 	AnimalPanel.show(s[3])
 	fire(find(root, "Close"), "Activated")
 	check(s[1] .. ": closes", find(root, "AnimalPanel") == nil)
@@ -800,6 +783,51 @@ for name, screen in { orders = PC, orders_phone = PHONE, orders_small_phone = SM
 	local much, little = find(first, "Amount").Text, find(last, "Amount").Text
 	check(name .. ": prices", string.match(much, "^%d+%.?%d*M$") ~= nil and string.match(find(first, "More").Text, "^%+%d+%.?%d*M more") ~= nil and little == "999,999", much .. " and " .. little)
 	closed(name)
+end
+
+-- Hank's menu, and choosing animals to sell there.
+do
+	local before = State.current.animals
+	local herd = {}
+	for i, variant in { "Cow_Holstein", "Llama_White", "Frog_Tree", "Duck_Mallard", "Cow_Highland", "Frog_Green", "Duck_White" } do
+		herd[i] = record("s" .. i, variant, if i == 2 then "Sir Fluffington the Third" else variant, if i == 2 then 2.1 else 1, if i == 2 then "Gold" else nil)
+	end
+	herd[1].placed = { x = 0, z = 0, yaw = 0 }
+	herd[7].placed = { x = 0, z = 0, yaw = 0, loose = true }
+	for name, screen in { sell = PC, sell_phone = PHONE, sell_small_phone = SMALL, sell_upright_phone = UPRIGHT } do
+		State.current.animals = herd
+		windows(name .. "_menu", screen, Trading.openMenu)
+		local root = playerGui.FV_Windows
+		fire(find(root, "Choice4"), "Activated")
+		look(name .. "_none", screen, { "FV_Windows" })
+		local function card(i: number)
+			return find(root, "Animal_s" .. i)
+		end
+		check(name .. ": every animal but the one on the loose", card(1) ~= nil and card(6) ~= nil and card(7) == nil)
+		check(name .. ": nothing to sell yet", not find(root, "Sell").Active)
+		for _, i in { 6, 1, 2, 6, 3 } do -- 6 twice: off again
+			fire(find(card(i), "Pick"), "Activated")
+		end
+		check(name .. ": an X on the chosen ones", find(card(1), "Cross").Visible and find(card(2), "Cross").Visible and not find(card(6), "Cross").Visible)
+		look(name .. "_chosen", screen, { "FV_Windows" })
+		table.clear(asked)
+		fire(find(root, "Sell"), "Activated")
+		look(name .. "_question", screen, { "FV_Windows" })
+		check(name .. ": asks first", #asked == 0 and string.find(find(root, "Warning").Text, "1,580 coins", 1, true) ~= nil, find(root, "Warning").Text)
+		fire(find(root, "Keep"), "Activated")
+		check(name .. ": keeping them sells nothing", #asked == 0 and find(root, "Question") == nil and find(card(1), "Cross").Visible)
+		fire(find(root, "Sell"), "Activated")
+		fire(find(root, "SellYes"), "Activated")
+		table.sort(lastArgs.uids)
+		check(name .. ": sells those", asked[1] == "SellAnimals" and lastArgs.confirmed == true and table.concat(lastArgs.uids, " ") == "s1 s2 s3", table.concat(lastArgs.uids, " "))
+		State.current.animals = { herd[4], herd[5], herd[6] }
+		send("State")
+		check(name .. ": they are gone", card(1) == nil and card(4) ~= nil and not find(root, "Sell").Active)
+		fire(find(root, "Back"), "Activated")
+		check(name .. ": back to Hank", find(root, "Choice1") ~= nil)
+		closed(name)
+	end
+	State.current.animals = before
 end
 
 local Naming = load("src/client/UI/NamingScreen")
