@@ -11,12 +11,15 @@ Walk up to Hank and press **E**:
 - **See the orders** opens the order board. The board beside the stall opens it too.
 - **Sell what's in my hand** sells one of the item in the player's hand.
 - **Sell everything** sells every item in the bag, after a second press to confirm.
+- **Sell animals** is for selling the animals themselves (below).
 
-## Selling an animal
+## Selling animals
 
-Players can sell an animal itself, from its panel or by looking at it and pressing **X**. It pays `ANIMAL_SHARE`
-(20%) of what one of its items sells for, with its size and gold or diamond counted (`Orders.animalPrice`), and no
-rebirth bonus. That is for making room, not for earning: keeping the animal gives a whole item every few minutes.
+**Sell animals** opens the player's animals, those in the bag and those on the farm (`UI/SellAnimals.luau`). A click
+puts an X on one, another click takes it off, and **Sell** in the corner sells all with an X after asking once. Animals
+on a walk, ridden or on the loose aren't there. An animal pays `ANIMAL_SHARE` (20%) of what one of its items sells
+for, with its size and gold or diamond counted (`Orders.animalPrice`), and no rebirth bonus. That is for making
+room, not for earning: keeping the animal gives a whole item every few minutes.
 
 ## Orders
 
@@ -109,10 +112,10 @@ Coins for one ordinary item without an order:
 
 They follow from how long each animal's item takes to grow (1 to 2 minutes in Zone 1, 3 to 4 in
 Zone 2, 5 to 7 in Zone 3): one animal earns back a trip to its zone (`Worlds.costTo`) in about half a minute,
-8 minutes and 20 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
+8 minutes and 13 minutes of selling, if every item is collected at once, and in about half that with orders. If ticket prices or
 growing times change, change these too.
 
-Zones 4 to 9 follow the same rule, at 20 to 30 minutes a trip: from 16,000 (Tree Frog) in Zone 4 to
+Zones 4 to 9 follow the same rule, at 13 to 30 minutes a trip: from 16,000 (Tree Frog) in Zone 4 to
 2,900,000 (Elephant) in Zone 9. What one board pays a full farm sets the prices of the late upgrades ([UPGRADES.md](UPGRADES.md)), so change them together. All of them are in `Orders.SPECIES_PRICE`.
 World 2's go on from 4,400,000 (Skunk) to 1,400,000,000 (Brachiosaurus), twice as much each zone. They do nothing until those animals have an item.
 

@@ -65,6 +65,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
 | `MovePen` | `{ uid, cframe }`: a fence of a closed pen, and where that fence goes | `moved`. The whole pen goes along (`Shared/PenGroup`): fences, what stands inside, its paths and its animals. All or nothing |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
+| `StoreFences` | `{ uid, count?, check? }` puts a fence and all that hang together with it in the inventory, except those that still have to keep an animal in. Refused when `uid` itself has to, or when `count` isn't how many would go. With `check: true` nothing is stored | `stored`. With `check`: `uids` that would go, and `kept`, how many would stay. Refused for animals: `animals`, how many are in the way |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
 | `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
 | `UpgradeBarn` | `{}` the same | – |
@@ -93,6 +94,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
+| `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
 | `AnswerTrade` | `{ userId, yes }` | – |
 | `OfferTrade` | `{ kind: "animal" \| "good" \| "item" \| "coins", id, count }` how many of it you offer, 0 for none (for coins `id` is "coins"). Any change takes back both yeses | – |
@@ -227,7 +229,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
-| `SellAnimal` | `{ uid, confirmed: true }` sells one of your animals, out on the farm or in the bag (not a loose one). It is gone for good | `paid`: `Orders.animalPrice`, without the rebirth bonus |
+| `PickUpAnimals` | `{ uid }` of a fence: puts all the animals that could get out without it back in the bag, one on the leash too | `count` |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |
@@ -262,6 +264,7 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
+| `SellAnimals` | `{ uids, confirmed = true }` your own animals, in the bag or at home on the farm; not one on the leash, ridden or on the loose, and not during a trade. All or nothing, and they are gone for good | `paid, count`: `Orders.animalPrice`, without the rebirth bonus |
 
 ## Training minigames (docs/TRAINING.md)
 
