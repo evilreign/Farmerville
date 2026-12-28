@@ -46,6 +46,7 @@ It stands in a court beside the Palace of the Sun, 352 studs into Zone 9, under 
 `Rocket.luau` places it, `assets/blender/world2_rocket.py` makes the models (`world2_packs.py --only Rocket` writes both packs) and
 `Services/RocketService.luau` answers the hold at its door: "Coming soon" until World 3 is open in `Worlds.luau` and has a
 `World3Layout`, then it takes the player there. The take-off itself (doors, rocket, sound) is still to be made.
+A camera that follows it up has to stop below the dark shell round the cave, whose roof is 230 studs up.
 Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
 
 ## The path
