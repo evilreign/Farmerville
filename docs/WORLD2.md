@@ -14,6 +14,20 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 - `src/client/World2Light.luau`: the cave's light, for the player who is in it.
 - `assets/blender/world2_*.py`: the models. `world2_packs.py` exports them, `world2_view.py` takes pictures of a zone as the game would place it.
 
+## The animals
+| Zone | Animals, weakest first (`Animals.ZONES`) | Strength |
+|---|---|---|
+| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine | 275 to 302 |
+| 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 315 to 350 |
+| 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 355 to 400 |
+
+Zones 4 to 9 have none yet. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
+a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
+claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
+
+Before it opens to players: tickets and prices (`Worlds.luau`; until then its gates are free), items for its animals to give, and
+music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/valleys/check.luau`
+
 ## Change a zone
 1. Edit its models and `ZoneN.luau`.
 2. `python assets/blender/world2_packs.py --only Zone1 --draft` writes quick packs to `/tmp/w2draft`.

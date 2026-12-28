@@ -1,11 +1,11 @@
 --!strict
--- The lasso: after a won chase in World 1 the animal walks along behind the
+-- The lasso: after a won chase in World 1 or 2 the animal walks along behind the
 -- player on a rope, and is only claimed (into the bag, then the naming
 -- screen) when they walk it back through the Zone 1 barrier to the hub.
--- They stay in World 1 until they take the portal home (docs/CHASE.md, "The lasso").
+-- They stay in that world until they take the portal home (docs/CHASE.md, "The lasso").
 --
 --   LeadService.start(hooks)                   once, from ChaseService.start
---   LeadService.shouldLead(player) -> bool     a catch here goes on the lasso (in a World 1 zone)
+--   LeadService.shouldLead(player) -> bool     a catch here goes on the lasso (in a zone of World 1 or 2)
 --   LeadService.isLeading(player) -> bool      one animal at a time
 --   LeadService.lead(player, animal, variant, size, delay)  puts it on the lasso after `delay` s
 --   LeadService.claim(player)                  bag + naming screen (also used for an instant claim)
@@ -32,6 +32,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
+local Valleys = require(Shared:WaitForChild("Valleys"))
 local AnimalStats = require(Shared:WaitForChild("Chase"):WaitForChild("AnimalStats"))
 
 local AnimalService = require(script.Parent.AnimalService)
@@ -171,7 +172,7 @@ function LeadService.isLeading(player: Player): boolean
 	return leads[player] ~= nil
 end
 
--- A catch goes on the lasso only in a World 1 zone, and only once the World 1
+-- A catch goes on the lasso only in a zone of World 1 or 2, and only once the World 1
 -- code that fires the barrier event is there.
 function LeadService.shouldLead(player: Player): boolean
 	local zone = player:GetAttribute("World1Zone")
@@ -193,7 +194,8 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 			return
 		end
 		makeRope(lead)
-		Net.notify(player, "Lasso on! Take it back to the Meadow Gate to claim it.", "info")
+		local valley = Valleys.of(player)
+		Net.notify(player, string.format("Lasso on! Take it back to the %s to claim it.", if valley then valley.gate else "gate"), "info")
 		follow(lead)
 	end)
 end
@@ -289,7 +291,9 @@ function LeadService.letGo(player: Player): (boolean, string?)
 	end
 	local name = AnimalInfo.withClass(AnimalStats.get(lead.variant).cinematic.displayName, lead.size)
 	LeadService.release(player)
-	Net.notify(player, "You let the " .. name .. " go. Your ticket is still good, so you can catch another one!", "info")
+	local valley = Valleys.of(player)
+	local ticket = if valley and Valleys.hasTickets(valley) then "Your ticket is still good, so you can" else "You can"
+	Net.notify(player, string.format("You let the %s go. %s catch another one!", name, ticket), "info")
 	return true, nil
 end
 

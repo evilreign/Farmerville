@@ -466,6 +466,39 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 50,
 		growSeconds = 900,
 	},
+	-- World 2: Mine Entrance, then Gem Tunnels and The Breakthrough
+	Skunk = {
+		space = 9,
+		maxWater = 50,
+		maxFood = 55,
+		waterPerHour = 15,
+		foodPerHour = 12,
+		growSeconds = 720,
+	},
+	RedFox = {
+		space = 14,
+		maxWater = 80,
+		maxFood = 85,
+		waterPerHour = 24,
+		foodPerHour = 19,
+		growSeconds = 730,
+	},
+	BighornSheep = {
+		space = 24,
+		maxWater = 130,
+		maxFood = 140,
+		waterPerHour = 36,
+		foodPerHour = 28,
+		growSeconds = 750,
+	},
+	Wolverine = {
+		space = 18,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 770,
+	},
 	Dodo = {
 		space = 10,
 		maxWater = 50,
@@ -551,6 +584,10 @@ AnimalInfo.SPECIES = {
 -- Variants whose name isn't "<colour> <species>".
 AnimalInfo.LABELS = {
 	Cow_Bull = "Bull",
+	RedFox_Red = "Red Fox",
+	RedFox_Silver = "Silver Fox",
+	RedFox_Cross = "Cross Fox",
+	RedFox_Platinum = "Platinum Fox",
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
 	Frog_Tree = "Leaf Frog", -- a green farm frog; the jungle's tree frogs are a species of their own
@@ -570,6 +607,9 @@ AnimalInfo.SPECIES_NAMES = {
 	GiantTortoise = "Giant Tortoise",
 	KomodoDragon = "Komodo Dragon",
 	KingCobra = "King Cobra",
+	RedFox = "Red Fox",
+	BighornSheep = "Bighorn Sheep",
+	IrishElk = "Irish Elk",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.

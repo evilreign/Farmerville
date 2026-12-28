@@ -3,6 +3,7 @@
 -- eats what. FeedService runs the rules (docs/FEED.md); the meshes come from Blender.
 
 local Animals = require(script.Parent.Parent.Animals)
+local OpenZones = require(script.Parent.Parent.OpenZones)
 local Orders = require(script.Parent.Orders)
 local Rarity = require(script.Parent.Rarity)
 local Water = require(script.Parent.Water)
@@ -49,15 +50,18 @@ end
 
 -- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
 -- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
--- Zones 10 to 12 aren't built yet.
+-- Zones 10 to 12 are World 2's first three.
 local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 }
-local topTier = 1 -- the best feed any animal needs so far
+local open = OpenZones.of(Animals.ZONES)
+local topTier = 1 -- the best feed any animal needs that players can get to
 local tierOf: { [string]: number } = {}
 for zone, list in Animals.ZONES do
 	for _, species in list do
 		tierOf[species] = ZONE_TIERS[zone]
 	end
-	topTier = math.max(topTier, ZONE_TIERS[zone])
+	if open[zone] then
+		topTier = math.max(topTier, ZONE_TIERS[zone])
+	end
 end
 
 -- What a bag costs: this many times what the first animal of its rarity pays for one item,
@@ -66,14 +70,15 @@ end
 -- the payouts change.
 Feed.PAYOUTS_PER_BAG = 0.77
 
--- What the first animal of each rarity pays. One without a zone yet goes on from the
--- rarities before it, by the same step as between the last two.
+-- What the first animal of each rarity pays. One without a zone, or whose first animal gives
+-- nothing yet, goes on from the rarities before it, by the same step as between the last two.
 local firstPayouts: { number } = {}
 for tier in Rarity.LIST do
 	local zone = table.find(ZONE_TIERS, tier)
 	local list = if zone then Animals.ZONES[zone] else nil
-	if list then
-		firstPayouts[tier] = Orders.SPECIES_PRICE[list[1]]
+	local price = if list then Orders.SPECIES_PRICE[list[1]] else nil
+	if price then
+		firstPayouts[tier] = price
 	else
 		firstPayouts[tier] = firstPayouts[tier - 1] ^ 2 / firstPayouts[tier - 2]
 	end
@@ -148,7 +153,7 @@ end
 -- The last zone whose animals a bag of this tier feeds. It feeds every zone before it too.
 function Feed.lastZone(tier: number): number
 	local last = 1
-	for zone in Animals.ZONES do
+	for zone in open do
 		if ZONE_TIERS[zone] <= tier then
 			last = math.max(last, zone)
 		end

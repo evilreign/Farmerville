@@ -2,7 +2,7 @@
 -- missing ticket (server TicketService).
 --   AutoTickets.button(opts)   a button that shows whether it is on and switches it
 --                              (opts as for C.button) -> button, disconnect
---   AutoTickets.start(player)  the one at the bottom of the screen while in World 1
+--   AutoTickets.start(player)  the one at the bottom of the screen in a valley with tickets
 --   AutoTickets.top(player)    how far its top edge is above the bottom, in our scaled pixels
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -13,6 +13,8 @@ local BuildMode = require(script.Parent.Parent.Build.BuildMode)
 local Chase = require(script.Parent.Parent.Chase.Controller)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
+
+local Valleys = require(game:GetService("ReplicatedStorage").Shared.Valleys)
 
 local AutoTickets = {}
 
@@ -84,9 +86,11 @@ function AutoTickets.start(player: Player)
 	button.Visible = false
 	task.spawn(function()
 		while true do
-			-- World1Zone is 0 in the hub and nil outside World 1. A chase and
+			-- Not in World 2 while it has no tickets. A chase and
 			-- building have their own bars down here.
-			local shown = player:GetAttribute("World1Zone") ~= nil
+			local valley = Valleys.of(player)
+			local shown = valley ~= nil
+				and Valleys.hasTickets(valley)
 				and not Chase.isBusy()
 				and not BuildMode.active
 				and not AnimalPlacer.active

@@ -55,6 +55,10 @@ species.
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
 | Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
 | Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
+| Skunk | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
+| Red fox | `RedFox_Red`, `RedFox_Silver`, `RedFox_Cross`, `RedFox_Platinum` | `RedFox_<Clip>` |
+| Bighorn sheep | `BighornSheep_Brown`, `BighornSheep_Dark`, `BighornSheep_Desert`, `BighornSheep_White` | `BighornSheep_<Clip>` |
+| Wolverine | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Grey`, `Wolverine_Blonde` | `Wolverine_<Clip>` |
 | Dodo | `Dodo_Grey`, `Dodo_Brown`, `Dodo_Dark`, `Dodo_White` | `Dodo_<Clip>` |
 | Procoptodon | `Procoptodon_Tawny`, `Procoptodon_Grey`, `Procoptodon_Rust`, `Procoptodon_Cream` | `Procoptodon_<Clip>` |
 | Irish elk | `IrishElk_Chestnut`, `IrishElk_Dark`, `IrishElk_Dun`, `IrishElk_White` | `IrishElk_<Clip>` |
@@ -202,8 +206,7 @@ barn. The elephant and giraffe walk with `steady_legs.py`.
 
 Dodo, Procoptodon (a giant kangaroo), Irish elk, Andrewsarchus and Megatherium (a giant ground sloth): import `Dodo.glb`,
 `Procoptodon.glb`, `IrishElk.glb`, `Andrewsarchus.glb` and `Megatherium.glb` from `assets/Animals/Combined/`, and their
-`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. Like the dinosaurs, they are in no list of `Animals.ZONES`
-until their map is in the game: none come out, the index leaves them out, and an admin can spawn them. They have no items yet.
+`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no items yet.
 
 The elk's antlers are part of its `Head` bone. The chase close-up and the rope leave them out of its head
 (`ANTLERS` in `assets/animation/chase_faces.py` and `assets/blender/measure/base.py`), or they would frame and dodge eleven studs of antler.
@@ -212,15 +215,16 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
-`assets/Finishes/`. They are in no list of `Animals.ZONES` until their map is built, so none come out and the index
-leaves them out; an admin can spawn them. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+`assets/Finishes/`. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
 Skunk, red fox, bighorn sheep and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb` and `Wolverine.glb` from
-`assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They are not in the game
-yet: their speeds, eyes and necks wait in `assets/blender/mine_entrance.luau` for `Animals.SPECIES`, and their clips for
-`clips_to_data.py`.
+`assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
+items yet. The cougar joins them once its face is done: add it to `Animals.SPECIES` and to the tenth list of `Animals.ZONES`.
+
+World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
+hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### See them move
 

@@ -50,6 +50,16 @@ local modules: any = {
 		return busy
 	end },
 	Context = { player = player },
+	OpenZones = { label = function(zone)
+		return "zone " .. zone
+	end },
+	-- World 1 has tickets, World 2 doesn't yet.
+	Valleys = { of = function(who)
+		local zone = who:GetAttribute("World1Zone")
+		return if zone then { world = if zone > 9 then 2 else 1, gate = if zone > 9 then "Mine Gate" else "Meadow Gate" } else nil
+	end, hasTickets = function(valley)
+		return valley.world == 1
+	end },
 }
 local function node(name: string): any
 	return setmetatable({ name = name }, { __index = function(_, key)
@@ -141,6 +151,10 @@ watching.LeadingAnimal()
 check("the question closes when it no longer fits", closed == 2)
 left, question = leave(2, "Cow")
 check("with an animal: the question about the animal", not left and question.warning == "Your Cow is yours! It goes home to your farm." and question.last == "Your tickets are used up.", question.last)
+left, question = leave(10)
+check("in World 2, which has no tickets: straight away", left and question == nil)
+left, question = leave(10, "Skunk")
+check("with an animal there: asks, and says nothing of tickets", not left and question.last == "" and string.find(question.detail, "Mine Gate") ~= nil, question.detail)
 busy = true
 left, question = leave(2)
 check("in a chase: finish it first", not left and question == nil and shown == "Finish the chase first!")
