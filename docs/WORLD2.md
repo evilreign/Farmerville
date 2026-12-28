@@ -9,7 +9,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 | 7 Bone Canyon, 8 Lava Fields, 9 Golden City of Agartha | the Core | `world2_core.py` |
 
 ## The way in
-1. At the end of World 1's last zone stands an abandoned mine, buried in rocks, planks and soil. Digging it out takes 300 in Speed and in Strength (`Worlds.MINE_LEVEL`), and two holds of the prompt: with a pickaxe each blow takes a rock or a plank (7 seconds), then with a shovel each scoop takes a heap of soil (5.5 seconds). The tools come out by themselves. Letting go keeps what is dug.
+1. At the end of World 1's last zone stands an abandoned mine, buried in rocks, planks and soil. Digging it out takes two holds of the prompt: with a pickaxe, which needs Strength 300, each blow takes a rock or a plank (7 seconds), then with a shovel, which needs Speed 300, each scoop takes a heap of soil (5.5 seconds). The numbers are in `Worlds.MINE_NEEDS`, and the prompt says what is missing. The tools come out by themselves. Letting go keeps what is dug.
 2. Its lamp lights up, and holding the prompt again takes them to World 2's first zone, past the hub and the Mine Gate.
 3. A dead portal stands there. Holding its prompt links it, and from then on every world portal goes to World 2.
 

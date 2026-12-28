@@ -180,8 +180,8 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | action | payload | extra result fields |
 |---|---|---|
 | `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal, and to a world the player has unlocked. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
-| `HoldDigTool` | `{ tool? }` `"Pickaxe"` or `"Shovel"` into the player's hand at the abandoned mine, put away without one or after 12 seconds | – |
-| `DigMine` | `{}` the abandoned mine at the end of World 1 is dug out. Within 40 studs of it, with 300 in Speed and Strength | – |
+| `HoldDigTool` | `{ tool? }` `"Pickaxe"` or `"Shovel"` into the player's hand at the abandoned mine, put away without one or after 12 seconds. The pickaxe takes Strength 300, the shovel Speed 300 | – |
+| `DigMine` | `{}` the abandoned mine at the end of World 1 is dug out. Within 40 studs of it, by the same two rules | – |
 | `EnterMine` | `{}` down the mine into World 2's first zone, once it is dug out | – |
 | `LinkPortal` | `{ worldId }` links the dead portal the player stands at in that world, which unlocks the world for them | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |

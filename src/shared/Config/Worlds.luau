@@ -41,8 +41,11 @@ Worlds.UNLOCKS = {
 	world2 = true, -- linked the portal in World 2's first zone (World2Layout.LINK_PORTAL_CFRAME)
 }
 
--- The Speed and the Strength it takes to dig out the mine. An admin with their perks on needs neither.
-Worlds.MINE_LEVEL = 300
+-- What each tool takes to dig out the mine with. An admin with their perks on needs neither.
+Worlds.MINE_NEEDS = {
+	Pickaxe = { stat = "strength", name = "Strength", level = 300 },
+	Shovel = { stat = "speed", name = "Speed", level = 300 },
+} :: { [string]: { stat: string, name: string, level: number } }
 
 Worlds.HOME = 0
 Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together

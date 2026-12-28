@@ -9,7 +9,8 @@
 --
 -- Who may do any of this is TravelService.mayVisit: everybody once World 2 is open
 -- (Config/Worlds.luau), and until then only admins with their perks on. Digging also takes
--- Worlds.MINE_LEVEL in Speed and in Strength; what is dug out stays so after a rebirth.
+-- Strength for the pickaxe and Speed for the shovel (Worlds.MINE_NEEDS). What is dug out stays so
+-- after a rebirth.
 --
 -- Requests:
 --   HoldDigTool { tool? }   "Pickaxe" or "Shovel" into the player's hand, without one put it away
@@ -54,17 +55,18 @@ local function refuse(player: any): any
 	return nil
 end
 
-function MineService.strongEnough(player: any): boolean
-	local levels = PlayerData.get(player).levels
-	return AdminList.isAdmin(player) or math.min(levels.speed.level, levels.strength.level) >= Worlds.MINE_LEVEL
-end
+-- Who has used the pickaxe since they came or the mine was buried. The rocks they broke stay
+-- broken if they rebirth before they shovel.
+local usedPickaxe: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
-local function refuseDigging(player: any): any
+local function refuseTool(player: any, tool: string): any
 	local no = refuse(player)
 	if no then
 		return no
-	elseif not MineService.strongEnough(player) then
-		return Net.fail(string.format("You need Speed %d and Strength %d to dig here.", Worlds.MINE_LEVEL, Worlds.MINE_LEVEL))
+	end
+	local need = Worlds.MINE_NEEDS[tool]
+	if not AdminList.isAdmin(player) and PlayerData.get(player).levels[need.stat].level < need.level then
+		return Net.fail(string.format("You need %s %d for the %s.", need.name, need.level, string.lower(tool)))
 	end
 	return nil
 end
@@ -92,14 +94,17 @@ end
 function MineService.bury(player: any)
 	local unlocks = PlayerData.get(player).unlocks
 	unlocks.mine, unlocks.world2 = nil, nil
+	usedPickaxe[player] = nil
 end
 
 Net.register("HoldDigTool", function(player, payload)
 	local tool = payload.tool
 	if tool ~= nil then
-		local no = if DigTool.isTool(tool) then refuseDigging(player) else Net.fail("There is no such tool.")
+		local no = if DigTool.isTool(tool) then refuseTool(player, tool) else Net.fail("There is no such tool.")
 		if no then
 			return no
+		elseif tool == "Pickaxe" then
+			usedPickaxe[player] = true
 		end
 	end
 	hold(player, tool)
@@ -107,7 +112,7 @@ Net.register("HoldDigTool", function(player, payload)
 end)
 
 Net.register("DigMine", function(player)
-	local no = refuseDigging(player)
+	local no = (if usedPickaxe[player] then nil else refuseTool(player, "Pickaxe")) or refuseTool(player, "Shovel")
 	if no then
 		return no
 	end

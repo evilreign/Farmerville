@@ -231,9 +231,13 @@ local function nextStage(): (string, number)
 	return if earth then "Shovel" else "Pickaxe", count
 end
 
-local function strongEnough(): boolean
-	local levels = State.current.levels
-	return State.current.isAdmin or math.min(levels.speed.level, levels.strength.level) >= Worlds.MINE_LEVEL
+-- The player's level in what the tool takes.
+local function levelFor(tool: string): number
+	return (State.current.levels :: any)[Worlds.MINE_NEEDS[tool].stat].level
+end
+
+local function mayUse(tool: string): boolean
+	return State.current.isAdmin or levelFor(tool) >= Worlds.MINE_NEEDS[tool].level
 end
 
 local function refreshPrompts()
@@ -245,10 +249,11 @@ local function refreshPrompts()
 			if not holding and dug < #ORDER then
 				local tool, count = nextStage()
 				local pose = DigPoses[tool]
-				local able = strongEnough()
+				local need = Worlds.MINE_NEEDS[tool]
+				local able = mayUse(tool)
 				dig.HoldDuration = if able then (count - 1) * pose.length + pose.hit + AFTER else 0
 				dig.ActionText = TOOLS[tool]
-				dig.ObjectText = if able then "Buried mine" else string.format("Needs Speed %d and Strength %d", Worlds.MINE_LEVEL, Worlds.MINE_LEVEL)
+				dig.ObjectText = if able then "Buried mine" else string.format("Needs %s %d", need.name, need.level)
 			end
 		end
 		if mine.door then
@@ -416,7 +421,7 @@ end
 local function hookDig(mine: Mine, p: ProximityPrompt)
 	local held = false -- the button is down
 	p.PromptButtonHoldBegan:Connect(function()
-		if holding or asking or not strongEnough() then
+		if holding or asking or dug >= #ORDER or not mayUse((nextStage())) then
 			return
 		elseif Riding.animal() then
 			Notifications.show("Get off your animal first.", "info")
@@ -443,9 +448,13 @@ local function hookDig(mine: Mine, p: ProximityPrompt)
 		held = false
 	end)
 	p.Triggered:Connect(function()
-		if not strongEnough() then
-			local levels = State.current.levels
-			Notifications.show(string.format("You need Speed %d and Strength %d to dig here. You have %d and %d.", Worlds.MINE_LEVEL, Worlds.MINE_LEVEL, levels.speed.level, levels.strength.level), "info")
+		if holding or asking or dug >= #ORDER then
+			return
+		end
+		local tool = nextStage()
+		if not mayUse(tool) then
+			local need = Worlds.MINE_NEEDS[tool]
+			Notifications.show(string.format("You need %s %d for the %s. You have %d.", need.name, need.level, string.lower(tool), levelFor(tool)), "info")
 		end
 	end)
 end

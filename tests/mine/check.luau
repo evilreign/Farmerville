@@ -339,7 +339,7 @@ do
 	local asked, playing, told, walks = {} :: { string }, nil :: string?, "", true
 	local serverSays = true
 	local changed = signal()
-	local current = { unlocks = {} :: any, mineOpen = true, isAdmin = false, levels = { speed = { level = 400 }, strength = { level = 299 } } }
+	local current = { unlocks = {} :: any, mineOpen = true, isAdmin = false, levels = { speed = { level = 299 }, strength = { level = 299 } } }
 	local fakes = {
 		State = { current = current, Changed = changed },
 		Loading = {}, LeaveWarning = {},
@@ -431,11 +431,11 @@ do
 		signals.DigPromptPromptButtonHoldEnded:Fire()
 	end
 
-	check(digPrompt.Enabled and digPrompt.HoldDuration == 0 and string.find(digPrompt.ObjectText, "300") ~= nil, "too weak, the prompt says what it takes: " .. digPrompt.ObjectText)
+	check(digPrompt.Enabled and digPrompt.HoldDuration == 0 and digPrompt.ObjectText == "Needs Strength 300", "too weak, the prompt says what it takes: " .. digPrompt.ObjectText)
 	press()
 	signals.DigPromptTriggered:Fire()
 	pass(1)
-	check(#asked == 0 and gone() == 0 and string.find(told, "400 and 299") ~= nil, told)
+	check(#asked == 0 and gone() == 0 and told == "You need Strength 300 for the pickaxe. You have 299.", told)
 	current.levels.strength.level = 300
 	changed:Fire()
 	check(digPrompt.HoldDuration > 6 and digPrompt.HoldDuration < 8, string.format("strong enough: %s, %.1f seconds", digPrompt.ActionText, digPrompt.HoldDuration))
@@ -457,6 +457,13 @@ do
 	signals.DigPromptTriggered:Fire()
 	pass(0.5)
 	check(rocks == 9 and earth == 0 and walks and playing == nil, "the hold ends just after the last rock")
+	check(digPrompt.ObjectText == "Needs Speed 300" and digPrompt.HoldDuration == 0, "too slow for the shovel: " .. digPrompt.ObjectText)
+	press()
+	signals.DigPromptTriggered:Fire()
+	pass(1)
+	check(select(2, gone()) == 0 and playing == nil and told == "You need Speed 300 for the shovel. You have 299.", told)
+	current.levels = { speed = { level = 300 }, strength = { level = 1 } }
+	changed:Fire()
 	check(digPrompt.Enabled and string.find(digPrompt.ActionText, "Shovel") ~= nil and not doorPrompt.Enabled, "then: " .. digPrompt.ActionText)
 	press()
 	pass(0.2)
@@ -613,10 +620,12 @@ for _, perks in { false, true } do
 	who.body.CFrame = CFrame.new(MINE.dig)
 	if not perks then
 		saves[who].levels.strength.level = 299
-		ok, why = ask(who, "DigMine")
-		check(not ok and not state(who).unlocks.mine and not ask(who, "HoldDigTool", { tool = "Pickaxe" }), "Speed 300, Strength 299: " .. why)
-		saves[who].levels = { speed = { level = 299 }, strength = { level = 900 } }
-		check(not ask(who, "DigMine"), "Speed 299 isn't enough either")
+		ok, why = ask(who, "HoldDigTool", { tool = "Pickaxe" })
+		check(not ok and ask(who, "HoldDigTool", { tool = "Shovel" }) and not ask(who, "DigMine"), "Speed 300, Strength 299: " .. why)
+		saves[who].levels = { speed = { level = 299 }, strength = { level = 300 } }
+		ok, why = ask(who, "HoldDigTool", { tool = "Shovel" })
+		check(not ok and ask(who, "HoldDigTool", { tool = "Pickaxe" }) and not ask(who, "DigMine") and not state(who).unlocks.mine, "Speed 299, Strength 300: " .. why)
+		ask(who, "HoldDigTool", {})
 		saves[who].levels = { speed = { level = 300 }, strength = { level = 300 } }
 	else
 		saves[who].levels = { speed = { level = 1 }, strength = { level = 1 } }
