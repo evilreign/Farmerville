@@ -433,8 +433,16 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 			pick = #list
 		end
 		local w = list[pick].width * scale
+		-- The last one ends where the run does: past it is a gate.
+		local ends = s + w > length + 6
+		if ends then
+			s = length - w
+		end
 		local mid = s + w / 2
 		if blocked(s) or blocked(mid) or blocked(s + w) then
+			if ends then
+				break
+			end
 			s += 5
 			continue
 		end
@@ -448,6 +456,9 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 		take(cx + iz * w * 0.3, cz - ix * w * 0.3, 8)
 		take(cx - iz * w * 0.3, cz + ix * w * 0.3, 8)
 		s += w + rng:NextNumber(-3, 3)
+		if ends then
+			break
+		end
 	end
 end
 
