@@ -8,7 +8,7 @@
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
---     World1 (the meadow valley, W1_...), Lasso, Gear,
+--     World1 (the meadow valley, W1_...), World2 (the cave, W2_...), Lasso, Gear,
 --     Goods, Fences, Feed,
 --     Items (decorations and crates, Item_<catalog id>)   (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods", "Finishes", "Fences", "Feed", "Items" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "World2", "Lasso", "Gear", "Goods", "Finishes", "Fences", "Feed", "Items" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -127,6 +127,9 @@ local OPEN_SHAPES = {
 	"W1_SafariTent", "W1_SafariTower", "W1_SafariTruck", "W1_SavannahFalls", "W1_SavannahGate", "W1_WateringHole",
 }
 
+-- Words in the names of World 2 models you can walk under or into: their Body collides as it looks, not as a box round it.
+local WORLD2_OPEN = { "Arch", "Gate", "Mouth", "Bridge", "House", "Frame", "Rail", "W2_Glow", "W2_Crystal", "W2_Frost" }
+
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
 -- collide, glowing lamp parts get a warm light. Category tunes collisions.
 local function prepare(model: Model, category: string)
@@ -140,7 +143,7 @@ local function prepare(model: Model, category: string)
 				d.CanCollide = false
 				d.CastShadow = category == "Trees" or category == "Bushes" or category == "World1"
 			end
-			if d.Name == "Water" and category == "World1" then
+			if d.Name == "Water" and (category == "World1" or category == "World2") then
 				d.CanCollide = false -- wade in, don't walk on it
 				d.CastShadow = false
 			end
@@ -232,6 +235,19 @@ function Assets.prepareTemplates(): number
 			end)
 		end
 	end
+	-- World 2's are known by a word in their name.
+	local cave = root:FindFirstChild("World2")
+	for _, model in if cave then cave:GetChildren() else {} do
+		local body = model:FindFirstChild("Body", true)
+		for _, word in WORLD2_OPEN do
+			if body and string.find(model.Name, word, 1, true) then
+				pcall(function()
+					(body :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+				end)
+				break
+			end
+		end
+	end
 	-- Decorations have arches, cages, benches and basins: what you bump into follows the mesh.
 	local items = root:FindFirstChild("Items")
 	for _, d in if items then items:GetDescendants() else {} do
@@ -278,6 +294,7 @@ local PREFIXES = {
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
+	{ "W2_", "World2" }, -- the cave under the earth (server World/World2)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
 	{ "Hammer_", "Gear" }, -- the building hammer (Models/Hammer.luau)
 	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
@@ -288,7 +305,7 @@ local PREFIXES = {
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 
--- Asset packs. One imported file, W1Pack_<Name> or FarmPack_<Name>, holds many
+-- Asset packs. One imported file, W1Pack_<Name>, W2Pack_<Name> or FarmPack_<Name>, holds many
 -- models so there are few files to import and few textures to upload
 -- (assets/blender/world1_packs.py, upgrade_shops.py and animal_items.py).
 -- Every mesh in it is called <Model>__<Part>. This takes the packs apart into
@@ -298,7 +315,7 @@ local PREFIXES = {
 -- a row along +X in alphabetical order, so the row shows which way it was turned,
 -- and it is turned back here. Every model then has its front at +Z, and carries
 -- the attribute FrontFixed.
-local PACK_PREFIXES = { "W1Pack_", "FarmPack_" }
+local PACK_PREFIXES = { "W1Pack_", "W2Pack_", "FarmPack_" }
 
 local function isPack(name: string): boolean
 	for _, prefix in PACK_PREFIXES do

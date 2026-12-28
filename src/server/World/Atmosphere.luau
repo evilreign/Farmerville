@@ -20,12 +20,7 @@ Atmosphere.MATERIAL_COLORS = {
 	[M.Ground] = Color3.fromRGB(218, 194, 150), -- warm sandy dirt paths (palette: sandy path)
 	[M.Mud] = Color3.fromRGB(138, 124, 98),
 	-- Soft defaults for materials other builders may paint (market paving, plazas).
-	[M.Pavement] = Color3.fromRGB(206, 198, 182),
 	[M.Cobblestone] = Color3.fromRGB(206, 196, 180), -- market lane: warm pale stone
-	[M.Limestone] = Color3.fromRGB(224, 214, 190),
-	[M.Rock] = Color3.fromRGB(150, 150, 176), -- lilac grey
-	[M.Slate] = Color3.fromRGB(140, 142, 166),
-	[M.Basalt] = Color3.fromRGB(128, 128, 150),
 	-- Market plaza: soft warm terracotta-sand brick (the old red was harsh).
 	[M.Brick] = Color3.fromRGB(214, 168, 136),
 	[M.WoodPlanks] = Color3.fromRGB(176, 128, 86), -- warm timber
@@ -36,6 +31,15 @@ Atmosphere.MATERIAL_COLORS = {
 	[M.Sand] = Color3.fromRGB(216, 182, 86), -- golden grass
 	[M.Concrete] = Color3.fromRGB(216, 158, 88), -- rust gold
 	[M.Sandstone] = Color3.fromRGB(206, 126, 82), -- red earth
+	-- World 2, the cave (World/World2). Used nowhere else either.
+	[M.Rock] = Color3.fromRGB(128, 106, 94), -- the mine's walls and ceiling
+	[M.Asphalt] = Color3.fromRGB(158, 128, 100), -- its floor of packed earth
+	[M.Slate] = Color3.fromRGB(88, 96, 138), -- Crystal Deep's walls
+	[M.Limestone] = Color3.fromRGB(92, 134, 134), -- and floor
+	[M.Glacier] = Color3.fromRGB(158, 196, 224), -- the Frozen Vault's walls
+	[M.Ice] = Color3.fromRGB(208, 230, 242), -- and floor
+	[M.Basalt] = Color3.fromRGB(88, 72, 76), -- The Core's walls
+	[M.Pavement] = Color3.fromRGB(176, 146, 116), -- and floor
 }
 
 function Atmosphere.build(_parent: Instance?)
