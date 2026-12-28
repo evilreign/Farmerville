@@ -3,7 +3,7 @@
 -- that matter right now; a touch screen has buttons to turn and place on the right.
 --   local ui = BuildUI.create(callbacks)
 --     callbacks: snap (on to start with?), touch, pad, onSelectTool, onPickItem(itemId),
---                onSnap, onExit, onTurn(1 or -1), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
+--                onSnap, onExit, onTurn(1 or -1), onTurnHeld(1 or -1, input), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
 --                (keepTabs: also the tabs of what has run out),
 --                onTab(id), onHelp (the "?" button)
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
@@ -304,6 +304,14 @@ function BuildUI.create(callbacks: { [string]: any })
 		(BuildUI.tile({ Name = "TurnLeft", icon = Icons.Turn, emoji = "↺", flipped = true, Size = size, LayoutOrder = 1, Parent = touch, onClick = turn(1) })),
 		(BuildUI.tile({ Name = "TurnRight", icon = Icons.Turn, emoji = "↻", Size = size, LayoutOrder = 2, Parent = touch, onClick = turn(-1) })),
 	}
+	for i, button in self.turnButtons do
+		local way = if i == 1 then 1 else -1
+		button.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				callbacks.onTurnHeld(way, input)
+			end
+		end)
+	end
 	BuildUI.tile({ Name = "Cancel", icon = Icons.Cross, emoji = "✖", Size = size, LayoutOrder = 3, Parent = touch, onClick = callbacks.onCancel })
 	BuildUI.tile({ Name = "Confirm", icon = Icons.Check, emoji = "✔", Size = size, LayoutOrder = 4, Parent = touch, onClick = callbacks.onConfirm })
 	self.touchControls = touch

@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local C = require(script.Parent.Components)
+local HotbarShown = require(script.Parent.HotbarShown)
 local Bubble = require(script.Parent.Bubble)
 local Window = require(script.Parent.Window)
 local Placement = require(script.Parent.Parent.Build.Placement)
@@ -109,7 +110,6 @@ local function startHandPill(player: Player)
 		Name = "BucketPill",
 		textSize = 18,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -84), -- above the hotbar
 		Parent = root,
 	})
 	local text = pill:FindFirstChild("Text") :: TextLabel
@@ -129,6 +129,7 @@ local function startHandPill(player: Player)
 		local now = handText()
 		pill.Visible = now ~= nil
 		text.Text = now or ""
+		pill.Position = UDim2.new(0.5, 0, 1, -math.max(84, HotbarShown.HEIGHT / C.currentScale + 4)) -- above the numbered bar
 	end
 	for _, name in { "BucketWater", "BucketCapacity", "FeedBag", "FeedLeft" } do
 		player:GetAttributeChangedSignal(name):Connect(update)

@@ -14,7 +14,6 @@
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
-local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,6 +30,7 @@ local BuildMode = require(script.Parent.Parent.Build.BuildMode)
 local Building = require(script.Parent.Parent.Build.Building)
 local Window = require(script.Parent.Parent.UI.Window)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
+local HotbarShown = require(script.Parent.Parent.UI.HotbarShown)
 local Cutscenes = require(script.Parent.Cutscenes)
 local LevelBar = require(script.Parent.LevelBar)
 local Link = require(script.Parent.Link)
@@ -215,8 +215,8 @@ play = function(part, kind, station)
 	playing = true
 	ProximityPromptService.Enabled = false
 	-- The tool bar sits where Auto and Leave go.
-	local tools = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	local tools = HotbarShown.get()
+	HotbarShown.set(false)
 	local stay = { left = false } :: any
 	local function onStage(): Session.Session?
 		local session = stay.session
@@ -292,11 +292,11 @@ play = function(part, kind, station)
 		setCard(function()
 			close()
 			levelBar.destroy()
-			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools) -- the bar and the card had its place
+			HotbarShown.set(tools) -- the bar and the card had its place
 		end)
 	else
 		levelBar.destroy()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, tools)
+		HotbarShown.set(tools)
 		-- It didn't start, or broke off: the card is back at once for another try.
 		if not stay.left and body() then
 			openSignUp(part)
