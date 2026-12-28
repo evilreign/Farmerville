@@ -14,6 +14,7 @@
 --                               same place as turn and place; { text, icon, emoji, fn, key }, the main
 --                               one first. pad: they show their `key`, the gamepad's button
 --   BuildUI.tile(opts) -> button, api   a wooden button with a picture and a word
+--   BuildUI.touchControls(parent, callbacks) -> frame, turnButtons   turn, cancel and confirm for thumbs
 --   BuildUI.keySign(key, what, parent, order)   which key does what
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -181,6 +182,48 @@ function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 	return button, api
 end
 
+local function corner(name: string, wide: number, rows: number, parent: Instance): Frame
+	return C.frame({
+		Name = name,
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(wide * 2 + TOUCH_GAP, TOUCH_TILE * rows + TOUCH_GAP * (rows - 1)),
+		Visible = false,
+		Parent = parent,
+	})
+end
+
+function BuildUI.touchControls(parent: Instance, callbacks: { [string]: any }): (Frame, { TextButton })
+	local touch = corner("TouchControls", TOUCH_TILE, 2, parent)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
+	grid.CellPadding = UDim2.fromOffset(TOUCH_GAP, TOUCH_GAP)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	grid.Parent = touch
+	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
+	local function turn(way: number)
+		return function()
+			callbacks.onTurn(way)
+		end
+	end
+	local turnButtons = {
+		(BuildUI.tile({ Name = "TurnLeft", icon = Icons.Turn, emoji = "↺", flipped = true, Size = size, LayoutOrder = 1, Parent = touch, onClick = turn(1) })),
+		(BuildUI.tile({ Name = "TurnRight", icon = Icons.Turn, emoji = "↻", Size = size, LayoutOrder = 2, Parent = touch, onClick = turn(-1) })),
+	}
+	for i, button in turnButtons do
+		local way = if i == 1 then 1 else -1
+		button.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				callbacks.onTurnHeld(way, input)
+			end
+		end)
+	end
+	BuildUI.tile({ Name = "Cancel", icon = Icons.Cross, emoji = "✖", Size = size, LayoutOrder = 3, Parent = touch, onClick = callbacks.onCancel })
+	BuildUI.tile({ Name = "Confirm", icon = Icons.Check, emoji = "✔", Size = size, LayoutOrder = 4, Parent = touch, onClick = callbacks.onConfirm })
+	return touch, turnButtons
+end
+
 function BuildUI.create(callbacks: { [string]: any })
 	local self = setmetatable({}, BuildUI)
 	self.callbacks = callbacks
@@ -302,45 +345,8 @@ function BuildUI.create(callbacks: { [string]: any })
 	---------------------------------------------------------------------------
 	-- Touch screens: turn, place and cancel, above the jump button
 	---------------------------------------------------------------------------
-	local function corner(name: string, wide: number, rows: number): Frame
-		return C.frame({
-			Name = name,
-			AnchorPoint = Vector2.new(1, 1),
-			Size = UDim2.fromOffset(wide * 2 + TOUCH_GAP, TOUCH_TILE * rows + TOUCH_GAP * (rows - 1)),
-			Visible = false,
-			Parent = root,
-		})
-	end
-	self.touchActions = corner("TouchActions", TOUCH_WIDE, 3)
-	local touch = corner("TouchControls", TOUCH_TILE, 2)
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
-	grid.CellPadding = UDim2.fromOffset(TOUCH_GAP, TOUCH_GAP)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	grid.Parent = touch
-	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
-	local function turn(way: number)
-		return function()
-			callbacks.onTurn(way)
-		end
-	end
-	self.turnButtons = {
-		(BuildUI.tile({ Name = "TurnLeft", icon = Icons.Turn, emoji = "↺", flipped = true, Size = size, LayoutOrder = 1, Parent = touch, onClick = turn(1) })),
-		(BuildUI.tile({ Name = "TurnRight", icon = Icons.Turn, emoji = "↻", Size = size, LayoutOrder = 2, Parent = touch, onClick = turn(-1) })),
-	}
-	for i, button in self.turnButtons do
-		local way = if i == 1 then 1 else -1
-		button.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-				callbacks.onTurnHeld(way, input)
-			end
-		end)
-	end
-	BuildUI.tile({ Name = "Cancel", icon = Icons.Cross, emoji = "✖", Size = size, LayoutOrder = 3, Parent = touch, onClick = callbacks.onCancel })
-	BuildUI.tile({ Name = "Confirm", icon = Icons.Check, emoji = "✔", Size = size, LayoutOrder = 4, Parent = touch, onClick = callbacks.onConfirm })
-	self.touchControls = touch
+	self.touchActions = corner("TouchActions", TOUCH_WIDE, 3, root)
+	self.touchControls, self.turnButtons = BuildUI.touchControls(root, callbacks)
 
 	self.conns = {
 		State.Changed:Connect(function()

@@ -1,13 +1,17 @@
 --!strict
 -- Taps, and carrying something with a finger, for build mode and for placing animals.
 --   local stop = Fingers.watch(actionName, {
---       grab(at) -> any?         a finger came down: what does it take hold of? nil leaves
---                                it to the camera and the thumbstick
+--       grab(at, onStick) -> any?   a finger came down: what does it take hold of? nil leaves
+--                                it to the camera and the thumbstick. onStick: in the
+--                                thumbstick's part of the screen
 --       carry(held, from, at)    it moves on, every time from the first few pixels on
 --       release(held)            it let go of what it carried, or another finger came down
 --       tap(at, held?)           a finger came and went without moving
 --   })
 --   Fingers.onBox(ray, cf, size) -> boolean    does it touch what stands at cf (its base)?
+--   Fingers.onHeld(at, onStick, cf, size) -> boolean   does a finger there mean what is in the
+--                                hand? Most of the screen is for walking and looking around: a
+--                                big thing, or one behind the thumbstick, is held by its middle
 -- Positions are GUI points, without the top bar. What is held is taken before the camera
 -- and the thumbstick hear of it, or the view would turn or the player walk along. A second
 -- finger lets go of it and turns the view.
@@ -19,6 +23,8 @@ local TouchTap = require(script.Parent.Parent.TouchTap)
 local Fingers = {}
 
 local SLOP = 10 -- pixels a finger may move in a tap; further is a drag
+local BIG = 14 -- studs
+local MIDDLE = 45 -- pixels around the middle of a thing
 local PAD = 0.5 -- studs around a thing that still count as on it
 
 function Fingers.onBox(ray: Ray, cf: CFrame, size: Vector3): boolean
@@ -40,8 +46,20 @@ function Fingers.onBox(ray: Ray, cf: CFrame, size: Vector3): boolean
 	return near <= far
 end
 
+function Fingers.onHeld(at: Vector2, onStick: boolean, cf: CFrame, size: Vector3): boolean
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return false
+	end
+	local middle = camera:WorldToScreenPoint(cf.Position + Vector3.new(0, size.Y / 2, 0))
+	if middle.Z > 0 and (Vector2.new(middle.X, middle.Y) - at).Magnitude <= MIDDLE then
+		return true
+	end
+	return not onStick and math.max(size.X, size.Z) <= BIG and Fingers.onBox(camera:ScreenPointToRay(at.X, at.Y), cf, size)
+end
+
 export type Hooks = {
-	grab: (Vector2) -> any?,
+	grab: (Vector2, boolean) -> any?,
 	carry: (any, Vector2, Vector2) -> (),
 	release: (any) -> (),
 	tap: (Vector2, any?) -> (),
@@ -71,7 +89,7 @@ function Fingers.watch(name: string, hooks: Hooks): () -> ()
 			if holding then
 				letGo(holding)
 			else
-				held = hooks.grab(at)
+				held = hooks.grab(at, onStick)
 			end
 			finger = { from = at, began = os.clock(), moved = 0, held = held, onStick = onStick, carried = false, done = holding ~= nil }
 			fingers[input] = finger

@@ -203,7 +203,7 @@ local function lookAt(p: Vector3, near: boolean?)
 	F.camera.CFrame = CFrame.new(from) * CFrame.Angles(0, math.atan2(-flat.X, -flat.Z), 0) * CFrame.Angles(math.atan2(p.Y - from.Y, flat.Magnitude), 0, 0)
 end
 local function aim(p: Vector3)
-	if device == "pad" then
+	if device ~= "keys" then
 		lookAt(p)
 	else
 		F.mouseAt = F.screen(p.X, p.Y, p.Z) + F.INSET
@@ -214,11 +214,7 @@ local spots = { Vector3.new(4, 0, 4), Vector3.new(12, 0, 0), Vector3.new(-4, 0, 
 local turn, looks = 0, 0
 local function elsewhere()
 	turn += 1
-	if device == "touch" then
-		F.drag(F.screen(0, 0, 0), F.screen(if turn % 2 == 1 then 8 else -8, 0, 4))
-	else
-		aim(spots[turn % #spots + 1])
-	end
+	aim(spots[turn % #spots + 1])
 end
 -- Does what the note says, and nothing else.
 local function obey(): string?
@@ -228,6 +224,9 @@ local function obey(): string?
 	elseif pointed then
 		local p = pointed - Vector3.new(0, 3.5, 0)
 		if device == "touch" then
+			looks += 1
+			lookAt(p, looks % 2 == 0)
+			F.frame()
 			F.tap(F.screen(p.X, p.Y, p.Z))
 		else
 			aim(p)
@@ -265,11 +264,7 @@ local function obey(): string?
 		typeKey(Enum.KeyCode.X)
 	elseif string.find(text, "^Click") then
 		click()
-	elseif text == "Move it onto your grass" and device == "touch" then
-		turn += 1
-		local p = spots[turn % #spots + 1]
-		F.tap(F.screen(p.X, p.Y, p.Z))
-	elseif string.find(text, "^Move") or string.find(text, "^Drag") or string.find(text, "^Look") then
+	elseif string.find(text, "^Move") or string.find(text, "^Walk") or string.find(text, "^Look") then
 		elsewhere()
 	else
 		return "nothing to do for: " .. text
