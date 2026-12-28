@@ -203,7 +203,7 @@ barn. The elephant and giraffe walk with `steady_legs.py`.
 
 Dodo, Procoptodon (a giant kangaroo), Irish elk, Andrewsarchus and Megatherium (a giant ground sloth): import `Dodo.glb`,
 `Procoptodon.glb`, `IrishElk.glb`, `Andrewsarchus.glb` and `Megatherium.glb` from `assets/Animals/Combined/`, and their
-`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no items yet.
+`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`.
 
 The elk's antlers are part of its `Head` bone. The chase close-up and the rope leave them out of its head
 (`ANTLERS` in `assets/animation/chase_faces.py` and `assets/blender/measure/base.py`), or they would frame and dodge eleven studs of antler.
@@ -212,7 +212,7 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
-`assets/Finishes/`. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+`assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
