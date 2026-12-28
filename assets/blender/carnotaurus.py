@@ -9,7 +9,7 @@ About 19 studs long, 5 at the hips, 8.5 to the tips of the horns.
 
 Measured on the skull MACN-CH 894 (shares of its length, snout to jaw joint): depth without the jaw 0.41 at a quarter from the
 snout, 0.47 at half, 0.55 under the horns, with the jaw about 0.75; eye 0.53 behind the snout and 0.77 up the upper skull;
-snout 0.27 wide, 0.4 at the eyes, 0.85 across the horns. Body: hip joint 0.27 and head 0.12 of the length, tail 0.55.
+snout 0.27 wide, 0.4 at the eyes, 0.85 across the horns (here 0.76, a little shorter). Body: hip joint 0.27 and head 0.12 of the length, tail 0.55.
 """
 
 from __future__ import annotations
@@ -51,10 +51,10 @@ class Carnotaurus(MeatEater):
 	JAW_AT = (0.22, -0.4)
 	MOUTH_DEPTH, MOUTH_INSET = (0.22, 0.19), 0.22
 	GAPE = 25
-	NOSTRILS = (0.24, 2.37, 0.17, 0.09, 0.052, 60)
-	EYE = dict(r=0.145, sink=0.76, origin=head_point(0.05, 1.25, 0.49), aim=(1, 0.12, 0.04), gaze=(0.86, 0.5, 0.02))
+	NOSTRILS = (0.24, 2.36, 0.2, 0.09, 0.052, 60)
+	EYE = dict(r=0.145, sink=0.76, origin=head_point(0.05, 1.27, 0.42), aim=(1, 0.12, 0.04), gaze=(0.8, 0.59, -0.12))
 	EYE_UV = (4.6, 3.4)
-	LID = dict(MeatEater.LID, open=43, close=37)
+	LID = dict(MeatEater.LID, open=47, close=41)
 	NECK = dict(at=(0, 4.95, 6.4), axis=(0, 0.7, 0.72), reach=1.8)
 	HEAD_LOOK = (0, 0.05, -0.38, 3.1)
 	VOXEL = 0.05
@@ -63,8 +63,9 @@ class Carnotaurus(MeatEater):
 	TOE, HEEL, SOLE = 1.05, -0.4, 1.15
 	SNOUT_Y, SNOUT_MAX = 7.9, 0.4
 	MEAL = 0.1
-	SCALE = 0.05
-	TRIS, MAX_TRIS = 5600, 9500
+	SCALE, HEAD_SCALE = 0.05, 0.056
+	TRIS, MAX_TRIS = 4900, 9500
+	FOLD_TAIL = 0.95
 	GAIT = two_legs(4.95, walk=(30, 0.62, 0.7, 0.1), run=(15, 0.36, 0.86, 0.17), flee=(12, 0.3, 0.95, 0.2), track=0.09)
 	M = dict(look=18,
 		run=dict(pitch=-6, neck=-14, lift=2),
@@ -91,15 +92,28 @@ class Carnotaurus(MeatEater):
 	]
 	FOLDS += [([head_point(0, a, b)[1:] for a, b in pts], depth, wide, side) for pts, depth, wide, side in (
 		([(1.0, 0.36), (1.25, 0.31), (1.5, 0.4)], 0.02, 0.045, 1),  # under the eye
-		([(1.45, 0.25), (1.75, 0.08), (2.05, 0.05)], 0.05, 0.17, 1),  # the hollow of the cheek in front of it
 		([(1.02, -0.2), (0.93, -0.45), (1.0, -0.72)], 0.03, 0.055, 1),  # behind the corner of the mouth
 		([(0.3, 0.6), (0.2, 0.1), (0.35, -0.5)], 0.045, 0.1, 1))]  # where the head joins the neck
 	# The skull and the jaw as lofts along the head: (a, b, half width, up, down, squareness).
-	SKULL = [(-0.165, 0.022, 0.484, 0.55, 0.495), (0.33, 0.022, 0.572, 0.693, 0.605, 2.2), (0.825, 0.0, 0.572, 0.847, 0.605, 2.4), (1.232, 0.0, 0.495, 0.946, 0.572, 2.5),
-		(1.65, 0.0, 0.418, 0.85, 0.539, 2.6), (1.98, 0.0, 0.38, 0.73, 0.528, 2.6), (2.255, 0.0, 0.358, 0.605, 0.517, 2.7), (2.464, 0.0, 0.319, 0.46, 0.506, 2.7), (2.585, 0.0, 0.242, 0.29, 0.462, 2.5)]
-	JAW = [(0.055, -0.462, 0.44, 0.22, 0.264), (0.495, -0.462, 0.473, 0.22, 0.495, 2.3), (1.045, -0.462, 0.429, 0.22, 0.462, 2.4), (1.65, -0.462, 0.363, 0.22, 0.363, 2.5),
-		(2.09, -0.462, 0.33, 0.22, 0.297, 2.5), (2.42, -0.462, 0.286, 0.187, 0.231, 2.5), (2.541, -0.462, 0.22, 0.11, 0.154, 2.3)]
-	HORN = [(0.264, 1.21, 0.77), (0.55, 1.199, 0.913), (0.748, 1.166, 1.034), (0.913, 1.122, 1.166), (1.045, 1.056, 1.309), (1.1, 1.023, 1.397), (1.122, 1.012, 1.43)]  # the right one: x, a, b
+	SKULL = [(-0.165, 0.022, 0.47, 0.53, 0.49), (0.33, 0.022, 0.54, 0.69, 0.56, 2.2), (0.825, 0.0, 0.53, 0.84, 0.55, 2.3), (1.232, 0.0, 0.48, 0.96, 0.55, 2.4),
+		(1.5, 0.0, 0.42, 0.95, 0.54, 2.5), (1.75, 0.0, 0.38, 0.845, 0.535, 2.6), (2.05, 0.0, 0.355, 0.71, 0.53, 2.7), (2.3, 0.0, 0.34, 0.595, 0.52, 2.8),
+		(2.44, 0.0, 0.32, 0.5, 0.5, 2.7), (2.53, 0.0, 0.2, 0.36, 0.42, 2.4)]
+	JAW = [(0.055, -0.45, 0.42, 0.22, 0.28), (0.495, -0.45, 0.43, 0.22, 0.45, 2.2), (1.045, -0.455, 0.375, 0.21, 0.4, 2.3), (1.65, -0.46, 0.33, 0.21, 0.31, 2.4),
+		(2.09, -0.45, 0.31, 0.21, 0.26, 2.4), (2.38, -0.44, 0.27, 0.18, 0.2, 2.3), (2.52, -0.43, 0.19, 0.11, 0.12, 2.2)]
+	HORN = [(0.3, 1.2, 0.7), (0.47, 1.19, 0.84), (0.63, 1.175, 0.975), (0.77, 1.155, 1.1), (0.88, 1.135, 1.21), (0.935, 1.125, 1.27), (0.965, 1.12, 1.305), (0.98, 1.117, 1.322)]  # the right one: x, a, b
+	HORN_R = (0.27, 0.252, 0.216, 0.176, 0.136, 0.104, 0.062)
+	# Relief of the skull under the skin, side view: ([(a, b), ...], width, height), + stands out, - is hollow. Laid on the flanks only.
+	RELIEF = [
+		([(1.45, 0.72), (1.75, 0.6), (2.08, 0.48), (2.3, 0.4)], 0.095, 0.06),  # ridge from the horn to the snout
+		([(0.88, 0.62), (1.1, 0.7), (1.32, 0.7), (1.5, 0.62)], 0.1, 0.075),  # brow over the eye
+		([(1.62, 0.2), (1.9, 0.12)], 0.23, -0.125),  # the broad hollow in front of the eye
+		([(1.6, -0.15), (1.25, -0.08), (0.95, 0.0), (0.75, 0.14)], 0.115, 0.09),  # cheekbone
+		([(0.7, 0.42), (0.92, 0.3)], 0.14, -0.07),  # temple
+		([(1.15, -0.44), (0.85, -0.37), (0.62, -0.24)], 0.075, -0.085),  # between cheekbone and jaw
+		([(0.4, 0.12), (0.36, -0.2), (0.48, -0.55)], 0.2, 0.085),  # jaw muscle
+		([(1.3, -0.33), (1.8, -0.34), (2.3, -0.3)], 0.085, 0.035),  # upper lip, over the jaw
+		([(1.2, -0.56), (1.8, -0.57), (2.3, -0.54)], 0.07, -0.03),
+	]
 
 	# -- shape --
 	def parts(self):
@@ -132,10 +146,27 @@ class Carnotaurus(MeatEater):
 		self.arm_parts((0.34, 0.21), (0.2, 0.155), k=0.2)
 		self.hand((0.12, 0.17, 0.13), [], ahead=(0, 0.35, -1))
 		self.loft("skull", self.SKULL, 0.16, "head")
-		self.head("cheek", (0.33, 0.62, -0.12), (0.29, 0.53, 0.44), 0.18, pair=True)
-		self.head("brow", (0.35, 1.34, 0.72), (0.14, 0.33, 0.14), 0.13, pair=True)
-		self.head_cone("boss", (0.22, 1.2, 0.7), (0.4, 1.19, 0.81), 0.32, 0.25, 0.13, pair=True)
-		self.loft("jaw", self.JAW, 0.05, "jaw")
+		self.head("muzzle", (0, 2.22, -0.02), (0.335, 0.41, 0.56), 0.1)
+		self.head("cheek", (0.31, 0.5, -0.12), (0.27, 0.42, 0.44), 0.16, pair=True)
+		self.head_cone("collar", (0.24, 1.2, 0.66), (0.42, 1.19, 0.8), 0.31, 0.268, 0.1, pair=True)
+		self.loft("jaw", self.JAW, 0.04, "jaw")
+
+	def relief(self, P):
+		"""Height of the skull's relief at points of the head, in studs."""
+		a, b = self.head_ab(P)
+		q, out = np.stack([a, b], 1), np.zeros(len(P))
+		for pts, wide, high in self.RELIEF:
+			C = np.array(pts, float)
+			d = np.min([_len(q - u - seg_t(q, u, v)[:, None] * (v - u)) for u, v in zip(C, C[1:])], 0)
+			out += high * np.exp(-(d / wide) ** 2)
+		return out * smoothstep(0.12, 0.3, np.abs(P[:, 0]))
+
+	def sdf(self, P):
+		d = super().sdf(P)
+		m = np.nonzero((np.abs(d) < 0.3) & (_len(P - self.hp(0, 1.3, 0.1)) < 1.7))[0]
+		if len(m):
+			d[m] = d[m] - self.relief(P[m]) * smoothstep(0.3, 0.15, np.abs(d[m]))
+		return d
 
 	def claw(self, name, at, out, long, r, bone, droop=0.45, n=6):
 		"""A runner's flatter claws."""
@@ -149,10 +180,15 @@ class Carnotaurus(MeatEater):
 				"""Smooth dark sheath: grain along it, worn paler to the tip, darkest at the root."""
 				Q = P * (sx, 1, 1)
 				t = seg_t(Q, root, tip)
-				grain = noise3(np.stack([t * 3, (Q @ self.FWD) * 26, (Q @ self.UP) * 26], 1)) - 0.5
-				c = mix(np.tile(C["horn"] * 0.66, (len(P), 1)), np.minimum(C["horn"] * 1.6, 1), smoothstep(0.3, 1.0, t))
-				return c * (0.88 + 0.26 * smoothstep(-0.2, 0.9, N[:, 2]) + 0.5 * grain)[:, None]
-			self.spike("horn" + s, np.array(pts) * (sx, 1, 1), (0.3, 0.275, 0.235, 0.18, 0.115, 0.06), "Head", paint, 12, flat=(self.UP, 0.86), uv=1.6)
+				off = Q - root - t[:, None] * (tip - root)
+				turn = np.arctan2(off @ self.FWD, off @ np.cross(self.FWD, unit(tip - root)))
+				# Streaks all round, a coarse and a fine set, that run out along the horn.
+				way = np.stack([np.cos(turn), np.sin(turn)], 1)
+				streak = sum(k * (noise3(np.column_stack([way * f, 2.5 * t]) + 40 + f) - 0.5) for f, k in ((4.5, 0.6), (11, 0.5)))
+				c = mix(np.tile(C["horn"] * 0.62, (len(P), 1)), np.minimum(C["horn"] * (1.75, 1.7, 1.6), 1), smoothstep(0.35, 1.0, t + 0.25 * streak))
+				edge = smoothstep(0.045, 0.0, self.sdf(P))  # where it comes out of the skin
+				return c * ((0.92 + 0.16 * smoothstep(-0.2, 0.9, N[:, 2]) + 0.75 * streak) * (1 - 0.6 * edge))[:, None]
+			self.spike("horn" + s, np.array(pts) * (sx, 1, 1), self.HORN_R, "Head", paint, 14, uv=3.2)
 		# Four stubs of fingers, without real claws.
 		at, tip = np.array(self.ARM["foot"]), np.array(self.ARM["tip"])
 		d = unit(tip - at)
@@ -163,9 +199,9 @@ class Carnotaurus(MeatEater):
 				a, q = at + 0.13 * d + off * up, unit(d + splay * up)
 				pts = [a, a + q * 0.6 * long, a + q * (long + 0.03), a + q * (long + 0.065)]
 				self.spike(f"finger{s}{i}", np.array(pts) * (sx, 1, 1), (0.062, 0.06, 0.04), f"LegF{s}_Hoof", self.flesh_paint("hide"), 6)
-		places = np.array([0.2, 0.33, 0.46, 0.59, 0.72, 0.84, 0.95])
-		self.teeth(True, places, lambda q: 0.145 + 0.03 * np.sin(3 * q), 0.046, inset=0.065, lean=0.2, n=5)
-		self.teeth(False, places[:-1] + 0.03, 0.095, 0.034, inset=0.075, lean=0.15, n=5)
+		places = np.linspace(0.17, 0.95, 9)
+		self.teeth(True, places, lambda q: 0.12 + 0.025 * np.sin(3 * q), 0.038, inset=0.085, lean=0.2, n=5)
+		self.teeth(False, places[:-1] + 0.05, 0.085, 0.03, inset=0.09, lean=0.15, n=5)
 		self.tongue(1.15, 2.2, 0.165)
 
 	def detail(self, P):
@@ -245,19 +281,21 @@ class Carnotaurus(MeatEater):
 		at = np.stack([a, b], 1)
 		streak = _len((at - (0.8, 0.22)) @ np.array([[0.8, 0.6], [0.6, -0.8]]) / (0.42, 0.13)) + 1.1 * wild + 0.6 * wob
 		col = mix(col, C["band"], 0.5 * on * smoothstep(1.4, 0.4, streak))
-		horn = self.horny(P)
-		col = mix(col, C["horn"] * 0.62, horn)
-		return col * (1 + 0.34 * wob + 0.26 * wild)[:, None]
+		col = mix(col, C["horn"] * 0.7, 0.3 * self.collar(P))
+		# Rubbed paler where the skull stands out, darker in its hollows.
+		relief = self.once("relief", P, lambda: self.relief(P)) * head
+		return col * (1 + 0.34 * wob + 0.26 * wild + np.clip(2.6 * relief, -0.3, 0.17))[:, None]
 
-	def horny(self, P):
-		"""1 on the skin at the root of a horn, which passes over into its sheath."""
+	def collar(self, P):
+		"""1 on the skin round the root of a horn."""
 		pts = np.array([self.hp(*p) for p in self.HORN[:3]])
 		Q = np.abs(P * (1, 0, 0)) + P * (0, 1, 1)
-		d = np.min([_len(Q - a - seg_t(Q, a, b)[:, None] * (b - a)) for a, b in zip(pts, pts[1:])], 0)
-		return smoothstep(0.37, 0.3, d)
+		d = np.min([_len(Q - a - seg_t(Q, a, b)[:, None] * (b - a)) for a, b in zip(pts[1:], pts[2:])], 0)
+		return smoothstep(0.38, 0.27, d)
 
-	def smooth_skin(self, P, region):
-		return 1 - 0.8 * self.horny(P)
+	def scales(self, P, region):
+		"""Larger on this big head than the base's, so that they still read from a few studs away."""
+		return np.where(np.isin(region, ["head", "jaw"]), self.HEAD_SCALE, super().scales(P, region))
 
 
 if __name__ == "__main__":

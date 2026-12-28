@@ -2,9 +2,10 @@
 
     /tmp/bvenv/bin/python assets/blender/fire_salamander.py --preview     # options in zone6_common.py, --mouth and --near
 
-A legend-sized Salamandra salamandra, about 9 studs long and 2.1 high. Measured from walking animals (Org. Biol.
-obaa015) and photos of S. algira: head 1/6 of the length (here nearly 1/5), 1.2 times as long as wide, half as deep as
-long, eyes 0.3 of the head behind the snout's tip; tail 0.44 of the length; front to hind legs 0.34 of it.
+A legend-sized Salamandra salamandra, about 9 studs long and 1.75 high. Measured from walking animals (Org. Biol.
+obaa015) and photos of S. algira: head 1/6 of the length (here nearly 1/5), 1.2 times as long as wide, 0.45 as deep as
+long, snout half as deep as the head at the eyes, eyes 0.3 of the head behind the snout's tip and a third out of its upper
+side; belly a quarter of the trunk's depth above the ground; tail 0.44 of the length; front to hind legs 0.34 of it.
 
 The body from tail tip to snout is one loft (BODY_LINE), the mouth is cut open along the lips with dino_common.py's
 cut_mouth, and the skin is smooth: soft wrinkles, a moist sheen and a few long glowing stripes (STRIPES). No scales,
@@ -37,21 +38,21 @@ from zone9_common import Zone9Animal  # noqa: E402
 # The outline: y, half width, top, bottom, squareness (2: an ellipse).
 SNOUT = 3.93
 BODY_LINE = [
-	(-5.08, 0.07, 0.25, 0.11, 2), (-4.5, 0.135, 0.38, 0.11, 2), (-3.7, 0.22, 0.63, 0.18, 2), (-2.9, 0.305, 0.94, 0.32, 2),
-	(-2.1, 0.4, 1.28, 0.49, 2), (-1.6, 0.49, 1.52, 0.6, 2), (-1.1, 0.62, 1.75, 0.64, 2.1), (-0.4, 0.77, 1.91, 0.6, 2.15),
-	(0.4, 0.81, 1.96, 0.58, 2.15), (1.1, 0.75, 1.95, 0.64, 2.15), (1.7, 0.65, 1.91, 0.79, 2.1), (2.05, 0.61, 1.9, 0.91, 2.1),
-	(2.45, 0.7, 1.93, 0.99, 2.25), (2.8, 0.72, 1.95, 1.04, 2.3), (3.15, 0.69, 1.925, 1.08, 2.3), (3.5, 0.585, 1.83, 1.12, 2.25),
-	(3.75, 0.43, 1.745, 1.175, 2.15), (3.88, 0.25, 1.62, 1.265, 2.05), (3.925, 0.09, 1.52, 1.39, 2)]
-FRONT = dict(top=(0.46, 1.68, 1.18), joint=(1.1, 1.42, 1.02), foot=(1.2, 1.7, 0.22), ground=(1.25, 1.88))
-BACK = dict(top=(0.4, -1.22, 1.12), joint=(1.08, -0.92, 1.02), foot=(1.16, -1.26, 0.22), ground=(1.21, -1.08))
+	(-5.08, 0.075, 0.25, 0.1, 2), (-4.5, 0.15, 0.39, 0.09, 2), (-3.7, 0.25, 0.63, 0.13, 2), (-2.9, 0.355, 0.89, 0.19, 2),
+	(-2.1, 0.465, 1.17, 0.27, 2), (-1.6, 0.56, 1.37, 0.34, 2), (-1.1, 0.69, 1.55, 0.35, 2.1), (-0.4, 0.84, 1.68, 0.32, 2.15),
+	(0.4, 0.88, 1.72, 0.31, 2.15), (1.1, 0.82, 1.7, 0.35, 2.15), (1.7, 0.7, 1.64, 0.47, 2.1), (2.05, 0.65, 1.61, 0.57, 2.1),
+	(2.45, 0.745, 1.62, 0.66, 2.2), (2.8, 0.785, 1.62, 0.74, 2.3), (3.15, 0.745, 1.57, 0.8, 2.3), (3.5, 0.635, 1.48, 0.85, 2.25),
+	(3.75, 0.47, 1.39, 0.9, 2.15), (3.88, 0.265, 1.285, 0.985, 2.05), (3.925, 0.083, 1.183, 1.091, 2)]
+FRONT = dict(top=(0.5, 1.62, 0.84), joint=(1.24, 1.42, 0.8), foot=(1.36, 1.72, 0.2), ground=(1.42, 1.9))
+BACK = dict(top=(0.46, -1.14, 0.82), joint=(1.24, -0.8, 0.82), foot=(1.34, -1.16, 0.2), ground=(1.4, -0.98))
 TAIL_Y = (-1.35, -1.97, -2.59, -3.21, -3.83, -4.45, -5.05)
 FINGERS = ((-44, 0.36), (-10, 0.45), (24, 0.46), (62, 0.36))
 TOES = ((-54, 0.34), (-24, 0.44), (4, 0.49), (33, 0.47), (66, 0.36))
 # Glowing stripes: side (0: both), radius, [(y, degrees from the top of the body)].
 STRIPES = [
-	(-1, 0.125, [(3.36, 40), (3.15, 46), (2.75, 50), (2.35, 47), (1.8, 37), (1.0, 35), (0.35, 36)]),
+	(-1, 0.125, [(3.5, 50), (3.28, 53), (3.0, 53), (2.62, 53), (2.25, 47), (1.8, 39), (1.0, 35), (0.35, 36)]),
 	(-1, 0.125, [(-0.05, 36), (-0.7, 35), (-1.3, 30), (-1.75, 18), (-2.15, 0)]),
-	(1, 0.125, [(3.36, 40), (3.15, 46), (2.75, 50), (2.35, 47), (1.8, 37), (0.9, 35), (0.0, 36), (-0.6, 35)]),
+	(1, 0.125, [(3.5, 50), (3.28, 53), (3.0, 53), (2.62, 53), (2.25, 47), (1.8, 39), (0.9, 35), (0.0, 36), (-0.6, 35)]),
 	(1, 0.125, [(-1.0, 33), (-1.4, 28), (-1.8, 16), (-2.15, 0)]),
 	(1, 0.12, [(-2.15, 0), (-2.9, 0), (-3.7, 0), (-4.35, 0)]),
 	(0, 0.105, [(0.95, 103), (0.4, 106), (-0.1, 106), (-0.5, 102)]),
@@ -97,7 +98,7 @@ def body_w(P):
 
 class FireSalamander(Zone9Animal):
 	SPECIES = "FireSalamander"
-	VARIANTS = ["Ember", "Lava", "Gold", "Blue"]
+	VARIANTS = ["Ember", "Lava", "Amber", "Blue"]
 	CLIPS = {"Idle": 72, "Walk": 34, "Run": 18, "Graze": 96, "Startle": 33, "Flee": 13, "Struggle": 24, "Exhausted": 72}
 	GAITS = {
 		"Walk": dict(duty=0.66, exc=1.15, lift=0.24, flex=28, wide=0.12, phase={"FL": 0.0, "BR": 0.08, "FR": 0.5, "BL": 0.58}),
@@ -105,31 +106,31 @@ class FireSalamander(Zone9Animal):
 		"Flee": dict(duty=0.4, exc=1.6, lift=0.34, flex=45, wide=0.2, phase={"FL": 0.0, "BR": 0.04, "FR": 0.5, "BL": 0.54}),
 	}
 	VOXEL = 0.026
-	TRIS, MAX_TRIS = 6600, 9500
+	TRIS, MAX_TRIS = 6820, 9500
 	symmetric = False  # mirrored thinning folds the narrow tail over along its middle
 	TEX_RES = 768 if os.environ.get("FAST") else 2048
 	MAX_KB = 7168
-	LO, HI = (-1.95, -5.3, -0.06), (1.95, 4.1, 2.5)
-	SIZE = ((2.6, 3.7), (8.7, 9.3), (1.95, 2.4))
+	LO, HI = (-2.15, -5.3, -0.06), (2.15, 4.1, 2.1)
+	SIZE = ((3.2, 4.1), (8.7, 9.3), (1.55, 1.95))
 	TOE, HEEL, SOLE, SHIFT_MAX = 0.5, -0.24, 0.5, 0.12
 	START_AIR = 0  # it rises on its front legs instead of jumping
-	EYE = dict(r=0.168, sink=0.68, origin=(0.3, 3.22, 1.75), aim=(0.88, 0.2, 0.42), gaze=(0.88, 0.4, 0.2))
+	EYE = dict(r=0.122, sink=0.45, origin=(0.25, 3.3, 1.26), aim=(0.88, 0.12, 0.44), gaze=(0.88, 0.4, 0.16))
 	EYE_SEGS, LID_SEGS, EYE_UV = 18, 14, (3.4, 2.4)
 	LID = dict(open=52, low=-45, close=46, low_close=33, angry=10)
 	WIDE = 0.25
 	HEAD_LOOK = (0, -0.35, -0.3, 2.3)
-	NECK = dict(at=(0, 2.05, 1.4), axis=(0, 1, 0.05), reach=1.3)
+	NECK = dict(at=(0, 2.05, 1.09), axis=(0, 1, 0.05), reach=1.3)
 	SNOUT_Y, SNOUT_MAX = 3.5, 0.2
 	# The mouth, for cut_mouth: head coordinates are (x, y - HEAD_AT, z - HEAD_AT).
-	HEAD_AT, HEAD_LONG = (2.15, 1.4), SNOUT - 2.15
-	LIP = [(0.6, -0.015), (0.78, -0.035), (1.1, -0.035), (1.45, -0.005), (1.7, 0.02), (1.9, 0.03)]
+	HEAD_AT, HEAD_LONG = (2.15, 1.1), SNOUT - 2.15
+	LIP = [(0.78, 0.005), (0.95, -0.02), (1.2, -0.022), (1.45, 0.0), (1.7, 0.03), (1.9, 0.04)]
 	MOUTH_DEPTH, MOUTH_INSET, CHEEK, GAPE = (0.13, 0.12), 0.16, 0.3, 20
-	NOSTRIL = (0.2, 3.79, 1.67)
+	NOSTRIL = (0.2, 3.79, 1.34)
 	FACE_DETAIL = 0.42
 
 	# dino_common.py's mouth, tongue and unwrapping
 	hp, head_ab, lip, in_face = D.Dino.hp, D.Dino.head_ab, D.Dino.lip, D.Dino.in_face
-	cut_mouth, build_mesh, unwrap = D.Dino.cut_mouth, D.Dino.build_mesh, D.Dino.unwrap
+	cut_mouth = D.Dino.cut_mouth
 	piece, tongue, once = D.Dino.piece, D.Dino.tongue, D.Dino.once
 
 	def __init__(self, voxel_scale=1.0):
@@ -139,14 +140,23 @@ class FireSalamander(Zone9Animal):
 		super().__init__(voxel_scale)
 
 	# -- anatomy --
+	def eye_mesh(self, e):
+		"""The pipeline's, with thin lids."""
+		V, F, K = super().eye_mesh(e)
+		for i, k in enumerate(K):
+			q = V[i] - e["c"]
+			if k in (Z.LID_UP, Z.LID_LOW) and _len(q[None])[0] > 1.02 * e["r"]:
+				V[i] = e["c"] + unit(q) * e["r"] * (1.075 if k == Z.LID_UP else 1.05)
+		return V, F, K
+
 	def bones(self):
 		at = lambda y: (0, y, float(axis(y)[0]))
 		B = {"Root": ((0, 0, 0), (0, 0.4, 0), None)}
 		cuts = [("Hips", -1.2), ("Spine", -0.5), ("Spine2", 0.35), ("Chest", 1.15), ("Neck", 1.85), ("Head", 2.2)]
 		for i, (n, y) in enumerate(cuts):
 			B[n] = (at(y), at(cuts[i + 1][1] if i < 5 else 3.7), cuts[i - 1][0] if i else "Root")
-		B["Jaw"] = ((0, 2.55, 1.36), (0, 3.7, 1.3), "Head")
-		B["Throat"] = ((0, 2.5, 1.25), (0, 2.5, 0.95), "Head")
+		B["Jaw"] = ((0, 2.6, 1.07), (0, 3.7, 1.02), "Head")
+		B["Throat"] = ((0, 2.5, 0.95), (0, 2.5, 0.65), "Head")
 		for fb, L, par in (("F", FRONT, "Chest"), ("B", BACK, "Hips")):
 			for s, sx in SIDES.items():
 				n = f"Leg{fb}{s}_"
@@ -161,8 +171,8 @@ class FireSalamander(Zone9Animal):
 	def trunk_w(self, P):
 		w = body_w(P)
 		a, b = self.head_ab(P)
-		jaw = smoothstep(0.03, -0.12, b - self.lip(a)) * smoothstep(0.25, 0.58, a) * w["Head"]
-		puff = 0.7 * smoothstep(1.25, 1.02, P[:, 2]) * smoothstep(1.95, 2.25, P[:, 1]) * smoothstep(2.74, 2.45, P[:, 1])
+		jaw = smoothstep(0.03, -0.12, b - self.lip(a)) * smoothstep(0.42, 0.76, a) * w["Head"]
+		puff = 0.7 * smoothstep(0.96, 0.74, P[:, 2]) * smoothstep(1.95, 2.25, P[:, 1]) * smoothstep(2.74, 2.45, P[:, 1])
 		w["Jaw"] = jaw
 		w["Head"] = w["Head"] - jaw
 		w = {n: v * (1 - puff) for n, v in w.items()}
@@ -179,9 +189,9 @@ class FireSalamander(Zone9Animal):
 		add("body", loft, 0, self.trunk_w, "body")
 		head = const_w(Head=1)
 		for s, sx in SIDES.items():
-			add("orbit" + s, ell((sx * 0.46, 3.21, 1.825), (0.235, 0.29, 0.235)), 0.1, head, "head")
-			add("gland" + s, ell((sx * 0.53, 2.5, 1.7), (0.225, 0.4, 0.2), Z.rot_z(-sx * 7) @ Z.rot_x(5)), 0.05, self.trunk_w, "gland")
-		for fb, L, par, r in (("F", FRONT, "Chest", (0.29, 0.215, 0.165)), ("B", BACK, "Hips", (0.35, 0.24, 0.18))):
+			add("orbit" + s, ell((sx * 0.475, 3.3, 1.37), (0.19, 0.25, 0.185)), 0.1, head, "head")
+			add("gland" + s, ell((sx * 0.6, 2.6, 1.38), (0.21, 0.42, 0.195), Z.rot_z(-sx * 7) @ Z.rot_x(3)), 0.09, self.trunk_w, "gland")
+		for fb, L, par, r in (("F", FRONT, "Chest", (0.28, 0.205, 0.155)), ("B", BACK, "Hips", (0.33, 0.23, 0.17))):
 			for s, sx in SIDES.items():
 				n = f"Leg{fb}{s}_"
 				a, b, c = ((sx * q[0], q[1], q[2]) for q in (L["top"], L["joint"], L["foot"]))
@@ -195,7 +205,7 @@ class FireSalamander(Zone9Animal):
 				low_w = Z.chain_w(b, c, n + "Lower", parent=n + "Upper", child=n + "Hoof", top=0.25, bottom=0.25)
 				add("upper" + fb + s, cone(a, b, r[0], r[1]), 0.2, upper_w, "leg")
 				m = tuple(np.array(b) * 0.7 + np.array(c) * 0.3)
-				add("muscle" + fb + s, ell(m, (r[1] * 1.03, r[1] * 1.06, 0.29)), 0.12, low_w, "leg")
+				add("muscle" + fb + s, ell(m, (r[1] * 1.03, r[1] * 1.06, 0.25)), 0.12, low_w, "leg")
 				add("lower" + fb + s, cone(b, c, r[1], r[2]), 0.05, low_w, "leg")
 				w = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.34, 0.2, P[:, 2])))(n)
 				x0, y0 = sx * g[0], g[1] - 0.05
@@ -208,22 +218,22 @@ class FireSalamander(Zone9Animal):
 	def costal(self, P):
 		"""Depth (0..1) of the faint folds down the flanks and of the one across the throat."""
 		y, z = P[:, 1], P[:, 2]
-		lean = y + 0.1 * (z - 1.2) + 0.03 * np.sin(5 * z)
-		side = smoothstep(1.72, 1.4, z) * smoothstep(0.68, 0.95, z) * smoothstep(0.5, 0.65, np.abs(P[:, 0]))
+		lean = y + 0.1 * (z - 0.95) + 0.03 * np.sin(5 * z)
+		side = smoothstep(1.45, 1.15, z) * smoothstep(0.42, 0.68, z) * smoothstep(0.5, 0.65, np.abs(P[:, 0]))
 		g = sum(np.exp(-((lean - c) / 0.035) ** 2) for c in COSTAL) * side
-		throat = np.exp(-((y - 2.13 + 0.25 * (1.2 - z)) / 0.04) ** 2) * smoothstep(1.5, 1.2, z) * (np.abs(P[:, 0]) < 0.9)
+		throat = np.exp(-((y - 2.13 + 0.25 * (0.9 - z)) / 0.04) ** 2) * smoothstep(1.2, 0.9, z) * (np.abs(P[:, 0]) < 0.9)
 		return g, throat
 
 	def nostril(self, P):
 		x, y, z = self.NOSTRIL
-		return _len((np.stack([np.abs(P[:, 0]) - x, P[:, 1] - y, P[:, 2] - z], 1)) / np.array([0.032, 0.036, 0.028]))
+		return _len((np.stack([np.abs(P[:, 0]) - x, P[:, 1] - y, P[:, 2] - z], 1)) / np.array([0.034, 0.038, 0.032]))
 
 	def sdf(self, P):
 		d = super().sdf(P)
 		m = np.nonzero(np.abs(d) < 0.2)[0]
 		if len(m):
 			g, throat = self.costal(P[m])
-			d[m] += 0.014 * g + 0.02 * throat + 0.02 * smoothstep(1.4, 0.4, self.nostril(P[m]))
+			d[m] += 0.014 * g + 0.02 * throat + 0.008 * smoothstep(1.4, 0.4, self.nostril(P[m]))
 		return np.maximum(d, -P[:, 2])
 
 	def body_mesh(self):
@@ -280,15 +290,86 @@ class FireSalamander(Zone9Animal):
 		ob.data = me
 		return ob
 
+	def build_mesh(self):
+		"""The shut lips are lit as one skin: where the cut left two points in one place, both get the same normal."""
+		ob = D.Dino.build_mesh(self)
+		me = ob.data
+		N = np.array([n.vector[:] for n in me.vertex_normals])
+		at = defaultdict(list)
+		for i in np.nonzero(self.kind == Z.BODY)[0]:
+			at[tuple(np.round(me.vertices[i].co, 5))].append(i)
+		for two in at.values():
+			if len(two) > 1:
+				N[two] = unit(N[two].sum(0))
+		me.normals_split_custom_set_from_vertices(N.tolist())
+		return ob
+
 	def extras(self):
-		self.tongue(0.62, 1.5, 0.3, 0.16, 0.62, n=10)
+		self.tongue(0.8, 1.52, 0.3, 0.16, 0.62, n=10)
 
 	def detail(self, P):
-		face = _len((P - np.array([0, 3.2, 1.5])) / np.array([1, 1.15, 0.8]))
+		face = _len((P - np.array([0, 3.2, 1.2])) / np.array([1, 1.15, 0.8]))
 		give = self.FACE_DETAIL + (1 - self.FACE_DETAIL) * smoothstep(0.7, 1.1, face)
 		give = np.where(P[:, 1] > 3.6, 0.2, give)
-		limb = np.abs(P[:, 0]) > 0.86
-		return np.minimum(give, np.where(limb, np.where(P[:, 2] < 0.26, 0.32, 0.55), np.where(P[:, 1] < -2.4, 0.6, 1.0)))
+		limb = np.abs(P[:, 0]) > 0.94
+		return np.minimum(give, np.where(limb, np.where(P[:, 2] < 0.24, 0.22, 0.55), np.where(P[:, 1] < -2.4, 0.6, 1.0)))
+
+	def unwrap(self, ob):
+		"""The trunk and each piece of a leg are laid out on their own: the legs stick out so far that they would land on top
+		of the flank behind them."""
+		me = ob.data
+		c = np.array([p.center[:] for p in me.polygons])
+		kinds = np.array([max(self.kind[i] for i in p.vertices) for p in me.polygons])
+		region = np.asarray(self.regions(c))
+		long = np.where(c[:, 1] > 0.3, *(np.linalg.norm(np.subtract(L["joint"], L["top"])) for L in (FRONT, BACK)))
+		part = np.where(region == "foot", 3, np.where(region == "leg", np.where(self.limb(c, region)[0] < long, 1, 2), 0))
+		part = np.where((part > 0) & (kinds == Z.BODY), part + 3 * (c[:, 0] > 0) + 6 * (c[:, 1] > 0.3), 0)
+		bpy.context.view_layer.objects.active = ob
+		ob.select_set(True)
+		me.uv_layers.new(name="UVMap")
+		for g in np.unique(part):
+			bpy.ops.object.mode_set(mode="EDIT")
+			bpy.ops.mesh.select_all(action="DESELECT")
+			bpy.ops.object.mode_set(mode="OBJECT")
+			me.polygons.foreach_set("select", part == g)
+			bpy.ops.object.mode_set(mode="EDIT")
+			bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.008, area_weight=0.0, scale_to_bounds=False)
+			bpy.ops.object.mode_set(mode="OBJECT")
+		uv = me.uv_layers.active.data
+		for g in np.unique(part):  # one scale for all, then more for the face and the eyes
+			faces = [me.polygons[i] for i in np.nonzero(part == g)[0]]
+			size = lambda p: abs(sum((uv[a].uv.x * uv[b].uv.y - uv[b].uv.x * uv[a].uv.y) for a, b in zip(p.loop_indices, [*p.loop_indices][1:] + [p.loop_start]))) / 2
+			k0 = 0.1 / math.sqrt(np.median([size(p) / max(p.area, 1e-9) for p in faces]))
+			for p in faces:
+				k = kinds[p.index]
+				s = self.EYE_UV[0] if k == Z.EYE else self.EYE_UV[1] if k in (Z.LID_UP, Z.LID_LOW) else 0.8 if k == MOUTH else \
+					self.pieces[k - PIECE]["uv"] if k >= PIECE else self.uv_scale(c[p.index])
+				for li in p.loop_indices:
+					uv[li].uv = uv[li].uv * (s * k0) + Vector((3.0 * g, 0))
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.select_all(action="SELECT")
+		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.004)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		self.uv_overlap(me)
+
+	def uv_overlap(self, me, res=1024):
+		"""Prints how much of the texture is claimed by two faces at once: there one would wear the other's pattern."""
+		me.calc_loop_triangles()
+		uv = me.uv_layers.active.data
+		n = np.zeros((res, res), int)
+		for t in me.loop_triangles:
+			a, b, c = (np.array(uv[i].uv) * res for i in t.loops)
+			lo, hi = np.floor(np.minimum(np.minimum(a, b), c)).astype(int), np.ceil(np.maximum(np.maximum(a, b), c)).astype(int)
+			x, y = np.meshgrid(np.arange(lo[0], hi[0]) + 0.5, np.arange(lo[1], hi[1]) + 0.5)
+			d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+			if abs(d) < 1e-9 or not x.size:
+				continue
+			u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d
+			v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d
+			n[lo[1]:hi[1], lo[0]:hi[0]][:x.shape[0], :x.shape[1]] += (u > 1e-6) & (v > 1e-6) & (u + v < 1 - 1e-6)
+		self.twice = (n > 1)
+		print(f"texture: {(n > 0).mean():.0%} used, {(n > 1).sum() / max((n > 0).sum(), 1):.2%} of that claimed twice", flush=True)
 
 	def uv_scale(self, c):
 		return 1.7 if c[1] > 2.15 else 1.0
@@ -309,7 +390,7 @@ class FireSalamander(Zone9Animal):
 			lid=rgb(136, 78, 50), iris=rgb(62, 34, 20), rim=rgb(206, 128, 54)),
 		"Lava": dict(skin=rgb(34, 26, 28), warm=rgb(56, 33, 33), belly=rgb(62, 45, 45), edge=rgb(96, 10, 14), glow=rgb(206, 26, 22), core=rgb(255, 112, 52),
 			lid=rgb(128, 58, 52), iris=rgb(60, 28, 20), rim=rgb(222, 116, 66)),
-		"Gold": dict(skin=rgb(38, 31, 26), warm=rgb(60, 45, 30), belly=rgb(70, 57, 46), edge=rgb(170, 88, 12), glow=rgb(248, 178, 24), core=rgb(255, 238, 132),
+		"Amber": dict(skin=rgb(38, 31, 26), warm=rgb(60, 45, 30), belly=rgb(70, 57, 46), edge=rgb(170, 88, 12), glow=rgb(248, 178, 24), core=rgb(255, 238, 132),
 			lid=rgb(140, 100, 52), iris=rgb(64, 42, 20), rim=rgb(236, 184, 80)),
 		"Blue": dict(skin=rgb(27, 29, 40), warm=rgb(34, 38, 57), belly=rgb(48, 53, 71), edge=rgb(20, 44, 150), glow=rgb(30, 128, 244), core=rgb(158, 234, 255),
 			lid=rgb(66, 90, 136), iris=rgb(50, 36, 30), rim=rgb(120, 190, 240)),
@@ -338,7 +419,7 @@ class FireSalamander(Zone9Animal):
 			o = np.argsort(ys)
 			for sx in ((-1, 1) if side == 0 else (side,)):
 				y = np.linspace(ys.max(), ys.min(), 40)
-				q = np.radians(np.interp(y, ys[o], np.array([p[1] for p in pts], float)[o]))
+				q = np.radians(monotone(ys[o], np.array([p[1] for p in pts], float)[o], y))
 				z = axis(y)
 				C = np.array([self.march((0, y[i], z[i]), (sx * math.sin(q[i]), 0, math.cos(q[i]))) for i in range(len(y))])
 				C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
@@ -351,7 +432,7 @@ class FireSalamander(Zone9Animal):
 			for a, b, c, w, r in ((pts[0], pts[1], LEG_BANDS[fb][0], 0.085, 0.42), (pts[1], pts[2], LEG_BANDS[fb][1], 0.08, 0.34)):
 				u = (Q - a) @ unit(b - a)
 				off = _len(Q - a - u[:, None] * unit(b - a)) - r
-				best = np.where(m, np.minimum(best, np.maximum(np.maximum(np.abs(u - c) - w, off), 0.8 - Q[:, 0])), best)
+				best = np.where(m, np.minimum(best, np.maximum(np.maximum(np.abs(u - c) - w, off), 0.9 - Q[:, 0])), best)
 		return -best + wob
 
 	def relief(self, P, region):
@@ -364,10 +445,10 @@ class FireSalamander(Zone9Animal):
 			w = np.abs(((at + 0.55 * gap * 4 * mid + 0.3 * slow) / gap) % 1.0 - 0.5) * 2
 			return smoothstep(0.5, 1.0, w) * smoothstep(0.38, 0.62, fbm(P * np.array([1, 1.3, 1]), 2.6, 2, seed))
 		body, foot, leg = np.isin(region, ["body", "gland", "head"]), region == "foot", region == "leg"
-		low = np.where(body, smoothstep(1.75, 1.3, z), 0)
+		low = np.where(body, smoothstep(1.48, 1.03, z), 0)
 		h = 0.004 * wrinkles(y + 0.12 * z, 0.13, 7) * low * smoothstep(-2.4, -1.4, y) * smoothstep(2.3, 1.9, y)
 		h += 0.0035 * wrinkles(y + 0.1 * z, 0.19, 8) * body * smoothstep(-1.2, -1.8, y)
-		h += 0.0035 * wrinkles(y - 0.35 * z, 0.12, 9) * body * smoothstep(1.35, 1.15, z) * smoothstep(1.7, 2.0, y) * smoothstep(3.2, 2.7, y)
+		h += 0.0035 * wrinkles(y - 0.35 * z, 0.12, 9) * body * smoothstep(1.02, 0.84, z) * smoothstep(1.7, 2.0, y) * smoothstep(3.2, 2.7, y)
 		at, near = self.limb(P, region)
 		h += 0.005 * wrinkles(at, 0.075, 10) * leg * (0.25 + 0.75 * smoothstep(0.42, 0.2, near))
 		h += 0.003 * wrinkles(at + 0.3 * x, 0.06, 11) * foot
@@ -422,8 +503,8 @@ class FireSalamander(Zone9Animal):
 		# The face: nostrils, the lip line, the skin round the eyes.
 		col = mix(col, C["skin"] * 0.25, 0.92 * smoothstep(1.0, 0.6, self.nostril(P)) * face)
 		gap = np.abs(b - self.lip(a))
-		col = mix(col, C["skin"] * 0.35, 0.85 * smoothstep(0.028, 0.008, gap) * smoothstep(0.56, 0.66, a) * face)
-		col = mix(col, light, 0.12 * smoothstep(0.03, 0.05, b - self.lip(a)) * smoothstep(0.11, 0.06, b - self.lip(a)) * smoothstep(0.7, 0.9, a) * face)
+		col = mix(col, C["skin"] * 0.35, 0.85 * smoothstep(0.028, 0.008, gap) * smoothstep(0.74, 0.86, a) * face)
+		col = mix(col, light, 0.12 * smoothstep(0.03, 0.05, b - self.lip(a)) * smoothstep(0.11, 0.06, b - self.lip(a)) * smoothstep(0.86, 1.05, a) * face)
 		for e in self.eyes.values():
 			d = _len(P - e["c"]) / e["r"]
 			col = mix(col, C["skin"] * 0.45, 0.8 * smoothstep(1.4, 1.12, d) * face)
@@ -443,7 +524,7 @@ class FireSalamander(Zone9Animal):
 			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
 			edge = np.where(K[lid] == Z.LID_UP, lon - self.LID["open"], self.LID["low"] - lon)
 			edge = np.where(edge < -40, edge + 360, edge)
-			c = np.tile(C["lid"], (len(edge), 1)) * (1.08 - 0.3 * smoothstep(10, 60, edge))[:, None]
+			c = np.tile(0.65 * C["lid"] + 0.35 * C["skin"], (len(edge), 1)) * (1.08 - 0.3 * smoothstep(10, 60, edge))[:, None]
 			c = mix(c, c * 0.75, smoothstep(6, 1, np.abs(edge - 26)))
 			img[lid] = np.clip(mix(c, rgb(22, 16, 16), 0.9 * smoothstep(7, 4, edge)), 0, 1)
 			ball = M & (K == Z.EYE) & (S == e["sx"])
@@ -544,13 +625,13 @@ class FireSalamander(Zone9Animal):
 				b[f"Tail{i + 1}"] = (Rz(-A * (1.0 + 0.14 * i) * lag(0.1 + 0.13 * i)) @ Rx((-2, -1, 0, 1, 1, 0)[i] if not fast else (-7, -4, -1, 1, 2, 3)[i]), None)
 		elif clip == "Graze":
 			bite = max(0.0, s(6)) ** 1.5 * (0.35 + 0.65 * (0.5 + 0.5 * s(1, -0.25)))
-			b["Hips"] = (Rx(-3.5), v(0, 0, 0.03))
-			b["Spine"] = (Rx(-3.5 + 0.3 * s(3)), None)
-			b["Spine2"] = (Rz(1.5 * s(1)) @ Rx(-3.5), None)
+			b["Hips"] = (Rx(-2.8), v(0, 0, 0.03))
+			b["Spine"] = (Rx(-2.8 + 0.3 * s(3)), None)
+			b["Spine2"] = (Rz(1.5 * s(1)) @ Rx(-2.8), None)
 			b["Chest"] = (Rz(2 * s(1, -0.02)) @ Rx(-3), None)
-			b["Neck"] = (Rz(4 * s(1, -0.05)) @ Rx(-8 + 0.8 * s(2)), None)
-			b["Head"] = (Rz(4 * s(1, -0.1)) @ Rx(5 + 1.4 * s(6, 0.1)), None)
-			jaw(0.5 * bite)
+			b["Neck"] = (Rz(4 * s(1, -0.05)) @ Rx(-4.5 + 0.8 * s(2)), None)
+			b["Head"] = (Rz(4 * s(1, -0.1)) @ Rx(5.5 + 1.4 * s(6, 0.1) + 3 * bite), None)
+			jaw(0.45 * bite)
 			throat(0.5 + 0.6 * s(6, -0.1))
 			tail(5, 1, 0.08, grow=1.25)
 		elif clip == "Startle":
@@ -587,7 +668,7 @@ class FireSalamander(Zone9Animal):
 			tail(17, 2, 0.11, (-6, -4, -2, 0, 0, 0), grow=1.1)
 		elif clip == "Exhausted":
 			br = s(5) + 0.2 * s(10)
-			b["Hips"] = (Rz(3) @ Rx(-0.4), v(0, 0, -0.545 + 0.004 * br))
+			b["Hips"] = (Rz(3) @ Rx(-0.4), v(0, 0, -0.29 + 0.004 * br))
 			b["Spine"] = (Rz(-2) @ Rx(0.3 * br), v(0, 0, 0.014 + 0.014 * br))
 			b["Spine2"] = (Rz(-2) @ Rx(-0.8 + 0.4 * br), None)
 			b["Chest"] = (Rz(-2) @ Rx(-3 + 0.4 * br), None)
@@ -624,7 +705,7 @@ class FireSalamander(Zone9Animal):
 
 	def head_view(self, name):
 		if name == "head_top":
-			return Z.camera((0, 2.9, 11), (0, 2.9, 1.5), lens=100)
+			return Z.camera((0, 2.9, 11), (0, 2.9, 1.2), lens=100)
 		return super().head_view(name)
 
 	def view(self, name):
