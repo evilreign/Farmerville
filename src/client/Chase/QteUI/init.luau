@@ -4,6 +4,7 @@
 -- module only draws and reads input.
 --
 --   local ui = QteUI.new(playerGui)
+--   ui:odds({ variant = "Horse_Bay", size = 2.3, finish = "Gold" }?)  -- how lucky this find is, over the close-ups (nil hides)
 --   ui:title(profile, chase, { speed = 10, strength = 10 })  -- WANTED poster at the side (~1.6 s)
 --   ui:prompt(key, window, onResult)  -- one key prompt; onResult(hit, "Perfect"|"Good"|nil, wrongKey)
 --   ui:setProgress(hits, hitsNeeded, misses, missesAllowed, gap)  -- no-op (there is no chase meter)
@@ -52,6 +53,7 @@ local ChaseShared = Shared:WaitForChild("Chase")
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
+local OddsSign = require(script:WaitForChild("OddsSign"))
 local Western = require(script:WaitForChild("Western"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Goods = require(Shared:WaitForChild("Config"):WaitForChild("Goods"))
@@ -64,6 +66,7 @@ export type TugDir = "left" | "right"
 export type TugOpts = { timeLimit: number, onHeave: () -> (), onBrace: ((dir: TugDir) -> ())? }
 export type Ui = {
 	timeScale: number,
+	odds: (self: Ui, find: OddsSign.Find?) -> (),
 	title: (self: Ui, profile: AnimalStats.Profile, chase: Difficulty.Chase, playerStats: PlayerStats) -> (),
 	prompt: (self: Ui, key: Enum.KeyCode, window: number, onResult: (hit: boolean, quality: string?, wrongKey: boolean) -> ()) -> (),
 	setProgress: (self: Ui, hits: number, hitsNeeded: number, misses: number, missesAllowed: number, gap: number) -> (),
@@ -714,7 +717,9 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	local hintBox = hintBoard.holder
 	hintBox.Name = "Hint"
 	hintBox.AnchorPoint = Vector2.new(0.5, 1)
-	hintBox.Position = UDim2.new(0.5, 0, 1, -16)
+	-- Above HOLD TO LEAVE (46 tall at 10 from the bottom), which covered its
+	-- middle: "CLOSE I[button] READY!" (Studio check, 27 Dec).
+	hintBox.Position = UDim2.new(0.5, 0, 1, -66)
 	hintBox.Visible = false
 	local hintText = label({
 		Size = UDim2.fromScale(1, 1),
@@ -725,6 +730,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		ZIndex = 96,
 	}, hintBoard.board)
 	stroke(hintText, INK, 2, 0.2, true)
+	fitText(hintText, 24)
 	local hintScale = uiScale(hintBox)
 
 	local function hint(_self: Ui, text: string?)
@@ -733,7 +739,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		end
 		if text and text ~= "" then
 			hintText.Text = string.upper(text)
-			hintBox.Size = UDim2.fromOffset(math.clamp(#text * 15 + 80, 240, 900), 46)
+			hintBox.Size = UDim2.fromOffset(math.clamp(#text * 15 + 80, 240, math.min(900, virtualW - 20)), 46)
 			hintBox.Visible = true
 			hintScale.Scale = 0.7
 			tween(hintScale, 0.2, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -761,6 +767,49 @@ function QteUI.new(playerGui: PlayerGui): Ui
 					tween(hintScale, 0.18, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 				end)
 			end
+		end)
+	end
+
+	---------------------------------------------------------------- odds: how lucky this find is
+	local oddsSign: OddsSign.Sign? = nil
+
+	local function odds(_self: Ui, find: OddsSign.Find?)
+		if destroyed then
+			return
+		end
+		local old = oddsSign
+		oddsSign = nil
+		if old then
+			tween(old.holder, 0.2, { Position = UDim2.new(0.5, 0, 0, -20) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			kill(old.holder, 0.22)
+		end
+		if not find then
+			return
+		end
+		local sign = OddsSign.new(root, find, rng)
+		oddsSign = sign
+		-- It drops in from above once the bar is there.
+		sign.holder.Position = UDim2.new(0.5, 0, 0, -20)
+		local fitted = virtualH
+		after(0.2, function()
+			if oddsSign ~= sign then
+				return
+			end
+			OddsSign.fit(sign, virtualH)
+			fitted = virtualH
+			local home = sign.holder.Position
+			sign.holder.Position = UDim2.new(0.5, 0, 0, -20)
+			tween(sign.holder, 0.4, { Position = home }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			every(function()
+				if oddsSign ~= sign then
+					return false
+				end
+				if virtualH ~= fitted then -- the phone was turned
+					fitted = virtualH
+					OddsSign.fit(sign, virtualH)
+				end
+				return true
+			end)
 		end)
 	end
 
@@ -3089,6 +3138,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 
 	local ui: Ui = {
 		timeScale = 1,
+		odds = odds,
 		title = showTitle,
 		prompt = prompt,
 		setProgress = setProgress,

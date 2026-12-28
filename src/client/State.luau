@@ -8,6 +8,7 @@ local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
+local Hotbar = require(Shared.Config.Hotbar)
 local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
 local Tutorial = require(Shared.Config.Tutorial)
@@ -33,13 +34,16 @@ export type OrderBoard = {
 export type PlayerState = {
 	coins: number,
 	inventory: { [string]: number },
+	feedOpen: { [string]: number }, -- what is left in opened bags of feed, by bag
 	plotId: number?,
 	landTier: number,
 	barnTier: number,
+	crates: { [string]: number }, -- bought and not opened yet, by crate
 	crateShop: { endsAt: number, stock: { [string]: number } }, -- how many of each crate are left for you
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
+	hotbar: Hotbar.Slots, -- what the numbered bar's slots are for
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsPaid: { [string]: { number } }, -- what they cost, without the free ones. The last is refunded first
 	freeTicket: boolean, -- can't pay to get into Zone 1: the World 1 Zone 1 ticket is free
@@ -99,13 +103,16 @@ State.received = false -- true once the server has sent a state
 State.current = {
 	coins = 0,
 	inventory = {},
+	feedOpen = {},
 	plotId = nil,
 	landTier = 1,
 	barnTier = 1,
+	crates = {},
 	crateShop = { endsAt = 0, stock = {} },
 	animals = {},
 	goods = {},
 	index = {},
+	hotbar = {},
 	tickets = {},
 	ticketsPaid = {},
 	freeTicket = false,
@@ -137,9 +144,11 @@ local function sanitize(raw: any): PlayerState
 	return {
 		coins = tonumber(s.coins) or 0,
 		inventory = if type(s.inventory) == "table" then s.inventory else {},
+		feedOpen = if type(s.feedOpen) == "table" then s.feedOpen else {},
 		plotId = plotId,
 		landTier = math.clamp(tonumber(s.landTier) or 1, 1, #Progression.LAND_TIERS),
 		barnTier = math.clamp(tonumber(s.barnTier) or 1, 1, #Progression.BARN_TIERS),
+		crates = if type(s.crates) == "table" then s.crates else {},
 		crateShop = {
 			endsAt = tonumber(crateShop.endsAt) or 0,
 			stock = if type(crateShop.stock) == "table" then crateShop.stock else {},
@@ -147,6 +156,7 @@ local function sanitize(raw: any): PlayerState
 		animals = if type(s.animals) == "table" then s.animals else {},
 		goods = if type(s.goods) == "table" then s.goods else {},
 		index = if type(s.index) == "table" then s.index else {},
+		hotbar = Hotbar.clean(s.hotbar),
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsPaid = if type(s.ticketsPaid) == "table" then s.ticketsPaid else {},
 		freeTicket = s.freeTicket == true,

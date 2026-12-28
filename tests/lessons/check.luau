@@ -160,6 +160,7 @@ stubs["src/server/Services/PlayerData"] = { get = function()
 	return data
 end }
 stubs["src/server/Services/AdminList"] = {}
+stubs["src/shared/Riding"] = { RIDING = "Riding" }
 local paid = 0
 stubs["src/server/Services/LevelService"] = { award = function(_, _, xp)
 	paid += xp
@@ -179,8 +180,9 @@ stubs["src/server/Services/Net"] = {
 }
 load("src/server/Services/TrainingService").start()
 local racer: any = thing()
+local racerAt = roblox.Vector3.zero -- as the server sees them
 racer.Character = { FindFirstChild = function()
-	return thing(roblox.Vector3.zero)
+	return thing(racerAt)
 end, FindFirstChildOfClass = function()
 	return { Health = 100 }
 end }
@@ -442,6 +444,26 @@ local function begin(kind)
 	end
 	stations[1].attributes.Kind = kind
 	return ask("TrainBegin", { kind = kind, station = 1 })
+end
+for _, kind in { "speed", "strength" } do
+	local first = begin(kind)
+	ask("TrainCancel", { token = first.token })
+	local second = ask("TrainBegin", { kind = kind, station = 1 })
+	check(kind .. ": the next round can start at once", second.ok and second.token ~= first.token, second.error)
+	-- Pressed again before the server has seen them back at the start, or heard that they left.
+	racerAt = roblox.Vector3.new(60, 0, 0)
+	local third = ask("TrainBegin", { kind = kind, station = 1 })
+	check(kind .. ": also before word of leaving gets there", third.ok, third.error)
+	ask("TrainCancel", { token = second.token })
+	pass(3) -- the countdown
+	check(kind .. ": which then leaves the new round alone", ask("TrainStep", { token = third.token, tick = 0, inputs = {} }).ok)
+	ask("TrainCancel", { token = third.token })
+	local fourth = ask("TrainBegin", { kind = kind, station = 1 })
+	check(kind .. ": and from where the last one left them", fourth.ok, fourth.error)
+	ask("TrainCancel", { token = fourth.token })
+	pass(4)
+	check(kind .. ": but later on you have to walk up to it", not ask("TrainBegin", { kind = kind, station = 1 }).ok)
+	racerAt = roblox.Vector3.zero
 end
 do
 	data.tutorial = Tutorial.at("done")

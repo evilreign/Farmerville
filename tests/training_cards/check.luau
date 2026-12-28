@@ -2,7 +2,7 @@
 --   lune run tests/training_cards/check.luau
 --   lune run tests/training_cards/check.luau out.json   also writes the screens, to be drawn as tests/build_screen/draw.js does
 -- On every phone and tablet, both ways up, they stay on the screen with their sign and their small
--- text is large enough to read. The result is clear of the dock, Rebirth, Shop, the jump button and
+-- text is large enough to read, and each bull and rooster shows its own face. The result is clear of the dock, Rebirth, Shop, the jump button and
 -- the level bar.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -57,6 +57,7 @@ for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "I
 		end)
 	end
 end
+roblox.implementMethod("Model", "PivotTo", function() end) -- the bulls are built where they stand
 roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, name)
 	return signal(self, "." .. name)
 end)
@@ -123,10 +124,40 @@ local services = {
 		end }
 	end },
 }
+local aimed = {} -- what each close-up shows: { the model's name, the spot, the height }
 local stubs = {
+	["src/shared/Util/Assets"] = { get = function() end }, -- no pack: the bulls are the plain ones
+	["src/shared/Animals"] = {
+		SPECIES = { Chicken = { eyes = { restLeft = roblox.Vector3.new(-0.104, 0.109, -0.123), restRight = roblox.Vector3.new(0.104, 0.109, -0.123) } } },
+		folder = function()
+			return { FindFirstChild = function()
+				return true
+			end }
+		end,
+		modelScale = function()
+			return 1
+		end,
+		build = function(name)
+			local model = Instance.new("Model")
+			model.Name = name
+			local head = Instance.new("Bone")
+			head.Name = "Head"
+			head.Parent = model
+			return model
+		end,
+	},
+	["src/client/UI/Viewport"] = { create = function(parent, build, o)
+		local model = build()
+		local spot, height = o.aim(model)
+		table.insert(aimed, { name = model.Name, spot = spot, height = height })
+		local view = Instance.new("ViewportFrame")
+		view.Name, view.Size, view.Position = "View_" .. model.Name, o.Size, o.Position
+		view.Parent = parent
+		return view
+	end },
 	["src/client/Context"] = { playerGui = playerGui },
 	["src/client/State"] = State,
-	["src/client/LevelUp"] = { live = function() end, seen = function() end, sparkle = function() end },
+	["src/client/LevelUp"] = { live = function() end, seen = function() end, shine = function() end },
 	["src/client/TouchTap"] = { under = function(at)
 		return at.X < 0, at.Y < 0 -- the test says so with a place outside the screen
 	end },
@@ -161,6 +192,7 @@ local function load(path: string)
 		end
 		-- Lune knows AbsoluteSize, but nothing here works it out.
 		local source = string.gsub(fs.readFile(path .. ".luau"), "%.AbsoluteSize", ".TestSize")
+		source = string.gsub(source, "%.WorldPosition", ".CFrame.Position") -- the only bone hangs from nothing
 		loaded[path] = luau.load(source, { debugName = path, environment = own })()
 	end
 	return loaded[path]
@@ -326,6 +358,21 @@ for n, s in SCREENS do
 	close()
 end
 
+-- Every bull and rooster.
+local Themes = load("src/shared/Training/RaceThemes")
+for tier, look in load("src/shared/Training/BullModels").LOOKS do
+	table.clear(aimed)
+	for _, kind in { "strength", "speed" } do
+		load("src/client/Training/Faces").portrait(playerGui, kind, tier, {}):Destroy()
+	end
+	local bull, bird = aimed[1], aimed[2]
+	check(
+		string.format("faces of tier %d", tier),
+		bull.spot ~= nil and bull.spot.Y > 4 and bull.spot.Z < -3.5 and bull.height > 3 and bull.height < 4.5 and bird.name == Themes[tier].chicken and bird.spot ~= nil and bird.spot.Z < 0 and bird.height < 1,
+		look.model .. ", " .. bird.name
+	)
+end
+
 -- A computer.
 services.UserInputService.TouchEnabled = false
 C.currentScale = 1
@@ -334,6 +381,9 @@ local close = TrainingUI.result("speed", "You beat the rooster!", "No tumbles", 
 local card = playerGui.TrainingResult.Root.Card
 film.computer = { width = 1920, height = 1022, left = 0, top = 0, right = 0, bottom = 0, scale = 1, tree = { children = { dump(playerGui.TrainingResult.Root) } } }
 check("computer", card.Size == roblox.UDim2.fromOffset(460, 344) and card:FindFirstChildOfClass("UIScale").Scale == 1)
+close()
+close = TrainingUI.signUp("speed", { tier = 17, coins = 0, boost = 45, auto = false, onStart = function() end, onUpgrade = function() end, onAuto = function() end, onClose = function() end })
+film["computer before"] = { width = 1920, height = 1022, left = 0, top = 0, right = 0, bottom = 0, scale = 1, tree = { children = { dump(playerGui.TrainingSignUp.Root) } } }
 close()
 
 check("no problems", #problems == 0, table.concat(problems, "; "))

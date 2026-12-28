@@ -11,6 +11,8 @@
 --     win.group    (string)  viewport group: previews in this window spin while it is open
 --     win.short    (boolean) a stall on a screen too low for it, such as a phone
 --     win.close()
+--     keepOpen = true: a tap beside the window doesn't close it
+--     foot = units: keeps this much free under the window (the inventory, for the numbered bar)
 --   Window.close(), Window.current
 --   Window.room()                       the largest a window can be on this screen, for a menu with
 --                                       its own layout for phones
@@ -59,6 +61,9 @@ function Window.init()
 	})
 	-- tapping outside the window closes it
 	d.Activated:Connect(function()
+		if Window.current and Window.current.keepOpen then
+			return
+		end
 		Window.close()
 	end)
 	dim = d
@@ -75,7 +80,7 @@ function Window.close()
 	local holder = win.holder :: Frame
 	local scale = win.scale :: UIScale
 	Theme.tween(scale, 0.16, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	Theme.tween(holder, 0.16, { Position = UDim2.new(0.5, 0, 0.5, 18) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	Theme.tween(holder, 0.16, { Position = UDim2.new(0.5, 0, 0.5, 18 - win.lift) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	if dim then
 		Theme.tween(dim, 0.18, { BackgroundTransparency = 1 })
 		local thisDim = dim
@@ -124,6 +129,7 @@ function Window.open(def: { [string]: any })
 		-- swap instantly instead of animating both
 		local old = Window.current
 		Window.current = nil
+		old.closed = true
 		Viewport.cancelGroup(old.group)
 		old.maid:clean()
 		old.holder:Destroy()
@@ -135,11 +141,16 @@ function Window.open(def: { [string]: any })
 	local width = def.width or 1000
 	local height = def.height or 640
 
+	local room = Window.room()
+	-- Up from the middle, as far as it takes to keep the foot free.
+	local foot = def.foot or 0
+	local lift = math.clamp(foot - (room.Y / WINDOW_HEIGHT - math.min(height, room.Y - foot)) / 2, 0, foot / 2)
+
 	local holder, body = C.panel({
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 18),
-		Size = UDim2.fromScale(WINDOW_WIDTH, WINDOW_HEIGHT),
+		Position = UDim2.new(0.5, 0, 0.5, 18 - lift),
+		Size = UDim2.new(WINDOW_WIDTH, 0, WINDOW_HEIGHT, -foot),
 		ZIndex = 5,
 		shadowStrength = 1.6,
 		shadowOffset = 10,
@@ -165,7 +176,6 @@ function Window.open(def: { [string]: any })
 		body.BackgroundTransparency = 1
 		(body:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	local room = Window.room()
 	local short = def.stall ~= nil and room.Y < height - 60
 	local win = {
 		id = serial,
@@ -176,8 +186,10 @@ function Window.open(def: { [string]: any })
 		holder = holder,
 		body = body,
 		scale = scale,
+		lift = lift,
 		maid = maid,
 		onClose = def.onClose,
+		keepOpen = def.keepOpen == true,
 		closed = false,
 	} :: any
 	local myId = serial
@@ -239,7 +251,7 @@ function Window.open(def: { [string]: any })
 		Theme.tween(dim, 0.2, { BackgroundTransparency = 0.62 })
 	end
 	Theme.tween(scale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
-	Theme.tween(holder, 0.22, { Position = UDim2.fromScale(0.5, 0.5) })
+	Theme.tween(holder, 0.22, { Position = UDim2.new(0.5, 0, 0.5, -lift) })
 
 	if def.build then
 		local ok, err = pcall(def.build, win)

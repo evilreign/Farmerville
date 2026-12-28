@@ -1,0 +1,350 @@
+-- "Move all": a closed pen moves as one, with the real server code (PlotService, PenGroup).
+--   lune run tests/move_pen/server.luau
+-- Either all of it moves or nothing does, and nothing is lost, doubled or left behind.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+
+local failed = 0
+local function check(name: string, ok: boolean, detail: any?)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+
+-- Stands for anything the server needs that these checks don't.
+local anything: any
+anything = setmetatable({}, {
+	__index = function()
+		return anything
+	end,
+	__call = function()
+		return anything
+	end,
+})
+
+-- The shared modules are real, except what builds models; a path stands for a ModuleScript.
+local function isReal(path: string): boolean
+	if string.match(path, "^src/shared/Models") or string.match(path, "^src/shared/Util/") then
+		return false
+	end
+	return string.match(path, "^src/shared/") ~= nil or string.match(path, "PlotService$") ~= nil
+end
+local function same(value)
+	return value
+end
+-- A model is only where it stands.
+local function newModel(id: string)
+	local at = roblox.CFrame.new()
+	return setmetatable({
+		id = id,
+		PivotTo = function(_, cf)
+			at = cf
+		end,
+		GetPivot = function()
+			return at
+		end,
+	}, { __index = anything })
+end
+local uids = 0
+local handlers: { [string]: (any, any) -> any } = {}
+local loaded: { [string]: any } = {
+	["src/server/Services/Net"] = setmetatable({
+		check = { string = same, cframe = same, vector3 = same },
+		register = function(action, handler)
+			handlers[action] = handler
+		end,
+		fail = function(message)
+			return { ok = false, error = message }
+		end,
+	}, { __index = anything }),
+	["src/shared/Models"] = setmetatable({ build = newModel }, { __index = anything }),
+}
+local function node(path: string)
+	return setmetatable({ path = path }, {
+		__index = function(_, key)
+			if key == "FindFirstChild" then
+				return function() end
+			end
+			return node(if key == "Parent" then string.match(path, "^(.*)/[^/]+$") :: string else path .. "/" .. key)
+		end,
+	})
+end
+-- The plots are the server's own; these checks put a farm on one.
+local function source(path: string): string
+	local text = fs.readFile(path .. ".luau")
+	if string.match(path, "PlotService$") then
+		text = string.gsub(text, "return PlotService%s*$", "PlotService._plotOf = plotOf\nreturn PlotService\n")
+	end
+	return text
+end
+local function load(path: string): any
+	if loaded[path] == nil then
+		if not isReal(path) then
+			return anything
+		end
+		loaded[path] = luau.load(source(path), {
+			debugName = path,
+			environment = {
+				game = { GetService = function(_, name)
+					if name == "HttpService" then
+						return { GenerateGUID = function()
+							uids += 1
+							return "uid" .. uids
+						end }
+					end
+					return if name == "ReplicatedStorage" then { Shared = node("src/shared") } else anything
+				end },
+				script = node(path),
+				require = function(n)
+					return load(n.path)
+				end,
+				warn = function(...)
+					check("no warnings", false, table.concat({ ... }, " "))
+				end,
+				Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3,
+				Enum = roblox.Enum, Instance = { new = function()
+					return anything
+				end },
+				Random = anything, RaycastParams = anything, OverlapParams = anything, workspace = anything, task = anything, Font = anything,
+			},
+		})()
+	end
+	return loaded[path]
+end
+
+local Progression = load("src/shared/Config/Progression")
+local PlotService = load("src/server/Services/PlotService")
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
+local HOME = CFrame.new(100, 5, -40) * CFrame.Angles(0, math.pi / 2, 0)
+local BARN = { x = 0, z = 40, yaw = 0 }
+local TIER = Progression.BARN_TIERS[3]
+local LEFT = -(TIER.width + TIER.penDepth) / 2 -- the outside of the left wall
+
+
+local PathLayers = load("src/shared/PathLayers")
+local FarmPens = load("src/shared/FarmPens")
+local HALF_LAND = Progression.LAND_TIERS[#Progression.LAND_TIERS].size / 2
+
+local names = 0
+local function rec(id: string, x: number, z: number, more: any?): any
+	names += 1
+	local one: any = { uid = "u" .. names, id = id, x = x, y = 0, z = z, yaw = 0 }
+	for key, value in more or {} do
+		one[key] = value
+	end
+	return one
+end
+-- A rectangle of fences 8 studs long, with a gate in front.
+local function pen(x0: number, z0: number, wide: number, deep: number): { any }
+	local list = {}
+	for x = x0 + 4, x0 + wide - 4, 8 do
+		table.insert(list, rec("fence_t1", x, z0, { len = 8, gate = if x == x0 + 4 then 1 else nil }))
+		table.insert(list, rec("fence_t1", x, z0 + deep, { len = 8 }))
+	end
+	for z = z0 + 4, z0 + deep - 4, 8 do
+		table.insert(list, rec("fence_t1", x0, z, { len = 8, yaw = math.pi / 2 }))
+		table.insert(list, rec("fence_t1", x0 + wide, z, { len = 8, yaw = math.pi / 2 }))
+	end
+	return list
+end
+local player: any, state: any
+local function farm(...: { any })
+	local items = {}
+	for _, list in { ... } do
+		for _, one in list do
+			table.insert(items, one)
+		end
+	end
+	player = {}
+	state = {
+		info = { id = 1, cframe = HOME },
+		model = anything, land = anything, locked = anything, items = anything, owner = player,
+		data = { landTier = #Progression.LAND_TIERS, barnTier = 3, barn = table.clone(BARN), items = items, inventory = { fence_t1 = 100, path_brick = 5 } },
+		records = {}, models = {}, visualTier = 1,
+	}
+	for _, one in items do
+		state.records[one.uid] = one
+		state.models[one.uid] = newModel(one.id)
+		state.models[one.uid]:PivotTo(HOME * CFrame.new(one.x, one.y, one.z))
+	end
+	state.laid = PathLayers.lay(items, state.data.barn, TIER)
+	PlotService._plotOf[player] = state
+end
+-- Moves the pen of `fence` by (dx, dz), turned by `degrees` round that fence.
+local function moveAll(fence: any, dx: number, dz: number, degrees: number?): any
+	local cf = HOME * CFrame.new(fence.x + dx, 0, fence.z + dz) * CFrame.Angles(0, fence.yaw + math.rad(degrees or 0), 0)
+	return handlers.MovePen(player, { uid = fence.uid, cframe = cf })
+end
+local function copy(): { [string]: any }
+	local out = {}
+	for uid, one in state.records do
+		out[uid] = table.clone(one)
+	end
+	return out
+end
+local function same(before: { [string]: any }, but: (any) -> boolean): string?
+	for uid, one in state.records do
+		local was = before[uid]
+		if not but(was) and (math.abs(one.x - was.x) + math.abs(one.z - was.z) + math.abs(one.y - was.y) > 1e-4) then
+			return one.id .. " " .. uid
+		end
+	end
+	return nil
+end
+local function total(): string
+	local records, models = 0, 0
+	for _ in state.records do
+		records += 1
+	end
+	for _ in state.models do
+		models += 1
+	end
+	return records .. " " .. models .. " " .. #state.data.items
+end
+local function areaAt(x: number, z: number): number
+	local found = PlotService.penAt(player, x, z)
+	return if found then found.area else 0
+end
+local function nobody(): boolean
+	return false
+end
+
+-- A pen with a trough, a pot on a planter, a path in it and a path that leads into it.
+local walls = pen(-80, -80, 24, 16)
+local trough, planter, pot = rec("trough_wooden", -70, -72), rec("land_planter", -62, -72), rec("deco_flowerpot", -62, -72, { y = 3 })
+local inPath, wayIn, outside = rec("path_brick", -70, -70), rec("path_brick", -76, -80), rec("deco_gnome", -90, -72)
+farm(walls, { trough, planter, pot, inPath, wayIn, outside })
+local count, before = total(), copy()
+local result = moveAll(walls[1], 40, 8)
+check("the pen moves", result.ok, result.error)
+check("everything in it goes along", same(before, function(one)
+	return one.uid ~= wayIn.uid and one.uid ~= outside.uid
+end) == nil and trough.x == -30 and pot.x == -22 and inPath.x == -30 and math.abs(pot.y - planter.y - 3) < 1e-4)
+check("what is outside or leads in stays", wayIn.x == -76 and outside.x == -90)
+check("nothing is lost or doubled", total() == count, total())
+check("it is closed there, and gone where it was", areaAt(-30, -64) > 0 and areaAt(-70, -72) == 0)
+check("its gate is still its only gate", walls[1].gate ~= nil and walls[2].gate == nil)
+local stands = true
+for uid, one in state.records do
+	stands = stands and (HOME:PointToObjectSpace(state.models[uid]:GetPivot().Position) - Vector3.new(one.x, one.y, one.z)).Magnitude < 0.5
+end
+check("the models stand where the records say", stands)
+
+-- Turned all the way round it is where it was, to the hair.
+before = copy()
+for _ = 1, 4 do
+	result = moveAll(walls[1], 0, 0, 90)
+	assert(result.ok, result.error)
+end
+check("four quarter turns bring it back", same(before, nobody) == nil, same(before, nobody))
+result = moveAll(walls[1], 0, 0, 45)
+check("it can stand at an angle", result.ok and areaAt(trough.x, trough.z) > 0, result.error)
+
+-- All or nothing.
+local function refuses(name: string, answer: any, why: string)
+	local was = before
+	check(name, not answer.ok and answer.error == why and same(was, nobody) == nil and total() == count, answer.error)
+end
+walls = pen(-80, -80, 16, 16)
+trough = rec("trough_wooden", -72, -72)
+local tree = rec("land_tree_pine", -40, -72)
+farm(walls, { trough, tree }, pen(-80, -40, 16, 16))
+count, before = total(), copy()
+refuses("not half over the edge of the land", moveAll(walls[1], -HALF_LAND + 76, 0), "All of it has to be on your land.")
+refuses("not through the barn", moveAll(walls[1], 80 + LEFT - 8, 112), "The barn is in the way.")
+refuses("not round the barn", moveAll(walls[1], 80 + LEFT + TIER.width / 2 - 8, 112), "The barn is in the way.")
+refuses("not onto a tree", moveAll(walls[1], 32, 0), "Scots Pine is in the way.")
+refuses("not over another pen", moveAll(walls[1], 4, 36), "Another fence is in the way.")
+refuses("not with a broken place", handlers.MovePen(player, { uid = walls[1].uid }), "That isn't a fence.")
+refuses("not by something else than a fence", handlers.MovePen(player, { uid = trough.uid, cframe = HOME }), "That isn't a fence.")
+check("right against another pen is fine", moveAll(walls[1], 0, 24).ok and areaAt(-72, -48) > 0 and areaAt(-72, -32) > 0)
+
+-- Two pens that share a fence.
+local left, right = pen(-80, -80, 16, 16), {}
+for _, one in pen(-64, -80, 16, 16) do
+	if one.x ~= -64 then
+		table.insert(right, one)
+	end
+end
+farm(left, right)
+before = copy()
+result = moveAll(left[1], 40, 0)
+check("pens that share a fence go together", result.ok and same(before, function()
+	return true
+end) == nil and areaAt(-32, -72) > 0 and areaAt(-16, -72) > 0 and right[1].x == before[right[1].uid].x + 40, result.error)
+
+-- A pen in a pen.
+local big, small = pen(-80, -80, 48, 48), pen(-64, -64, 16, 16)
+farm(big, small, { rec("trough_wooden", -56, -56) })
+before = copy()
+result = moveAll(small[1], 0, 100)
+check("the small one goes alone", result.ok and big[1].x == before[big[1].uid].x and small[1].z == before[small[1].uid].z + 100 and areaAt(-56, 44) > 0, result.error)
+moveAll(small[1], 0, -100)
+result = moveAll(big[1], 16, 4)
+check("the big one takes it along", result.ok and math.abs(small[1].x - before[small[1].uid].x - 16) + math.abs(small[1].z - before[small[1].uid].z - 4) < 1e-4, result.error or small[1].x)
+
+-- Not a pen to move.
+local open = pen(-80, -80, 16, 16)
+table.remove(open)
+farm(open)
+check("an open pen has no Move all", moveAll(open[1], 40, 0).error == "Only a closed pen can be moved all at once.")
+local LOW = 40 - TIER.depth / 2
+local yard = {}
+for _, one in pen(LEFT - 16, LOW, 16, 16) do
+	if one.x ~= LEFT then
+		table.insert(yard, one)
+	end
+end
+farm(yard)
+check("the barn closes this one", areaAt(LEFT - 8, LOW + 8) > 0)
+check("and so it stays", moveAll(yard[1], -20, 0).error == "The barn is one side of this pen, so it can't move all at once. Move or store its fences one by one.")
+
+-- The barn grew over a pen.
+local loft = TIER.groundHeight
+local over = pen(LEFT - 8, LOW + 4, 16, 16)
+local out, inBarn, up = rec("trough_wooden", LEFT - 4, LOW + 12), rec("trough_wooden", LEFT + 4, LOW + 12), rec("trough_wooden", LEFT + 4, LOW + 12)
+up.y = loft
+farm(over, { out, inBarn, up })
+before = copy()
+result = moveAll(over[1], -30, 0)
+check("a pen that the barn grew over comes out", result.ok and over[1].x == before[over[1].uid].x - 30, result.error)
+check("with what stands outside, and not what is in the barn", out.x == before[out.uid].x - 30 and inBarn.x == before[inBarn.uid].x and up.x == before[up.uid].x)
+over = pen(LEFT + 4, LOW + 4, 16, 16)
+inBarn, up = rec("trough_wooden", LEFT + 12, LOW + 12), rec("trough_wooden", LEFT + 12, LOW + 12)
+up.y = loft
+farm(over, { inBarn, up })
+before = copy()
+result = moveAll(over[1], -40, 0)
+check("one that is all in the barn too, with what is in it", result.ok and inBarn.x == before[inBarn.uid].x - 40 and up.x == before[up.uid].x, result.error)
+local WIDE, DEEP = 72, 56
+over = pen(LEFT - 10, LOW - 8, WIDE, DEEP)
+inBarn = rec("trough_wooden", LEFT + 12, LOW + 12)
+farm(over, { inBarn })
+before = copy()
+result = moveAll(over[1], 2, 0)
+check("a pen round the barn can go a bit", result.ok and over[1].x == before[over[1].uid].x + 2 and inBarn.x == before[inBarn.uid].x, result.error)
+check("but its fences don't go through the barn", not moveAll(over[1], 20, 0).ok)
+result = nil
+for _, one in pen(LEFT - 4, LOW + 4, 8, 8) do
+	farm({ one })
+	result = result or if handlers.Store(player, { uid = one.uid }).ok then nil else one.uid
+end
+check("every fence in the barn's walls can be stored", result == nil)
+
+-- Paths and heights.
+walls = pen(-80, -80, 16, 16)
+trough = rec("trough_wooden", -68, -72)
+local far = rec("path_brick", -26, -72)
+farm(walls, { trough, far })
+result = moveAll(walls[1], 40, 0)
+local top = state.laid[far.uid].y + state.laid[far.uid].lift + PathLayers.LOOKS.path_brick.top
+check("a thing that lands on a path stands on it", result.ok and math.abs(trough.y - top) < 1e-4, trough.y)
+result = moveAll(walls[1], 0, 40)
+check("and comes down again beside it", result.ok and math.abs(trough.y) < 1e-4, result.error or trough.y)
+
+if failed > 0 then
+	error(failed .. " failed")
+end
+print("all good")

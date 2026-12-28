@@ -7,7 +7,6 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local ItemCard = require(script.Parent.ItemCard)
-local CrateReveal = require(script.Parent.CrateReveal)
 local UpgradeUI = require(script.Parent.UpgradeUI)
 local Notifications = require(script.Parent.Notifications)
 local Net = require(script.Parent.Parent.Net)
@@ -365,8 +364,8 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	local _, priceApi = C.price(crate.price, { textSize = 18, compactFrom = 1e6, color = Colors.woodText, Position = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = bottom })
 	local busy = false
 	local buyButton, buyApi = C.button({
-		Name = "BuyOpen",
-		text = "Buy & Open",
+		Name = "Buy",
+		text = "Buy",
 		style = "woodOn",
 		Size = UDim2.fromOffset(116, 40),
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -381,7 +380,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		soldOut.Visible = left == 0
 		priceApi.set(crate.price, affordable or left == 0)
 		if not busy then
-			buyApi.setText(if left > 0 then "Buy & Open" else "Sold out")
+			buyApi.setText(if left > 0 then "Buy" else "Sold out")
 			buyApi.setStyle(if affordable and left > 0 then "woodOn" else "wood")
 			buyApi.setEnabled(left > 0)
 		end
@@ -392,13 +391,12 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 		end
 		busy = true
 		buyApi.setBusy(true)
-		local started = os.clock()
 		local result = Net.call("BuyCrate", { crateId = crate.id })
 		busy = false
 		buyApi.setBusy(false)
 		refresh()
-		if result.ok and type(result.itemId) == "string" then
-			CrateReveal.fromResult(started, { crateId = crate.id, itemId = result.itemId, rarity = result.rarity, count = result.count })
+		if result.ok then
+			Notifications.show(crate.name .. " is yours! Open it whenever you like. It is in your inventory, under Landscape & Decor.", "success")
 		end
 	end)
 	refresh()
@@ -406,7 +404,7 @@ local function crateCard(crate: Catalog.Crate, win, layoutOrder: number, parent:
 	holder.Parent = parent
 end
 
--- One thing a crate can give: its picture, how many come at once and the exact chance.
+-- One thing a crate can give: its picture and the exact chance.
 local function prizeCard(odd: Catalog.Odd, win, layoutOrder: number, parent: Instance)
 	local item = odd.item
 	local rarity = item.rarity :: string
@@ -427,9 +425,6 @@ local function prizeCard(odd: Catalog.Odd, win, layoutOrder: number, parent: Ins
 		return ItemCard.buildPreview(item.id)
 	end, { group = win.group, ZIndex = 2, pitch = if item.size.Y < 1 then 42 else 20 })
 	C.rarityPill(rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3, textSize = 13, Parent = area })
-	if odd.count > 1 then
-		C.woodPill("x" .. odd.count, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -6), ZIndex = 3, textSize = 15, Parent = area })
-	end
 	C.label({
 		Name = "ItemName",
 		Text = item.name,
@@ -461,7 +456,7 @@ local function insidePage(win, crate: Catalog.Crate, back: () -> ()): Frame
 	C.button({ Name = "Back", text = "Back", style = "wood", Size = UDim2.fromOffset(110, 44), textSize = 17, Parent = page, onClick = back })
 	C.label({
 		Name = "Title",
-		Text = "Inside the " .. crate.name .. ": each one gives one of these",
+		Text = "Inside the " .. crate.name .. ": it gives one of these",
 		FontFace = Fonts.western,
 		TextSize = 19,
 		TextColor3 = Colors.woodText,

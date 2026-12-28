@@ -14,7 +14,8 @@ local WorldLayout = require(Shared.Config.WorldLayout)
 local Placement = {}
 
 Placement.VALID_COLOR = Color3.fromRGB(130, 220, 120)
-Placement.INVALID_COLOR = Color3.fromRGB(240, 110, 92)
+Placement.INVALID_COLOR = Color3.fromRGB(235, 40, 32)
+local VALID_FILL, INVALID_FILL = 0.78, 0.35 -- how much of the item shows through its colour
 Placement.SELECT_COLOR = Color3.fromRGB(120, 196, 240)
 Placement.HOVER_COLOR = Color3.fromRGB(240, 248, 255)
 
@@ -128,43 +129,19 @@ function Placement.inBarnWall(itemId: string?, cf: CFrame, size: Vector3, plotCF
 	})
 end
 
--- The nearest spot beside the wall that `cf` is in, up to SLIDE studs away and on the
--- same floor; nil when there is none. `exclude` is for Placement.surfaceYAt.
-local SLIDE, SLIDE_STEP = 4, 0.25
-local SLIDE_PROBES = 8 -- free spots to try for one on the same floor
-local slides: { Vector3 } = {}
-for x = -SLIDE, SLIDE, SLIDE_STEP do
-	for z = -SLIDE, SLIDE, SLIDE_STEP do
-		-- Straight out of a wall in fine steps, out of a corner in coarser ones.
-		if (x == 0) ~= (z == 0) or (x ~= 0 and x % 0.5 == 0 and z % 0.5 == 0) then
-			table.insert(slides, Vector3.new(x, 0, z))
+-- Why an item can't stand there: a few words for the sign over it, and the sentence for a
+-- press. Nil when it can.
+export type Refusal = { sign: string, notice: string }
+function Placement.refusal(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame, landSize: number, groundY: number): Refusal?
+	local ok, reason = Placement.isValid(cf, size, plotCF, landSize, groundY)
+	if not ok then
+		if reason == "outside" then
+			return { sign = "Outside your land", notice = "It has to stay inside your unlocked land (the glowing border)." }
 		end
+		return { sign = "Too " .. (reason :: string), notice = "That's too " .. (reason :: string) .. " to put it there." }
 	end
-end
-table.sort(slides, function(a, b)
-	local da, db = a:Dot(a), b:Dot(b)
-	if da ~= db then
-		return da < db
-	end
-	return if a.X ~= b.X then a.X < b.X else a.Z < b.Z
-end)
-function Placement.besideBarn(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame, landSize: number, groundY: number, exclude: { Instance }?): CFrame?
-	local probes = 0
-	for _, by in slides do
-		local to = cf + plotCF:VectorToWorldSpace(by)
-		if not Placement.inBarnWall(itemId, to, size, plotCF) and Placement.isValid(to, size, plotCF, landSize, groundY) then
-			probes += 1
-			local y = Placement.surfaceYAt(to.X, to.Z, to.Y + Placement.PROBE_UP, exclude)
-			if y and math.abs(y - to.Y) <= Placement.PROBE_UP then
-				to += Vector3.new(0, y - to.Y, 0)
-				if not Placement.inBarnWall(itemId, to, size, plotCF) then
-					return to
-				end
-			end
-			if probes >= SLIDE_PROBES then
-				return nil
-			end
-		end
+	if Placement.inBarnWall(itemId, cf, size, plotCF) then
+		return { sign = "The barn is in the way", notice = BarnWalls.MESSAGE }
 	end
 	return nil
 end
@@ -528,6 +505,8 @@ function Placement.makeGhost(model: Model): (Model, Highlight)
 			elseif d.Transparency < 1 then
 				d.Transparency = 0.4 + d.Transparency * 0.6
 			end
+		elseif d:IsA("Texture") and d.Transparency < 1 then
+			d.Transparency = 0.4 + d.Transparency * 0.6
 		elseif d:IsA("ParticleEmitter") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
 			d.Enabled = false
 		elseif d:IsA("Light") then
@@ -540,7 +519,7 @@ function Placement.makeGhost(model: Model): (Model, Highlight)
 	highlight.Name = "GhostHighlight"
 	highlight.FillColor = Placement.VALID_COLOR
 	highlight.OutlineColor = Placement.VALID_COLOR
-	highlight.FillTransparency = 0.78
+	highlight.FillTransparency = VALID_FILL
 	highlight.OutlineTransparency = 0.05
 	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	highlight.Adornee = model
@@ -549,6 +528,7 @@ function Placement.makeGhost(model: Model): (Model, Highlight)
 	return model, highlight
 end
 
+-- All of it turns red where it can't stand.
 function Placement.setGhostValid(highlight: Highlight?, valid: boolean)
 	if not highlight then
 		return
@@ -556,6 +536,7 @@ function Placement.setGhostValid(highlight: Highlight?, valid: boolean)
 	local color = if valid then Placement.VALID_COLOR else Placement.INVALID_COLOR
 	highlight.FillColor = color
 	highlight.OutlineColor = color
+	highlight.FillTransparency = if valid then VALID_FILL else INVALID_FILL
 end
 
 -- Hides (locally) or restores a placed model while it is being moved.

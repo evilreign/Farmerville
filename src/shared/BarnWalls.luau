@@ -5,7 +5,6 @@
 --
 --   BarnWalls.blocks(barn, tier, rec)      would { id, x, y, z, yaw, len? } go through the barn?
 --   BarnWalls.blocksRun(barn, tier, a, b, y?)  would a fence from a to b?
---   BarnWalls.stop(barn, tier, a, b)       how far a fence from a gets on its way to b
 --   BarnWalls.inside(barn, tier, p)        is that point inside, or right against a wall from there?
 --   BarnWalls.nearestInside(barn, tier, p) the closest point on the inner side of the walls
 --
@@ -41,20 +40,9 @@ local function levelOf(tier: Tier, y: number): Tier
 	return upper
 end
 
--- The height of the roof over a point `x` studs from the middle of the building
--- (the roof profile in Models/Barn.luau).
+-- The height of the roof over a point `x` studs from the middle of the building.
 local function roofOver(tier: Tier, x: number): number
-	local W = tier.width
-	local u = math.max(W / 2 - math.abs(x), 0)
-	local rise
-	if tier.tier < 6 then
-		rise = u * 0.84
-	elseif u < W * 0.15 then
-		rise = u * 2
-	else
-		rise = W * 0.3 + (u - W * 0.15) * 3 / 7
-	end
-	return tier.groundHeight + tier.upperHeight + rise
+	return tier.groundHeight + tier.upperHeight + BarnPen.roofRise(tier, x)
 end
 
 -- The pieces of the line from a to b that lie in a wall, as shares of its length.
@@ -137,15 +125,6 @@ function BarnWalls.nearestInside(barn: Barn, tier: Tier, p: Vector2): Vector2
 		end
 	end
 	return BarnPen.fromBuilding(barn, tier, best)
-end
-
--- Returns b itself when nothing is in the way.
-function BarnWalls.stop(barn: Barn, tier: Tier, a: Vector2, b: Vector2): Vector2
-	if not BarnWalls.blocksRun(barn, tier, a, b) then
-		return b
-	end
-	local hit = a + (b - a) * inWalls(barn, tier, a, b)[1].from
-	return if BarnWalls.inside(barn, tier, hit) then BarnWalls.nearestInside(barn, tier, hit) else BarnPen.nearest(barn, tier, hit)
 end
 
 return BarnWalls

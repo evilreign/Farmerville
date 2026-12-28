@@ -42,7 +42,9 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
 | **I** | Inventory: click an item to place it (this starts build mode), or type in the search bar to find it |
-| **1** (or the first hotbar slot) | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
+| **1** to **9** (or click or tap the slot) | Use what is in that slot of the bar at the bottom: hold it, or start placing it. The same again puts it away. On a gamepad **LB** and **RB** go through what can be held |
+| Drag something from the inventory to the bar | Keeps it in that slot, also the next time you play. Drag a slot to another to swap them, or off the bar to put it back in the inventory. On a touch screen, hold it for a moment first; a swipe still scrolls. Check: `lune run tests/hotbar/check.luau` |
+| The hammer, in slot **1** until you move it | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
 | **B** | Build mode on/off (takes the hammer out and puts it away) |
 | In build mode: the board at the bottom | Click an item to place it. The buttons on top of the board show one kind of item: fences, troughs, paths, garden or decorations |
 | Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
@@ -50,6 +52,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
 | **P** | Shop (empty for now) |
+| **T** | Trade with somebody in the server |
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
@@ -58,15 +61,17 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | In build mode: **?** | The build lesson again, or the end of it (docs/TUTORIAL.md) |
 | In build mode on a gamepad | What is in the middle of the screen counts. **RT** places or selects, D-pad left and right turn, up and down take another item, **B** cancels. The buttons of a selected item: D-pad and **A** |
 | In build mode: move a fence | Its ends join other fences, the barn or the grid |
-| **R** / **Shift+R** | Rotate 15 degrees |
+| **R** / **Shift+R** | Rotate 15 degrees. While you hold an item, keep it down to turn smoothly and let go at any angle; the next press lines it up again. Fences and paths keep to steps. The turn buttons on a phone and the D-pad do the same |
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
+| **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
+| Ride in an animal's menu | Get on its back and ride it round Farmerville with the walking controls. X, B on a gamepad or the Get off button to get off. Check: `lune run tests/riding/check.luau` |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |
@@ -93,9 +98,10 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units. A closed pen holds twice the ground in it (`FarmPens.SPACE_MULTIPLIER`), like each floor of the barn (`BarnPen.SPACE_MULTIPLIER`): 24 x 24 studs is 72 Sq Ft.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, restocked by chance every 10 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs with buckets and wells, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
 - **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells lassos and boots that make training faster, and Marina's sells buckets and wells next to the troughs. Land and barns come with rebirths, or for coins with `Progression.BY_REBIRTH = false`. The Rebirth button opens the rebirth menu.
-- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 1,500; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
+- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 12,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
+- **Trading** (`docs/TRADING.md`): two players in a server swap animals, goods and items. Both see both offers and both accept.
 - **Training grounds** (`docs/TRAINING.md`): two minigames beside the market. Ride a mechanical bull for Strength, race a rooster for Speed.
 - **Tutorial** (`docs/TUTORIAL.md`): eleven steps that take a new player round training, the first ticket, the first animal, watering, the market and feeding.
 - **Goods** (`docs/ANIMALS.md`, "What they give"): every species gives an item to collect, sometimes a big, huge or gigantic one.

@@ -1,7 +1,7 @@
 # Diana's crates
 
 Diana sells crates and nothing else. `Config/Catalog.luau` has the crates and says which item comes out of which
-(`theme`), how many come at once (`crateCount`) and the odds; `Catalog.crateOdds(crate)` is the one place both the
+(`theme`) and the odds. A crate gives one of one item; `Catalog.crateOdds(crate)` is the one place both the
 server's roll and the shop's "See what's inside" page read. The rarest thing in a crate is a 1% find
 (`Config/Rarity.luau`, `crateWeight`) and always moves. Items in `Catalog.HELD_BACK` stay out of every crate, and the shown chances still add up to 100%. 
 
@@ -12,9 +12,34 @@ Lights 55% and 2, Water 45% and 1, Whimsy 30% and 1, Grand Festival 15% and 1. A
 Ids of items are saved in players' farms and inventories: never rename one, and keep an item's `size`. To take an item out of the
 game, move its id to `Catalog.REMOVED` with what one is worth: a save that still has some gets those coins for them when it loads.
 
-Prices: Path 1,000, Garden 2,500, Rustic 5,000, Leisure 10,000, Lights 25,000, Water 75,000, Whimsy 250,000 and the Grand
-Festival Crate 50,000,000. The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%),
-Epic (30%), Legendary (20%) and Mythic (10%) decorations.
+Prices: Path 5,000, Garden 20,000, Rustic 75,000, Leisure 250,000, Lights 1,000,000, Water 4,000,000, Whimsy 15,000,000 and
+the Grand Festival Crate 50,000,000. Each is about four times the one before and some 15 minutes of what a player earns when they
+get to it: about 20 minutes into the game for the first, then a new one every 40 minutes or so, by the simulated player. Buying all that
+Diana restocks costs about 90 million an hour on average, which players earn from their third rebirth on. Nothing from a crate can be sold.
+The Grand one is a goal like the last farm upgrades (docs/UPGRADES.md), so it only gives Rare (40%), Epic (30%), Legendary (20%)
+and Mythic (10%) decorations.
+
+## Buying, carrying and opening
+
+A bought crate isn't opened: it is in the save as `data.crates`, apart from the inventory, so it can't be placed or traded. The
+inventory shows it under Landscape & Decor with Open and Hold. `CrateService` puts it in the player's arms as a Tool
+(`Models/CrateTool.luau`), carried with the feed bag's clip `Feed_Hold` and as wide as their palms are apart (`FeedGrip.box`). A click, a tap, the
+right trigger or the button over the hotbar opens it.
+
+`OpenCrate` rolls the item, takes the crate and gives the item in one step, so leaving halfway loses nothing. The rest is a show,
+`client/CrateShow.luau`, for the player and up to two more crates near them:
+
+1. The crate drops in front of them (`CrateSpot` finds the ground and a free side), bounces, rattles and throws its lid open: the clip
+   `Crate_Drop`. `Crate_Lid_Open` loops under it and keeps the lid open afterwards.
+2. A wheel of everything that can be in it rises out, each item on a disc of its rarity's colour, and dips back into the crate at the bottom.
+   It slows down like the prize wheel (`PrizeSpin`), hangs between two items and tips onto the one the server picked.
+3. That one comes to the front, grows and turns, with its name and rarity. A Rare or better gets a column of light.
+
+The times and places are in `UI/CrateSpin.luau`; its LAND, AGAIN and OPEN are the markers of the clip, and `tests/crate_show/check.luau`
+compares them. The camera goes to a place from which all of it fits on the screen, and walking off takes it back.
+
+The Path, Garden, Lights and Water Crates are in the packs of their decorations. The other four are in `FarmPack_Crates.glb`, from
+`assets/blender/crates.py`.
 
 ## Where a decoration comes from
 
@@ -43,25 +68,39 @@ Until a pack is imported, `Models` builds the old version out of parts.
   neon, so it glows. Call upper leaves `Canopy` (nothing bumps into it).
 - `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
   `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.
+- The Bronze Sundial has a pack of its own, `FarmPack_Sundial.glb` from `garden_sundial.py`, so it can change without the rest of the garden. Its shape is
+  still in `garden.py`.
 
 - Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
   trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.
 
 ## Paths
 
-Paths (`paths.py`) are made to be laid over each other:
+Paths of one kind that touch are one path, at any angle:
 
-- No borders. A pattern repeats every 4 studs, build mode's grid, and looks the same after a quarter turn (bricks and boards: a half
-  turn). Two of a kind that overlap on the grid then show the same picture in the same place. Colours come from `k_pic` and
-  `k_tint`, which repeat too; `s.repeat(part, quarters())` builds one 2 x 2 corner and shares its place on the texture.
-- The surface is less than 0.2 studs above the grass and the model reaches 0.55 studs into the ground (`DEPTH` in
-  `assets/animation/decor_paths.py`, `sink` in `DecorRigs`).
-- `src/shared/PathLayers.luau` raises paths that overlap and don't match by a few hundredths of a stud, so nothing flickers. A new or
-  moved path goes under the others; `items` in a save lists the paths from the lowest to the highest. A tile that lies all under
-  another one goes into the ground, and long rows move closer together, so nothing rises more than `MAX_LIFT`. What stands on a path
-  moves with it (`PathLayers.settle`). After changing a height in `paths.py`, change `LOOKS` there and run
-  `lune run tests/paths/check.luau`, `build.luau` and `old_saves.luau`.
-- The code and the imported pack belong together: publish both at once.
+- `src/shared/PathShape.luau` works out what to draw. All tiles of a kind that touch share one frame for their picture (that of most
+  of them). Only the outside of the whole shape is an edge, little steps between turned tiles are evened out, and where two kinds
+  meet there is a seam.
+- `src/shared/Models/PathSurface.luau` draws it with plain blocks and wedges. Each has a `Texture` lined up to the frame with its
+  offsets and its `Rotation`, so a tile is one block at any angle; what is left of a tile that was cut is wedges. A soft strip of the looser of the two
+  materials (`LOOSE`, `BAND`) lies over a seam. No EditableMesh, so no game setting and no memory budget.
+- The pictures come from `python assets/blender/path_sheets.py`, which looks at the models of `paths.py` from above. Upload
+  `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
+  same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
+- The brook, the cogs and the dragon scales have models of their own from `FarmPack_Paths.glb`, which move. `src/shared/PathMoves.luau`
+  finds a place for each in the shape: the whole model where a full square of the shape is free, in line with the picture; otherwise the
+  cogs, koi and lily pads one by one over the picture. The scales can't go one by one, so on a bend at a slant they lie still.
+  The other models in the pack are only what the pictures are taken from.
+- A dragon scale path lights up from one end to the other, into every arm of a crossing. The server gives each ember its distance along the
+  path (`PathRun`), and `client/DecorClips.luau` lights them by the server's clock. The clip `Path_Dragon_Idle` has its wave at
+  `PathMoves.WAVE`: change both together.
+- `client/PathReady.luau` hides the paths of a kind until their pictures are loaded.
+- All paths lie at one height. Where different kinds overlap, the lower one is cut away under the upper one: Roblox draws a `Texture`
+  nearer to the camera than it is, more so from afar, so of two that lie over each other the wrong one can show. A new or moved path
+  goes over the others; `items` in a save lists the paths from the lowest to the highest. A tile that lies all under another kind
+  goes into the ground. Gaps of up to 5 square studs between paths are filled (`HOLE` in PathShape), so they don't look like holes.
+  What stands on a path is kept on it by `PathLayers.settle`.
+- After a change run `lune run tests/paths/check.luau`, `joined.luau`, `moves.luau`, `build.luau` and `old_saves.luau`.
 - No clustered dots, holes or pits, also not in gravel, seeds or stone.
 
 ## The spirit tree

@@ -4,7 +4,7 @@
 -- 2. Nobody loses a level or a rebirth from before.
 -- 3. The advice names the level a rebirth needs, and is only for who is at the limit.
 -- 4. The top levels of each later rebirth get dearer at least as fast as it raises XP.
--- 5. Every run and bull gives clearly more XP than the one before.
+-- 5. Every run, bull, lasso and pair of boots gives at least 2.1 times the XP of the one before, and costs more.
 local Levels = require("../../src/shared/Config/Levels")
 local fs = require("@lune/fs")
 
@@ -57,18 +57,25 @@ end
 check("later rebirths don't get quicker by themselves", dearer)
 check("a level always has a price", Levels.needed(5000) < math.huge)
 
+-- With old upgrades a level has to take much longer: the next ones multiply the XP more than the levels between them cost.
+check("level 200 costs over 5,000 times level 50", Levels.needed(200) / Levels.needed(50) > 5000, Levels.needed(200) / Levels.needed(50))
+
 local source = fs.readFile("src/shared/Config/Upgrades.luau")
-for _, id in { "race", "bull" } do
+for id, count in { race = 18, bull = 18, lasso = 11, boots = 11 } do
 	local from = assert(string.find(source, 'id = "' .. id .. '"', 1, true))
 	local list = string.sub(source, from, string.find(source, "\n\t},", from, true))
 	local before, least, tiers = nil :: number?, math.huge, 0
-	for value in string.gmatch(list, "value = (%d+)") do
+	local paid, dearerEach = -1, true
+	for cost, value in string.gmatch(list, "cost = (%d+), value = (%d+)") do
+		local price = tonumber(cost) :: number
+		dearerEach = dearerEach and price > paid
+		paid = price
 		local now = tonumber(value) :: number
 		least = math.min(least, if before then now / before else math.huge)
 		before = now
 		tiers += 1
 	end
-	check(id .. ": 18 tiers, each at least 1.4 times the one before", tiers == 18 and least >= 1.4, least)
+	check(string.format("%s: %d tiers, each dearer and at least 2.1 times the one before", id, count), tiers == count and dearerEach and least >= 2.1, least)
 end
 
 if failed > 0 then

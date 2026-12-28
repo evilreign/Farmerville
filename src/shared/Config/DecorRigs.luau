@@ -34,6 +34,26 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	crate_grand = {
+		height = 4.435,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
+	crate_leisure = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
 	crate_lighting = {
 		height = 4,
 		plain = { CrateBulbs = Color3.fromRGB(255, 214, 130), CrateGlow = Color3.fromRGB(255, 214, 130) },
@@ -54,6 +74,16 @@ return {
 		},
 		welds = { { "CrateGlow", "CrateBody" } },
 	},
+	crate_rustic = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
+	},
 	crate_water = {
 		height = 3.974,
 		plain = { CrateGlow = Color3.fromRGB(140, 236, 240), WaterCrateLid = Color3.fromRGB(96, 196, 214) },
@@ -63,6 +93,16 @@ return {
 			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
 		},
 		welds = { { "CrateGlow", "CrateBody" }, { "WaterCrateLid", "CrateLid" } },
+	},
+	crate_whimsy = {
+		height = 4,
+		plain = { CrateGlow = Color3.fromRGB(255, 222, 140) },
+		idle = "Crate_Idle",
+		joints = {
+			{ "CrateBody", "HumanoidRootPart", Vector3.new(0, 0, 0) },
+			{ "CrateLid", "CrateBody", Vector3.new(0, 3.3, 1.9) },
+		},
+		welds = { { "CrateGlow", "CrateBody" } },
 	},
 	deco_aurora_beacon = {
 		height = 19.67,
@@ -388,11 +428,11 @@ return {
 		welds = { { "GlowBulbs", "StringBulbs" } },
 	},
 	deco_sundial = {
-		height = 3.965,
+		height = 5.965,
 		idle = "Garden_Sundial_Idle",
 		joints = {
-			{ "SundialRingA", "HumanoidRootPart", Vector3.new(0, 3.02, 0) },
-			{ "SundialRingB", "SundialRingA", Vector3.new(0, 3.02, 0) },
+			{ "SundialRingA", "HumanoidRootPart", Vector3.new(0, 5.02, 0) },
+			{ "SundialRingB", "SundialRingA", Vector3.new(0, 5.02, 0) },
 		},
 	},
 	deco_tiered_fountain = {
@@ -519,6 +559,31 @@ return {
 	},
 	land_tree_pine = {
 		height = 28.2,
+	},
+	order_box_a = {
+		height = 1.445,
+	},
+	order_box_b = {
+		height = 1.32,
+	},
+	order_box_c = {
+		height = 2.08,
+	},
+	order_truck = {
+		height = 6.94,
+		plain = { GlassTruck = Color3.fromRGB(196, 228, 240), TruckEyes = Color3.fromRGB(255, 253, 248), TruckLamps = Color3.fromRGB(255, 226, 150), TruckPupils = Color3.fromRGB(38, 28, 34), TruckTail = Color3.fromRGB(232, 70, 54) },
+		idle = "Truck_Parked",
+		joints = {
+			{ "TruckBody", "HumanoidRootPart", Vector3.new(0, 1.7, -0.02) },
+			{ "TruckGate", "TruckBody", Vector3.new(0, 2.7, 6.9) },
+			{ "TruckArm", "TruckBody", Vector3.new(-1.52, 4.42, -1.02) },
+			{ "TruckHubL", "HumanoidRootPart", Vector3.new(-2, 1.18, -4.37) },
+			{ "TruckHubR", "HumanoidRootPart", Vector3.new(2, 1.18, -4.37) },
+			{ "TruckWheelFL", "TruckHubL", Vector3.new(-2.42, 1.18, -4.37) },
+			{ "TruckWheelFR", "TruckHubR", Vector3.new(2.42, 1.18, -4.37) },
+			{ "TruckWheelsBack", "HumanoidRootPart", Vector3.new(0, 1.18, 3.98) },
+		},
+		welds = { { "GlassTruck", "TruckBody" }, { "TruckLamps", "TruckBody" }, { "TruckTail", "TruckBody" }, { "TruckEyes", "TruckBody" }, { "TruckPupils", "TruckBody" } },
 	},
 	path_brick = {
 		height = 0.722,

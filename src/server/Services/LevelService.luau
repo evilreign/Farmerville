@@ -12,18 +12,20 @@
 --   LevelService.earnCoins(player, amount)    -> coins paid, with the rebirth bonus. For anything a
 --                                                player earns by playing; not refunds or admin gifts.
 --   LevelService.skipLevels(player, stat, n)  admin menu: up n levels
+--   LevelService.refreshRunSpeed(player)      after Riding.SPEED on their character changed
 --   LevelService.LevelledUp / Rebirthed       BindableEvents: (player, stat, level) / (player, count)
 --
 -- Request: Rebirth { confirmed = true } -> { rebirths }
 --
 -- The levels go in the Player attributes "Speed" and "Strength", which ChaseService reads. Speed also sets how fast the player
--- runs (Levels.runSpeed).
+-- runs (Levels.runSpeed), also on the back of an animal (Shared/Riding.luau).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Levels = require(Shared:WaitForChild("Config"):WaitForChild("Levels"))
+local Riding = require(Shared:WaitForChild("Riding"))
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -38,7 +40,15 @@ local boosts: { (any, Levels.Stat) -> number } = {}
 local function setRunSpeed(character: Model?, speed: number)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = Levels.runSpeed(speed)
+		local riding = (character :: Model):GetAttribute(Riding.SPEED)
+		humanoid.WalkSpeed = Levels.runSpeed(speed) * (if type(riding) == "number" then riding else 1)
+	end
+end
+
+function LevelService.refreshRunSpeed(player: any)
+	local data = PlayerData.get(player)
+	if data then
+		setRunSpeed(player.Character, data.levels.speed.level)
 	end
 end
 

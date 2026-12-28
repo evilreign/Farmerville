@@ -11,7 +11,7 @@ import os
 import sys
 
 import bpy
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -816,6 +816,48 @@ def shop():
     points = star(0, y - 1, r - 14, 0.5)
     chisel([[(q, (0, y - 1)) for q in points + points[:1]]], bright, 102, 14)
 
+
+def trade():
+    """A handshake of two work gloves, a red sleeve and a green one."""
+    light, tan = material("glove", "FFD98C", 0.6), material("glove_tan", "C98646", 0.65)
+    cloth = material("sleeve_green", "5FA541", 0.55)
+    dark = leather_dark()
+    lift = 25  # how far the arms slope down to the sides, in degrees
+
+    def arm(pts, way):
+        """Shapes are drawn for an arm lying flat with its hand at the middle; way 1 comes from the left."""
+        return turned([(way * x, y) for x, y in pts], way * lift)
+
+    def bar(x, y, long, wide, turn):
+        """A finger: a round-ended bar with its middle at x, y."""
+        a = math.radians(turn)
+        line = LineString([(x - math.cos(a) * (long - wide) / 2, y - math.sin(a) * (long - wide) / 2), (x + math.cos(a) * (long - wide) / 2, y + math.sin(a) * (long - wide) / 2)])
+        return list(line.buffer(wide / 2, 10).exterior.coords)[:-1]
+
+    def part(pts, mat, z, thick, bevel, edge=5):
+        """A piece with a dark rim, so that it stands out from what is under it."""
+        slab(list(Polygon(pts).buffer(edge, 8).exterior.coords)[:-1], dark, z - 6, thick - 4, 3)
+        slab(pts, mat, z, thick, bevel)
+
+    up = 10
+    hand = soften([(-74, 38), (-26, 60), (22, 58), (44, 34), (42, -22), (20, -52), (-28, -56), (-74, -36)], 18)
+    sleeve = rounded(-90, 0, 40, 98, 8)
+    cuff = rounded(-71, 0, 20, 112, 8)
+    left = [[(x, y + up) for x, y in arm(p, 1)] for p in (hand, sleeve, cuff)]
+    right = [[(x, y + up) for x, y in arm(p, -1)] for p in (hand, sleeve, cuff)]
+    thumb = bar(14, 47 + up, 88, 37, -27)
+    tips = [bar(-36 + 25 * i, -46 + up - (0, 8, 8, 1)[i], 58, 25, 70) for i in range(4)]
+    outline(*left, *right, thumb, *tips, by=8, z=-20)
+    part(right[0], tan, 0, 30, 9)
+    part(left[0], light, 24, 30, 9)
+    for (_, sleeve, cuff), mat in ((left, red()), (right, cloth)):
+        slab(sleeve, mat, 20, 40, 9)
+        part(cuff, paper(), 40, 34, 6, 4)
+    for tip in tips:
+        part(tip, tan, 76, 22, 7, 4)
+    part(thumb, tan, 78, 26, 9, 4)
+
+
 # ---------------------------------------------------------------- the bull ride
 WAYS = {"Left": 180, "Down": -90, "Up": 90, "Right": 0}
 
@@ -878,6 +920,7 @@ PIECES = {
     "Dumbbell": (256, 256, dumbbell),
     "Farm": (256, 256, farm),
     "Shop": (256, 256, shop, 2),
+    "Trade": (256, 256, trade, 2),
 
     # The bull ride (Ride in UIArt.luau)
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},

@@ -6,6 +6,7 @@
 --   AutoTickets.top(player)    how far its top edge is above the bottom, in our scaled pixels
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local HotbarShown = require(script.Parent.HotbarShown)
 local Notifications = require(script.Parent.Notifications)
 local AnimalPlacer = require(script.Parent.Parent.Build.AnimalPlacer)
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
@@ -15,7 +16,7 @@ local State = require(script.Parent.Parent.State)
 
 local AutoTickets = {}
 
-local HOTBAR = 74 -- real pixels at the bottom that Roblox's tool bar takes, whatever our own scale is
+local PILL = 40 -- the bucket and feed pill over the numbered bar (WaterUI), with some room
 local LOWEST = 96 -- our own, scaled pixels above the bottom; clear of the flight buttons on touch screens
 local OVER_PILL = 130 -- the same, clear of the bucket and feed pill (WaterUI)
 
@@ -61,7 +62,8 @@ end
 
 local HEIGHT = 48
 local function liftFor(player: Player): number
-	return math.ceil(math.max(HOTBAR / C.currentScale, if holdsWaterOrFeed(player) then OVER_PILL else LOWEST))
+	local bar = HotbarShown.HEIGHT / C.currentScale
+	return math.ceil(if holdsWaterOrFeed(player) then math.max(bar + PILL, OVER_PILL) else math.max(bar, LOWEST))
 end
 
 function AutoTickets.top(player: Player): number

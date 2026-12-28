@@ -15,14 +15,36 @@ are in `src/shared/Config/Progression.luau`; everything else is in
 `src/shared/Config/Upgrades.luau`, except how much a bucket holds and how much
 more water a well gives (`src/shared/Config/Water.luau`).
 
-| Tier | Lassos and boots | XP | Bucket | Holds | Pasture | Animals eat and drink |
-|---|---|---|---|---|---|---|
-| 1 | free | 1x | free | 100 | free | as usual |
-| 2 | 1,000 | 3x | 10,000 | 200 | 3,000 | 10% less |
-| 3 | 6,000 | 7x | 100,000 | 400 | 20,000 | 20% less |
-| 4 | 30,000 | 14x | 1,000,000 | 900 | 150,000 | 30% less |
-| 5 | 400,000 | 25x | 50,000,000 | 1,500 | 25,000,000 | 40% less |
-| 6 | 5,000,000 | 45x | | | | |
+| Tier | Lassos and boots | XP | Pasture | Animals eat and drink |
+|---|---|---|---|---|
+| 1 | free | 1x | free | as usual |
+| 2 | 1,000 | 4x | 3,000 | 10% less |
+| 3 | 6,000 | 16x | 20,000 | 20% less |
+| 4 | 30,000 | 64x | 150,000 | 30% less |
+| 5 | 400,000 | 250x | 25,000,000 | 40% less |
+| 6 | 7,000,000 | 1,000x | | |
+| 7, Frost | 400 million | 3,000x | | |
+| 8, Molten | 1.2 billion | 9,000x | | |
+| 9, Thunder | 4 billion | 27,000x | | |
+| 10, Diamond | 12 billion | 80,000x | | |
+| 11, Cosmic | 35 billion | 240,000x | | |
+
+| Bucket | Holds | Price | A normal player buys it after |
+|---|---|---|---|
+| Plastic | 100 | free | |
+| Wooden | 250 | 10,000 | 0.9 h |
+| Tin | 500 | 100,000 | 2.5 h |
+| Copper | 1,000 | 1,000,000 | 3.3 h |
+| Golden | 2,000 | 10,000,000 | 4.4 h |
+| Frost | 3,000 | 100,000,000 | 5 h |
+| Molten | 4,500 | 1 billion | 7 h |
+| Thunder | 6,500 | 4 billion | 10 h |
+| Diamond | 9,000 | 12 billion | 13 h |
+| Cosmic | 12,000 | 40 billion | 17 h |
+
+The times are from the simulation, where a player buys a bucket once they have three times its price. A farm there drinks about
+1,000 water an hour after 4 hours and 4,000 after 17, when all its animals together hold about 14,000. The biggest trough holds 8,000.
+A server that still runs the version with five buckets lowers a better one to golden when it saves, so restart old servers when publishing.
 
 ## Land and barns
 
@@ -44,6 +66,14 @@ The first steps are the biggest because the first rebirths take the longest. Nob
 land or a better barn than their rebirths give keeps it, and it grows again once the table passes it. Who has
 rebirthed before gets theirs when they join (`PlotService.growForRebirths`).
 
+Everything in and around the barn goes along when it grows (`BarnGrowth.luau`). What stands at a wall keeps its distance
+to that wall, inside and outside, and what is on the loft goes up with it. A pen moves as one, with its animals and all
+that is in it, and stays joined to the barn's doorway. Fences that go round the barn, and paths, get longer: the extra
+sections and tiles are free. If something has no room any more it goes to the nearest free spot, or back to the
+inventory, and the player is told. In farms
+whose barn grew over things before this was there, those are taken out when the player joins
+(`PlotService.repairBarn`).
+
 To sell them for coins again, set `Progression.BY_REBIRTH` to `false`. That brings back the Land & Barn page at Dusty's
 stall (`LandBarn.luau`) and the old texts, and rebirths stop giving them. Players keep what they have. The prices, from
 the first upgrade to the last:
@@ -64,11 +94,18 @@ a tier keep it and what it saves.
 
 A normal player's income in coins an hour, from the simulation (docs/LEVELS.md), with the coins kept at each rebirth:
 
-| After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
+| After, before the prices of Zones 4 to 9 were lowered | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
 |---|---|---|---|---|---|---|---|---|
 | Coins an hour | 50,000 | 200,000 | 900,000 | 5.6M | 23M | 164M | 1.4B | 4.1B |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
+Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 5.5 to 6 hours
+and tier 9 after about 9. They don't change how long World 1 takes.
+
+The last runs, bulls, boots and lassos are priced by what one order board pays a full farm. An upgrade should wait for the zone it belongs to
+(owner's request). A farm with a couple of Zone 8 animals and the rest from Zones 6 and 7, with some Huge and gold items, makes about 80 to 160 million coins from
+a board of 5 minutes. For it the last run or bull is about 4 boards, and both together 9. The two for Zone 9 come to 1.4 billion for race and bull together. With a
+farm full of Zone 9 animals a board pays about 300 million.
 Change an animal's price (docs/ORDERS.md)
 and these have to move with it. Nothing bought with coins can be sold back.
 

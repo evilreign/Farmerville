@@ -1298,7 +1298,7 @@ class Animal:
 			for a in list(bpy.data.actions):
 				bpy.data.actions.remove(a)
 		paths = []
-		if hasattr(self, "coat"):
+		if hasattr(self, "coat") or self.TEX_RES > 1024:
 			self.mat.node_tree.nodes["Tex"].image = bpy.data.images.load(fur_locks.small(self.tex[self.VARIANTS[0]]))
 		for clip in self.CLIPS:
 			wipe()

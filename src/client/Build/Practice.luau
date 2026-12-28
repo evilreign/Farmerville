@@ -5,7 +5,7 @@
 --   local practice = Practice.new({ [itemId] = count }, itemsFolder)
 --   practice:call(name, payload) -> { ok, error? }   answers in the server's place
 --   practice:count(itemId), practice:owns(model), practice:find(itemId) -> Model?
---   practice.did[what]   how often: every call's name, and Turn, Cancel, Snap, PenSize, Tab_<id>
+--   practice.did[what]   how often: every call's name, and Turn, Cancel, Snap, Tab_<id>
 --   practice:clean()     takes it all off the farm again
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

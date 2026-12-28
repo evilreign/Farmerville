@@ -122,7 +122,7 @@ end)
 
 F.lastInput, F.mouseAt = Enum.UserInputType.Touch, Vector2.zero
 local UIS = { TouchEnabled = true, MouseEnabled = false }
-for _, name in { "InputBegan", "InputChanged", "InputEnded", "TouchMoved", "TouchEnded" } do
+for _, name in { "InputBegan", "InputChanged", "InputEnded", "TouchMoved", "TouchEnded", "WindowFocusReleased" } do
 	UIS[name] = signal()
 end
 function UIS.GetLastInputType()
@@ -138,17 +138,11 @@ local actions = {}
 local GuiService = { TouchControlsEnabled = true, GetGuiInset = function()
 	return INSET
 end }
-local hotbar = true
 local rendered = signal()
 local services = {
 	UserInputService = UIS,
 	GuiService = GuiService,
 	RunService = { RenderStepped = rendered },
-	StarterGui = { SetCoreGuiEnabled = function(_, _, on)
-		hotbar = on
-	end, GetCoreGuiEnabled = function()
-		return hotbar
-	end },
 	ContextActionService = {
 		BindActionAtPriority = function(_, name, f)
 			actions[name] = f
@@ -274,6 +268,7 @@ local stubs = {
 				ui.actions = buttons
 			end,
 			setTouch = function() end,
+			setPad = function() end,
 			setSnap = function() end,
 			destroy = function() end,
 		}
@@ -413,7 +408,7 @@ local parts = {
 	pivotOf = pivotOf, build = build, buildFence = buildFence, put = put,
 	frame = frame, down = down, move = move, up = up, tap = tap, drag = drag, screen = screen,
 	hotbar = function()
-		return hotbar
+		return load("src/client/UI/HotbarShown").get()
 	end,
 }
 for name, value in parts do

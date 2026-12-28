@@ -4,7 +4,8 @@
 --
 --   LevelUp.start()
 --   LevelUp.hold(reason, on)   while on, your own celebrations wait
---   LevelUp.sparkle(kind)      sparks round you now, without the clip or the banner
+--   LevelUp.shine(kind, root)  rings, a beam and sparks that go along with this body, without
+--                              the clip or the banner. A racer's is the copy they see, not their own
 --   LevelUp.live(kind, on)     while on, Training/LevelBar shows the levels of this kind as they come
 --   LevelUp.seen(kind, level)  it has shown this one
 --
@@ -14,8 +15,8 @@
 -- while its player's InMinigame attribute is true.
 --
 -- A level earned in a minigame (info.training) has none of that: it is shown once, at the
--- moment it is earned, and never again when the round is over. You see it on the level bar,
--- and others see sparks round you. One that comes just as you leave, too late for the bar,
+-- moment it is earned, and never again when the round is over. Training/LevelBar shows it to
+-- you, and others see sparks round you. One that comes just as you leave, too late for the bar,
 -- gets its banner right then, without the clip.
 
 local Debris = game:GetService("Debris")
@@ -79,8 +80,8 @@ local function lightPart(shape: Enum.PartType, color: Color3, transparency: numb
 	return part
 end
 
--- Sparks and a glow that stay with the player.
-local function sparksRound(root: BasePart, look: Look)
+-- Sparks and a glow that stay with the player. along: they keep up with someone who runs.
+local function sparksRound(root: BasePart, look: Look, along: boolean?)
 	local at = Instance.new("Attachment")
 	at.Name = "FV_LevelUpSparks"
 	at.Parent = root
@@ -94,6 +95,7 @@ local function sparksRound(root: BasePart, look: Look)
 	sparks.SpreadAngle = Vector2.new(180, 180)
 	sparks.Acceleration = Vector3.new(0, -14, 0)
 	sparks.Drag = 2
+	sparks.LockedToPart = along == true
 	sparks.Enabled = false
 	sparks.Parent = at
 	sparks:Emit(math.floor(45 * look.size))
@@ -129,6 +131,39 @@ local function burst(root: BasePart, humanoid: Humanoid, look: Look)
 	tween(column, 0.9, { Size = Vector3.new(height, 0.3, 0.3), Transparency = 1 })
 	Debris:AddItem(column, 1)
 	sparksRound(root, look)
+end
+
+-- burst() for someone on the move. It is fixed to them, flat on the ground they run over and
+-- with a beam thin enough to see the way ahead.
+local function burstAlong(root: BasePart, humanoid: Humanoid, look: Look)
+	local feet = root.Size.Y / 2 + (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight)
+	local function fixed(size: Vector3, transparency: number, up: number): Part
+		local part = lightPart(Enum.PartType.Cylinder, look.color, transparency)
+		part.Anchored = false
+		part.Massless = true
+		part.Size = size
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = root, part
+		weld.C0 = CFrame.new(0, up - feet, 0) * CFrame.Angles(0, 0, math.rad(90))
+		weld.Parent = part
+		part.Parent = workspace
+		return part
+	end
+	for i = 1, 3 do
+		task.delay((i - 1) * 0.18, function()
+			if not root.Parent then
+				return
+			end
+			local ring = fixed(Vector3.new(0.12, 2, 2), 0.25, 0.15)
+			tween(ring, 0.8, { Size = Vector3.new(0.05, 9 + i * 3, 9 + i * 3), Transparency = 1 })
+			Debris:AddItem(ring, 0.9)
+		end)
+	end
+	local height = 14
+	local beam = fixed(Vector3.new(height, 3, 3), 0.6, height / 2)
+	tween(beam, 0.8, { Size = Vector3.new(height, 0.2, 0.2), Transparency = 1 })
+	Debris:AddItem(beam, 0.9)
+	sparksRound(root, look, true)
 end
 
 -- Your own big words, over the middle of the screen, never in the way of a click.
@@ -168,7 +203,7 @@ local function banner(look: Look, level: number)
 end
 
 local function playClip(humanoid: Humanoid, root: BasePart, name: string)
-	if root.Anchored or humanoid.SeatPart then
+	if root.Anchored or humanoid.Sit then
 		return
 	end
 	local track = AnimationLibrary.loadClip(humanoid, name)
@@ -255,8 +290,12 @@ local function sparkle(player: Player, kind: string)
 	end
 end
 
-function LevelUp.sparkle(kind: string)
-	sparkle(localPlayer, kind)
+function LevelUp.shine(kind: string, root: BasePart?)
+	local character = root and root.Parent
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if root and humanoid then
+		burstAlong(root, humanoid, LOOKS[kind])
+	end
 end
 
 local lastSeen: { [string]: number } = {}

@@ -1,7 +1,7 @@
 -- Laying, moving and taking up paths on a farm, with the real server code (PlotService).
 --   lune run tests/paths/build.luau
--- 1. A new or a moved path goes under all it overlaps, the others keep their order.
--- 2. What stands on a path stays on its surface, whatever goes under it or is taken away. A path
+-- 1. A new or a moved path goes over all other kinds it overlaps, the others keep their order.
+-- 2. What stands on a path stays on its surface, whatever goes over it or is taken away. A path
 --    laid under all of a thing on the grass lifts it too.
 -- 3. The models stand where a farm loaded from the same save would have them.
 local fs = require("@lune/fs")
@@ -62,6 +62,9 @@ local loaded: { [string]: any } = {
 			return { ok = false, error = message }
 		end,
 	}, { __index = anything }),
+	["src/shared/Models/PathSurface"] = { apply = function(model, _, shape)
+		model.shape = shape
+	end, covered = function() end },
 	["src/shared/Models"] = setmetatable({ build = newModel }, { __index = anything }),
 }
 local function node(path: string)
@@ -154,35 +157,50 @@ local function place(player: any, id: string, x: number, z: number, degrees: num
 	assert(result.ok, result.error)
 	return result.uid
 end
+local function kind(id: string): string
+	return PathLayers.LOOKS[id].like or id
+end
 local function surface(state: any, uid: string): number
 	return height(state, uid) + PathLayers.LOOKS[state.records[uid].id].top
+end
+
+-- Is one path drawn over another? The one below is cut.
+local function over(state: any, a: string, b: string): boolean
+	local order = {}
+	for i, rec in state.data.items do
+		order[rec.uid] = i
+	end
+	return order[a] > order[b] and state.models[b].shape.faces ~= nil and height(state, a) == height(state, b)
 end
 
 local player, state = farm({})
 local dirt = place(player, "path_dirt", 0, 0)
 local brick = place(player, "path_brick", 4, 0)
-check("a new path lies on the ground, the old one over it", height(state, brick) == 0 and surface(state, dirt) > surface(state, brick))
-local planter = place(player, "land_planter", 0, 0, 0, surface(state, dirt))
-local pot = place(player, "deco_flowerpot", 0, 0, 0, surface(state, dirt) + 3)
+check("a new path goes over another kind", height(state, dirt) == 0 and over(state, brick, dirt))
+local planter = place(player, "land_planter", 0, 0, 0, surface(state, brick))
+local pot = place(player, "deco_flowerpot", 0, 0, 0, surface(state, brick) + 3)
 local tree = place(player, "land_planter", 30, 0)
 local mosaic = place(player, "path_mosaic", 0, 4)
-check("the next goes under both", height(state, mosaic) == 0 and surface(state, dirt) > surface(state, brick) and surface(state, brick) > surface(state, mosaic))
-check("things on it go up with it", math.abs(height(state, planter) - surface(state, dirt)) < 1e-4 and math.abs(height(state, pot) - height(state, planter) - 3) < 1e-4)
+check("the next goes over both", over(state, mosaic, brick) and over(state, mosaic, dirt) and over(state, brick, dirt))
+check("things there stay on the surface", math.abs(height(state, planter) - surface(state, mosaic)) < 1e-4 and math.abs(height(state, pot) - height(state, planter) - 3) < 1e-4)
 local result = handlers.Move(player, { uid = dirt, cframe = at(0, 0, 2) })
-check("a moved path goes under too", result.ok and height(state, dirt) == 0 and surface(state, dirt) < surface(state, brick) and surface(state, dirt) < surface(state, mosaic))
-check("things stand on what is highest there now", math.abs(height(state, planter) - math.max(surface(state, brick), surface(state, mosaic))) < 1e-4)
-local h = height(state, brick)
-result = handlers.Move(player, { uid = brick, cframe = at(4, h, 0, 180) })
-check("turning keeps its place", result.ok and math.abs(height(state, brick) - h) < 1e-4 and state.records[brick].y == 0)
-for _, uid in { dirt, brick, mosaic } do
+check("a moved path goes over too", result.ok and over(state, dirt, brick) and over(state, dirt, mosaic))
+check("things stand on what is highest there now", math.abs(height(state, planter) - surface(state, dirt)) < 1e-4)
+local h = height(state, mosaic)
+result = handlers.Move(player, { uid = mosaic, cframe = at(0, h, 4, 180) })
+check("turning keeps its place", result.ok and math.abs(height(state, mosaic) - h) < 1e-4 and state.records[mosaic].y == 0)
+local more = place(player, "path_dirt", 3, 5, 33)
+check("one of the same kind at any angle is level", height(state, more) == height(state, dirt))
+check("and shows the same picture", state.models[more].shape.frame.yaw == state.models[dirt].shape.frame.yaw and state.models[more].shape.frame.x == state.models[dirt].shape.frame.x)
+for _, uid in { dirt, brick, mosaic, more } do
 	assert(handlers.Store(player, { uid = uid }).ok)
 end
 check("with every path taken up, things are on the ground", height(state, planter) == 0 and math.abs(height(state, pot) - 3) < 1e-4 and height(state, tree) == 0)
 
 local under = place(player, "path_dirt", 30, 0)
 check("a path laid under a thing lifts it", math.abs(height(state, tree) - surface(state, under)) < 1e-4)
-place(player, "path_brick", 31, 3)
-check("and another one lifts it again", math.abs(height(state, tree) - surface(state, under)) < 1e-4 and height(state, under) > 0)
+local above = place(player, "path_brick", 31, 3)
+check("and another one leaves it there", math.abs(height(state, tree) - surface(state, above)) < 1e-4 and height(state, above) == 0)
 local shed = place(player, "land_planter", -30, 0)
 place(player, "path_dirt", -27, 0)
 check("one under a part of it doesn't", height(state, shed) == 0)
@@ -193,17 +211,17 @@ local inBarn = place(player, "land_planter", barn, 60, 0, surface(state, inside)
 local outside = place(player, "path_brick", barn - 6, 60)
 check("a path beside the barn leaves the one on its floor", math.abs(height(state, inside) - 0.4) < 1e-4 and height(state, outside) == 0)
 local second = place(player, "path_log", barn + 4, 60, 0, 0.4)
-check("one in the barn goes under the other there", math.abs(height(state, second) - 0.4) < 1e-4 and surface(state, inside) > surface(state, second))
-check("and what stands there goes up", math.abs(height(state, inBarn) - surface(state, inside)) < 1e-4)
+check("one in the barn goes over the other there", math.abs(height(state, inside) - 0.4) < 1e-4 and over(state, second, inside))
+check("and what stands there stays on the surface", math.abs(height(state, inBarn) - surface(state, second)) < 1e-4)
 local wasAt = table.clone(state.data.barn)
 Progression.BARN_MOVES = false
 result = handlers.Move(player, { uid = "barn", cframe = at(8, 0, 40) })
 check("the barn stays put", not result.ok and state.data.barn.x == wasAt.x and state.data.barn.z == wasAt.z
-	and math.abs(height(state, inBarn) - surface(state, inside)) < 1e-4)
+	and math.abs(height(state, inBarn) - surface(state, second)) < 1e-4)
 -- It can be switched on again.
 Progression.BARN_MOVES = true
 result = handlers.Move(player, { uid = "barn", cframe = at(8, 0, 40) })
-check("the barn takes them along", result.ok and math.abs(height(state, inBarn) - surface(state, inside)) < 1e-4, result.error)
+check("the barn takes them along", result.ok and math.abs(height(state, inBarn) - surface(state, second)) < 1e-4, result.error)
 
 -- Building at random. After every step nothing may sink or float, and the order must hold.
 local ids = {}
@@ -287,12 +305,8 @@ for run = 1, 40 do
 		end
 		for _, uid in paths do
 			local a, b = state.records[uid], new and state.records[new]
-			if a and b and a ~= b and PathLayers.overlaps(a, b) and not PathLayers.matches(a, b) and height(state, uid) > -0.5 and height(state, new) > -0.5
-				and surface(state, uid) <= surface(state, new) then
-				bad(b.id .. " went over " .. a.id)
-			end
-			if a and height(state, uid) > PathLayers.MAX_LIFT + 1e-4 then
-				bad("too high")
+			if a and height(state, uid) > 1e-4 then
+				bad("a path is raised")
 			end
 		end
 		local again = PathLayers.lay(state.data.items, state.data.barn, Progression.BARN_TIERS[3])

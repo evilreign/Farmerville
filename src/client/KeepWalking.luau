@@ -3,6 +3,8 @@
 -- a key that is still down: they only listen for the press, so one from before they were
 -- switched off (a chase) or cancelled counts for nothing until it is pressed again.
 --   KeepWalking.start(player, taken)   once; taken(): a minigame has the walking keys now
+--   KeepWalking.vector() -> Vector3    where the player wants to go this frame, as Roblox's
+--                                      controls count it (-Z ahead of the camera), lost keys included
 --
 -- It also tells the server when something stops a walk (WalkStopped), so that a player's "it
 -- stops at random" can be looked up:
@@ -15,6 +17,7 @@ local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Controls = require(script.Parent.Controls)
 local Net = require(script.Parent.Net)
 
 local KeepWalking = {}
@@ -33,6 +36,13 @@ local WAYS: { [Enum.KeyCode]: Vector3 } = {
 	[Enum.KeyCode.A] = Vector3.new(-1, 0, 0),
 	[Enum.KeyCode.D] = Vector3.new(1, 0, 0),
 }
+
+local mending: Vector3? = nil -- what this walks on with, while the controls have lost a key
+
+function KeepWalking.vector(): Vector3
+	local controls = Controls.get()
+	return mending or (if controls then controls:GetMoveVector() else Vector3.zero)
+end
 
 -- Where the keys that are down lead, as Roblox's controls count it.
 function KeepWalking.wanted(held: { [Enum.KeyCode]: boolean }): Vector3
@@ -59,7 +69,6 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 	local held: { [Enum.KeyCode]: boolean } = {}
 	local reported: { [string]: number } = {}
 	local lostFor, frozenFor, takenAt = 0, 0, -math.huge
-	local controls: any = nil
 
 	local function report(what: string)
 		local now = os.clock()
@@ -69,17 +78,6 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 		reported[what] = now
 		warn("[Farmerville] Walking stopped:", what)
 		task.spawn(Net.request, "WalkStopped", { what = what })
-	end
-
-	local function getControls(): any
-		if not controls then
-			pcall(function()
-				local scripts = player:FindFirstChildOfClass("PlayerScripts")
-				local module = scripts and scripts:FindFirstChild("PlayerModule")
-				controls = if module then (require :: any)(module):GetControls() else nil
-			end)
-		end
-		return controls
 	end
 
 	UserInputService.InputBegan:Connect(function(input)
@@ -111,6 +109,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 	end)
 
 	local function step(dt: number)
+		mending = nil
 		if taken() then
 			takenAt = os.clock()
 			lostFor, frozenFor = 0, 0
@@ -143,7 +142,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 		if frozenFor >= FROZEN then
 			report("Frozen")
 		end
-		local c = getControls()
+		local c = Controls.get()
 		local mended = if c then KeepWalking.mend(wanted, c:GetMoveVector()) else nil
 		if not mended then
 			lostFor = 0
@@ -154,6 +153,7 @@ function KeepWalking.start(player: Player, taken: () -> boolean)
 			if os.clock() - takenAt > AFTER_MINIGAME then
 				report("Lost")
 			end
+			mending = mended
 			player:Move(mended, true)
 		end
 	end

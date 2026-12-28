@@ -42,6 +42,7 @@ type Barn = { x: number, z: number, yaw: number }
 type Segment = { id: any, a: Vector2, b: Vector2, tier: number? }
 export type OpenDoor = BarnPen.Door & { region: number }
 export type Farm = {
+	segments: { Segment }, -- the fences as they were given
 	graph: any, -- FenceGraph of the fences outside the barn, and the barn's walls
 	fences: { Segment }, -- the fences outside the barn, up to its walls
 	inside: { Segment }, -- what stands in the barn: it closes nothing off there
@@ -134,6 +135,7 @@ end
 
 function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.BarnTier?): Farm
 	local farm: Farm = {
+		segments = segments,
 		graph = nil,
 		fences = segments,
 		inside = {},
@@ -247,6 +249,14 @@ function FarmPens.regionAt(farm: Farm, x: number, z: number): number | "barn"
 		return "barn"
 	end
 	return FenceGraph.faceAt(farm.graph, x, z) or 0
+end
+
+-- Studs of ground in one part of the farm: a closed pen, or the barn's ground floor.
+function FarmPens.areaOf(farm: Farm, region: number | "barn"): number
+	if region == "barn" then
+		return if farm.tier then farm.tier.width * farm.tier.depth else 0
+	end
+	return if region == 0 then 0 else FenceGraph.areaOf(farm.graph, region :: number)
 end
 
 -- The tier of animal that the fences around a point still hold: 0 outside any pen, and

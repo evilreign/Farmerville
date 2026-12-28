@@ -5,18 +5,22 @@
 --   FarmAnimalService.start()          after ChaseService exists
 --   FarmAnimalService.load(player)     after PlotService.claim: puts their animals out
 --   FarmAnimalService.release(player)  before PlotService.release: saves where they stand
+--   FarmAnimalService.keptBy(player, rec) -> string?   why this animal can't be given away now
+--   FarmAnimalService.toBag(player, rec)               takes it off the farm, if it is out
 --
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
+--   RideAnimal { uid, on }           on: its owner gets on its back; off: gets off again
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
 --   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
---   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed
+--   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed,
+--   RiddenBy
 -- which is all the client's panel reads.
 --
 -- How they behave:
@@ -45,6 +49,8 @@
 --   * On the leash (LeashService) one animal at a time follows its owner anywhere
 --     in the farm world, until they teleport or respawn. `placed` stays its place on the farm all along, and its
 --     space there stays taken, so whatever happens it is saved at home.
+--   * Riding (RideService) is a walk on the leash with its owner on its back. Whoever gets
+--     off has it behind them on the leash, or in a pen on their own farm, back home.
 -- The server only decides one leg at a time (Animals.moveTo); nothing here
 -- runs per frame.
 
@@ -61,6 +67,7 @@ local AnimalHerd = require(Shared.AnimalHerd)
 local BarnGate = require(Shared.BarnGate)
 local BarnPen = require(Shared.BarnPen)
 local FarmPens = require(Shared.FarmPens)
+local PenGroup = require(Shared.PenGroup)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
@@ -81,6 +88,7 @@ local WaterService = require(script.Parent.WaterService)
 local FeedService = require(script.Parent.FeedService)
 local LeadService = require(script.Parent.LeadService)
 local LeashService = require(script.Parent.LeashService)
+local RideService = require(script.Parent.RideService)
 local OfflineFarm = require(script.Parent.OfflineFarm)
 local TravelService = require(script.Parent.TravelService)
 
@@ -104,11 +112,17 @@ FarmAnimalService.SQUEEZE = { 1, 0.7, 0.45, 0.2, 0.1 } -- the share of its body 
 FarmAnimalService.SQUEEZE_AFTER = 2 -- times it found no way, though there is a place at the trough with room for all of it
 FarmAnimalService.PUSH_AFTER = 60 -- seconds of others being in the way, before it goes to a trough right through them
 FarmAnimalService.PATIENCE = 4 -- after this many times it gives up its place, in case it can't get there
-FarmAnimalService.VISIT_CHANCE = 0.12 -- of its walks go through a gate between the barn and a pen
+-- The barn and the pens joined to it: animals spread over them by floor space (visitTo).
+FarmAnimalService.VISIT_CHANCE = 0.24 -- of its walks go through a gate, times the share of all that floor on the other side
+FarmAnimalService.VISIT_EVEN = 0.1 -- twice as many when the other side has this much less than its share of the animals, half as many when it has this much more
+FarmAnimalService.VISIT_MOST = 4 -- at most so many times as many, or as few
+FarmAnimalService.VISITORS = 2 -- on their way through the gates of one farm at once, other than to eat or drink
+FarmAnimalService.WALK_CHOICES = 3 -- ways it looks at for every walk in a pen, to take the one that ends furthest from the others
 FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
 FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
 FarmAnimalService.ESCAPE_RETRY = 10 -- seconds, when it finds no way through
 FarmAnimalService.INSIDE_TRIES = 4 -- to get into the barn from a pen that is too weak
+FarmAnimalService.GET_ON_SECONDS = 4 -- the longest wait for an animal to stand still for its rider
 FarmAnimalService.SEARCH_SECONDS = 0.003 -- of every frame, at most, for all animals looking for a way
 
 type Animal = {
@@ -121,6 +135,7 @@ type Animal = {
 	spine: number, -- how much further its nose and tail reach
 	height: number,
 	heading: number, -- radians, plot-local
+	bound: (number | "barn")?, -- the part of the farm it is on its way to, through a gate
 	leaving: boolean, -- it is at a trough, and makes room before it rests
 	patience: number, -- times in a row others kept it from a trough
 	up: boolean, -- on the barn's loft floor
@@ -148,6 +163,7 @@ type Animal = {
 	fedAt: number, -- when it last stopped eating or drinking
 	noWay: number, -- times in a row it couldn't get to the water or food
 	leash: {}?, -- on the leash: a new table for every walk
+	ride: {}?, -- its owner is on its back, or about to be: a new table every time. Only while on the leash
 	away: boolean, -- from the start of a walk until it is back: its place is rec.placed, not where it is
 }
 
@@ -155,7 +171,7 @@ type Animal = {
 type Walker = { player: any, plot: any, up: boolean, height: number, side: number, tier: number }
 
 type Solid = AnimalNav.Outline
-type Layout = { fences: { PenWalk.Wall }, solids: { Solid }, loftSolids: { Solid }, barn: Solid? }
+type Layout = { fences: { PenWalk.Wall }, solids: { Solid }, loftSolids: { Solid }, barn: Solid?, aloft: { Instance } }
 -- The barn as it was last seen, to take the animals in it along when it moves.
 type Barn = { at: { x: number, z: number, yaw: number }, tier: Progression.BarnTier }
 
@@ -220,7 +236,15 @@ local function layoutOf(player: any, plot: any): Layout
 			end
 		end
 	end
-	local layout: Layout = { fences = PlotService.fencesOf(player) :: any, solids = solids, loftSolids = loftSolids, barn = barn }
+	-- Not looked at on the loft: BarnPen.upperEdges knows its walls and roof, so of the barn
+	-- only the railings count.
+	local aloft: { Instance } = { plot.items }
+	for _, part in if plot.barn then plot.barn:GetChildren() else {} do
+		if part.Name ~= "Railing" then
+			table.insert(aloft, part)
+		end
+	end
+	local layout: Layout = { fences = PlotService.fencesOf(player) :: any, solids = solids, loftSolids = loftSolids, barn = barn, aloft = aloft }
 	layouts[player] = layout
 	return layout
 end
@@ -253,7 +277,7 @@ end
 local function loftWalls(a: Walker, p: Vector2, radius: number): { PenWalk.Wall }
 	local layout = layoutOf(a.player, a.plot)
 	local here = barnOf(a.plot) :: Barn
-	local walls = BarnPen.upperEdges(here.at, here.tier)
+	local walls = BarnPen.upperEdges(here.at, here.tier, a.height)
 	for _, w in AnimalNav.walls(layout.loftSolids, p) do
 		table.insert(walls, w)
 	end
@@ -261,7 +285,7 @@ local function loftWalls(a: Walker, p: Vector2, radius: number): { PenWalk.Wall 
 	local plotYaw = PlotService.yawOf(frame)
 	local centre = frame:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
 	local nearby: { Solid } = {}
-	for _, o in AnimalNav.around(centre.X, centre.Z, radius, a.height, { a.plot.items }, loftY(a.plot)) do
+	for _, o in AnimalNav.around(centre.X, centre.Z, radius, a.height, layout.aloft, loftY(a.plot)) do
 		local rel = frame:PointToObjectSpace(Vector3.new(o.x, 0, o.z))
 		local box = { x = rel.X, z = rel.Z, yaw = o.yaw - plotYaw, sx = o.sx, sz = o.sz }
 		if inRoom(here, box) then
@@ -695,8 +719,65 @@ local function doorReach(a: Animal, p: Vector2): number
 	return reach
 end
 
--- Out of the barn into the pen beside it, or in again. False when it can't now.
-local function visit(a: Animal, p: Vector2): boolean
+-- Is it time to go and be on the other side of one of the barn's gates? The more floor
+-- there is over there, and the fewer animals for it, the sooner. Nil when it stays.
+local function visitTo(a: Animal, p: Vector2): (number | "barn")?
+	local pens = PlotService.pensOf(a.player)
+	local doors = doorsFor(a)
+	if not pens or #doors == 0 then
+		return nil
+	end
+	local region = FarmPens.regionAt(pens, p.X, p.Y)
+	-- Every part it can walk to, by way of the barn.
+	local parts: { number | "barn" } = { "barn" }
+	local floor = FarmPens.areaOf(pens, "barn")
+	for _, door in doors do
+		if not table.find(parts, door.region) then
+			table.insert(parts, door.region)
+			floor += FarmPens.areaOf(pens, door.region)
+		end
+	end
+	if not table.find(parts, region) then
+		return nil
+	end
+	-- The others, by the space they take up. One in a gate counts for where it is going.
+	local load: { [any]: number }, all, visitors = {}, 0, 0
+	for _, o in farms[a.player] or {} do
+		if o == a or o.up or o.away then
+			continue
+		end
+		local at: any = o.bound
+		if at then
+			visitors += 1
+		else
+			local q = positionOf(o)
+			at = FarmPens.regionAt(pens, q.X, q.Y)
+		end
+		if table.find(parts, at) then
+			load[at] = (load[at] or 0) + o.info.space
+			all += o.info.space
+		end
+	end
+	if visitors >= FarmAnimalService.VISITORS then
+		return nil
+	end
+	local roll = rng:NextNumber()
+	for _, part in parts do
+		if part ~= region and (region == "barn" or part == "barn") then
+			local share = FarmPens.areaOf(pens, part) / floor
+			local missing = if all > 0 then share - (load[part] or 0) / all else 0
+			local most = FarmAnimalService.VISIT_MOST
+			roll -= FarmAnimalService.VISIT_CHANCE * share * math.clamp(2 ^ (missing / FarmAnimalService.VISIT_EVEN), 1 / most, most)
+			if roll < 0 then
+				return part
+			end
+		end
+	end
+	return nil
+end
+
+-- Out of the barn into `to`, a pen beside it, or in again. False when it can't now.
+local function visit(a: Animal, p: Vector2, to: number | "barn"): boolean
 	local pens = PlotService.pensOf(a.player)
 	local doors = doorsFor(a)
 	if not pens or #doors == 0 then
@@ -705,7 +786,7 @@ local function visit(a: Animal, p: Vector2): boolean
 	local region = FarmPens.regionAt(pens, p.X, p.Y)
 	local choice: { FarmPens.OpenDoor } = {}
 	for _, door in doors do
-		if region == "barn" or door.region == region then
+		if door.region == (if region == "barn" then to else region) then
 			table.insert(choice, door)
 		end
 	end
@@ -903,6 +984,30 @@ local function atGate(a: Animal, p: Vector2): boolean
 	return false
 end
 
+-- Where the others around it stand or are going, on its own side of the barn's walls.
+local function othersEnds(a: Animal, others: { AnimalHerd.Other }, p: Vector2): { Vector2 }
+	local here = barnOf(a.plot)
+	local indoors = here ~= nil and BarnPen.covers(here.at, here.tier, p.X, p.Y)
+	local ends: { Vector2 } = {}
+	for _, o in others do
+		local w = o.from + o.dir * o.travel
+		local rel = a.plot.info.cframe:PointToObjectSpace(Vector3.new(w.X, 0, w.Y))
+		if (here ~= nil and BarnPen.covers(here.at, here.tier, rel.X, rel.Z)) == indoors then
+			table.insert(ends, Vector2.new(rel.X, rel.Z))
+		end
+	end
+	return ends
+end
+
+-- How far a spot is from the nearest of them, or twice as far as from a wall.
+local function roomAt(walls: { PenWalk.Wall }, ends: { Vector2 }, spot: Vector2): number
+	local room = PenWalk.wallDistance(walls, spot) * 2
+	for _, q in ends do
+		room = math.min(room, (q - spot).Magnitude)
+	end
+	return room
+end
+
 -- One bit of everyday life: graze, stand, or walk a little way.
 local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	local longest = if penned then 18 else 40
@@ -925,8 +1030,14 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		return
 	end
 
-	if penned and not crowded and rng:NextNumber() < FarmAnimalService.VISIT_CHANCE and (visit(a, p) or a.interrupted or not a.alive) then
-		return
+	local to = if penned and not crowded then visitTo(a, p) else nil
+	if to then
+		a.bound = to
+		local through = visit(a, p, to)
+		a.bound = nil
+		if through or a.interrupted or not a.alive then
+			return
+		end
 	end
 	p = positionOf(a)
 
@@ -934,9 +1045,10 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	local walls = wallsFor(a, p, longest + reach)
 	local gait: "Walk" | "Run" = if not penned and roll > 0.9 then "Run" else "Walk"
 	local speed = paceOf(a, gait, penned)
-	local want = if penned then rng:NextNumber(6, 18) else rng:NextNumber(14, 40)
+	-- One that just came through a gate or left a trough goes further, to make room there.
+	local want = if penned then rng:NextNumber(if a.leaving then 12 else 6, 18) else rng:NextNumber(14, 40)
 	local _, yaw = positionOf(a)
-	local heading, travel, blocked = PenWalk.leg(walls, p, {
+	local options: PenWalk.LegOptions = {
 		facing = -yaw - math.pi / 2,
 		side = a.side,
 		spine = a.spine,
@@ -956,7 +1068,21 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		limit = function(h, t)
 			return AnimalHerd.limit(a.model, others, worldHeading(a, h), t, speed, ease)
 		end,
-	})
+	}
+	local heading, travel, blocked = PenWalk.leg(walls, p, options)
+	if penned and heading and not crowded then
+		-- They spread out: of a few ways to go, the one that ends furthest from the others
+		-- and not right at a fence.
+		local ends = othersEnds(a, others, p)
+		local most = roomAt(walls, ends, p + direction(heading) * travel)
+		for _ = 2, FarmAnimalService.WALK_CHOICES do
+			local h, t, b = PenWalk.leg(walls, p, options)
+			local room = if h then roomAt(walls, ends, p + direction(h) * t) else 0
+			if h and room > most then
+				heading, travel, blocked, most = h, t, b, room
+			end
+		end
+	end
 	a.stuck = if heading then 0 else a.stuck + 1
 	if not heading then
 		-- No room to walk. One that stands in another looks again soon; the rest take
@@ -1835,7 +1961,14 @@ end
 local warnWeak: (any, FarmPens.Farm?) -> () -- below
 local comeHome: (Animal) -> () -- below, with what it needs to know whether a spot is free
 
--- Out with its owner, until they let it off or leave the farm world.
+-- Has its owner got off in one of the pens on their own farm?
+local function backInPen(a: Animal): boolean
+	local p = positionOf(a)
+	return onLand(a.plot, p) and PlotService.penAt(a.player, p.X, p.Y) ~= nil
+end
+
+-- Out with its owner, behind them or under them, until they let it off or leave the farm
+-- world.
 local function walkOnLeash(a: Animal)
 	local leash = a.leash
 	a.outAt = nil
@@ -1846,10 +1979,26 @@ local function walkOnLeash(a: Animal)
 	a.places = {}
 	a.up = false
 	a.model:SetAttribute(AnimalHerd.LOFT, false)
-	if leash then
-		LeashService.follow(a.player, a.model, function()
-			return a.alive and a.leash == leash and TravelService.worldOf(a.player) == Worlds.HOME
+	local function going(): boolean
+		return a.alive and a.leash == leash and a.model.Parent ~= nil and TravelService.worldOf(a.player) == Worlds.HOME
+	end
+	while leash and going() do
+		local ride = a.ride
+		if not ride then
+			LeashService.follow(a.player, a.model, function()
+				return a.ride == nil and going()
+			end)
+			continue
+		end
+		local ending = RideService.ride(a.player, a.model, function()
+			return a.ride == ride and going()
 		end)
+		if a.ride == ride then
+			a.ride = nil
+		end
+		if ending == "fell" or (a.ride == nil and going() and backInPen(a)) then
+			break
+		end
 	end
 	if not a.alive or not a.model.Parent or a.leash ~= leash then
 		return -- gone, let off, or already on the next walk: live() looks again
@@ -1970,9 +2119,11 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		stuck = 0,
 		fedAt = -math.huge,
 		noWay = 0,
+		bound = nil,
 		leaving = false,
 		patience = 0,
 		leash = nil,
+		ride = nil,
 		away = false,
 	}
 	model:SetAttribute(AnimalHerd.LOFT, a.up)
@@ -1988,6 +2139,9 @@ end
 -- Takes an animal's model out of the world; its record stays.
 local function takeIn(a: Animal)
 	a.alive = false
+	if RideService.isOn(a.player, a.model) then
+		RideService.getOff(a.player, true)
+	end
 	local farm = farms[a.player]
 	if farm and farm[a.rec.uid] == a then
 		farm[a.rec.uid] = nil
@@ -2136,8 +2290,8 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	if not body then
 		return no("This animal's model hasn't been imported yet (docs/ANIMALS.md).", "This animal isn't ready yet")
 	end
-	if indoors and here and body.height >= (if up then here.tier.upperHeight else here.tier.groundHeight) - 1 then
-		-- Not with its head through the ceiling.
+	if indoors and here and (if up then not BarnPen.fitsUpper(here.tier, body.height, body.side * 2) else body.height >= here.tier.groundHeight - 1) then
+		-- Not with its head through the ceiling or the roof.
 		return no(
 			rec.name .. " is too tall for " .. (if up then "this loft. Try the ground floor." else "this barn."),
 			if up then "Too tall for the loft" else "Too tall for this barn"
@@ -2150,7 +2304,10 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	if not indoors then
 		return if fits(AnimalNav.walls(layout.solids, p)) then nil else no("Something is in the way there.", "Something is in the way")
 	end
-	if here and not fits(if up then BarnPen.upperEdges(here.at, here.tier) else BarnPen.edges(here.at, here.tier)) then
+	if here and not fits(if up then BarnPen.upperEdges(here.at, here.tier, body.height) else BarnPen.edges(here.at, here.tier)) then
+		if up and fits(BarnPen.upperEdges(here.at, here.tier)) then
+			return no("The roof is too low for " .. rec.name .. " there. Move it to the middle of the loft.", "Too low: move to the middle")
+		end
 		return no(rec.name .. " is too close to the wall. Move it further in, or turn it.", "Too close to the wall: move in or turn")
 	end
 	local reach = body.side + body.spine
@@ -2158,7 +2315,7 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	if clear then
 		-- Not under the stairs either.
 		local world = plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
-		for _, o in AnimalNav.around(world.X, world.Z, reach, body.height, { plot.items }, if up then loftY(plot) else nil) do
+		for _, o in AnimalNav.around(world.X, world.Z, reach, body.height, if up then layout.aloft else { plot.items }, if up then loftY(plot) else nil) do
 			clear = clear and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
 		end
 	end
@@ -2247,10 +2404,31 @@ local function store(player: any, payload: any): any
 	if a.rec.placed.loose then
 		return Net.fail(a.rec.name .. " is on the loose. You'll have to catch it first.")
 	end
-	takeIn(a)
-	a.rec.placed = nil
-	FarmAnimalService.checkTroughs(player)
+	FarmAnimalService.toBag(player, a.rec)
 	return { ok = true }
+end
+
+-- For trades. Anything else that has hold of an animal on a farm belongs in here too.
+function FarmAnimalService.keptBy(player: any, rec: any): string?
+	if not rec.placed then
+		return nil
+	end
+	local a = farms[player] and farms[player][rec.uid]
+	if rec.placed.loose then
+		return rec.name .. " is on the loose. You'll have to catch it first."
+	elseif a and a.leash then
+		return rec.name .. " is on a walk with you. Send it home first."
+	end
+	return nil
+end
+
+function FarmAnimalService.toBag(player: any, rec: any)
+	local a = farms[player] and farms[player][rec.uid]
+	if a then
+		takeIn(a)
+	end
+	rec.placed = nil
+	FarmAnimalService.checkTroughs(player)
 end
 
 local function setLeash(a: Animal, on: boolean)
@@ -2263,33 +2441,96 @@ local function setLeash(a: Animal, on: boolean)
 		a.leash = {}
 	else
 		a.leash = nil
+		a.ride = nil
+		if RideService.isOn(a.player, a.model) then
+			RideService.getOff(a.player, true)
+		end
 	end
 	a.model:SetAttribute("Leashed", if on then true else nil)
 	a.interrupted = true -- live() takes it from here
 end
 
--- One animal at a time: the one that was on the leash goes home.
-local function leash(player: any, payload: any): any
+-- The animal a request is about, if it can be taken out. Otherwise why not.
+local function forWalk(player: any, payload: any): (Animal?, string)
 	local uid = Net.check.string(payload.uid)
 	local farm = farms[player]
 	local a = uid and farm and farm[uid]
 	if not a then
-		return Net.fail("That animal isn't on your farm.")
+		return nil, "That animal isn't on your farm."
+	elseif a.rec.placed.loose then
+		return nil, a.rec.name .. " is on the loose. You'll have to catch it first."
 	end
-	if a.rec.placed.loose then
-		return Net.fail(a.rec.name .. " is on the loose. You'll have to catch it first.")
-	end
-	local on = payload.on == true
-	if on and TravelService.worldOf(player) ~= Worlds.HOME then
-		return Net.fail("You can only walk your animals around Farmerville.")
-	end
-	if on ~= (a.leash ~= nil) then
-		for _, other in farm do
-			if on and other.leash then
-				setLeash(other, false)
-			end
+	return a, ""
+end
+
+-- One animal at a time: the one that was on the leash goes home.
+local function takeOut(a: Animal)
+	for _, other in farms[a.player] do
+		if other ~= a and other.leash then
+			setLeash(other, false)
 		end
-		setLeash(a, on)
+	end
+	if not a.leash then
+		setLeash(a, true)
+	end
+end
+
+local function leash(player: any, payload: any): any
+	local a, why = forWalk(player, payload)
+	if not a then
+		return Net.fail(why)
+	end
+	if payload.on ~= true then
+		if a.leash then
+			setLeash(a, false)
+		end
+	elseif TravelService.worldOf(player) ~= Worlds.HOME then
+		return Net.fail("You can only walk your animals around Farmerville.")
+	else
+		takeOut(a)
+	end
+	return { ok = true, noStateChange = true }
+end
+
+-- Getting on waits for the animal to stop what it is doing, so that nothing of that moves
+-- it once it is under its rider.
+local function rideAnimal(player: any, payload: any): any
+	local a, why = forWalk(player, payload)
+	if not a then
+		return Net.fail(why)
+	end
+	if payload.on ~= true then
+		a.ride = nil
+		if RideService.isOn(player, a.model) then
+			RideService.getOff(player, true)
+		end
+		return { ok = true, noStateChange = true }
+	end
+	if a.ride then
+		return { ok = true, noStateChange = true }
+	end
+	if TravelService.worldOf(player) ~= Worlds.HOME then
+		return Net.fail("You can only ride your animals around Farmerville.")
+	elseif a.up then
+		return Net.fail(a.rec.name .. " is up on the loft. Take it down on the leash first.")
+	end
+	local refusal = RideService.refusal(player, a.model)
+	if refusal then
+		return Net.fail(refusal)
+	end
+	local ride = {}
+	takeOut(a)
+	a.ride = ride
+	local giveUp = os.clock() + FarmAnimalService.GET_ON_SECONDS
+	while a.ride == ride and not RideService.isOn(player, a.model) do
+		if os.clock() >= giveUp then
+			a.ride = nil
+			break
+		end
+		task.wait()
+	end
+	if a.ride ~= ride then
+		return Net.fail(RideService.refusal(player, a.model) or "You couldn't get on. Try again.")
 	end
 	return { ok = true, noStateChange = true }
 end
@@ -2485,7 +2726,35 @@ end
 -------------------------------------------------------------------------------
 -- Lifecycle
 -------------------------------------------------------------------------------
--- The barn was moved or upgraded: the animals in it keep their place in it.
+-- The barn grows: every animal goes to where its pen or its place in the barn went (see
+-- PlotService.barnGrowers and BarnGrowth). One out on the leash only gets its new place.
+local function barnGrows(player: any): () -> ()
+	for _, a in farms[player] or {} do
+		if a.alive then
+			savePosition(a)
+		end
+	end
+	return function()
+		local plot, farm = plotOf(player), farms[player]
+		if not plot or not farm then
+			return
+		end
+		barns[player] = barnOf(plot)
+		pensBefore[player] = PlotService.pensOf(player) :: any
+		for _, a in farm do
+			local placed = a.rec.placed
+			if a.alive and not a.away and placed and not placed.loose then
+				Animals.halt(a.model)
+				local upright = plot.info.cframe * CFrame.Angles(0, placed.yaw, 0)
+				a.model:PivotTo(upright - upright.Position + groundPoint(plot, Vector2.new(placed.x, placed.z), a.up))
+				a.heading = -placed.yaw - math.pi / 2
+				a.interrupted = true
+			end
+		end
+	end
+end
+
+-- The barn was moved: the animals in it keep their place in it.
 local function barnMoved(player: any)
 	local plot, farm, old = plotOf(player), farms[player], barns[player]
 	local new = if plot then barnOf(plot) else nil
@@ -2515,6 +2784,27 @@ local function barnMoved(player: any)
 			a.model:PivotTo(upright - upright.Position + groundPoint(plot, q, a.up))
 			a.heading = -turned - math.pi / 2
 			savePosition(a)
+		end
+	end
+end
+
+-- A whole pen was moved ("Move all"): the animals that live in it keep their place in it.
+-- One out on the leash finds its place there when it comes back.
+local function penMoved(player: any, group: PenGroup.Group, motion: PenGroup.Motion)
+	for _, a in farms[player] or {} do
+		local p, yaw, up = homeOf(a)
+		if not a.alive or up or not PenGroup.holds(group, p.X, p.Y) then
+			continue
+		end
+		local x, z = PenGroup.moved(motion, p.X, p.Y)
+		local turned = yaw + motion.turn
+		a.rec.placed.x, a.rec.placed.z, a.rec.placed.yaw = x, z, turned
+		a.interrupted = true
+		if not a.away then
+			Animals.halt(a.model)
+			local upright = a.plot.info.cframe * CFrame.Angles(0, turned, 0)
+			a.model:PivotTo(upright - upright.Position + groundPoint(a.plot, Vector2.new(x, z), false))
+			a.heading = -turned - math.pi / 2
 		end
 	end
 end
@@ -2735,6 +3025,8 @@ function FarmAnimalService.start()
 	end
 	folder = f :: Folder
 
+	table.insert(PlotService.penMovers, penMoved)
+	table.insert(PlotService.barnGrowers, barnGrows)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
 		local old = pensBefore[player]
@@ -2760,8 +3052,11 @@ function FarmAnimalService.start()
 	end)
 	table.insert(ChaseService.catchHandlers, caught)
 	LeadService.setHome(bringIn)
-	-- One out on the leash goes home when its owner teleports or respawns.
+	-- One out on the leash goes home when its owner teleports or respawns, also from under
+	-- them: they are about to be put somewhere else.
 	local function endWalk(player: any)
+		RideService.getOff(player, false)
+		RideService.hopOff(player, false)
 		for _, a in farms[player] or {} do
 			if a.leash then
 				setLeash(a, false)
@@ -2787,6 +3082,7 @@ function FarmAnimalService.start()
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
 	Net.register("LeashAnimal", leash)
+	Net.register("RideAnimal", rideAnimal)
 	Net.register("CollectGood", collect)
 	Net.register("GetEnclosure", getEnclosure)
 	Net.register("GetBarn", getBarn)

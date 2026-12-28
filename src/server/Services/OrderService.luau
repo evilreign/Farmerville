@@ -98,20 +98,34 @@ local function poolsFor(data: any): Orders.Pools
 		end
 	end
 	local nextZone = Worlds.zone(Orders.WORLDS[1], ticketZone + 1)
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown }
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, special = {}, last = {} }
+	for key, count in data.goods do
+		local good, class, finish = Goods.parse(key)
+		if good and count > 0 and (class or finish) then
+			pools.special[good.id] = true
+		end
+	end
+	for _, order in data.orders.list do
+		for _, item in order.items do
+			pools.last[item.key] = true
+		end
+	end
 	for _, good in Goods.LIST do
 		local id = good.id
 		if fromAnimals[id] then
 			table.insert(pools.animals, id)
 		end
 		local zoneId = zoneOf(good)
+		pools.zonesBack[id] = math.max(0, ticketZone - zoneId) -- an animal from further on is new too
 		if not unlocked[zoneId] then
 			if nextZone and nextZone.open and zoneId == nextZone.id then
 				table.insert(pools.ahead, id)
+				pools.zonesBack[id] = -1
 			end
 		else
 			table.insert(pools.reach, id)
-			if rarities[rarityOf(good)] and not fromAnimals[id] and not bag[id] then
+			-- Those of their newest zone count whatever their rarity.
+			if (rarities[rarityOf(good)] or zoneId >= ticketZone) and not fromAnimals[id] and not bag[id] then
 				table.insert(pools.rarity, id)
 			end
 		end

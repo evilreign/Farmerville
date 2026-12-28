@@ -1888,8 +1888,35 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		return v
 	end
+	-- Landmarks (the zone gates, the arches across the trail, the portals)
+	-- are never hidden: a savannah arch vanished at the end of a chase
+	-- (Alex, 27 Dec). Their solid parts stop the camera instead; their
+	-- see-through parts (a gate's barrier) are still passed through.
+	local landmark: { [BasePart]: boolean } = {}
+	local function isLandmark(part: BasePart): boolean
+		local v = landmark[part]
+		if v == nil then
+			v = false
+			if part.Transparency < 0.3 then
+				local at: Instance? = part.Parent
+				while at and at ~= workspace do
+					local name = at.Name
+					if
+						(at:IsA("Model") and (string.find(name, "Arch$") or string.find(name, "^Portal") or string.find(name, "Gate")))
+						or (at:IsA("Folder") and name == "Gate")
+					then
+						v = true
+						break
+					end
+					at = at.Parent
+				end
+			end
+			landmark[part] = v
+		end
+		return v
+	end
 	local function markHidden(part: BasePart)
-		if not isPerson(part) then
+		if not isPerson(part) and not isLandmark(part) then
 			hideNow[part] = true
 		end
 	end
@@ -2007,9 +2034,11 @@ function Cinematic.new(scene: Types.Scene): Cine
 		for part, was in hidden do
 			if not hideNow[part] and (force or now - (lastWanted[part] or 0) > TUNING.collision.keepHidden or not part.Parent) then
 				lastWanted[part] = nil
-				if part.Parent then
+				-- Also when it's out of the world for now: streaming can bring the
+				-- same part back later, and it mustn't come back invisible.
+				pcall(function()
 					part.LocalTransparencyModifier = was
-				end
+				end)
 				hidden[part] = nil
 			end
 		end
@@ -2053,6 +2082,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 			if
 				part:IsA("BasePart")
 				and not part:IsA("Terrain")
+				and not isLandmark(part)
 				and (part.Size.Magnitude < most or isAlwaysHide(part))
 				and not (hit.Normal.Y > 0.7 and isSlab(part) and part.Transparency < 1)
 			then
