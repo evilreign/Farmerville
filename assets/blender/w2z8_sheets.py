@@ -32,15 +32,15 @@ REFS = os.environ.get("REFS", "/tmp/refs/crops")
 # Name on the sheet, what it was, the four colours (first: the usual one), how much of the head a close-up shows, how far in front
 # of the eyes and under them its middle is, and the pictures its head is compared with.
 ANIMALS = {
-	"FireSalamander": ("Fire Salamander", "living amphibian, made giant", "Ember Lava Amber Blue", 3.3, 0.35, 0.15,
+	"FireSalamander": ("Fire Salamander", "living amphibian, made giant", "Ember Lava Amber Blue", 2.7, 0.0, 0.15,
 		(("Real salamanders, from above", "salamander_algira_photos.jpg"), ("Real salamander, side", "salamander_gait_front.jpg"))),
-	"Concavenator": ("Concavenator", "hunter with a hump", "Orange Red Black Sand", 3.6, 0.7, 0.3,
+	"Concavenator": ("Concavenator", "hunter with a hump", "Orange Red Black Sand", 3.4, 0.25, 0.3,
 		(("Relative: Acrocanthosaurus, drawn alive", "acro_life_skull.jpg"), ("Relative's body outline", "acrocanthosaurus_body_outline.jpg"))),
-	"Carnotaurus": ("Carnotaurus", "horned hunter", "Red Black Brown Ash", 4.0, 0.7, 0.35,
+	"Carnotaurus": ("Carnotaurus", "horned hunter", "Red Black Brown Ash", 3.9, 0.15, 0.35,
 		(("Real skull", "carno_skull.jpg"), ("Drawn alive", "carno_life.jpg"))),
-	"Spinosaurus": ("Spinosaurus", "sail-backed fish hunter", "Red Orange Swamp Blue", 5.0, 1.3, 0.35,
+	"Spinosaurus": ("Spinosaurus", "sail-backed fish hunter", "Red Orange Swamp Blue", 5.0, 0.95, 0.35,
 		(("Museum model of the head", "spino_flesh.jpg"), ("Real snouts", "spino_rostra.jpg"))),
-	"TRex": ("T. Rex", "king of the dinosaurs", "Black Red Ash Brown", 5.6, 0.9, 0.55,
+	"TRex": ("T. Rex", "king of the dinosaurs", "Black Red Ash Brown", 5.4, 0.35, 0.55,
 		(("Real skull", "trex_skull_side.jpg"), ("Relative, drawn alive", "tyrannosaur_life.jpg"))),
 }
 LABELS = ["Side", "Front", "Back, three-quarter", "Face close-up", "Face from the front", "Skin close-up", "Mouth open", "Squint",
@@ -102,7 +102,7 @@ def main():
 		eyes = (at("LidL") + at("LidR")) / 2
 		look = eyes + Vector((0, ahead, -under))
 		flank = at("Hips").lerp(at("Head"), 0.35)
-		for i, aim, way, near in ((3, look, (0.9, 0.6, 0.1), 1), (4, look, (0.12, 1, 0.08), 1), (5, flank, (1, 0.1, 0.12), 0.75),
+		for i, aim, way, near in ((3, look, (0.9, 0.6, 0.1), 1), (4, look, (0.05, 1, 0.08), 1), (5, flank, (1, 0.1, 0.12), 0.75),
 				(6, look, (0.95, 0.5, 0.05), 1), (7, eyes.lerp(look, 0.3), (0.75, 0.75, 0.15), 0.55), (18, look, (1, 0, 0.02), 1)):
 			if i not in only:
 				continue

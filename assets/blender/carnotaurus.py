@@ -9,7 +9,7 @@ About 19 studs long, 5 at the hips, 8.5 to the tips of the horns.
 
 Measured on the skull MACN-CH 894 (shares of its length, snout to jaw joint): depth without the jaw 0.41 at a quarter from the
 snout, 0.47 at half, 0.55 under the horns, with the jaw about 0.75; eye 0.53 behind the snout and 0.77 up the upper skull;
-snout 0.27 wide, 0.4 at the eyes, 0.85 across the horns (here 0.76, a little shorter). Body: hip joint 0.27 and head 0.12 of the length, tail 0.55.
+snout 0.27 wide, 0.4 at the eyes, 0.85 across the horns (here the same). Body: hip joint 0.27 and head 0.12 of the length, tail 0.55.
 """
 
 from __future__ import annotations
@@ -47,9 +47,11 @@ class Carnotaurus(MeatEater):
 	HIND = dict(x=0.86, top=(0.0, 4.95), knee=(1.1, 3.4), ankle=(-0.6, 1.55), ball=(0.2, 0.36), ground=0.62, toe=0.45, soft=(0.32, 0.2, 0.13, 0.09))
 	ARM = dict(top=(0.98, 3.5, 4.72), joint=(1.2, 3.04, 4.12), foot=(1.28, 2.76, 3.98), tip=(1.33, 2.4, 3.9), soft=0.07)
 	HEAD_AT, TILT, HEAD_LONG = HEAD_AT, TILT, 2.58
+	CLOSE = True
 	LIP = [(1.08, -0.47), (1.3, -0.44), (1.8, -0.465), (2.25, -0.43), (2.85, -0.4)]
 	JAW_AT = (0.22, -0.4)
 	MOUTH_DEPTH, MOUTH_INSET = (0.22, 0.19), 0.22
+	CHEEK, GAPE = 0.42, 17
 	GAPE = 25
 	NOSTRILS = (0.24, 2.36, 0.2, 0.09, 0.052, 60)
 	EYE = dict(r=0.145, sink=0.76, origin=head_point(0.05, 1.27, 0.42), aim=(1, 0.12, 0.04), gaze=(0.8, 0.59, -0.12))
@@ -100,7 +102,7 @@ class Carnotaurus(MeatEater):
 		(2.44, 0.0, 0.32, 0.5, 0.5, 2.7), (2.53, 0.0, 0.2, 0.36, 0.42, 2.4)]
 	JAW = [(0.055, -0.45, 0.42, 0.22, 0.28), (0.495, -0.45, 0.43, 0.22, 0.45, 2.2), (1.045, -0.455, 0.375, 0.21, 0.4, 2.3), (1.65, -0.46, 0.33, 0.21, 0.31, 2.4),
 		(2.09, -0.45, 0.31, 0.21, 0.26, 2.4), (2.38, -0.44, 0.27, 0.18, 0.2, 2.3), (2.52, -0.43, 0.19, 0.11, 0.12, 2.2)]
-	HORN = [(0.3, 1.2, 0.7), (0.47, 1.19, 0.84), (0.63, 1.175, 0.975), (0.77, 1.155, 1.1), (0.88, 1.135, 1.21), (0.935, 1.125, 1.27), (0.965, 1.12, 1.305), (0.98, 1.117, 1.322)]  # the right one: x, a, b
+	HORN = [(0.3, 1.2, 0.7), (0.49, 1.19, 0.8), (0.67, 1.175, 0.875), (0.83, 1.155, 0.935), (0.955, 1.135, 0.985), (1.015, 1.125, 1.012), (1.048, 1.12, 1.028), (1.064, 1.117, 1.036)]  # the right one: x, a, b
 	HORN_R = (0.27, 0.252, 0.216, 0.176, 0.136, 0.104, 0.062)
 	# Relief of the skull under the skin, side view: ([(a, b), ...], width, height), + stands out, - is hollow. Laid on the flanks only.
 	RELIEF = [

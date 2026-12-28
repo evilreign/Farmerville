@@ -20,10 +20,98 @@ import zone6_common as Z  # noqa: E402
 from dino_common import SIDES, Dino, _len, cone, ell, noise3, smoothstep, unit  # noqa: E402
 
 
+def close_mouth(animal, V, F, skin):
+	"""After cut_mouth: the lining of the two cheeks ends at the same points in the middle, and dark sheets stand in the middle of the
+	throat (THROAT: how far forward, in shares of the mouth) and inside its corners. Without these one could look right through the head beside the corners of an open mouth."""
+	n = (len(V) - skin) // 10  # five rows in each jaw
+	for row in (4, 9):
+		i, j = skin + row * n, skin + row * n + n - 1
+		V[i] = V[j] = (V[i] + V[j]) / 2
+		animal.fixed[j] = animal.fixed[i]
+	corner = animal.LIP[0][0]
+	long = animal.HEAD_LONG - corner
+	rim = animal.rim
+	ra, _ = animal.head_ab(rim)
+
+	def sheet(xs, places, high, low, sx):
+		"""Upright, facing the side sx: its top moves with the head, its bottom with the jaw, and at the corner they meet halfway."""
+		rows = []
+		for x, t in zip(xs, places):
+			a = corner + t * long
+			b = float(animal.lip(np.array([a]))[0])
+			own = 0.5 + 0.5 * float(smoothstep(-0.04, 0.12, t))
+			for bone, other, up in (("Head", "Jaw", high), ("Jaw", "Head", -low)):
+				rows.append(len(V))
+				V.append(animal.hp(x, a, b + up))
+				animal.fixed[rows[-1]] = {bone: own, other: 1 - own} if own < 1 else {bone: 1.0}
+		for k in range(0, len(rows) - 2, 2):
+			q = (rows[k], rows[k + 2], rows[k + 3], rows[k + 1])
+			P = [V[i] for i in q]
+			F.append(q if np.cross(P[2] - P[0], P[3] - P[1])[0] * sx > 0 else q[::-1])
+	for sx in (-1, 1):
+		if animal.THROAT:
+			sheet([sx * 0.004 * long] * 5, np.linspace(-0.04, animal.THROAT, 5), *animal.MOUTH_DEPTH, sx)
+		for cheek in (-1, 1):  # and one just inside each corner
+			places = np.array([-0.03, 0.02, 0.07, 0.11])
+			side = rim[rim[:, 0] * cheek > 0]
+			sa = ra[rim[:, 0] * cheek > 0]
+			o = np.argsort(sa)
+			xs = 0.9 * np.interp(corner + places * long, sa[o], side[o, 0])
+			sheet(xs + sx * 0.002 * long, places, 0.35 * animal.MOUTH_DEPTH[0], 0.35 * animal.MOUTH_DEPTH[1], sx)
+	return V, F, skin
+
+
+def soften_cheeks(animal, ob):
+	"""After skin(): behind the corner of the mouth the skin goes over from the head to the jaw little by little, or it tears open there."""
+	V = np.array([v.co[:] for v in ob.data.vertices])
+	a, _ = animal.head_ab(V)
+	corner = animal.LIP[0][0]
+	long = animal.HEAD_LONG - corner
+	near = (animal.kind == Z.BODY) & (_len(V - (animal.hp(0, corner, float(animal.lip(np.array([corner]))[0])))[None] * (0, 1, 1) - V * (1, 0, 0)) < 0.75 * long)
+	free = near & (a < corner + 0.02 * long)
+	beside = defaultdict(set)
+	for e in ob.data.edges:
+		i, j = e.vertices
+		beside[i].add(j)
+		beside[j].add(i)
+	head, jaw = ob.vertex_groups["Head"].index, ob.vertex_groups["Jaw"].index
+	H, J = np.zeros(len(V)), np.zeros(len(V))
+	for i, v in enumerate(ob.data.vertices):
+		for g in v.groups:
+			if g.group == head:
+				H[i] = g.weight
+			elif g.group == jaw:
+				J[i] = g.weight
+	both = H + J
+	share = np.divide(J, both, out=np.zeros_like(J), where=both > 0.02)
+	move = [i for i in np.nonzero(free & (both > 0.02))[0] if i not in animal.fixed]
+	for _ in range(14):
+		new = share.copy()
+		for i in move:
+			ns = [j for j in beside[i] if both[j] > 0.02]
+			if ns:
+				new[i] = 0.4 * share[i] + 0.6 * np.mean(share[ns])
+		share = new
+	for i in move:
+		ob.vertex_groups["Head"].add([int(i)], float(both[i] * (1 - share[i])), "REPLACE")
+		ob.vertex_groups["Jaw"].add([int(i)], float(both[i] * share[i]), "REPLACE")
+
+
 class MeatEater(Dino):
 	if os.environ.get("FAST"):  # to judge a shape: a coarse skin, built much faster. Never for an export
 		TEX_RES = 768
+	THROAT = 0.2
+	CLOSE = False  # close_mouth() and soften_cheeks()
 	FOLD_TAIL = 0.72  # share of the way from the hips to the tail's tip in which folded triangles are repaired
+
+	def cut_mouth(self, V, F):
+		got = super().cut_mouth(V, F)
+		return close_mouth(self, *got) if self.CLOSE else got
+
+	def skin(self, ob, arm):
+		super().skin(ob, arm)
+		if self.CLOSE:
+			soften_cheeks(self, ob)
 
 	def body_mesh(self):
 		"""The base's, then folded triangles are smoothed back onto the surface; where that is not enough, the shortest edge

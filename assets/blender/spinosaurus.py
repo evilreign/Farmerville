@@ -111,6 +111,7 @@ class Spinosaurus(MeatEater):
 	HIND = dict(x=0.88, top=(-0.1, 4.75), knee=(1.02, 3.05), ankle=(-0.45, 1.4), ball=(0.3, 0.3), ground=0.7, toe=0.5, soft=(0.32, 0.22, 0.14, 0.1))
 	ARM = dict(top=(1.05, 5.0, 4.6), joint=(1.28, 4.3, 3.45), foot=(1.12, 5.25, 2.72), tip=(1.02, 5.78, 2.1), soft=0.13)
 	HEAD_AT, TILT, HEAD_LONG = HEAD, TILT, 3.3 * BIG
+	CLOSE = True
 	LIP = [big(*p) for p in [(1.25, -0.1), (1.65, -0.16), (2.1, -0.26), (2.42, -0.31), (2.78, -0.19), (3.0, -0.25), (3.2, -0.35), (3.5, -0.37)]]
 	JAW_AT = big(0.12, -0.3)
 	MOUTH_DEPTH, MOUTH_INSET = big(0.1, 0.14), 0.28
@@ -128,7 +129,7 @@ class Spinosaurus(MeatEater):
 	MEAL = 0.14
 	SCALE = 0.066
 	RINGS = 18
-	TRIS, MAX_TRIS = 5750, 9500
+	TRIS, MAX_TRIS = 5650, 9500
 	FACE_DETAIL = 0.15
 	FOLD_TAIL = 0.9
 	GAIT = flatter(two_legs(4.75, walk=(36, 0.64, 0.7, 0.07), run=(22, 0.42, 0.78, 0.1), flee=(17, 0.36, 0.88, 0.11), track=0.04), 0.7)

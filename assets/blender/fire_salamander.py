@@ -34,6 +34,7 @@ from dino_common import MOUTH, PIECE, fbm, monotone  # noqa: E402
 from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, main, mix, rgb, sd_ellipsoid, sd_polyline,  # noqa: E402
 	sd_roundcone, seg_t, smin, smoothstep, spline, unit)
 from zone9_common import Zone9Animal  # noqa: E402
+from w2z8_common import close_mouth  # noqa: E402
 
 # The outline: y, half width, top, bottom, squareness (2: an ellipse).
 SNOUT = 3.93
@@ -125,12 +126,16 @@ class FireSalamander(Zone9Animal):
 	HEAD_AT, HEAD_LONG = (2.15, 1.1), SNOUT - 2.15
 	LIP = [(0.78, 0.005), (0.95, -0.02), (1.2, -0.022), (1.45, 0.0), (1.7, 0.03), (1.9, 0.04)]
 	MOUTH_DEPTH, MOUTH_INSET, CHEEK, GAPE = (0.13, 0.12), 0.16, 0.3, 20
+	THROAT = 0  # its mouth is too wide for a sheet in the middle, see close_mouth()
 	NOSTRIL = (0.2, 3.79, 1.34)
 	FACE_DETAIL = 0.42
 
 	# dino_common.py's mouth, tongue and unwrapping
 	hp, head_ab, lip, in_face = D.Dino.hp, D.Dino.head_ab, D.Dino.lip, D.Dino.in_face
-	cut_mouth = D.Dino.cut_mouth
+
+	def cut_mouth(self, V, F):
+		return close_mouth(self, *D.Dino.cut_mouth(self, V, F))
+
 	piece, tongue, once = D.Dino.piece, D.Dino.tongue, D.Dino.once
 
 	def __init__(self, voxel_scale=1.0):

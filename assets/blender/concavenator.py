@@ -73,11 +73,12 @@ class Concavenator(MeatEater):
 	HIND = dict(x=0.68, top=(0.0, 4.75), knee=(1.0, 3.25), ankle=(-0.42, 1.66), ball=(0.22, 0.28), ground=0.58, toe=0.4, soft=(0.28, 0.17, 0.1, 0.07))
 	ARM = dict(top=(0.7, 2.8, 4.45), joint=(0.92, 2.3, 3.5), foot=(0.84, 3.08, 3.08), tip=(0.76, 3.62, 2.62), soft=0.11)
 	HEAD_AT, TILT, HEAD_LONG = AT, TILT, 2.0 * BIG
+	CLOSE = True
 	LIP = [(a * BIG, b * BIG) for a, b in ((0.68, -0.27), (0.95, -0.245), (1.3, -0.24), (1.65, -0.27), (2.07, -0.255))]
 	JAW_AT = (0.16, -0.23)
 	MOUTH_DEPTH, MOUTH_INSET = (0.14, 0.19), 0.25
 	GAPE = 24
-	NOSTRILS = (0.17, 1.8 * BIG, 0.045 * BIG, 0.12, 0.062, 30)
+	NOSTRILS = (0.17, 1.8 * BIG, 0.045 * BIG, 0.095, 0.048, 30)
 	EYE = dict(r=0.118, sink=0.7, origin=on_head(0.02, 0.69, 0.17), aim=(1, 0.12, 0.1), gaze=(0.88, 0.47, 0.03))
 	SLIT = 0.75
 	NECK = dict(at=(0, 3.95, 5.72), axis=(0, 0.75, 0.66), reach=1.3)
@@ -88,7 +89,7 @@ class Concavenator(MeatEater):
 	SIZE = ((1.9, 3.4), (14.6, 15.9), (7.1, 7.7))
 	TOE, HEEL, SOLE = 0.9, -0.3, 0.9
 	SCALE = 0.042
-	TRIS = 5900
+	TRIS = 5700
 	MAX_TRIS = 9500
 	GAIT = two_legs(4.75, walk=(27, 0.61, 0.72, 0.11), run=(15, 0.35, 0.82, 0.17), flee=(12, 0.29, 0.92, 0.2), track=0.06)
 	M = dict(look=18, tail=4,
