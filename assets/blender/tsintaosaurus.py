@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
 from dino_common import (SIDES, Dino, Trunk, _len, bands, cone, const_w, ell, fbm, four_legs, main, mix, noise3, rgb,  # noqa: E402
 	rot_x, smoothstep)
+from golden_city_common import SealedMouth  # noqa: E402
 from kentrosaurus import Kentrosaurus  # noqa: E402
 
 L = 2.5  # length of the skull; everything on the head is in shares of it
@@ -92,7 +93,7 @@ TOES_B = [(-33, 0.62), (0, 0.76), (33, 0.62)]  # degrees outwards, length
 TOES_F = [(-20, 0.24), (0, 0.29), (20, 0.24)]
 
 
-class Tsintaosaurus(Dino):
+class Tsintaosaurus(SealedMouth, Dino):
 	SPECIES = "Tsintaosaurus"
 	VARIANTS = ["Cream", "Rose", "Jade", "Brown"]
 	BIPED = False

@@ -28,6 +28,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
 from dino_common import (SIDES, TAU, Dino, _len, bands, cone, ell, fbm, gait, main, mix, rgb, rot_x, smoothstep, spline, unit)  # noqa: E402
+from golden_city_common import SealedMouth  # noqa: E402
 
 HEAD_AT, TILT = (9.12, 17.93), 22.0
 
@@ -44,7 +45,7 @@ def amble(frames, duty, exc, lift, shift, drop, curl):
 		front=dict(track=0.16, elbow=[(0, 3), (0.35, 0), (0.8, 2), (1, -2), (1.4, -20), (1.8, 0)]))
 
 
-class Brachiosaurus(Dino):
+class Brachiosaurus(SealedMouth, Dino):
 	SPECIES = "Brachiosaurus"
 	VARIANTS = ["Moss", "Sandy", "SlateBlue", "ClayRed"]
 	BIPED = False

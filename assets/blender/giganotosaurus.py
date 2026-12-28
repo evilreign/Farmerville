@@ -27,6 +27,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dino_skin  # noqa: E402
 from dino_common import (SIDES, Dino, Trunk, _len, bands, blob, cone, const_w, ell, fbm, main, mix, rgb, rot_x, smoothstep, spline, tube, two_legs, unit)  # noqa: E402
+from golden_city_common import SealedMouth  # noqa: E402
 
 # The right hand: palm inwards, the fingers one below the other, thumb in front.
 WRIST = np.array([1.42, 5.1, 3.92])
@@ -51,7 +52,7 @@ def head_point(x, a, b):
 	return (x, HEAD_AT[0] + BIG * (a * math.cos(t) + b * math.sin(t)), HEAD_AT[1] + BIG * (b * math.cos(t) - a * math.sin(t)))
 
 
-class Giganotosaurus(Dino):
+class Giganotosaurus(SealedMouth, Dino):
 	SPECIES = "Giganotosaurus"
 	VARIANTS = ["Amber", "Black", "Jade", "Rust"]
 	SPINE = [(-15.0, 6.0, 0.06, 0.06, 0.06), (-12.2, 6.12, 0.26, 0.29, 0.32), (-9.2, 6.2, 0.47, 0.52, 0.62), (-6.3, 6.27, 0.72, 0.76, 1.0),

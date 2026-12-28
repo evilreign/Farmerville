@@ -29,6 +29,7 @@ import math
 import os
 import random
 import sys
+from types import SimpleNamespace
 
 import bpy  # noqa: F401  (first: it brings mathutils)
 import numba
@@ -921,7 +922,15 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 					uv[li].uv = ((col + wide * (0.012 + 0.976 * t)) / 4, 1 - STRIP + STRIP * (row + 0.5 + 0.42 * a) / ROWS)
 
 	def rasterize(self, ob, res):
-		P, N, M, K, S = super().rasterize(ob, res)
+		"""Where the unwrap lays a sliver of the mouth's wall over the cheek, the bigger face is painted last and wins."""
+		ob.data.calc_loop_triangles()
+
+		class Sorted:
+			"""The mesh, with its triangles from small to big."""
+			loop_triangles = sorted(ob.data.loop_triangles, key=lambda t: t.area)
+			calc_loop_triangles = staticmethod(lambda: None)
+			__getattr__ = lambda _, name: getattr(ob.data, name)
+		P, N, M, K, S = super().rasterize(SimpleNamespace(data=Sorted()), res)
 		M &= K != FEATHER
 		M[int(res * (1 - STRIP)):] = False
 		return P, N, M, K, S
@@ -1201,7 +1210,8 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		light = 0.95 + 0.09 * smoothstep(-0.2, 0.9, nz) - 0.09 * smoothstep(0.0, -0.8, nz)
 		col = col * (light * (1 - np.where(pad, 0.1, 0.42) * crease))[:, None]
 		# -- the walls of the mouth behind the bill --
-		inside = (kind == Z.BODY) & (np.abs(z - mouth_z(y)) < 0.02) & (y > CORNER + 0.01) & (np.abs(N[:, 2]) > 0.5) & (z > 3.6)
+		inside = (kind == Z.BODY) & (np.abs(z - mouth_z(y)) < 0.02) & (y > CORNER + 0.01) & (z > 3.6)
+		inside &= (np.abs(N[:, 2]) > 0.5) | (np.abs(z - mouth_z(y)) < 0.012)  # and the skin that stretches between the gapes
 		col = np.where(inside[:, None], C["mouth"], col)
 		# -- the bill: yellow cere with a slit of a nostril, blue-grey horn, black at the hook --
 		px_, pz = 805 - (2.5 - y) / PX, 155 + (4.35 - z) / PX  # back in the photo's pixels
