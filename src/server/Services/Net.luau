@@ -51,6 +51,7 @@ function Net.createRemotes()
 		AnimalClaimed = ensure("RemoteEvent", "AnimalClaimed"),
 		Celebration = ensure("RemoteEvent", "Celebration"),
 		Trade = ensure("RemoteEvent", "Trade"),
+		RocketLaunch = ensure("RemoteEvent", "RocketLaunch"),
 		-- The chaser's client streams where its animal is (ChaseService), so
 		-- everyone watching sees the chase as the chaser does.
 		ChaseSync = ensure("UnreliableRemoteEvent", "ChaseSync"),
@@ -279,6 +280,11 @@ end
 -- What the trade screens show (TradeService).
 function Net.fireTrade(player: any, info: any)
 	fire("Trade", player, info)
+end
+
+-- Someone goes aboard the rocket (RocketService): { userId, trip }.
+function Net.fireRocket(player: any, info: any)
+	fire("RocketLaunch", player, info)
 end
 
 function Net.forget(player: any)

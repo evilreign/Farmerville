@@ -24,7 +24,8 @@ They only work inside
 a closed fence or in the barn. One trough can hold several kinds of feed at once.
 
 Pointing at a trough, tapping it, or looking at it with a gamepad shows its card
-(`src/client/UI/TroughCard.luau`): name, rarity, how full it is and each feed in it. One of yours that
+(`src/client/UI/TroughCard.luau`): name, rarity, how full it is and each feed in it.
+It stands still beside the trough, wherever the pointer is on it. One of yours that
 animals can't get to has a red "!" over it (`src/client/TroughSigns.luau`). Close by, a few words over the
 nearest "!" say why, and the card says what to do about it.
 

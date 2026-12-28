@@ -108,6 +108,30 @@ add("cheetah_fur", "Cheetah Spotted Fur", "Cheetah", "CheetahFur", "tuft", rgb(2
 add("rhino_milk", "Rhino Milk", "Rhino", "RhinoMilk", "bottle", rgb(160, 164, 174), "Served in a churn that can take a knock.")
 add("lion_hair", "Lion Mane Hair", "Lion", "LionHair", "tuft", rgb(200, 122, 46), "A rosette of mane, fit for the king of the savannah.")
 add("elephant_milk", "Elephant Milk", "Elephant", "ElephantMilk", "bottle", rgb(150, 160, 180), "Enough here for the whole village.")
+-- World 2, zone 1
+add("skunk_perfume", "Skunk Perfume", "Skunk", "SkunkPerfume", "bottle", rgb(150, 80, 200), "One drop is plenty. Even the skunk wears a peg.")
+add("red_fox_fur", "Red Fox Fur", "RedFox", "RedFoxFur", "tuft", rgb(226, 112, 50), "It sleeps like this. Please don't wake it.")
+add("bighorn_wool", "Bighorn Winter Wool", "BighornSheep", "BighornWool", "ball", rgb(132, 98, 70), "It rubs its coat off on the rocks each spring.")
+add("wolverine_fur", "Wolverine Fur", "Wolverine", "WolverineFur", "tuft", rgb(98, 68, 50), "Frost will not stick to it. Neither will manners.")
+add("cougar_milk", "Cougar Milk", "Cougar", "CougarMilk", "bottle", rgb(206, 142, 84), "You never saw the cougar. It saw you.")
+-- World 2, zone 2
+add("dodo_egg", "Dodo Egg", "Dodo", "DodoEgg", "egg", rgb(238, 228, 204), "Only ever one. The dodo won't let go of it.")
+add("procoptodon_fur", "Procoptodon Fur", "Procoptodon", "ProcoptodonFur", "tuft", rgb(196, 156, 104), "There's always room in the pouch for one more roll.")
+add("irish_elk_milk", "Irish Elk Milk", "IrishElk", "IrishElkMilk", "bottle", rgb(176, 96, 56), "Takes up the whole shelf.")
+add("andrewsarchus_hair", "Andrewsarchus Hair", "Andrewsarchus", "AndrewsarchusHair", "tuft", rgb(112, 80, 58), "Sweeps up. Eats what it finds.")
+add("megatherium_fur", "Megatherium Fur", "Megatherium", "MegatheriumFur", "tuft", rgb(150, 100, 66), "One sloth, one whole carpet.")
+-- World 2, zone 3
+add("compsognathus_egg", "Compsognathus Egg", "Compsognathus", "CompsognathusEgg", "egg", rgb(168, 92, 62), "It ran off with the spoon.")
+add("protoceratops_scale", "Protoceratops Scale", "Protoceratops", "ProtoceratopsScale", "ball", rgb(236, 180, 100), "A shield for somebody who already has one.")
+add("gallimimus_skin", "Gallimimus Shed Skin", "Gallimimus", "GallimimusSkin", "ball", rgb(226, 204, 168), "It ran right out of its own skin.")
+add("plateosaurus_egg", "Plateosaurus Egg", "Plateosaurus", "PlateosaurusEgg", "egg", rgb(206, 200, 146), "All neck and tail, and all of it round the egg.")
+add("kentrosaurus_spike", "Kentrosaurus Spike", "Kentrosaurus", "KentrosaurusSpike", "ball", rgb(224, 170, 110), "It grew one too many. Lucky you.")
+-- World 2, zone 4
+-- World 2, zone 5
+-- World 2, zone 6
+-- World 2, zone 7
+-- World 2, zone 8
+-- World 2, zone 9
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]

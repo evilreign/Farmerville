@@ -11,12 +11,15 @@ Walk up to Hank and press **E**:
 - **See the orders** opens the order board. The board beside the stall opens it too.
 - **Sell what's in my hand** sells one of the item in the player's hand.
 - **Sell everything** sells every item in the bag, after a second press to confirm.
+- **Sell animals** is for selling the animals themselves (below).
 
-## Selling an animal
+## Selling animals
 
-Players can sell an animal itself, from its panel or by looking at it and pressing **X**. It pays `ANIMAL_SHARE`
-(20%) of what one of its items sells for, with its size and gold or diamond counted (`Orders.animalPrice`), and no
-rebirth bonus. That is for making room, not for earning: keeping the animal gives a whole item every few minutes.
+**Sell animals** opens the player's animals, those in the bag and those on the farm (`UI/SellAnimals.luau`). A click
+puts an X on one, another click takes it off, and **Sell** in the corner sells all with an X after asking once. Animals
+on a walk, ridden or on the loose aren't there. An animal pays `ANIMAL_SHARE` (20%) of what one of its items sells
+for, with its size and gold or diamond counted (`Orders.animalPrice`), and no rebirth bonus. That is for making
+room, not for earning: keeping the animal gives a whole item every few minutes.
 
 ## Orders
 
