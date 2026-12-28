@@ -1,5 +1,5 @@
 --!strict
--- What it takes to catch something in a zone of World 1.
+-- What it takes to catch something in a zone. They count on through the worlds (OpenZones).
 --   ZoneNeeds.of(zoneId)                        its easiest animal and highest stats, nil without animals
 --   ZoneNeeds.tooHard(zoneId, speed, strength)  true if these levels are below what every animal there needs
 local Animals = require(script.Parent.Animals)

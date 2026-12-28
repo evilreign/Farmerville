@@ -1,5 +1,5 @@
 -- Admins can look round World 2 while it is locked, and nobody else can
--- (src/server/Services/TravelService.luau, AdminList.luau, src/client/World2Barriers.luau).
+-- (src/server/Services/TravelService.luau, AdminList.luau).
 --   lune run tests/world2_visit/check.luau
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -187,45 +187,13 @@ check("...and then it is locked again", not usePortal(boss, { worldId = 2 }).ok)
 check("both trips are told", table.concat(moves, " ") == "0>2 2>0", table.concat(moves, " "))
 
 -------------------------------------------------------------------------------
--- The barriers between the zones
+-- The barriers between the zones (who gets through: tests/valleys and tests/ticket_refund)
 -------------------------------------------------------------------------------
-local function barrier(): any
-	return { CanCollide = true, IsA = function()
-		return true
-	end }
-end
-local here, late = barrier(), barrier()
-local tagged, added, changed = { here }, nil :: any, nil :: any
-services.CollectionService = {
-	GetTagged = function(_, tag)
-		return if tag == "W2_Barrier" then tagged else {}
-	end,
-	GetInstanceAddedSignal = function()
-		return { Connect = function(_, f)
-			added = f
-		end }
-	end,
-}
-local perks: any = nil
-load("src/client/World2Barriers.luau").start({
-	GetAttribute = function()
-		return perks
-	end,
-	GetAttributeChangedSignal = function()
-		return { Connect = function(_, f)
-			changed = f
-		end }
-	end,
-})
-check("barriers are shut for players", here.CanCollide)
-perks = true
-changed()
-table.insert(tagged, late)
-added(late)
-check("open for an admin, also one that streams in later", not here.CanCollide and not late.CanCollide)
-perks = false
-changed()
-check("shut again with the perks off", here.CanCollide and late.CanCollide)
+services.CollectionService = { GetTagged = function()
+	return {}
+end, GetInstanceAddedSignal = function()
+	return { Connect = function() end }
+end }
 local builder = fs.readFile("src/server/World/World2/init.luau")
 check("the builder uses that tag", string.find(builder, 'AddTag("W2_Barrier")', 1, true) ~= nil)
 
@@ -297,7 +265,7 @@ local hatch = roblox.CFrame.new(layout.toWorld(-50, 15.5, -3590))
 local prompt: any = { Parent = { CFrame = hatch }, Triggered = { Connect = function(_, f)
 	hold = f
 end } }
-tagged = { prompt }
+local tagged = { prompt }
 services.CollectionService.GetTagged = function(_, tag)
 	return if tag == "FV_RocketPrompt" then tagged else {}
 end

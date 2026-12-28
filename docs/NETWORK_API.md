@@ -39,7 +39,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
   adminPanel = boolean,                -- on that list, perks on or off: show the admin panel
-  tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS for each world
   ticketsPaid = { ["<world>_<zone>"] = { price } }, -- what they cost, without the free ones; the last is refunded first
   freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
   autoTickets = boolean, -- auto-buy at the zone gates
@@ -203,7 +203,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 - The Player attribute `TripZone` is the deepest zone the player has used or still carries a ticket
   for, or 0 without a trip.
 - The Player attributes `TicketsZone1` to `TicketsZone9` are above 0 when the player may
-  walk into that World 1 zone now.
+  walk into that zone now. Both count on through the worlds: 10 is World 2's first.
 - A zone's tickets are on sale when `open` is true in `Worlds.luau` and a part tagged
   `W1_Barrier` with that number in its `Zone` attribute exists.
 - `TravelService.onTravel(fn)` runs `fn(player, fromWorldId, toWorldId)` just before a

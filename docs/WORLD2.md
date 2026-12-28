@@ -43,7 +43,10 @@ Zones 4 to 9 have none yet: their rows in `Animals.ZONES` are empty until they d
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
-Before it opens to players: tickets and prices (`Worlds.luau`; everyone who may visit goes through the gates for free), items for its animals to give, and
+Every zone needs its own ticket, as in World 1: Tilly sells World 2's at each gate, from 6 million coins in Zone 1 to 1.5 billion in Zone 9 (`Worlds.luau`). A player can
+carry three for each world, and gets back what an unused one cost. A zone goes on sale with `open = true` there, once it has animals: until then it says "Coming soon" and its gate stays shut. Admins with their perks on walk in free.
+
+Before it opens to players: items for its animals to give, and
 music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/valleys/check.luau`
 
 ## Change a zone
@@ -84,4 +87,4 @@ Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rockets
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 
 ## Into Studio
-Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal or the mine (`TravelService.mayVisit`), and the gates between the zones open for them (`client/World2Barriers`). The builder warns with the names of models that are missing and leaves them out.
+Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal or the mine (`TravelService.mayVisit`), and the gates between the zones open for them (`TicketService`). The builder warns with the names of models that are missing and leaves them out.
