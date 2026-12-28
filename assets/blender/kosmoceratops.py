@@ -1,6 +1,17 @@
 """Farmerville kosmoceratops generator (Blender 5.x, run as a Python module).
 
     /tmp/bvenv/bin/python assets/blender/kosmoceratops.py --preview     # options in zone6_common.py and dino_common.py
+
+Built on protoceratops.py (body, legs, beak, mouth and clips), at twice its size and with the skull of its own:
+  * the frill is twice as wide as long and saddle-shaped. Its back edge is rolled forward, and out of the roll come ten
+    broad flat horns that lie folded over its face, joined at the root as in the skull; an eleventh a side points outwards.
+    They are browner than the other horns: pale ones in a row look like teeth;
+  * slender brow horns go out sideways and curve down; a low flat blade with a rounded top stands on the nose; the cheek
+    bones end in large horns; the snout is long and low, the beak narrow and hooked. The mouth ends well before the eye.
+Proportions after Sampson and others 2010 and a photo of the mounted skull. Every horn is a mesh of its own (sheath()).
+The clips are the shared eight, plus Protoceratops' tossed head in Startle and its tugging in Struggle; the head turns
+less than its does, for the frill's sake.
+Modelled 13 studs long, 6.9 high at the frill, 3.5 at the hips, 6.4 wide from horn tip to horn tip.
 """
 
 from protoceratops import *
@@ -8,15 +19,24 @@ from protoceratops import *
 TILT = 22
 HEAD_AT = (3.2, 4.2)
 # The frill, in head coordinates (a, b): where its sheet leaves the skull, and how far it rises against the skull's own axis.
-FRILL_AT, FRILL_RISE = (0.5, 0.6), 34
+FRILL_AT, FRILL_RISE = (0.5, 0.6), 40
 # Its outline round a point MID behind the root: (degrees from straight back, radius). Twice as wide as long.
 MID = 0.75
-RIM = [(0, 1.08), (25, 1.2), (45, 1.55), (62, 1.84), (84, 1.86), (105, 1.57), (128, 1.22), (150, 1.0), (180, 0.9)]
+RIM = [(0, 1.14), (22, 1.24), (43.6, 1.55), (62, 1.87), (80, 2.08), (94, 2.1), (110, 1.88), (126, 1.45), (150, 1.0), (180, 0.9)]
 INSET = 0.1  # how far the skin of the frill ends inside that outline: rim_strip() makes the edge itself
 ARCH, SWEEP = 0.17, 0.05  # how it falls off to the sides, and curls up towards the back
-# Horns folded forward from its back edge: (degrees, direction in which they fold, half width, half thickness, length).
-FOLDED = [(19, 3, 0.2, 0.12, 0.96), (42, 5, 0.24, 0.13, 1.04), (59.5, 9, 0.19, 0.12, 0.88)]
-CORNER = (85, 0.2, 0.14, 0.8)  # the one that points sideways: degrees, half width, half thickness, length
+# Five horns a side, folded forward over its back edge and down onto its face, broad and flat, side by side:
+# (degrees along the edge, direction in which they fold, half width, length).
+FOLDED = [(10.5, 0, 0.28, 0.68), (28.8, 0, 0.29, 0.82), (43.3, 3, 0.29, 0.96), (55.5, 9, 0.29, 1.04), (66, 15, 0.265, 0.92)]
+# The way they go, out of the rolled edge and down: (share of the length out over the edge, studs above the sheet).
+FOLD = [(0.0, 0.11), (0.0, 0.2), (-0.09, 0.268), (-0.22, 0.288), (-0.52, 0.265), (-0.95, 0.17)]
+# Sections of the frill's edge, front face first, as (out over the outline, above the sheet): thin at the sides, and along
+# the back, up to ROLL degrees, rolled forward: the horns lie half sunk in the roll and the ramp
+# before it, fused at the root as in the skull: free all the way, they would leave a row of dark slits.
+THIN = [(-0.38, 0.07), (-0.25, 0.1), (-0.13, 0.088), (-0.045, 0.052), (0.0, 0.0), (-0.045, -0.052), (-0.13, -0.088), (-0.25, -0.1), (-0.38, -0.07)]
+ROLLED = [(-0.66, 0.07), (-0.4, 0.23), (-0.14, 0.33), (0.07, 0.315), (0.19, 0.19), (0.205, 0.04), (0.13, -0.06), (0.0, -0.1), (-0.36, -0.075)]
+ROLL = (74, 88)
+CORNER = (86, 0.23, 0.14, 0.85)  # the one that points sideways: degrees, half width, half thickness, length
 
 HIND_TOES = [(-36, 0.42), (-12, 0.52), (12, 0.52), (37, 0.42)]  # (degrees outwards, length)
 FORE_TOES = [(-56, 0.3), (-28, 0.38), (0, 0.42), (28, 0.37), (56, 0.28)]
@@ -28,6 +48,11 @@ def at(x, a, b):
 	return (x, HEAD_AT[0] + a * math.cos(t) + b * math.sin(t), HEAD_AT[1] - a * math.sin(t) + b * math.cos(t))
 
 
+def rim(th):
+	"""Radius of the outline at th degrees; its sides run in three broad shallow waves."""
+	return monotone([t for t, _ in RIM], [r for _, r in RIM], th) + 0.05 * np.sin(np.radians((th - 96) * 10)) * smoothstep(94, 100, th) * smoothstep(150, 132, th)
+
+
 class Kosmoceratops(Protoceratops):
 	SPECIES = "Kosmoceratops"
 	VARIANTS = ["Violet", "Rose", "Teal", "Sandy"]
@@ -37,16 +62,16 @@ class Kosmoceratops(Protoceratops):
 	HIND = dict(x=0.86, top=(-1.75, 3.5), knee=(-1.0, 2.2), ankle=(-1.72, 0.98), ball=(-1.42, 0.32), ground=-1.2, toe=0.26, soft=(0.38, 0.22, 0.17, 0.1))
 	FRONT = dict(x=0.92, blade=(1.15, 3.7), top=(1.95, 2.55), joint=(1.45, 1.55), foot=(1.75, 0.32), ground=1.95, toe=0.2, soft=(0.38, 0.27, 0.16, 0.1))
 	HEAD_AT, TILT, HEAD_LONG = HEAD_AT, TILT, 3.0 * BIG
-	LIP = scaled([(1.38, -0.5), (1.75, -0.41), (2.2, -0.38), (2.55, -0.48), (3.1, -0.76)])
-	JAW_AT, MOUTH_DEPTH, MOUTH_INSET = (0.55, -0.44), (0.14, 0.14), 0.4
+	LIP = scaled([(1.38, -0.5), (1.75, -0.41), (2.2, -0.38), (2.52, -0.48), (2.8, -0.62), (3.1, -0.8)])
+	JAW_AT, MOUTH_DEPTH, MOUTH_INSET = (0.55, -0.44), (0.14, 0.085), 0.4
 	NOSTRILS = (0.27, 2.4, 0.16, 0.19, 0.095, 115)
 	VOXEL = 0.05
-	LO, HI = (-2.5, -7.1, -0.15), (2.5, 6.6, 7.3)
-	SIZE = ((3.6, 5.4), (12.6, 13.4), (6.7, 7.3))
+	LO, HI = (-2.75, -7.1, -0.15), (2.75, 6.6, 7.3)
+	SIZE = ((6.0, 6.8), (12.6, 13.4), (6.7, 7.3))
 	SCALE = 0.045
-	EMBOSS = 0.34
+	EMBOSS = 0.29
 	symmetric = False  # thinning out both sides alike leaves slits along the middle
-	TRIS, MAX_TRIS = 5000, 10500  # ten large horns, each a mesh of its own
+	TRIS, MAX_TRIS = 5600, 12000  # seventeen large horns, each a mesh of its own
 	TOE, HEEL, SOLE = 0.5, -0.32, 0.8
 	EYE = dict(r=0.158, sink=0.6, origin=at(0.02, 1.2, 0.38), aim=(1, 0.05, 0.1), gaze=(0.92, 0.38, 0.03))
 	HEAD_LOOK = (0, -0.3, 0.2, 5.0)
@@ -73,7 +98,7 @@ class Kosmoceratops(Protoceratops):
 	COATS = {
 		"Violet": dict(shapes=True, hide=rgb(134, 116, 100), back=rgb(92, 78, 70), belly=rgb(190, 172, 148), mark=rgb(62, 50, 48), frill=rgb(150, 126, 128), bloom=rgb(106, 74, 130),
 			dark=rgb(44, 36, 36), lid=rgb(158, 136, 124), iris=rgb(150, 98, 46), claw=rgb(66, 58, 52), beak=rgb(58, 51, 48), horn=rgb(188, 170, 142)),
-		"Rose": dict(shapes=False, hide=rgb(134, 92, 66), back=rgb(90, 58, 42), belly=rgb(194, 156, 122), mark=rgb(58, 36, 28), frill=rgb(176, 124, 104), bloom=rgb(166, 58, 72),
+		"Rose": dict(shapes=False, emboss=0.22, net=0.75, hide=rgb(134, 92, 66), back=rgb(90, 58, 42), belly=rgb(194, 156, 122), mark=rgb(58, 36, 28), frill=rgb(166, 118, 88), bloom=rgb(124, 52, 44),
 			dark=rgb(46, 30, 26), lid=rgb(168, 122, 94), iris=rgb(160, 104, 44), claw=rgb(60, 48, 40), beak=rgb(52, 43, 38), horn=rgb(196, 172, 136)),
 		"Teal": dict(shapes=True, hide=rgb(116, 116, 94), back=rgb(74, 78, 66), belly=rgb(178, 172, 142), mark=rgb(44, 48, 42), frill=rgb(136, 140, 114), bloom=rgb(34, 108, 110),
 			dark=rgb(34, 38, 34), lid=rgb(140, 140, 114), iris=rgb(166, 118, 50), claw=rgb(56, 54, 48), beak=rgb(46, 46, 43), horn=rgb(180, 168, 138)),
@@ -88,7 +113,7 @@ class Kosmoceratops(Protoceratops):
 	def blade_sdf(self, P):
 		"""The nose horn: a flat blade standing on the snout, long at its base, blunt and rounded at the top."""
 		a, b = self.own_ab(P)
-		fine = smooth_path([(1.74, 0.66, 0.24), (1.86, 0.75, 0.24), (1.98, 0.82, 0.22)], 10)
+		fine = smooth_path([(1.62, 0.64, 0.2), (1.84, 0.76, 0.24), (2.08, 0.68, 0.2)], 10)
 		base = smooth_path([(1.5, 0.56, 0.16), (1.85, 0.57, 0.24), (2.28, 0.42, 0.2)], 10)
 		Q = np.stack([P[:, 0] * 0, a, b], 1)
 		flat = np.minimum(*(sd_polyline(Q, np.insert(c[:, :2], 0, 0, 1), c[:, 2])[0] for c in (fine, base)))
@@ -104,7 +129,7 @@ class Kosmoceratops(Protoceratops):
 		u, n, x = -qa * c + qb * s, qa * s + qb * c, P[:, 0] / BIG
 		n = n + ARCH * x * x - SWEEP * np.clip(u, 0, 4) ** 2
 		th = np.degrees(np.arctan2(np.abs(x), u - MID))
-		return u, x, n, np.hypot(x, u - MID), monotone([t for t, _ in RIM], [r for _, r in RIM], th)
+		return u, x, n, np.hypot(x, u - MID), rim(th)
 
 	def frill_at(self, u, x, n):
 		"""The other way round: a point n over the sheet."""
@@ -113,7 +138,7 @@ class Kosmoceratops(Protoceratops):
 		return self.own_hp(x, FRILL_AT[0] - u * c + q * s, FRILL_AT[1] + u * s + q * c)
 
 	def frill_sdf(self, P):
-		u, x, n, rho, R = self.frill_uv(P)
+		_, x, n, rho, R = self.frill_uv(P)
 		half = 0.17 - 0.085 * smoothstep(0.3, 1.0, np.clip(rho / R, 0, 1))
 		steep = 1 / np.sqrt(1 + (2 * ARCH * np.clip(x, -2, 2)) ** 2)
 		r = 0.075
@@ -142,73 +167,111 @@ class Kosmoceratops(Protoceratops):
 		self.add("beaklow", self.beak_sdf([(1.95, -0.66, 0.24), (2.35, -0.66, 0.21), (2.66, -0.6, 0.1)], 0.66), 0.1, self.head_w, "beak")
 		self.add("frill", self.frill_sdf, 0.34, const_w(Head=1), "frill", 0.05)
 		for sx in (-1, 1):  # the skin round the foot of a brow horn
-			self.add("horncore", cone(self.own_hp(sx * 0.44, 1.06, 0.62), self.own_hp(sx * 0.82, 1.03, 0.86), 0.26, 0.09), 0.2, const_w(Head=1), "head", 0.04)
+			self.add("horncore", cone(self.own_hp(sx * 0.44, 1.06, 0.62), self.own_hp(sx * 0.8, 1.03, 0.87), 0.27, 0.13), 0.2, const_w(Head=1), "head", 0.04)
 
 	# -- horns --
-	def sheath(self, name, pts, wide, thick, side, n=10, rings=11, full=2.2):
+	def sheath(self, name, pts, wide, thick, side, n=10, rings=11, full=2.2, taper=0.0, box=1.0, root="hide", skin=0.42, lead=1.0):
 		"""A smooth horn along a curve through pts, oval in section: `wide` along `side`, `thick` across it; blunt at the root,
-		a rounded point at the tip. full: the higher, the longer it keeps its width."""
-		C = smooth_path(pts, rings)
+		a rounded point at the tip. full: the higher, the longer it keeps its width; taper: how much it narrows on the way;
+		box under 1: flatter faces with round edges; root: the colour of the skin it grows from, which ends at `skin` of its
+		length; lead: how thick it begins, where it has to come out of a thin sheet."""
+		fine = smooth_path(pts, 40)
+		Q = np.sin(np.linspace(0, math.pi / 2, rings))  # closer together at the tip
+		along = lambda q: np.stack([np.interp(q, np.linspace(0, 1, 40), fine[:, a]) for a in range(3)], 1)
+		C, close = along(Q), along(np.linspace(0, 1, 200))
 		T = np.gradient(C, axis=0)
 		V, F = [], []
 		for i in range(rings - 1):
-			q = i / (rings - 1)
-			k = (1 - q ** full) ** 0.8
+			q = Q[i]
+			k = (1 - q ** full) ** 0.8 * (1 - taper * q)
+			flat = thick * (lead + (1 - lead) * float(smoothstep(0, 0.4, q)))
 			t = unit(T[i])
 			w = unit(side - (side @ t) * t)
 			h = np.cross(t, w)
-			V += [C[i] + BIG * k * (wide * math.cos(TAU * j / n) * w + thick * math.sin(TAU * j / n) * h) for j in range(n)]
+			for j in range(n):
+				c, s = math.cos(TAU * j / n), math.sin(TAU * j / n)
+				V.append(C[i] + BIG * k * (wide * math.copysign(abs(c) ** box, c) * w + flat * math.copysign(abs(s) ** box, s) * h))
 		V.append(C[-1])
 		for i in range(rings - 2):
 			F += [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for j in range(n)]
 		F += [((rings - 2) * n + j, (rings - 2) * n + (j + 1) % n, len(V) - 1) for j in range(n)] + [tuple(range(n - 1, -1, -1))]
-		fine = smooth_path(pts, 40)
 
 		def paint(P, N, C):
-			t = np.argmin(((P[:, None] - fine[None]) ** 2).sum(-1), 1) / 39
-			return self.horn_colour(C, t, P, N)
+			t = np.argmin(((P[:, None] - close[None]) ** 2).sum(-1), 1) / 199
+			return self.horn_colour(C, t, P, N, C[root], skin) if root else self.fringe_colour(C, t, P, N)
 		self.piece(name, V, F, "Head", paint, 1.5, C[0])
 
 	@staticmethod
-	def horn_colour(C, t, P, N):
-		"""Pale at the root, darker towards the tip, with broad soft clouds."""
-		c = mix(np.tile(C["horn"], (len(P), 1)), C["horn"] * 0.5, 0.85 * smoothstep(0.25, 1.0, t))
-		c = mix(c, C["back"], 0.45 * smoothstep(0.22, 0.0, t))
-		return c * (1 + 0.22 * (fbm(P, 2.2, 2, 8) - 0.5) + 0.1 * smoothstep(-0.3, 0.9, N[:, 2]))[:, None]
+	def horn_colour(C, t, P, N, root, skin=0.42):
+		"""The colour of the skin at the root, then bone, darker towards the tip, with broad soft clouds."""
+		cloud = fbm(P, 2.2, 2, 8) - 0.5
+		c = mix(np.tile(C["horn"], (len(P), 1)), C["horn"] * 0.5, 0.85 * smoothstep(0.35, 1.0, t))
+		c = mix(c, root * 0.82, 0.9 * smoothstep(skin, skin - 0.3, t + 0.25 * cloud))
+		return c * (1 + 0.22 * cloud + 0.1 * smoothstep(-0.3, 0.9, N[:, 2]))[:, None]
+
+	def fringe_colour(self, C, t, P, N):
+		"""The folded horns: browner and more alike all over than the others. Pale ones in a row look like teeth."""
+		low = dict(C, horn=mix(C["horn"], C["back"], 0.42))
+		return self.horn_colour(low, np.clip(1.4 * t - 0.42, 0, 1), P, N, low["horn"])
+
+	def cut_mouth(self, V, F):
+		"""Two corrections to the lining of the mouth. The halves of its back wall, one from each corner, meet in the middle even
+		if one corner lies a little further back, or a slit stays open. And in the hooked tip of the beak it is so narrow that
+		some of its faces were turned the wrong way."""
+		V, F, skin = super().cut_mouth(V, F)
+		n = (len(V) - skin) // 10  # five rows above, five below, each as long as the lips
+		for i in (skin + 4 * n, skin + 9 * n):
+			V[i] = V[i + n - 1] = (V[i] + V[i + n - 1]) / 2
+			self.fixed[i] = self.fixed[i + n - 1]
+		tip = self.LIP[2][0]
+		for k, f in enumerate(F):
+			if min(f) >= skin:
+				P = np.array([V[i] for i in f])
+				n = np.cross(P[2] - P[0], P[-1] - P[1])
+				low = sum(self.fixed[i].get("Jaw", 0) for i in f) > len(f) / 2
+				if self.head_ab(P)[0].min() > tip and (n @ self.UP > 0) != low:
+					F[k] = f[::-1]
+		return V, F, skin
 
 	def extras(self):
 		self.rim_strip()
-		self.tongue(1.55 * BIG, 2.3 * BIG, 0.12)
-		rim = lambda th: float(monotone([t for t, _ in RIM], [r for _, r in RIM], np.array([th]))[0])
+		self.tongue(1.55 * BIG, 2.2 * BIG, 0.11)
+		up = unit(self.frill_at(1, 0, 0) - self.frill_at(0, 0, 0))
 		for s, sx in SIDES.items():
-			for i, (th, way, w, h, long) in enumerate(FOLDED):
-				R, q = rim(th), math.radians(th)
+			for i, (th, way, w, long) in enumerate(FOLDED):
+				q, d = math.radians(th), np.array([math.cos(math.radians(way)), math.sin(math.radians(way))])
+				R = float(rim(np.array([th]))[0])
 				u0, x0 = MID + R * math.cos(q), R * math.sin(q)
-				d = np.array([math.cos(math.radians(way)), math.sin(math.radians(way))])
-				pts = [self.frill_at(u0 + e * long * d[0], sx * (x0 + e * long * d[1]), n * long)
-					for e, n in ((-0.22, 0.0), (0.02, 0.05), (0.17, 0.19), (0.14, 0.37), (-0.08, 0.45), (-0.42, 0.41), (-0.76, 0.25))]
-				self.sheath(f"fringe{s}{i}", pts, w, h, np.array([1.0, 0, 0]), full=3.4)
+				pts = [self.frill_at(u0 + e * long * d[0], sx * (x0 + e * long * d[1]), n) for e, n in FOLD]
+				across = self.frill_at(u0 - 0.1 * d[1], sx * (x0 + 0.1 * d[0]), 0) - self.frill_at(u0, sx * x0, 0)
+				self.sheath(f"fringe{s}{i}", pts, w, 0.105, unit(across) * sx, rings=9, full=5, taper=0.42, box=0.8, root=None, lead=0.2)
 			th, w, h, long = CORNER
-			R, q = rim(th), math.radians(th)
+			R, q = float(rim(np.array([th]))[0]), math.radians(th)
 			pts = [self.frill_at(MID + (R + e * long) * math.cos(q), sx * (R + e * long) * math.sin(q), n * long) for e, n in ((-0.35, 0.0), (0.1, 0.05), (0.55, 0.02), (0.98, -0.22))]
-			self.sheath(f"corner{s}", pts, w, h, unit(self.frill_at(1, 0, 0) - self.frill_at(0, 0, 0)))
-			pts = [self.own_hp(sx * x, a, b) for x, a, b in ((0.86, 0.85, -0.74), (0.96, 0.78, -0.89), (1.1, 0.68, -1.12))]
-			self.sheath(f"cheek{s}", pts, 0.18, 0.165, self.FWD, n=8, rings=6)
-			pts = [self.own_hp(sx * x, a, b) for x, a, b in ((0.6, 1.05, 0.74), (0.88, 1.02, 0.9), (1.22, 1.0, 0.98), (1.54, 1.0, 0.88), (1.76, 1.03, 0.6))]
-			self.sheath(f"brow{s}", pts, 0.215, 0.205, self.FWD)
+			self.sheath(f"corner{s}", pts, w, h, up, root="frill", skin=0.55, lead=0.15)
+			pts = [self.own_hp(sx * x, a, b) for x, a, b in ((0.8, 0.9, -0.62), (0.94, 0.8, -0.85), (1.13, 0.66, -1.16))]
+			self.sheath(f"cheek{s}", pts, 0.21, 0.17, self.FWD, n=10, rings=7)
+			pts = [self.own_hp(sx * x, a, b) for x, a, b in ((0.48, 1.05, 0.66), (0.88, 1.03, 0.92), (1.24, 1.03, 1.0), (1.6, 1.05, 0.88), (1.84, 1.1, 0.56))]
+			self.sheath(f"brow{s}", pts, 0.185, 0.17, self.FWD, root="back", skin=0.5)
 
-	def rim_strip(self, n=39):
-		"""The frill's thin edge: a strip with clean rows round the outline. The skin's own edge ends inside it (INSET), and
+	def rim_strip(self, n=51):
+		"""The frill's edge: a strip with clean rows round the outline, thin at the sides, rolled at the back. The skin's own edge ends inside it (INSET), and
 		its inner rows lie just under the skin, so that no seam shows."""
-		rows = [(-0.38, 0.07), (-0.25, 0.1), (-0.13, 0.088), (-0.045, 0.052), (0.0, 0.0)]
-		rows += [(e, -h) for e, h in rows[-2::-1]]
-		V, F, m = [], [], len(rows)
+		V, F, m = [], [], len(THIN)
 		for th in np.linspace(-140, 140, n):
-			R = float(monotone([t for t, _ in RIM], [r for _, r in RIM], np.array([abs(th)]))[0]) - 0.22 * float(smoothstep(108, 140, abs(th)))  # its ends sink in
-			V += [self.frill_at(MID + (R + e) * math.cos(math.radians(th)), (R + e) * math.sin(math.radians(th)), h) for e, h in rows]
+			R = float(rim(np.array([abs(th)]))[0]) - 0.22 * float(smoothstep(108, 140, abs(th)))  # its ends sink in
+			row = mix(np.array(THIN), np.array(ROLLED), float(smoothstep(ROLL[1], ROLL[0], abs(th))))
+			V += [self.frill_at(MID + (R + e) * math.cos(math.radians(th)), (R + e) * math.sin(math.radians(th)), h) for e, h in row]
 		for i in range(n - 1):
 			F += [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for j in range(m - 1)]
-		self.piece("rim", V, F, "Head", lambda P, N, C: self.paint(P, N, np.full(len(P), "frill", object), self.variant), 1.7)
+		self.piece("rim", V, F, "Head", self.paint_rim, 1.7)
+
+	def paint_rim(self, P, N, C):
+		"""Skin like the frill's, passing over into horn where the edge rolls over."""
+		u, x, n, rho, R = self.frill_uv(P)
+		k = smoothstep(-0.6, -0.32, rho - R) * smoothstep(-0.06, 0.12, n) * smoothstep(82, 68, np.degrees(np.arctan2(np.abs(x), u - MID)))
+		skin = self.paint(P, N, np.full(len(P), "frill", object), self.variant)
+		return mix(skin, self.fringe_colour(C, np.zeros(len(P)), P, N), k)
 
 	def detail(self, P):
 		"""The frill, the nose horn and the toes keep more of their triangles."""
@@ -229,10 +292,14 @@ class Kosmoceratops(Protoceratops):
 
 	def blade(self, P):
 		a, b = self.own_ab(P)
-		return smoothstep(0.05, 0.02, self.blade_sdf(P)) * smoothstep(0.6, 0.68, b)
+		return smoothstep(0.07, 0.02, self.blade_sdf(P)) * smoothstep(0.56, 0.74, b)
 
 	def smooth_skin(self, P, region):
-		return (1 - self.once("horn", P, lambda: self.horn(P))) * np.where(region == "frill", 0.7, 1.0)
+		return (1 - self.once("horn", P, lambda: self.horn(P))) * np.where(region == "frill", 0.7, 1.0) * self.COATS[self.variant].get("net", 0.88)
+
+	def hide(self, P, N, region, C, col):
+		self.EMBOSS = C.get("emboss", type(self).EMBOSS)
+		return super().hide(P, N, region, C, col)
 
 	def pattern(self, P, N, region, C):
 		s, h = self.along(P)
@@ -262,22 +329,21 @@ class Kosmoceratops(Protoceratops):
 		f = mix(f, C["bloom"], 0.22 * smoothstep(0.35, 0.1, np.abs(b - line - 0.1)) * smoothstep(1.0, 0.5, a))
 		body = self.once("clear", P, lambda: smoothstep(-0.05, 0.22, np.min([p.sdf(P) for p in self.PARTS if p.name[:3] in ("sho", "arm", "for")], 0)))
 		col = mix(col, f, smoothstep(0.0, 0.6, a) * body * (P[:, 2] > 1.4))
-		# The frill: one broad soft band along its rim, or two large vague shapes.
-		uu, x, n, rho, R = self.once("frill", P, lambda: self.frill_uv(P))
-		q = rho / R
+		# The frill: one broad soft band across it, or two large vague shapes, clear of the folded horns.
+		uu, x, n, _, _ = self.once("frill", P, lambda: self.frill_uv(P))
 		g = mix(np.tile(C["frill"], (len(P), 1)), C["back"], 0.45 * smoothstep(0.8, 0.0, uu)) * (1 + 0.3 * big + 0.2 * fine)[:, None]
 		if C["shapes"]:
-			w = np.hypot((np.abs(x) - 0.88) / 0.66, (uu - 0.9) / 0.72) + 0.9 * big + 0.35 * fine
+			w = np.hypot((np.abs(x) - 0.95) / 0.72, (uu - 0.72) / 0.5) + 0.9 * big + 0.35 * fine
 			g = mix(g, C["bloom"], 0.85 * smoothstep(1.35, 0.55, w))
 		else:
-			v = q + 0.3 * big + 0.08 * fine
-			g = mix(g, C["bloom"], 0.8 * smoothstep(0.26, 0.06, np.abs(v - 0.74)) * smoothstep(0.2, 0.8, uu))
+			v = uu + 0.05 * x * x + 0.35 * big + 0.08 * fine
+			g = mix(g, C["bloom"], 0.75 * smoothstep(0.36, 0.08, np.abs(v - 0.78)) * smoothstep(2.0, 1.5, np.abs(x)))
 		col = mix(col, g, (region == "frill") * (0.35 + 0.65 * smoothstep(-0.1, 0.04, n)) * smoothstep(0.1, 0.8, uu))
 		# The beak: dark horn, streaked along its length, worn paler at the edge; the nose horn like the others.
 		k = self.once("horn", P, lambda: self.horn(P))
 		streak = noise3(np.stack([P[:, 0] * 7, a * 1.2, b * 7], 1) + 30) - 0.5
 		horn = mix(np.tile(C["beak"], (len(P), 1)), C["beak"] * 1.7, 0.7 * smoothstep(2.45, 3.0, a)) * (1 + 0.4 * streak)[:, None]
-		horn = mix(horn, self.horn_colour(C, 0.8 * (b - 0.5) / 0.5, P, N), self.once("blade", P, lambda: self.blade(P)))
+		horn = mix(horn, self.horn_colour(C, 0.6 * (b - 0.6) / 0.35, P, N, C["back"]), self.once("blade", P, lambda: self.blade(P)))
 		return mix(col, horn, k)
 
 	# -- checks --
@@ -303,7 +369,7 @@ class Kosmoceratops(Protoceratops):
 		free = self.frill_uv(rest)[0] > 0.35
 		# What to watch, and what it must stay out of.
 		groups = {
-			"horns": (has("fringe", "corner", "brow", "cheek"), body & ~np.isin(region, ["frill"])),
+			"horns": (has("fringe", "corner", "brow", "cheek"), trunk),
 			"frill": ((body & (region == "frill") | has("rim")) & free & (self.trunk(rest) > 0.05), trunk),
 			"hooves": (has("hoof"), body & (region != "foot"))}
 		polys = [tuple(p.vertices) for p in self.ob.data.polygons]
@@ -340,7 +406,7 @@ class Kosmoceratops(Protoceratops):
 				if d > 0.012 * self.HIP:
 					bad.append(f"{clip}: {n} ({who}) {d:.2f} inside the body at frame {f}")
 					print("  WRONG " + bad[-1], flush=True)
-		print(f"  horns, frill and hooves looked at; the frill's horns come no nearer than {least['horns']:.2f} studs to head, neck and back", flush=True)
+		print(f"  horns, frill and hooves looked at; the frill's horns come no nearer than {least['horns']:.2f} studs to neck and back", flush=True)
 		return bad
 
 

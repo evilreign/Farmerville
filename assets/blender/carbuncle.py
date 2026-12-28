@@ -2,7 +2,21 @@
 
     python assets/blender/carbuncle.py --preview     # options in zone6_common.py
 
-TODO docstring
+One mesh, rig and set of clips; four coats, each the tint of its stone: Ruby (rose cream), Emerald (sage), Sapphire
+(slate blue) and Amethyst (lilac).
+
+A fennec fox with one smooth oval stone in its forehead, in a low collar of fur. It stands on the bones, paws and mouth of
+red_fox.py, finer in the limb. Measured on photos of wild fennecs, front on, as shares of the width of the face: eyes 0.44
+apart and 0.2 long, nose 0.16 wide, ears as long as the head is high, half as wide as long, and set wide with bare warm
+hollows. The skull is round and broad behind the eyes, the muzzle short, narrow and tapered to a small dark nose, the mouth
+ends before the eye. A pale face, white legs, a dark tip on a long full tail.
+
+The eyes are round, dark balls in modelled rims (around_eye): an almond opening with a thin dark edge, drawn out into a tear
+line. The moving lids pass over the rims. The upper lip hangs a little over the lower, so that the shut mouth has no gaps.
+The coat is painted hair by hair (skin_detail.py) with short tufts on the cheeks, chest, belly and tail (fur_tufts.py).
+
+Clips (24 fps): Idle 72 (the ears turn by themselves), Walk 16 (2.46 studs a second), Run 14 (a springy bound, 7.80),
+Graze 96, Startle 36 (a high hop), Flee 12 (ears flat, 11.28), Struggle 26, Exhausted 72, Squint 48.
 """
 
 from __future__ import annotations
@@ -32,10 +46,11 @@ _spec.loader.exec_module(FOX)
 FOX.LIPS = ((0.2, -0.25), (0.4, -0.275), (0.6, -0.3), (0.8, -0.315), (1.0, -0.31))
 lips_z, TOOTH, TONGUE = FOX.lips_z, FOX.TOOTH, FOX.TONGUE
 
-GEM = 6  # a vertex kind, after the fox's
-EAR = np.array((0.27, 0.04, 0.38))  # foot of the right ear, head units
-EAR_Z, EAR_W = (0.0, 0.34, 0.96), (0.155, 0.26, 0.105)  # up the ear from its foot: height, half width
+GEM, RIM = 6, 7  # vertex kinds, after the fox's
+EAR = np.array((0.29, 0.03, 0.36))  # foot of the right ear, head units
+EAR_Z, EAR_W = (0.0, 0.34, 0.96), (0.16, 0.285, 0.12)  # up the ear from its foot: height, half width
 EAR_TIP = EAR_Z[2] + EAR_W[2]
+ALMOND = (52, 36, 29)  # the opening of the eye, degrees from the gaze: to the corners, up, down
 GEM_R = np.array((0.09, 0.124, 0.07))  # of the stone: half width, half height, how far it stands out
 
 
@@ -51,7 +66,7 @@ class Carbuncle(FOX.RedFox):
 		(-1.74, 2.52, 2.12, 0.15), (-1.56, 2.74, 1.86, 0.31), (-1.18, 2.89, 1.68, 0.41), (-0.8, 2.91, 1.6, 0.435), (-0.4, 2.89, 1.55, 0.445),
 		(0.0, 2.85, 1.5, 0.45), (0.5, 2.86, 1.45, 0.455), (1.0, 2.87, 1.42, 0.445), (1.4, 2.86, 1.5, 0.41), (1.7, 2.74, 1.7, 0.33), (1.9, 2.55, 2.0, 0.18)])
 	VOXEL = 0.0118
-	TRIS, TUFTS, MAX_TRIS = 5000, 1450, 9600
+	TRIS, TUFTS, MAX_TRIS = 6600, 1450, 11500
 	TEX_RES, MAX_KB = 2048, 14000
 	SIZE = ((0.5, 1.2), (4.2, 4.8), (2.85, 3.15))
 	GAITS0 = {
@@ -59,8 +74,10 @@ class Carbuncle(FOX.RedFox):
 		"Run": dict(duty=0.29, exc=2.2, ahead=(0.46, 0.4), lift=(0.42, 0.46), top=(0.42, 0.42), off=(0.35, 0.1), land=(0.2, 0.35), phase={"BL": 0.0, "BR": 0.04, "FR": 0.45, "FL": 0.51}),
 		"Flee": dict(duty=0.25, exc=2.35, ahead=(0.46, 0.4), lift=(0.44, 0.46), top=(0.41, 0.42), off=(0.35, 0.0), land=(0.2, 0.25), phase={"BL": 0.0, "BR": 0.035, "FR": 0.43, "FL": 0.48}),
 	}
+	LID_KIT = dict(cover=0.36, rise=0.2, angry=9, lash=4, margin=12, thick=(1.14, 1.12), strip=0.6)  # they pass over the rims
 	RELIEF = (
-		((0.24, 0.62, 0.01), (0.11, 0.11, 0.09), -0.025),  # the eye socket
+		((0.27, 0.6, 0.01), (0.12, 0.13, 0.1), -0.03),  # the eye socket
+		((0.36, 0.48, 0.03), (0.1, 0.14, 0.11), -0.05),  # the temple falls away behind it
 		((0.17, 0.72, -0.1), (0.07, 0.12, 0.08), -0.012),  # beside the bridge
 	)
 
@@ -72,8 +89,8 @@ class Carbuncle(FOX.RedFox):
 		at = lambda *p: tuple(self.from_head(np.array(p, float)) * k)
 		h = self.HEAD_S * k
 		self.SNOUT_Y, self.SNOUT_MAX = at(0, 0.8, 0)[1], 0.35 * k
-		self.EYE = dict(r=0.103 * h, sink=0.5, origin=at(0.15, 0.3, 0.02), aim=(0.22, 0.975, 0), gaze=(0.5, 0.86, 0.03))
-		self.LID = dict(open=47, low=-43, close=30, low_close=20, angry=12)  # the outline of the eye at rest
+		self.EYE = dict(r=0.12 * h, sink=0.48, origin=at(0.17, 0.3, 0.015), aim=(0.22, 0.975, 0), gaze=(0.53, 0.85, 0.02))
+		self.LID = dict(open=39, low=-32, close=30, low_close=20, angry=12)  # the outline of the eye at rest
 		self.NECK = dict(at=(0, 1.55 * k, 2.8 * k), axis=(0, 0.75, 0.66), reach=1.5 * k)
 		self.HEAD_LOOK = (0, -0.18 * h, 0.16 * h, 2.3 * h)
 		Z.Animal.__init__(self, voxel_scale)
@@ -92,7 +109,7 @@ class Carbuncle(FOX.RedFox):
 	@staticmethod
 	def ear_turn(sx):
 		"""From the ear's own axes (x across, y the way it opens, z to the tip): leaning out, open to the front and side."""
-		return rot_z(-sx * 22) @ rot_y(sx * 17) @ rot_x(5)
+		return rot_z(-sx * 22) @ rot_y(sx * 25) @ rot_x(5)
 
 	def bones(self):
 		B = super().bones()
@@ -169,16 +186,16 @@ class Carbuncle(FOX.RedFox):
 		body("bib", ell((0, 1.52, 2.24), (0.31, 0.32, 0.5), rot_x(-24)), 0.3, neck_w)
 		body("neck", cone((0, 1.12, 2.32), (0, 1.76, 3.12), 0.5, 0.38), 0.3, neck_w)
 		# The head: a round, high skull, a clear step down at the eyes, a short fine muzzle, full cheeks.
-		on_head("skull", ell((0, 0.17, 0.14), (0.44, 0.41, 0.35)), 0.16)
-		on_head("forehead", ell((0, 0.41, 0.175), (0.33, 0.255, 0.275)), 0.14)
-		on_head("bridge", cone((0, 0.56, -0.02), (0, 0.84, -0.155), 0.155, 0.1), 0.1)
-		on_head("muzzle", cone((0, 0.5, -0.17), (0, 0.785, -0.235), 0.235, 0.15), 0.1, "muzzle")
-		on_head("jaw", cone((0, 0.26, -0.27), (0, 0.775, -0.32), 0.2, 0.09), 0.08, "muzzle")
+		on_head("skull", ell((0, 0.17, 0.14), (0.43, 0.41, 0.34)), 0.16)
+		on_head("forehead", ell((0, 0.37, 0.155), (0.32, 0.26, 0.255)), 0.14)
+		on_head("bridge", cone((0, 0.54, -0.01), (0, 0.88, -0.165), 0.15, 0.085), 0.1)
+		on_head("muzzle", cone((0, 0.48, -0.165), (0, 0.84, -0.23), 0.21, 0.125), 0.1, "muzzle")
+		on_head("jaw", cone((0, 0.26, -0.26), (0, 0.83, -0.315), 0.17, 0.075), 0.08, "muzzle")
 		for s, sx in SIDES.items():
-			on_head("cheekbone" + s, ell((sx * 0.31, 0.34, -0.07), (0.21, 0.27, 0.21)), 0.14)
-			on_head("masseter" + s, ell((sx * 0.3, 0.17, -0.18), (0.24, 0.3, 0.22)), 0.16)
+			on_head("cheekbone" + s, ell((sx * 0.29, 0.27, -0.09), (0.2, 0.25, 0.19)), 0.14)
+			on_head("masseter" + s, ell((sx * 0.27, 0.17, -0.15), (0.22, 0.3, 0.2)), 0.16)
 			on_head("brow" + s, cone((sx * 0.13, 0.575, 0.13), (sx * 0.32, 0.45, 0.16), 0.055, 0.055), 0.08)
-			for i, (y, z, w, r) in enumerate(((0.08, 0.02, 0.53, 0.17), (0.04, -0.17, 0.6, 0.19), (0.04, -0.36, 0.48, 0.18))):
+			for i, (y, z, w, r) in enumerate(((0.08, 0.04, 0.54, 0.17), (0.04, -0.11, 0.57, 0.18), (0.02, -0.28, 0.42, 0.17))):
 				on_head(f"ruff{s}{i}", cone((sx * 0.27, y + 0.1, z + 0.04), (sx * w, y - 0.09, z - 0.07), r, 0.07), 0.16, "ruff")
 			foot, turn = EAR * (sx, 1, 1), self.ear_turn(sx)
 
@@ -190,22 +207,62 @@ class Carbuncle(FOX.RedFox):
 				return smin(sd_roundcone(q, p[0], p[1], r[0], r[1]), sd_roundcone(q, p[1], p[2], r[1], r[2]), 0.05) * flat
 			on_head("ear" + s, lambda P, blade=blade: np.maximum(blade(P), -blade(P, dy=0.1, less=0.03, up=0.06, flat=0.62)), 0.05, "ear",
 				(lambda n, foot, turn: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(-0.02, 0.14, ((P - foot) @ turn)[:, 2])))("Ear" + s, foot, turn))
-		on_head("nose", ell((0, 0.92, -0.155), (0.068, 0.055, 0.052), rot_x(-8)), 0.025, "nose")
-		on_head("chin", ell((0, 0.78, -0.36), (0.09, 0.07, 0.05)), 0.05, "muzzle")
+		on_head("nose", ell((0, 0.96, -0.165), (0.06, 0.052, 0.047), rot_x(-8)), 0.025, "nose")
+		on_head("chin", ell((0, 0.83, -0.35), (0.075, 0.07, 0.045)), 0.05, "muzzle")
 		self.PARTS = out
 
 		def collar(P):
 			"""A low rim of fur round the stone."""
 			q = self.on_gem(P)
 			r = np.hypot(q[:, 0], q[:, 1])
-			return np.hypot((r - 1.2) * 0.095, q[:, 2] * GEM_R[2] + 0.022) - 0.036
-		on_head("collar", collar, 0.05)
+			return np.hypot((r - 1.2) * 0.095, q[:, 2] * GEM_R[2] + 0.024) - 0.034
+		on_head("collar", collar, 0.085)
 		return out
 
+	def form(self, P):
+		"""The skin gives way in front of the eyes, so that their round balls and rims lie open all round."""
+		D = super().form(P)
+		for e in getattr(self, "eyes", {}).values():
+			q = P - e["c"]
+			d = _len(q)
+			D = -smin(-D, np.maximum(np.maximum(d - 1.01 * e["r"], 0.72 * e["r"] - d), 0.37 * d - q @ e["f"]), 0.2 * e["r"])
+		return D
+
+	def halves(self, P, canines=False):
+		"""The upper lip stands out a little and hangs over the lower one, so that the shut mouth shows no gaps."""
+		up, low = super().halves(P, canines)
+		q = self.to_head(P / self.K)
+		over = q[:, 2] - lips_z(q)
+		return up - 0.016 * self.K * self.HEAD_S * smoothstep(0.42, 0.56, q[:, 1]) * smoothstep(0.13, 0.03, over), low
+
+	def around_eye(self, e, t, out=0.0, r=1.0):
+		"""A point on the rim of the eye: once round it with t (0: the outer corner, a quarter: the top), out degrees outside."""
+		wide, up, down = ALMOND
+		a, b = math.cos(TAU * t), math.sin(TAU * t)
+		x, y = wide * a, (up if b > 0 else -down) * abs(b) ** 1.15 - 7 * max(-a, 0) ** 2
+		n = math.hypot(x, y)
+		th = math.radians(n + out)
+		return e["c"] + r * e["r"] * (math.cos(th) * e["f"] + math.sin(th) * (e["sx"] * x * e["s"] + y * e["u"]) / n)
+
+	def outside_eye(self, e, P):
+		"""How many degrees each point lies outside the rim of the eye."""
+		def polar(P):
+			d = unit(P - e["c"]) if P.ndim == 1 else (P - e["c"]) / _len(P - e["c"])[:, None]
+			return np.degrees(np.arccos(np.clip(d @ e["f"], -1, 1))), np.arctan2(d @ e["u"], e["sx"] * (d @ e["s"]))
+		th, az = polar(np.array([self.around_eye(e, t) for t in np.linspace(0, 1, 180, endpoint=False)]))
+		i = np.argsort(az)
+		n, a = polar(P)
+		return n - np.interp(a, az[i], th[i], period=TAU)
+
 	def fittings(self):
-		"""The fox's teeth and tongue, and the stone: a smooth dome on the skin of the brow."""
+		"""The fox's teeth and tongue; the rims of the eyes, almonds over round balls; and the stone: a smooth dome on
+		the skin of the brow."""
 		out = super().fittings()
 		out = [(pts * (0.88, 1, 1) if kind == TOOTH else pts, faces, kind, jaw) for pts, faces, kind, jaw in out]  # well behind the lips
+		rows, n = ((0, 0.985), (4, 1.035), (9, 1.055), (24, 1.055), (44, 1.05), (66, 1.03)), 28
+		for e in self.eyes.values():
+			V = [self.to_head(self.around_eye(e, j / n, o, r)[None] / self.K)[0] for o, r in rows for j in range(n)]
+			out.append((np.array(V), [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(rows) - 1) for j in range(n)], RIM, False))
 		c, A = self.gem()
 		m, n, V, F = 7, 28, [], []
 		for i in range(m):
@@ -224,22 +281,23 @@ class Carbuncle(FOX.RedFox):
 		"""The head and the rims of the ears keep more triangles for their size than the body."""
 		q = np.array([v.co[:] for v in ob.data.vertices]) / self.K
 		H = self.to_head(q)
-		w = np.maximum(0.6 * smoothstep(-0.1, 0.2, H[:, 1]) * (H[:, 2] > -0.6), smoothstep(0.42, 0.55, H[:, 2]))
+		w = np.maximum(0.6 * smoothstep(-0.1, 0.2, H[:, 1]) * (H[:, 2] > -0.6), 1.3 * smoothstep(0.42, 0.55, H[:, 2]))
+		w = np.maximum(w, 1.4 * smoothstep(0.45, 0.6, H[:, 1]))  # most of all the muzzle and the lips
 		g = ob.vertex_groups.new(name="keep")
 		for i, v in enumerate(1 - 0.6 * w):
-			g.add([i], float(v), "REPLACE")
+			g.add([i], max(0.0, float(v)), "REPLACE")
 		mod.vertex_group, mod.vertex_group_factor = "keep", 0.75
 
 	# -- texture --
 	def unwrap(self, ob):
 		kind = self.kind
-		self.kind = np.where(kind == GEM, Z.LID_LOW, kind)  # as large in the texture as the lids
+		self.kind = np.where(kind >= GEM, Z.LID_LOW, kind)  # as large in the texture as the lids
 		super().unwrap(ob)
 		self.kind = kind
 
 	COMMON = dict(nose=rgb(52, 36, 40), lip=rgb(66, 44, 48), liner=rgb(40, 26, 28), iris=rgb(88, 48, 29))
 	COATS = {
-		"Ruby": dict(COMMON, coat=rgb(236, 202, 180), back=rgb(210, 158, 142), dark=rgb(160, 88, 86), pale=rgb(253, 244, 234), inner=rgb(248, 214, 204), hollow=rgb(206, 132, 128), lid=rgb(204, 142, 128),
+		"Ruby": dict(COMMON, coat=rgb(236, 202, 180), back=rgb(210, 158, 142), dark=rgb(134, 62, 66), pale=rgb(253, 244, 234), inner=rgb(248, 214, 204), hollow=rgb(206, 132, 128), lid=rgb(204, 142, 128),
 			gem=(rgb(84, 2, 20), rgb(206, 14, 44), rgb(255, 104, 104))),
 		"Emerald": dict(COMMON, coat=rgb(206, 217, 206), back=rgb(158, 182, 168), dark=rgb(74, 118, 100), pale=rgb(248, 251, 246), inner=rgb(238, 226, 218), hollow=rgb(184, 158, 148), lid=rgb(142, 170, 154),
 			gem=(rgb(0, 48, 32), rgb(6, 146, 88), rgb(122, 240, 170))),
@@ -254,7 +312,7 @@ class Carbuncle(FOX.RedFox):
 		out = super().flow(q, region)
 		g = self.on_gem(self.to_head(q))
 		r = np.hypot(g[:, 0], g[:, 1])
-		w = (smoothstep(2.6, 1.3, r) * (np.abs(g[:, 2]) < 2.5) * (region == "head"))[:, None]
+		w = (smoothstep(2.6, 1.3, r) * smoothstep(2.6, 1.2, np.abs(g[:, 2])) * (region == "head"))[:, None]
 		_, A = self.gem()
 		away = np.stack([g[:, 0], g[:, 1], 0 * r], 1) @ A.T / np.maximum(r, 1e-6)[:, None]
 		out = out * (1 - w) + away * w
@@ -291,10 +349,10 @@ class Carbuncle(FOX.RedFox):
 		ry, rz = R[:, 1], R[:, 2]
 		h = np.isin(region, ["head", "muzzle", "nose", "ruff"]) | (H[:, 1] > 0.3) & ~ear & ~leg
 		soft = lambda c, r, e=0.3, H=H: smoothstep(1 + e, 1 - e, _len((H - np.array(c)) / np.array(r)))
-		skin = self.texel == Z.BODY
+		skin, rim = self.texel == Z.BODY, self.texel == RIM
 		# Body: one soft colour, deeper along the back, pale below and on the chest.
 		col = one(C["coat"])
-		col = mix(col, C["back"], 0.8 * smoothstep(2.25, 2.85, rz) * smoothstep(1.9, 1.2, ry) * (torso | leg))
+		col = mix(col, C["back"], 0.8 * smoothstep(2.25, 2.85, rz) * smoothstep(1.9, 1.2, ry) * (torso | leg | tail))
 		col = mix(col, C["pale"], 0.9 * smoothstep(1.98, 1.6, rz + 0.25 * nz) * torso)
 		inside = leg * smoothstep(0.1, 0.7, -N[:, 0] * np.sign(x)) * smoothstep(1.1, 1.45, rz)
 		col = mix(col, C["pale"], 0.75 * inside)
@@ -305,12 +363,11 @@ class Carbuncle(FOX.RedFox):
 		tc = mix(one(C["coat"]), C["back"], 0.75 * smoothstep(-0.3, 0.7, nz))
 		tc = mix(tc, C["dark"], 0.95 * smoothstep(0.68, 0.86, s))
 		col = np.where(tail[:, None], mix(tc, col, smoothstep(0.1, 0.02, s)), col)
-		# Legs: darker and darker down to the paws.
-		top = np.where(y < 0, 0.95, 1.1)
-		col = mix(col, C["dark"], 0.72 * leg * smoothstep(top + 0.25, top - 0.55, rz))
+		# Legs: paler and paler down to white paws.
+		col = mix(col, C["pale"], 0.92 * leg * smoothstep(1.75, 0.95, rz))
 		# Face: a tinted crown, pale muzzle, cheeks and brows, a soft darker line from the eye to the nose.
 		fy, fz = HR[:, 1], HR[:, 2]
-		fc = mix(one(C["coat"]), C["back"], 0.55 * smoothstep(0.1, 0.42, fz) * smoothstep(0.62, 0.2, fy))
+		fc = mix(one(C["coat"]), C["back"], 0.45 * smoothstep(0.1, 0.42, fz) * smoothstep(0.62, 0.2, fy))
 		line = np.interp(fy, (-0.25, -0.05, 0.15, 0.35, 0.5, 0.65, 0.8, 0.95), (-0.34, -0.2, -0.1, -0.06, -0.08, -0.13, -0.15, -0.12))
 		fc = mix(fc, C["pale"], smoothstep(line + 0.05, line - 0.05, fz))
 		fc = mix(fc, C["pale"], 0.35 * smoothstep(0.55, 0.85, fy))
@@ -321,25 +378,26 @@ class Carbuncle(FOX.RedFox):
 		fc = mix(fc, C["back"] * 0.6, 0.8 * smoothstep(1.12, 0.98, r) * near)
 		e = self.eyes["R"]
 		c = self.to_head(e["c"] / self.K)
-		fc = mix(fc, C["pale"], 0.75 * soft(c + (-0.02, 0.0, 0.16), (0.12, 0.2, 0.06), 0.7))  # pale brows
-		for p, q, w, a in (((-0.1, 0.06, -0.05), (-0.18, 0.2, -0.14), 0.036, 0.55), ):
-			p, q = c + p, c + q
+		fc = mix(fc, C["pale"], 0.65 * soft(c + (-0.02, 0.0, 0.16), (0.14, 0.24, 0.075), 0.9))  # pale brows
+		fc = mix(fc, C["back"], 0.3 * rim)
+		# The dark line of a thin lid edge, drawn out at the inner corner into a soft tear line and a little at the outer one.
+		fc = mix(fc, C["liner"], 0.94 * smoothstep(8, 4.5, self.outside_eye(e, self.from_head(H) * self.K)) * rim)
+		inner, outer = (self.to_head(self.around_eye(e, t)[None] / self.K)[0] for t in (0.5, 0.0))
+
+		def stroke(p, q, w0, w1):
 			t = np.clip(((H - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)
-			fc = mix(fc, C["dark"], a * smoothstep(w, w * 0.2, _len(H - p - t[:, None] * (q - p))) * (1 - 0.6 * t) * skin)
-		d = H - c
-		f, u, sd = e["f"], e["u"], e["s"]
-		r0 = self.EYE["r"] / (self.K * self.HEAD_S)
-		rim = np.hypot(d @ sd, d @ u) / r0
-		fc = mix(fc, C["liner"], 0.9 * smoothstep(0.94, 0.89, rim) * (d @ f > 0) * skin)
-		for p, q, w in (((-0.05, 0.05, -0.02), (-0.088, 0.1, -0.05), 0.024), ((0.05, 0.02, 0.012), (0.1, -0.05, 0.032), 0.018)):  # the corners of the eye
-			p, q = c + p, c + q
-			t = np.clip(((H - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)
-			fc = mix(fc, C["liner"], 0.9 * smoothstep(w, w * 0.4, _len(H - p - t[:, None] * (q - p)) + 0.008 * t) * skin)
+			w = w0 + (w1 - w0) * t
+			return smoothstep(w, w * 0.35, _len(H - p - t[:, None] * (q - p))) * (skin | rim), t
+		k, t = stroke(inner, inner + (-0.045, 0.17, -0.1), 0.028, 0.016)
+		fc = mix(fc, C["liner"], 0.9 * k * (1 - t) ** 1.2)
+		k, t = stroke(outer, outer + (0.05, -0.05, 0.02), 0.02, 0.008)
+		fc = mix(fc, C["liner"], 0.85 * k * (1 - 0.5 * t))
 		onto = np.where(np.isin(region, ["head", "muzzle", "nose", "ruff"]), 1.0, h * smoothstep(0.2, 0.4, H[:, 1]))
 		col = mix(col, fc, onto * smoothstep(-0.3, -0.1, fy))
 		# Ears: dark backs, pale hair inside along the rims round a bare, warmer hollow.
 		q = self.in_ear(H0)
-		half = np.interp(q[:, 2], (*EAR_Z, EAR_TIP), (*EAR_W, 0.02))
+		half = np.interp(q[:, 2], EAR_Z, EAR_W)
+		half = np.where(q[:, 2] > EAR_Z[2], np.sqrt(np.maximum(half ** 2 - (q[:, 2] - EAR_Z[2]) ** 2, 4e-4)), half)
 		wide = np.abs(q[:, 0]) / half
 		face = smoothstep(-0.03, 0.0, q[:, 1]) * smoothstep(1.03, 0.9, wide)
 		ec = mix(one(C["coat"]), C["dark"], 0.9 * smoothstep(0.02, 0.6, q[:, 2] + 0.08 * (locks - 0.5)))
@@ -347,13 +405,13 @@ class Carbuncle(FOX.RedFox):
 		ic = mix(ic, C["pale"], 0.8 * smoothstep(0.6, 0.86, wide + 0.18 * (locks - 0.5)))
 		ec = mix(ec, ic, face)
 		rest = np.min([p.sdf(opened) for p in self.PARTS if p.region in ("head", "ruff", "torso")], 0) / self.K
-		near = smoothstep(0.004, 0.03, rest + 0.02 * (locks - 0.5)) * (ear | (region == "head")) * (q[:, 2] > -0.05) * (np.abs(q[:, 0]) < 0.28) * (np.abs(q[:, 1]) < 0.18) * (H[:, 1] < 0.3)
+		near = smoothstep(0.004, 0.03, rest + 0.02 * (locks - 0.5)) * (ear | (region == "head")) * (q[:, 2] > -0.05) * (np.abs(q[:, 0]) < 0.34) * (np.abs(q[:, 1]) < 0.22) * (H[:, 1] < 0.3)
 		col = mix(col, ec, near)
 		# Nose and lips.
-		nose = soft((0, 0.937, -0.148), (0.07, 0.08, 0.055), 0.08) * np.isin(region, ["nose", "muzzle", "head"])
+		nose = soft((0, 0.977, -0.158), (0.062, 0.076, 0.05), 0.08) * np.isin(region, ["nose", "muzzle", "head"])
 		col = mix(col, C["nose"] * (0.9 + 0.5 * smoothstep(0.2, 0.9, nz))[:, None], nose)
-		col = mix(col, C["nose"] * 0.35, soft((0.04, 0.963, -0.156), (0.018, 0.05, 0.013), 0.4) * nose)
-		split = smoothstep(0.011, 0.004, H[:, 0]) * smoothstep(0.83, 0.87, H[:, 1]) * (H[:, 2] < -0.18) * (H[:, 2] > -0.31)
+		col = mix(col, C["nose"] * 0.35, soft((0.036, 1.003, -0.166), (0.016, 0.05, 0.012), 0.4) * nose)
+		split = smoothstep(0.011, 0.004, H[:, 0]) * smoothstep(0.87, 0.91, H[:, 1]) * (H[:, 2] < -0.19) * (H[:, 2] > -0.31)
 		lip = smoothstep(0.018, 0.006, np.abs(H[:, 2] - lips_z(H))) * smoothstep(0.66, 0.78, H[:, 1])  # further back the line is lost in the fur
 		col = mix(col, C["lip"], 0.9 * np.maximum(split, lip) * h)
 		cut = np.zeros(len(P))
@@ -363,11 +421,12 @@ class Carbuncle(FOX.RedFox):
 		col = mix(col, col * 0.6, cut)
 		# Light, and the plush itself: fine hairs, faint soft partings between the locks.
 		light = 0.97 + 0.06 * smoothstep(-0.2, 0.9, nz) - 0.06 * smoothstep(0.0, -0.8, nz)
-		hairy = (1 - nose) * (1 - 0.5 * (region == "paw")) * (1 - 0.4 * ear) * (1 - 0.3 * (h & (H[:, 1] > 0.6)))
+		hairy = (1 - nose) * (1 - 0.5 * (region == "paw")) * (1 - 0.4 * ear) * (1 - 0.4 * rim) * (1 - 0.3 * (h & (H[:, 1] > 0.6)))
 		crease = crease * (1 - 0.85 * h * smoothstep(0.08, 0.04, np.abs(H[:, 2] - lips_z(H))) * (H[:, 1] < 0.8))
 		crease = crease * (1 - 0.8 * smoothstep(0.1, 0.25, H[:, 1]) * h)
 		deep = mix(np.ones(3), C["back"] / C["back"].max(), 0.8)  # the roots are deeper in colour, not greyer
-		col = col * (1 - 0.3 * (hairy * (1 - locks) ** 1.5)[:, None] * (1.25 - deep))
+		roots = 1 - 0.3 * (hairy * (1 - locks) ** 1.5)[:, None] * (1.25 - deep)
+		col = col * roots
 		light = light * (1 + hairy * (0.16 * (locks - 0.55) + 0.24 * (hairs - 0.5))) * (1 - (0.3 - 0.15 * ear) * crease)
 		col = col * light[:, None]
 		# The inside of the mouth.
@@ -381,7 +440,7 @@ class Carbuncle(FOX.RedFox):
 		mc = mix(mc, rgb(38, 14, 18), smoothstep(self.HINGE[1] + 0.14, self.HINGE[1] + 0.05, HO[:, 1]))
 		col = np.where(inn[:, None], mc, col)
 		corner = h * smoothstep(0.59, 0.54, H[:, 1]) * smoothstep(0.42, 0.46, H[:, 1]) * smoothstep(0.09, 0.06, np.abs(H[:, 2] - lips_z(H)))
-		col = mix(col, C["pale"] * light[:, None], corner * skin)  # pale fur closes over the corners
+		col = mix(col, C["pale"] * roots * light[:, None], corner * inn)  # pale fur closes over the corners
 		tone = np.where(H[:, 1] > 0.5, 1.0, 0.75 + 0.5 * np.clip(H[:, 1] - 0.3, 0, 0.5))
 		col = np.where((self.texel == TONGUE)[:, None], mix(one(rgb(220, 124, 128)), rgb(176, 84, 92), smoothstep(0.02, 0.0, H[:, 0])) * tone[:, None], col)
 		col = np.where((self.texel == TOOTH)[:, None], rgb(248, 243, 230), col)
@@ -408,6 +467,9 @@ class Carbuncle(FOX.RedFox):
 		C = self.COATS[variant]
 		return dict(iris=C["iris"], pupil=33, slit=0.9, ring=74, ball=rgb(30, 19, 18), lid=0.9, lid_rgb=C["lid"])
 
+	def paint_kit_ball(self, *_):
+		"""No band of lid on the ball: the rims are modelled."""
+
 	# -- tufts --
 	def tuft_sites(self, P, N):
 		"""Short plush that only softens the outline: longest on the tail, the cheeks and the chest, a small collar round
@@ -420,16 +482,17 @@ class Carbuncle(FOX.RedFox):
 		low = smoothstep(1.85, 1.68, z) * on("torso")
 		throat = smoothstep(1.2, 1.55, y) * on("torso")
 		s = self.along_tail(q)
-		length = np.select([on("tail"), on("ruff"), on("leg")], [0.24 + 0.14 * smoothstep(0.1, 0.45, s) - 0.12 * smoothstep(0.86, 0.98, s), 0.23, 0.15], 0.2 + 0.03 * low + 0.05 * throat)
+		length = np.select([on("tail"), on("ruff"), on("leg")], [0.24 + 0.14 * smoothstep(0.1, 0.45, s) - 0.12 * smoothstep(0.86, 0.98, s), 0.17, 0.15], 0.2 + 0.03 * low + 0.05 * throat)
 		chance = np.select([on("tail"), on("ruff"), on("torso"), on("leg")], [1.0, 1.0, 0.0, 0.3], 0.0)
 		chance = np.maximum(chance, np.maximum(low, throat)) * np.where(on("leg"), smoothstep(1.15, 1.5, z), 1)
 		back = on("head") & (H[:, 1] < 0.05)
-		chance, length = np.where(back, 0.8, chance), np.where(back, 0.16, length)
+		chance, length = np.where(back, 0.8, chance), np.where(back, 0.12, length)
 		chance = np.where((H[:, 1] > 0.16) & on("head", "ruff", "muzzle", "nose") | (self.jaw_w(P) > 0), 0, chance)
+		chance = np.where(on("ruff") & (H[:, 1] > 0.0) & (H[:, 2] > -0.12), 0, chance)  # the temples lie smooth
 		chance = np.where(self.solid_gap(P, N) < 0.02, 0, chance)  # not down in a fold
 		ax = np.abs(H[:, 0])
 		cheek = on("head", "ruff", "muzzle") & (H[:, 1] > 0.1) & (H[:, 1] < 0.38) & (ax > 0.36) & (H[:, 2] < 0.02)
-		chance, length = np.where(cheek, 0.9, chance), np.where(cheek, 0.18, length)
+		chance, length = np.where(cheek, 0.5, chance), np.where(cheek, 0.14, length)
 		lie = self.flow(q, region)
 		chance = np.where(self.in_mouth(P, N, -1), 0, chance)
 		bald = np.min([p.sdf(P) for p in self.PARTS if p.region == "ear"], 0)
@@ -442,7 +505,7 @@ class Carbuncle(FOX.RedFox):
 		return chance, length * self.K, lie
 
 	def make_material(self, path):
-		me, self.root_at = grow(self.ob.data, self.kind == Z.BODY, self.TUFTS, self.tuft_sites, width=0.27, lift=0.14, gap=0.3, stray=0.1, soft=0.92, blade=True)
+		me, self.root_at = grow(self.ob.data, self.kind == Z.BODY, self.TUFTS, self.tuft_sites, width=0.27, lift=0.14, gap=0.3, stray=0.05, soft=0.92, blade=True)
 		self.ob.data = me
 		more = len(me.vertices) - len(self.kind)
 		self.kind = np.concatenate([self.kind, np.full(more, Z.BODY)])

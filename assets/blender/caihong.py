@@ -1,12 +1,23 @@
 """Farmerville Caihong generator (Blender 5.x, run as a Python module).
 
     /tmp/bvenv/bin/python assets/blender/caihong.py --preview     # options in zone6_common.py and dino_common.py
+
+Caihong juji, bigger than life: 5.5 studs long, 2.6 to the crown, hips at 1.74. After Hu et al. 2018 (Nature Communications 9:217):
+a long low skull whose snout is three fifths of it, a small crest on the lacrimal in front of each eye that goes out sideways,
+then up, arms about 0.6 of the legs, and the second toe held off the ground with an enlarged claw. The real tail is about
+2.5 to 3 thighbones long; here it is 3.3, for the length asked for. No feathers (DINOSAUR_SKIN.md): their shimmer is painted on
+the scales instead, in broad bands that turn with the form, over head, neck, breast and the root of the tail.
+
+Clips (24 fps): Idle 72 (a bird's snapping looks), Walk 22, Run 13, Graze 96 (picks at something on the ground), Startle 33,
+Flee 11, Struggle 24, Exhausted 72, Squint 48. Ground speed: Walk 2.30, Run 7.22, Flee 11.52 studs a second.
 """
 
-from compsognathus import Compsognathus
-from dino_common import (SIDES, TAU, Dino, Z, bands, fbm, flat_cone, main, math, mix, noise3, np, rgb, smoothstep, smooth_path, spline, two_legs, unit)
+import numba
 
-HEAD_AT, TILT = (1.72, 2.4), 8
+from compsognathus import Compsognathus
+from dino_common import (MOUTH, PIECE, SIDES, TAU, Z, bands, fbm, flat_cone, main, math, mix, noise3, np, rgb, smoothstep, smooth_path, spline, tube, two_legs, unit)
+
+HEAD_AT, TILT = (1.94, 2.45), 8
 
 
 def at(x, a, b):
@@ -15,112 +26,153 @@ def at(x, a, b):
 	return (x, HEAD_AT[0] + a * math.cos(t) + b * math.sin(t), HEAD_AT[1] - a * math.sin(t) + b * math.cos(t))
 
 
+@numba.njit(parallel=True, fastmath=True)
+def winding(P, T):
+	"""How often the closed skin of triangles T (n, 3, 3) winds round each point: 0 outside, 1 inside."""
+	out = np.zeros(len(P))
+	for i in numba.prange(len(P)):
+		w = 0.0
+		for t in T:
+			a, b, c = t[0] - P[i], t[1] - P[i], t[2] - P[i]
+			la, lb, lc = math.sqrt((a * a).sum()), math.sqrt((b * b).sum()), math.sqrt((c * c).sum())
+			det = a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+			w += math.atan2(det, la * lb * lc + (a * b).sum() * lc + (b * c).sum() * la + (c * a).sum() * lb)
+		out[i] = w / TAU
+	return out
+
+
 class Caihong(Compsognathus):
 	SPECIES = "Caihong"
 	VARIANTS = ["RainbowBlack", "Violet", "Teal", "Rose"]
-	SIZE = ((0.4, 0.95), (5.3, 5.7), (2.5, 2.7))
+	SIZE = ((0.4, 1.05), (5.3, 5.7), (2.5, 2.75))
 	# tail tip, tail, hips (5), belly, chest (7), neck, skull
-	SPINE = [(-2.95, 1.76, 0.02, 0.02, 0.02), (-2.3, 1.7, 0.04, 0.042, 0.042), (-1.65, 1.665, 0.062, 0.068, 0.07),
-		(-1.05, 1.65, 0.092, 0.1, 0.115), (-0.55, 1.66, 0.135, 0.14, 0.19), (-0.12, 1.68, 0.18, 0.16, 0.255),
-		(0.28, 1.68, 0.197, 0.16, 0.27), (0.64, 1.69, 0.18, 0.158, 0.255), (0.95, 1.77, 0.13, 0.135, 0.195),
-		(1.19, 1.93, 0.112, 0.116, 0.142), (1.36, 2.12, 0.098, 0.098, 0.116), (1.54, 2.3, 0.091, 0.09, 0.106), (1.73, 2.39, 0.088, 0.08, 0.098), (1.88, 2.385, 0.07, 0.06, 0.08)]
-	HIND = dict(x=0.165, top=(-0.1, 1.58), knee=(0.36, 1.07), ankle=(-0.28, 0.54), ball=(-0.03, 0.07), ground=0.1, toe=0.16, soft=(0.09, 0.05, 0.035, 0.025))
-	ARM = dict(top=(0.15, 0.78, 1.57), joint=(0.195, 0.6, 1.26), foot=(0.18, 0.99, 1.11), tip=(0.16, 1.36, 0.95), soft=0.035)
-	HEAD_AT, TILT, HEAD_LONG = HEAD_AT, TILT, 0.86
-	LIP = [(0.335, -0.066), (0.45, -0.062), (0.6, -0.05), (0.74, -0.052), (0.95, -0.06)]
-	JAW_AT = (0.07, -0.055)
-	MOUTH_DEPTH, MOUTH_INSET = (0.03, 0.018), 0.09
-	NOSTRILS = (0.04, 0.755, -0.006, 0.036, 0.0105, -7)
-	VOXEL = 0.0145
-	LO, HI = (-0.65, -3.1, -0.06), (0.65, 2.68, 2.75)
-	TOE, HEEL, SOLE = 0.32, -0.16, 0.45
-	SNOUT_Y, SNOUT_MAX = 2.3, 0.1
-	EYE = dict(r=0.056, sink=0.7, origin=at(0.018, 0.255, 0.035), aim=(1, 0.05, 0.1), gaze=(0.98, 0.17, 0.05))
-	HEAD_LOOK = (0, 0.12, -0.02, 0.92)
-	NECK = dict(at=(0, 1.27, 2.03), axis=(0, 0.6, 0.8), reach=0.36)
-	GAIT = two_legs(1.6, walk=(22, 0.6, 0.72, 0.1), run=(13, 0.36, 0.8, 0.18), flee=(11, 0.3, 0.9, 0.2), track=0.03)
-	FACE_DETAIL = 0.55
-	FOLD_X = 0.04
-	SCALE = 0.0155
-	EMBOSS = 0.62
-	TRIS = 5000
+	SPINE = [(-2.6, 1.9, 0.022, 0.022, 0.022), (-2.1, 1.85, 0.048, 0.052, 0.052), (-1.6, 1.825, 0.074, 0.08, 0.084),
+		(-1.1, 1.815, 0.108, 0.117, 0.136), (-0.6, 1.825, 0.155, 0.158, 0.215), (-0.13, 1.85, 0.2, 0.176, 0.282),
+		(0.31, 1.85, 0.217, 0.176, 0.297), (0.7, 1.855, 0.2, 0.174, 0.282), (1.05, 1.92, 0.15, 0.152, 0.222),
+		(1.33, 2.06, 0.13, 0.132, 0.165), (1.54, 2.22, 0.115, 0.114, 0.136), (1.75, 2.37, 0.106, 0.102, 0.122), (1.95, 2.44, 0.098, 0.088, 0.108), (2.12, 2.435, 0.077, 0.066, 0.088)]
+	HIND = dict(x=0.18, top=(-0.11, 1.74), knee=(0.4, 1.18), ankle=(-0.31, 0.59), ball=(-0.03, 0.077), ground=0.11, toe=0.18, soft=(0.1, 0.06, 0.045, 0.028))
+	ARM = dict(top=(0.165, 0.86, 1.72), joint=(0.215, 0.66, 1.385), foot=(0.2, 1.09, 1.22), tip=(0.18, 1.49, 1.05), soft=0.045)
+	HEAD_AT, TILT, HEAD_LONG = HEAD_AT, TILT, 0.946
+	LIP = [(0.375, -0.072), (0.495, -0.068), (0.66, -0.055), (0.815, -0.057), (1.045, -0.066)]
+	JAW_AT = (0.077, -0.06)
+	MOUTH_DEPTH, MOUTH_INSET = (0.033, 0.02), 0.1
+	NOSTRILS = (0.044, 0.832, -0.007, 0.038, 0.0115, -7)
+	VOXEL = 0.013
+	LO, HI = (-0.72, -2.8, -0.06), (0.72, 3.05, 3.0)
+	TOE, HEEL, SOLE = 0.36, -0.18, 0.5
+	SNOUT_Y, SNOUT_MAX = 2.6, 0.11
+	EYE = dict(r=0.05, sink=0.73, origin=at(0.02, 0.285, 0.036), aim=(1, 0.16, 0.1), gaze=(0.95, 0.31, 0.01))
+	HEAD_LOOK = (0, 0.16, -0.02, 1.05)
+	NECK = dict(at=(0, 1.44, 2.14), axis=(0, 0.6, 0.8), reach=0.38)
+	KNEE_MIN, ANKLE_MIN = 58, 64  # as far as a bird's fold: the long toes need the room in the swing
+	GAIT = two_legs(1.76, walk=(22, 0.6, 0.72, 0.1), run=(13, 0.36, 0.8, 0.18), flee=(11, 0.3, 0.9, 0.2), track=0.03)
+	FACE_DETAIL = 0.42
+	FOLD_X = 0.044
+	SCALE = 0.0152
+	EMBOSS = 0.52
+	TRIS, MAX_TRIS = 8800, 13000  # thin shins, toes and fingers need many before they look round
 	CLAW = rgb(46, 43, 44)
 	# sheen: the colours of the shimmer in the order in which they follow each other over the curve of the neck; tint: what is left of it on the body
 	COATS = {
-		"RainbowBlack": dict(hide=rgb(48, 48, 58), back=rgb(32, 33, 41), belly=rgb(86, 80, 86), bare=rgb(62, 59, 66), dark=rgb(13, 13, 19), lid=rgb(112, 104, 108), rim=rgb(40, 40, 48),
-			sheen=[rgb(24, 116, 146), rgb(36, 140, 92), rgb(158, 128, 52), rgb(160, 66, 92), rgb(96, 62, 146)], tint=rgb(62, 58, 108), glow=0.8, crest=rgb(92, 74, 60), iris=rgb(198, 122, 42), claw=CLAW),
-		"Violet": dict(hide=rgb(82, 52, 104), back=rgb(52, 34, 72), belly=rgb(140, 106, 142), bare=rgb(84, 62, 96), dark=rgb(26, 16, 36), lid=rgb(150, 116, 162), rim=rgb(66, 42, 86),
-			sheen=[rgb(48, 92, 172), rgb(98, 66, 178), rgb(156, 64, 158), rgb(196, 96, 104), rgb(196, 146, 84)], tint=rgb(76, 66, 150), glow=0.76, crest=rgb(148, 110, 126), iris=rgb(214, 148, 52), claw=CLAW),
-		"Teal": dict(hide=rgb(32, 94, 98), back=rgb(20, 58, 68), belly=rgb(118, 146, 128), bare=rgb(44, 82, 86), dark=rgb(8, 28, 34), lid=rgb(108, 156, 150), rim=rgb(24, 70, 76),
-			sheen=[rgb(38, 86, 158), rgb(24, 142, 152), rgb(48, 156, 104), rgb(164, 156, 66), rgb(122, 92, 150)], tint=rgb(26, 118, 110), glow=0.76, crest=rgb(120, 132, 100), iris=rgb(214, 138, 46), claw=CLAW),
-		"Rose": dict(hide=rgb(142, 62, 82), back=rgb(92, 38, 58), belly=rgb(206, 156, 142), bare=rgb(120, 66, 78), dark=rgb(46, 18, 30), lid=rgb(202, 134, 140), rim=rgb(112, 50, 68),
-			sheen=[rgb(112, 74, 158), rgb(180, 62, 128), rgb(212, 92, 100), rgb(214, 156, 84), rgb(82, 146, 142)], tint=rgb(160, 60, 104), glow=0.74, crest=rgb(170, 122, 96), iris=rgb(204, 132, 44), claw=CLAW),
+		"RainbowBlack": dict(hide=rgb(60, 60, 72), back=rgb(40, 41, 51), belly=rgb(98, 92, 98), bare=rgb(62, 59, 66), dark=rgb(13, 13, 19), lid=rgb(82, 92, 96), rim=rgb(40, 40, 48),
+			sheen=[rgb(24, 116, 146), rgb(36, 140, 92), rgb(158, 128, 52), rgb(160, 66, 92), rgb(96, 62, 146)], tint=rgb(62, 58, 108), glow=0.8, crest=rgb(134, 122, 106), iris=rgb(68, 40, 20), claw=CLAW),
+		"Violet": dict(hide=rgb(82, 52, 104), back=rgb(52, 34, 72), belly=rgb(140, 106, 142), bare=rgb(84, 62, 96), dark=rgb(26, 16, 36), lid=rgb(128, 96, 142), rim=rgb(66, 42, 86),
+			sheen=[rgb(48, 92, 172), rgb(98, 66, 178), rgb(156, 64, 158), rgb(196, 96, 104), rgb(196, 146, 84)], tint=rgb(80, 68, 132), glow=0.76, crest=rgb(148, 110, 126), iris=rgb(84, 50, 24), claw=CLAW),
+		"Teal": dict(hide=rgb(32, 94, 98), back=rgb(20, 58, 68), belly=rgb(118, 146, 128), bare=rgb(44, 82, 86), dark=rgb(8, 28, 34), lid=rgb(84, 134, 130), rim=rgb(24, 70, 76),
+			sheen=[rgb(38, 86, 158), rgb(24, 142, 152), rgb(48, 156, 104), rgb(164, 156, 66), rgb(122, 92, 150)], tint=rgb(26, 118, 110), glow=0.76, crest=rgb(120, 132, 100), iris=rgb(76, 46, 22), claw=CLAW),
+		"Rose": dict(hide=rgb(138, 70, 82), back=rgb(92, 38, 58), belly=rgb(206, 156, 142), bare=rgb(120, 66, 78), dark=rgb(46, 18, 30), lid=rgb(184, 112, 122), rim=rgb(112, 50, 68),
+			sheen=[rgb(112, 74, 158), rgb(180, 62, 128), rgb(212, 92, 100), rgb(214, 156, 84), rgb(82, 146, 142)], tint=rgb(144, 68, 94), glow=0.74, crest=rgb(170, 122, 96), iris=rgb(74, 42, 22), claw=CLAW),
 	}
 
 	def shape(self):
-		self.hind_leg((0.21, 0.118), 0.12, (0.086, 0.05), (0.054, 0.049), flat=0.62, k=0.16, lean=0.06)
-		self.arm_parts((0.084, 0.052), (0.057, 0.038), k=0.09)
-		self.toes("B", [(0, 0.34), (26, 0.28)], (0.042, 0.028), k=0.025, claw=(0.08, 0.02))
+		self.hind_leg((0.235, 0.132), 0.137, (0.1, 0.064), (0.064, 0.056), flat=0.62, k=0.18, lean=0.066)
+		self.arm_parts((0.096, 0.063), (0.068, 0.046), k=0.1)
+		self.toes("B", [(0, 0.36), (27, 0.3)], (0.05, 0.034), k=0.035, claw=(0.09, 0.0255))
 		for s, sx in SIDES.items():
 			w, x = self.leg_w("B" + s), sx * self.HIND["x"]
-			self.add("heel" + s, lambda P, x=x: Z.sd_ellipsoid(P, (x, -0.285, 0.545), (0.044, 0.052, 0.058)), 0.04, w, "leg")
-			self.add("rump" + s, flat_cone((sx * 0.08, -0.17, 1.57), (sx * 0.065, -0.68, 1.62), 0.16, 0.09, 0.75), 0.15, self.axis_w, "torso")
-			self.add("breast" + s, lambda P, sx=sx: Z.sd_ellipsoid(P, (sx * 0.11, 0.78, 1.61), (0.07, 0.17, 0.14), Z.rot_x(-25)), 0.1, self.axis_w, "torso")
-			a, b = (np.array(self.ARM[n]) * (sx, 1, 1) for n in ("foot", "tip"))
-			self.add("palm" + s, lambda P, a=a, b=b: Z.sd_roundcone(P, a, a + 0.38 * (b - a), 0.037, 0.042), 0.03, self.arm_w(s), "arm")
-			self.fingers(s, a + 0.38 * (b - a), unit(b - a))
+			self.add("heel" + s, lambda P, x=x: Z.sd_ellipsoid(P, (x, -0.318, 0.595), (0.054, 0.062, 0.078)), 0.06, w, "leg")
+			self.add("rump" + s, flat_cone((sx * 0.088, -0.19, 1.73), (sx * 0.072, -0.72, 1.78), 0.176, 0.1, 0.75), 0.165, self.axis_w, "torso")
+			self.add("breast" + s, lambda P, sx=sx: Z.sd_ellipsoid(P, (sx * 0.12, 0.86, 1.76), (0.077, 0.187, 0.154), Z.rot_x(-25)), 0.11, self.axis_w, "torso")
+			self.hand(s)
 			self.sickle(s)
-		self.head("skull", (0, 0.19, 0.012), (0.104, 0.215, 0.1), k=0.08)
-		self.head_cone("snout", (0, 0.33, 0.008), (0, 0.812, -0.024), 0.088, 0.045, k=0.07, squash=(0.76, 1.0))
-		self.head("brow", (0.062, 0.29, 0.078), (0.03, 0.12, 0.02), k=0.055, rot=-8, pair=True)
-		self.head("cheek", (0.05, 0.16, -0.04), (0.048, 0.13, 0.062), k=0.055, pair=True)
-		self.head_cone("jaw", (0, 0.1, -0.084), (0, 0.802, -0.076), 0.044, 0.021, k=0.024, region="jaw", squash=(1.15, 1.0))
-		self.head_cone("crestfoot", (0.052, 0.375, 0.06), (0.074, 0.362, 0.098), 0.034, 0.02, k=0.045, pair=True)
+		self.head("skull", (0, 0.21, 0.013), (0.114, 0.236, 0.108), k=0.088)
+		self.head_cone("snout", (0, 0.36, 0.009), (0, 0.898, -0.029), 0.096, 0.045, k=0.077, squash=(0.76, 1.0))
+		self.head("brow", (0.07, 0.32, 0.084), (0.034, 0.13, 0.022), k=0.06, rot=-8, pair=True)
+		self.head("socket", (0.104, 0.283, 0.094), (0.026, 0.082, 0.017), k=0.026, rot=-6, pair=True)
+		self.head("cheek", (0.055, 0.175, -0.044), (0.053, 0.143, 0.068), k=0.06, pair=True)
+		self.head_cone("jaw", (0, 0.11, -0.092), (0, 0.878, -0.082), 0.048, 0.023, k=0.035, region="jaw", squash=(1.5, 1.0))
+		self.head_cone("crestfoot", (0.052, 0.415, 0.06), (0.079, 0.406, 0.09), 0.052, 0.04, k=0.042, pair=True, squash=(0.9, 1.0))
 
-	def fingers(self, s, at, along):
-		"""Three long fingers side by side in the plane of the palm: a short first one on top, the second the longest."""
-		sx = SIDES[s]
+	CREST = [(0.07, 0.41, 0.076), (0.087, 0.403, 0.1), (0.1, 0.39, 0.126), (0.105, 0.372, 0.156)]  # (x, a, b), root to tip
+
+	def crest(self, s):
+		"""The crest on the lacrimal in front of the eye: it grows out of the brow sideways, then up. A mesh of its own keeps
+		it round; it wears the hide of the brow, which passes into bone towards the tip."""
+		t = np.sin(np.linspace(0, math.pi / 2, 11))  # rings close together over the round tip
+		line = np.array([self.hp(SIDES[s] * x, a, b) for x, a, b in self.CREST])
+		pts = np.stack([[spline(3 * v, list(enumerate(line[:, k]))) for v in t] for k in range(3)], 1)
+		rad = 0.054 * (1 - 0.46 * t) * np.sqrt(1 - t ** 4)
+
+		def paint(P, N, C):
+			region = np.full(len(P), "head", object)
+			return self.hide(P, N, region, C, self.pattern(P, N, region, C)) * (0.94 + 0.09 * smoothstep(-0.2, 0.9, N[:, 2]))[:, None]
+		self.spike("crest" + s, pts, rad, "Head", paint, 12, flat=((1, 0, 0), 0.8), uv=2.0)
+
+	def hand(self, s):
+		"""The palm and three long fingers side by side in its plane, a short first one on top, the second the longest. All of
+		it is skin, so the hand has no seams; only the claws are pieces."""
+		sx, w = SIDES[s], self.arm_w(s)
+		a, b = (np.array(self.ARM[n]) * (sx, 1, 1) for n in ("foot", "tip"))
+		along = unit(b - a)
 		down = unit(np.array([0, 0, -1.0]) + along[2] * along)
-		for i, (long, off, r) in enumerate(((0.15, 0.024, 0.0205), (0.285, 0.0, 0.0215), (0.23, -0.024, 0.0185))):
-			root = at - along * 0.03 - down * off + np.array([sx * 0.005 * (i - 1), 0, 0])
-			spread = unit(along - down * off * 5)
-			pts = [root + spread * long * t + down * 0.24 * long * t * t for t in (0, 0.4, 0.75, 1.0, 1.1)]
-			self.spike(f"finger{s}{i}", pts, (r * 0.6, r, r * 0.92, r * 0.85), f"LegF{s}_Hoof", self.bare, n=7)
-			self.claw(f"clawF{s}{i}", pts[3], unit(pts[3] - pts[2]) + down * 0.2, 0.075, r * 0.85, f"LegF{s}_Hoof", droop=0.65, n=6)
+		at = a + 0.36 * (b - a)
+		self.add("palm" + s, lambda P: Z.sd_roundcone(P, a, at, 0.044, 0.05), 0.045, w, "arm")
+		for i, (long, off, r) in enumerate(((0.17, 0.034, 0.026), (0.29, 0.0, 0.027), (0.235, -0.034, 0.024))):
+			root = at - down * off + np.array([sx * 0.006 * (i - 1), 0, 0])
+			spread = unit(along - down * off * 7)
+			pts = [root + spread * long * t + down * 0.24 * long * t * t for t in (0, 0.4, 0.75, 1.0)]
+			self.add(f"finger{s}{i}", tube(pts, (r * 1.1, r, r * 0.9, r * 0.8), 12), 0.016, w, "arm", 0.012)
+			self.claw(f"clawF{s}{i}", pts[3], unit(pts[3] - pts[2]) + down * 0.2, 0.09, r * 0.84, f"LegF{s}_Hoof", droop=0.65, n=8)
 
 	def sickle(self, s):
 		"""The second toe, on the inside of the foot: held up off the ground, with its enlarged claw."""
 		sx, x = SIDES[s], SIDES[s] * self.HIND["x"]
-		pts = np.array([(x - sx * 0.02, -0.03, 0.055), (x - sx * 0.05, 0.075, 0.1), (x - sx * 0.06, 0.155, 0.165)])
-		fine = smooth_path([(*p, r) for p, r in zip(pts, (0.036, 0.033, 0.029))], 10)
-		self.add("toeup" + s, lambda P: Z.sd_polyline(P, fine[:, :3], fine[:, 3])[0], 0.02, self.leg_w("B" + s), "foot", 0.02)
-		c = pts[-1]
-		hook = [c + (0, y, z) for y, z in ((-0.012, 0.0), (0.04, 0.018), (0.082, 0.002), (0.106, -0.036), (0.108, -0.078))]
-		self.spike("clawup" + s, hook, (0.02, 0.025, 0.021, 0.013), f"LegB{s}_Hoof", self.horny(hook, "claw"), 8, flat=((1, 0, 0), 0.7))
+		pts = [(x - sx * 0.02, -0.03, 0.065), (x - sx * 0.056, 0.085, 0.11), (x - sx * 0.068, 0.17, 0.18)]
+		self.add("toeup" + s, tube(pts, (0.044, 0.039, 0.033), 12), 0.03, self.leg_w("B" + s), "foot", 0.02)
+		c = np.array(pts[-1])
+		hook = smooth_path([c + (0, y, z) for y, z in ((-0.012, -0.002), (0.045, 0.018), (0.092, 0.002), (0.118, -0.04), (0.12, -0.086))], 8)
+		self.spike("clawup" + s, hook, (0.022, 0.028, 0.028, 0.026, 0.022, 0.016, 0.009), f"LegB{s}_Hoof", self.horny(hook, "claw"), 9, flat=((1, 0, 0), 0.72))
 
-	def horny(self, pts, colour, root=None):
-		"""Paint of a smooth horn: darker at its root (or in the colour `root`), paler towards the point."""
+	def horny(self, pts, colour):
+		"""Paint of a smooth horn: darker at its root, paler towards the point."""
 		p, q = np.asarray(pts[0], float), np.asarray(pts[-1], float)
 
 		def paint(P, N, C):
-			c = mix(np.tile(C[root] if root else C[colour] * 0.75, (len(P), 1)), np.minimum(C[colour] * 1.3, 1), smoothstep(0.1, 0.95, Z.seg_t(P, p, q)))
+			c = mix(np.tile(C[colour] * 0.75, (len(P), 1)), np.minimum(C[colour] * 1.3, 1), smoothstep(0.1, 0.95, Z.seg_t(P, p, q)))
 			return c * (0.85 + 0.3 * smoothstep(-0.2, 0.9, N[:, 2]))[:, None]
 		return paint
 
 	def extras(self):
-		"""Teeth, the tongue, and the crest on each lacrimal: out sideways, then curved up."""
-		up = lambda q: 0.022 * (1 - 0.3 * q)
-		self.teeth(True, [0.3, 0.46, 0.61, 0.75, 0.87], up, 0.006, inset=0.008, lean=0.25, n=4)
-		self.teeth(False, [0.38, 0.54, 0.69, 0.82], 0.014, 0.005, inset=0.015, lean=0.2, n=4)
-		self.tongue(0.38, 0.7, 0.026)
-		for s, sx in SIDES.items():
-			pts = [self.hp(sx * x, a, b) for x, a, b in ((0.055, 0.375, 0.074), (0.079, 0.368, 0.098), (0.096, 0.36, 0.118), (0.105, 0.348, 0.143), (0.103, 0.334, 0.166))]
-			pts = smooth_path(pts, 7)
-			self.spike("crest" + s, pts, [0.031 * (1 - 0.86 * (i / 6) ** 2.6) ** 0.75 for i in range(6)], "Head", self.horny(pts, "crest", "hide"), 9, flat=(np.array([1.0, 0, 0]), 0.55), uv=1.5)
+		"""Few, well separated teeth, the tongue and the crests."""
+		up = lambda q: 0.024 * (1 - 0.3 * q)
+		self.teeth(True, [0.3, 0.46, 0.61, 0.75, 0.87], up, 0.0066, inset=0.009, lean=0.25, n=5)
+		self.teeth(False, [0.38, 0.54, 0.69, 0.82], 0.0155, 0.0055, inset=0.0165, lean=0.2, n=5)
+		self.tongue(0.42, 0.77, 0.028)
+		for s in SIDES:
+			self.crest(s)
 
 	def detail(self, P):
-		"""Legs and arms are thin as well: they keep more triangles than the trunk."""
-		return np.minimum(super().detail(P), 1 - 0.3 * smoothstep(1.3, 1.0, P[:, 2]))
+		"""Legs, feet and hands are thin as well: they keep more triangles than the trunk."""
+		thin = np.maximum(smoothstep(1.5, 1.2, P[:, 2]), smoothstep(1.7, 1.55, P[:, 2]) * (P[:, 1] > 0.55))
+		return np.minimum(super().detail(P), 1 - 0.6 * thin)
+
+	def horn(self, P):
+		"""1 at the tip of a crest, 0 where it is still skin."""
+		a, b = self.head_ab(P)
+		return smoothstep(0.115, 0.158, b) * smoothstep(0.12, 0.07, np.abs(a - 0.385)) * smoothstep(0.03, 0.06, np.abs(P[:, 0]))
+
+	def smooth_skin(self, P, region):
+		return 1 - 0.85 * self.horn(P)
 
 	# -- coat --
 	def pattern(self, P, N, region, C):
@@ -156,10 +208,11 @@ class Caihong(Compsognathus):
 		# On the body a breath of it is left, in large clouds over back, thighs and shoulders.
 		cloud = smoothstep(-0.1, 0.22, self.once("veil", P, lambda: fbm(P, 1.7, 3, 9) - 0.5) + 0.12 * N[:, 2])
 		col = mix(col, C["tint"], 0.42 * cloud * smoothstep(-0.6, 0.3, hh + limb) * (1 - 0.7 * k))
-		col = mix(col, hue, np.clip(glow, 0, 0.92))
+		col = mix(col, hue, np.clip(glow + 0.3 * cloud * limb * smoothstep(0.5, 1.3, P[:, 2]), 0, 0.92))
 		self.glow = np.maximum(glow, 0.3 * cloud * (1 - k))
-		return col * (1 + 0.22 * wob)[:, None]
-
+		horn = self.horn(P)
+		self.glow = self.glow * (1 - horn)
+		return mix(col * (1 + 0.22 * wob)[:, None], C["crest"], 0.85 * horn)
 
 	def scales(self, P, region):
 		"""One size all over: small on the body already, and no step where the neck becomes the head."""
@@ -170,7 +223,61 @@ class Caihong(Compsognathus):
 		col = super().hide(P, N, region, C, col)
 		tone = self.once("scales", P, None)[2]  # worked out by the base just now
 		flake = np.cos(TAU * tone[:, None] + np.array([0, 2.1, 4.2]))
-		return np.clip(col * (1 + 0.2 * self.glow[:, None] * flake), 0, 1)
+		self.lit = np.clip(col * (1 + 0.2 * self.glow[:, None] * flake), 0, 1)
+		return self.lit
+
+	def paint(self, P, N, region, variant):
+		"""The base draws the line of the mouth as wide as on a tall snout: on this slim one the scales run on right up to it."""
+		col = super().paint(P, N, region, variant)
+		a, b = self.head_ab(P)
+		gap = np.abs(b - self.lip(a))
+		near = smoothstep(0.005, 0.01, gap) * smoothstep(0.03, 0.02, gap) * (a > self.LIP[0][0] - 0.03) * np.isin(region, ["head", "jaw"]) * self.in_face(P)
+		return mix(col, 0.9 * self.lit, near)
+
+	def self_check(self, clips=None, every=1):
+		"""As in Compsognathus, claws, hands, forearms and feet are tested by winding number, but this hand is skin all the way:
+		points in the webs between the fingers, which lie against the next finger at rest already, are left out."""
+		names = [p["name"] for p in self.pieces]
+		for p in self.pieces:
+			p["name"] = "tooth-" + p["name"]
+		try:
+			bad = super(Compsognathus, self).self_check(clips, every)
+		finally:
+			for p, n in zip(self.pieces, names):
+				p["name"] = n
+		rest = np.array([v.co[:] for v in self.ob.data.vertices])
+		body = self.kind == Z.BODY
+		F = np.array([t for p in self.ob.data.polygons if max(self.kind[i] for i in p.vertices) in (Z.BODY, MOUTH)
+			for t in ((p.vertices[0], p.vertices[i], p.vertices[i + 1]) for i in range(1, len(p.vertices) - 1))])  # the skin, closed by the mouth's lining
+		region = np.full(len(rest), "", object)
+		region[body] = self.regions(rest[body])
+		claw = np.array([k >= PIECE and names[k - PIECE].startswith("claw") for k in self.kind])
+		claw[claw] = self.sdf(rest[claw]) > 0.0234  # not the roots, which sit in the skin of finger and toe
+		elbow, wrist = (np.array(self.ARM[n]) for n in ("joint", "foot"))
+		limb = (region == "arm") & (Z.seg_t(np.abs(rest * (1, 0, 0)) + rest * (0, 1, 1), elbow, wrist) > 0.35) | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 0.42) & (rest[:, 2] > 0.1)
+		idx = np.nonzero(claw | limb)[0]
+
+		def inside(V, idx):
+			n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+			nv = np.zeros_like(V)
+			for k in range(3):
+				np.add.at(nv, F[:, k], n)
+			out = 0.006 * nv[idx] / np.maximum(np.linalg.norm(nv[idx], axis=1), 1e-9)[:, None]
+			return np.abs(winding(V[idx] + out * limb[idx][:, None], V[F])) > 0.6
+		web = inside(rest, idx)
+		self.web = rest[idx[web]]
+		part = lambda i: names[self.kind[i] - PIECE] if self.kind[i] >= PIECE else str(region[i])
+		print(f"  {len(idx)} points of claws, hands, forearms and feet; {web.sum()} of them left out")
+		idx = idx[~web]
+		cut = []
+		for clip in clips or [c for c in self.CLIPS if c != "Squint"]:
+			hits = {}
+			for f in range(0, self.CLIPS[clip] + 1, every):
+				for i in idx[inside(self.pose_verts(clip, f), idx)]:
+					hits.setdefault(part(i), []).append((f, int(i)))
+			cut += [f"{clip}: {len({i for _, i in h})} points of {n} are inside the body in frames {sorted({f for f, _ in h})}" for n, h in hits.items()]
+		print("\n".join("  WRONG " + b for b in cut) if cut else "  they stay outside the skin", flush=True)
+		return bad + cut
 
 
 if __name__ == "__main__":
