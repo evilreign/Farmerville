@@ -56,7 +56,7 @@ def from_head(p):
 def lip_z(H):
 	"""Height of the closed lips, head units: turned down a little at the corner, and the upper lip hangs in front."""
 	y = H[:, 1]
-	return -0.75 + 0.05 * smoothstep(3.0, 3.4, y) - 0.045 * smoothstep(3.6, 4.05, y)
+	return -0.75 + 0.05 * smoothstep(3.0, 3.4, y) - 0.03 * smoothstep(3.6, 4.05, y)
 
 
 def swing(H, deg):
@@ -89,8 +89,8 @@ SKULL = [(-0.5, 0.42, 0.42, -0.7), (-0.2, 0.6, 0.62, -0.95), (0.2, 0.73, 0.62, -
 	(2.2, 0.71, 0.28, -1.0), (2.7, 0.65, 0.26, -0.94), (3.1, 0.62, 0.3, -0.9), (3.5, 0.61, 0.3, -0.9), (3.75, 0.59, 0.2, -0.9), (3.93, 0.56, 0.03, -0.92),
 	(4.07, 0.5, -0.17, -0.9), (4.14, 0.36, -0.34, -0.8)]
 JAW = [(-0.4, 0.5, -0.3, -1.25), (0.2, 0.62, -0.3, -1.62), (0.8, 0.66, -0.3, -1.72), (1.4, 0.62, -0.3, -1.62), (2.0, 0.57, -0.35, -1.46), (2.6, 0.55, -0.4, -1.3),
-	(3.1, 0.56, -0.4, -1.2), (3.5, 0.55, -0.4, -1.17), (3.75, 0.54, -0.4, -1.16), (3.95, 0.5, -0.45, -1.14), (4.07, 0.38, -0.5, -1.04)]
-NOSTRIL = np.array([(0.62, 3.86, -0.27, 0.1), (0.66, 3.76, -0.17, 0.09), (0.69, 3.64, -0.1, 0.07), (0.7, 3.52, -0.1, 0.045), (0.69, 3.41, -0.15, 0.02)])  # a big comma, its tail up and back
+	(3.1, 0.56, -0.4, -1.2), (3.5, 0.55, -0.4, -1.17), (3.8, 0.55, -0.4, -1.18), (4.0, 0.52, -0.45, -1.16), (4.12, 0.4, -0.5, -1.06)]
+NOSTRIL = np.array([(0.65, 3.83, -0.27, 0.085), (0.675, 3.76, -0.2, 0.08), (0.695, 3.67, -0.15, 0.06), (0.7, 3.58, -0.14, 0.035), (0.69, 3.5, -0.17, 0.012)])  # a comma, its tail up and back
 
 
 def curve(base, start, turn, length, n):
@@ -218,7 +218,7 @@ class WoollyRhino(GemAnimal):
 		"Flee": dict(duty=0.33, exc=3.3, lift=0.85, flex=66, phase={"BL": 0.0, "BR": 0.11, "FL": 0.45, "FR": 0.57}),
 	}
 	VOXEL = 0.045
-	TRIS = 2900
+	TRIS = 3400
 	MAX_TRIS = 14500  # with the hair
 	MAX_KB = 7168
 	TEX_RES = 2048
@@ -384,7 +384,7 @@ class WoollyRhino(GemAnimal):
 		q[:, 0] = np.abs(q[:, 0])
 		near = (q[:, 1] > 2.9) & (q[:, 1] < 4.4) & (np.abs(q[:, 2]) < 0.7) & (d < 0.4)
 		if near.any():
-			d[near] = -smin(-d[near], self.nostril(q[near]), 0.05)
+			d[near] = -smin(-d[near], self.nostril(q[near]), 0.09)
 		return np.maximum(d, -P[:, 2])
 
 	@staticmethod
@@ -399,7 +399,7 @@ class WoollyRhino(GemAnimal):
 		room = lambda q, z, h, x: sd_roundbox(q, (0, 3.38, z), (x, 0.36, h), 0.1)
 		up = np.maximum(np.maximum(self.shut_sdf(P), lip_z(H) - H[:, 2]), -room(H, -0.6, 0.2, 0.42))
 		low = np.maximum(np.maximum(self.shut_sdf(from_head(C)), C[:, 2] - lip_z(C)), -room(C, -0.82, 0.13, 0.36))
-		low = np.maximum(low, C[:, 1] - 4.03 + 0.3 * C[:, 0] ** 2 + 3.5 * np.clip(-0.8 - C[:, 2], 0, 0.4) ** 2)  # behind the hanging upper lip
+		low = np.maximum(low, C[:, 1] - 4.11 + 0.2 * C[:, 0] ** 2 + 1.2 * np.clip(-0.8 - C[:, 2], 0, 0.4) ** 2)  # behind the hanging upper lip
 		return up, low
 
 	@staticmethod
@@ -583,7 +583,7 @@ class WoollyRhino(GemAnimal):
 		hole = smoothstep(0.3, 0.12, self.nostril(H * np.where(H[:, :1] < 0, (-1, 1, 1), (1, 1, 1))))
 		eyes = np.max([smoothstep(4.2, 3.4, _len(verts - e["c"]) / e["r"]) for e in self.eyes.values()], 0)
 		feet = smoothstep(0.75, 0.5, verts[:, 2])
-		keep = np.max([0.8 * face, 0.98 * eyes, 0.94 * mouth, 0.95 * smoothstep(3.3, 3.6, H[:, 1]) * inside, 0.97 * hole, 0.7 * feet], 0)
+		keep = np.max([0.8 * face, 0.98 * eyes, 0.94 * mouth, 0.95 * smoothstep(3.3, 3.6, H[:, 1]) * inside, 0.97 * hole, 0.88 * feet], 0)
 		group = ob.vertex_groups.new(name="keep")
 		for i, w in enumerate(np.round(1 - keep, 2)):
 			group.add([i], float(w), "REPLACE")
@@ -627,7 +627,7 @@ class WoollyRhino(GemAnimal):
 	def uv_scale(self, c):
 		H = to_head(c[None])[0]
 		if H[1] > 1.35:
-			return 2.6
+			return 3.0
 		if H[1] > 0.3 and abs(H[0]) < 1:
 			return 1.5
 		if c[2] < 0.8:
@@ -691,7 +691,7 @@ class WoollyRhino(GemAnimal):
 	# -- the coat --
 	STRIP = 0.76  # the skin's share of the texture's height; the drawn locks lie above it
 	TONES, DRAWN = 16, 5  # colours and drawings of locks in that strip: DRAWN rows of TONES
-	LOCKS, GAP = 2250, 0.84  # at most so many locks; GAP: how far apart
+	LOCKS, GAP = 2070, 0.865  # at most so many locks; GAP: how far apart
 
 	def lie(self, P, N, region):
 		"""The way the hair hangs: parted along the spine, back a little and down the sides, always down."""
@@ -731,12 +731,14 @@ class WoollyRhino(GemAnimal):
 		L = np.where(head, np.where(back > 0, 0.24 + 0.5 * smoothstep(0, 1.3, back) + 0.4 * smoothstep(-0.8, -1.4, H[:, 2]) * smoothstep(0, 0.5, back), 0), L)
 		# Nothing may brush the ground, nor bury the toes.
 		floor = np.where(on("leg"), 0.42, np.where(on("tail"), 2.0, np.where(on("foot"), 0.3, 0.85)))
-		L = np.where(on("foot"), 0.5 * smoothstep(0.4, 0.55, z), L)
+		L = np.where(on("foot"), 0.6 * smoothstep(0.38, 0.6, z), L)
 		L = np.minimum(L, (z - floor) / 0.85)
 		chance = (L > np.where(head, 0.12, 0.2)) * np.clip(0.105 / np.maximum(L * (0.1 + 0.115 * L), 0.05), 0.16, 1)  # as thick a coat of short hair as of long
 		chance = np.where(np.abs(x) < 0.6, np.minimum(1, chance * (1 + 2.0 * smoothstep(0.5, 0.9, N[:, 2]))), chance)  # no bald parting
+		chance = np.where(on("foot"), 0.55 * chance, chance)  # a loose fringe over the toes, not a frill
 		chance *= self.shut_sdf(P + N * 0.12) > 0.045  # not deep in a fold
-		chance = np.where(head, chance * (1 - 0.2 * smoothstep(0.35, 0.0, back)), chance)  # they thin out into the short hair of the face
+		chance = np.where(head, chance * (1 - 0.45 * smoothstep(0.4, 0.0, back)) * (1 + 0.5 * smoothstep(0.4, 0.7, N[:, 2])), chance)  # they thin out into the short hair of the face
+		chance[head & (back < 0.35) & (N[:, 2] < -0.2)] = 0  # these would hang loose in the air under the jaw
 		for e in self.eyes.values():
 			chance *= _len(P - e["c"]) > 2.9 * e["r"]
 		for sx in (-1, 1):
@@ -798,7 +800,7 @@ class WoollyRhino(GemAnimal):
 		D = mix(D, np.stack([side * (0.16 + 2.2 * np.abs(P[:, 0])), np.full(n, -1.0), np.full(n, -0.25)], 1), top)
 		L = L * (1 - 0.35 * top)
 		steps = 12
-		rise = np.where(head, 0.012 + 0.07 * L * rng.random(n), 0.03 + 0.12 * rng.random(n) ** 1.5 * np.minimum(L, 1.2)) * (1 - 0.8 * top)  # how far the end stands off
+		rise = np.where(head, 0.008 + 0.035 * L * rng.random(n), 0.03 + 0.12 * rng.random(n) ** 1.5 * np.minimum(L, 1.2)) * (1 - 0.8 * top)  # how far the end stands off
 		me.calc_loop_triangles()
 		tree = BVHTree.FromPolygons([tuple(q) for q in P0], [t.vertices[:] for t in me.loop_triangles])
 
@@ -839,7 +841,7 @@ class WoollyRhino(GemAnimal):
 		pts, nrm = np.array(pts), np.array(nrm)  # step, lock, xyz
 		pts[..., 2] = np.maximum(pts[..., 2], 0.05)
 		wide = np.where(head, 0.05 + 0.15 * L, 0.14 + 0.075 * L) * rng.uniform(0.75, 1.25, n)
-		wide = wide * (1 - 0.3 * fine(P)) * np.where(np.isin(region, ["head", "neck"]), 1, 1.13)
+		wide = wide * (1 - 0.3 * fine(P)) * np.where(np.isin(region, ["head", "neck"]), 1.06, 1.22)
 		three = (rng.random(n) < 0.3) & (L > 0.5) & (fine(P) < 0.5)
 		wide = np.where(three, 1.3 * wide, wide)
 		V, U, G = [], [], []
@@ -874,7 +876,7 @@ class WoollyRhino(GemAnimal):
 		for i, (a, b) in enumerate(((-0.2, -0.34), (0.22, 0.02), (0.22, 0.34))):
 			at(steps * tips[:, i], (np.where(three, b, a) + rng.uniform(-0.2, 0.2, n)) * one)
 		crest = smoothstep(0.7, 0.45, np.abs(P[:, 0])) * smoothstep(0.15, 0.4, N[:, 2])  # nothing stands up along the nape and the spine
-		V = [v - N * (crest * np.maximum(0, over(v) - 0.06))[:, None] for v in V]
+		V = [v - N * (crest * np.maximum(0, over(v) - np.where(head, 0.03, 0.06)))[:, None] for v in V]
 		V, U, G = np.stack(V, 1), np.stack(U, 1), np.stack(G, 1)  # lock, 8 vertices
 		F2 = [(0, 2, 1), (0, 3, 2), (1, 2, 5), (2, 3, 6)]
 		F3 = [(0, 2, 1), (0, 3, 2), (0, 4, 3), (1, 2, 5), (2, 3, 6), (3, 4, 7)]
@@ -958,12 +960,14 @@ class WoollyRhino(GemAnimal):
 					G[b].add(list(range(n, n + m)), w, "REPLACE")
 
 	# -- colour --
-	BARE = dict(skin=rgb(130, 97, 74), crease=rgb(44, 34, 32), nail=rgb(120, 104, 86), foot=rgb(70, 57, 50), horn=rgb(124, 102, 78), horn_low=rgb(84, 67, 54), horn_tip=rgb(170, 148, 116), iris=rgb(58, 35, 22))
+	BARE = dict(skin=rgb(134, 98, 74), crease=rgb(44, 34, 32), nail=rgb(120, 104, 86), foot=rgb(70, 57, 50), horn=rgb(124, 102, 78), horn_low=rgb(84, 67, 54), horn_tip=rgb(170, 148, 116), iris=rgb(58, 35, 22))
 	COATS = {
-		"Brown": dict(BARE, back=rgb(82, 55, 38), side=rgb(106, 69, 45), low=rgb(78, 50, 35), limb=rgb(66, 44, 33), neck=rgb(118, 78, 51), face=rgb(108, 74, 52)),
-		"Ginger": dict(BARE, back=rgb(140, 72, 34), side=rgb(178, 98, 48), low=rgb(134, 68, 34), limb=rgb(108, 56, 32), neck=rgb(192, 112, 58), face=rgb(160, 98, 58), skin=rgb(142, 100, 74)),
-		"Sandy": dict(BARE, back=rgb(172, 134, 88), side=rgb(204, 166, 114), low=rgb(166, 126, 82), limb=rgb(138, 102, 68), neck=rgb(214, 180, 128), face=rgb(186, 152, 112), skin=rgb(162, 128, 98), crease=rgb(66, 50, 44), foot=rgb(98, 80, 68)),
-		"Dark": dict(BARE, back=rgb(46, 38, 36), side=rgb(68, 55, 49), low=rgb(46, 38, 36), limb=rgb(42, 35, 34), neck=rgb(82, 67, 58), face=rgb(74, 61, 54), skin=rgb(86, 70, 60), crease=rgb(30, 25, 25), foot=rgb(50, 43, 41), nail=rgb(92, 82, 72), horn=rgb(104, 88, 71), horn_low=rgb(62, 52, 45)),
+		"Brown": dict(BARE, back=rgb(86, 54, 34), side=rgb(116, 72, 44), low=rgb(82, 50, 33), limb=rgb(68, 43, 31), neck=rgb(130, 83, 51), face=rgb(118, 78, 52)),
+		"Ginger": dict(BARE, back=rgb(150, 70, 28), side=rgb(194, 98, 42), low=rgb(144, 66, 29), limb=rgb(114, 54, 28), neck=rgb(208, 114, 54), face=rgb(176, 100, 56), skin=rgb(158, 104, 76), crease=rgb(62, 40, 34)),
+		"Sandy": dict(BARE, back=rgb(160, 118, 74), side=rgb(190, 146, 98), low=rgb(154, 110, 68), limb=rgb(130, 91, 58), neck=rgb(198, 154, 106), face=rgb(180, 138, 98), skin=rgb(172, 132, 104), crease=rgb(76, 56, 48), foot=rgb(98, 78, 66),
+			horn=rgb(138, 114, 86), horn_low=rgb(98, 78, 62), horn_tip=rgb(186, 164, 130)),
+		"Dark": dict(BARE, back=rgb(36, 29, 27), side=rgb(54, 44, 40), low=rgb(37, 30, 28), limb=rgb(34, 28, 26), neck=rgb(66, 54, 48), face=rgb(62, 51, 46), skin=rgb(78, 65, 59), crease=rgb(24, 21, 22), foot=rgb(44, 39, 39), nail=rgb(86, 78, 71),
+			horn=rgb(94, 82, 70), horn_low=rgb(52, 45, 42), horn_tip=rgb(150, 134, 112)),
 	}
 
 	def tint(self, P, N, region, variant):
@@ -982,8 +986,8 @@ class WoollyRhino(GemAnimal):
 		return c * (1 + 0.16 * (fbm(P, 1.1, 2, 8) - 0.5))[:, None]
 
 	# Folds of loose skin round the eye, as arcs in eye radii: middle (forward, up), half axes, from and to which angle, depth.
-	LID_FOLDS = ((0.0, 0.1, 1.55, 1.12, 15, 172, 1.0), (-0.15, 0.3, 2.05, 1.6, 45, 170, 0.6), (0.0, -0.1, 1.5, 1.08, -168, -18, 1.0), (-0.1, -0.3, 1.95, 1.5, -158, -28, 0.9),
-		(-0.2, -0.6, 2.4, 1.85, -140, -40, 0.65), (-3.1, 0.55, 1.7, 0.5, -80, 5, 0.55), (-3.2, -0.5, 1.8, 0.55, -5, 75, 0.5))
+	LID_FOLDS = ((0.0, 0.1, 1.6, 1.12, 5, 175, 1.0), (-0.5, 0.55, 2.3, 1.55, 60, 150, 0.45), (0.05, -0.12, 1.55, 1.1, -172, -10, 0.9), (0.35, -0.5, 1.9, 1.5, -125, -15, 0.6),
+		(-0.5, -0.95, 2.6, 1.75, -150, -70, 0.4), (-3.1, 0.55, 1.7, 0.5, -80, 5, 0.5), (-3.2, -0.5, 1.8, 0.55, -5, 75, 0.45))
 
 	def wrinkles(self, P):
 		"""Height of the bare hide of the face, 0 or lower in a crease: folds that run in arcs over the nostrils and across the nose,
@@ -995,24 +999,25 @@ class WoollyRhino(GemAnimal):
 		d = self.nostril(X)
 		f = np.zeros(len(P))
 		behind = smoothstep(3.95, 3.6, y) * smoothstep(1.7, 2.3, y)
-		for i, (at, k) in enumerate(((0.13, 0.7), (0.25, 0.85), (0.4, 0.75), (0.58, 0.6), (0.8, 0.45))):
-			w = 0.013 + 0.006 * noise(H, 1.5, i)
-			f = np.maximum(f, k * behind * line(d - at - 0.16 * (noise(H, 1.8, 20 + i) - 0.5) - 0.05 * (noise(H, 5, 30 + i) - 0.5), w) * smoothstep(0.34, 0.55, noise(H, 2.4, 40 + i)))
+		for i, (at, k) in enumerate(((0.15, 0.75), (0.34, 0.7), (0.62, 0.5))):
+			w = 0.011 + 0.014 * noise(H, 1.5, i)
+			f = np.maximum(f, k * behind * line(d - at - 0.3 * (noise(H, 1.6, 20 + i) - 0.5) - 0.05 * (noise(H, 5, 30 + i) - 0.5), w) * smoothstep(0.36, 0.66, noise(H, 2.1, 40 + i)))
 		q = X * np.array((0.6, 1, 1)) + 0.12 * np.stack([noise(X, 2.0, k) - 0.5 for k in (1, 2, 3)], 1)
 		f = np.maximum(f, 0.6 * folds(q, (0, 1, 0.3), 3.6, 3, 0.2) * smoothstep(-0.1, 0.12, z) * smoothstep(1.5, 1.9, y))  # across the bridge
 		f = np.maximum(f, 0.45 * folds(X, (0.6, 1, 0.0), 6.0, 5, 0.25) * smoothstep(0.32, 0.08, np.abs(z - lip_z(H))) * smoothstep(2.9, 3.2, y))  # short ones that run to the lips
-		f = np.maximum(f, 0.4 * folds(H * (0.7, 1, 1) + 0.15 * noise(H, 3, 6)[:, None], (0.2, 0.3, 1), 6.5, 11, 0.3) * smoothstep(3.75, 3.95, y) * smoothstep(-0.75, -0.6, z) * smoothstep(0.62, 0.45, X[:, 0]))  # over the front of the nose
+		f = np.maximum(f, 0.28 * folds(H * (0.7, 1, 1) + 0.15 * noise(H, 3, 6)[:, None], (0.2, 0.3, 1), 6.5, 11, 0.3) * smoothstep(3.75, 3.95, y) * smoothstep(-0.75, -0.6, z) * smoothstep(0.62, 0.45, X[:, 0]))  # over the front of the nose
 		f = np.maximum(f, 0.3 * folds(q, (0, 0.8, 0.5), 5.0, 9, 0.35))
 		for e in self.eyes.values():
 			mine = np.nonzero(_len(P - e["c"]) < 6 * e["r"])[0]
 			if len(mine):
 				a, b, _, _ = self.eye_plane(P[mine], e)
-				a, b = a + 0.3 * (noise(P[mine], 5, 7) - 0.5), b + 0.3 * (noise(P[mine], 5, 8) - 0.5)
+				a, b = a + 0.55 * (noise(P[mine], 4, 7) - 0.5), b + 0.55 * (noise(P[mine], 4, 8) - 0.5)
 				ring = 0
+				broad = 0.07 + 0.13 * noise(P[mine], 5, 9)  # a fold opens and closes along its way
 				for ca, cb, ea, eb, t0, t1, k in self.LID_FOLDS:
 					u, v = (a - ca) / ea, (b - cb) / eb
 					t = np.degrees(np.arctan2(v, u))
-					ring = np.maximum(ring, k * line((np.hypot(u, v) - 1) * min(ea, eb), 0.1) * smoothstep(t0, t0 + 30, t) * smoothstep(t1, t1 - 30, t))
+					ring = np.maximum(ring, k * line((np.hypot(u, v) - 1) * min(ea, eb), broad) * smoothstep(t0, t0 + 50, t) * smoothstep(t1, t1 - 50, t))
 				f[mine] = np.maximum(f[mine] * smoothstep(2.2, 3.6, np.hypot(a, b)), ring)
 		return -0.03 * f + 0.007 * (fbm(P, 14, 3, 4) - 0.5)
 
@@ -1047,13 +1052,13 @@ class WoollyRhino(GemAnimal):
 		nz = N[:, 2]
 		head = on("head") * 1.0
 		col = self.tint(Q, N, region, variant)
-		col = np.where((on("head") | on("foot", "toe"))[:, None], col, col * 0.82)  # the undercoat lies in the shade of the locks
+		col = np.where((on("head") | on("foot", "toe"))[:, None], col, col * 1.03)  # the undercoat lies in the shade of the locks: paler, or it shows as dark gaps
 		# The bare hide of the muzzle, over the nose and round the eyes; short hair closes in from the cheeks and the brow.
 		eye = np.full(len(P), 9.0)
 		for e in self.eyes.values():
 			eye = np.minimum(eye, _len(P - e["c"]) / e["r"])
-		edge = 2.35 - 0.35 * smoothstep(-0.1, 0.25, hz) + 0.35 * smoothstep(-0.6, -1.1, hz)
-		bare = head * np.maximum(smoothstep(edge - 0.35, edge + 0.3, hy + 0.2 * hair + 0.35 * (fbm(Q, 1.6, 2, 6) - 0.5)), smoothstep(3.6, 2.0, eye + 0.4 * hair))
+		edge = 2.4 - 0.35 * smoothstep(-0.1, 0.25, hz) + 0.35 * smoothstep(-0.6, -1.1, hz) - 0.7 * smoothstep(0.5, 0.2, np.abs(hz + 0.2))  # further back before the eye
+		bare = head * np.maximum(smoothstep(edge - 0.6, edge + 0.55, hy + 0.5 * hair + 0.45 * (fbm(Q, 1.6, 2, 6) - 0.5)), smoothstep(4.0, 1.9, eye + 0.9 * hair))
 		hide = C["skin"] * (0.9 + 0.24 * fbm(Q, 2.2, 3, 12))[:, None]
 		hide = mix(hide, C["crease"], 0.35 * smoothstep(3.35, 3.95, hy))  # darker on the lips
 		col = mix(col, hide, 0.94 * bare)
@@ -1061,23 +1066,27 @@ class WoollyRhino(GemAnimal):
 		k = bare * (kinds == Z.BODY)
 		col = col * (1 + 0.75 * k * np.clip(lit, -0.5, 0.45))[:, None]
 		col = mix(col, C["crease"], 0.5 * k * deep)
-		col = mix(col, C["crease"] * 0.6, 0.9 * head * smoothstep(0.035, 0.012, seam) * smoothstep(2.95, 3.06, hy))  # the line of the mouth
+		col = mix(col, C["crease"] * 0.6, 0.45 * head * smoothstep(0.11, 0.02, lip_z(H) - hz) * (hz < lip_z(H)) * smoothstep(3.0, 3.25, hy))  # the shade under the upper lip
+		col = mix(col, C["crease"] * 0.45, 0.95 * head * smoothstep(0.045, 0.022, seam) * smoothstep(2.86, 3.02, hy))  # the line of the mouth
 		for e in self.eyes.values():  # the bare edge of the lids
 			mine = (np.sign(P[:, 0]) == e["sx"]) & (_len(P - e["c"]) < 3 * e["r"])
 			_, _, d, rho = self.eye_plane(P[mine], e)
 			col[mine] = mix(col[mine], C["crease"] * 0.7, 0.9 * smoothstep(1.35, 1.1, np.where(d > 0, rho, 9)))
 		X = np.stack([ax, hy, hz], 1)
-		hole = self.nostril(X)
-		col = mix(col, C["crease"] * 0.35, 0.95 * head * smoothstep(0.035, -0.02, hole))
+		flat = np.array((0, 1, 1))
+		hole = np.where(hy > 3.3, sd_polyline(X * flat, NOSTRIL[:, :3] * flat, NOSTRIL[:, 3], margin=1.0)[0], 1.0)
+		col = mix(col, C["crease"] * 0.3, 0.95 * head * smoothstep(0.3, 0.4, ax) * smoothstep(0.035, -0.015, hole))  # dark within, soft at the rim
 		for i, q in enumerate(HORNS):  # rough dark skin round the foot of each horn
 			d = np.hypot(ax / (q["thick"][0] * 1.5), (hy - q["line"][1, 0]) / (q["deep"][0] * 1.22)) + 0.35 * (noise(Q, 9, i) - 0.5)
 			col = mix(col, C["horn_low"] * 0.8, 0.8 * head * smoothstep(1.15, 0.9, d) * smoothstep(0.0, 0.12, hz))
 		# Feet: tough dark skin under the last hair, three broad nails.
 		foot = on("foot") * smoothstep(0.62, 0.42, Q[:, 2] + 0.05 * hair)
 		col = mix(col, C["foot"] * (0.88 + 0.3 * fbm(Q, 5, 3, 2))[:, None], 0.9 * foot)
-		nail = on("toe") * 1.0
+		near = np.nonzero(Q[:, 2] < 0.6)[0]
+		nail = np.zeros(len(P))
+		nail[near] = smoothstep(0.045, 0.005, np.min([p.sdf(Q[near]) for p in self.PARTS if p.region == "toe"], 0))
 		col = mix(col, C["nail"] * (0.9 + 0.2 * noise(Q * (1, 1, 0.2), 16, 3))[:, None], nail)
-		shade = (1 - 0.42 * crease * (1 - 0.3 * head)) * (0.94 + 0.1 * smoothstep(-0.3, 0.9, nz))
+		shade = (1 - 0.3 * crease) * (0.94 + 0.1 * smoothstep(-0.3, 0.9, nz))
 		amount = np.where(head > 0, 0.55, np.where(on("foot", "toe"), 0.13, 0.6)) * (1 - 0.92 * bare) * (1 - nail)
 		col = col * (shade * (1 + amount * hair))[:, None]
 		# Inside the mouth: dark lips, then the palate and the floor.
@@ -1157,7 +1166,7 @@ class WoollyRhino(GemAnimal):
 				g = q - j
 				tone += amp * (rnd[j % 64] * (1 - g) + rnd[(j + 1) % 64] * g) * 1.5
 			light = 0.88 + 0.12 * smoothstep(0.0, 0.5, U + 0.12 * tone) + 0.07 * smoothstep(0.4, 1.0, U + 0.25 * tone)
-			light = light * (1 + 0.3 * tone) * (0.98, 1.02, 1.0, 0.965, 1.035)[r]
+			light = light * (1 + 0.36 * tone) * (0.98, 1.02, 1.0, 0.965, 1.035)[r]
 			for t in range(self.TONES):
 				c = self.tones[t, 3 * i:3 * i + 3]
 				warm = c * light[..., None]

@@ -4,7 +4,7 @@
 
 The yeti of legend as a great ape that walks upright: the head of a silverback gorilla, the long hair of an orangutan.
 
-About 10 studs to the crown and 5.5 wide at the shoulders, in a coat of about 2,000 hanging locks of long hair. The LegF* bones
+About 10 studs to the crown and 5.5 wide at the shoulders, in a coat of about 1,550 hanging locks of long hair. The LegF* bones
 are its arms (LegF*_Hoof the hand, then Fingers, Tips and Thumb), the LegB* bones its legs. No tail.
 
 Measured on photos of silverbacks, as shares of the head from chin to crown (2.4 studs, a quarter of the height): eyes 0.50 up,
@@ -22,6 +22,7 @@ import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fur_locks  # noqa: E402
@@ -44,7 +45,7 @@ EYE_X, EYE_Z = 0.25, -0.01
 MOUTH_Z, MOUTH_U, AXIS_Y, AXIS_R = -0.735, 0.43, 0.35, 0.62  # the mouth lies on the round of the muzzle: u runs along it, about an upright axis
 JAW_AT = np.array((0, 0.0, -0.22))
 
-HAND, TONGUE, TOOTH = 4, 5, 6  # vertex kinds after those of zone6_common (HAND: fingers and toes)
+HAND, TONGUE, TOOTH, NAIL = 4, 5, 6, 7  # vertex kinds after those of zone6_common (HAND: fingers and toes)
 
 
 def to_head(P):
@@ -65,9 +66,9 @@ def on_muzzle(u, z, h):
 
 
 def lip_z(u):
-	"""Height of the closed lips: level as seen from the front, so a little lower at the corners, which lie further back."""
+	"""Height of the closed lips: the corners turn up a little, which gives the calm look."""
 	k = np.abs(u) / MOUTH_U
-	return MOUTH_Z + 0.012 - 0.04 * np.minimum(k, 1.2) ** 2
+	return MOUTH_Z + 0.005 + 0.03 * np.minimum(k, 1.2) ** 2
 
 
 def polyline(x, z, pts):
@@ -108,23 +109,42 @@ def tube(pts, radii, back, sides):
 def digits():
 	"""The right hand's and foot's fingers and toes: (name, centre line, radii, the way the nail faces)."""
 	out = []
-	for i, (y, L, r) in enumerate(((0.74, 0.93, 0.128), (0.51, 1.05, 0.135), (0.28, 0.98, 0.13), (0.07, 0.78, 0.115))):
-		p, a, pts = np.array((2.15, y, 2.72)), 0.0, []
-		for step, turn in ((0, 0), (0.26, 2), (0.24, 14), (0.22, 24), (0.2, 26), (0.14, 16)):  # hanging, softly curled towards the thigh
-			a += math.radians(turn)
-			p = p + step * L * np.array((-math.sin(a), 0.04 * (0.4 - y), -math.cos(a)))
+	turns = (0, 4, 18, 16, 20, 12, 6, 0)
+	shape = np.array((0.95, 0.9, 1.07, 0.92, 0.99, 0.93, 0.76, 0.42))
+	for i, (y, L, r, curl, splay) in enumerate(((0.75, 1.0, 0.12, 0.7, 0.05), (0.53, 1.1, 0.126, 0.92, 0.012), (0.31, 1.03, 0.12, 1.1, -0.025), (0.11, 0.86, 0.106, 1.3, -0.06))):
+		p, a, pts = np.array((2.15, y, 2.74)), 0.0, []
+		for step, turn in zip((0, 0.24, 0.22, 0.13, 0.17, 0.12, 0.075, 0.04), turns):  # hanging, softly curled towards the thigh
+			a += math.radians(turn * curl)
+			p = p + step * L * np.array((-math.sin(a), splay * math.cos(a), -math.cos(a)))
 			pts.append(p)
-		out.append((f"finger{i}", np.array(pts), r * np.array((0.95, 1.08, 0.98, 1.0, 0.9, 0.62)), np.array((1.0, 0, 0.0))))
-	pts = path([(2.09, 0.62, 3.0), (2.0, 0.9, 2.78), (1.91, 1.03, 2.52), (1.84, 1.05, 2.3)], 5)
-	out.append(("thumb", pts, np.array((0.15, 0.15, 0.135, 0.125, 0.08)), np.array((0.75, 0.65, 0.1))))
+		out.append((f"finger{i}", np.array(pts), r * shape, np.array((1.0, 0, 0.0))))
+	pts = path([(2.09, 0.6, 3.02), (2.03, 0.88, 2.8), (1.95, 1.03, 2.55), (1.88, 1.07, 2.34), (1.83, 1.06, 2.2)], 7)
+	out.append(("thumb", pts, np.array((0.15, 0.148, 0.128, 0.14, 0.13, 0.105, 0.055)), np.array((0.75, 0.65, 0.1))))
 	gx, gy = LEG["ground"]
-	for i, (x, y, r) in enumerate(((-0.05, 1.12, 0.145), (0.18, 1.08, 0.138), (0.38, 0.98, 0.128), (0.55, 0.82, 0.115))):
-		tip = np.array((gx + x * 1.06, gy + y, r * 0.96))
-		pts = path([tuple(tip + (-0.06 * x, -0.5, 0.09)), tuple(tip + (-0.03 * x, -0.22, 0.05)), tuple(tip)], 4)
-		out.append((f"toe{i}", pts, r * np.array((1.0, 1.05, 1.0, 0.68)), np.array((0, 0.25, 1.0))))
-	pts = path([(gx - 0.2, gy - 0.05, 0.24), (gx - 0.37, gy + 0.38, 0.21), (gx - 0.46, gy + 0.76, 0.17)], 4)
-	out.append(("bigtoe", pts, np.array((0.2, 0.2, 0.19, 0.125)), np.array((-0.15, 0.2, 1.0))))
+	toe = ((-0.54, 0.24, 1.0), (-0.36, 0.265, 1.02), (-0.2, 0.2, 0.9), (-0.1, 0.15, 1.0), (-0.03, 0.125, 0.8), (0.0, 0.11, 0.42))
+	for i, (x, y, r) in enumerate(((-0.09, 1.2, 0.138), (0.14, 1.13, 0.13), (0.345, 1.0, 0.122), (0.52, 0.83, 0.114))):  # arched, the pads on the ground
+		k = r / 0.13
+		pts = [(gx + x * (1 + 0.12 * d), gy + y + d, z * k) for d, z, _ in toe]
+		out.append((f"toe{i}", np.array(pts), r * np.array([q for _, _, q in toe]), np.array((0, 0.45, 1.0))))
+	pts = [(gx + x, gy + y, z) for x, y, z in ((-0.29, 0.3, 0.23), (-0.345, 0.62, 0.235), (-0.375, 0.84, 0.195), (-0.39, 1.0, 0.185), (-0.395, 1.11, 0.165), (-0.395, 1.155, 0.15))]
+	out.append(("bigtoe", np.array(pts), np.array((0.2, 0.195, 0.175, 0.188, 0.15, 0.08)), np.array((-0.1, 0.25, 1.0))))
 	return out
+
+
+def nail(pts, radii, back):
+	"""A thin curved plate on the back of the last joint; its edges lie in the skin, its front stands a little free."""
+	n, T, V = len(pts), np.gradient(pts, axis=0), []
+	at = lambda A, t: A[int(t)] * (1 - t % 1) + A[int(t) + 1] * (t % 1)
+	for t, wide, out in ((n - 3.45, 41, 0.0), (n - 3, 47, 0.04), (n - 2, 47, 0.06), (n - 1.72, 41, 0.05), (n - 1.72, 40, -0.12)):
+		for j, a in ((1, -wide), (0, -22.5), (0, 22.5), (1, wide)):  # over the corners of the tube
+			q, k = math.radians(a), t + j * (0.2 if t < n - 3 else -0.2 if t > n - 2 else 0)
+			d = unit(at(T, k))
+			b = unit(np.asarray(back, float) - np.dot(back, d) * d)
+			V.append(at(pts, k) + (at(radii, k) + radii[-3] * (out + 0.03 - 0.03 * j)) * (math.sin(q) * np.cross(d, b) + math.cos(q) * b))
+	V = np.array(V)
+	F = [(4 * i + j, 4 * i + j + 1, 4 * i + j + 5, 4 * i + j + 4) for i in range(4) for j in range(3)]
+	n = np.cross(V[2] - V[1], V[6] - V[2])
+	return V, F if n @ b > 0 else [f[::-1] for f in F]
 
 
 def torso_w(P):
@@ -154,7 +174,7 @@ class Yeti(SteadyLegs, GemAnimal):
 	}
 	LEGS = {k: (f"Leg{k}_Upper", f"Leg{k}_Lower", f"Leg{k}_Hoof") for k in ("BL", "BR", "FL", "FR")}  # legs first: hands may rest on the knees
 	VOXEL = 0.032
-	TRIS = 3400
+	TRIS = 3450
 	MAX_TRIS = 14500  # with the hair
 	MAX_KB = 4600
 	TEX_RES = 2048
@@ -163,7 +183,7 @@ class Yeti(SteadyLegs, GemAnimal):
 	# The opening between the lids, as in megatherium.py: to the inner corner, to the outer one, up and down; how far the
 	# inner corner hangs (degrees), and how high the rim of skin stands (times the ball).
 	ALMOND, SLANT, RIM = (1.04, 1.02, 0.56, 0.44), 5, 1.16
-	TOE, HEEL, SHIFT_MAX, SOLE = 1.05, -0.9, 0.35, 1.3
+	TOE, HEEL, SHIFT_MAX, SOLE = 1.2, -0.9, 0.35, 1.3
 	IRIS = 38
 	SQUINT_COVER = (0.35, 0.72)
 	EYE = dict(r=0.098, sink=0.8, origin=tuple(from_head((EYE_X - 0.03, 0.2, EYE_Z))), aim=(0.06, 1.0, 0.0), gaze=(0.16, 0.98, -0.03))
@@ -205,9 +225,9 @@ class Yeti(SteadyLegs, GemAnimal):
 		for s, sx in SIDES.items():
 			at = lambda p: (sx * float(p[0]), float(p[1]), float(p[2]))
 			n = f"LegF{s}_"
-			B[n + "Fingers"] = (at(mid[1]), at(mid[3]), n + "Hoof")
-			B[n + "Tips"] = (at(mid[3]), at(mid[5]), n + "Fingers")
-			B[n + "Thumb"] = (at(D["thumb"][1]), at(D["thumb"][4]), n + "Hoof")
+			B[n + "Fingers"] = (at(mid[0]), at(mid[2]), n + "Hoof")
+			B[n + "Tips"] = (at(mid[2]), at(mid[6]), n + "Fingers")
+			B[n + "Thumb"] = (at(D["thumb"][1]), at(D["thumb"][6]), n + "Hoof")
 		return B
 
 	def parts(self):
@@ -240,42 +260,33 @@ class Yeti(SteadyLegs, GemAnimal):
 		for p in out:
 			near = G[p.sdf(G) < 1.0]
 			p.sdf = Megatherium.cull(p.sdf, near.min(0) - 0.2, near.max(0) + 0.2)
-		# The arms hang free: below the armpit, body and legs keep clear of them.
-		arms = [p.sdf for p in out if p.region in ("arm", "hand")]
-		last = [None, None]
-
-		def beside(P):
-			if last[0] is not P:
-				last[:] = P, 0.16 * smoothstep(6.3, 5.7, P[:, 2]) - np.min([f(P) for f in arms], 0) - 9 * (P[:, 2] > 6.3)
-			return last[1]
-		for p in out:
-			if p.region in ("torso", "leg"):
-				p.sdf = (lambda f: lambda P: np.maximum(f(P), beside(P)))(p.sdf)
 		return out
 
 	def head_parts(self, add, ell, cone):
-		"""The skull of a silverback: a crest over a low, sloping forehead, one bar of bone over deep eyes, a flat broad nose on a
-		round muzzle, a chin that falls back, and huge jaw muscles that make the cheeks its widest part."""
+		"""A silverback's skull made more upright: a crest over a higher forehead, a softly arched bar of bone over deep eyes, wide
+		cheekbones, a flat broad nose on a shorter round muzzle, a chin of its own, and the heavy jaw muscles of an ape."""
 		def head(name, sdf, k, region="head", bones=None):
 			add(name, lambda P: sdf(to_head(P)), k, bones or const_w(Head=1), region, 0.03)
 		both = lambda P: np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
 		head("skull", ell((0, -0.12, 0.16), (0.66, 0.84, 0.62)), 0.3)
 		head("temple", lambda P: sd_ellipsoid(both(P), (0.27, 0.0, 0.33), (0.36, 0.56, 0.5), rot_y(-18)), 0.2)
 		head("crest", cone((0, 0.14, 0.58), (0, -0.28, 0.87), 0.27, 0.2), 0.42)
+		head("forehead", ell((0, 0.4, 0.42), (0.5, 0.4, 0.3)), 0.2)
 		head("nape", cone((0, -0.3, 0.55), (0, -0.75, -0.5), 0.5, 0.75), 0.4, "neck", lambda P: (lambda w: {"Head": 1 - w, "Neck": w})(0.7 * smoothstep(8.9, 8.1, P[:, 2])))
 		head("cheek", lambda P: sd_ellipsoid(both(P), (0.41, 0.14, -0.5), (0.39, 0.54, 0.62), rot_y(6)), 0.25)
 		head("face", ell((0, 0.4, -0.12), (0.52, 0.37, 0.5)), 0.14, "face")
-		head("cheekbone", lambda P: sd_ellipsoid(both(P), (0.38, 0.6, -0.2), (0.17, 0.16, 0.13), rot_z(-35)), 0.12, "face")
-		head("brow", lambda P: np.minimum(sd_roundcone(both(P), (0.0, 0.82, 0.205), (0.25, 0.79, 0.215), 0.092, 0.1),
-			sd_roundcone(both(P), (0.25, 0.79, 0.215), (0.46, 0.6, 0.15), 0.1, 0.075)), 0.17, "face")
-		head("bridge", cone((0, 0.74, 0.08), (0, 0.88, -0.24), 0.085, 0.1), 0.1, "face")
-		head("muzzle", ell((0, 0.54, -0.62), (0.52, 0.54, 0.33), rot_x(-4)), 0.12, "face")
-		head("upperlip", ell((0, 0.82, -0.6), (0.4, 0.27, 0.155), rot_x(-10)), 0.08, "face")
-		head("jaw", ell((0, 0.52, -0.92), (0.47, 0.43, 0.24), rot_x(8)), 0.12, "chin")
-		head("lowerlip", ell((0, 0.78, -0.82), (0.33, 0.25, 0.1)), 0.07, "chin")
+		head("cheekbone", lambda P: sd_ellipsoid(both(P), (0.385, 0.62, -0.2), (0.17, 0.17, 0.12), rot_z(-35)), 0.1, "face")
+		head("brow", lambda P: np.minimum(sd_roundcone(both(P), (0.0, 0.81, 0.18), (0.25, 0.78, 0.22), 0.082, 0.098),
+			sd_roundcone(both(P), (0.25, 0.78, 0.22), (0.46, 0.57, 0.12), 0.098, 0.07)), 0.15, "face")
+		head("bridge", cone((0, 0.76, 0.08), (0, 0.9, -0.24), 0.08, 0.1), 0.1, "face")
+		head("muzzle", ell((0, 0.52, -0.6), (0.49, 0.5, 0.31), rot_x(-4)), 0.12, "face")
+		head("upperlip", ell((0, 0.8, -0.61), (0.37, 0.25, 0.15), rot_x(-6)), 0.08, "face")
+		head("jaw", ell((0, 0.5, -0.92), (0.46, 0.43, 0.24), rot_x(8)), 0.12, "chin")
+		head("lowerlip", ell((0, 0.775, -0.82), (0.32, 0.24, 0.1)), 0.07, "chin")
+		head("chinbone", ell((0, 0.79, -1.0), (0.23, 0.2, 0.14)), 0.08, "chin")
 		head("throat", ell((0, 0.1, -0.98), (0.6, 0.55, 0.36)), 0.3, "chin")
 		head("nosetip", ell((0, 0.93, -0.3), (0.1, 0.1, 0.09)), 0.06, "nose")
-		head("wing", lambda P: sd_ellipsoid(both(P), (0.135, 0.925, -0.385), (0.145, 0.142, 0.12), rot_y(20)), 0.03, "nose")
+		head("wing", lambda P: sd_ellipsoid(both(P), (0.135, 0.925, -0.385), (0.15, 0.145, 0.122), rot_y(20)), 0.05, "nose")
 		for s, sx in SIDES.items():
 			a, b = np.array((sx * 0.7, 0.02, 0.0)), np.array((sx * 0.84, -0.05, 0.03))
 			w = (lambda a, b, n: lambda P: (lambda v: {n: v, "Head": 1 - v})(smoothstep(0.0, 0.6, seg_t(to_head(P), a, b))))(a, b, "Ear" + s)
@@ -301,6 +312,8 @@ class Yeti(SteadyLegs, GemAnimal):
 			add("lowerF" + s, cone(fat, c, 0.55, 0.29), 0.12, low, "arm", 0.03)
 			hand = const_w(**{n + "Hoof": 1})
 			add("palm" + s, lambda P, sx=sx: sd_roundbox(P, (sx * 2.115, 0.4, 2.86), (0.155, 0.41, 0.36), 0.15), 0.14, hand, "hand", 0.03)
+			for i, y in enumerate((0.74, 0.53, 0.31, 0.12)):
+				add(f"knuckle{s}{i}", ell((sx * 2.19, y, 2.76), (0.125, 0.115, 0.15)), 0.06, hand, "hand", 0.03)
 			add("ball" + s, ell((sx * 2.04, 0.68, 2.92), (0.15, 0.2, 0.27), rot_x(-25)), 0.08, hand, "hand", 0.03)
 			n = f"LegB{s}_"
 			a, b, c = at(LEG["top"]), at(LEG["joint"]), at(LEG["foot"])
@@ -316,7 +329,8 @@ class Yeti(SteadyLegs, GemAnimal):
 			fw = (lambda n: lambda P: (lambda q: {n + "Hoof": q, n + "Lower": 1 - q})(smoothstep(0.75, 0.4, P[:, 2])))(n)
 			gx, gy = sx * LEG["ground"][0], LEG["ground"][1]
 			add("heel" + s, ell((gx - sx * 0.02, gy - 0.52, 0.27), (0.34, 0.4, 0.32)), 0.16, fw, "foot", 0.04)
-			add("foot" + s, lambda P, gx=gx, gy=gy, sx=sx: sd_roundbox((P - (gx + sx * 0.03, gy + 0.12, 0.15)) @ rot_z(sx * -6), (0, 0, 0), (0.43, 0.66, 0.22), 0.2), 0.16, fw, "foot", 0.04)
+			add("foot" + s, lambda P, gx=gx, gy=gy, sx=sx: sd_roundbox((P - (gx + sx * 0.03, gy - 0.02, 0.15)) @ rot_z(sx * -6), (0, 0, 0), (0.4, 0.56, 0.21), 0.19), 0.16, fw, "foot", 0.04)
+			add("ballB" + s, cone((gx - sx * 0.27, gy + 0.5, 0.19), (gx + sx * 0.36, gy + 0.27, 0.15), 0.22, 0.18), 0.14, fw, "foot", 0.04)
 			add("instep" + s, cone((gx, gy - 0.4, 0.45), (gx, gy + 0.4, 0.22), 0.3, 0.2), 0.2, fw, "foot", 0.04)
 
 	def shut_sdf(self, P):
@@ -329,6 +343,7 @@ class Yeti(SteadyLegs, GemAnimal):
 			else:
 				d = v if d is None else smin(d, v, p.k)
 		k = 0.02 + 0.38 * smoothstep(5.9, 6.7, P[:, 2])
+		d = np.where(P[:, 2] < 6.3, np.maximum(d, 0.2 * smoothstep(6.3, 5.6, P[:, 2]) - arm), d)  # below the armpit the arms hang free
 		d = np.minimum(d, arm) - np.maximum(k - np.abs(d - arm), 0) ** 2 / k * 0.25
 		q = to_head(P)
 		q[:, 0] = np.abs(q[:, 0])
@@ -346,7 +361,7 @@ class Yeti(SteadyLegs, GemAnimal):
 		out = []
 		for name, pts, radii, back in digits():
 			toe = "toe" in name
-			V, F, t = tube(pts, radii, back, 7 if toe else 8)
+			V, F, t = tube(pts, radii, back, 8)
 			for s, sx in SIDES.items():
 				n = f"Leg{'B' if toe else 'F'}{s}_"
 				if toe:
@@ -355,10 +370,12 @@ class Yeti(SteadyLegs, GemAnimal):
 					w = smoothstep(0.1, 0.4, t)
 					W = {n + "Hoof": 1 - w, n + "Thumb": w}
 				else:
-					a, b = smoothstep(0.1, 0.32, t), smoothstep(0.48, 0.72, t)
+					a, b = smoothstep(0.0, 0.2, t), smoothstep(0.16, 0.42, t)
 					W = {n + "Hoof": 1 - a, n + "Fingers": a - b, n + "Tips": b}
 				Q = np.maximum(V, (-9, -9, 0.0)) if toe else V
 				out.append((HAND, W, Q * (sx, 1, 1), F if sx > 0 else [f[::-1] for f in F]))
+				v, f = nail(pts, radii, back)
+				out.append((NAIL, {n + ("Hoof" if toe else "Thumb" if name == "thumb" else "Tips"): np.ones(len(v))}, v * (sx, 1, 1), f if sx > 0 else [q[::-1] for q in f]))
 		V, F, t = tube([from_head(p) for p in ((0, 0.4, -0.84), (0, 0.58, -0.8), (0, 0.74, -0.785), (0, 0.86, -0.79))], (0.14, 0.17, 0.15, 0.09), (0, 0, 1), 8)
 		V[:, 2] = HEAD_AT[2] - 0.8 + (V[:, 2] - HEAD_AT[2] + 0.8) * 0.4
 		w = smoothstep(0.2, 0.8, t)
@@ -456,31 +473,16 @@ class Yeti(SteadyLegs, GemAnimal):
 		for a, b in zip(ids, ids[1:]):
 			new += [(a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]) for i in range(n)]
 		new += [(ids[-1][i], ids[-1][(i + 1) % n], len(V) - 1) for i in range(n)]
-		# Between the hole's edge and the outer ring: triangles from the one or the other, whichever is behind.
-		turn = lambda p: math.atan2(p[1], p[0])
-		turned = lambda a, b: (b - a + math.pi) % TAU - math.pi
-		if sum(turned(turn(flat[a]), turn(flat[b])) for a, b in zip(loop, loop[1:] + loop[:1])) < 0:
-			loop = loop[::-1]
-		around = [turn(p) for p in oval]
-		at = min(range(len(loop)), key=lambda i: abs(turned(turn(flat[loop[i]]), around[0])))
-		loop = loop[at:] + loop[:at]
-		ta, tb = [around[0] + turned(around[0], turn(flat[loop[0]]))], [around[0]]
-		for a, b in zip(loop, loop[1:] + loop[:1]):
-			ta.append(ta[-1] + turned(turn(flat[a]), turn(flat[b])))
-		for i in range(n):
-			tb.append(tb[-1] + turned(around[i], around[(i + 1) % n]))
-		i = j = 0
-		while i < len(loop) or j < n:
-			a, b = loop[i % len(loop)], ids[0][j % n]
-			area = lambda p, q, r: (q - p)[0] * (r - p)[1] - (q - p)[1] * (r - p)[0]
-			A, B = flat[a], oval[j % n]
-			bad = area(A, flat[loop[(i + 1) % len(loop)]], B) <= 0, area(A, oval[(j + 1) % n], B) <= 0  # it would be folded over
-			if j == n or (i < len(loop) and (bad[1] if bad[0] != bad[1] else ta[i] + ta[i + 1] < tb[j] + tb[j + 1])):
-				i += 1
-				new.append((a, loop[i % len(loop)], b))
-			else:
-				j += 1
-				new.append((a, ids[0][j % n], b))
+		# Between the hole's edge and the outer ring.
+		m = len(loop)
+		ends = lambda a, k: [(a + i, a + (i + 1) % k) for i in range(k)]
+		pts, _, tris, was, _, _ = delaunay_2d_cdt([Vector(p) for p in (*flat[loop], *oval)], ends(0, m) + ends(m, n), [], 1, 1e-7)
+		assert len(pts) == m + n, "the hole's edge crosses the lips"
+		names = [([*loop, *ids[0]])[w[0]] for w in was]
+		tris = [t for t in tris if min(t) < m]  # not those over the lips
+		way = lambda t: (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])
+		tris = [tuple(names[i] for i in t[::1 if way([pts[i] for i in t]) > 0 else -1]) for t in tris]
+		new += tris
 		A = [np.array(V[i]) for i in new[n // 4]]  # a face of the upper skin: it has to look forwards
 		if np.cross(A[1] - A[0], A[2] - A[1])[1] < 0:
 			new = [f[::-1] for f in new]
@@ -492,9 +494,21 @@ class Yeti(SteadyLegs, GemAnimal):
 		return [v for v, u in zip(V, used) if u], [tuple(int(to[i]) for i in t) for t in F], list(w[used])
 
 	# -- mesh --
+	FINE = ((-0.55, 0.55), (1.45, 2.2), (7.75, 9.05))  # round the face the grid is twice as fine
+
+	def grid(self, lo, hi, a, b):
+		"""The planes of the grid along one axis."""
+		q = [lo]
+		while q[-1] < hi:
+			q.append(q[-1] + self.h * (1 - 0.55 * smoothstep(a - 0.2, a, q[-1]) * smoothstep(b + 0.2, b, q[-1])))
+		return np.array(q)
+
 	def build_mesh(self):
 		"""As in zone6_common, with more triangles kept in the face, hands and feet, the lips and lids drawn anew, and the extras."""
-		verts, quads = Z.surface_nets(self.sdf, self.LO, self.HI, self.h)
+		at = [self.grid(lo, hi, a, b) for lo, hi, (a, b) in zip(self.LO, self.HI, self.FINE)]
+		true = lambda Q: np.stack([np.interp(Q[:, i], np.arange(len(at[i])) * self.h, at[i]) for i in range(3)], 1)
+		verts, quads = Z.surface_nets(lambda Q: self.sdf(true(Q)), (0, 0, 0), [(len(a) - 1) * self.h for a in at], self.h)
+		verts = true(verts)
 		verts = Z.laplacian_smooth(verts, quads, 2)
 		verts[:, 2] = np.maximum(verts[:, 2], 0.0)
 		me = bpy.data.meshes.new("Raw")
@@ -521,6 +535,7 @@ class Yeti(SteadyLegs, GemAnimal):
 		V = [tuple(v.co[:2]) + (max(v.co.z, 0.0),) for v in me2.vertices]
 		F = [tuple(p.vertices) for p in me2.polygons]
 		bpy.data.objects.remove(ob)
+		V = self.snap(V)
 		V, F = self.eye_rims(V, F)
 		V, F, self.jaw = self.mouth(V, F)
 		kind, side = [Z.BODY] * len(V), [""] * len(V)
@@ -548,10 +563,21 @@ class Yeti(SteadyLegs, GemAnimal):
 		bpy.context.scene.collection.objects.link(ob)
 		return ob
 
+	def snap(self, V):
+		"""The corners left in the face go back on to the exact surface, which the smoothing and the thinning have blunted."""
+		V = np.array(V)
+		H = to_head(V)
+		k = np.nonzero((H[:, 1] > 0.5) & (np.abs(H[:, 0]) < 0.6) & (H[:, 2] > -1.1) & (H[:, 2] < 0.4))[0]
+		for _ in range(2):
+			V[k] -= np.clip(self.shut_sdf(V[k]), -0.012, 0.012)[:, None] * self.normal(V[k], 0.01)
+		return [tuple(map(float, v)) for v in V]
+
 	def uv_scale(self, c):
 		H = to_head(c)
 		if _len(H) < 1.6 and H[1] > 0.25 and H[2] < 0.6:
-			return 4.2
+			return 5.0
+		if math.dist((abs(H[0]), H[1], H[2]), (0.8, 0, 0)) < 0.3:
+			return 3.4
 		if _len(H) < 1.5:
 			return 1.8
 		if c[2] < 0.6 or (abs(c[0]) > 1.6 and 1.5 < c[2] < 3.2):
@@ -598,13 +624,13 @@ class Yeti(SteadyLegs, GemAnimal):
 	# -- the coat --
 	STRIP = 0.76  # the skin's share of the texture's height; the drawn locks lie above it
 	TONES, DRAWN = 16, 5  # colours and drawings of locks in that strip: DRAWN rows of TONES
-	LOCKS, GAP = 1920, 0.82  # at most so many locks; GAP: how far apart
+	LOCKS, GAP = 1560, 0.88  # at most so many locks; GAP: how far apart
 
 	@staticmethod
 	def bare(H):
 		"""How far a point of the head lies inside the bare face (studs, seen from the front); below 0 it has hair."""
-		half = np.interp(H[:, 2], (-1.0, -0.92, -0.8, -0.65, -0.45, -0.25, 0.0, 0.18, 0.29, 0.36), (0.0, 0.08, 0.4, 0.5, 0.48, 0.43, 0.47, 0.5, 0.36, 0.0))
-		return np.where(H[:, 1] > 0.25, half - np.abs(H[:, 0]), -1.0) - 0.05 * (np.abs(H[:, 2] + 0.3) > 0.68)
+		half = np.interp(H[:, 2], (-1.07, -1.0, -0.86, -0.68, -0.45, -0.25, 0.0, 0.12, 0.22, 0.3), (0.0, 0.14, 0.36, 0.46, 0.47, 0.45, 0.49, 0.48, 0.3, 0.0))
+		return np.where(H[:, 1] > 0.25, half - np.abs(H[:, 0]), -1.0) - 0.05 * (np.abs(H[:, 2] + 0.36) > 0.68)
 
 	def lie(self, P, N, region):
 		"""The way the hair lies: over the crown and back, down the cheeks and the body."""
@@ -642,11 +668,11 @@ class Yeti(SteadyLegs, GemAnimal):
 		LH = np.where((H[:, 1] > 0.25) & (H[:, 2] < -0.7), 0.34 + 0.16 * smoothstep(-0.85, -1.05, H[:, 2]), LH)
 		L = np.where(head, np.where(edge > 0.0, LH, 0), L)
 		# Nothing may brush the ground, nor bury the hands and feet.
-		floor = np.where(on("arm"), 2.8, np.where(on("leg"), 0.24, 0.6))
-		back = on("hand") & (np.abs(x) > 2.14) & (z > 2.75)
-		instep = on("foot") & (N[:, 2] > 0.3) & (y < LEG["ground"][1] + 0.35) & (z > 0.2)
-		L = np.where(on("hand", "foot"), np.where(back | instep, 0.34, 0), L)
-		floor = np.where(on("hand"), 2.3, np.where(on("foot"), 0.02, floor))
+		floor = np.where(on("arm"), 2.8, np.where(on("leg"), 0.4, 0.6))
+		back = on("hand") & (np.abs(x) > 2.14) & (z > 2.88)
+		instep = on("foot") & (N[:, 2] > 0.45) & (y < LEG["ground"][1] + 0.15) & (z > 0.2) & (np.abs(np.abs(x) - LEG["ground"][0]) < 0.24)
+		L = np.where(on("hand", "foot"), np.where(back | instep, 0.28, 0), L)
+		floor = np.where(on("hand"), 2.5, np.where(on("foot"), 0.02, floor))
 		L = np.minimum(L, (z - floor) / 0.85)
 		chance = (L > np.where(head, 0.12, 0.16)) * np.clip(0.105 / np.maximum(L * (0.1 + 0.115 * L), 0.05), 0.2, 1)
 		chance *= self.shut_sdf(P + N * 0.12) > 0.045  # not deep in a fold
@@ -655,8 +681,8 @@ class Yeti(SteadyLegs, GemAnimal):
 		chance *= _len((H - (0, 0.0, 0.02)) * (0, 1, 1)) + 9 * (np.abs(H[:, 0]) < 0.64) > 0.25  # clear of the ears
 		return chance, np.maximum(L, 0.12), self.lie(P, N, region)
 
-	def normal(self, P):
-		g = np.stack([self.shut_sdf(P + e) - self.shut_sdf(P - e) for e in np.eye(3) * 0.03], 1)
+	def normal(self, P, h=0.03):
+		g = np.stack([self.shut_sdf(P + e) - self.shut_sdf(P - e) for e in np.eye(3) * h], 1)
 		return g / np.maximum(_len(g), 1e-6)[:, None]
 
 	def rasterize(self, ob, res):
@@ -668,6 +694,19 @@ class Yeti(SteadyLegs, GemAnimal):
 		self.tones = np.full((self.TONES, 3 * len(self.VARIANTS)), 0.5)
 		self.locks(ob, self.roots)
 		return raster
+
+	def smooth_normals(self, me, P0):
+		"""The light on the face is that of the exact shape, not of its triangles; round the eyes and lips the mesh's own."""
+		m = np.array([c.vector[:] for c in me.corner_normals])
+		H, d = to_head(P0), np.abs(self.shut_sdf(P0))
+		u = mouth_u(H)
+		k = (self.kind == Z.BODY) * smoothstep(0.3, 0.5, H[:, 1]) * smoothstep(0.02, 0.008, d) * (np.abs(H[:, 0]) < 0.7) * (H[:, 2] < 0.6) * (H[:, 2] > -1.2)
+		k = k * np.maximum(smoothstep(0.03, 0.08, np.abs(H[:, 2] - lip_z(u))), smoothstep(MOUTH_U, MOUTH_U + 0.08, np.abs(u)))
+		for e in self.eyes.values():
+			k = k * smoothstep(1.7, 2.4, _len(P0 - e["c"]) / e["r"])
+		at = np.array([q.vertex_index for q in me.loops])
+		m = m + k[at, None] * (self.normal(P0, 0.012)[at] - m)
+		return [tuple(map(float, v)) for v in m / _len(m)[:, None]]
 
 	def locks(self, ob, P0):
 		"""Grows the coat, as in megatherium.py: slim locks of long hair that hang over the roots of the locks below them. Each is
@@ -681,7 +720,7 @@ class Yeti(SteadyLegs, GemAnimal):
 			chance, L, D = self.sites(P, N)
 			region = self.regions(P)
 			room = np.where(L < 0.62, 0.085 + 0.17 * L, 0.19 + 0.045 * L)
-			return chance, room * np.select([on_head(P), np.isin(region, ["hand", "foot"])], [0.62, 0.8], 1.04) * (1 - 0.3 * smoothstep(0.2, 0.7, N[:, 2]) * (P[:, 2] > 5)), D
+			return chance, room * np.select([on_head(P), np.isin(region, ["hand", "foot"])], [0.56, 0.8], 1.04) * (1 - 0.3 * smoothstep(0.2, 0.7, N[:, 2]) * (P[:, 2] > 5)), D
 		S = fur_tufts.spread(me, self.kind == Z.BODY, self.LOCKS, spaced, rng, self.GAP)
 		P, N = S["P"], S["N"]
 		_, L, D = self.sites(P, N)
@@ -724,7 +763,7 @@ class Yeti(SteadyLegs, GemAnimal):
 			nrm.append(g)
 		pts, nrm = np.array(pts), np.array(nrm)  # step, lock, xyz
 		pts[..., 2] = np.maximum(pts[..., 2], 0.08)
-		wide = np.where(head, 0.055 + 0.1 * L, 0.18 + 0.09 * L) * rng.uniform(0.75, 1.25, n)
+		wide = np.select([head, np.isin(region, ["hand", "foot"])], [0.045 + 0.09 * L, 0.06 + 0.12 * L], 0.18 + 0.09 * L) * rng.uniform(0.75, 1.25, n)
 		three = (rng.random(n) < 0.3) & (L > 0.5) & ~head
 		wide = np.where(three, 1.3 * wide, wide)
 		V, U, G = [], [], []
@@ -777,7 +816,7 @@ class Yeti(SteadyLegs, GemAnimal):
 		uvd = me.uv_layers.active.data
 		polys = [tuple(q.vertices) for q in me.polygons]
 		uvs = [tuple(uvd[i].uv) for q in me.polygons for i in q.loop_indices]
-		normals = [tuple(c.vector) for c in me.corner_normals]
+		normals = self.smooth_normals(me, P0)
 		verts, roots, m = [], [], base
 		for i in range(n):
 			new_i = {int(j): m + k for k, j in enumerate(used[i])}
@@ -813,11 +852,13 @@ class Yeti(SteadyLegs, GemAnimal):
 		G = ob.vertex_groups
 		# Below the armpit nothing of an arm goes with the body, and nothing of the body with an arm.
 		low = np.nonzero((self.kind == Z.BODY) & (self.roots[:, 2] < 5.9))[0]
-		near = [np.min([p.sdf(self.roots[low]) for p in self.PARTS if (p.region in ("arm", "hand")) == a], 0) for a in (True, False)]
-		for i, arm in zip(low, near[0] < near[1]):
-			gone = [g for g in me.vertices[int(i)].groups if G[g.group].name.startswith("LegF") != arm]
-			for k in [g.group for g in gone if len(gone) < len(me.vertices[int(i)].groups)]:
+		near = np.min([p.sdf(self.roots[low]) for p in self.PARTS if p.region in ("arm", "hand")], 0)
+		for i, arm in zip(low, near < 0.08):
+			has = {g.group: G[g.group].name for g in me.vertices[int(i)].groups}
+			for k in [k for k, n in has.items() if n.startswith("LegF") != arm]:
 				G[k].remove([int(i)])
+			if arm and not any(n.startswith("LegF") for n in has.values()):
+				G["LegFR_Lower" if self.roots[i, 0] > 0 else "LegFL_Lower"].add([int(i)], 1.0, "REPLACE")
 		for i in np.nonzero((self.jaw > 0.01) & (self.kind == Z.BODY))[0]:
 			w, i = float(self.jaw[i]), int(i)
 			for g in sorted(me.vertices[i].groups, key=lambda g: -g.weight):
@@ -837,14 +878,14 @@ class Yeti(SteadyLegs, GemAnimal):
 	# tip: the hair where it catches the light, low: in the shade of the body, warm: a breath of colour on the crown and back,
 	# root: what the roots of the hair keep of the tip's colour.
 	COATS = {
-		"Snow": dict(tip=rgb(220, 223, 228), low=rgb(190, 201, 217), warm=rgb(228, 225, 216), root=(0.62, 0.69, 0.8),
-			skin=rgb(112, 113, 120), light=rgb(168, 168, 173), dark=rgb(42, 41, 48), nail=rgb(68, 67, 72), iris=rgb(62, 37, 23)),
+		"Snow": dict(tip=rgb(243, 236, 231), low=rgb(228, 221, 219), warm=rgb(246, 239, 230), root=(0.82, 0.81, 0.835),
+			skin=rgb(122, 116, 119), light=rgb(176, 168, 168), dark=rgb(48, 43, 47), nail=rgb(70, 65, 68), iris=rgb(74, 44, 26)),
 		"Smoke": dict(tip=rgb(140, 143, 151), low=rgb(98, 101, 111), warm=rgb(164, 163, 166), root=(0.44, 0.46, 0.52),
 			skin=rgb(72, 72, 79), light=rgb(122, 122, 129), dark=rgb(28, 27, 32), nail=rgb(44, 43, 48), iris=rgb(64, 38, 23)),
 		"Rust": dict(tip=rgb(188, 92, 42), low=rgb(140, 60, 28), warm=rgb(208, 112, 52), root=(0.46, 0.4, 0.42),
 			skin=rgb(80, 66, 64), light=rgb(134, 112, 105), dark=rgb(30, 23, 25), nail=rgb(52, 42, 40), iris=rgb(70, 38, 21)),
-		"Ice": dict(tip=rgb(214, 234, 248), low=rgb(166, 200, 228), warm=rgb(232, 244, 250), root=(0.48, 0.63, 0.8),
-			skin=rgb(86, 100, 120), light=rgb(140, 156, 176), dark=rgb(32, 38, 52), nail=rgb(54, 63, 78), iris=rgb(58, 40, 30)),
+		"Ice": dict(tip=rgb(176, 208, 236), low=rgb(112, 156, 204), warm=rgb(214, 232, 246), root=(0.42, 0.56, 0.74),
+			skin=rgb(74, 88, 110), light=rgb(126, 144, 168), dark=rgb(28, 34, 48), nail=rgb(48, 57, 74), iris=rgb(58, 40, 30)),
 	}
 
 	def tint(self, P, N, region, variant):
@@ -867,22 +908,22 @@ class Yeti(SteadyLegs, GemAnimal):
 		cut = lambda d, w: np.exp(-(d / w) ** 2)
 		front = smoothstep(0.35, 0.5, H[:, 1])
 		h = 0.0
-		# Round the eye: the fold of the upper lid, bags and fans of fine lines below, crow's feet outside.
+		# Round the eye: the fold of the upper lid, a soft bag below, two short lines outside.
 		ex, ez = ax - EYE_X, z - EYE_Z
 		rho, a = np.hypot(ex / 1.12, ez / 0.86) + wob, np.degrees(np.arctan2(ez, ex))
 		under = lambda a0, a1: smoothstep(a0 - 25, a0, a) * smoothstep(a1 + 25, a1, a)
-		h = h + 0.75 * cut(rho - 0.128, 0.008) * under(20, 160)
-		for r, k, a0, a1 in ((0.142, 0.85, -165, -15), (0.182, 0.75, -170, -30), (0.225, 0.6, -160, -45), (0.272, 0.4, -140, -60)):
-			h = h + k * cut(rho - r, 0.0085) * under(a0, a1)
-		for q in (-24, -4, 14):
-			h = h + 0.45 * cut((a - q + 60 * wob) / 57 * rho, 0.007) * smoothstep(0.15, 0.18, rho) * smoothstep(0.3, 0.22, rho) * (ex > 0)
-		# Between the eyes and down the flat bridge of the nose: short lines that slope to the middle.
-		for i in range(5):
-			h = h + 0.55 * cut(z - 0.05 + 0.052 * i - 0.32 * ax + wob, 0.007) * smoothstep(0.125, 0.06, ax)
+		h = h + 0.7 * cut(rho - 0.13, 0.009) * under(25, 155)
+		for r, k, a0, a1 in ((0.15 + 0.012 * np.cos(np.radians(a + 60)), 0.6, -155, -25), (0.215 - 0.02 * np.cos(np.radians(a + 130)), 0.38, -140, -60)):
+			h = h + k * cut(rho - r, 0.011) * under(a0, a1)
+		for q in (-20, 6):
+			h = h + 0.3 * cut((a - q + 60 * wob) / 57 * rho, 0.008) * smoothstep(0.15, 0.18, rho) * smoothstep(0.27, 0.2, rho) * (ex > 0)
+		# Between the eyes: two short lines that slope to the middle.
+		for z0, k in ((0.03, 0.5), (-0.045, 0.35)):
+			h = h + k * cut(z - z0 - 0.32 * ax + wob, 0.009) * smoothstep(0.115, 0.05, ax)
 		# Folds that arch from the bridge round the wing of the nose and down beside the mouth.
-		for off, k in ((0.0, 1.0), (0.04, 0.65), (0.082, 0.45), (0.13, 0.28)):
+		for off, k in ((0.0, 0.9), (0.062, 0.4)):
 			d, t = polyline(ax - off + wob, z - 0.55 * off, ((0.105, -0.2), (0.225, -0.265), (0.3, -0.38), (0.315, -0.5), (0.375, -0.62)))
-			h = h + k * cut(d, 0.010) * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.7, t)
+			h = h + k * cut(d, 0.012) * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.7, t)
 		# The groove over the tip of the nose and down to the lip; fine upright lines on the lips; one crease under the mouth.
 		h = h + 0.55 * cut(H[:, 0], 0.012) * smoothstep(-0.24, -0.3, z) * smoothstep(-0.46, -0.4, z)
 		h = h + 0.4 * cut(H[:, 0], 0.02) * smoothstep(-0.48, -0.53, z) * smoothstep(-0.7, -0.64, z)
@@ -890,8 +931,8 @@ class Yeti(SteadyLegs, GemAnimal):
 		h = h + 0.32 * smoothstep(0.62, 0.8, noise(np.stack([u * 24, np.zeros(len(u)), seam * 2.5], 1), 1.0, 5)) * smoothstep(0.12, 0.03, np.abs(seam)) * (np.abs(u) < MOUTH_U)
 		h = h + 0.5 * cut(seam + 0.135 + 0.3 * u * u + wob, 0.013) * smoothstep(0.32, 0.18, np.abs(u))
 		# Across the bar of the brow.
-		for i in range(3):
-			h = h + 0.35 * cut(z - 0.19 - 0.045 * i + 1.6 * wob + 0.25 * np.maximum(ax - 0.25, 0), 0.007) * smoothstep(0.42, 0.3, ax)
+		for i in range(2):
+			h = h + 0.3 * cut(z - 0.17 - 0.06 * i + 1.6 * wob + 0.25 * np.maximum(ax - 0.25, 0), 0.007) * smoothstep(0.42, 0.3, ax)
 		# Leather: a net of very fine folds.
 		h = h + 0.2 * folds(H, (0.2, 0.1, 1.0), 13, 3) + 0.16 * folds(H, (1.0, 0.2, 0.35), 15, 8)
 		return h * front * (0.35 + 0.95 * smoothstep(0.3, 0.62, noise(H, 5.5, 12)))
@@ -930,10 +971,10 @@ class Yeti(SteadyLegs, GemAnimal):
 		near = _len(H) < 1.5
 		depth = 0.7 - 0.45 * smoothstep(1.7, 1.2, _len(H))[:, None]
 		col = tint * (1 - depth * (1 - np.array(C["root"])))
-		col = col * ((1 - 0.4 * crease) * (1 + np.where(near, 0.22, 0.3) * hair))[:, None]
+		col = col * ((1 - 0.4 * crease) * (1 + 0.3 * hair))[:, None]
 		skin = self.leather(P, N, C, crease)
 		# The bare face, the hair closing in along a ragged edge.
-		face = on("face", "nose", "chin", "head") * smoothstep(-0.05, 0.07, self.bare(H) + 0.045 * hair)
+		face = on("face", "nose", "chin", "head") * smoothstep(-0.025, 0.035, self.bare(H) + 0.01 + 0.06 * hair)
 		fc = skin
 		fc = mix(fc, C["light"], 0.5 * soft((0.0, 0.9, 0.3), (0.45, 0.25, 0.075), 0.6))  # light on the brow,
 		fc = mix(fc, C["light"], 0.4 * soft((0.38, 0.72, -0.16), (0.13, 0.15, 0.07), 0.7))  # the cheekbones
@@ -956,7 +997,8 @@ class Yeti(SteadyLegs, GemAnimal):
 		fc = mix(fc, C["dark"], 0.45 * smoothstep(0.045, 0.015, seam) * at_lips)
 		fc = mix(fc, C["dark"] * 0.6, 0.9 * smoothstep(0.014, 0.006, seam) * at_lips * smoothstep(MOUTH_U + 0.03, MOUTH_U - 0.02, np.abs(u)))
 		col = mix(col, fc, face)
-		ear = on("ear") * smoothstep(-0.1, 0.12, ax - 0.74 + 0.04 * hair)
+		bare = sd_ellipsoid(np.stack([ax, hy, hz], 1), (0.8, -0.03, 0.02), (0.06, 0.125, 0.18), rot_z(32) @ rot_x(-8))
+		ear = smoothstep(0.045, 0.01, bare + 0.012 * hair) * smoothstep(0.7, 0.8, ax + 0.03 * hair)
 		bowl = smoothstep(1.25, 0.6, _len((H[:, 1:] - (0.02, 0.02)) / (0.085, 0.13)))
 		col = mix(col, mix(skin, C["dark"], 0.7 * bowl), ear)
 		# Palms and soles, and the backs of hand and foot under thin hair.
@@ -966,6 +1008,10 @@ class Yeti(SteadyLegs, GemAnimal):
 		k = kinds == HAND
 		if k.any():
 			col[k] = self.paint_digits(P[k], N[k], C)
+		k = kinds == NAIL
+		if k.any():
+			streak = noise(P[k] * (1, np.where(P[k][:, 2] > 1.5, 1, 0.1).mean(), 1), 40, 3) - 0.5
+			col[k] = C["nail"] * (1.0 + 0.35 * smoothstep(0.5, 1.0, np.abs(N[k]).max(1)) + 0.14 * streak)[:, None]
 		# Inside the mouth: dark lips, then the palate and the floor.
 		m = (kinds == Z.BODY) & near & (hy > 0.1) & (seam < 0.15) & (np.abs(u) < MOUTH_U)
 		if m.any():
@@ -982,13 +1028,12 @@ class Yeti(SteadyLegs, GemAnimal):
 		return col
 
 	def paint_digits(self, P, N, C):
-		"""Fingers and toes: dark leather with creases over the joints, and flat dark nails."""
+		"""Fingers and toes: dark leather with creases over the joints."""
 		c = np.tile(C["skin"], (len(P), 1))
 		Q = np.abs(P) * (1, 0, 0) + P * (0, 1, 1)
 		M = N * np.stack([np.sign(P[:, 0]), np.ones(len(P)), np.ones(len(P))], 1)
-		best = np.full(len(P), 9.0)
-		t, face, rad, short = np.zeros(len(P)), np.zeros(len(P)), np.ones(len(P)), np.zeros(len(P))
-		off = np.zeros(len(P))
+		best, foot = np.full(len(P), 9.0), P[:, 2] < 1.5
+		t, face = np.zeros(len(P)), np.zeros(len(P))
 		for name, pts, radii, back in digits():
 			d, seg, s = sd_polyline(Q, pts, np.asarray(radii), margin=0.5)
 			near = d < best
@@ -997,24 +1042,14 @@ class Yeti(SteadyLegs, GemAnimal):
 			t = np.where(near, (seg + s) / n, t)
 			axis = np.gradient(pts, axis=0)[-1]
 			b = unit(back - back @ unit(axis) * unit(axis)) if "toe" not in name else unit(back)
-			a = unit(np.cross(unit(axis), b))
 			face = np.where(near, M @ b, face)
-			rad = np.where(near, radii[-2], rad)
-			off = np.where(near, (Q - pts[-1]) @ a, off)
-			short = np.where(near, (Q - pts[-1]) @ unit(axis), short)
 		c = mix(c, C["light"], 0.4 * smoothstep(0.2, 1.0, N[:, 2]))
 		c = c * (1 + 0.2 * (fbm(P, 6, 3, 4) - 0.5) + 0.14 * (fbm(P, 26, 2, 6) - 0.5))[:, None]
-		for at in (0.4, 0.68):  # over the joints
+		for at in (np.where(foot, 0.3, 0.286), np.where(foot, 9.0, 0.571)):  # over the joints
 			for k in (-0.03, 0.0, 0.024):
 				bend = t - at - k + 0.05 * (noise(P, 9, 3 + 40 * k) - 0.5)
 				c = mix(c, C["dark"], 0.3 * smoothstep(0.012, 0.002, np.abs(bend)) * smoothstep(-0.2, 0.4, face))
-		c = mix(c, C["dark"], 0.35 * smoothstep(-0.3, -0.9, face))
-		# The nail: a rounded plate on the back of the last joint, a light rim of skin round it.
-		w = np.maximum(np.abs(off) / (0.72 * rad), np.abs(short + 0.03) / (0.95 * rad))
-		w = 0.5 * w + 0.5 * np.hypot(off / (0.72 * rad), (short + 0.03) / (0.95 * rad))
-		up = smoothstep(0.1, 0.35, face)
-		c = mix(c, C["dark"], 0.35 * up * smoothstep(1.2, 1.05, w))
-		return mix(c, C["nail"] * (1.0 + 0.75 * smoothstep(0.75, 1.0, face))[:, None], up * smoothstep(1.02, 0.94, w))
+		return mix(c, C["dark"], 0.35 * smoothstep(-0.3, -0.9, face))
 
 	def paint_all(self, raster, variant):
 		K = raster[3][raster[2]]
@@ -1049,7 +1084,7 @@ class Yeti(SteadyLegs, GemAnimal):
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		return dict(super().eye_look(variant), iris=C["iris"], pupil=19, ball=C["iris"] * 0.45, lid_rgb=C["skin"] * 0.85)
+		return dict(super().eye_look(variant), iris=C["iris"], pupil=19, ball=C["iris"] * 0.45, lid_rgb=C["skin"] * 0.68)
 
 	# -- clips --
 	def body(self, clip, t, f):

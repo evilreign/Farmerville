@@ -6,10 +6,10 @@ One mesh, rig and set of clips; four coats: Grey, Rust, Black, Cream. Aenocyon d
 bigger head, wider cheekbones, smaller ears and thicker, shorter lower legs. It stands on the red fox's bones and feet
 (red_fox.py, jungle_cats.py) with a trunk, a head and a coat of its own.
 
-Measured on photos of wolves and on dire wolf skulls. Of the shoulder height: head 0.45 long, chest to rump 1.2, belly 0.5
-above the ground, hock 0.27, tail to the hock. Of the head's length: muzzle 0.45, muzzle 0.3 deep and 0.25 wide, cheeks 0.55
-wide without and 0.75 with the ruff, ears 0.25 high. The eyes are 1.8 nose pads apart, 0.34 of the width of the face with its
-fur, each 0.28 of that distance long and slanted 14 degrees; the mouth ends before them.
+Measured on photos of wolves and on dire wolf skulls. Of the shoulder height: head 0.49 long, chest to rump 1.2, belly 0.43
+above the ground, trunk 0.37 wide, hock 0.27, tail to the hock. Of the head's length: muzzle 0.43, muzzle 0.37 deep and 0.29
+wide, cheeks 0.75 wide without and as wide as the head is long with the ruff, ears 0.28 high. The eyes are 1.6 nose pads
+apart, 0.3 of the width of the face with its fur, slanted 14 degrees; the mouth ends before them.
 
 The winter coat is some 2550 curved locks of hair, each with its own patch of the texture: pale at the root and black at the
 tip over the back, as a wolf's guard hairs are. The face, the ears and the lower legs are smooth, painted hair by hair.
@@ -41,9 +41,9 @@ from zone6_common import (SIDES, TAU, Part, Rx, Ry, Rz, _len, const_w, mix, puls
 	sd_polyline, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
 
 EAR = np.array((0.245, 0.03, 0.27))  # foot of the right ear, head units
-EAR_TOP, EAR_R = 0.27, (0.165, 0.072)  # from the foot to the middle of the round tip; half width at both
+EAR_Z, EAR_R = (0.0, 0.17, 0.345), (0.17, 0.116, 0.022)  # up the ear, from its foot to the middle of the small round tip; half width there
 NOSE = np.array((0, 1.0, -0.16))
-LIPS = ((0.44, -0.262), (0.54, -0.275), (0.62, -0.296), (0.74, -0.308), (0.9, -0.308), (1.0, -0.296))  # the mouth line from the side: y, z
+LIPS = ((0.44, -0.222), (0.5, -0.236), (0.56, -0.256), (0.62, -0.28), (0.68, -0.297), (0.75, -0.307), (0.9, -0.312), (1.0, -0.31))  # the mouth line from the side: y, z
 CORNER = 0.565  # where the mouth ends
 
 
@@ -55,20 +55,21 @@ class DireWolf(RedFox):
 	SPECIES = "DireWolf"
 	VARIANTS = ["Grey", "Rust", "Black", "Cream"]
 	K = 1.24
-	HEAD_S = 1.1
+	HEAD_S = 1.15
+	HEAD_XYZ = np.array((1.1, 0.95, 1.02)) * HEAD_S  # a head unit across, along and up: broad for its length
 	HIPS, WAIST, RIBS, NAPE, HEAD = (-1.42, 2.42), (-0.55, 2.5), (0.35, 2.5), (1.25, 2.5), (1.8, 2.98)
-	FORE = dict(x=0.3, blade=(0.98, 2.72), joint=(1.34, 1.98), elbow=(0.98, 1.5), wrist=(1.1, 0.4), ground=1.28)
-	HIND = dict(x=0.31, joint=(-1.42, 2.28), knee=(-1.14, 1.52), hock=(-1.72, 0.84), ball=(-1.58, 0.18), ground=-1.45)
+	FORE = dict(x=0.33, blade=(0.98, 2.72), joint=(1.34, 1.98), elbow=(0.98, 1.5), wrist=(1.1, 0.4), ground=1.28)
+	HIND = dict(x=0.335, joint=(-1.42, 2.28), knee=(-1.14, 1.52), hock=(-1.72, 0.84), ball=(-1.58, 0.18), ground=-1.45)
 	# The trunk: y -> top, bottom, half width. Deep and narrow at the chest, level along the back, a belly that rises a little.
 	TRUNK = np.array([
-		(-1.94, 2.52, 2.1, 0.17), (-1.76, 2.75, 1.82, 0.36), (-1.4, 2.88, 1.66, 0.46), (-1.0, 2.9, 1.62, 0.47), (-0.5, 2.88, 1.56, 0.47),
-		(0.0, 2.88, 1.48, 0.49), (0.5, 2.92, 1.4, 0.51), (0.95, 2.95, 1.38, 0.5), (1.3, 2.9, 1.5, 0.45), (1.55, 2.76, 1.74, 0.34), (1.72, 2.56, 2.05, 0.18)])
+		(-1.94, 2.52, 2.1, 0.18), (-1.76, 2.75, 1.8, 0.39), (-1.4, 2.88, 1.63, 0.5), (-1.0, 2.9, 1.58, 0.51), (-0.5, 2.88, 1.52, 0.52),
+		(0.0, 2.89, 1.43, 0.55), (0.5, 2.94, 1.34, 0.58), (0.95, 2.98, 1.32, 0.57), (1.3, 2.93, 1.45, 0.51), (1.55, 2.78, 1.7, 0.38), (1.72, 2.57, 2.03, 0.2)])
 	STAND = dict(pitch=0.0, at=0.0, feet=dict(FL=0.06, FR=-0.06, BL=-0.1, BR=0.04), shank=dict(BL=0, BR=0))
 	VOXEL = 0.0215
 	TRIS, LOCKS, MAX_TRIS = 5000, 2560, 14000
 	TEX_RES, SKIN, MAX_KB = 2048, 0.8, 5120  # SKIN: the side of the square of the texture that isn't hair
 	HINGE = np.array((0, 0.42, -0.235))
-	SIZE = ((1.1, 1.9), (7.0, 7.9), (4.3, 4.85))
+	SIZE = ((1.1, 2.2), (7.0, 7.9), (4.3, 4.85))
 	LID_KIT = dict(cover=0.36, rise=0.2, angry=7, lash=4, margin=12, crease=0)
 	CLIPS = {"Idle": 72, "Walk": 30, "Run": 15, "Graze": 96, "Startle": 36, "Flee": 12, "Struggle": 26, "Exhausted": 72}
 	GAITS0 = {
@@ -96,13 +97,19 @@ class DireWolf(RedFox):
 		at = lambda *p: tuple(self.from_head(np.array(p, float)) * k)
 		h = self.HEAD_S * k
 		self.SNOUT_Y, self.SNOUT_MAX = at(0, 0.8, 0)[1], 0.35 * k
-		self.EYE = dict(r=0.066 * h, sink=0.5, origin=at(0.105, 0.25, 0.05), aim=(0.2, 0.98, 0), gaze=(0.4, 0.915, 0.02))
+		self.EYE = dict(r=0.066 * h, sink=0.5, origin=at(0.106, 0.25, 0.05), aim=(0.2, 0.98, 0), gaze=(0.4, 0.915, 0.02))
 		self.LID = dict(open=19, low=-26, close=21, low_close=20, angry=10)  # the outline of the eye at rest
 		self.NECK = dict(at=(0, 1.38 * k, 2.55 * k), axis=(0, 0.8, 0.6), reach=1.5 * k)
 		self.HEAD_LOOK = (0, -0.2 * h, -0.06 * h, 1.75 * h)
 		Z.Animal.__init__(self, voxel_scale)
 		if voxel_scale > 1:
 			self.TEX_RES = 1024
+
+	def to_head(self, P):
+		return (P - (0, *self.HEAD)) / self.HEAD_XYZ
+
+	def from_head(self, p):
+		return np.asarray(p) * self.HEAD_XYZ + (0, *self.HEAD)
 
 	def make_eye(self, sx):
 		"""Slanted down to the nose."""
@@ -115,7 +122,7 @@ class DireWolf(RedFox):
 	def lips_z(self, q):
 		"""Height of the closed lips, head units; the upper lip hangs a little lower at the sides."""
 		y, z = np.array(LIPS).T
-		return np.interp(q[:, 1], y, z) - 0.2 * np.clip(np.abs(q[:, 0]) - 0.02, 0, 0.13)
+		return np.interp(q[:, 1], y, z) - 0.03 * np.clip(np.abs(q[:, 0]) - 0.02, 0, 0.13)
 
 	# -- anatomy --
 	def tail(self):
@@ -175,23 +182,23 @@ class DireWolf(RedFox):
 			t = seg_t(P, (0, *self.NAPE), (0, *self.HEAD))
 			wc, wh = smoothstep(0.5, -0.4, t), smoothstep(0.5, 1.2, t)
 			return {"Chest": wc, "Neck": 1 - wc - wh, "Head": wh}
-		add("neck", cone((0, 0.95, 2.36), (0, 1.66, 2.86), 0.6, 0.46), 0.3, neck_w, "torso")
-		add("bib", ell((0, 1.42, 2.2), (0.38, 0.36, 0.58), rot_x(-22)), 0.3, neck_w, "torso")
+		add("neck", cone((0, 0.95, 2.36), (0, 1.66, 2.86), 0.63, 0.5), 0.3, neck_w, "torso")
+		add("bib", ell((0, 1.42, 2.2), (0.43, 0.38, 0.6), rot_x(-22)), 0.3, neck_w, "torso")
 		for s, sx in SIDES.items():
 			F, H = "LegF" + s, "LegB" + s
 			x = sx * self.FORE["x"]
 			sh = two("Chest", F + "_Shoulder", lambda P: np.full(len(P), 0.7))
-			add("shoulder" + s, ell((sx * 0.3, 1.1, 2.14), (0.22, 0.38, 0.6), rot_x(24)), 0.2, sh, "torso")
+			add("shoulder" + s, ell((sx * 0.35, 1.1, 2.14), (0.24, 0.42, 0.62), rot_x(24)), 0.2, sh, "torso")
 			upper = lambda P, F=F: (lambda t: {F + "_Shoulder": 0.7 * smoothstep(0.7, 0.0, t), F + "_Upper": 1 - 0.7 * smoothstep(0.7, 0.0, t)})(seg_t(P, (0, *self.FORE["joint"]), (0, *self.FORE["elbow"])))
-			add("arm" + s, cone((x, 1.24, 1.88), (x, 1.0, 1.5), 0.27, 0.215), 0.2, upper, "leg")
+			add("arm" + s, cone((x, 1.24, 1.88), (x, 1.0, 1.5), 0.31, 0.25), 0.2, upper, "leg")
 			fa = lambda P, F=F: (lambda t: (lambda u, l: {F + "_Upper": u, F + "_Hoof": l, F + "_Lower": 1 - u - l})(0.5 * smoothstep(0.22, 0.0, t), 0.5 * smoothstep(0.82, 1.0, t)))(seg_t(P, (0, *self.FORE["elbow"]), (0, *self.FORE["wrist"])))
-			add("forearm" + s, cone((x, 1.02, 1.42), (x, 1.1, 0.46), 0.205, 0.145), 0.1, fa, "leg")
+			add("forearm" + s, cone((x, 1.02, 1.42), (x, 1.1, 0.46), 0.24, 0.165), 0.1, fa, "leg")
 			paw = two(F + "_Lower", F + "_Hoof", lambda P: 0.5 + 0.5 * smoothstep(0.4, 0.22, P[:, 2]))
-			add("knee" + s, ell((x, 1.11, 0.45), (0.152, 0.158, 0.15)), 0.06, paw, "leg")
-			add("wrist" + s, cone((x, 1.1, 0.42), (x, 1.2, 0.16), 0.138, 0.14), 0.05, paw, "paw")
+			add("knee" + s, ell((x, 1.11, 0.45), (0.172, 0.175, 0.16)), 0.06, paw, "leg")
+			add("wrist" + s, cone((x, 1.1, 0.42), (x, 1.2, 0.16), 0.157, 0.155), 0.05, paw, "paw")
 			H_ = self.HIND
 			x2 = sx * H_["x"]
-			for n, c, g, wide in ((F, x, self.FORE["ground"], 0.088), (H, x2, H_["ground"], 0.08)):
+			for n, c, g, wide in ((F, x, self.FORE["ground"], 0.098), (H, x2, H_["ground"], 0.09)):
 				only = const_w(**{n + "_Hoof": 1})
 				add("paw" + n, ell((c, g - 0.0, 0.115), (1.95 * wide, 0.22, 0.13)), 0.05, only, "paw")
 				for i in (-1.5, -0.5, 0.5, 1.5):  # four toes, the middle ones ahead, each with its blunt claw
@@ -200,14 +207,14 @@ class DireWolf(RedFox):
 			# Hind leg: a furry thigh, an open shin, the point of the hock and a long upright foot.
 			x = x2
 			th = two("Hips", H + "_Upper", lambda P: 0.12 + 0.8 * smoothstep(2.3, 1.65, P[:, 2] - 0.25 * (P[:, 1] + 1.4)))
-			add("haunch" + s, ell((sx * 0.25, -1.4, 2.18), (0.24, 0.48, 0.56), rot_x(-8)), 0.18, two("Hips", H + "_Upper", lambda P: 0.1 + 0.5 * smoothstep(2.5, 1.8, P[:, 2])), "torso")
-			add("thigh" + s, cone((x, -1.36, 2.0), (x * 1.03, -1.18, 1.52), 0.35, 0.225), 0.16, th, "leg")
-			add("ham" + s, cone((x, -1.6, 1.95), (x, -1.44, 1.42), 0.24, 0.15), 0.14, th, "leg")
+			add("haunch" + s, ell((sx * 0.28, -1.4, 2.18), (0.27, 0.5, 0.58), rot_x(-8)), 0.18, two("Hips", H + "_Upper", lambda P: 0.1 + 0.5 * smoothstep(2.5, 1.8, P[:, 2])), "torso")
+			add("thigh" + s, cone((x, -1.36, 2.0), (x * 1.03, -1.18, 1.52), 0.37, 0.255), 0.16, th, "leg")
+			add("ham" + s, cone((x, -1.6, 1.95), (x, -1.44, 1.42), 0.27, 0.18), 0.14, th, "leg")
 			shin = lambda P, H=H: (lambda t: (lambda u, l: {H + "_Upper": u, H + "_Hock": l, H + "_Lower": 1 - u - l})(0.5 * smoothstep(0.3, 0.0, t), 0.5 * smoothstep(0.8, 1.0, t)))(seg_t(P, (0, *self.HIND["knee"]), (0, *self.HIND["hock"])))
-			add("shin" + s, cone((x, -1.16, 1.47), (x, -1.67, 0.87), 0.195, 0.118), 0.1, shin, "leg")
-			add("calf" + s, cone((x, -1.38, 1.38), (x, -1.71, 0.97), 0.15, 0.09), 0.1, shin, "leg")
+			add("shin" + s, cone((x, -1.16, 1.47), (x, -1.67, 0.87), 0.225, 0.137), 0.1, shin, "leg")
+			add("calf" + s, cone((x, -1.38, 1.38), (x, -1.71, 0.97), 0.175, 0.108), 0.1, shin, "leg")
 			foot = lambda P, H=H: (lambda t: (lambda u, l: {H + "_Lower": u, H + "_Hoof": l, H + "_Hock": 1 - u - l})(0.5 * smoothstep(0.2, 0.0, t), 0.5 * smoothstep(0.8, 1.0, t)))(seg_t(P, (0, *self.HIND["hock"]), (0, *self.HIND["ball"])))
-			add("foot" + s, cone((x, -1.745, 0.85), (x, -1.6, 0.18), 0.118, 0.125), 0.05, foot, "leg")
+			add("foot" + s, cone((x, -1.745, 0.85), (x, -1.6, 0.18), 0.137, 0.142), 0.05, foot, "leg")
 		pts, rad, _ = self.tail()
 
 		def tail_w(P):
@@ -224,19 +231,21 @@ class DireWolf(RedFox):
 		on_head("jaw", cone((0, 0.25, -0.24), (0, 0.82, -0.33), 0.18, 0.102), 0.07, "muzzle")
 		for s, sx in SIDES.items():
 			on_head("cheekbone" + s, ell((sx * 0.245, 0.29, -0.02), (0.15, 0.22, 0.13)), 0.1)
-			on_head("masseter" + s, ell((sx * 0.235, 0.11, -0.17), (0.2, 0.28, 0.22)), 0.14)
+			on_head("masseter" + s, ell((sx * 0.25, 0.13, -0.17), (0.2, 0.29, 0.23)), 0.14)
 			on_head("brow" + s, cone((sx * 0.085, 0.5, 0.135), (sx * 0.215, 0.405, 0.145), 0.052, 0.045), 0.07)
 			for i, (y, z, w, r) in enumerate(((-0.05, 0.02, 0.44, 0.18), (-0.06, -0.17, 0.53, 0.2), (-0.03, -0.37, 0.45, 0.2))):
 				on_head(f"ruff{s}{i}", cone((sx * 0.24, y + 0.08, z + 0.04), (sx * w, y - 0.09, z - 0.07), r, 0.08), 0.16, "ruff")
 			foot, turn = EAR * (sx, 1, 1), self.ear_turn(sx)
 
-			def blade(P, foot=foot, turn=turn, lo=0.0, dy=0.0, r=EAR_R, top=EAR_TOP, flat=0.46):
-				"""A round cone pressed flat: broad at the foot, a rounded tip."""
+			def blade(P, foot=foot, turn=turn, lo=0.0, dy=0.0, thin=0.0, top=0.0, flat=0.56):
+				"""Two round cones pressed flat: broad at the foot, bulging sides, a small round tip."""
 				q = ((P - foot) @ turn - np.array((0, dy, 0))) / (1, flat, 1)
-				return sd_roundcone(q, np.array((0, 0, lo)), np.array((0, 0, top)), *r) * flat
-			on_head("ear" + s, lambda P, blade=blade: np.maximum(blade(P), -blade(P, dy=0.092, r=(EAR_R[0] - 0.03, EAR_R[1] - 0.024), top=EAR_TOP - 0.01, lo=0.075, flat=0.66)), 0.05, "ear",
+				a, b, c = (np.array((0, 0, z)) for z in (EAR_Z[0] + lo, EAR_Z[1], EAR_Z[2] - top))
+				r = np.maximum(np.array(EAR_R) - thin, 0.008)
+				return smin(sd_roundcone(q, a, b, r[0], r[1]), sd_roundcone(q, b, c, r[1], r[2]), 0.02) * flat
+			on_head("ear" + s, lambda P, blade=blade: np.maximum(blade(P), -blade(P, dy=0.105, thin=0.03, top=0.03, lo=0.07, flat=0.7)), 0.06, "ear",
 				(lambda n, foot, turn: lambda P: (lambda w: {n: w, "Head": 1 - w})(smoothstep(-0.02, 0.12, ((P - foot) @ turn)[:, 2])))("Ear" + s, foot, turn))
-		on_head("nose", ell((0, 0.985, -0.162), (0.101, 0.065, 0.078), rot_x(-10)), 0.022, "nose")
+		on_head("nose", ell((0, 0.985, -0.162), (0.091, 0.065, 0.075), rot_x(-10)), 0.022, "nose")
 		on_head("chin", ell((0, 0.845, -0.395), (0.092, 0.085, 0.045)), 0.05, "muzzle")
 		return out
 
@@ -244,7 +253,7 @@ class DireWolf(RedFox):
 		"""The face keeps about twice the triangles for its size: the rest lies under the hair."""
 		co = self.to_head(np.array([v.co[:] for v in ob.data.vertices]) / self.K)
 		w = smoothstep(0.1, 0.3, co[:, 1]) * smoothstep(-0.75, -0.55, co[:, 2])
-		w = np.maximum(w, smoothstep(0.3, 0.4, co[:, 2]) * (np.abs(co[:, 1]) < 0.3))
+		w = np.maximum(w, 1.7 * smoothstep(0.3, 0.4, co[:, 2]) * (np.abs(co[:, 1]) < 0.3))  # the ears most of all
 		g = ob.vertex_groups.new(name="keep")
 		for i, q in enumerate(1 - 0.5 * w):
 			g.add([i], float(q), "REPLACE")
@@ -305,7 +314,7 @@ class DireWolf(RedFox):
 				long = min(0.075 if jaw else 0.105, room(w, y - 0.012, up) - 0.018)
 				cone((sx * w, y, z(y) + 2 * gum), (sx * w, y - 0.016, z(y) - long * up), 0.027, jaw, 6, 0.85)  # canine
 				for y, r, h in ((0.785, 0.022, 0.03), (0.735, 0.026, 0.036), (0.675, 0.036, 0.055), (0.615, 0.028, 0.034)):  # the third is the carnassial
-					w = half(y, gum) - 0.046
+					w = half(y, gum) - (0.05 if y > 0.7 else 0.066)
 					cone((sx * w, y, z(y) + 2 * gum), (sx * w, y - 0.006, z(y) - min(h, room(w, y, up) - 0.02) * up), r, jaw, 5, 0.55)
 				for i in (0.5, 1.5, 2.5):  # front teeth
 					y = (0.915 if jaw else 0.925) - 0.01 * i
@@ -342,6 +351,27 @@ class DireWolf(RedFox):
 	# -- texture layout: the skin in a square, the locks in small upright patches along the top and the right --
 	def unwrap(self, ob):
 		super().unwrap(ob)
+		me = ob.data
+		first = np.array([p.vertices[0] for p in me.polygons])
+		C = np.array([p.center[:] for p in me.polygons])
+		H, region = self.to_head(self.closed(C) / self.K), self.regions(C)
+		skin, bare = self.kind[first] == Z.BODY, np.isin(region, ["ear", "leg", "paw"])
+		size = np.where(skin & ~bare & (H[:, 1] <= 0.12), 0.45, 1)  # what lies under the locks gives its texels to the face
+		size[self.kind[first] == Z.EYE] = 0.7
+		size[self.kind[first] == TOOTH] = 0.01
+		uv = me.uv_layers.active.data
+		for p, f in zip(me.polygons, size):
+			for i in p.loop_indices:
+				uv[i].uv = uv[i].uv * f
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.select_all(action="SELECT")
+		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.004)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		uv = me.uv_layers.active.data
+		for p, k in zip(me.polygons, self.kind[first]):
+			for i, spot in zip(p.loop_indices, ((0.01, 0.99), (0.03, 0.99), (0.02, 0.998), (0.0, 0.0))):  # the teeth share a strip along the top
+				uv[i].uv = spot if k == TOOTH else uv[i].uv * 0.982
 		for d in ob.data.uv_layers.active.data:
 			d.uv = d.uv * self.SKIN
 		R = self.TEX_RES
@@ -376,9 +406,12 @@ class DireWolf(RedFox):
 		ok = body | tail | ruff | (leg & (z > np.where(y < 0, 1.02, 1.12))) | (head & (H[:, 1] < 0.12 + 0.1 * smoothstep(0.1, -0.1, H[:, 2])))
 		ok &= ~((H[:, 1] > 0.25) & (H[:, 2] > -0.6)) & (self.jaw_w(P) <= 0)
 		bald = np.min([p.sdf(P) for p in self.PARTS if p.region == "ear"], 0) / self.K
-		ok &= (bald > 0.045) & (self.sdf(P + N * 0.06) > 0.022)  # nor down in a fold
-		ok &= ~(tail & (np.sum(N * self.flow(q, region), 1) > 0.5))
-		return np.where(ok, L, 0), np.where(head, 0.016, (0.014 + 0.058 * L) * np.where(ruff, 0.78, 1))
+		ok &= (bald > 0.045) & (self.sdf(P + N * 0.06) > 0.012)  # nor down in a fold
+		ok &= ~(tail & (np.sum(N * self.flow(q, region), 1) > 0.85))
+		ear = region == "ear"  # a fringe round the foot of the ear
+		ok |= ear & (np.min([(H - EAR * (sx, 1, 1)) @ self.ear_turn(sx)[:, 2] + 9 * (x * sx < 0) for sx in (-1, 1)], 0) < 0.09)
+		L = np.where(ear, 0.13, L)
+		return np.where(ok, L, 0), np.where(head | ear, 0.016, (0.014 + 0.058 * L) * np.where(ruff, 0.78, 1))
 
 	def comb(self, me):
 		"""The locks: roots spread evenly over the skin, each drawn along the way the hair lies and lifted off towards its tip.
@@ -406,7 +439,7 @@ class DireWolf(RedFox):
 		n = len(P)
 		region = self.regions(P)
 		y, z = P[:, 1] / K, P[:, 2] / K
-		tail, head, torso, leg = region == "tail", region == "head", region == "torso", region == "leg"
+		tail, head, torso, leg = region == "tail", np.isin(region, ["head", "ear"]), region == "torso", region == "leg"
 		rand = lambda a, b: rng.uniform(a, b, n)
 		L, W = L * rand(0.78, 1.25), W * rand(0.85, 1.2)
 		mane = torso * smoothstep(0.55, 1.0, y) * smoothstep(2.5, 2.75, z)
@@ -444,8 +477,9 @@ class DireWolf(RedFox):
 		p, g, W, n = H["p"], H["g"], H["w"][:, None], H["n"]
 		s = rows(np.cross(p[:, 2] - p[:, 0], g[:, 0]))
 		s1 = rows(np.cross(p[:, 2] - p[:, 1], g[:, 1]))
-		thin = np.where(H["region"] == "head", 0.3, 0.55)[:, None]
-		V = np.stack([p[:, 0] - s * W * thin - g[:, 0] * 0.012, p[:, 0] + s * W * thin - g[:, 0] * 0.012, p[:, 1] - s1 * W, p[:, 1] + s1 * W, p[:, 2]], 1)
+		head = np.isin(H["region"], ["head", "ear"])[:, None]
+		thin, deep = np.where(head, 0.3, 0.55), np.where(head, 0.035, 0.012)
+		V = np.stack([p[:, 0] - s * W * thin - g[:, 0] * deep, p[:, 0] + s * W * thin - g[:, 0] * deep, p[:, 1] - s1 * W, p[:, 1] + s1 * W, p[:, 2]], 1)
 		F = np.array([(0, 1, 3), (0, 3, 2), (2, 3, 4)])
 		if np.einsum("ij,ij->i", np.cross(V[:, 1] - V[:, 0], V[:, 3] - V[:, 0]), g[:, 0]).sum() < 0:
 			F = F[:, ::-1]
@@ -523,11 +557,11 @@ class DireWolf(RedFox):
 		saddle = smoothstep(edge - 0.16, edge + 0.22, z) * (torso | (region == "leg"))
 		col = mix(col, C["flank"], 0.85 * smoothstep(0.1, -0.25, z - edge) * torso * smoothstep(1.1, 0.6, y))
 		col = mix(col, C["neck"], 0.8 * smoothstep(0.75, 1.15, y) * torso)
-		cape = smoothstep(0.1, 0.03, np.abs(y - 0.72 + 0.18 * (z - 2.3) + 0.08 * slow)) * smoothstep(1.85, 2.1, z) * smoothstep(2.85, 2.55, z)  # the pale edge of the cape over the shoulder
+		cape = smoothstep(0.22, 0.0, np.abs(y - 0.72 + 0.18 * (z - 2.3) + 0.08 * slow)) * smoothstep(1.85, 2.1, z) * smoothstep(2.85, 2.55, z)  # the pale edge of the cape over the shoulder
 		col = mix(col, C["saddle"], 0.92 * saddle)
 		dark = 0.95 * saddle + 0.25 * torso * smoothstep(1.7, 2.2, z)
-		col = mix(col, C["belly"], 0.55 * cape * torso)
-		dark = dark * (1 - 0.8 * cape)
+		col = mix(col, C["flank"], 0.4 * cape * torso)
+		dark = dark * (1 - 0.35 * cape)
 		under = smoothstep(1.95, 1.62, z + 0.22 * nz) * torso
 		throat = smoothstep(1.2, 1.5, y) * smoothstep(0.42, 0.26, ax) * smoothstep(0.2, -0.2, nz - 0.5 * np.clip(N[:, 1], 0, 1)) * torso
 		pale = np.maximum(under, 0.85 * throat)
@@ -553,13 +587,15 @@ class DireWolf(RedFox):
 		fc = mix(fc, C["pale"], 0.6 * smoothstep(0.07, 0.15, hx + 0.3 * np.clip(-0.04 - 0.3 * (hy - 0.5) - hz, 0, 1)) * smoothstep(0.54, 0.76, hy))  # the sides of the muzzle
 		fc = mix(fc, C["guard"], 0.5 * smoothstep(0.055, 0.015, hx) * smoothstep(0.18, 0.28, hz))
 		fd = 0.7 * smoothstep(0.56, 0.36, hy)
-		line = np.interp(hy, (-0.35, -0.1, 0.1, 0.28, 0.42, 0.52, 0.62, 0.78, 0.92, 1.0), (-0.2, -0.17, -0.14, -0.095, -0.05, -0.055, -0.1, -0.165, -0.19, -0.2))  # white below
+		line = np.interp(hy, (-0.35, -0.1, 0.1, 0.28, 0.42, 0.52, 0.62, 0.78, 0.92, 1.0), (-0.2, -0.17, -0.13, -0.075, -0.035, -0.045, -0.1, -0.165, -0.19, -0.2))  # white below
 		white = smoothstep(line + 0.06, line - 0.05, hz + 0.03 * slow)
 		band = smoothstep(0.1, 0.02, np.abs(hz - np.interp(hy, (-0.2, 0.1, 0.3, 0.44), (-0.05, 0.02, 0.05, 0.045)))) * smoothstep(0.47, 0.38, hy) * smoothstep(-0.12, 0.14, hy) * smoothstep(0.17, 0.24, hx)
-		fc = mix(fc, C["band"], 0.8 * band)
-		fc = mix(fc, C["brow"], 0.55 * soft((0.135, 0.46, 0.15), (0.075, 0.09, 0.026), 0.4))
-		fc = mix(fc, C["crown"], 0.5 * soft((0.25, 0.44, -0.075), (0.09, 0.12, 0.05), 0.5))  # grey under the eye
-		fc = mix(fc, C["brow"], 0.5 * soft((0.29, 0.18, 0.17), (0.09, 0.16, 0.05), 0.5))
+		fc = mix(fc, C["band"], 0.9 * band)
+		fc = mix(fc, C["brow"], 0.8 * soft((0.135, 0.46, 0.15), (0.075, 0.09, 0.026), 0.25))
+		fc = mix(fc, C["crown"], 0.35 * soft((0.25, 0.44, -0.075), (0.09, 0.12, 0.05), 0.5))  # grey under the eye
+		a, b = np.array((0.13, 0.47, 0.145)), np.array((0.3, 0.1, 0.2))  # a pale stripe from the brow up to the ear, over the band
+		t = seg_t(H, a, b)
+		fc = mix(fc, C["brow"], 0.68 * smoothstep(0.06, 0.01, _len(H - (a + t[:, None] * (b - a))) - 0.012 * np.sin(math.pi * t)))
 		fc = mix(fc, C["neck"], 0.6 * white * smoothstep(0.0, -0.24, hy))
 		fc = mix(fc, C["pale"], 0.94 * white * (0.35 + 0.65 * smoothstep(-0.26, 0.0, hy)))
 		fc = mix(fc, C["band"], 0.4 * white * smoothstep(0.05, 0.02, np.abs(hy - 0.02 - 0.35 * (hz + 0.2))) * smoothstep(-0.45, -0.3, hz) * smoothstep(-0.05, -0.12, hz) * smoothstep(0.3, 0.4, hx))  # the edge of the cheek against the ruff
@@ -620,8 +656,8 @@ class DireWolf(RedFox):
 			T = S.along(T + 0.8 * bend * np.cross(N, T), N)
 			face = np.isin(region, ["head", "muzzle", "nose", "ear"])
 			both = lambda f0, l0, f1, l1, seed: np.where(face, S.strands(q, T, f0, l0, seed), S.strands(q, T, f1, l1, seed))
-			hairs = both(125, 0.055, 90, 0.11, 1)
-			locks = both(52, 0.09, 30, 0.2, 3)
+			hairs = both(165, 0.06, 90, 0.11, 1)
+			locks = both(66, 0.1, 30, 0.2, 3)
 			rag = np.where(face, 0.035, 0.055) * (both(46, 0.07, 38, 0.1, 8) - 0.5)
 			cache[len(P)] = hairs, locks, self.occlusion(P, N), T * rag[:, None]
 		return cache[len(P)]
@@ -651,10 +687,10 @@ class DireWolf(RedFox):
 			c = self.to_head(e["c"] / self.K)
 			G = self.to_head(P)
 			near = _len(G - c) < 2.6 * e["r"] / self.K / self.HEAD_S
-			over = np.where(near, self.almond((G - c) * self.HEAD_S * self.K / e["r"], e)[2], 9)
+			over = np.where(near, self.almond((P * self.K - e["c"]) / e["r"], e)[2], 9)
 			col = mix(col, C["brow"], 0.4 * smoothstep(0.75, 0.4, over) * h)
 			col = mix(col, C["liner"], 0.96 * smoothstep(0.3, 0.18, over) * h)
-			for a, b, w in (((-0.05, 0.035, -0.022), (-0.08, 0.13, -0.08), 0.018), ((0.052, 0.01, 0.012), (0.105, -0.06, 0.035), 0.014)):
+			for a, b, w in (((-0.05, 0.035, -0.022), (-0.08, 0.13, -0.08), 0.018), ((0.05, 0.01, 0.01), (0.135, -0.09, 0.04), 0.015)):
 				a, b = c + np.array(a) * (e["sx"], 1, 1), c + np.array(b) * (e["sx"], 1, 1)
 				t = seg_t(G, a, b)
 				col = mix(col, C["liner"], 0.92 * smoothstep(w, 0.45 * w, _len(G - (a + t[:, None] * (b - a))) + 0.007 * t) * h)
@@ -665,47 +701,47 @@ class DireWolf(RedFox):
 		for sx in (-1, 1):
 			m = np.sign(x) == sx
 			q[m] = e[m] @ self.ear_turn(sx)
-		wide = np.abs(q[:, 0]) / np.maximum(EAR_R[0] - (EAR_R[0] - EAR_R[1]) * np.clip(q[:, 2], 0, EAR_TOP) / EAR_TOP - 0.4 * np.clip(q[:, 2] - EAR_TOP, 0, 1), 0.02)
+		wide = np.abs(q[:, 0]) / np.interp(q[:, 2], (*EAR_Z, EAR_Z[2] + EAR_R[2]), (*EAR_R, 0.012))
 		fuzz = 0.6 * (locks - 0.5) + 0.4 * (hairs - 0.5)
-		front = smoothstep(-0.03, 0.0, q[:, 1]) * smoothstep(1.02, 0.86, wide) * smoothstep(EAR_TOP + 0.055, EAR_TOP + 0.01, q[:, 2])
+		front = smoothstep(-0.03, 0.0, q[:, 1]) * smoothstep(1.02, 0.86, wide) * smoothstep(EAR_Z[2] + 0.055, EAR_Z[2] + 0.01, q[:, 2])
 		ec = mix(np.tile(C["ear"], (len(P), 1)), C["guard"], 0.45 * smoothstep(0.55, 0.85, hairs))
 		ic = mix(np.tile(C["inner"], (len(P), 1)), C["hollow"], 0.9 * smoothstep(0.95, 0.35, np.hypot(wide, (q[:, 2] - 0.13) / 0.16) + 0.55 * fuzz))
 		ic = mix(ic, C["pale"], 0.55 * smoothstep(0.4, 0.85, wide + 0.8 * fuzz) * smoothstep(0.24, 0.1, q[:, 2]) * smoothstep(0.0, 0.06, q[:, 2]) * (q[:, 0] * np.sign(x) < 0))  # the fringe along the inner edge
 		ec = mix(ec, ic, front)
 		ec = mix(ec, C["rim"], 0.8 * smoothstep(0.84, 0.98, wide + 0.3 * fuzz) * smoothstep(0.02, 0.1, q[:, 2]) * (q[:, 1] > -0.05))
-		ec = mix(ec, C["rim"], 0.85 * smoothstep(EAR_TOP - 0.02, EAR_TOP + 0.05, q[:, 2] + 0.1 * fuzz))
+		ec = mix(ec, C["rim"], 0.85 * smoothstep(EAR_Z[2] - 0.02, EAR_Z[2] + 0.05, q[:, 2] + 0.1 * fuzz))
 		rest = np.min([p.sdf(opened) for p in self.PARTS if p.region in ("head", "ruff", "torso")], 0) / self.K
 		by_ear = smoothstep(0.004, 0.035, rest + 0.03 * fuzz) * (ear | (region == "head")) * smoothstep(-0.02, 0.05, q[:, 2] + 0.05 * fuzz) * (np.abs(q[:, 0]) < 0.2) * (np.abs(q[:, 1]) < 0.14) * (hy < 0.25)
 		col = mix(col, ec, by_ear)
 		# The nose: a broad black pad, lit on top, with a comma of a nostril on each side and the split under it.
 		n = hz - NOSE[2]
-		half = 0.066 + 0.04 * smoothstep(-0.08, 0.01, n)
+		half = 0.06 + 0.036 * smoothstep(-0.08, 0.01, n)
 		pad = (1 - ((hx / half) ** 3 + (np.abs(n) / 0.081) ** 3) ** (1 / 3)) * 0.08
 		nose = smoothstep(-0.003, 0.008, pad) * smoothstep(0.9, 0.925, hy + 0.25 * np.clip(n, 0, 1)) * h
 		col = mix(col, C["nose"] * (1 + 0.9 * smoothstep(0.1, 0.9, nz))[:, None], nose)
-		hole = np.maximum(soft((0.048, 1.02, NOSE[2] - 0.004), (0.026, 0.09, 0.022), 0.2), soft((0.082, 0.99, NOSE[2] - 0.022), (0.024, 0.09, 0.01), 0.3))
+		hole = np.maximum(soft((0.043, 1.02, NOSE[2] - 0.004), (0.026, 0.09, 0.022), 0.2), soft((0.074, 0.99, NOSE[2] - 0.022), (0.024, 0.09, 0.01), 0.3))
 		col = mix(col, C["nose"] * 0.16, hole * nose)
 		lz = self.lips_z(H)
 		split = smoothstep(0.011, 0.004, hx) * smoothstep(0.9, 0.94, hy) * (n < -0.06) * (hz > lz - 0.01)
-		lip = smoothstep(0.02, 0.009, np.abs(hz - lz) * (1 + 0.6 * (hz > lz)) + 0.012 * smoothstep(CORNER + 0.1, CORNER, hy)) * smoothstep(CORNER - 0.01, CORNER + 0.03, hy)
+		lip = smoothstep(1.0, 0.5, np.abs(hz - lz) / (0.001 + 0.019 * np.clip((hy - CORNER) / 0.16, 0, 1) ** 0.7)) * (hy > CORNER)  # drawn out thin to the corner
 		col = mix(col, C["lip"], 0.95 * np.maximum(split, lip) * h)
 		# Toes and claws.
 		gap, claw = np.zeros(len(P)), np.zeros(len(P))
-		for L, w in ((self.FORE, 0.088), (self.HIND, 0.08)):
+		for L, w in ((self.FORE, 0.098), (self.HIND, 0.09)):
 			g = L["ground"]
 			for i in (-1, 0, 1):
-				gap = np.maximum(gap, smoothstep(0.016, 0.005, np.abs(ax - L["x"] - i * w)) * smoothstep(g + 0.12, g + 0.18, y) * smoothstep(g + 0.45, g + 0.4, y))
+				gap = np.maximum(gap, smoothstep(0.02, 0.004, np.abs(ax - L["x"] - i * w)) * smoothstep(g + 0.1, g + 0.24, y) * smoothstep(0.24, 0.15, z))
 			for i in (-1.5, -0.5, 0.5, 1.5):
-				claw = np.maximum(claw, smoothstep(0.02, 0.013, np.abs(ax - L["x"] - i * w)) * smoothstep(g + 0.275 - 0.05 * abs(i), g + 0.29 - 0.05 * abs(i), y) * smoothstep(0.03, 0.045, z) * smoothstep(0.115, 0.095, z))
+				claw = np.maximum(claw, smoothstep(1.1, 0.85, np.hypot((ax - L["x"] - i * w) / 0.019, (z - 0.055) / 0.05)) * smoothstep(g + 0.25 - 0.05 * abs(i), g + 0.27 - 0.05 * abs(i), y))
 		paw = region == "paw"
-		col = mix(col, col * 0.42, gap * paw * (z < 0.2))
+		col = mix(col, col * 0.42, 0.85 * gap * paw)
 		col = mix(col, rgb(52, 46, 44), 0.92 * claw * paw)
 		# Light, and the coat itself: every lock runs from a dark root to a light tip, with finer hairs over it.
 		light = 0.96 + 0.08 * smoothstep(-0.2, 0.9, nz) - 0.08 * smoothstep(0.0, -0.8, nz)
 		light = light * (1 + 0.17 * np.clip(self.relief(shut) / (0.03 * self.K), -1.2, 0.8))
 		hairy = (1 - nose) * (1 - 0.35 * paw) * (1 - 0.3 * ear) * (1 - 0.3 * h * smoothstep(0.5, 0.8, hy))
 		col = col * (1 - 0.24 * hairy * (1 - locks) ** 1.5)[:, None]
-		shade = 0.3 * (locks - 0.55) + (0.42 + 0.16 * face) * (hairs - 0.5)
+		shade = 0.3 * (locks - 0.55) + (0.42 + 0.44 * face) * (hairs - 0.5)
 		crease = crease * (1 - 0.8 * h * smoothstep(0.08, 0.04, np.abs(hz - lz)))
 		col = col * (light * (1 + 0.66 * shade * hairy) * (1 - (0.4 - 0.25 * ear) * crease))[:, None]
 		# The inside of the mouth: dark lips, a red palate, darker towards the throat.
@@ -713,8 +749,8 @@ class DireWolf(RedFox):
 		mc = mix(np.tile(rgb(52, 22, 26), (len(P), 1)), rgb(146, 66, 68), smoothstep(0.5, 0.75, hy))
 		depth = -self.form(shut) / self.K  # in from the skin of the shut mouth
 		mc = mix(rgb(28, 21, 23), mc, smoothstep(0.02, 0.045, depth))
-		furry = 1 - smoothstep(CORNER - 0.02, CORNER + 0.03, hy)  # behind the corners the lips are only fur, until they part
-		mc = mix(mc, col, furry * smoothstep(1.5, 1, depth / 0.05))
+		furry = 1 - smoothstep(CORNER + 0.01, CORNER + 0.1, hy)  # behind the corners the lips are only fur, until they part
+		mc = mix(mc, mix(col, C["lip"], 0.6 * smoothstep(0.02, 0.06, depth)), furry * smoothstep(3, 2, depth / 0.05))
 		mc = mix(mc, rgb(30, 12, 16), smoothstep(self.HINGE[1] + 0.14, self.HINGE[1] + 0.05, self.to_head(opened / self.K)[:, 1]))
 		col = np.where(inn[:, None], mc, col)
 		tone = 0.72 + 0.32 * smoothstep(0.5, 0.75, hy)
@@ -868,6 +904,10 @@ class DireWolf(RedFox):
 	def draft(self, args):
 		self.looking = True
 		GemAnimal.draft(self, args)
+
+	def load(self, path, loc, yaw):
+		"""In the picture of the four coats: closer together and further round, or the last one's nose is cut off."""
+		return super().load(path, (0.95 * loc[0] - 0.9, *loc[1:]) if yaw else loc, 1.1 * yaw)
 
 	def export(self, path):
 		super().export(path)
