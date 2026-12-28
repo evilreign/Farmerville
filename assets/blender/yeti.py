@@ -31,7 +31,7 @@ import zone6_common as Z  # noqa: E402
 from dino_common import jpeg_images  # noqa: E402
 from gem_common import SIDES, TAU, GemAnimal, main  # noqa: E402
 from megatherium import Megatherium, outward, path  # noqa: E402
-from skin_detail import along, fbm, folds, fur, noise  # noqa: E402
+from skin_detail import along, fbm, folds, fur, noise, strands  # noqa: E402
 from steady_legs import SteadyLegs  # noqa: E402
 from zone6_common import (Part, Rx, Ry, Rz, _len, chain_w, const_w, ease, mix, pulse, rgb, rot_x, rot_y, rot_z,  # noqa: E402
 	sd_ellipsoid, sd_polyline, sd_roundbox, sd_roundcone, seg_t, smin, smoothstep, spline, unit)
@@ -937,12 +937,20 @@ class Yeti(SteadyLegs, GemAnimal):
 		h = h + 0.2 * folds(H, (0.2, 0.1, 1.0), 13, 3) + 0.16 * folds(H, (1.0, 0.2, 0.35), 15, 8)
 		return h * front * (0.35 + 0.95 * smoothstep(0.3, 0.62, noise(H, 5.5, 12)))
 
+	def short_hair(self, P, N, lie):
+		"""The hair of the head: fine single hairs in thin wisps, smeared in steps short enough to leave no weave."""
+		T = along(lie, N)
+		bend = noise(P, 2.5, 7)[:, None] - 0.5
+		T = along(T + 0.7 * bend * np.cross(N, T), N)
+		return sum(k * strands(P, T, f, length, seed, 2 * round(f * length) + 1)
+			for k, f, length, seed in ((0.4, 90, 0.13, 2), (0.35, 42, 0.24, 4), (0.25, 17, 0.36, 9)))
+
 	def detail(self, P, N, region):
 		"""Hairs, shade of the body's own hollows, and light and depth of the wrinkles: the same for every coat."""
 		if getattr(self, "_detail", (0,))[0] != len(P):
 			H = to_head(P)
 			lie = self.lie(P, N, region)
-			hair = np.where(_len(H) < 1.6, fur(P, N, lie, 44, 0.16, 2), fur(P, N, lie, 16, 0.5, 1)) * 2 - 1
+			hair = np.where(_len(H) < 1.6, self.short_hair(P, N, lie), fur(P, N, lie, 16, 0.5, 1)) * 2 - 1
 			near = (_len(H) < 1.4) & (H[:, 1] > 0.3)
 			lit, deep = np.zeros(len(P)), np.zeros(len(P))
 			if near.any():
@@ -971,7 +979,7 @@ class Yeti(SteadyLegs, GemAnimal):
 		near = _len(H) < 1.5
 		depth = 0.7 - 0.45 * smoothstep(1.7, 1.2, _len(H))[:, None]
 		col = tint * (1 - depth * (1 - np.array(C["root"])))
-		col = col * ((1 - 0.4 * crease) * (1 + 0.3 * hair))[:, None]
+		col = col * ((1 - 0.4 * crease) * (1 + np.where(near, 0.55, 0.3) * hair))[:, None]
 		skin = self.leather(P, N, C, crease)
 		# The bare face, the hair closing in along a ragged edge.
 		face = on("face", "nose", "chin", "head") * smoothstep(-0.025, 0.035, self.bare(H) + 0.01 + 0.06 * hair)
@@ -1000,6 +1008,7 @@ class Yeti(SteadyLegs, GemAnimal):
 		bare = sd_ellipsoid(np.stack([ax, hy, hz], 1), (0.8, -0.03, 0.02), (0.06, 0.125, 0.18), rot_z(32) @ rot_x(-8))
 		ear = smoothstep(0.045, 0.01, bare + 0.012 * hair) * smoothstep(0.7, 0.8, ax + 0.03 * hair)
 		bowl = smoothstep(1.25, 0.6, _len((H[:, 1:] - (0.02, 0.02)) / (0.085, 0.13)))
+		skin = mix(skin, C["light"], 0.5 * smoothstep(0.9, 1.3, _len((H[:, 1:] - (0.02, 0.02)) / (0.085, 0.13))))  # the rolled rim
 		col = mix(col, mix(skin, C["dark"], 0.7 * bowl), ear)
 		# Palms and soles, and the backs of hand and foot under thin hair.
 		paw = np.maximum(on("hand") * smoothstep(3.2, 3.02, P[:, 2] + 0.05 * hair), on("foot") * smoothstep(0.52, 0.4, P[:, 2] + 0.04 * hair))

@@ -59,8 +59,8 @@ class Leaellynasaura(Dino):
 			bare=rgb(122, 124, 126), dark=rgb(42, 44, 50), lid=rgb(138, 141, 145), iris=rgb(79, 50, 26), claw=rgb(66, 62, 60)),
 		"White": dict(hide=rgb(228, 222, 211), back=rgb(206, 200, 190), belly=rgb(242, 238, 229), ring=rgb(164, 161, 158), face=rgb(208, 201, 191), beak=rgb(122, 112, 102),
 			bare=rgb(198, 189, 176), dark=rgb(112, 104, 98), lid=rgb(200, 192, 180), iris=rgb(72, 46, 28), claw=rgb(104, 96, 88), emboss=0.24),
-		"Ice": dict(hide=rgb(142, 157, 168), back=rgb(98, 114, 128), belly=rgb(220, 224, 222), ring=rgb(66, 82, 99), face=rgb(108, 125, 139), beak=rgb(74, 80, 88),
-			bare=rgb(110, 123, 133), dark=rgb(34, 44, 56), lid=rgb(122, 142, 156), iris=rgb(79, 53, 31), claw=rgb(58, 62, 68)),
+		"Ice": dict(hide=rgb(116, 166, 184), back=rgb(66, 122, 146), belly=rgb(214, 230, 230), ring=rgb(36, 82, 110), face=rgb(80, 134, 154), beak=rgb(74, 80, 88),
+			bare=rgb(88, 130, 146), dark=rgb(24, 46, 62), lid=rgb(98, 146, 164), iris=rgb(79, 53, 31), claw=rgb(58, 62, 68)),
 		"Brown": dict(hide=rgb(134, 106, 78), back=rgb(90, 67, 48), belly=rgb(230, 212, 180), ring=rgb(66, 47, 35), face=rgb(102, 76, 54), beak=rgb(74, 60, 50),
 			bare=rgb(114, 90, 68), dark=rgb(44, 30, 22), lid=rgb(136, 100, 70), iris=rgb(84, 50, 24), claw=rgb(60, 50, 42)),
 	}

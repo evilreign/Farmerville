@@ -70,6 +70,11 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Leaellynasaura | `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice`, `Leaellynasaura_Brown` | `Leaellynasaura_<Clip>` |
+| Dire wolf | `DireWolf_Grey`, `DireWolf_Rust`, `DireWolf_Black`, `DireWolf_Cream` | `DireWolf_<Clip>` |
+| Woolly rhino | `WoollyRhino_Brown`, `WoollyRhino_Ginger`, `WoollyRhino_Sandy`, `WoollyRhino_Dark` | `WoollyRhino_<Clip>` |
+| Yeti | `Yeti_Snow`, `Yeti_Smoke`, `Yeti_Rust`, `Yeti_Ice` | `Yeti_<Clip>` |
+| Woolly mammoth | `WoollyMammoth_Brown`, `WoollyMammoth_Ginger`, `WoollyMammoth_Dark`, `WoollyMammoth_Blond` | `WoollyMammoth_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -213,6 +218,13 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+
+### The Frozen Vault animals (World 2, zone 6)
+
+Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, their five `_Diamond.glb` bodies and four `_Gold.glb` bodies (the
+leaellynasaura has no fur, so it wears its gold on the ordinary body) from `assets/Animals/`, and `FarmPack_GoldWorld2Z6.glb` from `assets/Finishes/`.
+Pictures of their gold: `assets/blender/w2z6_finishes.py`.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
@@ -635,6 +647,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
+# World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
+# their Blink, except the woolly rhino's: w2z6_blink.py
+/tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
