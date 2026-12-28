@@ -8,6 +8,8 @@
 --   RideService.animalOf(player) -> Model?
 --   RideService.getOff(player, beside)                 at once. beside: puts them on the ground next to it
 --   RideService.hopOff(player, beside)                 the same for a passenger
+--   RideService.isGuest(player) -> boolean
+--   RideService.putDown(player, ground)                the rider and their animal, on that spot
 --
 -- Requests: HopOn { rider }     sit behind another player (their UserId) on the animal they ride
 --           HopOff {}
@@ -53,6 +55,8 @@ local HEAD = 4 -- studs a sitting player needs over the animal's back
 local BODY_WIDTH = 3 -- of the box, at most: fence gates are 6 wide, the barn's small doors too
 local BODY_CLEAR = 2 -- studs the box stays off the ground, at most
 local ABYSS = 80 -- studs above where Roblox deletes what falls: the animal must be off by then
+local LOOK_AHEAD = 0.6 -- seconds of falling that count as done: at the bottom that is 250 studs
+local UNDER = 5000 -- studs down without anything solid: they are under the map
 
 -- off: they got off, or something took them off. stopped: going() said so. fell: over the edge
 export type Ending = "off" | "stopped" | "fell"
@@ -160,6 +164,19 @@ end
 function RideService.animalOf(player: Player): Model?
 	local ride = rides[player]
 	return ride and ride.animal
+end
+
+function RideService.isGuest(player: Player): boolean
+	return guestOf[player] ~= nil
+end
+
+function RideService.putDown(player: Player, ground: Vector3)
+	local ride = rides[player]
+	if ride then
+		-- The animal and the passengers hang from the root part and come along.
+		ride.root.CFrame = upright(ride.root.CFrame).Rotation + ground + Vector3.new(0, ride.lift + 0.2, 0)
+		ride.root.AssemblyLinearVelocity = Vector3.zero
+	end
 end
 
 local function weld(ride: Ride, part: BasePart, offset: CFrame)
@@ -277,7 +294,9 @@ function RideService.getOff(player: Player, beside: boolean)
 	for _, thing in ride.made do
 		thing:Destroy()
 	end
+	local broken = false
 	for _, part in ride.parts do
+		broken = broken or part.Parent == nil
 		part.Anchored = true
 		part.Massless = false
 		part.RootPriority = 0
@@ -296,6 +315,9 @@ function RideService.getOff(player: Player, beside: boolean)
 	end
 	player:SetAttribute(Riding.RIDING, nil)
 	animal:SetAttribute(Riding.RIDER, nil) -- last: from here on clients move it again
+	if broken then
+		animal:Destroy() -- Roblox deleted some of it: FarmAnimalService makes it anew
+	end
 end
 
 -------------------------------------------------------------------------------
@@ -473,18 +495,32 @@ Net.register("RideAlone", function(player: Player, payload: any)
 	return { ok = true, noStateChange = true }
 end)
 
+-- Went through the ground: there is ground over them and nothing under them. Where it is.
+local function groundOver(ride: Ride): Vector3?
+	local at = ride.root.Position
+	local y = Ground.terrainY(at.X, at.Z)
+	if not y or at.Y > y or Workspace:Raycast(at, Vector3.new(0, -UNDER, 0), solid()) then
+		return nil
+	end
+	return Vector3.new(at.X, y, at.Z)
+end
+
 function RideService.ride(player: Player, animal: Model, going: () -> boolean): Ending
 	if RideService.refusal(player, animal) ~= nil or not getOn(player, animal) then
 		return "off"
 	end
 	local ride = rides[player]
 	while rides[player] == ride do
-		if ride.root.Position.Y < Workspace.FallenPartsDestroyHeight + ABYSS then
+		local over = groundOver(ride)
+		local falling = math.min(0, ride.root.AssemblyLinearVelocity.Y) * LOOK_AHEAD
+		if not going() then
+			RideService.getOff(player, animal.Parent ~= nil)
+			return "stopped"
+		elseif over then
+			RideService.putDown(player, over)
+		elseif ride.root.Position.Y + falling < Workspace.FallenPartsDestroyHeight + ABYSS then
 			RideService.getOff(player, false)
 			return "fell"
-		elseif not going() then
-			RideService.getOff(player, true)
-			return "stopped"
 		end
 		task.wait(RideService.TICK)
 	end

@@ -39,7 +39,8 @@
 --
 -- Characters are moved by their own client, so hiding the button can't stop a
 -- cheater from flying. The server therefore watches everyone who isn't an
--- admin, and puts anybody who hangs in the air back on the ground.
+-- admin, and puts anybody who hangs in the air back on the ground. A rider is put down
+-- together with their animal and isn't told off: it is rarely their doing.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,6 +59,7 @@ local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
+local RideService = require(script.Parent.RideService)
 local TicketService = require(script.Parent.TicketService)
 local TutorialService = require(script.Parent.TutorialService)
 
@@ -317,6 +319,7 @@ local function watch(player: Player, now: number)
 		or not humanoid
 		or humanoid.Health <= 0
 		or humanoid.SeatPart
+		or RideService.isGuest(player) -- they go where their rider goes
 		or root.Anchored
 	then
 		airborneSince[player] = nil
@@ -339,7 +342,11 @@ local function watch(player: Player, now: number)
 	end
 	airborneSince[player] = nil
 	local ground = Workspace:Raycast(root.Position, Vector3.new(0, -FIND_GROUND, 0), params)
-	if ground then
+	if ground and RideService.animalOf(player) then
+		-- As high as the animal is. Lower down, its body would be pushed through the ground.
+		RideService.putDown(player, ground.Position)
+		return
+	elseif ground then
 		character:PivotTo(root.CFrame.Rotation + ground.Position + Vector3.new(0, 4, 0))
 		root.AssemblyLinearVelocity = Vector3.zero
 	else
