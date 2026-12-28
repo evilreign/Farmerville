@@ -195,8 +195,7 @@ return {
 		density = 0.28,
 		tint = Color3.fromRGB(255, 246, 226),
 	},
-	floor = Enum.Material.Pavement,
-	beyond = { along = 58, floor = Enum.Material.Brick },
+	floor = Enum.Material.Pavement, -- all the way: Roblox draws Brick 2 studs lower, which makes a step
 	wall = Enum.Material.Basalt,
 	closesEnd = true,
 	acrossTrail = { { name = "W2_GoldCityGateArch", along = 63, r = 30, scale = 1.15 } },
