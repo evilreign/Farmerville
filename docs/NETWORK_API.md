@@ -92,6 +92,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
+| `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
 | `AnswerTrade` | `{ userId, yes }` | – |
 | `OfferTrade` | `{ kind: "animal" \| "good" \| "item" \| "coins", id, count }` how many of it you offer, 0 for none (for coins `id` is "coins"). Any change takes back both yeses | – |

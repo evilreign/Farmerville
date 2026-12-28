@@ -13,7 +13,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 2. Its lamp lights up, and holding the prompt again takes them to World 2's first zone, past the hub and the Mine Gate.
 3. A dead portal stands there. Holding its prompt links it, and from then on every world portal goes to World 2.
 
-Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine again** on the admin panel's second page starts it over.
+Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine** on the admin panel's second page starts it over.
 
 | File | What |
 |---|---|

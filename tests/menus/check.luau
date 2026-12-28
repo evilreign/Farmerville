@@ -507,7 +507,7 @@ end
 -- A surface that is light and has hardly any colour: what the old menus were made of.
 local function pale(root): string?
 	for _, d in root:GetDescendants() do
-		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and d.Name ~= "Shine" and not (d:IsA("TextButton") and not d.Active) and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and d:FindFirstChild("BiggerBanner", true)) and shown(d, root) then
+		if d:IsA("GuiObject") and d.ClassName ~= "ViewportFrame" and d.BackgroundTransparency < 0.5 and d.Name ~= "Backdrop" and d.Name ~= "Pill" and d.Name ~= "Shine" and not (d:IsA("TextButton") and not d.Active) and not d:FindFirstChild("Bag", true) and not (d.Name == "Body" and (d:FindFirstChild("BiggerBanner", true) or d:FindFirstChild("Awning", true))) and shown(d, root) then
 			local gradient = d:FindFirstChildOfClass("UIGradient")
 			local points = if gradient then gradient.Color.Keypoints else { { Value = Color3.new(1, 1, 1) } }
 			local tint = d.BackgroundColor3
@@ -1059,6 +1059,20 @@ look("admin", PC, { "FV_Admin" })
 fire(find(admin, "Tab2"), "Activated")
 check("admin: second page", find(admin, "Page2").Visible and not find(admin, "Page1").Visible)
 look("admin_2", PC, { "FV_Admin" })
+for i, everywhere in { false, true } do
+	-- Nothing restarts until the second yes.
+	table.clear(asked)
+	fire(find(find(admin, "Restarts"), "Row" .. i), "Activated")
+	local question = playerGui.FV_Windows
+	check("admin restart: asks first", #asked == 0 and find(question, "Yes") ~= nil)
+	look(if everywhere then "admin_restart_all" else "admin_restart", PC, { "FV_Windows" })
+	fire(find(question, "No"), "Activated")
+	check("admin restart: cancel does nothing", #asked == 0)
+	fire(find(find(admin, "Restarts"), "Row" .. i), "Activated")
+	answers.AdminRestart = { ok = true, seconds = 30 }
+	fire(find(playerGui.FV_Windows, "Yes"), "Activated")
+	check("admin restart: then asks the server once", #asked == 1 and asked[1] == "AdminRestart", table.concat(asked, " "))
+end
 for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
 	on(screen)
 	fire(admin.Root, ".AbsoluteSize")
