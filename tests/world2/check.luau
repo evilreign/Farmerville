@@ -381,6 +381,28 @@ for _, folder in FOLDERS do
 		end
 	end
 end
+-- The portal players link stands in Zone 1, and they arrive from the mine in front of it.
+local portalAt, arriveAt = Layout.toLocal(Layout.LINK_PORTAL_CFRAME.Position), Layout.toLocal(Layout.LINK_ARRIVAL_CFRAME.Position)
+local inPortal = {}
+for _, folder in FOLDERS do
+	for _, m in cave[folder]:GetChildren() do
+		if m:GetAttribute("AssetName") and folder ~= "Paths" and folder ~= "Small" then
+			local pivot = getPivot(m)
+			local lo, hi = bounds(partsOf(m), pivot) -- in its own directions: the wall rocks are long
+			for spot, clear in { [portalAt] = 12, [arriveAt] = 5 } do
+				local at = pivot:PointToObjectSpace(Layout.toWorld(spot.X, OFF, spot.Z))
+				local dx, dz = math.max(lo.X - at.X, at.X - hi.X, 0), math.max(lo.Z - at.Z, at.Z - hi.Z, 0)
+				if math.sqrt(dx * dx + dz * dz) < clear and lo.Y + pivot.Position.Y < Layout.ORIGIN.Y + OFF + 24 then
+					local where = Layout.toLocal(pivot.Position)
+					table.insert(inPortal, string.format("%s (%s) at %.0f, %.0f", m:GetAttribute("AssetName"), folder, where.X, where.Z))
+				end
+			end
+		end
+	end
+end
+check(#inPortal == 0, "nothing stands where the portal to link is, or where players arrive " .. table.concat(inPortal, ", "))
+check(Layout.zoneAt(Layout.LINK_PORTAL_CFRAME.Position) == 1 and Layout.zoneAt(Layout.LINK_ARRIVAL_CFRAME.Position) == 1, "both are in Zone 1")
+check(Layout.floorDistance(portalAt.X, portalAt.Z) < -8 and Layout.floorDistance(arriveAt.X, arriveAt.Z) < -8, "both are out on the floor")
 local barriers = 0
 for _, d in cave:GetDescendants() do
 	if d.Name == "Words" then

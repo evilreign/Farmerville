@@ -51,9 +51,13 @@ local AnimalInfo = run(fs.readFile("src/shared/AnimalInfo.luau"), "src/shared/An
 
 ---------------------------------------------------------------------------
 print("-- the price")
-local worst, which = 0, ""
+local worst, which, priced = 0, "", 0
 for species in Orders.SPECIES_PRICE do
 	local good = Goods.forSpecies(species)
+	if not good then -- priced before its item is in the game (World 2)
+		continue
+	end
+	priced += 1
 	for _, class in { "", "Big", "Huge", "Gigantic" } do
 		for _, finish in { "", "Gold", "Diamond" } do
 			local c, f = if class ~= "" then class else nil, if finish ~= "" then finish else nil
@@ -64,6 +68,7 @@ for species in Orders.SPECIES_PRICE do
 		end
 	end
 end
+check("the animals of World 1 are in it", priced >= 45, priced)
 check("never more than about a fifth of one of its own items", worst > 0 and worst < 0.21, which .. " " .. worst)
 check("a frog, a big gold cow", Orders.animalPrice("Frog") == 52 and Orders.animalPrice("Cow", "Big", "Gold") == math.floor(2600 * (1.5 + Finishes.times("Gold")) * 0.2 + 0.5), Orders.animalPrice("Cow", "Big", "Gold"))
 check("one nobody has priced yet still sells", Orders.animalPrice("Unicorn") > 0)

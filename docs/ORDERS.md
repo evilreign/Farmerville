@@ -114,6 +114,7 @@ growing times change, change these too.
 
 Zones 4 to 9 follow the same rule, at 20 to 30 minutes a trip: from 16,000 (Tree Frog) in Zone 4 to
 2,900,000 (Elephant) in Zone 9. What one board pays a full farm sets the prices of the late upgrades ([UPGRADES.md](UPGRADES.md)), so change them together. All of them are in `Orders.SPECIES_PRICE`.
+World 2's go on from 4,400,000 (Skunk) to 1,400,000,000 (Brachiosaurus), twice as much each zone. They do nothing until those animals have an item.
 
 Sold without an order, a Big item is worth 1.5 times as much, a Huge one 2 times and a Gigantic
 one 3 times (`src/shared/Config/SizeWorth.luau`). A gold item is worth 1.75 times as much and a diamond one 2.75 times

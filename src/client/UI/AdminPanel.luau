@@ -362,6 +362,10 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		return "The tutorial starts again from the first step."
 	end)
 
+	action(page2, 9, "Bury the mine again", "AdminBuryMine", function()
+		return "The mine at the end of World 1 is buried, and World 2's portal isn't linked."
+	end)
+
 	onShow[3] = AdminSpawn.build(spawnPage, animalList, function(choosing)
 		view.CanvasPosition = Vector2.zero
 		showPage(if choosing then 5 else 3)

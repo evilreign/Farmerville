@@ -50,7 +50,9 @@ end, Raycast = function(_, from, way)
 	end
 	return nil
 end }
-local services: any = { ReplicatedStorage = { Shared = node("Shared", "src/shared") }, Workspace = workspace }
+local services: any = { ReplicatedStorage = { Shared = node("Shared", "src/shared"), WaitForChild = function(self, child)
+	return self[child]
+end }, Workspace = workspace }
 local function load(path: string): any
 	local env = {
 		script = node("", (string.gsub(path, "%.luau$", ""))),
@@ -99,6 +101,11 @@ modules.Net = {
 	end },
 }
 modules.Admins = { "Boss" }
+local unlocks: any = {} -- by player's name (tests/mine checks how they are got)
+modules.PlayerData = { get = function(who)
+	unlocks[who.Name] = unlocks[who.Name] or {}
+	return { unlocks = unlocks[who.Name] }
+end }
 local Travel = load("src/server/Services/TravelService.luau")
 local Worlds = modules.Worlds
 Travel.start()

@@ -41,6 +41,7 @@
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
 --                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
+--     unlocks = { [name] = true }   -- Worlds.UNLOCKS: "mine" is dug out, "world2" can be reached by portal
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -198,6 +199,7 @@ function PlayerData.defaultData()
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 		trades = {},
+		unlocks = {},
 	}
 end
 
@@ -485,6 +487,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.buildLesson = raw.buildLesson == true
 	data.trades = cleanTrades(raw.trades)
+	data.unlocks = Worlds.cleanUnlocks(raw.unlocks)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
@@ -717,6 +720,7 @@ function PlayerData.serialize(data: any)
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		trades = cleanTrades(data.trades),
+		unlocks = Worlds.cleanUnlocks(data.unlocks),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end

@@ -44,7 +44,9 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
   autoTickets = boolean, -- auto-buy at the zone gates
   ticketsOnSale = { ["<world>_<zone>"] = boolean }, -- the zone is open and its barrier is built
-  worlds = { ["<world>"] = boolean },  -- where the portal can go (string keys; "0" is the farm world)
+  worlds = { ["<world>"] = boolean },  -- where the portal can go, for this player (string keys; "0" is the farm world)
+  unlocks = { [name] = true },         -- Worlds.UNLOCKS: "mine" is dug out, "world2" is linked
+  mineOpen = boolean,                  -- this player may dig out and enter the abandoned mine (docs/WORLD2.md)
   tutorial = { step, replay? },         -- the tutorial step the player is at, or "done" (docs/TUTORIAL.md)
   isStudio = boolean,                  -- true when running in Studio (show dev tools)
 }
@@ -90,6 +92,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
+| `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
 | `AnswerTrade` | `{ userId, yes }` | – |
 | `OfferTrade` | `{ kind: "animal" \| "good" \| "item" \| "coins", id, count }` how many of it you offer, 0 for none (for coins `id` is "coins"). Any change takes back both yeses | – |
@@ -178,7 +181,11 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | action | payload | extra result fields |
 |---|---|---|
 | `SkipRocket` | `{}` the passenger of the rocket doesn't want to see the rest of the launch | – |
-| `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
+| `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal, and to a world the player has unlocked. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
+| `HoldDigTool` | `{ tool? }` `"Pickaxe"` or `"Shovel"` into the player's hand at the abandoned mine, put away without one or after 12 seconds. The pickaxe takes Strength 300, the shovel Speed 300 | – |
+| `DigMine` | `{}` the abandoned mine at the end of World 1 is dug out. Within 40 studs of it, by the same two rules | – |
+| `EnterMine` | `{}` down the mine into World 2's first zone, once it is dug out | – |
+| `LinkPortal` | `{ worldId }` links the dead portal the player stands at in that world, which unlocks the world for them | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `RefundTicket` | `{ worldId, zoneId }` gives back the unused ticket for that zone that was bought last | `coins`: what it cost, now back with the player. Fails for a free ticket |
 | `SetAutoTickets` | `{ on = boolean }` auto-buy at the gates | – |

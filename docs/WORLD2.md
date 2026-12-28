@@ -8,6 +8,24 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 | 4 Glowcap Forest, 5 Crystal Caverns, 6 Frozen Vault | the Crystal Deep | the Deep pack |
 | 7 Bone Canyon, 8 Lava Fields, 9 Golden City of Agartha | the Core | `world2_core.py` |
 
+## The way in
+1. At the end of World 1's last zone stands an abandoned mine, buried in rocks, planks and soil. Digging it out takes two holds of the prompt: with a pickaxe, which needs Strength 300, each blow takes a rock or a plank (7 seconds), then with a shovel, which needs Speed 300, each scoop takes a heap of soil (5.5 seconds). The numbers are in `Worlds.MINE_NEEDS`, and the prompt says what is missing. The tools come out by themselves. Letting go keeps what is dug.
+2. Its lamp lights up, and holding the prompt again takes them to World 2's first zone, past the hub and the Mine Gate.
+3. A dead portal stands there. Holding its prompt links it, and from then on every world portal goes to World 2.
+
+Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine again** on the admin panel's second page starts it over.
+
+| File | What |
+|---|---|
+| `src/shared/Config/Worlds.luau` | `UNLOCKS`, and each world's `unlock` and `unlockHint` (what a locked world says in the portal menu). Another world can be locked the same way |
+| `src/shared/Config/World1Layout.luau` `MINE`, `World2Layout.luau` `LINK_*` | Where the mine, the arrival and the portal are |
+| `src/server/Services/MineService.luau` | The requests |
+| `src/shared/Models/DigTool.luau` | The pickaxe and shovel in the player's right hand (`HoldDigTool`), which everybody sees |
+| `assets/animation/dig_r15.py` | The two clips, `Dig_Pickaxe` and `Dig_Shovel` (`src/shared/Clips/Dig.luau`), and how the tools sit in the hand (`Config/DigPoses.luau`) |
+| `src/client/AbandonedMine.luau`, `LinkPortal.luau` | What the player sees: the digging, and the portal dead and waking |
+
+Check: `lune run tests/mine/check.luau`
+
 ## Where things are
 - `src/shared/Config/World2Layout.luau`: the shape. Zone positions, trail, walls, ceiling, tunnels. Server and client both read it.
 - `src/server/World/World2/init.luau`: builds the cave from the shape. `ZoneN.luau` says what stands in zone N; `Types.luau` explains each field.
@@ -17,16 +35,15 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 ## The animals
 | Zone | Animals, weakest first (`Animals.ZONES`) | Strength |
 |---|---|---|
-| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine, cougar | 275 to 310 |
-| 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 315 to 350 |
-| 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 355 to 400 |
+| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine, cougar | 295 to 332 |
+| 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 340 to 385 |
+| 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 395 to 440 |
 
-Zones 4 to 9 have none yet. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
+Zones 4 to 9 have none yet; their stats are planned (docs/CHASE.md, "The strength rule"), and what every World 2 animal's item is worth is in `Orders.SPECIES_PRICE`. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
-Before it opens to players: tickets and prices (`Worlds.luau`; the server lets everyone who may visit through for free, but
-`src/client/World2Barriers.luau` opens the barriers only for admins), items for its animals to give, and
+Before it opens to players: tickets and prices (`Worlds.luau`; everyone who may visit goes through the gates for free), items for its animals to give, and
 music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/valleys/check.luau`
 
 ## Change a zone
@@ -67,4 +84,4 @@ Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rockets
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 
 ## Into Studio
-Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal (`TravelService.mayVisit`), and the gates between the zones open for them (`client/World2Barriers`). The builder warns with the names of models that are missing and leaves them out.
+Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal or the mine (`TravelService.mayVisit`), and the gates between the zones open for them (`client/World2Barriers`). The builder warns with the names of models that are missing and leaves them out.

@@ -1,11 +1,14 @@
 -- TravelService: moving players between worlds through the portal.
 --
---   TravelService.travel(player, worldId) -> (ok, message?)   0 = the farm world
+--   TravelService.travel(player, worldId, arrival?) -> (ok, message?)   0 = the farm world.
+--       arrival: another spot there than the usual one
 --   TravelService.worldOf(player) -> number     the world the player stands in
 --   TravelService.isBuilt(worldId) -> boolean   there is ground to arrive on, open or not
 --   TravelService.isReady(worldId) -> boolean   open, and really built
 --   TravelService.mayVisit(player, worldId) -> boolean   ready, or built and this player is an
 --       admin with their perks on: they can look round a world before it opens
+--   TravelService.mayUsePortal(player, worldId) -> boolean   may visit, and has unlocked it
+--       (Worlds.LIST `unlock`; an admin with their perks on needs no unlock)
 --   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
 --       before a player changes world, also by the Home and Market buttons
 --   TravelService.onTeleport(fn)   fn(player), just before any of these teleports, also one
@@ -33,13 +36,16 @@ local Worlds = require(Config.Worlds)
 
 local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
+local PlayerData = require(script.Parent.PlayerData)
 
 local TravelService = {}
 
 TravelService.PORTAL_REACH = 40 -- studs from the portal a trip can start
 TravelService.STREAM_TIMEOUT = 6 -- longest wait for the destination to stream in
 
-export type Spots = { arrival: CFrame, portal: CFrame }
+-- link: a second portal, which players link to unlock the world; linkArrival: where they come
+-- in before they have.
+export type Spots = { arrival: CFrame, portal: CFrame, link: CFrame?, linkArrival: CFrame? }
 
 -- Where a world's portal and arrival spot are (nil: no such world yet).
 function TravelService.spots(worldId: number): Spots?
@@ -49,7 +55,7 @@ function TravelService.spots(worldId: number): Spots?
 	local module = Config:FindFirstChild("World" .. worldId .. "Layout")
 	if module then
 		local layout = require(module) :: any
-		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME }
+		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME, link = layout.LINK_PORTAL_CFRAME, linkArrival = layout.LINK_ARRIVAL_CFRAME }
 	end
 	return nil
 end
@@ -73,6 +79,15 @@ end
 
 function TravelService.mayVisit(player: any, worldId: number): boolean
 	return TravelService.isReady(worldId) or (AdminList.isAdmin(player) and TravelService.isBuilt(worldId))
+end
+
+function TravelService.mayUsePortal(player: any, worldId: number): boolean
+	if not TravelService.mayVisit(player, worldId) then
+		return false
+	end
+	local world = Worlds.get(worldId)
+	local unlock = world and world.unlock
+	return unlock == nil or AdminList.isAdmin(player) or PlayerData.get(player).unlocks[unlock] == true
 end
 
 local function rootOf(player: any): (Model?, BasePart?)
@@ -177,7 +192,7 @@ function TravelService.loadAhead(player: any, position: Vector3): (boolean, stri
 	return why == nil, why
 end
 
-function TravelService.travel(player: any, worldId: number): (boolean, string?)
+function TravelService.travel(player: any, worldId: number, to: CFrame?): (boolean, string?)
 	local world = Worlds.get(worldId)
 	if not world then
 		return false, "That world doesn't exist."
@@ -192,7 +207,7 @@ function TravelService.travel(player: any, worldId: number): (boolean, string?)
 	if why then
 		return false, why
 	end
-	local arrival = arrivalFor(player, worldId)
+	local arrival = to or arrivalFor(player, worldId)
 	local ok, message = TravelService.loadAhead(player, arrival.Position)
 	if not ok then
 		return false, message
@@ -221,8 +236,15 @@ Net.register("UsePortal", function(player, payload)
 	end
 	local _, root = rootOf(player)
 	local spots = TravelService.spots(here) :: Spots
-	if not root or (root.CFrame.Position - spots.portal.Position).Magnitude > TravelService.PORTAL_REACH then
+	local function near(portal: CFrame?): boolean
+		return root ~= nil and portal ~= nil and (root.CFrame.Position - portal.Position).Magnitude <= TravelService.PORTAL_REACH
+	end
+	if not near(spots.portal) and not near(spots.link) then
 		return Net.fail("Walk up to the portal first.")
+	end
+	local world = Worlds.get(worldId)
+	if world and TravelService.mayVisit(player, worldId) and not TravelService.mayUsePortal(player, worldId) then
+		return Net.fail(world.unlockHint or (world.name .. " isn't unlocked yet."))
 	end
 	local ok, message = TravelService.travel(player, worldId)
 	if not ok then
@@ -236,7 +258,7 @@ function TravelService.start()
 		-- String keys, because a table with gaps doesn't survive a remote.
 		state.worlds = {}
 		for _, world in Worlds.LIST do
-			state.worlds[tostring(world.id)] = TravelService.mayVisit(player, world.id)
+			state.worlds[tostring(world.id)] = TravelService.mayUsePortal(player, world.id)
 		end
 	end)
 end

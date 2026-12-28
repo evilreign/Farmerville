@@ -2,6 +2,7 @@
 --   WorldUI.start(player)   hooks the two prompts (PortalPrompt, TicketPrompt),
 --                           walking into the swirl, and the portal's glow
 --   WorldUI.openTickets(anchor, zoneId)
+--   WorldUI.breathe(portal)   makes its light and runes glow in and out. Returns the tweens, to stop it
 --   WorldUI.askAutoTicket(zoneId, position)   auto-buy: is the player sure?
 --
 -- The portals and booths are built by server/World/Portal.luau. Worlds, zones,
@@ -302,7 +303,7 @@ local started = false
 local function touchedPortal(position: Vector3): Model?
 	for _, portal in CollectionService:GetTagged(PORTAL_TAG) do
 		local gate = portal:FindFirstChild("Gate")
-		if gate and gate:IsA("BasePart") then
+		if gate and gate:IsA("BasePart") and not portal:GetAttribute("Asleep") then
 			local p = gate.CFrame:PointToObjectSpace(position)
 			if math.abs(p.X) < 6 and math.abs(p.Y) < 8 and math.abs(p.Z) < 1.9 then
 				return portal
@@ -312,19 +313,23 @@ local function touchedPortal(position: Vector3): Model?
 	return nil
 end
 
-local function breathe(portal: Instance)
+function WorldUI.breathe(portal: Instance): { Tween }
+	local tweens: { Tween } = {}
 	local info = TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	local function glow(d: Instance)
 		if d:IsA("PointLight") and d.Parent and d.Parent.Name == "Light" then
-			TweenService:Create(d, info, { Brightness = d.Brightness * 1.7, Range = d.Range + 4 }):Play()
+			table.insert(tweens, TweenService:Create(d, info, { Brightness = d.Brightness * 1.7, Range = d.Range + 4 }))
+			tweens[#tweens]:Play()
 		elseif d:IsA("BasePart") and d.Name == "Runes" then
-			TweenService:Create(d, info, { Color = Color3.fromRGB(28, 104, 190) }):Play()
+			table.insert(tweens, TweenService:Create(d, info, { Color = Color3.fromRGB(28, 104, 190) }))
+			tweens[#tweens]:Play()
 		end
 	end
 	for _, d in portal:GetDescendants() do
 		glow(d)
 	end
 	portal.DescendantAdded:Connect(glow)
+	return tweens
 end
 
 function WorldUI.start(player: Player)
@@ -348,9 +353,15 @@ function WorldUI.start(player: Player)
 		end
 	end)
 
-	CollectionService:GetInstanceAddedSignal(PORTAL_TAG):Connect(breathe)
+	-- One that has to be linked first does it from then on (LinkPortal.luau).
+	local function found(portal: Instance)
+		if not portal:GetAttribute("Link") then
+			WorldUI.breathe(portal)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(PORTAL_TAG):Connect(found)
 	for _, portal in CollectionService:GetTagged(PORTAL_TAG) do
-		breathe(portal)
+		found(portal)
 	end
 
 	-- Walking into the swirl opens the menu once, until the player steps back.
