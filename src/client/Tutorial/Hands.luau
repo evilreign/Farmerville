@@ -81,7 +81,7 @@ local function spot(aim: Aim, ghost: Vector3?, confirm: () -> GuiObject?, name: 
 		end
 	end
 	if aim.touch then
-		return { text = "Drag it into your barn", at = aim.floor, label = "Drag it here" }
+		return { text = "Walk or look at your barn to put it in", at = aim.floor, label = "Put it here" }
 	end
 	return { text = "Click the floor of your barn", at = aim.floor, label = "Click here" }
 end
@@ -127,11 +127,11 @@ local function placingAnimal(want: Want?, aim: Aim): Press?
 	end
 	local bar = screen("FV_AnimalPlacer")
 	if not want or want.kind ~= "animal" then
-		return press(find(bar, "Button", "Cancel"), "Press Cancel")
+		return press(find(bar, "Cancel"), "Tap the cross") or press(find(bar, "Button", "Cancel"), "Press Cancel")
 	end
 	return spot(aim, AnimalPlacer.aim(), function()
-		return find(bar, "Button", "Place")
-	end, "Press Place")
+		return find(bar, "Confirm") or find(bar, "Button", "Place")
+	end, "Tap the check mark")
 end
 
 -- Inside the card of one thing.

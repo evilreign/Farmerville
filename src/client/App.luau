@@ -25,6 +25,7 @@ local BarnGates = require(script.Parent.BarnGates)
 local CrateHands = require(script.Parent.CrateHands)
 local CrateShow = require(script.Parent.CrateShow)
 local DecorClips = require(script.Parent.DecorClips)
+local PathReady = require(script.Parent.PathReady)
 local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
 local Flight = require(script.Parent.Flight)
@@ -70,6 +71,8 @@ local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
 local Scout = require(script.Parent.Chase.Scout)
 local World1 = require(script.Parent.World1)
+local World2Barriers = require(script.Parent.World2Barriers)
+local World2Light = require(script.Parent.World2Light)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
 local Music = require(script.Parent.Music)
@@ -239,6 +242,7 @@ local function inspectAt(point: Vector2, radius: number, animalsOnly: boolean)
 end
 
 function App.start(player: Player?)
+	PathReady.start() -- before the first farm comes in
 	if started then
 		return
 	end
@@ -558,6 +562,8 @@ function App.start(player: Player?)
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()
 	World1.start(localPlayer)
+	World2Barriers.start(localPlayer)
+	World2Light.start()
 	LevelUp.start()
 	Training.start()
 	Music.start(localPlayer)

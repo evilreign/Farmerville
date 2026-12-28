@@ -1,0 +1,377 @@
+-- World 2 as the game builds it (src/server/World/World2), without Studio.
+--   lune run tests/world2/check.luau [dump.json]
+-- Runs the real builder with stand-ins of the right size for the models in assets/World2,
+-- and checks that the trail, the gates and the ways out of the animal tunnels are clear,
+-- that nothing stands inside something else or reaches into the ceiling, and that each zone
+-- keeps to what a phone can take. With a file name it writes where everything stands, for
+-- assets/blender/world2_view.py to draw. (Lune has other random numbers than Roblox, so
+-- things stand in other spots than in the game, by the same rules.)
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local Instance, CFrame0, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
+local failed = 0
+local function check(ok: boolean, what: string)
+	print((if ok then "ok    " else "FAIL  ") .. what)
+	if not ok then
+		failed += 1
+	end
+end
+
+local MAX_TRIANGLES, MAX_LIGHTS = 350000, 40 -- in a zone
+
+-------------------------------------------------------------------------------
+-- What lune's Roblox library lacks
+-------------------------------------------------------------------------------
+local CFrame = setmetatable({
+	lookAt = function(at, to, up)
+		local back = (at - to).Unit
+		local right = (up or Vector3.yAxis):Cross(back)
+		right = if right.Magnitude < 1e-4 then Vector3.xAxis else right.Unit
+		return CFrame0.fromMatrix(at, right, back:Cross(right), back)
+	end,
+}, { __index = CFrame0 })
+
+local function partsOf(model)
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+local function bounds(parts, frame)
+	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, p in parts do
+		local c, h = frame:ToObjectSpace(p.CFrame), p.Size / 2
+		local r, u, b = c.RightVector * h.X, c.UpVector * h.Y, c.LookVector * h.Z
+		local reach = Vector3.new(math.abs(r.X) + math.abs(u.X) + math.abs(b.X), math.abs(r.Y) + math.abs(u.Y) + math.abs(b.Y), math.abs(r.Z) + math.abs(u.Z) + math.abs(b.Z))
+		lo, hi = lo:Min(c.Position - reach), hi:Max(c.Position + reach)
+	end
+	return lo, hi
+end
+local function getPivot(m)
+	return if m:IsA("Model") then m:GetAttribute("TestPivot") or CFrame.new() else m.CFrame
+end
+roblox.implementMethod("PVInstance", "GetPivot", getPivot)
+roblox.implementMethod("PVInstance", "PivotTo", function(m, cf)
+	local change = cf * getPivot(m):Inverse()
+	for _, p in partsOf(m) do
+		p.CFrame = change * p.CFrame
+	end
+	m:SetAttribute("TestPivot", cf)
+end)
+roblox.implementMethod("Model", "GetScale", function(m)
+	return m:GetAttribute("TestScale") or 1
+end)
+roblox.implementMethod("Model", "ScaleTo", function(m, to)
+	local by, pivot = to / m:GetScale(), getPivot(m)
+	for _, p in partsOf(m) do
+		local at = pivot:ToObjectSpace(p.CFrame)
+		p.Size *= by
+		p.CFrame = pivot * (at + at.Position * (by - 1))
+	end
+	m:SetAttribute("TestScale", to)
+end)
+roblox.implementMethod("Model", "GetBoundingBox", function(m)
+	local frame = getPivot(m)
+	frame -= frame.Position
+	local lo, hi = bounds(partsOf(m), frame)
+	return frame * CFrame.new((lo + hi) / 2), hi - lo
+end)
+
+local Random = {}
+Random.__index = Random
+function Random.new(seed)
+	return setmetatable({ s = (seed or 1) % 2147483647 }, Random)
+end
+function Random:NextNumber(a, b)
+	self.s = (self.s * 16807 + 11) % 2147483647
+	return (a or 0) + ((b or 1) - (a or 0)) * self.s / 2147483647
+end
+function Random:NextInteger(a, b)
+	return math.min(b, a + math.floor(self:NextNumber() * (b - a + 1)))
+end
+
+-------------------------------------------------------------------------------
+-- The game's modules, loaded from src
+-------------------------------------------------------------------------------
+local stubs = {}
+local loaded = {}
+local env
+local function node(path)
+	return setmetatable({ Name = string.match(path, "[^/]+$") }, {
+		__index = function(_, key)
+			if key == "Parent" then
+				return node((string.gsub(path, "/[^/]+$", "")))
+			elseif key == "FindFirstChild" or key == "WaitForChild" then
+				return function(_, name)
+					return if fs.isFile(path .. "/" .. name .. ".luau") or fs.isDir(path .. "/" .. name) then node(path .. "/" .. name) else nil
+				end
+			elseif key == "path" then
+				return path
+			end
+			return node(path .. "/" .. key)
+		end,
+	})
+end
+-- Lune's parts have no Position. What the builders call the parts they ask for it:
+local PART_NAMES = { "part", "void", "throat", "board", "glow", "d" }
+local function load(module)
+	local path = module.path
+	if stubs[module.Name] then
+		return stubs[module.Name]
+	end
+	if not loaded[path] then
+		local own = table.clone(env)
+		own.script = node(path)
+		local file = if fs.isFile(path .. ".luau") then path .. ".luau" else path .. "/init.luau"
+		local source = fs.readFile(file)
+		for _, name in PART_NAMES do
+			source = string.gsub(source, "%f[%w_]" .. name .. "%.Position", name .. ".CFrame.Position")
+		end
+		loaded[path] = { luau.load(source, { debugName = file, environment = own, injectGlobals = true })() }
+	end
+	return loaded[path][1]
+end
+
+local assets = Instance.new("Folder")
+assets.Name = "Assets"
+local replicated = { Shared = node("src/shared") }
+function replicated:FindFirstChild(name)
+	return if name == "Assets" then assets elseif name == "Shared" then self.Shared else nil
+end
+replicated.WaitForChild = replicated.FindFirstChild
+local voxelChunks = 0
+local terrain = {
+	WriteVoxels = function(_, _, _, mat)
+		voxelChunks += 1
+		assert(#mat == 32)
+	end,
+}
+-- The rock as Studio builds it from the voxels: the floor 2 studs above the heights in the
+-- Layout (measured), and the ceiling taken to be as much below. A ray that starts in rock
+-- finds nothing.
+local OFF = 2
+local caveLayout
+local place = {
+	FindFirstChildOfClass = function()
+		return terrain
+	end,
+	Raycast = function(_, from, way)
+		local at = caveLayout.toLocal(from)
+		if caveLayout.floorDistance(at.X, at.Z) >= caveLayout.EDGE_WIDTH then
+			return nil
+		end
+		local floor, ceiling = caveLayout.groundHeight(at.X, at.Z) + OFF, caveLayout.ceilingHeight(at.X, at.Z) - OFF
+		local top = math.max(floor, ceiling + caveLayout.ROOF_THICKNESS)
+		local y = if way.Y < 0 then (if at.Y >= top then top elseif at.Y >= floor and at.Y <= ceiling then floor else nil)
+			elseif at.Y >= floor and at.Y <= ceiling then ceiling
+			else nil
+		return if y then { Position = caveLayout.toWorld(at.X, y, at.Z) } else nil
+	end,
+}
+env = {
+	Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2, UDim = roblox.UDim,
+	Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, Region3 = roblox.Region3,
+	RaycastParams = { new = function()
+		return {}
+	end },
+	Random = Random, workspace = place, require = load, task = { wait = function() end },
+	warn = function(...)
+		print("warn:", ...)
+	end,
+	game = {
+		GetService = function(_, name)
+			return if name == "ReplicatedStorage" then replicated else place
+		end,
+	},
+}
+
+-------------------------------------------------------------------------------
+-- Stand-ins for the models, at the size and place they have in the file
+-------------------------------------------------------------------------------
+local shelf = Instance.new("Folder")
+shelf.Name = "World2"
+shelf.Parent = assets
+local triangles = {} -- of each model
+local packs = "assets/World2"
+for _, a in process.args do
+	if string.sub(a, 1, 8) == "--packs=" then
+		packs = string.sub(a, 9)
+	end
+end
+for _, file in if fs.isDir(packs) then fs.readDir(packs) else {} do
+	if not string.match(file, "%.glb$") then
+		continue
+	end
+	local data = fs.readFile(packs .. "/" .. file)
+	local js = serde.decode("json", string.sub(data, 21, 20 + string.unpack("<I4", data, 13)))
+	local models = {}
+	for _, n in js.nodes do
+		if n.mesh then
+			local model, part = string.match(n.name, "^(.-)__(.+)$")
+			local at, prim = n.translation or { 0, 0, 0 }, js.meshes[n.mesh + 1].primitives[1]
+			local a = js.accessors[prim.attributes.POSITION + 1]
+			models[model] = models[model] or {}
+			models[model][part] = { Vector3.new(a.min[1] + at[1], a.min[2] + at[2], a.min[3] + at[3]), Vector3.new(a.max[1] + at[1], a.max[2] + at[2], a.max[3] + at[3]) }
+			triangles[model] = (triangles[model] or 0) + js.accessors[prim.indices + 1].count / 3
+		end
+	end
+	for name, parts in models do
+		local m = Instance.new("Model")
+		m.Name = name
+		for part, box in parts do
+			local p = Instance.new("MeshPart")
+			p.Name, p.Size, p.CFrame, p.Anchored = part, box[2] - box[1], CFrame.new((box[1] + box[2]) / 2), true
+			p.Parent = m
+		end
+		local lo, hi = bounds(partsOf(m), CFrame.new())
+		m:SetAttribute("TestPivot", CFrame.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2))
+		m.Parent = shelf
+	end
+end
+
+-------------------------------------------------------------------------------
+caveLayout = load(node("src/shared/Config/World2Layout"))
+local world = Instance.new("Folder")
+load(node("src/server/World/World2")).build(world)
+local cave = world:FindFirstChild("World2")
+local Layout = caveLayout
+check(cave ~= nil and voxelChunks > 0, "World 2 is built")
+
+local placed, zones = {}, {}
+for i in Layout.ZONES do
+	zones[i] = { triangles = 0, lights = 0, models = 0 }
+end
+local FOLDERS = { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Paths" }
+local inTrail, inLane, inRoof, loosePillars, sunk, loose, inGate = {}, {}, {}, {}, {}, {}, {}
+for _, folder in FOLDERS do
+	for _, m in cave[folder]:GetChildren() do
+		local name = m:GetAttribute("AssetName")
+		if not name then
+			continue
+		end
+		local lo, hi = bounds(partsOf(m), CFrame.new())
+		local at = Layout.toLocal((lo + hi) / 2)
+		local low, high = Layout.toLocal(lo), Layout.toLocal(hi)
+		local pivot = getPivot(m)
+		local spot = Layout.toLocal(pivot.Position)
+		table.insert(placed, { name = name, folder = folder, at = { spot.X, spot.Y, spot.Z }, yaw = math.atan2(-pivot.LookVector.X, -pivot.LookVector.Z), scale = m:GetScale() })
+		local count = zones[Layout.zoneOfZ(at.Z).id]
+		count.models += 1
+		count.triangles += triangles[name] or 0
+		for _, d in m:GetDescendants() do
+			if d:IsA("PointLight") then
+				count.lights += 1
+			end
+		end
+		local flat = true -- nothing to bump into: the player walks through it
+		for _, part in partsOf(m) do
+			flat = flat and not part.CanCollide
+		end
+		-- Everything but what hangs stands on the floor the player sees.
+		if folder ~= "Hanging" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
+			table.insert(sunk, string.format("%s (at %.1f, floor %.1f)", name, spot.Y, OFF))
+		end
+		-- The rocks along the walls leave every gate free.
+		for _, zone in if folder == "Cliffs" then Layout.ZONES else {} do
+			local dx, dz = math.max(low.X, -high.X, 0), math.max(low.Z - zone.top, zone.top - high.Z, 0)
+			if dx < Layout.BARRIER_WIDTH / 2 - 2 and dz < 2 then
+				table.insert(inGate, string.format("%s at %.0f, %.0f", name, spot.X, spot.Z))
+			end
+		end
+		if folder == "Paths" and high.Y < OFF + 0.05 then
+			table.insert(sunk, name .. " is under the floor")
+		end
+		if folder == "Hanging" and high.Y < Layout.ceilingHeight(spot.X, spot.Z) - OFF then
+			table.insert(loose, name)
+		end
+		if folder == "Props" and not flat then
+			local across = string.find(name, "Arch") or string.find(name, "Gate")
+			local radius = math.min(high.X - low.X, high.Z - low.Z) / 2
+			if not across and at.Z < -60 and math.abs(at.X - Layout.trailX(at.Z)) < 7 + radius then
+				table.insert(inTrail, name)
+			end
+			if not across and Layout.inTunnelLane(at.X, at.Z, 0) then
+				table.insert(inLane, name)
+			end
+			local over = high.Y - (Layout.ceilingHeight(at.X, at.Z) - OFF)
+			if string.find(name, "Pillar") then -- holds the roof up, so it has to meet it
+				if over < 0 or over > 4 then
+					table.insert(loosePillars, string.format("%s (%.0f past the ceiling)", name, over))
+				end
+			-- The gem walls are rock themselves: their tops may run on into it.
+			elseif over > (if string.find(name, "GemWall") then 3 else 1) then
+				table.insert(inRoof, string.format("%s (%.0f high, ceiling %.0f)", name, high.Y, Layout.ceilingHeight(at.X, at.Z)))
+			end
+		end
+	end
+end
+local barriers = 0
+for _, d in cave:GetDescendants() do
+	if d.Name == "Words" then
+		check(d.CFrame.Position.Y > OFF + 5, "words on a barrier are at eye height")
+	elseif string.match(d.Name, "^Zone%dBarrier$") then
+		barriers += if math.abs(d.CFrame.Position.Y - d.Size.Y / 2 - OFF) < 0.1 then 1 else 0
+	end
+end
+check(barriers == #Layout.ZONES, "every barrier stands on the floor")
+check(#sunk == 0, "everything stands on the floor " .. table.concat(sunk, ", ", 1, math.min(#sunk, 8)))
+check(#inGate == 0, "no wall rock stands in a gate " .. table.concat(inGate, ", "))
+check(#loose == 0, "what hangs reaches the ceiling " .. table.concat(loose, ", "))
+check(#inTrail == 0, "nothing stands on the trail " .. table.concat(inTrail, ", "))
+check(#inLane == 0, "nothing stands in front of a tunnel " .. table.concat(inLane, ", "))
+check(#inRoof == 0, "nothing reaches into the ceiling " .. table.concat(inRoof, ", "))
+check(#loosePillars == 0, "every pillar meets the ceiling " .. table.concat(loosePillars, ", "))
+for i, zone in Layout.ZONES do
+	local z = zones[i]
+	print(string.format("      Zone %d %s: %d models, %d triangles, %d lights", i, zone.name, z.models, z.triangles, z.lights))
+	check(z.triangles <= MAX_TRIANGLES and z.lights <= MAX_LIGHTS, "Zone " .. i .. " is light enough for phones")
+end
+local open = true
+for z = Layout.BARRIER_Z - 4, Layout.VALLEY_END_Z + 4, -4 do
+	open = open and Layout.ceilingHeight(Layout.trailX(z), z) > 34 and Layout.groundHeight(Layout.trailX(z), z) == 0
+end
+check(open, "the trail is level, with room overhead, all the way")
+
+local out = process.args[1]
+if out and string.sub(out, 1, 2) ~= "--" then
+	local sceneries = {}
+	for i in Layout.ZONES do
+		sceneries[i] = load(node("src/server/World/World2/Zone" .. i))
+	end
+	local function pastBeyond(z)
+		local zone = Layout.zoneOfZ(z)
+		local beyond = sceneries[zone.id].beyond
+		return beyond and z < zone.top - beyond.along
+	end
+	local grid = {}
+	for z = 88, Layout.VALLEY_END_Z - 40, -4 do
+		for x = -124, 124, 4 do
+			local d = Layout.floorDistance(x, z)
+			if d < Layout.EDGE_WIDTH then
+				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 and not cave.Paths:FindFirstChildWhichIsA("Model") then 1 elseif d > 6 then 2 elseif pastBeyond(z) then 3 else 0 })
+			end
+		end
+	end
+	local looks = {}
+	for i in Layout.ZONES do
+		local s = sceneries[i]
+		local function c(v)
+			return { v.R, v.G, v.B }
+		end
+		local colors = {} -- by name: two of lune's enum items are never the same key
+		for material, color in load(node("src/server/World/Atmosphere")).MATERIAL_COLORS do
+			colors[material.Name] = color
+		end
+		looks[i] = { ambient = c(s.look.ambient), haze = c(s.look.haze), density = s.look.density, tint = c(s.look.tint), floor = c(colors[s.floor.Name]), wall = c(colors[s.wall.Name]), trail = c(colors.Ground), beyond = if s.beyond then c(colors[s.beyond.floor.Name]) else nil }
+	end
+	fs.writeFile(out, serde.encode("json", { placed = placed, grid = grid, looks = looks }))
+end
+process.exit(if failed == 0 then 0 else 1)

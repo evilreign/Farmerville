@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
+local OpenZones = require(Shared.OpenZones)
 local Finishes = require(Shared.Config.Finishes)
 
 local IndexWindow = {}
@@ -116,7 +117,7 @@ local function facts(group: AnimalIndex.SpeciesGroup): string
 	local stats = Animals.stats(group.species)
 	local parts = {}
 	if group.zone then
-		table.insert(parts, "Zone " .. group.zone)
+		table.insert(parts, OpenZones.label(group.zone))
 	end
 	table.insert(parts, "Speed " .. Util.round1(stats.speed))
 	table.insert(parts, "Strength " .. Util.round1(stats.strength))
@@ -195,7 +196,8 @@ function IndexWindow.open()
 	for _, model in Animals.list() do
 		table.insert(variants, model.Name)
 	end
-	variants = AnimalIndex.inZones(variants, Animals.ZONES)
+	-- Admins can already walk into the worlds that are still closed.
+	variants = AnimalIndex.inZones(variants, if State.current.isAdmin then Animals.ZONES else OpenZones.of(Animals.ZONES))
 	Window.open({
 		name = WINDOW_NAME,
 		title = "Animal Index",

@@ -57,9 +57,9 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | In build mode: drag | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
-| In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold follows a finger anywhere on the screen, or goes where you tap, and stays there until the check button. Meanwhile the thumbstick is off and a second finger looks around. Check: `lune run tests/build_touch/check.luau` |
+| In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold stands where the middle of the screen points while you walk and look around, until the check button. A finger on it drags it to another place on the screen. Animals are placed the same way. Check: `lune run tests/build_touch/check.luau` |
 | In build mode: **?** | The build lesson again, or the end of it (docs/TUTORIAL.md) |
-| In build mode on a gamepad | What is in the middle of the screen counts. **RT** places or selects, D-pad left and right turn, up and down take another item, **B** cancels. The buttons of a selected item: D-pad and **A** |
+| In build mode on a gamepad | What you hold stands where the middle of the screen points, while the sticks walk and look around. **RT** places or selects, **LB** and **RB** (or D-pad left and right) turn, D-pad up and down take another item, **LT** switches Snap, **B** cancels and then leaves. A selected item: **RT** moves it, **LT** moves the whole pen, **Y** stores it, **X** makes a gate. Animals are placed the same way. Check: `lune run tests/build_touch/pad.luau` |
 | In build mode: move a fence | Its ends join other fences, the barn or the grid |
 | **R** / **Shift+R** | Rotate 15 degrees. While you hold an item, keep it down to turn smoothly and let go at any angle; the next press lines it up again. Fences and paths keep to steps. The turn buttons on a phone and the D-pad do the same |
 | **Q** / **E** | Rotate 90 degrees |

@@ -87,15 +87,20 @@ Paths of one kind that touch are one path, at any angle:
 - The pictures come from `python assets/blender/path_sheets.py`, which looks at the models of `paths.py` from above. Upload
   `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
   same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
-- The brook, the cogs and the dragon scales show their own model from `FarmPack_Paths.glb`, which moves, where no other path overlaps the
-  tile and the picture lies as the tile does. Elsewhere they are the still picture. The other models in the pack are only what the
-  pictures are taken from.
+- The brook, the cogs and the dragon scales have models of their own from `FarmPack_Paths.glb`, which move. `src/shared/PathMoves.luau`
+  finds a place for each in the shape: the whole model where a full square of the shape is free, in line with the picture; otherwise the
+  cogs, koi and lily pads one by one over the picture. The scales can't go one by one, so on a bend at a slant they lie still.
+  The other models in the pack are only what the pictures are taken from.
+- A dragon scale path lights up from one end to the other, into every arm of a crossing. The server gives each ember its distance along the
+  path (`PathRun`), and `client/DecorClips.luau` lights them by the server's clock. The clip `Path_Dragon_Idle` has its wave at
+  `PathMoves.WAVE`: change both together.
+- `client/PathReady.luau` hides the paths of a kind until their pictures are loaded.
 - All paths lie at one height. Where different kinds overlap, the lower one is cut away under the upper one: Roblox draws a `Texture`
   nearer to the camera than it is, more so from afar, so of two that lie over each other the wrong one can show. A new or moved path
   goes over the others; `items` in a save lists the paths from the lowest to the highest. A tile that lies all under another kind
   goes into the ground. Gaps of up to 5 square studs between paths are filled (`HOLE` in PathShape), so they don't look like holes.
   What stands on a path is kept on it by `PathLayers.settle`.
-- After a change run `lune run tests/paths/check.luau`, `joined.luau`, `build.luau` and `old_saves.luau`.
+- After a change run `lune run tests/paths/check.luau`, `joined.luau`, `moves.luau`, `build.luau` and `old_saves.luau`.
 - No clustered dots, holes or pits, also not in gravel, seeds or stone.
 
 ## The spirit tree
@@ -104,7 +109,7 @@ It has a pack of its own, `FarmPack_SpiritTree.glb`. `spirit_tree.py --look embe
 makes the parts and the pack, `spirit_pack.py --frames 3 9 12` pictures its clip at those seconds. The light in its bark, blossom and mushrooms is an
 emissive picture: after an import each of those parts must have an `EmissiveMaskContent` on its SurfaceAppearance. Studio's
 import leaves it empty; the uploaded pictures are 120666321742612 (Body), 90402884695734 (Mushrooms) and 76974610502365 (Leaves and Blossom).
-A pack with one model can also come in backwards: turn it so that the face looks to +Z before `sortAssets`.
+A pack with one model can also come in backwards. `sortAssets` turns it back: leave it where the import puts it.
 
 Alex chose the pink one (`ember`). The lavender one (`willow`) and the pale one with teal leaves (`elder`) are kept for later: their settings are in
 `LOOKS`, their finished trunks and pictures in the project's files under `crates/spirit-tree/stored`. Copy a folder's files to `/tmp/spirit` and run

@@ -137,7 +137,7 @@ local function isWater(x: number, z: number): boolean
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { terrain }
 	params.IgnoreWater = false
-	local hit = workspace:Raycast(Vector3.new(x, Ground.CAST_TOP, z), Vector3.new(0, -Ground.CAST_DEPTH, 0), params)
+	local hit = workspace:Raycast(Vector3.new(x, Ground.castTop(x, z), z), Vector3.new(0, -Ground.CAST_DEPTH, 0), params)
 	return hit ~= nil and hit.Material == Enum.Material.Water
 end
 AnimalNav.isWater = isWater

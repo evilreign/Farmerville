@@ -339,17 +339,19 @@ end
 
 local film = {}
 local first = "trough_wooden"
-for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" } } do
+for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" }, { "console", 1920, 1080, 58, false, "select" }, { "console_fence", 1920, 1080, 58, false, "select" }, { "console_placing", 1920, 1080, 58, false, "place" } } do
 	local ui = open(s[2], s[3], s[4], s[5])
+	local pad = string.find(s[1], "^console") ~= nil
+	ui:setPad(pad)
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
-	if s[1] == "phone_fence" then
+	if s[1] == "phone_fence" or s[1] == "console_fence" then
 		local list = {}
 		for i, a in { { "Move", "Move" }, { "Move all", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "No gate", "Fence" } } do
-			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear("") }
+			list[i] = { text = a[1], icon = UIArt.Icons[a[2]], emoji = "", fn = hear(""), key = ({ "RT", "LT", "RB", "Y", "X" })[i] }
 		end
-		ui:setActions(list)
+		ui:setActions(list, pad)
 	end
-	if s[6] ~= "select" or s[1] == "phone_fence" then
+	if not pad and (s[6] ~= "select" or s[1] == "phone_fence") then
 		-- With the lesson's note (Tutorial/BuildLesson.luau).
 		services.UserInputService = { TouchEnabled = s[5], KeyboardEnabled = not s[5] }
 		loaded["src/client/UI/TutorialCard"] = nil
@@ -369,7 +371,7 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 	for _, child in find(ui.gui, "Keys"):GetChildren() do
 		keys += if child:IsA("Frame") then 1 else 0
 	end
-	check(s[1] .. ": keys shown", keys == (if touch then 0 elseif placing then 3 else 1), keys)
+	check(s[1] .. ": keys shown", keys == (if s[1] == "console" then 3 elseif s[1] == "console_placing" then 4 elseif touch then 0 elseif placing then 3 else 1), keys)
 	ui:destroy()
 end
 

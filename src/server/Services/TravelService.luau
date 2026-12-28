@@ -2,7 +2,10 @@
 --
 --   TravelService.travel(player, worldId) -> (ok, message?)   0 = the farm world
 --   TravelService.worldOf(player) -> number     the world the player stands in
+--   TravelService.isBuilt(worldId) -> boolean   there is ground to arrive on, open or not
 --   TravelService.isReady(worldId) -> boolean   open, and really built
+--   TravelService.mayVisit(player, worldId) -> boolean   ready, or built and this player is an
+--       admin with their perks on: they can look round a world before it opens
 --   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
 --       before a player changes world, also by the Home and Market buttons
 --   TravelService.onTeleport(fn)   fn(player), just before any of these teleports, also one
@@ -28,6 +31,7 @@ local Ground = require(Shared.Util.Ground)
 local WorldLayout = require(Config.WorldLayout)
 local Worlds = require(Config.Worlds)
 
+local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
 
 local TravelService = {}
@@ -52,18 +56,23 @@ end
 
 -- A world can be in the code but missing from an older baked place. Never send
 -- anyone where there is no ground to stand on.
-local ready: { [number]: boolean } = {}
-function TravelService.isReady(worldId: number): boolean
-	local world = Worlds.get(worldId)
-	if not (world and world.open) then
-		return false
-	end
-	if not ready[worldId] then
+local built: { [number]: boolean } = {}
+function TravelService.isBuilt(worldId: number): boolean
+	if not built[worldId] then
 		local spots = TravelService.spots(worldId)
 		local hit = spots and Workspace:Raycast(spots.arrival.Position + Vector3.new(0, 6, 0), Vector3.new(0, -16, 0))
-		ready[worldId] = hit ~= nil
+		built[worldId] = hit ~= nil
 	end
-	return ready[worldId]
+	return built[worldId]
+end
+
+function TravelService.isReady(worldId: number): boolean
+	local world = Worlds.get(worldId)
+	return world ~= nil and world.open and TravelService.isBuilt(worldId)
+end
+
+function TravelService.mayVisit(player: any, worldId: number): boolean
+	return TravelService.isReady(worldId) or (AdminList.isAdmin(player) and TravelService.isBuilt(worldId))
 end
 
 local function rootOf(player: any): (Model?, BasePart?)
@@ -173,7 +182,7 @@ function TravelService.travel(player: any, worldId: number): (boolean, string?)
 	if not world then
 		return false, "That world doesn't exist."
 	end
-	if not TravelService.isReady(worldId) then
+	if not TravelService.mayVisit(player, worldId) then
 		return false, world.name .. " isn't open yet."
 	end
 	if not rootOf(player) then
@@ -223,11 +232,11 @@ Net.register("UsePortal", function(player, payload)
 end)
 
 function TravelService.start()
-	Net.addStateProvider(function(_player, state)
+	Net.addStateProvider(function(player, state)
 		-- String keys, because a table with gaps doesn't survive a remote.
 		state.worlds = {}
 		for _, world in Worlds.LIST do
-			state.worlds[tostring(world.id)] = TravelService.isReady(world.id)
+			state.worlds[tostring(world.id)] = TravelService.mayVisit(player, world.id)
 		end
 	end)
 end

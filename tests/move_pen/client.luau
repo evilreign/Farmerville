@@ -78,20 +78,24 @@ F.tap(F.screen(-4, 2, -8))
 check("a fence of a pen has it", session().selected ~= nil and press("Move all"))
 local s = session()
 check("the whole pen is in the hand", s.mode == "move" and #s.moving.pen.models == 9, s.mode)
-check("where it stood, and fine", near(s.lastCF.Position, 0, -16) and s.valid, s.lastCF.Position)
+check("in the middle of the screen", s.lastCF ~= nil and math.abs(F.screen(s.lastCF.Position.X, 0, s.lastCF.Position.Z).Y - F.camera.ViewportSize.Y / 2) < 90, s.lastCF.Position)
+local function carry(x, z)
+	local from = session().lastCF.Position
+	F.drag(F.screen(from.X, from.Y, from.Z), F.screen(x, 0, z))
+end
 local hidden = 0
 for _, model in items:GetChildren() do
 	hidden += if isHidden(model) then 1 else 0
 end
 check("the real one is hidden meanwhile", hidden == 9 and not isHidden(outside), hidden)
-F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
+carry(-20, -8)
 check("a finger drags it over the grid", near(s.lastCF.Position, -20, -8) and s.valid, s.lastCF.Position)
-F.drag(F.screen(-20, 0, -8), F.screen(28, 0, -16))
+carry(28, -16)
 check("over something else it is red, with the reason", not s.valid and s.ghostHighlight.FillColor == Placement.INVALID_COLOR and s.ghostSign.gui.Enabled, s.refusal and s.refusal.sign)
 F.sent, F.notices = {}, {}
 ui.callbacks.onConfirm()
 check("and a press moves nothing", #F.sent == 0 and #F.notices == 1, F.notices[1])
-F.drag(F.screen(28, 0, -16), F.screen(-20, 0, -8))
+carry(-20, -8)
 ui.callbacks.onTurn(1)
 F.frame()
 ui.callbacks.onConfirm()
@@ -108,10 +112,11 @@ check("then it is out of the hand and nothing is hidden", session().mode == "sel
 F.sent = {}
 F.tap(F.screen(-4, 2, -8))
 press("Move all")
-ui.callbacks.onConfirm()
-check("not moved, the check mark just puts it back", #F.sent == 0 and session().mode == "select" and next(F.hidden) == nil)
+ui.callbacks.onCancel()
+F.frame()
+check("the cross puts it back", #F.sent == 0 and session().mode == "select" and next(F.hidden) == nil)
 press("Move all")
-F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
+carry(-20, -8)
 BuildMode.exit()
 check("leaving build mode puts it back", #F.sent == 0 and next(F.hidden) == nil)
 
@@ -120,7 +125,7 @@ BuildMode.enter()
 F.frame()
 F.tap(F.screen(-4, 2, -8))
 press("Move all")
-F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
+carry(-20, -8)
 local finger = { UserInputType = Enum.UserInputType.Touch }
 ui.callbacks.onTurnHeld(1, finger)
 for _ = 1, 40 do
@@ -184,11 +189,12 @@ BuildMode.enter()
 F.camera.CFrame = CFrame.new(-4, 80, -8) * CFrame.Angles(math.rad(-90), 0, 0)
 F.frame()
 pad(Enum.KeyCode.ButtonR2)
-check("a gamepad finds it among the buttons", press("Move all"))
+pad(Enum.KeyCode.ButtonL2)
+check("LT takes the whole pen on a gamepad", session().mode == "move" and session().moving.pen ~= nil)
 s = session()
 F.camera.CFrame = CFrame.new(-24, 80, 0) * CFrame.Angles(math.rad(-90), 0, 0)
 F.frame()
-check("looking elsewhere carries it", near(s.lastCF.Position, -20, -8), s.lastCF.Position)
+check("its middle goes where the middle of the screen points", near(s.lastCF.Position, -24, 0), s.lastCF.Position)
 F.sent = {}
 pad(Enum.KeyCode.ButtonR2)
 check("RT puts it down", #F.sent == 1 and F.sent[1].name == "MovePen")

@@ -24,6 +24,7 @@
 --     Portal   (Folder: the portal and ticket booth of every world)
 --     Training (Folder: the bull yard and the race track; World/Training.luau)
 --     World1   (Folder: the hub and meadow valley, 5000 studs east; World/World1.luau)
+--     World2   (Folder: the cave of Agartha, 10,000 studs east; World/World2)
 --     Spawn    (Folder: SpawnPlaza Model with the SpawnLocation)
 --
 -- After building, a structure pass is the safety net: any Model that only
@@ -45,15 +46,16 @@ local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
 local Ground = require(Shared.Util.Ground)
 local WorldLayout = require(Shared.Config.WorldLayout)
+local Worlds = require(Shared.Config.Worlds)
 
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-25 r27 (a ticket seller at every zone gate)"
+WorldBuilder.VERSION = "2026-12-27 r28 (World 2, the cave under the earth)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
-WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1", "Portal", "TradingPost", "Training" }
+WorldBuilder.ORDER = { "Atmosphere", "Terrain", "Nature", "Village", "Market", "World1", "World2", "Portal", "TradingPost", "Training" }
 -- Where each builder's output ends up inside World.
 -- (Terrain writes voxels into workspace.Terrain and has no container.)
 local CONTAINER_OF = {
@@ -63,6 +65,7 @@ local CONTAINER_OF = {
 	Portal = "Portal",
 	TradingPost = "TradingPost",
 	World1 = "World1",
+	World2 = "World2",
 	Training = "Training",
 }
 
@@ -452,7 +455,7 @@ end
 -- The market stands on its own flat brick floor part, so it isn't snapped to
 -- the terrain (that would sink everything into the floor). World 1 stands its
 -- own things on its own terrain.
-WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true, Market = true, World1 = true }
+WorldBuilder.NO_SNAP_FOLDERS = { Boundary = true, ShopSpots = true, Market = true, World1 = true, World2 = true }
 local REST_LIMIT = 0.6 -- an object whose bottom is more than this above the ground rests on something else
 
 -- Analytic ground: the Terrain module's height field plus the Village's own
@@ -712,6 +715,19 @@ function WorldBuilder.ensureWorld1()
 	end
 end
 
+-- The same for World 2, once it is open. Until then an older bake does without it.
+function WorldBuilder.ensureWorld2()
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	local modules = worldModules()
+	local module = modules and modules:FindFirstChild("World2")
+	local info = Worlds.get(2)
+	if world and module and info and info.open and not world:FindFirstChild("World2") then
+		timed("World2", function()
+			(require(module) :: any).build(world)
+		end)
+	end
+end
+
 -------------------------------------------------------------------------------
 -- Bake (Studio Edit mode)
 -------------------------------------------------------------------------------
@@ -818,10 +834,17 @@ function WorldBuilder.bake(): Folder
 	print("[Farmerville] Baking the world... this takes a little while, Studio may pause briefly.")
 	setSelection({})
 	WorldBuilder.clear(true)
-	pcall(function()
+	local ready, problem = pcall(function()
 		require(Shared.Util.Assets).prepareTemplates()
 	end)
+	if not ready then
+		warn("[Farmerville] The imported models could not all be prepared: " .. tostring(problem))
+	end
 	local world = WorldBuilder.build({ replace = true, quiet = true })
+	local cave = world:FindFirstChild("World2")
+	if cave then
+		require(Shared.Util.Assets).matchShapes(cave)
+	end
 	world:SetAttribute("Baked", true)
 	world:SetAttribute("BakedAt", os.time())
 	world:SetAttribute("BakedVersion", WorldBuilder.VERSION)

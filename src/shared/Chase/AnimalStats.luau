@@ -495,6 +495,106 @@ AnimalStats.SPECIES = {
 			tagline = "It never forgets a lasso",
 		},
 	},
+	Skunk = {
+		cinematic = {
+			displayName = "Wild Skunk",
+			dustColor = Color3.fromRGB(150, 138, 124),
+			buck = 0.5,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Hold your nose",
+		},
+	},
+	RedFox = {
+		cinematic = {
+			displayName = "Wild Red Fox",
+			dustColor = Color3.fromRGB(172, 146, 116),
+			buck = 0.65,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Sly, and it knows it",
+		},
+	},
+	BighornSheep = {
+		cinematic = {
+			displayName = "Wild Bighorn Sheep",
+			dustColor = Color3.fromRGB(166, 152, 132),
+			buck = 0.8,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "It will not back down",
+		},
+	},
+	Wolverine = {
+		cinematic = {
+			displayName = "Wild Wolverine",
+			dustColor = Color3.fromRGB(140, 122, 102),
+			buck = 0.9,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Small bear, big temper",
+		},
+	},
+	Cougar = {
+		cinematic = {
+			displayName = "Wild Cougar",
+			dustColor = Color3.fromRGB(176, 148, 116),
+			buck = 0.85,
+			weave = 0.75,
+			chaseSpeedScale = 1.0,
+			tagline = "You never hear it coming",
+		},
+	},
+	Dodo = {
+		cinematic = {
+			displayName = "Wild Dodo",
+			dustColor = Color3.fromRGB(186, 170, 150),
+			buck = 0.5,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "Not extinct down here",
+		},
+	},
+	Procoptodon = {
+		cinematic = {
+			displayName = "Wild Procoptodon",
+			dustColor = Color3.fromRGB(178, 150, 122),
+			buck = 0.8,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "The biggest kangaroo ever",
+		},
+	},
+	IrishElk = {
+		cinematic = {
+			displayName = "Wild Irish Elk",
+			dustColor = Color3.fromRGB(160, 148, 126),
+			buck = 0.75,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Mind the antlers",
+		},
+	},
+	Andrewsarchus = {
+		cinematic = {
+			displayName = "Wild Andrewsarchus",
+			dustColor = Color3.fromRGB(156, 136, 112),
+			buck = 0.85,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "All jaws and no manners",
+		},
+	},
+	Megatherium = {
+		cinematic = {
+			displayName = "Wild Megatherium",
+			dustColor = Color3.fromRGB(150, 132, 110),
+			buck = 0.9,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "A sloth the size of an elephant",
+		},
+	},
 	Compsognathus = {
 		cinematic = {
 			displayName = "Wild Compsognathus",

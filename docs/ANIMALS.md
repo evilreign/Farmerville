@@ -55,16 +55,21 @@ species.
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
 | Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
 | Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
+| Skunk | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
+| Red fox | `RedFox_Red`, `RedFox_Silver`, `RedFox_Cross`, `RedFox_Platinum` | `RedFox_<Clip>` |
+| Bighorn sheep | `BighornSheep_Brown`, `BighornSheep_Dark`, `BighornSheep_Desert`, `BighornSheep_White` | `BighornSheep_<Clip>` |
+| Wolverine | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Grey`, `Wolverine_Blonde` | `Wolverine_<Clip>` |
+| Cougar | `Cougar_Tawny`, `Cougar_Grey`, `Cougar_Red`, `Cougar_Dark` | `Cougar_<Clip>` |
+| Dodo | `Dodo_Grey`, `Dodo_Brown`, `Dodo_Dark`, `Dodo_White` | `Dodo_<Clip>` |
+| Procoptodon | `Procoptodon_Tawny`, `Procoptodon_Grey`, `Procoptodon_Rust`, `Procoptodon_Cream` | `Procoptodon_<Clip>` |
+| Irish elk | `IrishElk_Chestnut`, `IrishElk_Dark`, `IrishElk_Dun`, `IrishElk_White` | `IrishElk_<Clip>` |
+| Andrewsarchus | `Andrewsarchus_Brown`, `Andrewsarchus_Grey`, `Andrewsarchus_Rust`, `Andrewsarchus_Pale` | `Andrewsarchus_<Clip>` |
+| Megatherium | `Megatherium_Brown`, `Megatherium_Rust`, `Megatherium_Dark`, `Megatherium_Blond` | `Megatherium_<Clip>` |
 | Compsognathus | `Compsognathus_Chestnut`, `Compsognathus_Olive`, `Compsognathus_Slate`, `Compsognathus_Sandy` | `Compsognathus_<Clip>` |
 | Protoceratops | `Protoceratops_Sand`, `Protoceratops_Ochre`, `Protoceratops_Olive`, `Protoceratops_Russet` | `Protoceratops_<Clip>` |
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
-| Skunk (asset only, not in the game yet) | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
-| Red Fox (asset only, not in the game yet) | `RedFox_Red`, `RedFox_Cross`, `RedFox_Silver`, `RedFox_Platinum` | `RedFox_<Clip>` |
-| Bighorn Sheep (asset only, not in the game yet) | `BighornSheep_Brown`, `BighornSheep_Desert`, `BighornSheep_Dark`, `BighornSheep_White` | `BighornSheep_<Clip>` |
-| Cougar (asset only, not in the game yet) | `Cougar_Tawny`, `Cougar_Grey`, `Cougar_Red`, `Cougar_Dark` | `Cougar_<Clip>` |
-| Wolverine (asset only, not in the game yet) | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Blonde`, `Wolverine_Grey` | `Wolverine_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -194,19 +199,29 @@ the files themselves are bigger, so size 1 is the bigger animal and `scale` stay
 so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
 barn. The elephant and giraffe walk with `steady_legs.py`.
 
+### The Gem Tunnels animals (World 2, zone 2)
+
+Dodo, Procoptodon (a giant kangaroo), Irish elk, Andrewsarchus and Megatherium (a giant ground sloth): import `Dodo.glb`,
+`Procoptodon.glb`, `IrishElk.glb`, `Andrewsarchus.glb` and `Megatherium.glb` from `assets/Animals/Combined/`, and their
+`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no items yet.
+
+The elk's antlers are part of its `Head` bone. The chase close-up and the rope leave them out of its head
+(`ANTLERS` in `assets/animation/chase_faces.py` and `assets/blender/measure/base.py`), or they would frame and dodge eleven studs of antler.
+
 ### The dinosaurs of The Breakthrough (World 2, zone 3)
 
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
-`assets/Finishes/`. They are in no list of `Animals.ZONES` until their map is built, so none come out and the index
-leaves them out; an admin can spawn them. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+`assets/Finishes/`. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
-Skunk, red fox, bighorn sheep, cougar and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Cougar.glb` and
-`Wolverine.glb` from `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They are not in the game
-yet: their speeds, eyes and necks wait in `assets/blender/mine_entrance.luau` for `Animals.SPECIES`, and their clips for
-`clips_to_data.py`.
+Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
+`assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
+items yet.
+
+World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
+hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### See them move
 
@@ -609,6 +624,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
+# World 2, zone 2: dodo, procoptodon, irish_elk, andrewsarchus, megatherium (gem_common.py). blink.py makes their Blink,
+# except the procoptodon's, which its own script makes: procoptodon.py --blink
+/tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file

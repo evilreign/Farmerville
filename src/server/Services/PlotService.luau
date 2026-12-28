@@ -883,6 +883,8 @@ local function settlePaths(state: PlotState)
 		if shape then
 			local model = state.models[rec.uid]
 			PathSurface.apply(model, rec.id, shape, rec, model:GetPivot())
+		else
+			PathSurface.covered(state.models[rec.uid])
 		end
 	end
 	state.laid = laid

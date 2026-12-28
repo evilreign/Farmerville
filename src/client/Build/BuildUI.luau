@@ -10,10 +10,12 @@
 --   ui:setSnap(on)  ui:setTouch(bool)  ui:setPad(bool)  ui:setHelpShown(bool)  ui:destroy()
 --   ui:showAll()                every kind of item, from the first one
 --   ui:nextItem(1 or -1) -> itemId?   the one after or before the item in hand
---   ui:setActions(buttons?, choose?)  choose: a gamepad starts on the main one
---                               touch and gamepad: what can be done with the selected item, in the same
---                               place as turn and place; { text, icon, emoji, fn }, the main one first
+--   ui:setActions(buttons?, pad?)   touch and gamepad: what can be done with the selected item, in the
+--                               same place as turn and place; { text, icon, emoji, fn, key }, the main
+--                               one first. pad: they show their `key`, the gamepad's button
 --   BuildUI.tile(opts) -> button, api   a wooden button with a picture and a word
+--   BuildUI.touchControls(parent, callbacks) -> frame, turnButtons   turn, cancel and confirm for thumbs
+--   BuildUI.keySign(key, what, parent, order)   which key does what
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -73,9 +75,10 @@ local KEYS: { [string]: { { string } } } = {
 
 -- The same on a gamepad.
 local PAD_KEYS: { [string]: { { string } } } = {
-	select = { { "RT", "Pick" }, { "D-pad down", "Next item" } },
-	place = { { "RT", "Place" }, { "D-pad right", "Turn" }, { "B", "Cancel" } },
-	move = { { "RT", "Place" }, { "D-pad right", "Turn" }, { "B", "Cancel" } },
+	select = { { "RT", "Pick" }, { "D-pad down", "Next item" }, { "B", "Leave" } },
+	selected = { { "B", "Let go" } },
+	place = { { "RT", "Place" }, { "RB", "Turn" }, { "LT", "Snap" }, { "B", "Cancel" } },
+	move = { { "RT", "Place" }, { "RB", "Turn" }, { "LT", "Snap" }, { "B", "Cancel" } },
 	fence = { { "RT", "Start / end" }, { "B", "Stop" } },
 }
 
@@ -113,7 +116,28 @@ local function picture(parent: Instance, icon: UIArt.Picture, emoji: string, siz
 	end
 end
 
--- opts: Name, icon, emoji, text (none: only the picture), textSize, Size, Position, AnchorPoint, LayoutOrder, style, flipped, Parent, onClick
+function BuildUI.keySign(key: string, what: string, parent: Instance, order: number): Frame
+	local sign = C.frame({ Name = what, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34), LayoutOrder = order, Parent = parent })
+	Theme.woodSign(sign, 999)
+	Theme.padding(sign, 0, 13, 0, 5)
+	Theme.list(sign, Enum.FillDirection.Horizontal, 7, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	C.keyHint(key, { Name = "Key", LayoutOrder = 1, Parent = sign })
+	C.label({
+		Name = "What",
+		Text = what,
+		FontFace = Fonts.western,
+		TextSize = 15,
+		TextColor3 = Colors.woodText,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		TextWrapped = false,
+		LayoutOrder = 2,
+		Parent = sign,
+	})
+	return sign
+end
+
+-- opts: key (a gamepad's button, in the corner), Name, icon, emoji, text (none: only the picture), textSize, Size, Position, AnchorPoint, LayoutOrder, style, flipped, Parent, onClick
 function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 	local size = opts.Size or TILE
 	local button, api = C.button({
@@ -128,6 +152,9 @@ function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 		Parent = opts.Parent,
 		onClick = opts.onClick,
 	})
+	if opts.key then
+		C.keyHint(opts.key, { Name = "PadKey", Position = UDim2.fromOffset(6, 6), ZIndex = 3, Parent = button })
+	end
 	if not opts.text then
 		picture(button, opts.icon, opts.emoji, math.min(size.X, size.Y) - 10, UDim.new(0.5, 0), opts.flipped)
 		return button, api
@@ -153,6 +180,48 @@ function BuildUI.tile(opts: { [string]: any }): (TextButton, any)
 		label.Text = text
 	end
 	return button, api
+end
+
+local function corner(name: string, wide: number, rows: number, parent: Instance): Frame
+	return C.frame({
+		Name = name,
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(wide * 2 + TOUCH_GAP, TOUCH_TILE * rows + TOUCH_GAP * (rows - 1)),
+		Visible = false,
+		Parent = parent,
+	})
+end
+
+function BuildUI.touchControls(parent: Instance, callbacks: { [string]: any }): (Frame, { TextButton })
+	local touch = corner("TouchControls", TOUCH_TILE, 2, parent)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
+	grid.CellPadding = UDim2.fromOffset(TOUCH_GAP, TOUCH_GAP)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	grid.Parent = touch
+	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
+	local function turn(way: number)
+		return function()
+			callbacks.onTurn(way)
+		end
+	end
+	local turnButtons = {
+		(BuildUI.tile({ Name = "TurnLeft", icon = Icons.Turn, emoji = "↺", flipped = true, Size = size, LayoutOrder = 1, Parent = touch, onClick = turn(1) })),
+		(BuildUI.tile({ Name = "TurnRight", icon = Icons.Turn, emoji = "↻", Size = size, LayoutOrder = 2, Parent = touch, onClick = turn(-1) })),
+	}
+	for i, button in turnButtons do
+		local way = if i == 1 then 1 else -1
+		button.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				callbacks.onTurnHeld(way, input)
+			end
+		end)
+	end
+	BuildUI.tile({ Name = "Cancel", icon = Icons.Cross, emoji = "✖", Size = size, LayoutOrder = 3, Parent = touch, onClick = callbacks.onCancel })
+	BuildUI.tile({ Name = "Confirm", icon = Icons.Check, emoji = "✔", Size = size, LayoutOrder = 4, Parent = touch, onClick = callbacks.onConfirm })
+	return touch, turnButtons
 end
 
 function BuildUI.create(callbacks: { [string]: any })
@@ -276,45 +345,8 @@ function BuildUI.create(callbacks: { [string]: any })
 	---------------------------------------------------------------------------
 	-- Touch screens: turn, place and cancel, above the jump button
 	---------------------------------------------------------------------------
-	local function corner(name: string, wide: number, rows: number): Frame
-		return C.frame({
-			Name = name,
-			AnchorPoint = Vector2.new(1, 1),
-			Size = UDim2.fromOffset(wide * 2 + TOUCH_GAP, TOUCH_TILE * rows + TOUCH_GAP * (rows - 1)),
-			Visible = false,
-			Parent = root,
-		})
-	end
-	self.touchActions = corner("TouchActions", TOUCH_WIDE, 3)
-	local touch = corner("TouchControls", TOUCH_TILE, 2)
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(TOUCH_TILE, TOUCH_TILE)
-	grid.CellPadding = UDim2.fromOffset(TOUCH_GAP, TOUCH_GAP)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	grid.Parent = touch
-	local size = Vector2.new(TOUCH_TILE, TOUCH_TILE)
-	local function turn(way: number)
-		return function()
-			callbacks.onTurn(way)
-		end
-	end
-	self.turnButtons = {
-		(BuildUI.tile({ Name = "TurnLeft", icon = Icons.Turn, emoji = "↺", flipped = true, Size = size, LayoutOrder = 1, Parent = touch, onClick = turn(1) })),
-		(BuildUI.tile({ Name = "TurnRight", icon = Icons.Turn, emoji = "↻", Size = size, LayoutOrder = 2, Parent = touch, onClick = turn(-1) })),
-	}
-	for i, button in self.turnButtons do
-		local way = if i == 1 then 1 else -1
-		button.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-				callbacks.onTurnHeld(way, input)
-			end
-		end)
-	end
-	BuildUI.tile({ Name = "Cancel", icon = Icons.Cross, emoji = "✖", Size = size, LayoutOrder = 3, Parent = touch, onClick = callbacks.onCancel })
-	BuildUI.tile({ Name = "Confirm", icon = Icons.Check, emoji = "✔", Size = size, LayoutOrder = 4, Parent = touch, onClick = callbacks.onConfirm })
-	self.touchControls = touch
+	self.touchActions = corner("TouchActions", TOUCH_WIDE, 3, root)
+	self.touchControls, self.turnButtons = BuildUI.touchControls(root, callbacks)
 
 	self.conns = {
 		State.Changed:Connect(function()
@@ -540,7 +572,8 @@ function BuildUI:showControls()
 	for _, button in self.turnButtons do
 		button.Visible = self.mode ~= "fence"
 	end
-	local shown = if self.touch then "" elseif self.pad then "pad " .. self.mode else self.mode
+	local mode = if self.pad and self.mode == "select" and self.touchActions.Visible then "selected" else self.mode
+	local shown = if self.touch then "" elseif self.pad then "pad " .. mode else mode
 	if self.keysShown == shown then
 		return
 	end
@@ -550,38 +583,18 @@ function BuildUI:showControls()
 			child:Destroy()
 		end
 	end
-	for i, pair in (if self.touch then nil elseif self.pad then PAD_KEYS[self.mode] else KEYS[self.mode]) or {} do
-		local sign = C.frame({ Name = pair[2], AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 34), LayoutOrder = i, Parent = self.keysFrame })
-		Theme.woodSign(sign, 999)
-		Theme.padding(sign, 0, 13, 0, 5)
-		Theme.list(sign, Enum.FillDirection.Horizontal, 7, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-		C.keyHint(pair[1], { Name = "Key", LayoutOrder = 1, Parent = sign })
-		C.label({
-			Name = "What",
-			Text = pair[2],
-			FontFace = Fonts.western,
-			TextSize = 15,
-			TextColor3 = Colors.woodText,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromScale(0, 1),
-			TextWrapped = false,
-			LayoutOrder = 2,
-			Parent = sign,
-		})
+	for i, pair in (if self.touch then nil elseif self.pad then PAD_KEYS[mode] else KEYS[mode]) or {} do
+		BuildUI.keySign(pair[1], pair[2], self.keysFrame, i)
 	end
 end
 
-function BuildUI:setActions(buttons: { { [string]: any } }?, choose: boolean?)
+function BuildUI:setActions(buttons: { { [string]: any } }?, pad: boolean?)
 	for _, child in self.touchActions:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
 	self.touchActions.Visible = buttons ~= nil
-	if self.chose then
-		self.chose = false
-		GuiService.SelectedObject = nil
-	end
 	-- In pairs from the bottom right up. The main one comes first, by the thumb, and
 	-- takes the whole bottom row when there's no pair for it.
 	local list = buttons or {}
@@ -589,7 +602,7 @@ function BuildUI:setActions(buttons: { { [string]: any } }?, choose: boolean?)
 	for i, b in list do
 		local place = if i == 1 then 0 else i - 1 + odd
 		local column, row = place % 2, place // 2
-		local tile = BuildUI.tile({
+		BuildUI.tile({
 			Name = b.text,
 			icon = b.icon,
 			emoji = b.emoji,
@@ -598,14 +611,12 @@ function BuildUI:setActions(buttons: { { [string]: any } }?, choose: boolean?)
 			Size = Vector2.new(if i == 1 and odd == 1 then TOUCH_WIDE * 2 + TOUCH_GAP else TOUCH_WIDE, TOUCH_TILE),
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -column * (TOUCH_WIDE + TOUCH_GAP), 1, -row * (TOUCH_TILE + TOUCH_GAP)),
+			key = if pad then b.key else nil,
 			Parent = self.touchActions,
 			onClick = b.fn,
 		})
-		if i == 1 and choose then
-			self.chose = true
-			GuiService.SelectedObject = tile
-		end
 	end
+	self:showControls()
 end
 
 function BuildUI:setMode(mode: string, itemId: string?)

@@ -466,6 +466,87 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 50,
 		growSeconds = 900,
 	},
+	-- World 2: Mine Entrance, then Gem Tunnels and The Breakthrough
+	Skunk = {
+		space = 9,
+		maxWater = 50,
+		maxFood = 55,
+		waterPerHour = 15,
+		foodPerHour = 12,
+		growSeconds = 720,
+	},
+	RedFox = {
+		space = 14,
+		maxWater = 80,
+		maxFood = 85,
+		waterPerHour = 24,
+		foodPerHour = 19,
+		growSeconds = 730,
+	},
+	BighornSheep = {
+		space = 24,
+		maxWater = 130,
+		maxFood = 140,
+		waterPerHour = 36,
+		foodPerHour = 28,
+		growSeconds = 750,
+	},
+	Wolverine = {
+		space = 18,
+		maxWater = 110,
+		maxFood = 130,
+		waterPerHour = 32,
+		foodPerHour = 28,
+		growSeconds = 770,
+	},
+	Cougar = {
+		space = 26,
+		maxWater = 130,
+		maxFood = 155,
+		waterPerHour = 37,
+		foodPerHour = 32,
+		growSeconds = 775,
+	},
+	Dodo = {
+		space = 10,
+		maxWater = 50,
+		maxFood = 60,
+		waterPerHour = 16,
+		foodPerHour = 12,
+		growSeconds = 780,
+	},
+	Procoptodon = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 150,
+		waterPerHour = 40,
+		foodPerHour = 30,
+		growSeconds = 810,
+	},
+	IrishElk = {
+		space = 36,
+		maxWater = 165,
+		maxFood = 185,
+		waterPerHour = 45,
+		foodPerHour = 37,
+		growSeconds = 840,
+	},
+	Andrewsarchus = {
+		space = 38,
+		maxWater = 180,
+		maxFood = 200,
+		waterPerHour = 50,
+		foodPerHour = 40,
+		growSeconds = 870,
+	},
+	Megatherium = {
+		space = 46,
+		maxWater = 215,
+		maxFood = 245,
+		waterPerHour = 58,
+		foodPerHour = 47,
+		growSeconds = 900,
+	},
 	Compsognathus = {
 		space = 12,
 		maxWater = 60,
@@ -511,6 +592,10 @@ AnimalInfo.SPECIES = {
 -- Variants whose name isn't "<colour> <species>".
 AnimalInfo.LABELS = {
 	Cow_Bull = "Bull",
+	RedFox_Red = "Red Fox",
+	RedFox_Silver = "Silver Fox",
+	RedFox_Cross = "Cross Fox",
+	RedFox_Platinum = "Platinum Fox",
 	Pig_Hog = "Hog",
 	Duck_Mallard = "Mallard Duck",
 	Frog_Tree = "Leaf Frog", -- a green farm frog; the jungle's tree frogs are a species of their own
@@ -530,6 +615,9 @@ AnimalInfo.SPECIES_NAMES = {
 	GiantTortoise = "Giant Tortoise",
 	KomodoDragon = "Komodo Dragon",
 	KingCobra = "King Cobra",
+	RedFox = "Red Fox",
+	BighornSheep = "Bighorn Sheep",
+	IrishElk = "Irish Elk",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.

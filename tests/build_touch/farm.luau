@@ -251,7 +251,7 @@ local stubs = {
 			return seconds <= 0.45 and moved <= 14
 		end,
 		under = function()
-			return false, F.covered
+			return F.onStick == true, F.covered
 		end,
 	},
 	["src/client/Build/Overlay"] = anything,

@@ -112,8 +112,10 @@ end
 function input.GetMouseLocation()
 	return Vector2.zero
 end
+local lastInput = Enum.UserInputType.MouseMovement
+local bound: { [string]: any } = {}
 function input.GetLastInputType()
-	return Enum.UserInputType.MouseMovement
+	return lastInput
 end
 
 local others, serverTime = { player } :: { any }, 1000
@@ -147,7 +149,11 @@ local services = {
 	GuiService = { TouchControlsEnabled = true },
 	Lighting = Instance.new("Folder"),
 	RunService = { Heartbeat = signal("Heartbeat"), RenderStepped = signal("RenderStepped") },
-	ContextActionService = { BindActionAtPriority = function() end, UnbindAction = function() end },
+	ContextActionService = { BindActionAtPriority = function(_, name, f)
+		bound[name] = f
+	end, UnbindAction = function(_, name)
+		bound[name] = nil
+	end },
 	CollectionService = { GetTagged = function()
 		return {}
 	end },
@@ -302,6 +308,10 @@ local stubs = {
 		end,
 		screenRay = function()
 			return { Origin = Vector3.zero, Direction = Vector3.new(0, -1, 0) }
+		end,
+		raycast = function() end,
+		modelSize = function()
+			return Vector3.new(3, 4, 5)
 		end,
 		rayPlane = function()
 			return Vector3.zero
@@ -520,6 +530,7 @@ local function on(screen)
 	C.currentScale = math.clamp(math.min(screen[1] / 1280, screen[2] / 760), 0.55, 1.25)
 	viewport = Vector2.new(screen[1], screen[2] - screen[3])
 	camera.ViewportSize = Vector2.new(screen[1], screen[2])
+	camera.CFrame = CFrame.new(0, 20, 0) * CFrame.Angles(math.rad(-45), 0, 0)
 	input.TouchEnabled, input.KeyboardEnabled = screen[4], not screen[4]
 end
 -- Roblox gives something with an automatic height all the height there is when a frame in it
@@ -622,12 +633,43 @@ for _, s in { { "place", PC }, { "place_phone", PHONE }, { "place_small_phone", 
 	AnimalPlacer.start("b")
 	send("RenderStepped")
 	look(s[1], s[2], { "FV_AnimalPlacer" })
-	fire(find(playerGui.FV_AnimalPlacer, "Button", "Place"), "Activated")
+	local thumbs = playerGui.FV_AnimalPlacer.Root.TouchControls
+	check(s[1] .. ": big buttons for a thumb on a touch screen only", thumbs.Visible == (s[2][4] == true))
+	if thumbs.Visible then
+		lastInput = Enum.UserInputType.Touch
+	end
+	fire(if thumbs.Visible then thumbs.Confirm else find(playerGui.FV_AnimalPlacer, "Button", "Place"), "Activated")
 	look(s[1] .. "_unfenced", s[2], { "FV_AnimalPlacer", "FV_AnimalWarning" })
 	fire(find(playerGui.FV_AnimalWarning, "Button", "Pick another spot"), "Activated")
 	check(s[1] .. ": pick another spot", playerGui:FindFirstChild("FV_AnimalWarning") == nil and AnimalPlacer.active)
-	fire(find(playerGui.FV_AnimalPlacer, "Button", "Cancel"), "Activated")
+	fire(if thumbs.Visible then thumbs.Cancel else find(playerGui.FV_AnimalPlacer, "Button", "Cancel"), "Activated")
+	lastInput = Enum.UserInputType.MouseMovement
 	check(s[1] .. ": cancel", playerGui:FindFirstChild("FV_AnimalPlacer") == nil)
+end
+do
+	on(PC)
+	lastInput = Enum.UserInputType.Gamepad1
+	AnimalPlacer.start("b")
+	send("RenderStepped")
+	look("place_gamepad", PC, { "FV_AnimalPlacer" })
+	check("a gamepad: its keys are shown", playerGui.FV_AnimalPlacer.Root.Keys.Visible)
+	local function press(key)
+		for _, state in { Enum.UserInputState.Begin, Enum.UserInputState.End } do
+			if bound.FV_AnimalPad then
+				bound.FV_AnimalPad("FV_AnimalPad", state, { KeyCode = key })
+			end
+		end
+		send("RenderStepped")
+	end
+	press(Enum.KeyCode.ButtonR1)
+	press(Enum.KeyCode.ButtonR2)
+	local warning = playerGui:FindFirstChild("FV_AnimalWarning")
+	check("a gamepad: RT places, and the question has a button chosen", warning ~= nil)
+	press(Enum.KeyCode.ButtonB)
+	check("a gamepad: B closes the question", playerGui:FindFirstChild("FV_AnimalWarning") == nil and AnimalPlacer.active)
+	press(Enum.KeyCode.ButtonB)
+	check("a gamepad: B again puts the animal back", not AnimalPlacer.active and bound.FV_AnimalPad == nil)
+	lastInput = Enum.UserInputType.MouseMovement
 end
 
 local function windows(name: string, screen, open: () -> ())

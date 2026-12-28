@@ -450,12 +450,15 @@ def make(job):
 	return f"{species}: " + "; ".join(report)
 
 
+OWN_BLINK = {"Procoptodon"}  # its own script makes it, with lids this one can't close: procoptodon.py --blink
+
+
 def main(args):
 	sheet = next((a.split("=", 1)[1] for a in args if a.startswith("--sheet=")), None)
 	if sheet:
 		os.makedirs(sheet, exist_ok=True)
 	names = [a for a in args if not a.startswith("--")]
-	everyone = sorted(os.listdir(data.OUT))  # the species in the game
+	everyone = [s for s in sorted(os.listdir(data.OUT)) if s not in OWN_BLINK]  # the species in the game
 	draw(np.zeros((3, 3)), np.zeros((1, 3), np.int64), 4)  # compile once, before the workers start
 	with Pool() as pool:
 		for line in pool.imap(make, [(s, sheet) for s in names or everyone]):

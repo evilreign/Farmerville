@@ -8,7 +8,7 @@
 --   ReplicatedStorage.Assets            (Folder)
 --     Trees, Bushes, Flowers, Grass, Rocks, Lamps,
 --     Buildings, Stalls, Props, NPCs, Portal, Water,
---     World1 (the meadow valley, W1_...), Lasso, Gear,
+--     World1 (the meadow valley, W1_...), World2 (the cave, W2_...), Lasso, Gear,
 --     Goods, Fences, Feed,
 --     Items (decorations and crates, Item_<catalog id>)   (Folders)
 --       <AssetName>                    (Model or MeshPart from the importer)
@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "Lasso", "Gear", "Goods", "Finishes", "Fences", "Feed", "Items" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "World2", "Lasso", "Gear", "Goods", "Finishes", "Fences", "Feed", "Items" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -127,6 +127,9 @@ local OPEN_SHAPES = {
 	"W1_SafariTent", "W1_SafariTower", "W1_SafariTruck", "W1_SavannahFalls", "W1_SavannahGate", "W1_WateringHole",
 }
 
+-- Words in the names of World 2 models you can walk under or into: their Body collides as it looks, not as a box round it.
+local WORLD2_OPEN = { "Arch", "Gate", "Mouth", "Bridge", "House", "Frame", "Rail", "W2_Glow", "W2_Crystal", "W2_Frost" }
+
 -- Sets up a freshly cloned asset: anchored, no touch events, leaves don't
 -- collide, glowing lamp parts get a warm light. Category tunes collisions.
 local function prepare(model: Model, category: string)
@@ -140,7 +143,7 @@ local function prepare(model: Model, category: string)
 				d.CanCollide = false
 				d.CastShadow = category == "Trees" or category == "Bushes" or category == "World1"
 			end
-			if d.Name == "Water" and category == "World1" then
+			if d.Name == "Water" and (category == "World1" or category == "World2") then
 				d.CanCollide = false -- wade in, don't walk on it
 				d.CastShadow = false
 			end
@@ -169,6 +172,44 @@ local function prepare(model: Model, category: string)
 			end
 		end
 	end
+end
+
+-- Makes a mesh collide as it looks. Studio can refuse while the mesh is still loading, right
+-- after an import: such ones are kept for finishShapes.
+local EXACT = Enum.CollisionFidelity.PreciseConvexDecomposition
+local unfinished: { any } = {}
+local function exactShape(part: any)
+	if not part:IsA("MeshPart") or part.CollisionFidelity == EXACT then
+		return
+	end
+	local ok = pcall(function()
+		part.CollisionFidelity = EXACT
+	end)
+	if not ok or part.CollisionFidelity ~= EXACT then
+		table.insert(unfinished, part)
+	end
+end
+
+-- Waits a few seconds for those. A bake copies the templates right after this, so one that
+-- isn't finished would give the whole world simple shapes.
+local function finishShapes()
+	for _ = 1, 10 do
+		if #unfinished == 0 then
+			return
+		end
+		task.wait(0.5)
+		local again = unfinished
+		unfinished = {}
+		for _, part in again do
+			exactShape(part)
+		end
+	end
+	local names = {}
+	for _, part in unfinished do
+		table.insert(names, part:GetFullName())
+	end
+	unfinished = {}
+	warn(string.format("[Farmerville] %d models keep a simple collision shape. Run this again: %s", #names, table.concat(names, ", ")))
 end
 
 -- Render settings for foliage templates in ReplicatedStorage.Assets. These
@@ -219,39 +260,62 @@ function Assets.prepareTemplates(): number
 	local arch = Assets.get("Portal", "Portal_Arch")
 	local stone = arch and arch:FindFirstChild("Stone", true)
 	if stone then
-		pcall(function()
-			(stone :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-		end)
+		exactShape(stone)
 	end
 	for _, name in OPEN_SHAPES do
 		local model = Assets.get("World1", name)
 		local body = model and model:FindFirstChild("Body", true)
 		if body then
-			pcall(function()
-				(body :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-			end)
+			exactShape(body)
+		end
+	end
+	-- World 2's are known by a word in their name.
+	local cave = root:FindFirstChild("World2")
+	for _, model in if cave then cave:GetChildren() else {} do
+		local body = model:FindFirstChild("Body", true)
+		for _, word in WORLD2_OPEN do
+			if body and string.find(model.Name, word, 1, true) then
+				exactShape(body)
+				break
+			end
 		end
 	end
 	-- Decorations have arches, cages, benches and basins: what you bump into follows the mesh.
 	local items = root:FindFirstChild("Items")
 	for _, d in if items then items:GetDescendants() else {} do
 		if d.Name == "Body" and d:IsA("MeshPart") then
-			pcall(function()
-				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-			end)
+			exactShape(d)
 		end
 	end
 	-- The cafe table's pole would otherwise make one big cone of table and stools.
 	local cafe = Assets.get("Props", "Prop_CafeTable")
 	for _, d in if cafe then cafe:GetDescendants() else {} do
 		if d:IsA("MeshPart") then
-			pcall(function()
-				(d :: any).CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
-			end)
+			exactShape(d)
 		end
 	end
+	finishShapes()
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed
+end
+
+-- A copy doesn't always take over its template's exact collision shape. Gives it to the
+-- copies in `container` that lack it. Bake only, like prepareTemplates.
+function Assets.matchShapes(container: Instance)
+	for _, model in container:GetDescendants() do
+		local name, category = model:GetAttribute("AssetName"), model:GetAttribute("AssetCategory")
+		local template = if name and category then Assets.get(category, name) else nil
+		for _, part in if template then (template :: Instance):GetDescendants() else {} do
+			if part:IsA("MeshPart") and (part :: any).CollisionFidelity == EXACT then
+				for _, copy in model:GetDescendants() do
+					if copy.Name == part.Name then
+						exactShape(copy)
+					end
+				end
+			end
+		end
+	end
+	finishShapes()
 end
 
 -- Command-bar helper: after Import 3D drops models into Workspace, this moves
@@ -278,6 +342,7 @@ local PREFIXES = {
 	{ "Bucket_", "Water" },
 	{ "Well_", "Water" },
 	{ "W1_", "World1" }, -- the meadow valley (server World/World1.luau)
+	{ "W2_", "World2" }, -- the cave under the earth (server World/World2)
 	{ "Gear_", "Gear" }, -- the training shop's lassos and boots (Models/Gear.luau)
 	{ "Hammer_", "Gear" }, -- the building hammer (Models/Hammer.luau)
 	{ "Good_", "Goods" }, -- what the animals give (Models/Good.luau)
@@ -288,7 +353,7 @@ local PREFIXES = {
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 
--- Asset packs. One imported file, W1Pack_<Name> or FarmPack_<Name>, holds many
+-- Asset packs. One imported file, W1Pack_<Name>, W2Pack_<Name> or FarmPack_<Name>, holds many
 -- models so there are few files to import and few textures to upload
 -- (assets/blender/world1_packs.py, upgrade_shops.py and animal_items.py).
 -- Every mesh in it is called <Model>__<Part>. This takes the packs apart into
@@ -296,9 +361,10 @@ local PREFIXES = {
 --
 -- Studio sometimes turns a file round when importing it. A pack's models stand in
 -- a row along +X in alphabetical order, so the row shows which way it was turned,
--- and it is turned back here. Every model then has its front at +Z, and carries
+-- and it is turned back here. A pack with one model shows it by the side of the middle it
+-- comes in on, so don't move or turn it by hand before this. Every model then has its front at +Z, and carries
 -- the attribute FrontFixed.
-local PACK_PREFIXES = { "W1Pack_", "FarmPack_" }
+local PACK_PREFIXES = { "W1Pack_", "W2Pack_", "FarmPack_" }
 
 local function isPack(name: string): boolean
 	for _, prefix in PACK_PREFIXES do
@@ -352,10 +418,13 @@ function Assets.splitPacks(from: Instance?): number
 		table.sort(names)
 		-- Which way does the row run?
 		local turn = CFrame.identity
+		local lo2, hi2 = footprint(groups[names[#names]])
+		local along = (lo2 + hi2) / 2 -- one model has no row, but it was made beside the middle too, along +X
 		if #names > 1 then
 			local lo1, hi1 = footprint(groups[names[1]])
-			local lo2, hi2 = footprint(groups[names[#names]])
-			local along = (lo2 + hi2 - lo1 - hi1) / 2
+			along -= (lo1 + hi1) / 2
+		end
+		if math.max(math.abs(along.X), math.abs(along.Z)) > 0.5 then
 			local quarter = math.pi / 2
 			turn = CFrame.Angles(0, -math.round(math.atan2(-along.Z, along.X) / quarter) * quarter, 0)
 		end

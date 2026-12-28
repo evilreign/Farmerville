@@ -396,7 +396,8 @@ function Portal.ensure()
 	removeOldSellers(folder)
 	for _, info in Worlds.LIST do
 		-- Only where there is ground, so an old bake doesn't get a portal in mid-air.
-		if TravelService.isReady(info.id) then
+		-- A world that isn't open yet has one too: it is an admin's way back.
+		if TravelService.isBuilt(info.id) then
 			if not have[info.id] then
 				buildArch(info.id, folder)
 			end
