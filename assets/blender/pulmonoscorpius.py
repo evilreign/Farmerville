@@ -26,7 +26,7 @@ ArmL_Upper, ArmL_Lower, ClawL, ClawL_Finger and right. Legs and arms are posed b
 Clips (24 fps): Idle 72, Walk 20, Run 9, Graze 96, Startle 33, Flee 7, Struggle 24, Exhausted 72, Squint 48.
 Walk, Run and Flee use the alternating tetrapod gait (L1 R2 L3 R4 against R1 L2 R3 L4) with a small wave from the back
 to the front. Ground speeds: Walk 2.03, Run 6.52, Flee 9.09 studs a second.
-12,600 triangles: more than 40 round pieces need them for a smooth outline.
+About 13,900 triangles: more than 40 round pieces need them for a smooth outline.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ LEGS = {
 ARM = ((0.66, 1.80, 1.08), (1.42, 2.17, 1.40), (1.62, 2.85, 1.30))  # shoulder, elbow, wrist
 CLAW_TO = (1.22, 4.50, 1.12)  # where the claw points
 CLAW = 1.13  # size of the claw
-FINGER_GAP = 15  # degrees the claw stands open at rest
+FINGER_GAP = 5  # degrees the claw stands open at rest
 TAIL_AT, TAIL_LONG, TAIL_UP = (-1.98, 1.52), (0.62, 0.68, 0.76, 0.84, 0.80), (22, 48, 80, 117, 154)  # start; lengths; angle of each segment up from "straight back"
 # Tergites, front edge of each and the end of the last: y, half width, height of the back.
 BACK = [(0.72, 0.94, 1.90), (0.46, 1.02, 1.95), (0.14, 1.10, 1.99), (-0.24, 1.15, 2.01), (-0.68, 1.15, 2.01), (-1.12, 1.08, 1.98), (-1.58, 0.93, 1.89), (-2.08, 0.62, 1.72)]
@@ -76,6 +76,10 @@ def tail_joints():
 
 
 TAIL = tail_joints()
+
+
+def unit_rows(v):
+	return v / np.maximum(_len(v), 1e-9)[:, None]
 
 
 def smooth_path(pts, n):
@@ -131,15 +135,20 @@ def outwards(V, F):
 	return out
 
 
-def limb(a, b, r0, r1, swell=1.0, tall=1.0, n=10, bow=(0, 0, 0), box=1.0, up=(0, 0, 1), end=0.62):
-	"""A shell segment from joint a to joint b with round ends that reach a little past both joints."""
+def limb(a, b, r0, r1, swell=1.0, tall=1.0, n=12, bow=(0, 0, 0), box=1.0, up=(0, 0, 1), end=0.45, plain=False):
+	"""A shell segment from joint a to joint b with round ends that reach a little past both joints. plain: mostly hidden."""
 	a, b = np.asarray(a, float), np.asarray(b, float)
 	d = unit(b - a)
 	a, b = a - d * r0 * 0.55, b + d * r1 * 0.35
 	mid = (a + b) / 2 + np.asarray(bow, float)
-	belly = (0.40 + 0.60 * swell) * r0
-	rs = [(0.0, 0.52 * r0), (0.07, 0.82 * r0), (0.31, belly), (0.68, (swell * 0.5 + 0.52) * r1), (0.91, 1.08 * r1), (0.975, 0.98 * r1), (1.0, end * r1)]
-	return loft(smooth_path([a, mid, b], 13), [(t, r, r * tall) for t, r in rs], n, box=box, up=up, caps=(False, True))
+	belly, late, e = (0.40 + 0.60 * swell) * r0, (swell * 0.5 + 0.52) * r1, r1 / _len(b - a)
+	rs = [(0.0, 0.56 * r0), (0.08, 0.86 * r0), (0.27, belly), (0.54, 0.5 * (belly + late) * 1.01), (0.79 - 0.2 * e, 0.4 * late + 0.6 * 1.07 * r1),
+		(1 - 0.72 * e, 1.05 * r1), (1 - 0.26 * e, (0.60 * end + 0.58) * r1), (1.0, end * r1)]
+	if plain:
+		rs = [rs[0], rs[2], rs[5], rs[7]]
+	elif n == 12 and box == 1:  # the straight shins do with one ring less
+		del rs[3]
+	return loft(smooth_path([a, mid, b], 17), [(t, r, r * tall) for t, r in rs], n, box=box, up=up, caps=(False, True))
 
 
 class Pulmonoscorpius(gem_common.GemAnimal):
@@ -149,7 +158,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 	VOXEL = 0.024
 	LO, HI = (-3.1, -3.9, -0.05), (3.1, 4.9, 4.8)
 	SIZE = ((5.2, 6.2), (7.6, 8.4), (4.3, 4.7))
-	MAX_TRIS, MAX_KB, TEX_RES = 13000, 7168, 2048
+	MAX_TRIS, MAX_KB, TEX_RES = 14000, 7168, 2048
 	ACTION = (("Startle", (5, 10, 13, 17, 23), "side"), ("Flee", (0, 1, 3, 4, 6), "side"), *gem_common.GemAnimal.ACTION[2:])
 	START_AIR = 0  # it rears up, it does not jump
 	SOLE = 0.3
@@ -277,15 +286,17 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		(y0, w0, z0), (y1, w1, z1) = BACK[i], BACK[i + 1]
 		side = np.array([-0.93, -1, -0.985, -0.9, -0.72, -0.42, 0, 0.42, 0.72, 0.9, 0.985, 1, 0.93])
 		drop = np.array([1.1, 1.0, 0.80, 0.47, 0.19, 0.04, 0, 0.04, 0.19, 0.47, 0.80, 1.0, 1.1])
-		long, last = y0 - y1, i == 6
+		u = np.linspace(0, 12, 19)  # more points across: a round outline
+		side, drop = (np.array([spline(k, list(enumerate(v))) for k in u]) for v in (side, drop))
+		long = y0 - y1
 		V = []
 		# (y, share of the way from front to rear, how far it stands out): tucked front, swell, rear edge, lip turned in
-		for y, t, out in ((y0 + 0.10, 0, -0.055), (y0 - 0.02, 0.05, -0.012), (y0 - 0.45 * long, 0.45, 0.022), (y1 + 0.03, 0.95, 0.03), (y1 - 0.035, 1, 0.012), (y1 - 0.03, 1, -0.05)):
+		for y, t, out in ((y0 + 0.08, 0, -0.035), (y0 - 0.45 * long, 0.45, 0.022), (y1 + 0.03, 0.95, 0.03), (y1 - 0.035, 1, 0.012), (y1 - 0.03, 1, -0.05)):
 			w, z = w0 + (w1 - w0) * t + out, z0 + (z1 - z0) * t + out
 			round_off = 0.10 * smoothstep(0.55, 1, t) * np.abs(side) ** 3  # rear corners swing forward
 			V += [(w * a, y + r, z - (z - EDGE - 0.05 * t) * d) for a, d, r in zip(side, drop, round_off)]
 		n = len(side)
-		F = [(r * n + j, r * n + j + 1, (r + 1) * n + j + 1, (r + 1) * n + j) for r in range(5) for j in range(n - 1)]
+		F = [(r * n + j, r * n + j + 1, (r + 1) * n + j + 1, (r + 1) * n + j) for r in range(4) for j in range(n - 1)]
 		V = np.array(V)
 		A = np.cross(V[F[n][1]] - V[F[n][0]], V[F[n][2]] - V[F[n][0]])
 		return V, F if A @ (V[F[n][0]] - [0, V[F[n][0]][1], 1.4]) > 0 else [f[::-1] for f in F]
@@ -302,7 +313,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		ys = [0.86, 0.72, 0.4, 0.0, -0.45, -0.95, -1.4, -1.8, -2.04, -2.16]
 		half = [0.55, 0.80, 0.94, 1.03, 1.07, 1.03, 0.9, 0.68, 0.5, 0.28]
 		long = ys[0] - ys[-1]
-		add("skin", loft([(0, ys[0], 1.4), (0, ys[-1], 1.46)], [((ys[0] - y) / long, w, 0.46 * min(1, (w / 1.0) ** 1.2) - 0.06 * (y < -1.3), -0.04 * (y < -1.3)) for y, w in zip(ys, half)], 14, side=(1, 0, 0), box=0.8), self.soft, "belly", np.array([0, 0.86, 1.4]), np.array([0, -2.16, 1.46]))
+		add("skin", loft([(0, ys[0], 1.4), (0, ys[-1], 1.46)], [((ys[0] - y) / long, w, 0.46 * min(1, (w / 1.0) ** 1.2) - 0.06 * (y < -1.3), -0.04 * (y < -1.3)) for y, w in zip(ys, half)], 12, side=(1, 0, 0), box=0.8), self.soft, "belly", np.array([0, 0.86, 1.4]), np.array([0, -2.16, 1.46]))
 		V, F = self.pieces[-1]["V"], self.pieces[-1]["F"]
 		self.pieces[-1]["F"] = [f for f in F if min(V[i][2] for i in f) < 1.62 or V[f[0]][1] < -1.9]
 		add("breast", loft([(0, 0.4, 1.12), (0, 2.0, 1.16)], [(0, 0.4, 0.16), (0.08, 0.6, 0.24), (0.4, 0.66, 0.27), (0.75, 0.54, 0.25), (0.93, 0.42, 0.2), (1, 0.24, 0.1)], 12, box=0.8, caps=(False, True)), "Chest", "belly", np.array([0, 0.4, 1.1]), np.array([0, 2.0, 1.1]))
@@ -313,7 +324,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 			c, q = np.array([sx * 0.105, 1.66, 0]), 0.062
 			z = np.linspace(1.6, 2.2, 601)
 			c[2] = z[np.argmax(self.carapace(np.stack([np.full(601, c[0]), np.full(601, c[1]), z], 1)) > 0)] - 0.022
-			add("median", loft([c - [0, q, 0], c + [0, q, 0]], [(0.02, 0.3 * q, 0.3 * q), (0.2, 0.8 * q, 0.8 * q), (0.5, q, q), (0.8, 0.8 * q, 0.8 * q), (0.98, 0.3 * q, 0.3 * q)], 9), "Head", "median", c, c, 2.0)
+			add("median", loft([c - [0, q, 0], c + [0, q, 0]], [(0.02, 0.3 * q, 0.3 * q), (0.2, 0.8 * q, 0.8 * q), (0.5, q, q), (0.8, 0.8 * q, 0.8 * q), (0.98, 0.3 * q, 0.3 * q)], 7), "Head", "median", c, c, 2.0)
 		# Chelicerae: a box each with a fixed upper finger; the lower fingers hang on the Jaw.
 		a, b = np.array([0.195, 1.80, 1.33]), np.array([0.20, 2.42, 1.30])
 		pair("chelicera{s}", loft([a, b, (0.17, 2.62, 1.22), (0.155, 2.72, 1.10)], [(0, 0.14, 0.14), (0.15, 0.17, 0.175), (0.4, 0.185, 0.195), (0.58, 0.17, 0.175), (0.7, 0.125, 0.12, 0.03), (0.86, 0.075, 0.075, 0.01), (1, 0.02, 0.02)], 10, box=0.85, caps=(False, True)), "Head", "jaw", a, (0.155, 2.72, 1.10), 1.6)
@@ -321,35 +332,40 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		pair("chelafinger{s}", loft([a, (0.2, 2.36, 1.10), b], [(0, 0.07, 0.05), (0.15, 0.115, 0.08), (0.5, 0.105, 0.075), (0.8, 0.065, 0.055), (1, 0.02, 0.02)], 8), "Jaw", "jaw", a, b, 1.6)
 		# Pedipalps.
 		S, K, W = (np.array(p) for p in ARM)
-		pair("palpcoxa{s}", limb((0.34, 1.60, 1.04), S + [0.02, 0.02, 0], 0.18, 0.2, 1.05), "Chest", "limb", (0.34, 1.60, 1.04), S)
-		pair("palpfemur{s}", limb(S, K, 0.17, 0.205, 1.12, n=10, bow=(0.02, -0.03, 0.05), box=0.9), "Arm{s}_Upper", "claw", S, K)
-		pair("palppatella{s}", limb(K, W, 0.205, 0.2, 1.28, n=10, bow=(0.07, 0, 0.02), box=0.9), "Arm{s}_Lower", "claw", K, W)
+		pair("palpcoxa{s}", limb((0.34, 1.60, 1.04), S + [0.02, 0.02, 0], 0.18, 0.2, 1.05, n=10, plain=True), "Chest", "limb", (0.34, 1.60, 1.04), S)
+		pair("palpfemur{s}", limb(S, K, 0.17, 0.205, 1.12, bow=(0.02, -0.03, 0.05), box=0.9), "Arm{s}_Upper", "claw", S, K)
+		pair("palppatella{s}", limb(K, W, 0.205, 0.2, 1.28, bow=(0.07, 0, 0.02), box=0.9), "Arm{s}_Lower", "claw", K, W)
 		R, o = self.claw_frame(1)
+
+		bend = smooth_path([(-0.14, 0.68, 0), (-0.25, 0.98, 0), (-0.235, 1.24, 0), (-0.09, 1.51, 0)], 9)
+		thick = np.interp(np.linspace(0, 1, 9), (0, 0.36, 0.68, 1), (0.20, 0.138, 0.086, 0.026))
 
 		def palm(P):
 			q = (P - o) @ R / CLAW
 			d = sd_roundcone(q, (0, -0.05, 0), (0.0, 0.12, 0), 0.115, 0.155)
 			d = smin(d, sd_ellipsoid(q, (-0.02, 0.38, 0), (0.43, 0.41, 0.29)), 0.16)  # broad near the wrist,
 			d = smin(d, sd_ellipsoid(q, (-0.03, 0.68, 0), (0.33, 0.38, 0.24)), 0.18)  # narrower towards the fingers
-			for a, b, r1, r2 in (((-0.13, 0.70, 0), (-0.25, 1.02, 0.0), 0.20, 0.15), ((-0.25, 1.02, 0.0), (-0.22, 1.28, 0.0), 0.15, 0.10), ((-0.22, 1.28, 0.0), (-0.09, 1.50, 0.0), 0.10, 0.04)):
-				d = smin(d, sd_roundcone(q, a, b, r1, r2), 0.09)
+			f = 9
+			for a, b, r1, r2 in zip(bend[:-1], bend[1:], thick[:-1], thick[1:]):  # the fixed finger, one even curve
+				f = np.minimum(f, sd_roundcone(q, a, b, r1, r2))
+			d = smin(d, f, 0.07)
 			return CLAW * smin(d, sd_ellipsoid(q, (0.19, 0.64, 0), (0.18, 0.21, 0.2)), 0.08)  # the socket of the finger
 		mid = o + CLAW * R @ (0, 0.72, 0)
-		pair("palm{s}", self.field(palm, mid - [1.05, 1.3, 0.7], mid + [1.05, 1.3, 0.7], 760, h=0.022 if self.h < 0.03 else 0.035), "Claw{s}", "claw", o, o + CLAW * R @ (-0.12, 1.5, 0))
+		pair("palm{s}", self.field(palm, mid - [1.05, 1.3, 0.7], mid + [1.05, 1.3, 0.7], 860, h=0.018 if self.h < 0.03 else 0.035), "Claw{s}", "claw", o, o + CLAW * R @ (-0.12, 1.5, 0))
 		g = rot_z(-FINGER_GAP)  # opens outwards about the hinge
 		hinge = np.array([0.17, 0.70, 0])
 		w = lambda p: o + CLAW * R @ (hinge + g @ (np.array(p) - hinge))
-		path = smooth_path([w(p) for p in ((0.15, 0.62, 0), (0.24, 0.92, 0), (0.17, 1.24, 0), (-0.02, 1.48, 0))], 15)
-		pair("finger{s}", loft(path, [(0, 0.06, 0.07), (0.05, 0.12, 0.135), (0.16, 0.155, 0.17), (0.34, 0.145, 0.155), (0.55, 0.125, 0.13), (0.76, 0.092, 0.097), (0.92, 0.055, 0.057), (1, 0.02, 0.02)], 12, up=R[:, 2]), "Claw{s}_Finger", "claw", path[0], path[-1])
+		path = smooth_path([w(p) for p in ((0.15, 0.62, 0), (0.24, 0.92, 0), (0.165, 1.24, 0), (-0.075, 1.52, 0))], 25)
+		pair("finger{s}", loft(path, [(0, 0.06, 0.07), (0.05, 0.12, 0.135), (0.16, 0.155, 0.17), (0.31, 0.142, 0.155), (0.46, 0.121, 0.131), (0.61, 0.097, 0.105), (0.75, 0.073, 0.079), (0.88, 0.047, 0.050), (1, 0.014, 0.014)], 12, up=R[:, 2]), "Claw{s}_Finger", "claw", path[0], path[-1])
 		# Legs.
 		for i, (hip, knee, top, ankle, toe, r) in LEGS.items():
 			hip, knee, top, ankle, toe = (np.array(p, float) for p in (hip, knee, top, ankle, toe))
 			B = f"Leg{i}{{s}}_"
 			root = np.array([0.36, hip[1] + 0.03, 1.10])
-			pair(f"coxa{i}{{s}}", limb(root, hip, r * 1.15, r * 1.2, 1.05, n=8), "Chest", "limb", root, hip)
-			pair(f"femur{i}{{s}}", limb(hip, knee, r * 0.95, r * 1.0, 1.25, 1.2, bow=(0, 0, 0.05)), B + "Upper", "limb", hip, knee)
-			pair(f"patella{i}{{s}}", limb(knee, top, r * 0.98, r * 0.86, 1.2, 1.12, bow=(0, 0, 0.035)), B + "Lower", "limb", knee, top)
-			pair(f"tibia{i}{{s}}", limb(top, ankle, r * 0.86, r * 0.62, 1.16, 1.08, end=0.78), B + "Lower", "limb", top, ankle)
+			pair(f"coxa{i}{{s}}", limb(root, hip, r * 1.15, r * 1.2, 1.05, n=8, plain=True), "Chest", "limb", root, hip)
+			pair(f"femur{i}{{s}}", limb(hip, knee, r * 0.95, r * 1.0, 1.25, 1.2, 14, bow=(0, 0, 0.05)), B + "Upper", "limb", hip, knee)
+			pair(f"patella{i}{{s}}", limb(knee, top, r * 0.98, r * 0.86, 1.2, 1.12, 14, bow=(0, 0, 0.035)), B + "Lower", "limb", knee, top)
+			pair(f"tibia{i}{{s}}", limb(top, ankle, r * 0.86, r * 0.62, 1.16, 1.08, end=0.70), B + "Lower", "limb", top, ankle)
 			out = unit((toe - ankle) * [1, 1, 0])
 			tip = toe - out * 0.07 + [0, 0, r * 0.42]
 			pair(f"tarsus{i}{{s}}", loft(smooth_path([ankle - unit(tip - ankle) * r * 0.4, (ankle + tip) / 2 + out * 0.015, tip], 9), [(0, r * 0.4, r * 0.4), (0.3, r * 0.50, r * 0.50), (0.88, r * 0.46, r * 0.44), (1, r * 0.22, r * 0.22)], 8, caps=(False, True)), B + "Foot", "limb", ankle, tip)
@@ -363,14 +379,14 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 			a, b = TAIL[i], TAIL[i + 1]
 			d = unit(b - a)
 			a, b = a - d * 0.10, b + d * 0.07
-			add(f"tail{i + 1}", loft([a, b], [(q, w * k, w * k * 1.02) for q, k in ((0, 0.5), (0.05, 0.74), (0.13, 0.88), (0.28, 0.97), (0.62, 1.06), (0.84, 1.07), (0.93, 1.0), (0.98, 0.84), (1, 0.6))], 16, caps=(False, True), side=(-1, 0, 0), box=0.72), f"Tail{i + 1}", "tail", a, b)
+			add(f"tail{i + 1}", loft([a, b], [(q, w * k, w * k * 1.02) for q, k in ((0, 0.5), (0.05, 0.74), (0.13, 0.88), (0.28, 0.97), (0.70, 1.07), (0.92, 1.01), (0.98, 0.84), (1, 0.6))], 16, caps=(False, True), side=(-1, 0, 0), box=0.72), f"Tail{i + 1}", "tail", a, b)
 		o = TAIL[5]
 		path = smooth_path([o - [0, 0.09, 0.0], o + [0, 0.30, 0.03], o + [0, 0.60, -0.10], o + [0, 0.80, -0.34], o + [0, 0.84, -0.66]], 25)
 		add("telson", loft(path, [(0, 0.10, 0.10), (0.035, 0.17, 0.17), (0.12, 0.235, 0.23), (0.24, 0.285, 0.285), (0.36, 0.28, 0.28), (0.47, 0.215, 0.215), (0.56, 0.14, 0.145), (0.66, 0.095, 0.10), (0.78, 0.068, 0.07), (0.9, 0.04, 0.04), (1, 0.008, 0.008)], 14, side=(-1, 0, 0), caps=(False, True)), "Sting", "sting", path[0], path[-1])
 
 	def build_mesh(self):
 		self.make_pieces()
-		V, F = self.field(self.carapace, (-1.35, 0.3, 1.0), (1.35, 2.6, 2.25), 1250, True, 0.02 if self.h < 0.03 else 0.035)
+		V, F = self.field(self.carapace, (-1.35, 0.3, 1.0), (1.35, 2.6, 2.25), 1150, True, 0.02 if self.h < 0.03 else 0.035)
 		V, F = list(map(tuple, V)), list(F)
 		self.kind, self.side, self.shells = [Z.BODY] * len(V), [""] * len(V), [("carapace", 0, len(V), 0, len(F))]
 		for s, e in self.eyes.items():
@@ -452,10 +468,10 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 
 	# -- colour --
 	COATS = {
-		"Black": dict(shell=rgb(56, 62, 68), back=rgb(38, 43, 49), claw=rgb(88, 62, 56), limb=rgb(64, 66, 73), joint=rgb(158, 140, 124), belly=rgb(122, 110, 104), sting=rgb(150, 82, 44), tip=rgb(30, 24, 26), sheen=rgb(196, 214, 232), iris=rgb(112, 60, 28), lid=rgb(112, 118, 130)),
-		"Amber": dict(shell=rgb(188, 108, 42), back=rgb(150, 78, 32), claw=rgb(196, 104, 38), limb=rgb(224, 158, 76), joint=rgb(246, 214, 150), belly=rgb(236, 192, 126), sting=rgb(120, 54, 28), tip=rgb(66, 32, 22), sheen=rgb(255, 232, 184), iris=rgb(112, 62, 30), lid=rgb(232, 170, 96)),
-		"Violet": dict(shell=rgb(124, 112, 146), back=rgb(94, 84, 118), claw=rgb(108, 92, 132), limb=rgb(152, 142, 170), joint=rgb(214, 204, 216), belly=rgb(190, 180, 194), sting=rgb(92, 62, 100), tip=rgb(46, 36, 56), sheen=rgb(232, 226, 250), iris=rgb(122, 78, 52), lid=rgb(168, 156, 190)),
-		"Sandy": dict(shell=rgb(204, 168, 112), back=rgb(142, 112, 78), claw=rgb(214, 174, 112), limb=rgb(228, 196, 138), joint=rgb(248, 230, 186), belly=rgb(240, 216, 168), sting=rgb(150, 96, 56), tip=rgb(76, 48, 34), sheen=rgb(255, 246, 220), iris=rgb(104, 64, 36), lid=rgb(178, 142, 94)),
+		"Black": dict(shell=rgb(34, 44, 58), back=rgb(23, 31, 43), claw=rgb(29, 36, 48), limb=rgb(34, 42, 55), joint=rgb(116, 100, 94), belly=rgb(92, 84, 84), sting=rgb(120, 58, 32), tip=rgb(20, 18, 23), sheen=rgb(178, 208, 236), iris=rgb(40, 24, 18), lid=rgb(70, 82, 98)),
+		"Amber": dict(shell=rgb(158, 80, 28), back=rgb(122, 56, 22), claw=rgb(164, 76, 26), limb=rgb(190, 116, 46), joint=rgb(236, 198, 134), belly=rgb(222, 172, 108), sting=rgb(104, 42, 22), tip=rgb(58, 26, 18), sheen=rgb(255, 232, 190), iris=rgb(42, 24, 16), lid=rgb(206, 138, 70)),
+		"Violet": dict(shell=rgb(88, 74, 116), back=rgb(64, 52, 90), claw=rgb(80, 62, 108), limb=rgb(106, 92, 134), joint=rgb(196, 182, 200), belly=rgb(168, 156, 176), sting=rgb(80, 46, 88), tip=rgb(36, 26, 46), sheen=rgb(228, 220, 252), iris=rgb(42, 26, 24), lid=rgb(136, 122, 164)),
+		"Sandy": dict(shell=rgb(178, 138, 80), back=rgb(122, 90, 56), claw=rgb(186, 140, 78), limb=rgb(198, 158, 98), joint=rgb(240, 216, 168), belly=rgb(228, 200, 150), sting=rgb(128, 76, 42), tip=rgb(68, 42, 30), sheen=rgb(255, 246, 222), iris=rgb(42, 26, 18), lid=rgb(168, 130, 82)),
 	}
 
 	def eye_look(self, variant):
@@ -466,7 +482,17 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		K = raster[3][raster[2]]
 		self.now = K[K != Z.EYE]
 		img = Z.Animal.paint_all(self, raster, variant)
-		return img
+		# A slim lighter ring round the pupil in the nearly black iris, so that the pupil still reads in Squint.
+		P, _, M, K, S = raster
+		for e in self.eyes.values():
+			m = M & (K == Z.EYE) & (S == e["sx"])
+			q = unit_rows(P[m] - e["c"])
+			ang = np.degrees(np.arccos(np.clip(q @ e["f"], -1, 1)))
+			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
+			c = img[m]
+			ring = np.exp(-((ang - 33) / 1.9) ** 2) * (lon < self.face["open"]) * (lon > self.face["low"]) * (c.max(1) < 0.4)
+			img[m] = mix(c, rgb(122, 98, 84), 0.75 * ring)
+		return Z.dilate(np.where(M[..., None], img, 0), M)
 
 	def regions(self, P):
 		return None
@@ -477,29 +503,84 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		col = np.zeros((len(P), 3))
 		if not hasattr(self, "memo"):
 			f = lambda s, o=3, seed=0.0: fbm(P, s, o, seed).astype(np.float32)
-			self.memo = dict(cloud=f(1.6), vein=f(5.5, 3, 1), grain=f(26, 2, 2), dark=self.occlusion(P, N).astype(np.float32))
-		cloud, vein, grain, dark = (self.memo[n] for n in ("cloud", "vein", "grain", "dark"))
+			self.memo = dict(cloud=f(1.6), vein=f(5.5, 3, 1), dark=self.occlusion(P, N).astype(np.float32))
+		cloud, vein, dark = (self.memo[n] for n in ("cloud", "vein", "dark"))
 		up = N[:, 2]
 		for i in np.unique(k):
 			m = k == i
 			p, n = P[m], N[m]
 			args = (p, n, cloud[m], vein[m])
 			if i < PIECE:
-				col[m] = self.look_carapace(C, *args)
+				col[m] = self.lacquer(C, self.look_carapace(C, *args), *args, None, None)
 				continue
 			q = self.pieces[i - PIECE]
 			if q["look"] == "back":
 				dark[m] = np.minimum(dark[m], 0.25)  # the plates shade each other in look_back; the legs move and leave no mark
 			t = seg_t(p, q["a"], q["b"]) if _len(np.asarray(q["b"]) - q["a"]) > 0 else np.zeros(len(p))
-			col[m] = getattr(self, "look_" + q["look"])(C, *args, t, q)
-		col *= (1 + 0.20 * (cloud - 0.5) + 0.11 * (vein - 0.5) + 0.07 * (grain - 0.5))[:, None]
-		# A polished shell: a broad soft light from above and a narrower one, broken a little by the grain.
-		lum = col.max(1)
-		h1, h2 = unit((0.25, 0.35, 1.0)), unit((-0.35, 0.1, 1.0))
-		gloss = 0.16 * smoothstep(0.55, 1.0, N @ h1) + 0.20 * smoothstep(0.93, 0.995, N @ h2 + 0.02 * (vein - 0.5))
-		col = mix(col, C["sheen"], gloss * (1 - 0.55 * lum))
-		shade = 0.93 + 0.09 * smoothstep(-0.2, 0.9, up) - 0.13 * smoothstep(0.1, -0.8, up)
-		return col * (shade * (1 - 0.62 * np.clip(dark - 0.12, 0, 1)))[:, None]
+			c = getattr(self, "look_" + q["look"])(C, *args, t, q)
+			col[m] = c if q["look"] in ("belly", "median", "tip") else self.lacquer(C, c, p, n, cloud[m], vein[m], t, q)
+		shade = 1.03 - 0.20 * smoothstep(0.1, -0.8, up)
+		return col * (shade * (1 - 0.66 * np.clip(dark - 0.10, 0, 1)))[:, None]
+
+	@staticmethod
+	def lines(v, width):
+		"""Thin lines at the whole numbers of v: 1 on the line; and the light lip beside it."""
+		w = v - np.round(v)
+		return np.exp(-(w / width) ** 2), np.exp(-((w - 2.1 * width) / width) ** 2)
+
+	def etch(self, c, along, across, vein, cloud, on=1.0):
+		"""Shallow lengthwise grooves (at the whole numbers of `along`) and faint growth lines (`across`)."""
+		g, lip = self.lines(along + 0.2 * (vein - 0.5), 0.085)
+		fade = smoothstep(0.36, 0.60, vein + 0.6 * (cloud - 0.5))
+		r, _ = self.lines(across + 0.35 * (vein - 0.5), 0.13)
+		return c * (1 - on * (0.13 * g * fade - 0.06 * lip * fade + 0.055 * r * (1 - 0.6 * fade)))[:, None]
+
+	def lacquer(self, C, c, p, n, cloud, vein, t, q):
+		"""Polished cuticle: a broad soft light along the top with a brighter core, dark lower edges, fine grooves."""
+		c = c * (1 + 0.16 * (cloud - 0.5) + 0.06 * (vein - 0.5))[:, None]
+		streak = 0.88 + 0.24 * smoothstep(0.3, 0.7, vein)
+		look = q["look"] if q else "carapace"
+		if look == "carapace":
+			x, y = p[:, 0], p[:, 1]
+			c = self.etch(c, x / (0.96 - 0.25 * smoothstep(0.7, 2.2, y)) * 11 + 0.5, _len(np.stack([x / 0.95, (y - 1.35) / 0.86], 1)) * 13, vein, cloud)
+			s = np.maximum(n @ unit((0.52, 0.25, 1.0)), n @ unit((-0.52, 0.25, 1.0)))
+			broad, core, low = 1.25 * smoothstep(0.62, 1.0, s), 1.1 * smoothstep(0.92, 0.998, s), smoothstep(0.45, -0.2, n[:, 2])
+			for e in self.eyes.values():  # keep the light off the rim of the eye
+				far = smoothstep(1.15, 1.9, _len(p - e["c"]) / e["r"])
+				broad, core = broad * far, core * far
+		elif look == "back":
+			i = int(q["name"][-1]) - 1
+			x = p[:, 0] / max(BACK[i][1], BACK[i + 1][1])
+			y = (BACK[i][0] - p[:, 1] + 0.10 * np.abs(x) ** 3 * smoothstep(0.3, 1, t)) / (BACK[i][0] - BACK[i + 1][0])
+			c = self.etch(c, x * 12 + 0.5, y * 7, vein, cloud, smoothstep(0.92, 0.86, y))
+			band = smoothstep(0.22, 0.52, y) * smoothstep(0.92, 0.66, y)
+			broad = band * smoothstep(0.98, 0.35, np.abs(x))
+			core = smoothstep(0.42, 0.56, y) * smoothstep(0.76, 0.62, y) * np.exp(-((np.abs(x) - 0.36) / 0.24) ** 2)
+			low = smoothstep(0.62, 1.0, np.abs(x))
+		else:
+			a, b = np.asarray(q["a"], float), np.asarray(q["b"], float)
+			d, L = unit(b - a), _len(b - a)
+			sx = np.sign((a + b)[0]) or 1.0
+			z = np.array([0, 0, 1.0])
+			if look in ("tail", "sting"):
+				z = np.cross((-1, 0, 0), d)  # the outside of the arch
+			z = unit(z - z @ d * d)
+			w = np.cross(d, z)
+			w = w * (np.sign(w[0]) or 1) * sx  # outwards
+			m = n - (n @ d)[:, None] * d
+			m = unit_rows(m)
+			if look in ("tail", "sting"):
+				s = np.abs(m @ w) * 0.80 + (m @ z) * 0.60
+			else:
+				s = m @ unit(z + 0.30 * w)
+			r = p - a
+			turn = np.arctan2(r @ w, r @ z) / TAU
+			c = self.etch(c, turn * (24 if q["name"].startswith("palm") else 14) + 0.5, t * L * 13, vein, cloud, smoothstep(0.06, 0.09, t) if q["name"].startswith(("palm", "finger")) else smoothstep(0.12, 0.16, t) * smoothstep(0.96, 0.93, t))
+			ends = smoothstep(0.10, 0.26, t) * smoothstep(0.985, 0.80, t)
+			broad, core, low = smoothstep(0.50, 1.0, s) * (0.35 + 0.65 * ends), (0.9 * smoothstep(0.945, 1.0, s) if q["name"].startswith("palm") else smoothstep(0.90, 0.99, s)) * ends, smoothstep(0.15, -0.75, m @ z)
+		c = c * (1 - 0.42 * low)[:, None]
+		c = mix(c, mix(np.minimum(c * 1.75, 1), C["sheen"], 0.35), np.clip(0.42 * broad, 0, 1))  # a deeper colour of its own first, then the light
+		return mix(c, C["sheen"], np.clip(0.40 * core * streak, 0, 1))
 
 	@staticmethod
 	def growth(v, vein, broad=2.0, fine=9.0):
@@ -511,8 +592,9 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		"""One tube of shell: pale soft joint in front, deeper towards the far end, a worn rim."""
 		c = base * self.growth(t, vein, broad, fine)[:, None]
 		c = c * (1.06 - 0.16 * smoothstep(0.35, 0.95, t))[:, None]
-		c = mix(c, C["joint"], 0.8 * smoothstep(pale, pale * 0.35, t + 0.03 * (vein - 0.5)))
-		return mix(c, C["joint"], wear * smoothstep(0.955, 0.99, t + 0.02 * (vein - 0.5)))
+		c = c * (1 - 0.45 * np.exp(-((t - pale * 1.12) / 0.018) ** 2))[:, None]  # a crisp dark edge against the soft joint
+		c = mix(c, C["joint"], 0.8 * smoothstep(pale, pale * 0.86, t))
+		return mix(c, C["joint"], 0.5 * wear * smoothstep(0.968, 0.98, t))
 
 	def look_limb(self, C, p, n, cloud, vein, t, q):
 		c = mix(np.tile(C["limb"], (len(p), 1)), C["belly"], 0.45 * smoothstep(0.1, -0.8, n[:, 2]))
@@ -523,7 +605,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		tip = q["name"].startswith(("palm", "finger"))
 		c = self.segment(C, c, p, n, vein, t, 1.6, 9, 0 if tip else 0.45, 0.05 if tip else 0.12)
 		if tip:  # fingers darken to the tip
-			c = mix(c, C["tip"], 0.82 * (smoothstep(0.60, 0.95, t) if q["name"].startswith("palm") else smoothstep(0.25, 0.9, t)))
+			c = mix(c, C["tip"], 0.75 * (smoothstep(0.78, 1.0, t) if q["name"].startswith("palm") else smoothstep(0.55, 1.0, t)))
 		return c
 
 	def look_tip(self, C, p, n, cloud, vein, t, q):
@@ -546,7 +628,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		c = mix(np.tile(C["shell"], (len(p), 1)), C["back"], 0.6 * smoothstep(-0.2, 0.9, v))
 		c = self.segment(C, c, p, n, vein, t, 1.3, 8)
 		keel = np.exp(-((np.abs(x) - np.abs(v)) / 0.10) ** 2) * smoothstep(0.12, 0.25, t) * smoothstep(0.95, 0.82, t)
-		return mix(c, C["sheen"], 0.26 * keel)
+		return mix(c, C["sheen"], 0.16 * keel)
 
 	def look_sting(self, C, p, n, cloud, vein, t, q):
 		s = _len(p - np.asarray(q["a"])) / _len(np.asarray(q["b"]) - q["a"])
@@ -572,9 +654,9 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		c = c * self.growth(y, vein, 1.0, 6)[:, None]
 		c = c * (1 - 0.22 * smoothstep(0.30, 0.0, y))[:, None]  # in the shade of the plate before it
 		c = mix(c, C["shell"], 0.45 * smoothstep(0.62, 0.86, y))
-		c = mix(c, C["sheen"], 0.15 * smoothstep(0.35, 0.68, y) * smoothstep(0.90, 0.72, y) * smoothstep(0.98, 0.5, x))  # light on the swell of the plate
-		edge = smoothstep(0.90, 0.985, y + 0.05 * (vein - 0.5))
-		return mix(c, C["joint"], np.maximum(0.45 * edge, 0.25 * smoothstep(0.95, 1.0, x)))
+		edge = smoothstep(0.965, 0.98, y)
+		c = c * (1 - 0.40 * np.exp(-((y - 0.95) / 0.022) ** 2))[:, None]
+		return mix(c, C["joint"], np.maximum(0.30 * edge, 0.25 * smoothstep(0.95, 1.0, x)))
 
 	def look_carapace(self, C, p, n, cloud, vein):
 		x, y = np.abs(p[:, 0]), p[:, 1]
@@ -676,7 +758,7 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 			R = M.to_3x3() @ Rz(sx * turn) @ Rx(pitch) @ Ry(sx * roll)
 			self.solve_limb(basis, P, arm, M @ (arm["fet"] + Vector((sx * x, y, z))), R)
 			axis = Vector(self.claw_frame(sx)[0][:, 2])
-			basis[f"Claw{s}_Finger"] = rig.basis(f"Claw{s}_Finger", Matrix.Rotation(math.radians(-sx * (gap - FINGER_GAP)), 3, axis))
+			basis[f"Claw{s}_Finger"] = rig.basis(f"Claw{s}_Finger", Matrix.Rotation(math.radians(-sx * (max(gap, 0) - FINGER_GAP)), 3, axis))
 		return basis
 
 	def tail(self, A, curl=(0, 0, 0, 0, 0, 0), lean=(0, 0, 0, 0, 0, 0), turn=0.0):

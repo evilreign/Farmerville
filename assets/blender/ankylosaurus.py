@@ -22,12 +22,15 @@ import os
 import sys
 
 import bpy  # noqa: F401  (first: it brings mathutils)
+import bmesh
 import numpy as np
 from mathutils import Vector
+from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Trunk, _len, cone, const_w, ell, fbm, four_legs, main, mix, noise3, rgb,  # noqa: E402
 	rot_x, seg_t, smoothstep, spline, unit)
+import zone6_common as Z  # noqa: E402
 from kentrosaurus import Kentrosaurus  # noqa: E402
 
 # The armour of one side, neck to tail: y, degrees out from the ridge of the back, half length, half width, height of the
@@ -41,6 +44,7 @@ ARMOUR = [
 	(-2.65, 25, 0.46, 0.36, 0.13, 0.0), (-3.15, 80, 0.56, 0.36, 0.24, 1.0),
 	(-4.3, 80, 0.42, 0.24, 0.2, 1.0),
 ]
+mix1 = lambda a, b, t: a + (b - a) * t
 # Middles of the few flat tiles on top of the skull (|x|, a), unequal in size, and how strongly each pushes its edges out.
 TILES = np.array([(0, 1.5), (0.4, 0.98), (0, 0.38), (0.72, 0.4)])
 PUSH = np.array([0.0, 0.06, 0.1, 0.0])
@@ -73,7 +77,7 @@ class Ankylosaurus(Kentrosaurus):
 	HEAD_LOOK = (0, 0.05, -0.1, 2.9)
 	NECK = dict(at=(0, 4.1, 2.5), axis=(0, 1, -0.05), reach=2.2)
 	SCALE = 0.05
-	TRIS, FACE_DETAIL = 3980, 0.2
+	TRIS, MAX_TRIS, FACE_DETAIL = 4300, 9000, 0.2
 	GAIT = four_legs(2.75, walk=(40, 0.7, 0.55, 0.07), run=(20, 0.5, 0.6, 0.11), flee=(16, 0.44, 0.68, 0.13))
 	FOLDS = [
 		([(3.25, 3.0), (3.1, 2.55), (3.1, 2.1), (3.25, 1.75)], 0.04, 0.07, -1),  # in front of the shoulder
@@ -95,17 +99,17 @@ class Ankylosaurus(Kentrosaurus):
 	HORN = dict(horn=rgb(134, 100, 68), root=rgb(106, 76, 48), tip=rgb(172, 142, 106), claw=rgb(92, 80, 64), beak=rgb(78, 66, 54), iris=rgb(104, 62, 30))
 	COATS = {
 		"Brown": dict(HORN, hide=rgb(158, 118, 76), back=rgb(118, 82, 50), belly=rgb(208, 178, 134), dark=rgb(52, 36, 26), band=rgb(92, 60, 38), lid=rgb(176, 136, 92)),
-		"Slate": dict(HORN, hide=rgb(116, 122, 128), back=rgb(78, 84, 92), belly=rgb(180, 178, 170), dark=rgb(36, 38, 44), band=rgb(58, 64, 74), lid=rgb(136, 142, 146),
-			horn=rgb(104, 109, 114), root=rgb(78, 83, 90), tip=rgb(152, 154, 150), claw=rgb(70, 70, 74), beak=rgb(58, 60, 66)),
-		"Moss": dict(HORN, hide=rgb(112, 116, 66), back=rgb(74, 80, 44), belly=rgb(188, 178, 124), dark=rgb(34, 38, 24), band=rgb(54, 58, 34), lid=rgb(132, 136, 84),
-			horn=rgb(104, 106, 64), root=rgb(76, 80, 46), tip=rgb(150, 146, 102), claw=rgb(78, 72, 52), beak=rgb(66, 62, 46)),
-		"RedRock": dict(HORN, hide=rgb(166, 86, 56), back=rgb(118, 56, 40), belly=rgb(220, 172, 130), dark=rgb(54, 26, 22), band=rgb(88, 40, 32), lid=rgb(184, 108, 76),
-			horn=rgb(142, 78, 54), root=rgb(110, 54, 40), tip=rgb(184, 126, 92), claw=rgb(84, 62, 52), beak=rgb(74, 52, 46)),
+		"Slate": dict(HORN, hide=rgb(120, 121, 121), back=rgb(82, 84, 87), belly=rgb(182, 176, 164), dark=rgb(38, 38, 41), band=rgb(62, 65, 70), lid=rgb(140, 141, 140),
+			horn=rgb(108, 108, 107), root=rgb(82, 83, 85), tip=rgb(156, 153, 145), claw=rgb(70, 70, 74), beak=rgb(58, 60, 66)),
+		"Moss": dict(HORN, hide=rgb(110, 109, 73), back=rgb(73, 74, 49), belly=rgb(188, 178, 124), dark=rgb(34, 38, 24), band=rgb(54, 55, 37), lid=rgb(130, 130, 90),
+			horn=rgb(108, 104, 75), root=rgb(78, 77, 54), tip=rgb(152, 145, 111), claw=rgb(78, 72, 52), beak=rgb(66, 62, 46)),
+		"RedRock": dict(HORN, hide=rgb(148, 95, 72), back=rgb(107, 65, 51), belly=rgb(208, 170, 134), dark=rgb(50, 29, 24), band=rgb(84, 46, 37), lid=rgb(170, 112, 84),
+			horn=rgb(130, 91, 71), root=rgb(101, 65, 51), tip=rgb(178, 134, 104), claw=rgb(84, 62, 52), beak=rgb(74, 52, 46)),
 	}
 	# The skull and the lower jaw as lofts from back to front: a, b of the line, half width, height over and depth under it, squareness.
 	SKULL = [(-0.12, 0.0, 0.62, 0.34, 0.4, 2.4), (0.2, 0.05, 0.9, 0.43, 0.42, 2.4), (0.62, 0.06, 0.86, 0.47, 0.42, 2.3), (1.05, 0.02, 0.73, 0.45, 0.42, 2.3),
-		(1.45, -0.05, 0.57, 0.37, 0.38, 2.4), (1.76, -0.2, 0.47, 0.35, 0.28, 2.4), (2.0, -0.35, 0.37, 0.28, 0.18, 2.3), (2.15, -0.43, 0.27, 0.14, 0.1, 2.1)]
-	CHIN = [(0.3, -0.36, 0.5, 0.18, 0.2, 2.3), (0.75, -0.42, 0.52, 0.18, 0.2, 2.3), (1.3, -0.46, 0.44, 0.14, 0.17, 2.3), (1.75, -0.51, 0.36, 0.1, 0.14, 2.3), (2.06, -0.54, 0.26, 0.06, 0.1, 2.2)]
+		(1.45, -0.05, 0.57, 0.37, 0.38, 2.4), (1.76, -0.2, 0.47, 0.35, 0.28, 2.3), (1.95, -0.32, 0.41, 0.3, 0.2, 2.2), (2.08, -0.4, 0.33, 0.225, 0.14, 2.1), (2.16, -0.44, 0.23, 0.14, 0.1, 2.0), (2.2, -0.46, 0.12, 0.06, 0.06, 2.0)]
+	CHIN = [(0.3, -0.36, 0.5, 0.18, 0.2, 2.3), (0.75, -0.42, 0.52, 0.18, 0.2, 2.3), (1.3, -0.46, 0.44, 0.14, 0.17, 2.3), (1.75, -0.51, 0.375, 0.1, 0.14, 2.2), (1.95, -0.53, 0.31, 0.08, 0.125, 2.1), (2.07, -0.53, 0.22, 0.07, 0.1, 2.0), (2.13, -0.52, 0.11, 0.05, 0.05, 2.0)]
 	# Horns (x, a, b): root, tip, radius at the root.
 	CORNER = [((0.7, 0.36, 0.08), (1.17, -0.24, 0.2), 0.34), ((0.68, 0.52, -0.3), (1.06, 0.14, -0.66), 0.33)]
 
@@ -282,23 +286,66 @@ class Ankylosaurus(Kentrosaurus):
 				a, b = (self.hp(*(BIG * np.array(v) * (sx, 1, 1))) for v in (p, q))
 				self.add("horn", cone(a, b, BIG * r, 0.055), 0.1, const_w(Head=1.0), "head", 0.05)
 
-	def horns(self, P):
-		"""0 on the skull, 1 at the tip of a corner horn."""
+	def horn_at(self, P):
+		"""(how far along a corner horn, 0 on the skull and 1 at the tip; length along it; two ways across it, on a circle of 0.3, so that fibres close up towards the tip), for the horn at each point."""
 		def f():
-			best = np.zeros(len(P))
+			out = np.zeros((len(P), 4))
 			Q = np.stack([np.abs(P[:, 0]), *self.head_ab(P)], 1)
-			for p, q, r in self.CORNER:
+			for k, (p, q, r) in enumerate(self.CORNER):
 				p, q, r = BIG * np.array(p), BIG * np.array(q), BIG * r
-				t = (Q - p) @ (q - p) / ((q - p) @ (q - p))
-				d = _len(Q - p - np.clip(t, 0, 1)[:, None] * (q - p))
-				best = np.maximum(best, np.clip(t, 0, 1) * (d < 1.4 * r))
-			return best
+				L = _len((q - p)[None])[0]
+				d = (q - p) / L
+				e = unit(np.cross(d, (0, 0, 1.0)))
+				t = np.clip((Q - p) @ d / L, 0, 1)
+				t = t * (_len(Q - p - (t * L)[:, None] * d) < 1.3 * (r + (0.055 - r) * t) + 0.07)  # not the neck beside it
+				m = t > out[:, 0]
+				v, w = (Q - p) @ e, (Q - p) @ np.cross(d, e)
+				c = 0.3 / (np.hypot(v, w) + 1e-6)
+				out[m] = np.stack([t, t * L, c * v + 5 * k, c * w], 1)[m]
+			return out
 		return self.once("horns", P, f)
+
+	def horns(self, P):
+		return self.horn_at(P)[:, 0]
+
+	def horned(self, P):
+		"""1 on the horn, 0 on the skin: the edge runs round whole scales, so that they reach up to the root and stop."""
+		def f():
+			m = np.nonzero(self.horns(P) > 0.1)[0]
+			out, size = np.zeros(len(P)), 0.05
+			if len(m):
+				X = P[m] / size
+				i, best, site = np.floor(X).astype(int), np.full(len(m), 1e9), X.copy()
+				for o in np.ndindex(3, 3, 3):
+					c = i + np.array(o) - 1
+					q = c + 0.5 + 0.4 * np.sin(c @ np.array([[12.9, 39.3, 73.1], [78.2, 11.1, 52.2], [37.7, 83.2, 9.4]]))
+					d = _len(X - q)
+					n = d < best
+					best[n], site[n] = d[n], q[n]
+				at = self.horn_at(np.where((self.horns(P[m]) > 0)[:, None], site * size, P[m]))[:, 0]
+				out[m] = smoothstep(0.26, 0.275, 0.6 * at + 0.4 * self.horns(P[m]))
+			return out
+		return self.once("horned", P, f)
 
 	def detail(self, P):
 		w = Dino.detail(self, P) * (1 - 0.3 * smoothstep(1.6, 1.2, P[:, 2]) - 0.25 * smoothstep(0.7, 0.4, P[:, 2]))
 		w = np.minimum(w, np.where((self.horns(P) > 0.3) | (self.head_ab(P)[0] > 1.75 * BIG), 0.13, 1.0))
+		w = np.minimum(w, mix1(1.0, 0.015, smoothstep(1.75 * BIG, 2.0 * BIG, self.head_ab(P)[0])))  # the round of the beak
 		return w * (1 - 0.4 * smoothstep(-6.2, -6.8, P[:, 1]))
+
+	def body_mesh(self):
+		"""Thinning out can lose a face; one lost on the lip line broke the cut of the mouth there. Close every hole."""
+		ob = super().body_mesh()
+		bm = bmesh.new()
+		bm.from_mesh(ob.data)
+		bm.verts.ensure_lookup_table()
+		rim = [e for e in bm.edges if e.is_boundary and all(self.kind[v.index] == 0 for v in e.verts)]
+		new = bmesh.ops.holes_fill(bm, edges=rim, sides=0)["faces"] if rim else []
+		bmesh.ops.triangulate(bm, faces=new)
+		print(f"body: {len(rim)} open edges, {len(new)} holes closed")
+		bm.to_mesh(ob.data)
+		bm.free()
+		return ob
 
 	def nostril(self, P):
 		return Dino.nostril(self, P)  # kentrosaurus.py's is for a narrow beak
@@ -318,7 +365,7 @@ class Ankylosaurus(Kentrosaurus):
 	def smooth_skin(self, P, region):
 		a, _ = self.head_ab(P)
 		face = np.isin(region, ["head", "jaw"])
-		return (1 - self.beak(P) * face) * (1 - smoothstep(0.2, 0.36, self.horns(P))) * (1 - self.club(P))
+		return (1 - self.beak(P) * face) * (1 - self.horned(P)) * (1 - self.club(P))
 
 	def pattern(self, P, N, region, C):
 		col = self.counter(P, N, region, C)
@@ -339,14 +386,48 @@ class Ankylosaurus(Kentrosaurus):
 		gap = self.once("tiles", P, tiles)
 		col = mix(col, C["horn"], 0.35 * top)
 		col = mix(col, C["dark"], 0.34 * top * smoothstep(0.075, 0.0, gap))
-		horn = smoothstep(0.2, 0.36, self.horns(P) + 0.3 * fine) * head
 		streak = self.once("grain", P, lambda: self.grain(a, P[:, 0], b, 1.5))[:, None]
-		col = mix(col, mix(np.tile(C["root"], (len(P), 1)), C["tip"], self.horns(P)) * (1 + 0.4 * streak), 0.95 * horn)
+		t, u, v, w = self.horn_at(P).T
+
+		def fibre():  # fine and long: tight across the horn, drawn out from root to tip
+			at = lambda n, m: noise3(np.stack([u * n + 40, v * m + 40, w * m + 40], 1)) - 0.5
+			return 0.3 * at(0.9, 17) + 0.55 * at(1.3, 44) + 0.25 * at(2.2, 2.2)
+		core = mix(np.tile(C["root"] * 0.8, (len(P), 1)), C["horn"] * 1.05, smoothstep(0.26, 0.55, t))
+		core = mix(core, C["tip"], smoothstep(0.5, 1.0, t)) * (1 + 0.75 * self.once("fibre", P, fibre))[:, None]
+		horn = self.horned(P) * head
+		col = mix(col, C["dark"], 0.5 * smoothstep(0.2, 0.26, t) * (1 - horn) * head)  # the skin sinks in where it meets the horn
+		col = mix(col, mix(core, C["dark"], 0.55 * smoothstep(0.33, 0.27, t)), horn)
 		beak = self.beak(P) * head
 		col = mix(col, C["beak"] * (0.95 + 0.3 * streak + 0.12 * smoothstep(0, 0.9, N[:, 2])[:, None]), beak)
 		grain = self.once("knob", P, lambda: self.grain(P[:, 1], P[:, 0], P[:, 2], 1.3))
 		knob = mix(np.tile(C["horn"], (len(P), 1)), C["tip"], 0.5 * smoothstep(0.55, 0.95, np.abs(P[:, 0]) + 0.5 * fine)) * (1 + 0.3 * wob + 0.25 * fine + 0.4 * grain)[:, None]
 		return mix(col, mix(knob, C["root"], smoothstep(0.1, -0.7, N[:, 2])), self.club(P))
+
+	def paint_all(self, raster, variant):
+		"""The lids wear the skin over and under the eye, scales and all, instead of one flat colour."""
+		img = super().paint_all(raster, variant)
+		P, N, M, K, S = raster
+		dark = self.COATS[variant]["dark"]
+		for e in self.eyes.values():
+			lid = M & ((K == Z.LID_UP) | (K == Z.LID_LOW)) & (S == e["sx"])
+			q = P[lid] - e["c"]
+			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
+			up = K[lid] == Z.LID_UP
+			edge = np.where(up, lon - self.LID["open"], self.LID["low"] - lon)
+			edge = np.where(edge < -40, edge + 360, edge)
+
+			def near():
+				skin = np.nonzero((M & (K == Z.BODY)).ravel())[0]
+				skin = skin[_len(P.reshape(-1, 3)[skin] - e["c"]) < 4.5 * e["r"]]
+				tree = KDTree(len(skin))
+				for i, p in zip(skin.tolist(), P.reshape(-1, 3)[skin].tolist()):
+					tree.insert(p, i)
+				tree.balance()
+				to = e["c"] + 1.1 * (q @ e["s"])[:, None] * e["s"] + (np.where(up, 1, -1) * e["r"] * (1.6 + np.clip(edge, 0, 90) / 60))[:, None] * e["u"]
+				return np.array([tree.find(p)[1] for p in to.tolist()], int)
+			c = img.reshape(-1, 3)[self.once(f"lid{e['sx']}", P[lid], near)] * (1 - 0.1 * smoothstep(15, 60, edge))[:, None]
+			img[lid] = mix(c, dark * 0.45, 0.9 * smoothstep(8, 4, edge))
+		return Z.dilate(np.where(M[..., None], img, 0), M)
 
 	# -- motion --
 	def wag(self, A, size, t, n=1, late=0.09, at=0.0, pitch=0.0, zero=False):

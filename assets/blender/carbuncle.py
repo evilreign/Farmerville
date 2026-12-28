@@ -66,7 +66,7 @@ class Carbuncle(FOX.RedFox):
 		(-1.74, 2.52, 2.12, 0.15), (-1.56, 2.74, 1.86, 0.31), (-1.18, 2.89, 1.68, 0.41), (-0.8, 2.91, 1.6, 0.435), (-0.4, 2.89, 1.55, 0.445),
 		(0.0, 2.85, 1.5, 0.45), (0.5, 2.86, 1.45, 0.455), (1.0, 2.87, 1.42, 0.445), (1.4, 2.86, 1.5, 0.41), (1.7, 2.74, 1.7, 0.33), (1.9, 2.55, 2.0, 0.18)])
 	VOXEL = 0.0118
-	TRIS, TUFTS, MAX_TRIS = 6600, 1450, 11500
+	TRIS, TUFTS, MAX_TRIS = 6600, 1400, 11500
 	TEX_RES, MAX_KB = 2048, 14000
 	SIZE = ((0.5, 1.2), (4.2, 4.8), (2.85, 3.15))
 	GAITS0 = {
@@ -215,13 +215,16 @@ class Carbuncle(FOX.RedFox):
 			"""A low rim of fur round the stone."""
 			q = self.on_gem(P)
 			r = np.hypot(q[:, 0], q[:, 1])
-			return np.hypot((r - 1.2) * 0.095, q[:, 2] * GEM_R[2] + 0.024) - 0.034
+			return np.hypot((r - 1.2) * 0.095, q[:, 2] * GEM_R[2] + 0.024 + 0.07 * np.clip(q[:, 1], 0, 1.5) ** 2) - 0.034  # above the stone form() takes over
 		on_head("collar", collar, 0.085)
 		return out
 
 	def form(self, P):
 		"""The skin gives way in front of the eyes, so that their round balls and rims lie open all round."""
 		D = super().form(P)
+		if self.GEM_AT is not None:  # above the stone the collar runs out into the crown, with no corner in the profile
+			g = self.on_gem(self.to_head(P / self.K))
+			D = D - 0.028 * self.K * self.HEAD_S * smoothstep(3.0, 1.1, np.hypot(g[:, 0], g[:, 1])) * smoothstep(0.5, 1.25, g[:, 1]) * (np.abs(g[:, 2]) < 6)
 		for e in getattr(self, "eyes", {}).values():
 			q = P - e["c"]
 			d = _len(q)
@@ -412,7 +415,8 @@ class Carbuncle(FOX.RedFox):
 		col = mix(col, C["nose"] * (0.9 + 0.5 * smoothstep(0.2, 0.9, nz))[:, None], nose)
 		col = mix(col, C["nose"] * 0.35, soft((0.036, 1.003, -0.166), (0.016, 0.05, 0.012), 0.4) * nose)
 		split = smoothstep(0.011, 0.004, H[:, 0]) * smoothstep(0.87, 0.91, H[:, 1]) * (H[:, 2] < -0.19) * (H[:, 2] > -0.31)
-		lip = smoothstep(0.018, 0.006, np.abs(H[:, 2] - lips_z(H))) * smoothstep(0.66, 0.78, H[:, 1])  # further back the line is lost in the fur
+		line = 0.018 * np.clip((H[:, 1] - 0.58) / 0.24, 0, 1) ** 0.8 + 1e-6  # half its width: it runs out to a point
+		lip = smoothstep(line, line * 0.33, np.abs(H[:, 2] - lips_z(H))) * (H[:, 1] > 0.58)
 		col = mix(col, C["lip"], 0.9 * np.maximum(split, lip) * h)
 		cut = np.zeros(len(P))
 		for L, w in ((self.FORE, 0.066), (self.HIND, 0.062)):
@@ -435,11 +439,11 @@ class Carbuncle(FOX.RedFox):
 		mc = mix(one(rgb(70, 30, 34)), rgb(150, 72, 74), smoothstep(0.32, 0.66, H[:, 1]))
 		depth = -self.form(closed) / self.K  # in from the skin of the shut mouth
 		mc = mix(C["lip"], mc, smoothstep(0.022, 0.045, depth))
-		furry = 1 - smoothstep(0.68, 0.78, H[:, 1])
-		mc = mix(mc, col, furry * smoothstep(1.5, 1, depth / (0.022 + 0.05 * smoothstep(0.62, 0.54, H[:, 1]))))
+		furry = 1 - smoothstep(0.76, 0.84, H[:, 1])
+		mc = mix(mc, col, furry * smoothstep(1.5, 1, depth / (0.022 + 0.05 * smoothstep(0.7, 0.62, H[:, 1]))))
 		mc = mix(mc, rgb(38, 14, 18), smoothstep(self.HINGE[1] + 0.14, self.HINGE[1] + 0.05, HO[:, 1]))
 		col = np.where(inn[:, None], mc, col)
-		corner = h * smoothstep(0.59, 0.54, H[:, 1]) * smoothstep(0.42, 0.46, H[:, 1]) * smoothstep(0.09, 0.06, np.abs(H[:, 2] - lips_z(H)))
+		corner = h * smoothstep(0.64, 0.59, H[:, 1]) * smoothstep(0.42, 0.46, H[:, 1]) * smoothstep(0.09, 0.06, np.abs(H[:, 2] - lips_z(H)))
 		col = mix(col, C["pale"] * roots * light[:, None], corner * inn)  # pale fur closes over the corners
 		tone = np.where(H[:, 1] > 0.5, 1.0, 0.75 + 0.5 * np.clip(H[:, 1] - 0.3, 0, 0.5))
 		col = np.where((self.texel == TONGUE)[:, None], mix(one(rgb(220, 124, 128)), rgb(176, 84, 92), smoothstep(0.02, 0.0, H[:, 0])) * tone[:, None], col)
@@ -511,6 +515,34 @@ class Carbuncle(FOX.RedFox):
 		self.kind = np.concatenate([self.kind, np.full(more, Z.BODY)])
 		self.side = np.concatenate([self.side, np.full(more, "", self.side.dtype)])
 		return Z.Animal.make_material(self, path)
+
+	def paint_kit_lid(self, col, p, k, e, lid, edge, L):
+		"""The lids wear the fur they lie against when shut, short and fine, with one soft fold and a thin dark edge."""
+		kit, up = self.kit, k[lid] == Z.LID_UP
+		q = p[lid] - e["c"]
+		R = _len(q)
+		f, u, s = e["f"], e["u"], e["s"]
+		lon = np.arctan2(q @ u, q @ f) + np.radians(np.where(up, -self.LID["close"], self.LID["low_close"]))
+		side = q @ s / R
+		n = np.sqrt(np.maximum(1 - side ** 2, 0))[:, None] * (np.cos(lon)[:, None] * f + np.sin(lon)[:, None] * u) + side[:, None] * s
+		# The skin round the eye, without its dark strokes, blurred.
+		d = p - e["c"]
+		far = _len(d) / e["r"]
+		ring = np.nonzero((k == Z.BODY) & (far > 1.3) & (far < 2.1) & (d @ f > 0))[0]
+		ring = ring[:: max(1, len(ring) // 2500)]
+		tone = col[ring].mean(1)
+		ring = ring[tone > np.percentile(tone, 30)]
+		at = d[ring] / _len(d[ring])[:, None]
+		c = np.empty((len(n), 3))
+		for i in range(0, len(n), 4096):
+			w = np.exp((n[i:i + 4096] @ at.T - 1) / 0.09)
+			c[i:i + 4096] = w @ col[ring] / w.sum(1)[:, None]
+		edge = np.where(edge < -40, edge + 360, edge)
+		x = p[lid] / self.K
+		c = c * (0.93 + 0.14 * S.strands(x, np.tile(s, (len(x), 1)), 135, 0.075, 1))[:, None]
+		fold = kit["crease"] * np.where(up, self.face["open"] - kit["edge"], kit["rim"] - self.face["low"])
+		c = c * (1 - 0.2 * np.exp(-((edge - fold) / 5) ** 2) + 0.05 * np.exp(-((edge - fold + 10) / 6) ** 2))[:, None]
+		return mix(c, self.COATS["Ruby"]["liner"], 0.92 * smoothstep(kit["lash"] * 1.3, kit["lash"] * 0.45, edge))
 
 	# -- clips --
 	def body(self, clip, t, f):

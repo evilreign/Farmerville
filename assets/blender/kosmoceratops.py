@@ -3,8 +3,8 @@
     /tmp/bvenv/bin/python assets/blender/kosmoceratops.py --preview     # options in zone6_common.py and dino_common.py
 
 Built on protoceratops.py (body, legs, beak, mouth and clips), at twice its size and with the skull of its own:
-  * the frill is twice as wide as long and saddle-shaped. Its back edge is rolled forward, and out of the roll come ten
-    broad flat horns that lie folded over its face, joined at the root as in the skull; an eleventh a side points outwards.
+  * the frill is twice as wide as long and saddle-shaped. Its back edge is rolled forward, and out of the roll come eight
+    broad flat horns that lie folded over its face, joined at the root as in the skull; a fifth a side points outwards.
     They are browner than the other horns: pale ones in a row look like teeth;
   * slender brow horns go out sideways and curve down; a low flat blade with a rounded top stands on the nose; the cheek
     bones end in large horns; the snout is long and low, the beak narrow and hooked. The mouth ends well before the eye.
@@ -25,9 +25,11 @@ MID = 0.75
 RIM = [(0, 1.14), (22, 1.24), (43.6, 1.55), (62, 1.87), (80, 2.08), (94, 2.1), (110, 1.88), (126, 1.45), (150, 1.0), (180, 0.9)]
 INSET = 0.1  # how far the skin of the frill ends inside that outline: rim_strip() makes the edge itself
 ARCH, SWEEP = 0.17, 0.05  # how it falls off to the sides, and curls up towards the back
-# Five horns a side, folded forward over its back edge and down onto its face, broad and flat, side by side:
-# (degrees along the edge, direction in which they fold, half width, length).
-FOLDED = [(10.5, 0, 0.28, 0.68), (28.8, 0, 0.29, 0.82), (43.3, 3, 0.29, 0.96), (55.5, 9, 0.29, 1.04), (66, 15, 0.265, 0.92)]
+# Four horns a side, folded forward over its back edge and down onto its face, broad and flat, side by side:
+# (degrees along the edge, direction in which they fold, half width, length, how far in from the edge the root sits: its outer
+# corner must not come through the rolled edge).
+FOLDED = [(12.3, 0, 0.275, 0.6, 0.0), (33, 1, 0.295, 0.8, 0.04), (51, 5, 0.3, 1.02, 0.12), (66, 12, 0.29, 1.2, 0.22)]
+CURL = 0.13  # how far their tips bend outwards, in lengths
 # The way they go, out of the rolled edge and down: (share of the length out over the edge, studs above the sheet).
 FOLD = [(0.0, 0.11), (0.0, 0.2), (-0.09, 0.268), (-0.22, 0.288), (-0.52, 0.265), (-0.95, 0.17)]
 # Sections of the frill's edge, front face first, as (out over the outline, above the sheet): thin at the sides, and along
@@ -35,8 +37,8 @@ FOLD = [(0.0, 0.11), (0.0, 0.2), (-0.09, 0.268), (-0.22, 0.288), (-0.52, 0.265),
 # before it, fused at the root as in the skull: free all the way, they would leave a row of dark slits.
 THIN = [(-0.38, 0.07), (-0.25, 0.1), (-0.13, 0.088), (-0.045, 0.052), (0.0, 0.0), (-0.045, -0.052), (-0.13, -0.088), (-0.25, -0.1), (-0.38, -0.07)]
 ROLLED = [(-0.66, 0.07), (-0.4, 0.23), (-0.14, 0.33), (0.07, 0.315), (0.19, 0.19), (0.205, 0.04), (0.13, -0.06), (0.0, -0.1), (-0.36, -0.075)]
-ROLL = (74, 88)
-CORNER = (86, 0.23, 0.14, 0.85)  # the one that points sideways: degrees, half width, half thickness, length
+ROLL = (80, 93)  # clear of the outermost folded horn, or a corner of its root shows
+CORNER = (89, 0.23, 0.14, 0.85)  # the one that points sideways: degrees, half width, half thickness, length
 
 HIND_TOES = [(-36, 0.42), (-12, 0.52), (12, 0.52), (37, 0.42)]  # (degrees outwards, length)
 FORE_TOES = [(-56, 0.3), (-28, 0.38), (0, 0.42), (28, 0.37), (56, 0.28)]
@@ -70,8 +72,9 @@ class Kosmoceratops(Protoceratops):
 	SIZE = ((6.0, 6.8), (12.6, 13.4), (6.7, 7.3))
 	SCALE = 0.045
 	EMBOSS = 0.29
+	LID = dict(open=31, low=-44, close=25, low_close=32, angry=15)  # heavy lids, close to the pupil
 	symmetric = False  # thinning out both sides alike leaves slits along the middle
-	TRIS, MAX_TRIS = 5600, 12000  # seventeen large horns, each a mesh of its own
+	TRIS, MAX_TRIS = 5950, 12000  # fifteen large horns, each a mesh of its own
 	TOE, HEEL, SOLE = 0.5, -0.32, 0.8
 	EYE = dict(r=0.158, sink=0.6, origin=at(0.02, 1.2, 0.38), aim=(1, 0.05, 0.1), gaze=(0.92, 0.38, 0.03))
 	HEAD_LOOK = (0, -0.3, 0.2, 5.0)
@@ -97,13 +100,13 @@ class Kosmoceratops(Protoceratops):
 	]
 	COATS = {
 		"Violet": dict(shapes=True, hide=rgb(134, 116, 100), back=rgb(92, 78, 70), belly=rgb(190, 172, 148), mark=rgb(62, 50, 48), frill=rgb(150, 126, 128), bloom=rgb(106, 74, 130),
-			dark=rgb(44, 36, 36), lid=rgb(158, 136, 124), iris=rgb(150, 98, 46), claw=rgb(66, 58, 52), beak=rgb(58, 51, 48), horn=rgb(188, 170, 142)),
+			dark=rgb(44, 36, 36), lid=rgb(94, 79, 70), iris=rgb(80, 50, 31), claw=rgb(66, 58, 52), beak=rgb(58, 51, 48), horn=rgb(188, 170, 142)),
 		"Rose": dict(shapes=False, emboss=0.22, net=0.75, hide=rgb(134, 92, 66), back=rgb(90, 58, 42), belly=rgb(194, 156, 122), mark=rgb(58, 36, 28), frill=rgb(166, 118, 88), bloom=rgb(124, 52, 44),
-			dark=rgb(46, 30, 26), lid=rgb(168, 122, 94), iris=rgb(160, 104, 44), claw=rgb(60, 48, 40), beak=rgb(52, 43, 38), horn=rgb(196, 172, 136)),
+			dark=rgb(46, 30, 26), lid=rgb(94, 62, 46), iris=rgb(84, 51, 29), claw=rgb(60, 48, 40), beak=rgb(52, 43, 38), horn=rgb(196, 172, 136)),
 		"Teal": dict(shapes=True, hide=rgb(116, 116, 94), back=rgb(74, 78, 66), belly=rgb(178, 172, 142), mark=rgb(44, 48, 42), frill=rgb(136, 140, 114), bloom=rgb(34, 108, 110),
-			dark=rgb(34, 38, 34), lid=rgb(140, 140, 114), iris=rgb(166, 118, 50), claw=rgb(56, 54, 48), beak=rgb(46, 46, 43), horn=rgb(180, 168, 138)),
+			dark=rgb(34, 38, 34), lid=rgb(80, 81, 67), iris=rgb(84, 60, 35), claw=rgb(56, 54, 48), beak=rgb(46, 46, 43), horn=rgb(180, 168, 138)),
 		"Sandy": dict(shapes=False, hide=rgb(182, 148, 104), back=rgb(142, 108, 72), belly=rgb(218, 196, 156), mark=rgb(90, 64, 42), frill=rgb(208, 168, 108), bloom=rgb(150, 92, 42),
-			dark=rgb(62, 46, 34), lid=rgb(168, 134, 96), iris=rgb(146, 92, 40), claw=rgb(74, 62, 50), beak=rgb(64, 54, 46), horn=rgb(206, 188, 154)),
+			dark=rgb(62, 46, 34), lid=rgb(130, 100, 68), iris=rgb(82, 52, 30), claw=rgb(74, 62, 50), beak=rgb(64, 54, 46), horn=rgb(206, 188, 154)),
 	}
 
 	# -- horns and frill, drawn like the head at its own size --
@@ -164,7 +167,11 @@ class Kosmoceratops(Protoceratops):
 		self.head_cone("jaw", (0, 0.65, -0.66), (0, 2.1, -0.62), 0.46, 0.26, k=0.16, region="jaw", squash=(0.95, 1.0))
 		# The beak: narrow, deep, hooked down over the lower one.
 		self.add("beak", self.beak_sdf([(2.15, 0.02, 0.4), (2.5, -0.08, 0.36), (2.78, -0.28, 0.27), (2.88, -0.5, 0.15)], 0.68), 0.16, self.head_w, "beak")
-		self.add("beaklow", self.beak_sdf([(1.95, -0.66, 0.24), (2.35, -0.66, 0.21), (2.66, -0.6, 0.1)], 0.66), 0.1, self.head_w, "beak")
+		self.add("beaklow", self.beak_sdf([(1.95, -0.66, 0.24), (2.35, -0.67, 0.22), (2.66, -0.64, 0.14), (2.84, -0.63, 0.07)], 0.66), 0.1, self.head_w, "beak")
+		self.PARTS = list(self.out)  # for march()
+		for sx in (-1, 1):  # a heavy brow that overhangs the eye
+			p = self.march(np.array(self.EYE["origin"]) * (sx, 1, 1), unit(np.array(self.EYE["aim"]) * (sx, 1, 1)))
+			self.add("browridge", tube([p + (sx * o, 0, 0) + f * self.FWD + u * self.UP for o, f, u in ((-0.05, -0.34, 0.12), (0.0, -0.1, 0.235), (0.0, 0.14, 0.235), (-0.06, 0.38, 0.2))], (0.05, 0.085, 0.085, 0.05)), 0.15, const_w(Head=1), "head", 0.02)
 		self.add("frill", self.frill_sdf, 0.34, const_w(Head=1), "frill", 0.05)
 		for sx in (-1, 1):  # the skin round the foot of a brow horn
 			self.add("horncore", cone(self.own_hp(sx * 0.44, 1.06, 0.62), self.own_hp(sx * 0.8, 1.03, 0.87), 0.27, 0.13), 0.2, const_w(Head=1), "head", 0.04)
@@ -238,13 +245,16 @@ class Kosmoceratops(Protoceratops):
 		self.tongue(1.55 * BIG, 2.2 * BIG, 0.11)
 		up = unit(self.frill_at(1, 0, 0) - self.frill_at(0, 0, 0))
 		for s, sx in SIDES.items():
-			for i, (th, way, w, long) in enumerate(FOLDED):
+			for i, (th, way, w, long, back) in enumerate(FOLDED):
 				q, d = math.radians(th), np.array([math.cos(math.radians(way)), math.sin(math.radians(way))])
 				R = float(rim(np.array([th]))[0])
 				u0, x0 = MID + R * math.cos(q), R * math.sin(q)
-				pts = [self.frill_at(u0 + e * long * d[0], sx * (x0 + e * long * d[1]), n) for e, n in FOLD]
+				pts = []
+				for e, n in FOLD:
+					far, out = e * long - back, CURL * long * e * e
+					pts.append(self.frill_at(u0 + far * d[0] - out * d[1], sx * (x0 + far * d[1] + out * d[0]), n))
 				across = self.frill_at(u0 - 0.1 * d[1], sx * (x0 + 0.1 * d[0]), 0) - self.frill_at(u0, sx * x0, 0)
-				self.sheath(f"fringe{s}{i}", pts, w, 0.105, unit(across) * sx, rings=9, full=5, taper=0.42, box=0.8, root=None, lead=0.2)
+				self.sheath(f"fringe{s}{i}", pts, w, 0.085, unit(across) * sx, rings=10, full=3.6, taper=0.12, box=0.72, root=None, lead=0.2)
 			th, w, h, long = CORNER
 			R, q = float(rim(np.array([th]))[0]), math.radians(th)
 			pts = [self.frill_at(MID + (R + e * long) * math.cos(q), sx * (R + e * long) * math.sin(q), n * long) for e, n in ((-0.35, 0.0), (0.1, 0.05), (0.55, 0.02), (0.98, -0.22))]
@@ -269,7 +279,7 @@ class Kosmoceratops(Protoceratops):
 	def paint_rim(self, P, N, C):
 		"""Skin like the frill's, passing over into horn where the edge rolls over."""
 		u, x, n, rho, R = self.frill_uv(P)
-		k = smoothstep(-0.6, -0.32, rho - R) * smoothstep(-0.06, 0.12, n) * smoothstep(82, 68, np.degrees(np.arctan2(np.abs(x), u - MID)))
+		k = smoothstep(-0.6, -0.32, rho - R) * smoothstep(-0.06, 0.12, n) * smoothstep(88, 74, np.degrees(np.arctan2(np.abs(x), u - MID)))
 		skin = self.paint(P, N, np.full(len(P), "frill", object), self.variant)
 		return mix(skin, self.fringe_colour(C, np.zeros(len(P)), P, N), k)
 
@@ -277,6 +287,8 @@ class Kosmoceratops(Protoceratops):
 		"""The frill, the nose horn and the toes keep more of their triangles."""
 		w = np.where(P[:, 2] < 0.45, 0.35, Dino.detail(self, P))
 		w = np.where(self.frill_sdf(P) < 0.05, np.minimum(w, 0.5), w)
+		w = np.where(self.own_ab(P)[0] > 2.2, np.minimum(w, 0.12), w)  # the outline of the beak
+		w = np.where(np.min([np.linalg.norm(P - e["c"], axis=1) for e in self.eyes.values()], 0) < 0.5, np.minimum(w, 0.15), w)
 		return np.where(self.blade_sdf(P) < 0.06, 0.15, w)
 
 	def uv_scale(self, c):
@@ -298,8 +310,14 @@ class Kosmoceratops(Protoceratops):
 		return (1 - self.once("horn", P, lambda: self.horn(P))) * np.where(region == "frill", 0.7, 1.0) * self.COATS[self.variant].get("net", 0.88)
 
 	def hide(self, P, N, region, C, col):
-		self.EMBOSS = C.get("emboss", type(self).EMBOSS)
+		# On the face the scales are larger and clearer, the clouds under them fainter.
+		face = np.isin(region, ["head", "jaw", "beak"])
+		self.EMBOSS = C.get("emboss", type(self).EMBOSS) * np.where(face, 1.4, 1.0)
+		self.once("cloud", P, lambda: (fbm(P, 3.4 / self.HIP * 2, 4, 21) - 0.5) * np.where(face, 0.35, 1.0))
 		return super().hide(P, N, region, C, col)
+
+	def scales(self, P, region):
+		return super().scales(P, region) * np.where(np.isin(region, ["head", "jaw", "beak"]), 1.5, 1.0)
 
 	def pattern(self, P, N, region, C):
 		s, h = self.along(P)
@@ -321,7 +339,7 @@ class Kosmoceratops(Protoceratops):
 		col = mix(col, C["mark"], 0.4 * limb * smoothstep(1.5, 0.2, P[:, 2] + 0.25 * slow))
 		# The face: dark over the brow, pale under the jaw, a soft dark streak from the eye down the cheek.
 		up = N @ self.UP
-		f = np.tile(C["hide"], (len(P), 1)) * (1 + 0.25 * big + 0.15 * fine)[:, None]
+		f = np.tile(C["hide"], (len(P), 1)) * (1 + 0.2 * big + 0.05 * fine)[:, None]
 		f = mix(f, C["back"], 0.75 * smoothstep(0.1, 0.8, b + 0.4 * big))
 		f = mix(f, C["belly"], 0.75 * smoothstep(-0.3, -0.85, b + 0.45 * big + 0.2 * fine) * smoothstep(0.35, -0.3, up))
 		line = np.interp(a, [0.55, 1.2, 1.7, 2.2], [-0.45, 0.2, 0.36, 0.3])
