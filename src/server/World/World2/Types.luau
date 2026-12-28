@@ -5,6 +5,7 @@ local World2Layout = require(game:GetService("ReplicatedStorage").Shared.Config.
 export type Options = {
 	scale: number?,
 	sink: number?, -- studs into the floor
+	bottom: number?, -- `hang` only: its lowest point is this high above the floor, however far up its top goes
 	lamp: boolean?, -- false: its glowing parts shine but light nothing up
 	flat: boolean?, -- true: walk through it and over it
 }
