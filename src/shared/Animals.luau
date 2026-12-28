@@ -827,6 +827,61 @@ Animals.SPECIES = {
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
 	-- World 2, zone 7 (Bone Canyon)
+	Velociraptor = {
+		walkSpeed = 2.84,
+		runSpeed = 9.39,
+		fleeSpeed = 15.02,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 705, strength = 645 },
+		eyes = { left = Vector3.new(-0.152, 0.365, 0.09), right = Vector3.new(0.152, 0.365, 0.09), radius = 0.066, restLeft = Vector3.new(-0.152, 0.052, -0.372), restRight = Vector3.new(0.152, 0.052, -0.372) },
+		neck = { centre = Vector3.new(0, -0.194, -0.543), axis = Vector3.new(0, 0.302, 0.953), radius = 0.212, noose = 0.233, restCentre = Vector3.new(0, -0.52, 0.249), restAxis = Vector3.new(0, 0.917, -0.399), base = { bone = "Neck2", restCentre = Vector3.new(0.000, 0.003, -0.050), restAxis = Vector3.new(0.000, 0.732, -0.681), noose = 0.231, head = Vector3.new(0.000, -0.114, -0.646), headRadius = 0.340, land = 1.5 } },
+		clipIds = {},
+	},
+	Pteranodon = {
+		walkSpeed = 1.47,
+		runSpeed = 6.45,
+		fleeSpeed = 10.97,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 672, strength = 660 },
+		eyes = { left = Vector3.new(-0.226, 0.367, 0.258), right = Vector3.new(0.226, 0.367, 0.258), radius = 0.088, restLeft = Vector3.new(-0.226, 0.144, -0.426), restRight = Vector3.new(0.226, 0.144, -0.426) },
+		neck = { centre = Vector3.new(0, 0.156, -0.471), axis = Vector3.new(0, -0.09, 0.996), radius = 0.399, noose = 0.438, restCentre = Vector3.new(0, -0.496, -0.016), restAxis = Vector3.new(0, 0.981, -0.196), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.244, -0.261), restAxis = Vector3.new(0.000, 0.849, -0.529), noose = 0.325, head = Vector3.new(-0.004, 0.045, -0.351), headRadius = 0.590, land = 0.5 } },
+		clipIds = {},
+	},
+	Pachycephalosaurus = {
+		walkSpeed = 3.43,
+		runSpeed = 9.88,
+		fleeSpeed = 17.38,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 678, strength = 675 },
+		eyes = { left = Vector3.new(-0.408, 1.047, 0.246), right = Vector3.new(0.408, 1.047, 0.246), radius = 0.118, restLeft = Vector3.new(-0.408, 0.26, -1.043), restRight = Vector3.new(0.408, 0.26, -1.043) },
+		neck = { centre = Vector3.new(0, -0.49, -0.499), axis = Vector3.new(0, 0.759, 0.651), radius = 0.556, noose = 0.538, restCentre = Vector3.new(0, -0.506, 0.483), restAxis = Vector3.new(0, 0.661, -0.751) },
+		clipIds = {},
+	},
+	Utahraptor = {
+		walkSpeed = 3.33,
+		runSpeed = 10.61,
+		fleeSpeed = 18.76,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 695, strength = 690 },
+		eyes = { left = Vector3.new(-0.349, 0.459, 0.247), right = Vector3.new(0.349, 0.459, 0.247), radius = 0.11, restLeft = Vector3.new(-0.349, 0.204, -0.479), restRight = Vector3.new(0.349, 0.204, -0.479) },
+		neck = { centre = Vector3.new(0, -0.632, -0.998), axis = Vector3.new(0, 0.524, 0.852), radius = 0.794, noose = 0.769, restCentre = Vector3.new(0, -0.936, 0.72), restAxis = Vector3.new(0, 0.8, -0.6) },
+		clipIds = {},
+	},
+	Stegosaurus = {
+		walkSpeed = 1.71,
+		runSpeed = 5.20,
+		fleeSpeed = 8.17,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 655, strength = 705 },
+		eyes = { left = Vector3.new(-0.286, 0.566, 0.186), right = Vector3.new(0.286, 0.566, 0.186), radius = 0.066, restLeft = Vector3.new(-0.286, 0.122, -0.583), restRight = Vector3.new(0.286, 0.122, -0.583) },
+		neck = { centre = Vector3.new(0, -1.063, -0.326), axis = Vector3.new(0, 0.964, 0.267), radius = 0.553, noose = 0.555, wide = 0.80, restCentre = Vector3.new(0, -0.205, 1.092), restAxis = Vector3.new(0, 0.158, -0.987) },
+		clipIds = {},
+	},
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)
 } :: { [string]: Species }
@@ -881,7 +936,7 @@ Animals.ZONES = {
 	-- Zone 15, Frozen Vault
 	{},
 	-- Zone 16, Bone Canyon
-	{},
+	{ "Velociraptor", "Pteranodon", "Pachycephalosaurus", "Utahraptor", "Stegosaurus" },
 	-- Zone 17, Lava Fields
 	{},
 	-- Zone 18, Golden City

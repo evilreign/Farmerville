@@ -14,7 +14,44 @@ Startle 33, Flee 11, Struggle 24, Exhausted 72, Squint 48.
 
 from collections import defaultdict
 
+from scipy.spatial import cKDTree
+
 from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Trunk, Z, _len, bands, bpy, cone, fbm, flat_cone, main, math, mix, np, rgb, smoothstep, spline, two_legs, unit)
+
+
+def closed_skin(V, F):
+	"""The faces of the skin without slits: points that lie on each other become one, and two faces back to back go."""
+	one = np.arange(len(V))
+	for i, j in sorted(cKDTree(np.array(V, float)).query_pairs(0.0015)):
+		one[j] = one[i]
+	F = one[np.array(F)]
+	F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
+	_, twin, count = np.unique(np.sort(F, 1), axis=0, return_inverse=True, return_counts=True)
+	return [tuple(f) for f in F[count[twin.ravel()] == 1].tolist()]
+
+
+def fit_lining(dino, V, F, skin):
+	"""Fits the lining of the mouth (what cut_mouth() of dino_common.py gives) into a thin beak or chin: its floor stays inside
+	the lower jaw, and all of it faces the hollow, also at the tip, where the lip line bends down."""
+	n, thin = len(dino.rim), 0.014 * dino.HEAD_LONG
+	for i in range(skin + 6 * n, skin + 10 * n):  # five rings of the palate, then five of the floor; the first ones are the lips
+		a, b = (float(v[0]) for v in dino.head_ab(V[i][None]))
+		ways = V[i] + np.outer(np.linspace(0, float(dino.lip(np.array([a]))[0]) - b, 9), dino.UP)
+		inside = np.nonzero(dino.sdf(ways) < -thin)[0]
+		V[i] = ways[inside[0] if len(inside) else -1]
+	for i, p in enumerate(dino.rim):  # the last rings meet in the middle: they reach a little across, or a crack stays open there
+		for k in (4, 9):
+			V[skin + k * n + i][0] = -0.06 * p[0]
+	out = []
+	for f in F:
+		low = {(i - skin) // (5 * n) for i in f}
+		if min(f) >= skin and len(low) == 1:
+			k = f.index(min(f))
+			along = f[(k + 1) % len(f)] == f[k] + 1  # the rings run from the left cheek round the tip to the right one
+			if along == (low == {1}):
+				f = f[::-1]
+		out.append(f)
+	return V, out, skin
 
 
 class Velociraptor(Dino):
@@ -33,11 +70,11 @@ class Velociraptor(Dino):
 	ARM = dict(top=(0.215, 1.12, 2.08), joint=(0.31, 0.76, 1.7), foot=(0.28, 1.17, 1.55), tip=(0.26, 1.52, 1.3), soft=0.05)
 	HEAD_AT, TILT, HEAD_LONG = (1.93, 3.31), 9, 1.05
 	# The skull and the lower jaw as lofts along (a, b), like SPINE: from the back of the head to the tip of the snout.
-	SKULL = [(-0.1, 0.02, 0.07, 0.06, 0.08), (-0.04, 0.04, 0.105, 0.098, 0.12), (0.05, 0.05, 0.145, 0.11, 0.16, 2.3), (0.17, 0.045, 0.166, 0.125, 0.17, 2.5), (0.28, 0.035, 0.156, 0.13, 0.165, 2.5),
+	SKULL = [(-0.14, -0.01, 0.07, 0.06, 0.08), (-0.05, 0.02, 0.105, 0.098, 0.12), (0.05, 0.035, 0.145, 0.11, 0.158, 2.3), (0.17, 0.045, 0.166, 0.125, 0.17, 2.5), (0.28, 0.035, 0.156, 0.13, 0.165, 2.5),
 		(0.39, 0.02, 0.122, 0.122, 0.145, 2.4), (0.48, 0.005, 0.09, 0.104, 0.13, 2.4), (0.62, -0.005, 0.07, 0.081, 0.12, 2.5), (0.78, -0.005, 0.057, 0.067, 0.1, 2.5),
 		(0.9, 0.0, 0.05, 0.068, 0.092, 2.3), (0.96, -0.016, 0.045, 0.058, 0.093, 2.3), (1.01, -0.025, 0.039, 0.036, 0.09, 2.3), (1.035, -0.028, 0.033, 0.012, 0.086, 2.2)]
 	MANDIBLE = [(0.06, -0.11, 0.09, 0.05, 0.075), (0.25, -0.125, 0.112, 0.06, 0.1), (0.45, -0.125, 0.08, 0.05, 0.09), (0.7, -0.12, 0.056, 0.04, 0.072),
-		(0.88, -0.11, 0.045, 0.04, 0.064), (0.98, -0.112, 0.041, 0.03, 0.046), (1.03, -0.112, 0.034, 0.024, 0.022)]
+		(0.88, -0.114, 0.046, 0.04, 0.066), (0.96, -0.12, 0.044, 0.03, 0.06), (1.01, -0.126, 0.039, 0.024, 0.05), (1.04, -0.13, 0.03, 0.02, 0.034), (1.052, -0.13, 0.018, 0.012, 0.016)]
 	LIP = [(0.42, -0.112), (0.5, -0.126), (0.6, -0.127), (0.71, -0.112), (0.81, -0.096), (0.9, -0.094), (0.99, -0.104), (1.1, -0.115)]
 	JAW_AT = (0.1, -0.1)
 	MOUTH_DEPTH, MOUTH_INSET = (0.05, 0.034), 0.12
@@ -96,7 +133,7 @@ class Velociraptor(Dino):
 			self.add("breast" + s, lambda P, sx=sx: Z.sd_ellipsoid(P, (sx * 0.16, 1.1, 2.14), (0.11, 0.24, 0.23), Z.rot_x(-25)), 0.14, self.axis_w, "torso")
 			self.sickle(s)
 			self.hand(s)
-		self.add("skull", self.along_head(self.SKULL), 0.07, self.head_w, "head")
+		self.add("skull", self.along_head(self.SKULL), 0.09, self.head_w, "head")
 		self.add("jaw", self.along_head(self.MANDIBLE), 0.012, self.head_w, "jaw")
 		self.head_cone("brow", (0.122, 0.17, 0.106), (0.088, 0.5, 0.04), 0.046, 0.026, k=0.05, pair=True)
 		self.head_cone("ridge", (0.15, 0.235, 0.107), (0.098, 0.425, 0.094), 0.029, 0.023, k=0.024, pair=True)
@@ -172,7 +209,7 @@ class Velociraptor(Dino):
 		"""Feet and hands are small and the neck is thin: they keep more of their triangles. Most of all the narrow tip of the snout."""
 		thin = np.maximum.reduce([smoothstep(0.45, 0.3, P[:, 2]), smoothstep(2.4, 2.7, P[:, 2]), smoothstep(0.3, 0.2, _len(np.abs(P) - (0.26, 1.35, 1.42)))])
 		tip = smoothstep(0.24, 0.12, _len(P - self.hp(0, 0.98, -0.07)))
-		return np.minimum(super().detail(P), 1 - 0.5 * thin) * (1 - 0.6 * tip)
+		return np.minimum(super().detail(P), 1 - 0.5 * thin) * (1 - 0.75 * tip)
 
 	def body_mesh(self):
 		"""Thinning out folds a few triangles over on back, chin and feet. There the points are smoothed and put back on the surface;
@@ -191,7 +228,7 @@ class Velociraptor(Dino):
 		def folded():
 			n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
 			g = slope(V[F].mean(1))
-			return ((n * g).sum(1) < 0.45 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01) & (self.head_ab(V[F].mean(1))[0] < 0.9)
+			return ((n * g).sum(1) < 0.45 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01) & (self.head_ab(V[F].mean(1))[0] < 0.97)
 		for _ in range(5):
 			beside = defaultdict(set)
 			for f in F.tolist():
@@ -229,6 +266,9 @@ class Velociraptor(Dino):
 		me.from_pydata(V[keep].tolist(), [], [tuple(int(new[i]) for i in f) for f in F])
 		ob.data = me
 		return ob
+
+	def cut_mouth(self, V, F):
+		return fit_lining(self, *super().cut_mouth(V, F))
 
 	# -- coat --
 	def limbness(self, P, region):

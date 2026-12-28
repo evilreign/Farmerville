@@ -70,6 +70,11 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Velociraptor | `Velociraptor_Tan`, `Velociraptor_Rust`, `Velociraptor_Slate`, `Velociraptor_Olive` | `Velociraptor_<Clip>` |
+| Pteranodon | `Pteranodon_Red`, `Pteranodon_Blue`, `Pteranodon_Yellow`, `Pteranodon_Black` | `Pteranodon_<Clip>` |
+| Pachycephalosaurus | `Pachycephalosaurus_Blue`, `Pachycephalosaurus_Clay`, `Pachycephalosaurus_Moss`, `Pachycephalosaurus_Sandy` | `Pachycephalosaurus_<Clip>` |
+| Utahraptor | `Utahraptor_Red`, `Utahraptor_Sand`, `Utahraptor_Brown`, `Utahraptor_Grey` | `Utahraptor_<Clip>` |
+| Stegosaurus | `Stegosaurus_Olive`, `Stegosaurus_Rust`, `Stegosaurus_Sandy`, `Stegosaurus_Slate` | `Stegosaurus_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -213,6 +218,13 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+
+### The animals of Bone Canyon (World 2, zone 7)
+
+Velociraptor, pteranodon (a flying reptile, not a dinosaur), pachycephalosaurus, utahraptor and stegosaurus: import the five
+files of those names from `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and
+`FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. The pteranodon walks on its feet and hands with its wings folded; its
+crest hangs over its back, so its rider sits right at its hips (`CRESTED` in `assets/blender/measure/seat.py`).
 
 ### The Mine Entrance animals (World 2, zone 1)
 
@@ -635,6 +647,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
+# World 2, zone 7: velociraptor, pteranodon, pachycephalosaurus, utahraptor, stegosaurus (dino_common.py, dino_skin.py).
+/tmp/bvenv/bin/python assets/blender/utahraptor.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

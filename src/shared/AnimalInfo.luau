@@ -591,6 +591,46 @@ AnimalInfo.SPECIES = {
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
 	-- World 2, zone 7 (Bone Canyon)
+	Velociraptor = {
+		space = 18,
+		maxWater = 90,
+		maxFood = 100,
+		waterPerHour = 26,
+		foodPerHour = 20,
+		growSeconds = 1440,
+	},
+	Pteranodon = {
+		space = 22,
+		maxWater = 115,
+		maxFood = 125,
+		waterPerHour = 32,
+		foodPerHour = 25,
+		growSeconds = 1470,
+	},
+	Pachycephalosaurus = {
+		space = 34,
+		maxWater = 160,
+		maxFood = 175,
+		waterPerHour = 44,
+		foodPerHour = 35,
+		growSeconds = 1500,
+	},
+	Utahraptor = {
+		space = 40,
+		maxWater = 185,
+		maxFood = 205,
+		waterPerHour = 50,
+		foodPerHour = 41,
+		growSeconds = 1530,
+	},
+	Stegosaurus = {
+		space = 48,
+		maxWater = 230,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1560,
+	},
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)
 } :: { [string]: Base }

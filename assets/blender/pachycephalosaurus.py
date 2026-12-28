@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
 from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Trunk, _len, bands, cone, ell, fbm, gait, main, mix, noise3, rgb, rot_x, seg_t, smoothstep, spline,  # noqa: E402
 	two_legs, unit)
+from velociraptor import closed_skin, fit_lining  # noqa: E402
 
 # The right hand: palm inwards, so the fingers lie one below the other, the thumb in front.
 WRIST = np.array([0.8, 2.98, 2.72])
@@ -41,7 +42,7 @@ SPIKES = [((0.17, 0.12, 0.2), (0.25, -1.0, 0.5), 0.27, 0.075), ((0.31, 0.13, 0.0
 
 class Pachycephalosaurus(Dino):
 	SPECIES = "Pachycephalosaurus"
-	VARIANTS = ["Clay", "Moss", "Sandy", "Blue"]
+	VARIANTS = ["Blue", "Clay", "Moss", "Sandy"]
 	SPINE = [(-5.75, 4.0, 0.08, 0.08, 0.08), (-4.6, 3.9, 0.19, 0.21, 0.23), (-3.3, 3.86, 0.37, 0.4, 0.46), (-2.0, 3.94, 0.62, 0.62, 0.8),
 		(-0.9, 4.06, 0.94, 0.76, 1.12), (0.1, 4.12, 1.18, 0.76, 1.36), (1.1, 4.1, 1.2, 0.75, 1.44), (2.0, 4.13, 1.02, 0.71, 1.28),
 		(2.75, 4.24, 0.77, 0.62, 1.0), (3.4, 4.44, 0.59, 0.52, 0.8), (3.88, 4.78, 0.48, 0.42, 0.62), (4.2, 5.08, 0.42, 0.34, 0.5), (4.62, 5.25, 0.36, 0.26, 0.4)]
@@ -51,7 +52,7 @@ class Pachycephalosaurus(Dino):
 	HIND = dict(x=0.76, top=(-0.1, 4.0), knee=(0.78, 2.5), ankle=(-0.42, 1.2), ball=(0.12, 0.29), ground=0.52, toe=0.34, soft=(0.28, 0.2, 0.12, 0.08))
 	ARM = dict(top=(0.62, 2.8, 3.92), joint=(0.8, 2.42, 3.12), foot=tuple(WRIST), tip=tuple(WRIST + 0.42 * HAND), soft=0.1)
 	HEAD_AT, TILT, HEAD_LONG = (4.62, 5.53), 12.0, 1.67
-	LIP = [(0.94, -0.345), (1.12, -0.305), (1.34, -0.295), (1.53, -0.32), (1.77, -0.375)]
+	LIP = [(0.94, -0.345), (1.12, -0.305), (1.34, -0.295), (1.53, -0.325), (1.77, -0.38)]
 	JAW_AT = (0.32, -0.28)
 	MOUTH_DEPTH, MOUTH_INSET = (0.08, 0.07), 0.17
 	NOSTRILS = (0.118, 1.52, -0.1, 0.052, 0.034, -25)
@@ -168,6 +169,9 @@ class Pachycephalosaurus(Dino):
 					return mix(np.tile(C["spike"] * 0.72, (len(P), 1)), np.minimum(C["spike"] * 1.2, 1), smoothstep(0.15, 1.0, t)) * (1 + 0.22 * streak)[:, None]
 				self.spike(f"horn{s}{i}", pts, (r, r * 0.9, r * 0.64, r * 0.34), "Head", paint, 8, uv=1.6)
 		self.tongue(0.99, 1.44, 0.07)
+
+	def cut_mouth(self, V, F):
+		return fit_lining(self, *super().cut_mouth(V, closed_skin(V, F)))
 
 	def detail(self, P):
 		"""Hands, feet and the neck keep more of their triangles too."""

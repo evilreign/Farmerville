@@ -37,13 +37,14 @@ HAND = ("Hand", ("LegFR_Hoof",), (1, 0.45, 0.1))
 ANIMALS = {
 	"Velociraptor": ("velociraptor", "Velociraptor", "small, quick hunter", "Tan Rust Slate Olive", FOOT, HAND),
 	"Utahraptor": ("utahraptor", "Utahraptor", "the biggest raptor", "Red Sand Brown Grey", FOOT, HAND),
-	"Pachycephalosaurus": ("pachycephalosaurus", "Pachycephalosaurus", "plant-eater with a domed skull", "Clay Moss Sandy Blue", FOOT, HAND),
+	"Pachycephalosaurus": ("pachycephalosaurus", "Pachycephalosaurus", "plant-eater with a domed skull", "Blue Clay Moss Sandy", FOOT, HAND),
 	"Stegosaurus": ("stegosaurus", "Stegosaurus", "plant-eater with plates and tail spikes", "Olive Rust Sandy Slate",
-		("Plates", "plates", (1, 0.45, 0.3)), ("Tail spikes", "tail", (1, -0.6, 0.35))),
+		("Plates", "plates", (1, 0.45, 0.3)), ("Tail spikes", "tail", (1, -0.1, 0.5))),
 	"Pteranodon": ("pteranodon", "Pteranodon", "flying reptile, on the ground", "Red Blue Yellow Black",
 		("Folded wing", ("LegFR_Lower", "WingR1", "WingR2"), (1, -0.25, 0.12)), ("Hand", ("LegFR_Hoof",), (1, 0.6, 0.25))),
 }
 COLOUR_NAMES = {("Pteranodon", "Black"): "Black and white"}
+CLOSER = {"Pteranodon": 0.95}  # so long a head: from in front only what lies this near to the eyes, in studs, has to be in the picture
 SIDE, THREE = (1, 0, 0.1), (1, 0.62, 0.26)
 FACE = ("Head", "Jaw", "LidR", "LidLowR", "LidL", "LidLowL")
 N = 20
@@ -211,7 +212,11 @@ def draw_tiles(name, samples, only):
 		rest(arm)
 		for i, way in ((4, (1, 0.02, 0.03)), (5, (0.8, 0.72, 0.16)), (6, (0, 1, 0.06))):
 			if i in only:
-				fit(way, 0.8, points(FACE))
+				co = points(FACE)
+				if name in CLOSER and i != 4:
+					eyes = sum((np.array(arm.matrix_world @ arm.data.bones[n].head_local) for n in ("LidL", "LidR")), np.zeros(3)) / 2
+					co = co[np.linalg.norm(co - eyes, axis=1) < CLOSER[name]]
+				fit(way, 0.8, co)
 				Z.render(tile(i))
 		if 7 in only:
 			skin(arm, name)
