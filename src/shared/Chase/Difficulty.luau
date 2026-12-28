@@ -56,17 +56,19 @@ local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
 
 -- Presses a second it takes to beat a pull (and the lunges' braced slips) in
 -- about TUG_TARGET seconds. An even match: 4.5 a second. The weak side is
--- still steep (Alex: above your stats it should be almost impossible), a bit
--- less than before (Alex, 26 Dec: "a bit too hard"): 0.9 -> 5.7, 0.8 -> 7.4,
--- 0.7 -> 9.9, 0.6 -> 13.8 (barely), 0.55 -> 16.8 (out of reach).
+-- steep (Alex: above your stats it should be almost impossible). Alex found
+-- 5 a second to the power -2.7 a bit too hard (26 Dec) and 4.5 to the power -2.2
+-- a bit too easy (28 Dec), so it is in between: 0.9 -> 5.9, 0.8 -> 8.0,
+-- 0.7 -> 11.4, 0.65 -> 13.8 (barely), 0.6 -> 17 (out of reach).
 local function needRate(tr: number): number
-	return 4.5 * tr ^ (if tr < 1 then -2.2 else -0.8)
+	return 4.5 * tr ^ (if tr < 1 then -2.6 else -0.8)
 end
 
 -- One stat well above the animal's makes up for the other being a little
 -- under (Alex: "if one stat is high enough and the other is sort of close,
--- it should be factored in"). `weak` is lifted by up to the square root of
--- `strong`'s edge (capped at 2x, so at most x1.41), fully while it is within
+-- it should be factored in"). `weak` is lifted by up to the fourth root of
+-- `strong`'s edge (capped at 2x, so at most x1.19; it was the square root, which
+-- made an animal a third above you in one stat close to an even match), fully while it is within
 -- 80% of the animal's and fading out by 60%. Nothing changes when both are
 -- above or both below.
 local function compensate(weak: number, strong: number): number
@@ -74,7 +76,7 @@ local function compensate(weak: number, strong: number): number
 		return weak
 	end
 	local close = clamp((weak - 0.6) / 0.2, 0, 1)
-	local lifted = weak * math.min(strong, 2) ^ (0.5 * close)
+	local lifted = weak * math.min(strong, 2) ^ (0.25 * close)
 	return math.min(lifted, 1)
 end
 
@@ -92,11 +94,11 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	-- Lunges (speed). Even match: one every 2.1 s, 0.85 s to brace, a missed
 	-- brace costs 0.1 of the rope. A faster animal lunges more often, gives
 	-- you less time and rips out more.
-	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 1.2 else 0.5), 1.0, 3.4)
-	local braceWindow = clamp(0.85 * sr ^ (if slowS then 2.0 else 0.6), 0.32, 1.4)
-	local slip = clamp(0.1 / sr ^ (if slowS then 1.4 else 0.5), 0.04, 0.26)
+	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 1.4 else 0.5), 1.0, 3.4)
+	local braceWindow = clamp(0.85 * sr ^ (if slowS then 2.4 else 0.6), 0.32, 1.4)
+	local slip = clamp(0.1 / sr ^ (if slowS then 1.7 else 0.5), 0.04, 0.26)
 	local bracedSlip = 0.012
-	local timeLimit = clamp(10 * sr ^ (if slowS then 1.1 else 0.4), 6, 14)
+	local timeLimit = clamp(10 * sr ^ (if slowS then 1.3 else 0.4), 5.5, 14)
 
 	-- Pull (strength): what's left of the needed rate after the start gap
 	-- and the braced lunges are paid for over TUG_TARGET seconds.

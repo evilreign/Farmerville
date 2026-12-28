@@ -72,17 +72,19 @@ else can chase the animal at once, also while it is still running. Rejoining doe
 
 - **Your Strength against the animal's strength** sets how hard it pulls. Each
   haul moves the knot the same amount, so a stronger animal needs faster
-  mashing: about 5 hauls a second at an even match, 6.6 at 0.9 of its
-  strength, 9 at 0.8, 13 at 0.7 and 20 (nobody can) at 0.6. Hauls faster than
+  mashing: 4.5 hauls a second at an even match, 5.8 when it has 10% more
+  than you, 7.2 at 20%, 9.8 at 35%, 12.9 at 50% and 18 (nobody can) at 70%. Hauls faster than
   14 a second don't count.
 - **Your Speed against the animal's speed** sets its lunges: how often they
-  come (every 1.9 s at an even match, down to 0.9 s), how long you have to
-  brace (0.75 s, down to 0.28 s), how much rope a missed brace costs, and the
-  time limit (9 s, from 5 s to 13 s).
+  come (every 2.1 s at an even match, down to 1 s), how long you have to
+  brace (0.85 s, 0.55 s when it is 20% faster, 0.41 s at 35%, down to 0.32 s), how much rope a missed brace costs, and the
+  time limit (10 s, 6.8 s at 35%, from 5.5 s to 14 s).
+- **A stat well above the animal's helps the other one** if that is close, by up to 19% (`compensate`). It was up to 41%, which
+  made an animal a third above you in one stat too easy (Alex).
 
 With a player at the first level limit, 50: zones 1 and 2 and the Emu, Cow and Horse
-are easy to fair, the Ostrich takes about 6 hauls a second and the Buffalo about 13,
-and zone 4 is out of reach but for the Tree Frog and the Toucan, which take 14 and more.
+are easy to fair, the Ostrich takes about 6 hauls a second and is much faster than you, the Buffalo takes about 15,
+and zone 4 is out of reach.
 
 **The strength rule** (Alex): the weakest animal of a zone is stronger than the strongest one of the
 zone before, compared by species. Size adds nothing to it. `tests/zone_strength` checks every zone in `Animals.ZONES`.
