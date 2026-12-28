@@ -1,5 +1,5 @@
 --!strict
--- World 1 on the client, and the parts of it that World 2 has too:
+-- The valleys of World 1 and World 2 on the client:
 --   * opens the zone barriers for this player when they may pass (they hold
 --     its ticket, auto-buy can pay for it, or they are already inside), and says so when they may not;
 --   * warns them near the way out if they are leaving without an animal, and
@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Valleys = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Valleys"))
 local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
+local OpenZones = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OpenZones"))
 local ZoneNeeds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ZoneNeeds"))
 local Chase = require(script.Parent.Chase.Controller)
 local State = require(script.Parent.State)
@@ -28,20 +29,22 @@ local WorldUI = require(script.Parent.UI.WorldUI)
 
 local World1 = {}
 
-local OPEN, SHUT = 0.88, 0.74 -- how see-through the barrier is
+-- How see-through a barrier is. World 2's stand in the dark, where they would glare.
+local OPEN: { [string]: number } = { W1_Barrier = 0.88, W2_Barrier = 0.93 }
+local SHUT: { [string]: number } = { W1_Barrier = 0.74, W2_Barrier = 0.82 }
 local HINT_EVERY = 6
 local WARN_WITHIN = 34 -- studs from the way out
 local WARN_AGAIN = 50 -- after going back in at least this far, or...
 local WARN_EVERY = 20 -- ...after this many seconds
 local REMIND_EVERY = 45 -- seconds between reminders while leading an animal
 
-local function mayPass(player: Player, barrier: Instance): boolean
+-- `zone` counts on through the worlds, like the attributes (OpenZones).
+local function mayPass(player: Player, barrier: Instance, zone: number): boolean
 	if not barrier:GetAttribute("NeedsTicket") then
 		return true
 	end
-	local zone = barrier:GetAttribute("Zone") :: number
 	local here = player:GetAttribute("World1Zone")
-	if type(here) == "number" and here >= zone then
+	if type(here) == "number" and here >= zone and OpenZones.worldOf(here) == OpenZones.worldOf(zone) then
 		return true
 	end
 	local tickets = player:GetAttribute("TicketsZone" .. zone)
@@ -49,14 +52,14 @@ local function mayPass(player: Player, barrier: Instance): boolean
 end
 
 -- Auto-buy would pay for this zone, but nothing in it is within the player's reach.
-local function mustAsk(zone: Worlds.Zone?): boolean
+local function mustAsk(zone: Worlds.Zone?, number: number): boolean
 	local s = State.current
 	return zone ~= nil
 		and zone.open
 		and s.autoTickets
-		and not (zone.id == 1 and s.freeTicket)
+		and not (number == 1 and s.freeTicket)
 		and s.coins >= zone.price
-		and ZoneNeeds.tooHard(zone.id, s.levels.speed.level, s.levels.strength.level)
+		and ZoneNeeds.tooHard(number, s.levels.speed.level, s.levels.strength.level)
 end
 
 local ASK_AGAIN = 14 -- studs to step back from a barrier before it asks again
@@ -67,53 +70,57 @@ local function runBarrier(player: Player)
 	local nextHint = 0
 	while true do
 		task.wait(0.1)
-		for _, barrier in CollectionService:GetTagged("W1_Barrier") do
-			if not barrier:IsA("BasePart") then
-				continue
-			end
-			local open = mayPass(player, barrier)
-			if open then
-				shutAt[barrier] = nil
-			elseif not barrier.CanCollide then
-				-- Spending the ticket and entering the zone arrive one after the
-				-- other: wait a moment before closing on someone walking through.
-				local at = shutAt[barrier] or os.clock() + 0.4
-				shutAt[barrier] = at
-				open = os.clock() < at
-			end
-			if barrier.CanCollide == open then
-				barrier.CanCollide = not open
-			end
-			barrier.Transparency = if open then OPEN else SHUT
-			if asked[barrier] then
-				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-				if root and root:IsA("BasePart") and math.abs(barrier.CFrame:PointToObjectSpace(root.Position).Z) > ASK_AGAIN then
-					asked[barrier] = nil
+		for _, valley in Valleys.LIST do
+			local world = Worlds.get(valley.world)
+			for _, barrier in CollectionService:GetTagged(valley.barrier) do
+				if not barrier:IsA("BasePart") then
+					continue
 				end
-			end
-			if not open and os.clock() > nextHint then
-				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-				if root and root:IsA("BasePart") then
-					local p = barrier.CFrame:PointToObjectSpace(root.Position)
-					if math.abs(p.Z) < 4 and math.abs(p.X) < barrier.Size.X / 2 then
-						local id = barrier:GetAttribute("Zone") :: number
-						local zone = Worlds.zone(1, id)
-						if mustAsk(zone) then
-							if not asked[barrier] and not Window.isOpen() and not Chase.isBusy() then
-								asked[barrier] = true
-								WorldUI.askAutoTicket(id, root.Position)
+				local id = barrier:GetAttribute("Zone") :: number
+				local number = OpenZones.number(valley.world, id)
+				local open = mayPass(player, barrier, number)
+				if open then
+					shutAt[barrier] = nil
+				elseif not barrier.CanCollide then
+					-- Spending the ticket and entering the zone arrive one after the
+					-- other: wait a moment before closing on someone walking through.
+					local at = shutAt[barrier] or os.clock() + 0.4
+					shutAt[barrier] = at
+					open = os.clock() < at
+				end
+				if barrier.CanCollide == open then
+					barrier.CanCollide = not open
+				end
+				barrier.Transparency = if open then OPEN[valley.barrier] else SHUT[valley.barrier]
+				if asked[barrier] then
+					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					if root and root:IsA("BasePart") and math.abs(barrier.CFrame:PointToObjectSpace(root.Position).Z) > ASK_AGAIN then
+						asked[barrier] = nil
+					end
+				end
+				if not open and os.clock() > nextHint then
+					local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					if root and root:IsA("BasePart") then
+						local p = barrier.CFrame:PointToObjectSpace(root.Position)
+						if math.abs(p.Z) < 4 and math.abs(p.X) < barrier.Size.X / 2 then
+							local zone = Worlds.zone(valley.world, id)
+							if mustAsk(zone, number) then
+								if not asked[barrier] and not Window.isOpen() and not Chase.isBusy() then
+									asked[barrier] = true
+									WorldUI.askAutoTicket(id, root.Position, valley.world)
+								end
+								continue
 							end
-							continue
+							nextHint = os.clock() + HINT_EVERY
+							local seller = Worlds.TICKET_SELLER.name
+							local short = if zone then zone.price - State.current.coins else 0
+							local text = if not (zone and zone.open and world and world.open)
+								then string.format("Zone %d isn't open yet.", id)
+								elseif number == 1 and State.current.freeTicket then string.format("%s beside the gate has a free ticket for you.", seller)
+								elseif State.current.autoTickets and short > 0 then string.format("You need %s more coins for a Zone %d ticket.", Util.commas(short), id)
+								else string.format("You need a Zone %d ticket to go in. Buy one from %s beside the gate.", id, seller)
+							Notifications.show(text, "info")
 						end
-						nextHint = os.clock() + HINT_EVERY
-						local seller = Worlds.TICKET_SELLER.name
-						local short = if zone then zone.price - State.current.coins else 0
-						local text = if zone and not zone.open
-							then string.format("Zone %d isn't open yet.", id)
-							elseif id == 1 and State.current.freeTicket then string.format("%s beside the gate has a free ticket for you.", seller)
-							elseif State.current.autoTickets and short > 0 then string.format("You need %s more coins for a Zone %d ticket.", Util.commas(short), id)
-							else string.format("You need a Zone %d ticket to go in. Buy one from %s beside the gate.", id, seller)
-						Notifications.show(text, "info")
 					end
 				end
 			end

@@ -85,10 +85,27 @@ for i, a in round do
 	table.insert(sides, { id = "g" .. i, a = a, b = round[i % 4 + 1], tier = 99 })
 end
 local strong, none = penOf(sides), penOf({})
-local watch = server.PlotService.penWatchers[1]
-check("storing the fence would let out the one in it and the one on the leash", watch(player, strong, none) == 2, watch(player, strong, none))
-check("nobody gets out when the pen stays", watch(player, strong, strong) == 0)
-check("those that are loose already don't count", watch(player, none, none) == 0)
+local ask = server.PlotService.penResidents[1]
+local function stuckAt(farm: any, id: string): number
+	local _, free = FarmPens.storable(farm, id, ask(player))
+	return #free
+end
+check("storing the fence would let out the one in it and the one on the leash", stuckAt(strong, "g1") == 2, stuckAt(strong, "g1"))
+for _, side in sides do
+	side.tier = 0
+end
+check("those that a weak fence can't hold anyway don't count", stuckAt(penOf(sides), "g1") == 0)
+
+-- "Pick up all"
+server.PlotService.heldBy = function(_, uid)
+	local _, free = FarmPens.storable(strong, uid, ask(player))
+	return if uid == "g1" then free else nil
+end
+check("not by something else than a fence", not server.requests.PickUpAnimals(player, { uid = "pen" }).ok and not server.requests.PickUpAnimals(player, {}).ok)
+local picked = server.requests.PickUpAnimals(player, { uid = "g1" })
+check("both go in the bag, also from the leash", picked.ok and picked.count == 2 and records.pen.placed == nil and records.leashed.placed == nil, picked.error)
+check("the others stay out, and none is lost", records.outside.placed ~= nil and records.barn.placed ~= nil and #plot.data.animals == 4 and #server.animals() == 2, #server.animals())
+check("then the fence can go", stuckAt(strong, "g1") == 0)
 if failed > 0 then
 	error(failed .. " failed")
 end
