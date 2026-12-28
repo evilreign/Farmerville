@@ -146,18 +146,81 @@ function replicated:FindFirstChild(name)
 	return if name == "Assets" then assets elseif name == "Shared" then self.Shared else nil
 end
 replicated.WaitForChild = replicated.FindFirstChild
+local caveLayout
 local voxelChunks = 0
+-- The rock: how full each block of 4 studs is, by its place counted from the lowest corner.
+local NX, NY, NZ = 96, 64, 1024
+local LOW = Vector3.new(-192, -32, -3840)
+local full: { [number]: number } = {}
+local made: { [number]: string } = {} -- and its material
 local terrain = {
-	WriteVoxels = function(_, _, _, mat)
+	WriteVoxels = function(_, region, _, mat, occ)
 		voxelChunks += 1
 		assert(#mat == 32)
+		local corner = (caveLayout.toLocal(region.CFrame.Position - region.Size / 2) - LOW) / 4
+		local cx, cy, cz = math.round(corner.X), math.round(corner.Y), math.round(corner.Z)
+		for i, plane in occ do
+			for j, row in plane do
+				local at = ((cx + i - 1) * NY + cy + j - 1) * NZ + cz
+				for k, v in row do
+					if v > 0 then
+						full[at + k - 1] = v
+						made[at + k - 1] = mat[i][j][k].Name
+					end
+				end
+			end
+		end
 	end,
 }
+
+-- Where the open air of the cave gets to from the hub: nil if the rock closes it in all
+-- round, or the zones (0 = hub) in which it reaches the sky.
+local function leaks(): { number }?
+	local found: { [number]: boolean } = {}
+	local start = (Vector3.new(0, 8, 0) - LOW) / 4
+	local first = (math.floor(start.X) * NY + math.floor(start.Y)) * NZ + math.floor(start.Z)
+	local seen, queue, head = { [first] = true }, { first }, 1
+	local STEPS = {} -- also across corners, where two blocks of rock only just touch
+	for dx = -1, 1 do
+		for dy = -1, 1 do
+			for dz = -1, 1 do
+				if dx ~= 0 or dy ~= 0 or dz ~= 0 then
+					table.insert(STEPS, (dx * NY + dy) * NZ + dz)
+				end
+			end
+		end
+	end
+	while head <= #queue do
+		local at = queue[head]
+		head += 1
+		local z = at % NZ
+		local y = at // NZ % NY
+		local x = at // NZ // NY
+		local px, pz = LOW.X + (x + 0.5) * 4, LOW.Z + (z + 0.5) * 4
+		-- Outside: behind the ceiling, or past the rock at the side.
+		if LOW.Y + y * 4 > caveLayout.ceilingHeight(px, pz) + 4 or caveLayout.floorDistance(px, pz) >= caveLayout.EDGE_WIDTH then
+			found[if pz > caveLayout.BARRIER_Z then 0 else caveLayout.zoneOfZ(pz).id] = true
+			continue
+		end
+		for _, step in STEPS do
+			local to = at + step
+			if not seen[to] and (full[to] or 0) < 0.5 then
+				seen[to] = true
+				table.insert(queue, to)
+			end
+		end
+	end
+	local list = {}
+	for zone in found do
+		table.insert(list, zone)
+	end
+	table.sort(list)
+	return if #list > 0 then list else nil
+end
 -- The rock as Studio builds it from the voxels: the floor 2 studs above the heights in the
 -- Layout (measured), and the ceiling taken to be as much below. A ray that starts in rock
 -- finds nothing.
 local OFF = 2
-local caveLayout
 local place = {
 	FindFirstChildOfClass = function()
 		return terrain
@@ -334,6 +397,8 @@ for i, zone in Layout.ZONES do
 	print(string.format("      Zone %d %s: %d models, %d triangles, %d lights", i, zone.name, z.models, z.triangles, z.lights))
 	check(z.triangles <= MAX_TRIANGLES and z.lights <= MAX_LIGHTS, "Zone " .. i .. " is light enough for phones")
 end
+local sky = leaks()
+check(sky == nil, "no sky shows between the rocks " .. (if sky then "(zones " .. table.concat(sky, ", ") .. ")" else ""))
 local open = true
 for z = Layout.BARRIER_Z - 4, Layout.VALLEY_END_Z + 4, -4 do
 	open = open and Layout.ceilingHeight(Layout.trailX(z), z) > 34 and Layout.groundHeight(Layout.trailX(z), z) == 0
@@ -351,12 +416,28 @@ if out and string.sub(out, 1, 2) ~= "--" then
 		local beyond = sceneries[zone.id].beyond
 		return beyond and z < zone.top - beyond.along
 	end
+	local colorOf = {}
+	for material, color in load(node("src/server/World/Atmosphere")).MATERIAL_COLORS do
+		colorOf[material.Name] = { color.R, color.G, color.B }
+	end
+	-- The colour of the first rock from height y on, going up or down.
+	local function colorFrom(x, y, z, way)
+		local column = math.floor((x - LOW.X) / 4) * NY
+		local row = math.floor((z - LOW.Z) / 4)
+		for j = math.floor((y - LOW.Y) / 4), if way > 0 then NY - 1 else 0, way do
+			local name = made[(column + j) * NZ + row]
+			if name then
+				return colorOf[name]
+			end
+		end
+		return false
+	end
 	local grid = {}
 	for z = 88, Layout.VALLEY_END_Z - 40, -4 do
 		for x = -124, 124, 4 do
 			local d = Layout.floorDistance(x, z)
 			if d < Layout.EDGE_WIDTH then
-				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 and not cave.Paths:FindFirstChildWhichIsA("Model") then 1 elseif d > 6 then 2 elseif pastBeyond(z) then 3 else 0 })
+				table.insert(grid, { x, z, math.round(Layout.groundHeight(x, z) * 100) / 100, math.round(Layout.ceilingHeight(x, z) * 100) / 100, if math.abs(x - Layout.trailX(z)) + math.noise(x / 9, z / 9, 4.4) * 3 < 7 and z < 47 and not cave.Paths:FindFirstChildWhichIsA("Model") then 1 elseif d > 6 then 2 elseif pastBeyond(z) then 3 else 0, colorFrom(x, (Layout.groundHeight(x, z) + Layout.ceilingHeight(x, z)) / 2, z, -1), colorFrom(x, (Layout.groundHeight(x, z) + Layout.ceilingHeight(x, z)) / 2, z, 1) })
 			end
 		end
 	end

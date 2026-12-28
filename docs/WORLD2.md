@@ -36,6 +36,11 @@ music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/v
 4. `python assets/blender/world2_view.py --zone 1 --data /tmp/w2.json --packs /tmp/w2draft --draft`
 5. Without `--draft`, `world2_packs.py` writes the real packs to `assets/World2/`.
 
+## Closed in, and blended
+- The rock over the ceiling reaches past the blocks beside it (`rockTop`): beside a wall the ceiling can rise 30 studs from one block to the next, and a layer of one thickness would let the sky in. The check looks for ways out of the cave.
+- Zones run into each other: the light over 120 studs each side of a gate (`World2Light`), the walls along a slanting line (`wallMaterial`), and up to 90 studs from a gate some wall rocks and small things come from the zone behind it (`mixedZone`).
+- Pictures of a gate: `world2_view.py --zone 6 --view border,borderback`.
+
 ## The path
 `assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in). If the pack isn't imported, the builder paints the old terrain path.
 

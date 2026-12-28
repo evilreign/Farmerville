@@ -33,6 +33,7 @@ local M = Enum.Material
 local VOXEL = 4
 local CHUNK = 128
 local FLOOR_Y = -16
+local SOLID = 27 -- studs behind the edge of the floor, past the dark of the animal tunnels
 
 local SCENERY = {} :: { Types.Scenery }
 for i in Layout.ZONES do
@@ -108,6 +109,36 @@ end
 -- The floor of one zone frays into the next for a few studs.
 local FRAY = 14
 
+-- The walls and the ceiling change along one long, slanting line, with no patches of one in
+-- the other. Pale ice and black basalt have a stretch of slate between them.
+local WALL_FRAY, WALL_BETWEEN = 60, 44
+local BETWEEN: { [number]: Enum.Material } = { [6] = M.Slate } -- after this zone
+local function wallMaterial(x: number, z: number): Enum.Material
+	local frayed = math.min(z + math.noise(x / 24, 3.3, 8.1) * WALL_FRAY, Layout.BARRIER_Z)
+	local zone = Layout.zoneOfZ(frayed)
+	for id, material in BETWEEN do
+		if math.abs(frayed - Layout.ZONES[id].bottom) < WALL_BETWEEN / 2 then
+			return material
+		end
+	end
+	return SCENERY[zone.id].wall
+end
+
+-- Near a gate some rocks and small things come from the zone behind it: half of them at the
+-- gate itself, none from MIX studs on.
+local MIX = 90
+local function mixedZone(z: number, rng: Random): Layout.Zone
+	local zone = Layout.zoneOfZ(z)
+	local before, after = Layout.ZONES[zone.id - 1], Layout.ZONES[zone.id + 1]
+	local roll = rng:NextNumber() * 2
+	if before and roll < 1 - (zone.top - z) / MIX then
+		return before
+	elseif after and roll < 1 - (z - zone.bottom) / MIX then
+		return after
+	end
+	return zone
+end
+
 -- The path along the valley is a mesh (assets/blender/world2_paths.py): terrain comes in
 -- blocks of 4 studs, which gives a path stepped edges. Without the meshes it is terrain.
 local PATH_SINK = 0.5 -- SINK in world2_paths.py
@@ -153,9 +184,30 @@ local function buildTerrain()
 	local n = CHUNK // VOXEL
 	local lastYield = os.clock()
 	local paths = hasPaths()
+	local known: { [number]: number } = {}
+	local function roofAt(x: number, z: number): number
+		local key = x * 8192 + z
+		local y = known[key]
+		if not y then
+			y = Layout.ceilingHeight(x, z)
+			known[key] = y
+		end
+		return y
+	end
+	-- How high the rock over a spot goes. Near a wall the ceiling can rise 30 studs from one
+	-- block to the next: unless the rock reaches past the ones beside it, the sky shows.
+	local function rockTop(x: number, z: number): number
+		local highest = -math.huge
+		for dx = -VOXEL, VOXEL, VOXEL do
+			for dz = -VOXEL, VOXEL, VOXEL do
+				highest = math.max(highest, roofAt(x + dx, z + dz))
+			end
+		end
+		return highest + Layout.ROOF_THICKNESS
+	end
 	for cx = x0, x1, CHUNK do
 		for cz = z0, z1, CHUNK do
-			local floors, roofs, floorMats, wallMats = {}, {}, {}, {}
+			local floors, roofs, tops, floorMats, wallMats = {}, {}, {}, {}, {}
 			local top = -math.huge
 			for i = 1, n do
 				for k = 1, n do
@@ -164,18 +216,20 @@ local function buildTerrain()
 					local idx = (i - 1) * n + k
 					if d < reach then
 						floors[idx] = Layout.groundHeight(x, z)
-						roofs[idx] = Layout.ceilingHeight(x, z)
-						local wall = if z > Layout.BARRIER_Z then SCENERY[1].wall else sceneryAt(z).wall
+						-- Deep in the rock there is no room between the floor and the ceiling.
+						roofs[idx] = if d > SOLID then floors[idx] else roofAt(x, z)
+						tops[idx] = rockTop(x, z)
+						local wall = wallMaterial(x, z)
 						floorMats[idx] = if d > 6 then wall else floorMaterial(x, z, paths)
 						wallMats[idx] = wall
-						top = math.max(top, roofs[idx], floors[idx])
+						top = math.max(top, tops[idx], floors[idx])
 					else
 						floors[idx] = false
 					end
 				end
 			end
 			if top > -math.huge then
-				local ceiling = math.ceil((top + Layout.ROOF_THICKNESS) / VOXEL) * VOXEL + VOXEL
+				local ceiling = math.ceil(top / VOXEL) * VOXEL + VOXEL
 				local ny = (ceiling - FLOOR_Y) // VOXEL
 				local mat, occ = table.create(n), table.create(n)
 				for i = 1, n do
@@ -191,7 +245,7 @@ local function buildTerrain()
 							end
 							local roof = roofs[idx]
 							local below = math.clamp((floor - y) / VOXEL, 0, 1)
-							local above = if y < roof + Layout.ROOF_THICKNESS then math.clamp((y + VOXEL - roof) / VOXEL, 0, 1) else 0
+							local above = if y < tops[idx] then math.clamp((y + VOXEL - roof) / VOXEL, 0, 1) else 0
 							if below > 0 or above > 0 then
 								mr[k] = if below >= above then floorMats[idx] else wallMats[idx]
 								or_[k] = math.min(1, below + above)
@@ -416,6 +470,7 @@ end
 
 -- `at(s)` gives the local point on the floor's edge at s studs along the run and the
 -- direction into the open.
+local mixing = Random.new(SEED + 4) -- its own numbers, so the rocks stand where they always did
 local function cliffLine(rng: Random, length: number, at: (number) -> (number, number, number, number), blocked: (number) -> boolean)
 	local s, last = 0, 0
 	while s < length do
@@ -451,7 +506,9 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 		local cx, cz = x - ix * 9, z - iz * 9
 		-- Sits at the level of the floor in front of it: its back is buried in the wall.
 		local floor = groundY(x + ix * 4, z + iz * 4)
-		spawnAt(new(list[pick].name), "Cliffs", Layout.toWorld(cx, floor - 0.4, cz), facing(ix, iz) + rng:NextNumber(-0.12, 0.12), { scale = scale })
+		local other = skinOf(mixedZone(z, mixing)).cliffs[pick] -- as wide as this one
+		local name = if new(other.name) then other.name else list[pick].name
+		spawnAt(new(name), "Cliffs", Layout.toWorld(cx, floor - 0.4, cz), facing(ix, iz) + rng:NextNumber(-0.12, 0.12), { scale = scale })
 		take(cx, cz, 9)
 		take(cx + iz * w * 0.3, cz - ix * w * 0.3, 8)
 		take(cx - iz * w * 0.3, cz + ix * w * 0.3, 8)
@@ -728,8 +785,12 @@ local function buildZone(zone: Layout.Zone, look: Types.Scenery, rng: Random)
 		end)
 	end
 	if next(look.small) then
+		local mix = Random.new(SEED + 30 + zone.id)
 		scatter(look.smallCount, 1.6, nil, function(x, z)
-			put(choose(look.small, rng), "Small", x, z, spin(), { scale = rng:NextNumber(0.8, 1.4), lamp = false, flat = true })
+			local own = choose(look.small, rng)
+			local from = mixedZone(z, mix)
+			local small = SCENERY[from.id].small
+			put(if from ~= zone and next(small) then choose(small, mix) else own, "Small", x, z, spin(), { scale = rng:NextNumber(0.8, 1.4), lamp = false, flat = true })
 			take(x, z, 1.6)
 		end)
 	end
