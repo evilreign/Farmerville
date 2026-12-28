@@ -1,0 +1,860 @@
+"""Farmerville Arthropleura generator (Blender 5.x, run as a Python module).
+
+    python assets/blender/arthropleura.py --preview     # options in zone6_common.py
+
+The giant millipede of the coal forests, 13 studs long, 3 wide and 1.6 tall: a wide, gently arched body of 20
+broad smooth plates that overlap like roof tiles, each with a raised middle lobe and two side lobes that sweep out
+and back to a blunt point; a small round head like a shield, partly under the first plate, with short stalked eyes
+and bent antennae of seven segments (the head as in the 2024 description of the Montceau-les-Mines fossils).
+The real animal had about 30 plates; ours are fewer and bigger. It is kept free of the fossil's tubercles.
+
+What is its own here:
+  * the head, eyes and lids come out of the shared SDF pipeline (zone6_common.py); plates, legs, belly, antennae and
+    jaws are lofted shells that sit in each other, with their own UVs;
+  * the trunk is a line laid out from heading and pitch along the body, `trunk`, with one bone for every two plates;
+  * each leg is one bone, aimed from its hip to its foot. What the foot needs beyond that the hip gives, hidden
+    under the plates. The legs step in a wave that runs from the tail to the head, left and right together.
+
+Clips (24 fps): Idle 72, Walk 18, Run 10, Graze 96, Startle 33, Flee 8, Struggle 24, Exhausted 72, Squint 48.
+Ground speeds (studs/s): Walk 2.37, Run 6.33, Flee 10.20 (printed by the full run).
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bpy  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
+import zone6_common as Z  # noqa: E402
+import zone8_common as Z8  # noqa: E402
+from zone6_common import (FPS, TAU, Part, Rx, Ry, Rz, _len, assign, const_w, ease, find_action, mix, noise3, pulse, rgb,  # noqa: E402
+	rot_x, sd_ellipsoid, sd_roundcone, smoothstep, spline)
+
+PLATE, LEG, BELLY, ANTENNA, JAW = 4, 5, 6, 7, 8  # vertex kinds, after those of zone6_common
+
+AXIS = 0.9  # height of the trunk's bones
+FWD = [("Hips", 1.25), ("Spine", 1.25), ("Spine2", 1.25), ("Chest", 1.15), ("Neck", 0.85), ("Neck2", 0.55)]
+BACK = [("Tail1", 1.2), ("Tail2", 1.1), ("Tail3", 1.0), ("Tail4", 0.9), ("Tail5", 0.9)]
+Y0 = -0.9  # the Hips joint
+Y_FWD = Y0 + np.concatenate([[0], np.cumsum([n for _, n in FWD])])
+Y_BACK = Y0 - np.concatenate([[0], np.cumsum([n for _, n in BACK])])
+Y_HEAD = float(Y_FWD[-1])
+MID = {b: (Y_FWD[i] + Y_FWD[i + 1]) / 2 for i, (b, _) in enumerate(FWD)}
+MID.update({b: (Y_BACK[i] + Y_BACK[i + 1]) / 2 for i, (b, _) in enumerate(BACK)})
+TRUNK = sorted(MID, key=MID.get)  # tail to head
+
+# -- plates: 0 is the collar, the last one the tail plate --
+N_PLATES = 20
+_U = np.linspace(0, 1, N_PLATES)
+PITCH = np.interp(_U, [0, 0.06, 0.25, 0.6, 1], [0.5, 0.54, 0.65, 0.63, 0.42])
+PITCH *= (5.42 + 5.92) / PITCH.sum()
+Y_PLATE = 5.42 - np.cumsum(PITCH) + PITCH / 2
+_c = lambda *p: np.array([spline(u, p) for u in _U])
+WIDTH = _c((0, 0.92), (0.053, 1.2), (0.16, 1.4), (0.33, 1.5), (0.55, 1.42), (0.76, 1.12), (0.9, 0.78), (0.95, 0.62), (1, 0.32))
+TOP = _c((0, 1.32), (0.06, 1.42), (0.2, 1.53), (0.45, 1.56), (0.7, 1.42), (0.9, 1.12), (1, 0.93))
+DROP = _c((0, 0.44), (0.1, 0.62), (0.3, 0.7), (0.6, 0.66), (0.85, 0.44), (1, 0.2))  # from the crown to the tips
+SWEEP = _c((0, 0.02), (0.06, 0.16), (0.2, 0.26), (0.5, 0.3), (0.8, 0.42), (0.94, 0.4), (1, 0.0))  # how far back the tips point
+COLS = np.array([0, 0.24, 0.42, 0.5, 0.58, 0.75, 0.89, 0.97, 1.0])
+COLS = np.concatenate([-COLS[:0:-1], COLS])
+THICK = 0.075
+
+LEGS_OF = list(range(1, 18))  # the plates that carry a pair of legs
+
+
+def plate_edges(k, a):
+	"""(front, rear) edge of plate k at the share a (0 middle, 1 tip) of its width. k and a: arrays."""
+	p, y, sw = PITCH[k], Y_PLATE[k], SWEEP[k]
+	t = np.clip((a - 0.5) / 0.5, 0, 1)
+	tail, collar = k == N_PLATES - 1, k == 0
+	rear = y - 0.62 * p - sw * t ** 1.6
+	tip = y - 0.36 * p - sw  # where the front edge comes down to
+	front = y + 0.62 * p
+	front = front - (front - tip) * (1 - np.sqrt(np.clip(1 - t ** 2.3, 0, 1)))
+	r = np.sqrt(np.clip(1 - np.minimum(a, 1) ** 2, 0, 1))
+	rear = np.where(tail, y + 0.3 * p - 1.05 * p * r, rear)  # rounded
+	front = np.where(tail, y + 0.62 * p - 0.3 * p * a ** 4, front)
+	rear = np.where(collar, rear + 0.3 * p * t ** 2.2, rear)
+	front = np.where(collar, np.minimum(front, y + 0.5 * p), front)
+	return front, rear
+
+
+def plate_top(k, a):
+	"""Height of plate k's middle line at the share a of its width: a raised middle lobe, a fold, and side lobes."""
+	d = DROP[k]
+	t = np.clip((a - 0.5) / 0.5, 0, 1)
+	mid = 0.27 * d * (np.minimum(a, 0.5) / 0.5) ** 2.2
+	side = 0.73 * d * (0.42 * t + 0.58 * t ** 2)
+	fold = 0.05 * np.exp(-((a - 0.5) / 0.05) ** 2) * (k < N_PLATES - 1)
+	return TOP[k] - mid - side - fold
+
+
+def plate_slope(k, a):
+	"""How the back rises (studs a stud, forwards) through plate k, so that a plate lies on the next one."""
+	b, c = max(k - 1, 0), min(k + 1, N_PLATES - 1)
+	z = [plate_top(j, np.minimum(a * WIDTH[k] / WIDTH[j], 1)) for j in (b, c)]
+	return np.clip((z[0] - z[1]) / (Y_PLATE[b] - Y_PLATE[c]), -0.3, 0.6)
+
+
+class Shells:
+	"""Collects lofted shells: positions, faces, a UV for every face corner, and kind, id and a parameter per vertex."""
+
+	def __init__(self):
+		self.V, self.F, self.UV, self.K, self.I, self.T, self.page = [], [], [], [], [], [], 0
+
+	def add(self, verts, faces, uvs, kind, idx, t):
+		"""One closed shell. uvs: for each face its corners' UVs (studs); islands keep apart by themselves."""
+		self.last = verts, faces, uvs, kind, t
+		v = np.asarray(verts, float)
+		vol = 0.0
+		for f in faces:
+			for i in range(1, len(f) - 1):
+				vol += v[f[0]] @ np.cross(v[f[i]], v[f[i + 1]])
+		n = len(self.V)
+		for f, uv in zip(faces, uvs):
+			if vol < 0:
+				f, uv = f[::-1], uv[::-1]
+			self.F.append(tuple(n + i for i in f))
+			self.UV.append([(x + self.page, y) for x, y in uv])
+		self.page += 20
+		self.V += [tuple(x) for x in v]
+		self.K += [kind] * len(v)
+		self.I += [idx] * len(v)
+		self.T += list(np.broadcast_to(t, len(v)))
+
+	def mirror(self, idx):
+		"""The last shell again on the other side, on the same piece of texture."""
+		v, faces, uvs, kind, t = self.last
+		self.page -= 20
+		self.add(np.asarray(v) * [-1, 1, 1], faces, uvs, kind, idx, t)
+
+	def tube(self, pts, radii, sides, kind, idx, t, scale=1.0, up=(0, 0, 1), flat=1.0):
+		"""A closed tube along pts; flat: height over width."""
+		pts, radii = np.asarray(pts, float), np.asarray(radii, float)
+		d = np.gradient(pts, axis=0)
+		d /= _len(d)[:, None]
+		x = np.cross(d, up)
+		x /= _len(x)[:, None]
+		u = np.cross(x, d)
+		a = np.linspace(0, TAU, sides, endpoint=False)
+		V = [p + r * (math.cos(q) * i + flat * math.sin(q) * j) for p, r, i, j in zip(pts, radii, x, u) for q in a]
+		run = np.concatenate([[0], np.cumsum(_len(np.diff(pts, axis=0)) + 0.5 * np.abs(np.diff(radii)))]) * scale
+		w = TAU * radii.max() / sides * scale
+		F, UV = [], []
+		for i in range(len(pts) - 1):
+			for j in range(sides):
+				j1 = (j + 1) % sides
+				F.append((i * sides + j, i * sides + j1, (i + 1) * sides + j1, (i + 1) * sides + j))
+				UV.append([(j * w, run[i]), ((j + 1) * w, run[i]), ((j + 1) * w, run[i + 1]), (j * w, run[i + 1])])
+		cap = lambda i, off: [(off + scale * radii[i] * math.cos(q), scale * radii[i] * math.sin(q)) for q in a]
+		last = (len(pts) - 1) * sides
+		F += [tuple(range(sides))[::-1], tuple(last + j for j in range(sides))]
+		UV += [cap(0, 5)[::-1], cap(-1, 7)]
+		self.add(V, F, UV, kind, idx, np.repeat(t, sides))
+
+
+class Arthropleura(Z8.Zone8Animal):
+	SPECIES = "Arthropleura"
+	VARIANTS = ["RustBrown", "BlackAndGold", "MossGreen", "DarkRed"]
+	CLIPS = {"Idle": 72, "Walk": 18, "Run": 10, "Graze": 96, "Startle": 33, "Flee": 8, "Struggle": 24, "Exhausted": 72}
+	GAITS = {  # exc: how far a foot is swept back while down; waves: steps along the body at one time
+		"Walk": dict(duty=0.62, exc=1.1, lift=0.13, waves=2.0),
+		"Run": dict(duty=0.55, exc=1.45, lift=0.15, waves=1.7),
+		"Flee": dict(duty=0.5, exc=1.7, lift=0.16, waves=1.5),
+	}
+	LEGS = {}  # not the four-legged kind: see `feet`
+	VOXEL = 0.022
+	TRIS = 1040  # the head
+	LO, HI = (-1.6, -6.4, -0.05), (1.6, 7.1, 1.7)
+	SIZE = ((2.8, 3.2), (12.5, 13.6), (1.4, 1.75))
+	TEX_RES, MAX_TRIS, MAX_KB = 2048, 9200, 7168
+	START_AIR = -0.05  # rears up, but its back legs stay down
+	SNOUT_Y, SNOUT_MAX = Y_HEAD + 0.6, 0.25
+	EYE = dict(r=0.15)
+	LID_KIT = dict(cover=0.51, rise=0.25, angry=8)
+	HEAD_LOOK = (0, 0.05, -0.1, 2.6)
+	H0 = np.array([0, Y_HEAD, AXIS])
+	NECK = dict(at=(0, Y_HEAD + 0.07, AXIS), axis=(0, 1, 0), reach=1.5)
+
+	def make_eye(self, sx):
+		f = Z.unit((sx * 0.8, 0.7, 0.14))
+		u = Z.unit(np.array([0, 0, 1.0]) - f[2] * f)
+		c = self.H0 + np.array([sx * 0.67, 0.38, 0.1])
+		return dict(sx=sx, c=c, r=self.EYE["r"], f=f, u=u, s=np.cross(f, u))
+
+	# -- rig --
+	def bones(self):
+		B = {"Root": ((0, 0, 0), (0, 0.4, 0), None)}
+		at = lambda y: (0, float(y), AXIS)
+		for names, ys in ((FWD, Y_FWD), (BACK, Y_BACK)):
+			par = "Root" if names is FWD else "Hips"
+			for i, (b, _) in enumerate(names):
+				B[b] = (at(ys[i]), at(ys[i + 1]), par)
+				par = b
+		h = self.H0
+		B["Head"] = (at(Y_HEAD), at(Y_HEAD + 0.9), "Neck2")
+		self.feelers, self.feet = {}, {}
+		for s, sx in Z.SIDES.items():
+			p = h + np.array(self.ANTENNA) * [sx, 1, 1]
+			B["Antenna" + s] = (tuple(p[0]), tuple(p[3]), "Head")
+			B["Antenna" + s + "2"] = (tuple(p[3]), tuple(p[-1]), "Antenna" + s)
+			B["Mandible" + s] = (tuple(h + [sx * 0.3, 0.6, -0.24]), tuple(h + [sx * 0.2, 0.9, -0.36]), "Head")
+			self.feelers[s] = p
+		for k in LEGS_OF:
+			for s, sx in Z.SIDES.items():
+				pts = self.leg_line(k) * [sx, 1, 1]
+				y = float(pts[0][1])
+				par = min(TRUNK, key=lambda b: abs(MID[b] - y))
+				B[f"Leg{s}{k}"] = (tuple(pts[0]), tuple(pts[-1]), par)
+				self.feet[f"Leg{s}{k}"] = dict(k=k, sx=sx, hip=Vector(pts[0]), foot=Vector((pts[-1][0], pts[-1][1], 0)), parent=par)
+		return B
+
+	# Right antenna from the Head joint: out, up a little, then bent down and forwards; seven segments.
+	ANTENNA = [(0.34, 0.72, 0.03), (0.47, 0.86, 0.12), (0.59, 1.0, 0.17), (0.7, 1.15, 0.16), (0.78, 1.3, 0.08), (0.83, 1.43, -0.03), (0.86, 1.54, -0.15), (0.87, 1.63, -0.28)]
+
+	@staticmethod
+	def leg_line(k):
+		"""Right leg of plate k: joints from the hip, hidden in the belly, over the knee to the foot."""
+		w, z = WIDTH[k], TOP[k] - DROP[k]
+		y, up = Y_PLATE[k] - 0.1 * PITCH[k], float(plate_top(k, 0.62)) - 0.235
+		return np.array([(0.3 * w, y + 0.06, min(0.72, up)), (0.58 * w, y + 0.05, up), (0.78 * w, y + 0.02, up - 0.12), (0.89 * w, y - 0.06, 0.45 * up), (0.965 * w, y - 0.15, 0.05)])
+
+	@staticmethod
+	def trunk_weights(y):
+		"""{bone: weight} of the trunk at y."""
+		y = np.asarray(y, float)
+		return {b: np.interp(y, [MID[c] for c in TRUNK], [float(c == b) for c in TRUNK]) for b in TRUNK}
+
+	# -- the head --
+	def parts(self):
+		h, out = self.H0, []
+		H = lambda x, y, z: (x, h[1] + y, h[2] + z)
+
+		def add(name, sdf, k):
+			out.append(Part(name, sdf, k, const_w(Head=1), "head"))
+		tilt = rot_x(-19)
+		add("neck", lambda P: sd_roundcone(P, H(0, -0.3, -0.06), H(0, 0.2, -0.02), 0.34, 0.36), 0)
+		add("shield", lambda P: sd_ellipsoid(P, H(0, 0.42, -0.01), (0.62, 0.6, 0.33), tilt), 0.12)
+		add("rim", lambda P: sd_ellipsoid(P, H(0, 0.43, -0.1), (0.655, 0.635, 0.13), tilt), 0.14)
+		add("face", lambda P: sd_ellipsoid(P, H(0, 0.32, -0.23), (0.45, 0.46, 0.2)), 0.08)
+		for sx in (-1, 1):
+			e = self.make_eye(sx)
+			add(f"cheek{sx}", lambda P, sx=sx: sd_ellipsoid(P, H(sx * 0.27, 0.5, -0.29), (0.17, 0.22, 0.14)), 0.08)
+			back = e["c"] - 0.075 * e["f"]
+			add(f"stalk{sx}", lambda P, sx=sx, b=tuple(back): sd_roundcone(P, H(sx * 0.4, 0.3, 0.02), b, 0.15, 0.198), 0.1)
+		return out
+
+	# -- mesh --
+	def build_mesh(self):
+		box, h = (self.LO, self.HI), self.H0
+		self.LO, self.HI = tuple(h + [-1.05, -0.85, -0.65]), tuple(h + [1.05, 1.25, 0.6])
+		ob = Z.Animal.build_mesh(self)
+		self.LO, self.HI = box
+		me = ob.data
+		V, F = [tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]
+		self.n_head = len(F)
+		S = self.shells()
+		n = len(V)
+		F += [tuple(n + i for i in f) for f in S.F]
+		self.kind = np.concatenate([self.kind, S.K]).astype(int)
+		self.side = np.concatenate([self.side, np.full(len(S.V), "")])
+		self.idx = np.concatenate([np.zeros(n, int), S.I]).astype(int)
+		self.par = np.concatenate([np.zeros(n), S.T]).astype(float)
+		self.shell_uv = S.UV
+		new = bpy.data.meshes.new("Body")
+		new.from_pydata(V + S.V, [], F)
+		new.update()
+		new.shade_smooth()
+		ob.data = new
+		bpy.data.meshes.remove(me)
+		new.name = "Body"
+		return ob
+
+	def shells(self):
+		S = Shells()
+		a, n = np.abs(COLS), len(COLS)
+		for k in range(N_PLATES):
+			front, rear = plate_edges(np.full(n, k), a)
+			x, z = COLS * WIDTH[k], plate_top(k, a)
+			s, slope = min(1.0, PITCH[k] / 0.55), plate_slope(k, a)
+			# Rows from front to rear: tucked under the plate before, then rising to a thick rounded rear lip.
+			rows = []
+			for v, dz, dy in ((1.0, -0.09 if k else -0.05, 0), (0.7, -0.015, 0), (0.24, 0.045, 0), (0.0, 0.05, 0.035), (0.0, 0.05 - THICK * 0.55, 0.0), (0.0, 0.05 - THICK * 1.25, 0.05)):
+				room = np.minimum(1, (front - rear) / 0.3)  # thinner towards the tips
+				y = rear + v * (front - rear) + dy * room
+				rows.append(np.stack([x, y, z + slope * (y - Y_PLATE[k]) + dz * s * (0.35 + 0.65 * room)], 1))
+			V = np.concatenate(rows)
+			m = len(rows)
+			across = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))])
+			hid = rows[1][:, 1] + (0.4 if k else 1) * (rows[0][:, 1] - rows[1][:, 1])  # mostly under the plate before: fewer texels
+			down = [hid, rows[1][:, 1], rows[2][:, 1], rows[3][:, 1], rows[3][:, 1] - 0.055, rows[3][:, 1] - 0.115]
+			F, UV = [], []
+			for i in range(m - 1):
+				for j in range(n - 1):
+					F.append((i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j))
+					UV.append([(across[j], down[i][j]), (across[j + 1], down[i][j + 1]), (across[j + 1], down[i + 1][j + 1]), (across[j], down[i + 1][j])])
+			q = 0.18  # the underside is hardly seen
+			for j in range(n - 1):
+				F.append(((m - 1) * n + j, (m - 1) * n + j + 1, j + 1, j))
+				UV.append([(8 + q * across[j], q * rows[-1][j, 1]), (8 + q * across[j + 1], q * rows[-1][j + 1, 1]), (8 + q * across[j + 1], q * rows[0][j + 1, 1]), (8 + q * across[j], q * rows[0][j, 1])])
+			for j in (0, n - 1):
+				f = tuple(i * n + j for i in range(m))
+				f = f if j == 0 else f[::-1]
+				F.append(f)
+				UV.append([(12 + j + V[i][1], V[i][2]) for i in f])
+			S.add(V, F, UV, PLATE, k, np.repeat([0, 0, 0, 0, 0.6, 1.0], n))
+		for i, (name, L) in enumerate(self.feet.items()):
+			if L["sx"] > 0:  # the pair is laid left, right
+				S.mirror(i)
+				continue
+			p = self.leg_line(L["k"]) * [L["sx"], 1, 1]
+			s = min(1.0, 0.62 + 0.42 * WIDTH[L["k"]] / 1.5)
+			# Three visible segments, each a little wider at its far end, and a blunt foot.
+			q = lambda i, t: p[i] + (p[i + 1] - p[i]) * t
+			line = [p[0], q(1, 0.92), q(2, 0.1), q(2, 0.92), q(3, 0.12), q(3, 0.6), p[4]]
+			rad = np.array([0.12, 0.158, 0.135, 0.143, 0.112, 0.086, 0.03]) * s
+			line[-1] = line[-1] * [1, 1, 0] + [0, 0, rad[-1] * 0.4]
+			S.tube(line, rad, 6, LEG, i, [0, 1.92, 2.1, 2.92, 3.12, 3.6, 4.0], up=(0, 1, 0), scale=0.8)
+		ys = np.linspace(Y_HEAD - 0.1, Y_PLATE[-1] - 0.1, 12)
+		w = np.interp(-ys, -Y_PLATE, WIDTH) * 0.52
+		top = np.interp(-ys, -Y_PLATE, TOP) - 0.2
+		bottom = np.interp(ys, [-6.3, -4.5, -2, 4, 5.3], [0.6, 0.44, 0.34, 0.36, 0.52])
+		mid = (top + bottom) / 2
+		n0 = len(S.V)
+		S.tube(np.stack([0 * ys, ys, mid], 1), w, 10, BELLY, 0, np.zeros(12), scale=0.18)
+		for i in range(n0, len(S.V)):  # as high as there is room between the plates and the ground
+			j = (i - n0) // 10
+			x, y, z = S.V[i]
+			S.V[i] = (x, y, mid[j] + (z - mid[j]) / w[j] * (top[j] - bottom[j]) / 2)
+		for i, (s, sx) in enumerate(Z.SIDES.items()):
+			p = self.feelers[s]
+			line, rad, t = [], [], []
+			for j in range(7):  # each segment widens a little to its far end
+				r = 0.072 - 0.0045 * j
+				line += [p[j] + (p[j + 1] - p[j]) * 0.08, p[j] + (p[j + 1] - p[j]) * 0.9]
+				rad += [r * 0.82, r * 1.06]
+				t += [j + 0.08, j + 0.9]
+			rad[-1] *= 0.75
+			S.tube(line, rad, 5, ANTENNA, i, t, scale=1.3)
+			q = self.H0 + np.array([(0.27, 0.56, -0.28), (0.28, 0.72, -0.36), (0.22, 0.84, -0.43), (0.125, 0.89, -0.475), (0.04, 0.88, -0.5)]) * [sx, 1, 1]
+			S.tube(q, [0.1, 0.105, 0.09, 0.065, 0.03], 7, JAW, i, [0, 1, 2, 3, 4], scale=1.4, flat=0.8)
+		return S
+
+	def unwrap(self, ob):
+		me = ob.data
+		bpy.context.view_layer.objects.active = ob
+		ob.select_set(True)
+		for p in me.polygons:
+			p.select = p.index < self.n_head
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		me = ob.data
+		uv = me.uv_layers.active.data
+		area = lambda q: abs(sum(q[i][0] * q[i - 1][1] - q[i - 1][0] * q[i][1] for i in range(len(q)))) / 2
+		head = [p for p in me.polygons if p.index < self.n_head]
+		size = math.sqrt(sum(p.area for p in head) / sum(area([uv[i].uv for i in p.loop_indices]) for p in head))
+		for p in head:
+			k = self.kind[p.vertices[0]]
+			s = size * (2.6 if k == Z.EYE else 1.3 if k != Z.BODY else 1.45 if p.center.y > Y_HEAD + 0.05 else 0.4)
+			for i in p.loop_indices:
+				uv[i].uv = uv[i].uv * s + Vector((-100 * s, 0))  # kinds of a different scale must not overlap
+		for p, corners in zip(list(me.polygons)[self.n_head:], self.shell_uv):
+			for i, c in zip(p.loop_indices, corners):
+				uv[i].uv = (c[0] + 100, c[1] + 100)
+		bpy.ops.object.mode_set(mode="EDIT")
+		bpy.ops.mesh.select_all(action="SELECT")
+		bpy.ops.uv.select_all(action="SELECT")
+		bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=0.003, merge_overlap=True)
+		bpy.ops.object.mode_set(mode="OBJECT")
+		me = ob.data
+		uv = me.uv_layers.active.data
+		pl = [p for p in list(me.polygons)[self.n_head:] if self.kind[p.vertices[0]] == PLATE and p.normal.z > 0.3]
+		dens = math.sqrt(sum(area([uv[i].uv for i in p.loop_indices]) for p in pl) / sum(p.area for p in pl))
+		print(f"texture: {dens * self.TEX_RES:.0f} texels a stud on the plates at {self.TEX_RES}", flush=True)
+
+	def skin(self, ob, arm):
+		P = np.array([v.co[:] for v in ob.data.vertices])
+		W = {b: np.zeros(len(P)) for b in self.B}
+		K, I, T = self.kind, self.idx, self.par
+		for s in Z.SIDES:
+			W["Lid" + s][(self.side == s) & (K == Z.LID_UP)] = 1
+			W["LidLow" + s][(self.side == s) & (K == Z.LID_LOW)] = 1
+		W["Head"][(K == Z.BODY) | (K == Z.EYE)] = 1
+		m = K == PLATE  # a plate is stiff: one mix of bones for the whole plate
+		for b, w in self.trunk_weights(Y_PLATE[np.where(m, I, 0)]).items():
+			W[b][m] = w[m]
+		m = K == BELLY
+		for b, w in self.trunk_weights(P[:, 1]).items():
+			W[b][m] = w[m]
+		for i, name in enumerate(self.feet):
+			W[name][(K == LEG) & (I == i)] = 1
+		for i, s in enumerate(Z.SIDES):
+			m = (K == ANTENNA) & (I == i)
+			w = smoothstep(2.2, 3.8, T)
+			W["Antenna" + s][m], W["Antenna" + s + "2"][m] = 1 - w[m], w[m]
+			W["Mandible" + s][(K == JAW) & (I == i)] = 1
+		for b in self.B:
+			g = ob.vertex_groups.new(name=b)
+			for i in np.nonzero(W[b] > 0.02)[0]:
+				g.add([int(i)], float(W[b][i]), "REPLACE")
+		ob.modifiers.new("Armature", "ARMATURE").object = arm
+		ob.parent = arm
+		self.foot_verts = {name: np.nonzero((K == LEG) & (I == i) & (T > 3.3))[0] for i, name in enumerate(self.feet)}
+		self.leg_verts = {name: P[(K == LEG) & (I == i)] for i, name in enumerate(self.feet)}
+		self.rest_verts = P
+
+	# -- coat --
+	COATS = {
+		"RustBrown": dict(coat=rgb(172, 86, 36), deep=rgb(104, 46, 24), pale=rgb(222, 142, 70), side=rgb(196, 106, 44), rear=rgb(58, 27, 20), worn=rgb(236, 182, 122),
+			leg=rgb(182, 104, 52), leg2=rgb(92, 46, 28), head=rgb(158, 74, 32), under=rgb(140, 86, 54), iris=rgb(222, 150, 44)),
+		"BlackAndGold": dict(coat=rgb(50, 48, 52), deep=rgb(30, 29, 34), pale=rgb(82, 78, 78), side=rgb(56, 53, 56), rear=rgb(52, 36, 18), worn=rgb(255, 222, 130), band=rgb(228, 166, 48),
+			leg=rgb(206, 148, 50), leg2=rgb(56, 48, 46), head=rgb(58, 55, 58), under=rgb(96, 82, 66), iris=rgb(240, 172, 40)),
+		"MossGreen": dict(coat=rgb(104, 122, 56), deep=rgb(62, 82, 42), pale=rgb(158, 170, 92), side=rgb(122, 136, 64), rear=rgb(40, 50, 28), worn=rgb(204, 208, 134),
+			leg=rgb(142, 138, 78), leg2=rgb(74, 80, 46), head=rgb(92, 108, 50), under=rgb(134, 130, 86), iris=rgb(226, 156, 48)),
+		"DarkRed": dict(coat=rgb(140, 36, 34), deep=rgb(84, 20, 26), pale=rgb(192, 74, 56), side=rgb(158, 46, 38), rear=rgb(48, 14, 20), worn=rgb(232, 132, 100),
+			leg=rgb(176, 78, 52), leg2=rgb(92, 34, 32), head=rgb(122, 30, 32), under=rgb(140, 78, 62), iris=rgb(236, 168, 56)),
+	}
+
+	def rasterize(self, ob, res):
+		"""Also keeps, for every texel, which plate or leg it is on and the shell's own parameter."""
+		out = Z.Animal.rasterize(self, ob, res)
+		me = ob.data
+		uvd = me.uv_layers.active.data
+		self.t_id, self.t_par = np.zeros((res, res), int), np.zeros((res, res))
+		for tri in me.loop_triangles:
+			vi = list(tri.vertices)
+			if self.kind[vi[0]] < PLATE:
+				continue
+			uv = np.array([uvd[li].uv[:] for li in tri.loops]) * res - 0.5
+			x0, y0 = np.maximum(np.floor(uv.min(0)).astype(int) - 1, 0)
+			x1, y1 = np.minimum(np.ceil(uv.max(0)).astype(int) + 1, res - 1)
+			px = np.stack([g.ravel() for g in np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))], 1)
+			a, v0, v1 = uv[0], uv[1] - uv[0], uv[2] - uv[0]
+			den = v0[0] * v1[1] - v1[0] * v0[1]
+			if abs(den) < 1e-12:
+				continue
+			d = px - a
+			l1, l2 = (d[:, 0] * v1[1] - v1[0] * d[:, 1]) / den, (v0[0] * d[:, 1] - d[:, 0] * v0[1]) / den
+			L = np.stack([1 - l1 - l2, l1, l2], 1)
+			ok = (L > -0.02).all(1)
+			at = (px[ok][:, 1], px[ok][:, 0])
+			self.t_id[at], self.t_par[at] = self.idx[vi[0]], L[ok] @ self.par[vi]
+		return out
+
+	def paint_all(self, raster, variant):
+		M, K = raster[2], raster[3]
+		skin = K[M] != Z.EYE
+		self.now = K[M][skin], self.t_id[M][skin], self.t_par[M][skin]
+		return Z.Animal.paint_all(self, raster, variant)
+
+	def regions(self, P):
+		return np.zeros(len(P))
+
+	def paint(self, P, N, region, variant):
+		C = self.COATS[variant]
+		K, I, T = self.now if len(self.now[0]) == len(P) else (np.zeros(len(P), int),) * 3
+		col = np.tile(C["coat"], (len(P), 1))
+		for kinds, brush in (((Z.BODY, Z.LID_UP, Z.LID_LOW), self.paint_head), ((PLATE,), self.paint_plates), ((LEG,), self.paint_legs),
+				((ANTENNA,), self.paint_antennae), ((JAW,), self.paint_jaws), ((BELLY,), self.paint_belly)):
+			m = np.isin(K, kinds)
+			if m.any():
+				col[m] = brush(P[m], N[m], I[m], T[m], C)
+		return col
+
+	@staticmethod
+	def clouds(P, k=1.0):
+		"""Soft mottling, -1..1: large clouds with finer ones in them."""
+		q = P * [1.5, 1.9, 1.5] * k
+		q = q + 0.6 * (noise3(P * 2.3 * k + 9)[:, None] - 0.5)
+		v = 0.5 * noise3(q + 3) + 0.3 * noise3(q * 2.3 + 17) + 0.2 * noise3(q * 5.1 + 31)
+		return np.clip((v - 0.5) * 3.6, -1, 1)
+
+	@staticmethod
+	def grain(P, along):
+		"""Fine fibres of the shell, -1..1: noise drawn out along the axis `along` (0, 1 or 2)."""
+		out = 0
+		for f, s, w in ((26, 7, 0.45), (58, 5, 0.35), (105, 9, 0.2)):
+			q = np.full(3, float(f))
+			q[along] = s
+			out = out + w * (noise3(P * q + f) * 2 - 1)
+		return np.clip(out * 1.7, -1, 1)
+
+	@staticmethod
+	def shell(P):
+		"""The fine figure of polished shell, -1..1: thin, crossing veins like tortoiseshell, and a very fine grain."""
+		q = P + 0.09 * (noise3(P * 6 + 5)[:, None] - 0.5)
+		vein = sum(w * smoothstep(0.1, 0.0, np.abs(noise3(q * f + f) - 0.5)) for f, w in ((5.0, 0.5), (10.5, 0.35)))
+		return np.clip(0.9 * (noise3(P * 34) - 0.5) + 0.8 * (noise3(P * 71) - 0.5) + 0.15 - vein, -1, 1)
+
+	def paint_plates(self, P, N, k, T, C):
+		x, y = P[:, 0], P[:, 1]
+		a, p, w = np.abs(x) / WIDTH[k], PITCH[k], WIDTH[k]
+		a = np.minimum(a, 1.0)
+		front, rear = plate_edges(k, a)
+		d = np.maximum(y - rear, 0)
+		cloud, fine = self.clouds(P), self.shell(P)
+		col = mix(np.tile(C["coat"], (len(P), 1)), C["side"], smoothstep(0.46, 0.56, a))
+		col = mix(col, C["deep"], 0.7 * smoothstep(0.05, 0.5, cloud + 0.12 * fine))
+		col = mix(col, C["pale"], 0.38 * smoothstep(0.1, 0.65, -cloud + 0.12 * fine))
+		col = mix(col, C["pale"], 0.3 * smoothstep(0.35 * p, 0.95 * p, d))  # lighter where the plate before it wears it
+		# Every plate a shade of its own, darker along the middle of the back.
+		col = col * (1 + 0.05 * np.sin(k * 2.4))[:, None]
+		col = mix(col, C["deep"], 0.3 * smoothstep(0.26, 0.0, a) * smoothstep(1.0, 0.2, np.abs(cloud)))
+		wave = 0.012 * (noise3(P * 4) - 0.5) + 0.006 * (noise3(P * 17) - 0.5)
+		tip = (1 - a) * w * 1.5 + 0.02
+		e = np.where(a > 0.6, np.minimum(d, np.maximum(tip, 0)), d) + wave  # distance from the free edge
+		if "band" in C:
+			gold = smoothstep(0.045, 0.07, e) * smoothstep(0.27, 0.235, e + 0.03 * cloud)
+			g = np.tile(C["band"], (len(P), 1)) * (1 + 0.1 * cloud + 0.13 * smoothstep(0.24, 0.08, e) - 0.06)[:, None]
+			col = mix(col, g, gold)
+		else:
+			gold = 0
+			col = mix(col, C["rear"], 0.78 * smoothstep(0.22, 0.05, e) * (1 - 0.25 * cloud))
+		# Growth lines: fine, uneven, close to the free edge and fading out on the plate.
+		q = e / 0.026 + 0.8 * noise3(P * 3 + 40)
+		line = np.abs(q - np.round(q)) * 2  # 0 on a line, 1 between
+		vary = 0.45 + 0.75 * noise3(np.stack([np.round(q) * 7.3, k * 3.1, x * 2.2], 1))
+		fade = smoothstep(0.18, 0.08, e) * smoothstep(0.02, 0.05, e)
+		tone = 1 - vary * fade * (0.17 * smoothstep(0.5, 0.05, line) - 0.08 * smoothstep(0.5, 0.95, line))
+		tone = tone + 0.06 * fine
+		# Worn rear ridge, broken up by the fibres; the lip under it is dark.
+		ridge = smoothstep(0.05, 0.028, d + wave * 0.6) * (T < 0.05)
+		col = mix(col, C["worn"], ridge * np.clip(0.55 + 0.45 * cloud + 0.35 * fine, 0.1, 0.9))
+		col = mix(col, C["rear"], 0.85 * smoothstep(0.1, 0.55, T))
+		# Painted light: a soft polished sheen on the crown of each lobe, a fold between the lobes, and shade under
+		# the plate in front.
+		crown = np.exp(-(a / 0.3) ** 2) + 0.75 * np.exp(-((a - 0.67) / 0.11) ** 2)
+		at = (d + 0.05 * (noise3(P * 2.2 + 70) - 0.5)) / p
+		sheen = crown * (0.5 * np.exp(-((at - 0.55) / 0.2) ** 2) + 0.42 * smoothstep(0.13, 0.03, np.abs(at - 0.62)) * (0.75 + 0.35 * fine)) * (N[:, 2] > 0.2) * (1 - gold * 0.6)
+		fold = np.exp(-((a - 0.5) / 0.022) ** 2)
+		tone = tone * (1 - 0.3 * fold) * (0.95 + 0.09 * smoothstep(0.3, 1.0, N[:, 2]))
+		col = col * tone[:, None]
+		col = col + (np.array([1.0, 0.97, 0.9]) * 0.17 + 0.13 * C["pale"]) * np.maximum(sheen, 0)[:, None]
+		before = np.maximum(k - 1, 0)
+		aw = np.minimum(np.abs(x) / WIDTH[before], 1)
+		gap = plate_edges(before, aw)[1] - y
+		under = (k > 0) & (np.abs(x) < WIDTH[before])
+		shade = np.where(under, smoothstep(0.13, -0.01, gap), 0)
+		col = col * (1 - 0.5 * shade)[:, None]
+		return mix(col, C["under"] * 0.5, smoothstep(-0.1, -0.5, N[:, 2]))
+
+	def paint_legs(self, P, N, i, T, C):
+		P = np.abs(P)  # left and right share their texture
+		cloud, fine = self.clouds(P, 2.0), self.shell(P)
+		seg = T - np.floor(T)
+		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"], 0.45 * smoothstep(0.0, 0.9, cloud))
+		col = mix(col, C["leg2"], 0.8 * smoothstep(3.35, 3.6, T))
+		col = mix(col, C["leg2"] * 0.8, 0.75 * smoothstep(0.12, 0.0, np.minimum(np.abs(T - 2.02), np.abs(T - 3.02))))
+		col = mix(col, C["worn"], 0.3 * smoothstep(0.62, 0.8, seg) * smoothstep(0.93, 0.84, seg))
+		tone = 1 + 0.07 * fine
+		return col * (tone * (0.86 + 0.2 * smoothstep(-0.6, 0.8, N[:, 2])))[:, None] * (0.6 + 0.4 * smoothstep(0.6, 1.5, T))[:, None]
+
+	def paint_antennae(self, P, N, i, T, C):
+		seg = T - np.floor(T)
+		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"], 0.6 * smoothstep(3, 7, T))
+		col = mix(col, C["leg2"] * 0.75, 0.7 * smoothstep(0.2, 0.05, np.minimum(seg, 1 - seg)))
+		return col * (0.92 + 0.16 * smoothstep(-0.7, 0.8, N[:, 2]) + 0.06 * self.grain(P, 1))[:, None]
+
+	def paint_jaws(self, P, N, i, T, C):
+		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"] * 0.7, smoothstep(1.9, 3.6, T))
+		return col * (0.85 + 0.2 * smoothstep(-0.7, 0.8, N[:, 2]) + 0.06 * self.grain(P, 1))[:, None]
+
+	def paint_belly(self, P, N, i, T, C):
+		q = P[:, 1] / 0.6
+		seam = smoothstep(0.08, 0.0, np.abs(q - np.round(q)))
+		return np.tile(C["under"], (len(P), 1)) * (0.55 + 0.07 * self.clouds(P) - 0.1 * seam)[:, None]
+
+	def paint_head(self, P, N, i, T, C):
+		q = P - self.H0
+		x, y, z = q.T
+		cloud, fine = self.clouds(P, 1.6), self.shell(P)
+		col = mix(np.tile(C["head"], (len(P), 1)), C["deep"], 0.55 * smoothstep(0.0, 0.8, cloud))
+		col = mix(col, C["pale"], 0.35 * smoothstep(0.1, 0.8, -cloud))
+		# Distance from the middle of the shield, in its own tilted plane: the rim is at 1.
+		r = np.sqrt((x / 0.665) ** 2 + ((y - 0.42) / 0.65) ** 2)
+		upper = smoothstep(-0.15, 0.2, N[:, 2]) * smoothstep(-0.02, 0.06, y)
+		wave = 0.03 * (noise3(P * 6) - 0.5)
+		s = (r + wave * 0.5) / 0.045
+		line = np.abs(s - np.round(s)) * 2
+		ahead = smoothstep(0.1, 0.4, y)
+		tone = 1 - upper * ahead * smoothstep(0.74, 0.9, r) * (0.14 * smoothstep(0.42, 0.05, line) - 0.06 * smoothstep(0.6, 0.95, line)) + 0.07 * fine
+		if "band" in C:
+			col = mix(col, C["band"] * (1 + 0.08 * cloud)[:, None], upper * ahead * smoothstep(0.8, 0.84, r + wave) * smoothstep(0.985, 0.95, r + wave))
+		else:
+			col = mix(col, C["rear"], 0.4 * upper * ahead * smoothstep(0.78, 0.95, r))
+		rim = ahead * smoothstep(0.94, 0.985, r) * smoothstep(-0.35, 0.1, N[:, 2])
+		col = mix(col, C["worn"], rim * np.clip(0.5 + 0.15 * fine + 0.2 * cloud, 0.1, 0.8))
+		# The face under the shield: paler, with a dark mouth between the jaws.
+		face = smoothstep(0.05, -0.3, N[:, 2]) * smoothstep(-0.02, -0.14, z)
+		face = np.maximum(face, smoothstep(-0.2, -0.26, z))
+		low = mix(C["under"], C["leg"], 0.5) * (0.88 + 0.1 * cloud + 0.05 * fine)[:, None]
+		col = mix(col, low, 0.92 * face)
+		col = mix(col, C["leg2"] * 0.4, 0.8 * smoothstep(1.3, 0.8, _len((q - [0, 0.76, -0.36]) / [0.2, 0.2, 0.08])))
+		sheen = np.exp(-((x / 0.34) ** 2 + ((y - 0.5) / 0.2) ** 2)) * smoothstep(0.4, 0.9, N[:, 2])
+		# Dark ring where the eye sits in its stalk.
+		for e in self.eyes.values():
+			t = _len(P - e["c"]) / e["r"]
+			col = mix(col, C["rear"], 0.55 * smoothstep(1.3, 1.08, t))
+		tone = tone * (0.9 + 0.14 * smoothstep(-0.3, 0.8, N[:, 2]))
+		shade = smoothstep(0.24, 0.1, y) * upper * smoothstep(0.62, 0.5, np.abs(x))
+		col = col * (tone * (1 - 0.35 * shade))[:, None]
+		return col + (np.array([1.0, 0.97, 0.9]) * 0.1 + 0.1 * C["pale"]) * (sheen * (0.8 + 0.4 * fine))[:, None]
+
+	def eye_look(self, variant):
+		return dict(iris=self.COATS[variant]["iris"], pupil=28, ring=46, slit=1.0, ball=rgb(34, 24, 24))
+
+	# -- movement --
+	def shape(self, clip, t, f):
+		"""One frame. heading, pitch, roll: degrees as functions of y along the rest body; at: (x, z) of the Hips off
+		their rest place; head: (yaw, pitch, roll) on top of the neck's; feel: (swing out, lift, bend) of the left and right
+		antenna; jaw: how far the mandibles open (degrees); splay: how far the feet stand out."""
+		s = lambda n, ph=0.0: math.sin(TAU * (n * t + ph))
+		q = lambda *p: spline(f, p)
+		zero = lambda y: 0 * y
+		out = dict(heading=zero, pitch=zero, roll=zero, at=(0, 0), head=(0, 0, 0), feel=((0, 0, 0), (0, 0, 0)), jaw=0, splay=0, wiggle=0)
+		if clip in self.GAITS:
+			k = {"Walk": 1.0, "Run": 1.3, "Flee": 1.5}[clip]
+			wv = {"Walk": 1.0, "Run": 1.0, "Flee": 1.0}[clip]
+			out.update(
+				heading=lambda y: 5.0 * k * np.sin(TAU * (y / 11 + wv * t)) * (0.6 + 0.4 * smoothstep(-1, -5, y) + 0.3 * smoothstep(1, 5, y)),
+				pitch=lambda y: 1.3 * k * np.sin(TAU * (y / 5.5 - t)),
+				at=(0.09 * k * s(1, 0.1), 0.015 * k * s(2)),
+				head=(-3 * k * s(1, 0.45), 2 * k * s(1, 0.2), 0))
+			if clip == "Walk":
+				out["feel"] = ((7 * s(1), 9 * s(1, 0.2), 8 * s(1, 0.4)), (7 * s(1, 0.5), 9 * s(1, 0.7), 8 * s(1, 0.9)))
+			else:  # laid back
+				out["feel"] = tuple((28 + 4 * s(1, p), 6 * s(1, p), 14) for p in (0, 0.5))
+		elif clip == "Idle":
+			br = 0.5 - 0.5 * math.cos(TAU * 2 * t)
+			look = q((0, 0), (14, 0), (24, 9), (38, 9), (50, -7), (62, -7), (72, 0))
+			out.update(at=(0, 0.03 * br), pitch=lambda y: 0.5 * br * np.sin(TAU * y / 9), heading=lambda y: look * 0.3 * smoothstep(3, 5, y) + 2.5 * s(1) * smoothstep(-3, -5.5, y),
+				head=(look * 0.75, 2.5 * s(2, 0.1), 2 * s(1, 0.2)), jaw=4 * pulse(t, 0.3, 0.05) + 4 * pulse(t, 0.4, 0.05),
+				feel=((12 * s(2) + 6 * s(3, 0.2), 14 * s(3, 0.1) + 6 * s(1), 12 * s(4, 0.3)), (12 * s(1, 0.3) + 7 * s(3, 0.6), 14 * s(2, 0.45) + 7 * s(5), 12 * s(3, 0.1))))
+		elif clip == "Graze":
+			down = 1.0 - 0.18 * pulse(t, 0.62, 0.12)
+			chew = 0.5 - 0.5 * math.cos(TAU * 12 * t)
+			move = 7 * s(1)
+			tap = lambda ph: max(0.0, s(6, ph)) ** 2
+			out.update(pitch=lambda y: -6.5 * down * smoothstep(3.1, 4.6, y) + 0.5 * s(2) * np.sin(TAU * y / 9), heading=lambda y: move * smoothstep(3, 5, y), at=(0, 0.02 * s(2)),
+				head=(move * 0.9, -6 * down + 1.6 * chew, 2 * s(1, 0.2)), jaw=16 * chew * (1 - pulse(t, 0.62, 0.1)),
+				feel=((7 * s(2), 24 - 20 * tap(0), 9 * s(3)), (7 * s(2, 0.4), 24 - 20 * tap(0.5), 9 * s(3, 0.4))))
+		elif clip == "Startle":
+			up = q((0, 0), (3, -0.08), (9, 0.95), (12, 1), (20, 0.95), (28, 0.12), (33, 0))
+			shake = up * math.sin(f * 1.5)
+			out.update(pitch=lambda y: up * np.interp(y, [0.2, 1.4, 2.6, 3.6, 4.6, 5.4], [0, 16, 42, 52, 34, 14]), heading=lambda y: 5 * shake * smoothstep(1, 4, y),
+				at=(0, -0.1 * max(up, 0)), head=(6 * shake, -16 * up, 0), jaw=26 * max(up, 0), splay=0.12 * max(up, 0), wiggle=max(up, 0),
+				feel=((-14 * up, 26 * up + 6 * shake, -12 * up), (-14 * up, 26 * up - 6 * shake, -12 * up)))
+		elif clip == "Struggle":
+			b = 0.5 + 0.5 * s(2)
+			out.update(heading=lambda y: 17 * np.sin(TAU * (y / 9.5 + t)) * smoothstep(0.3, 3.5, np.abs(y - Y0)),
+				roll=lambda y: 15 * np.sin(TAU * (y / 13 + t + 0.15)) * (0.4 + 0.6 * smoothstep(0.5, 4, np.abs(y - Y0))),
+				pitch=lambda y: 24 * b * smoothstep(0.6, 3.2, y) * smoothstep(6.2, 4.2, y) - 22 * (1 - b) * smoothstep(-1.8, -4.2, y),
+				at=(0.14 * s(1, 0.2), 0.07 * s(2, 0.2)), head=(15 * s(1, 0.6), 8 * s(2, 0.3), 9 * s(1)), jaw=14 + 10 * s(3), wiggle=1,
+				feel=((14 * s(2), 18 * s(2, 0.2), 16 * s(2, 0.4)), (14 * s(2, 0.5), 18 * s(2, 0.7), 16 * s(2, 0.9))))
+		elif clip == "Exhausted":
+			br = 0.5 - 0.5 * math.cos(TAU * 3 * t)
+			out.update(at=(0, -0.17 + 0.07 * br), pitch=lambda y: -4.5 * smoothstep(2.6, 4.6, y) - 1.6 * br * smoothstep(1.5, 4, y) + 2.2 * br * smoothstep(-2, -4.5, y) + 1.5 * smoothstep(-2, -4.5, y),
+				heading=lambda y: 4 * np.sin(TAU * y / 12 + 0.6), roll=lambda y: 0.8 * s(1) + 0 * y, head=(6 + s(1), 1 + 3 * br, 4), jaw=8 + 8 * br, splay=0.24,
+				feel=((14 + 2 * s(1), -8 - 3 * br, 8), (20 + 2 * s(1, 0.3), -8 - 3 * br, 10)))
+		return out
+
+	def trunk(self, S):
+		"""Joints and turns of the trunk bones for a `shape`: {bone: (joint, turn)}, and those of the Head joint."""
+		ds = 0.05
+		start = Vector((S["at"][0], Y0, AXIS + S["at"][1]))
+		out = {}
+
+		def turn(y):
+			h, p, r = (float(np.asarray(S[k](np.array(float(y))))) for k in ("heading", "pitch", "roll"))
+			return Rz(-h) @ Rx(p) @ Ry(r)
+		for ys, names, sign in ((Y_FWD, FWD, 1), (Y_BACK, BACK, -1)):
+			p = start.copy()
+			for i, (b, n) in enumerate(names):
+				R = turn((ys[i] + ys[i + 1]) / 2)
+				out[b] = (p.copy(), R)
+				p = p + R @ Vector((0, sign * n, 0))
+			if sign > 0:
+				out["Head"] = (p, turn(Y_HEAD))
+		return out
+
+	def pose(self, clip, f):
+		if clip == "Squint":
+			return Z.Animal.pose(self, clip, f)
+		n = self.CLIPS[clip]
+		t = min(max(f, 0), n) / n if clip in Z.ONESHOT else (f % n) / n
+		S = self.shape(clip, t, t * n)
+		rig, basis, P = self.rig, {}, {"Root": self.rig.rest["Root"]}
+
+		def put(b, origin, turn):
+			M = (turn @ rig.rest[b].to_3x3()).to_4x4()
+			M.translation = Vector(origin)
+			basis[b] = rig.frame0(P, b).inverted() @ M
+			P[b] = M
+		bones = self.trunk(S)
+		for b in [b for b, _ in FWD] + [b for b, _ in BACK]:
+			put(b, *bones[b])
+		yaw, pitch, roll = S["head"]
+		p, R = bones["Head"]
+		put("Head", p, R @ Rz(-yaw) @ Rx(pitch) @ Ry(roll))
+		for (s, sx), (swing, lift, bend) in zip(Z.SIDES.items(), S["feel"]):
+			one, two = "Antenna" + s, "Antenna" + s + "2"
+			for _ in range(40):  # it rests on the ground, not in it
+				for b, turn in ((one, Rz(-sx * swing) @ Rx(lift)), (two, Rz(-sx * swing * 0.6) @ Rx(bend))):
+					basis[b] = rig.basis(b, turn)
+					P[b] = rig.frame0(P, b) @ basis[b]
+				C = P[two] @ rig.rest[two].inverted()
+				if min((C @ Vector(p)).z for p in self.feelers[s][3:]) > 0.05:
+					break
+				lift, bend = lift + 0.7, bend + 1.4
+			basis["Mandible" + s] = rig.basis("Mandible" + s, Rz(-sx * S["jaw"]))
+		for name, L in self.feet.items():
+			put(name, *self.leg(clip, t, S, P, name, L))
+		return basis
+
+	def phase(self, g, k):
+		return -g["waves"] * k / len(LEGS_OF)
+
+	def leg(self, clip, t, S, P, name, L):
+		"""Hip and turn of a leg. On the ground its foot stays where it is put."""
+		C = P[L["parent"]] @ self.rig.rest[L["parent"]].inverted()
+		hip, carried = C @ L["hip"], C @ L["foot"]
+		F = L["foot"] + Vector((L["sx"] * S["splay"], 0, 0))
+		g = self.GAITS.get(clip)
+		if g is not None:
+			u = (t - self.phase(g, L["k"])) % 1.0
+			if u < g["duty"]:
+				F.y += g["exc"] * (0.5 - u / g["duty"])
+			else:
+				v = (u - g["duty"]) / (1 - g["duty"])
+				# The swing leaves and lands at the speed of the ground, so the foot does not jerk.
+				c = -g["exc"] * (1 - g["duty"]) / g["duty"]
+				F.y += (2 * v ** 3 - 3 * v ** 2 + 1) * -g["exc"] / 2 + (v ** 3 - 2 * v ** 2 + v) * c + (-2 * v ** 3 + 3 * v ** 2) * g["exc"] / 2 + (v ** 3 - v ** 2) * c
+				F.z += g["lift"] * math.sin(math.pi * v) ** 1.2
+				# Lifted, it swings out as far as the leg is long, so that the knee stays under the plate.
+				d = F - hip
+				far = math.sqrt(max((carried - hip).length ** 2 - d.y ** 2 - d.z ** 2, 0))
+				F.x += L["sx"] * max(0.0, min(far - abs(d.x), 0.12)) * math.sin(math.pi * v)
+		elif carried.z > 0:  # the body takes it off the ground
+			w = ease(min(1.0, carried.z / 0.35))
+			beat = 0.16 * S["wiggle"] * math.sin(TAU * (3 * t - L["k"] / 5))
+			F = F.lerp(carried + C.to_3x3() @ Vector((0, beat, 0)), w)
+			F.z = max(carried.z, 0)
+		R0 = C.to_3x3()
+		q = (carried - hip).rotation_difference(F - hip)
+		R = q.to_matrix() @ R0
+		p = F - R @ (L["foot"] - L["hip"])
+		# The foot's lowest point rests on the ground, however the leg is turned.
+		V = self.rest_verts[self.foot_verts[name]] - np.array(L["hip"])
+		p.z += F.z - float((V @ np.array(R).T)[:, 2].min()) - p.z
+		# Where the knee would come up through the plates, the leg leans down over its foot.
+		for _ in range(12):
+			over = self.poke(name, L, P, p, R) + 0.07
+			if over < 0.004:
+				break
+			lean = Matrix.Rotation(L["sx"] * min(over * 1.6, 0.15), 3, C.to_3x3() @ Vector((0, 1, 0)))
+			at = p + R @ (L["foot"] - L["hip"])
+			R = lean @ R
+			p = at + lean @ (p - at)
+			p.z += F.z - float((V @ np.array(R).T)[:, 2].min()) - p.z
+		return p, R
+
+	# -- checks and pictures --
+	def poke(self, name, L, P, p, R):
+		"""How far (studs) a leg with its hip at p and turned by R sticks out on top of the plates (less than 0: covered)."""
+		par = L["parent"]
+		M = self.rig.rest[par] @ P[par].inverted()
+		V = (self.leg_verts[name] - np.array(L["hip"])) @ np.array(R).T + np.array(p)
+		V = V @ np.array(M.to_3x3()).T + np.array(M.translation)
+		high = -9.0
+		for k in range(max(L["k"] - 2, 0), min(L["k"] + 3, N_PLATES)):
+			a = np.abs(V[:, 0]) / WIDTH[k]
+			b = np.minimum(a, 1)
+			front, rear = plate_edges(np.full(len(V), k), b)
+			on = (a < 0.99) & (V[:, 1] < front) & (V[:, 1] > rear)
+			if on.any():
+				z = plate_top(k, b) + plate_slope(k, b) * (V[:, 1] - Y_PLATE[k])
+				high = max(high, float((V[:, 2] - z)[on].max()))
+		return high
+
+	def through(self, clip):
+		"""The worst `poke` of a clip, and where: (height, frame, leg)."""
+		worst = (-9.0, 0, "")
+		for f in range(self.CLIPS[clip] + 1):
+			P = self.rig.fk(self.pose(clip, f))
+			for name, L in self.feet.items():
+				M = P[name] @ self.rig.rest[name].inverted()
+				worst = max(worst, (self.poke(name, L, P, M @ L["hip"], M.to_3x3()), f, name))
+		return worst
+
+	def motion_checks(self, arm, ob, errors):
+		Z.Animal.motion_checks(self, arm, ob, errors)
+		# Feet: which vertices belong to which foot (an export splits vertices, so they are found by place and bone).
+		rest = np.array([v.co[:] for v in ob.data.vertices])
+		names = {g.index: g.name for g in ob.vertex_groups}
+		own = np.array([names[max(v.groups, key=lambda g: g.weight).group] for v in ob.data.vertices])
+		for clip, g in self.GAITS.items():
+			assign(arm, find_action(clip))
+			V = []
+			for f in range(self.CLIPS[clip] + 1):
+				bpy.context.scene.frame_set(f)
+				V.append(Z.eval_verts(ob))
+			v, slip, side, down = Z.ground_speed(g, self.CLIPS[clip]) / FPS, 0.0, 0.0, []
+			for name in self.feet:
+				m = (own == name) & (rest[:, 2] < 0.09)
+				z = np.array([c[m][:, 2].min() for c in V])
+				at = np.array([c[m].mean(0) for c in V])
+				both = (z[:-1] < 0.004) & (z[1:] < 0.004)
+				down.append(z[:-1] < 0.004)
+				step = np.diff(at, axis=0)[both]
+				slip, side = max(slip, float(np.abs(step[:, 1] + v).max())), max(side, float(np.abs(step[:, 0]).max()))
+			down = np.sum(down, 0)
+			print(f"{self.SPECIES} {clip}: {v * FPS:.2f} studs/s, planted feet slip {slip:.4f} along and {side:.4f} across a frame, {down.min()} to {down.max()} of {len(self.feet)} feet down", flush=True)
+			if max(slip, side) > 0.03:
+				errors.append(f"{clip}: feet slide ({slip:.3f}, {side:.3f})")
+		assign(arm, find_action("Idle"))
+
+	def view(self, name):
+		c = np.array([0, 0.3, 0.6])
+		d = Z.unit(dict(side=(1, 0.02, 0.16), q=(0.72, 0.8, 0.42), front=(0.02, 1, 0.22), top=(0.01, 0.01, 1), back=(0.6, -0.75, 0.42))[name])
+		far = {"side": 19, "top": 20.5, "front": 14}.get(name, 17.5)
+		return Z.camera(tuple(c + d * far), tuple(c), lens=45)
+
+	CLOSE = (((0, 5.9, 0.85), (0.5, 1, 0.3), 5.0), ((0, 5.9, 0.8), (0.02, 1, 0.04), 4.6), ((0, 5.8, 0.8), (1, 0.15, 0.08), 4.6), ((0, 5.4, 1), (0.02, 0.15, 1), 5.5),
+		((0.8, 1.4, 1.1), (0.9, 0.35, 0.75), 4.2), ((1.1, 0.5, 0.5), (1, 0.1, 0.05), 3.4), ((0, -4.8, 0.9), (0.6, -0.8, 0.6), 5.5), ((0, 0, 0.8), (0.75, 0.9, 0.5), 17))
+
+	def close_ups(self, out, w=800, h=640, shots=None):
+		sc = bpy.context.scene
+		sc.render.resolution_x, sc.render.resolution_y = w, h
+		tiles = []
+		for i, (c, d, far) in enumerate(shots or self.CLOSE):
+			Z.camera(tuple(np.array(c) + Z.unit(d) * far), tuple(c), lens=48)
+			tiles.append(f"/tmp/work_arthropleura/_{os.getpid()}_{i}.png")
+			Z.render(tiles[-1])
+		Z.grid_tiles(tiles, w, h, 2, out)
+		for p in tiles:
+			os.remove(p)
+
+	def draft(self, args):
+		if "--fast" in args:
+			self.TEX_RES = 1024
+		super().draft(args)
+		for clip in self.CLIPS:
+			if clip != "Squint":
+				print(f"{clip}: a leg reaches {self.through(clip)[0]:+.3f} over the plates", flush=True)
+		if "--close" in args:
+			variant = args[args.index("--variant") + 1].split(",")[-1] if "--variant" in args else self.VARIANTS[0]
+			b = self.pose("Idle", 0)
+			for pb in self.arm.pose.bones:
+				pb.matrix_basis = b.get(pb.name, Matrix.Identity(4))
+			os.makedirs("/tmp/work_arthropleura", exist_ok=True)
+			self.close_ups(f"/tmp/z6/Arthropleura/close_{variant}.png")
+
+
+if __name__ == "__main__":
+	Z.main(Arthropleura)
