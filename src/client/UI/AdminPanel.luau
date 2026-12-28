@@ -1,7 +1,7 @@
 -- The Admin button in the top-right corner and the menu under it. Only shown
 -- to players the server lists as admins (src/server/Admins.luau); the server
 -- checks again on every action (src/server/Services/AdminService.luau).
---   AdminPanel.init(visit)   visit(other): goes to that player (App)
+--   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
 -- Pages 1 and 2 are here, the Spawn page in AdminSpawn and the Players page in AdminPlayers.
 local AdminPlayers = require(script.Parent.AdminPlayers)
 local AdminSpawn = require(script.Parent.AdminSpawn)
@@ -33,7 +33,7 @@ local ABOVE = TOP + 39 + 28 + GAP + ROW + GAP
 local BELOW = C.PANEL_EDGE + 4
 local started = false
 
-function AdminPanel.init(visit: (any) -> ())
+function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	if started then
 		return
 	end
@@ -366,7 +366,7 @@ function AdminPanel.init(visit: (any) -> ())
 		view.CanvasPosition = Vector2.zero
 		showPage(if choosing then 5 else 3)
 	end)
-	onShow[4] = AdminPlayers.build(playersPage, visit, fit)
+	onShow[4] = AdminPlayers.build(playersPage, visit, bring, fit)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")

@@ -1047,9 +1047,11 @@ end
 
 State.current.isAdmin = true
 on(PC)
-local visited: any = nil
+local visited: any, brought: any = nil, nil
 load("src/client/UI/AdminPanel").init(function(other)
 	visited = other
+end, function(other)
+	brought = other
 end)
 local admin = playerGui.FV_Admin
 fire(find(admin, "Toggle"), "Activated")
@@ -1157,8 +1159,16 @@ do
 	send("PlayerAdded")
 	check("admin players: both are there, by name", not find(admin, "Nobody").Visible and find(admin, "Visit_" .. dusty.Name).LayoutOrder < find(admin, "Visit_zoe_1").LayoutOrder and find(admin, "Visit_" .. player.DisplayName) == nil)
 	press("Visit_zoe_1", admin)
-	check("admin players: goes to the one that was pressed", visited == zoe)
+	check("admin players: goes to the one that was pressed", visited == zoe and brought == nil)
 	look("admin_players", PC, { "FV_Admin" })
+	visited = nil
+	press("Bring", admin)
+	look("admin_players_bring", PC, { "FV_Admin" })
+	press("Visit_zoe_1", admin)
+	check("admin players: or brings them", visited == nil and brought == zoe and find(admin, "Visit_zoe_1").Active)
+	press("Go", admin)
+	press("Visit_" .. dusty.Name, admin)
+	check("admin players: and back", visited == dusty and brought == zoe)
 	send("PlayerRemoving", zoe)
 	check("admin players: gone when they leave", find(admin, "Visit_zoe_1") == nil and find(admin, "Visit_" .. dusty.Name) ~= nil)
 	for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do

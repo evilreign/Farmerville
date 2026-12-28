@@ -51,8 +51,13 @@ local BARRIER_WORLD = 1 -- the world with zone barriers
 local BARRIER_TAG = "W1_Barrier" -- a part with the attribute Zone, one for each zone built
 
 -- How deep each player has paid their way on this trip.
-type Trip = { worldId: number, covers: number }
+-- `used`: the zones that took a ticket. Not those an admin went through or brought them to.
+type Trip = { worldId: number, covers: number, used: { number }? }
 local trips: { [any]: Trip } = {}
+-- An admin just moved them: into the zones up to this one they need no ticket for a moment.
+-- By time, because right after a teleport the server can still get positions from before it.
+local passes: { [any]: { zone: number, till: number } } = {}
+local PASS_TIME = 10 -- seconds
 -- The zones that are too hard for a player, but that auto-buy may buy on this trip.
 local allowed: { [any]: { [string]: boolean } } = {}
 
@@ -170,6 +175,30 @@ end
 function TicketService.release(player: any)
 	trips[player] = nil
 	allowed[player] = nil
+	passes[player] = nil
+end
+
+-- Just before an admin moves a player to `zone` (Valleys.zoneAt; nil and 0 are no zone). Lets
+-- them into a zone of World 1 for free. If it ends their trip there, they get back the tickets
+-- it took, unless they have an animal on the lasso: that goes home with them, so the trip was
+-- worth it.
+function TicketService.brought(player: any, zone: number?)
+	local data = PlayerData.get(player)
+	local trip = trips[player]
+	if zone and zone > 0 and Worlds.zone(BARRIER_WORLD, zone) then
+		passes[player] = { zone = zone, till = os.clock() + PASS_TIME }
+	elseif data and trip and trip.worldId == BARRIER_WORLD then
+		passes[player] = { zone = trip.covers, till = os.clock() + PASS_TIME }
+		if trip.used and not player:GetAttribute("LeadingAnimal") then
+			for _, id in trip.used do
+				change(data, BARRIER_WORLD, id, 1)
+			end
+			trip.used = nil
+			syncAttributes(player, data)
+			PlayerData.markDirty(player)
+			Net.pushState(player)
+		end
+	end
 end
 
 function TicketService.endTrip(player: any)
@@ -222,6 +251,13 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 	if coveredZone(player, worldId) >= zoneId then
 		return true, nil
 	end
+	local pass = passes[player]
+	if pass and worldId == BARRIER_WORLD and zoneId <= pass.zone and os.clock() < pass.till then
+		local trip = trips[player]
+		trips[player] = { worldId = worldId, covers = pass.zone, used = trip and trip.used }
+		syncAttributes(player, data)
+		return true, nil
+	end
 
 	if AdminList.isAdmin(player) then
 		trips[player] = { worldId = worldId, covers = zoneId }
@@ -254,6 +290,11 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 	end
 
 	local message: string
+	local trip = trips[player]
+	local used = if trip and trip.worldId == worldId and trip.used then table.clone(trip.used) else {}
+	for id = covered + 1, zoneId do
+		table.insert(used, id)
+	end
 	if buy then
 		local price = priceFor(player, worldId, zoneId)
 		data.coins -= price
@@ -264,7 +305,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 		end
 		message = string.format("You used a %s ticket.", zone.name)
 	end
-	trips[player] = { worldId = worldId, covers = zoneId }
+	trips[player] = { worldId = worldId, covers = zoneId, used = used }
 	unlock(player, data, worldId, zoneId)
 	syncAttributes(player, data)
 	PlayerData.markDirty(player)
