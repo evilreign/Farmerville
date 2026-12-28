@@ -2,13 +2,14 @@
 -- BuildMode, Fingers, FenceTool and Placement with taps, a mouse or a gamepad.
 --   local F = require("./farm")
 --   F.stubs[path] = module    stands in for a file; before F.load(path)
--- What a test changes as it goes: F.lastInput, F.mouseAt, F.covered, F.sent, F.notices, F.clock.
+-- What a test changes as it goes: F.lastInput, F.mouseAt, F.covered, F.sent, F.notices, F.clock,
+-- F.answers (what the server says to a request, by name).
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local CFrame, Vector2, Vector3, Instance, Enum = roblox.CFrame, roblox.Vector2, roblox.Vector3, roblox.Instance, roblox.Enum
 
-local F: any = { sent = {}, notices = {}, covered = false, clock = 100, problems = {} }
+local F: any = { sent = {}, answers = {}, notices = {}, covered = false, clock = 100, problems = {} }
 local function signal()
 	local list = {}
 	return {
@@ -215,7 +216,8 @@ local Net = { call = function(name, payload)
 		put("new" .. #F.sent, build(payload.itemId, SIZES[payload.itemId]), 0, 0):PivotTo(payload.cframe)
 		State.current.inventory[payload.itemId] -= 1
 	end
-	return { ok = true }
+	local answer = F.answers[name]
+	return if answer then answer(payload) else { ok = true }
 end }
 
 local node

@@ -210,6 +210,27 @@ local function boxes(): number
 	end
 	return n
 end
+-- The server says which fences can go: all eight, until an animal is in the way.
+local stuck, kept = 0, 0
+local stored = 0
+F.answers.StoreFences = function(payload)
+	if stuck > 0 then
+		return { ok = false, error = "stuck", animals = stuck }
+	elseif not payload.check then
+		stored = payload.count
+		return { ok = true, stored = payload.count }
+	end
+	local uids = {}
+	for i = 1, 8 - kept do
+		table.insert(uids, "f" .. i)
+	end
+	return { ok = true, uids = uids, kept = kept }
+end
+F.answers.PickUpAnimals = function()
+	local count = stuck
+	stuck = 0
+	return { ok = true, count = count }
+end
 F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.MouseMovement, true, false
 F.camera.CFrame = CFrame.new(0, 80, -10) * CFrame.Angles(math.rad(-90), 0, 0)
 BuildMode.enter()
@@ -221,38 +242,53 @@ check("one fence by itself has no Store all", tiles.Store ~= nil and tiles["Stor
 click(F.screen(-4, 2, -8))
 check("with a mouse a pen has it", tiles["Store all"] ~= nil)
 tiles["Store all"]()
-check("the first press only asks, and shows which", #F.sent == 0 and tiles["Sure? 8"] ~= nil and boxes() == 8, boxes())
+check("the first press only asks, and shows which", #F.sent == 1 and F.sent[1].payload.check and stored == 0 and tiles["Sure? 8"] ~= nil and boxes() == 8, boxes())
 click(F.screen(-30, 2, -20))
-check("another click drops it", #F.sent == 0 and boxes() == 0)
+check("another click drops it", stored == 0 and boxes() == 0)
 click(F.screen(-4, 2, -8))
 tiles["Store all"]()
 tiles["Sure? 8"]()
-check("the second press stores them", #F.sent == 1 and F.sent[1].name == "StoreFences" and F.sent[1].payload.count == 8 and boxes() == 0 and session().selected == nil)
+check("the second press stores them", stored == 8 and boxes() == 0 and session().selected == nil)
+-- With an animal in there the button picks it up first, and then asks about the fences.
+stuck, stored, F.notices = 2, 0, {}
+click(F.screen(-4, 2, -8))
+tiles["Pick up all"], tiles["Sure? 8"] = nil, nil
+tiles["Store all"]()
+check("animals in the way: Pick up all", tiles["Pick up all"] ~= nil and boxes() == 0 and session().selected ~= nil)
+tiles["Pick up all"]()
+check("that asks about the fences next, and stores none yet", stuck == 0 and stored == 0 and tiles["Sure? 8"] ~= nil and boxes() == 8, F.notices[1])
+tiles["Sure? 8"]()
+check("and then they go", stored == 8 and boxes() == 0)
+kept, stored = 3, 0
+click(F.screen(-4, 2, -8))
+tiles["Store all"]()
+check("only the ones that can go are red", tiles["Sure? 5"] ~= nil and boxes() == 5, F.notices[#F.notices])
+kept = 0
 BuildMode.exit()
 
 F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.Touch, false, true
 BuildMode.enter()
 F.frame()
-F.sent = {}
+stored = 0
 F.tap(F.screen(-4, 2, -8))
-check("a phone has it", press("Store all") and #F.sent == 0 and boxes() == 8)
-check("and asks as well", press("Sure? 8") and #F.sent == 1)
+check("a phone has it", press("Store all") and stored == 0 and boxes() == 8)
+check("and asks as well", press("Sure? 8") and stored == 8)
 BuildMode.exit()
 
 F.lastInput = Enum.UserInputType.Gamepad1
 BuildMode.enter()
 F.camera.CFrame = CFrame.new(-4, 80, -8) * CFrame.Angles(math.rad(-90), 0, 0)
 F.frame()
-F.sent = {}
+stored = 0
 pad(Enum.KeyCode.ButtonR2)
 pad(Enum.KeyCode.ButtonR3)
-check("a gamepad asks with the right stick", #F.sent == 0 and boxes() == 8)
+check("a gamepad asks with the right stick", stored == 0 and boxes() == 8)
 pad(Enum.KeyCode.ButtonB)
 check("B drops it", boxes() == 0 and session().selected == nil)
 pad(Enum.KeyCode.ButtonR2)
 pad(Enum.KeyCode.ButtonR3)
 pad(Enum.KeyCode.ButtonR3)
-check("a second press stores them", #F.sent == 1 and F.sent[1].name == "StoreFences")
+check("a second press stores them", stored == 8)
 BuildMode.exit()
 check("leaving takes the frames away", boxes() == 0)
 

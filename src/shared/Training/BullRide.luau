@@ -66,6 +66,25 @@ BullRide.TIERS = {
 	{ gap = 30, good = 5, slip = 0.335 },
 	{ gap = 29, good = 5, slip = 0.34 },
 	{ gap = 28, good = 5, slip = 0.345 },
+	-- World 2's are all as hard as the last of World 1, and as long: harder would leave no time to read the way.
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
+	{ gap = 28, good = 5, slip = 0.345 },
 } :: { Tier }
 
 export type Buck = {

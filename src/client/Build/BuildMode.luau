@@ -445,38 +445,87 @@ end
 local beginMove: (Model) -> ()
 local beginPenMove: (Model) -> ()
 
-local showActionBar: (Model, boolean?) -> ()
+-- sure: the fences that the next press of "Store all" stores. stuck: "Pick up all" stands there
+-- instead, for animals that have to go first.
+local showActionBar: (Model, { sure: { Model }?, stuck: boolean? }?) -> ()
 
--- "Store all": the first press shows which fences go and asks, the second one stores them.
-local function storeAll(model: Model, fences: { Model }, sure: boolean)
+local function isSelected(s: any, model: Model): boolean
+	return session == s and s.selected ~= nil and s.selected.model == model
+end
+
+-- "Store all": the first press asks the server which fences can go, shows them and asks, the
+-- second one stores them. Those that still have to hold an animal stay.
+local function storeAll(model: Model, sure: { Model }?)
 	local s = session
 	if s.busy then
 		return
-	elseif not sure then
-		showActionBar(model, true)
-		for _, one in fences do
-			local box = Instance.new("SelectionBox")
-			box.Adornee = one.PrimaryPart or one
-			box.Color3 = Placement.INVALID_COLOR
-			box.LineThickness = 0.08
-			box.Parent = Placement.clientFolder()
-			table.insert(s.groupBoxes, box)
+	end
+	local uid = model:GetAttribute("Uid")
+	s.busy = true
+	if sure then
+		local result = call("StoreFences", { uid = uid, count = #sure })
+		s.busy = false
+		if result.ok then
+			notify(string.format("Stored %d %s in your inventory.", #sure, if #sure == 1 then "fence" else "fences"), "success")
+		end
+		if session == s then
+			deselect()
 		end
 		return
 	end
-	s.busy = true
-	local result = call("StoreFences", { uid = model:GetAttribute("Uid"), count = #fences })
+	local result = call("StoreFences", { uid = uid, check = true })
 	s.busy = false
-	if result.ok then
-		notify(string.format("Stored %d fences in your inventory.", #fences), "success")
+	if not isSelected(s, model) then
+		return
+	elseif not result.ok then
+		if result.animals then
+			showActionBar(model, { stuck = true })
+		end
+		return
 	end
-	if session == s then
-		deselect()
+	local goes, fences = {}, {}
+	for _, one in result.uids do
+		goes[one] = true
+	end
+	local items = s.plotModel and s.plotModel:FindFirstChild("Items")
+	for _, one in if items then items:GetChildren() else {} do
+		if goes[one:GetAttribute("Uid")] then
+			table.insert(fences, one)
+		end
+	end
+	showActionBar(model, { sure = fences })
+	for _, one in fences do
+		local box = Instance.new("SelectionBox")
+		box.Adornee = one.PrimaryPart or one
+		box.Color3 = Placement.INVALID_COLOR
+		box.LineThickness = 0.08
+		box.Parent = Placement.clientFolder()
+		table.insert(s.groupBoxes, box)
+	end
+	if result.kept > 0 then
+		notify("Only the fences in red can go. The others still keep your animals in.", "info")
 	end
 end
 
--- sure: "Store all" was pressed once.
-showActionBar = function(model: Model, sure: boolean?)
+-- "Pick up all": the animals that keep the fence there go in the inventory. Then it asks about
+-- the fences again.
+local function pickUpAll(model: Model)
+	local s = session
+	if s.busy then
+		return
+	end
+	s.busy = true
+	local result = call("PickUpAnimals", { uid = model:GetAttribute("Uid") })
+	s.busy = false
+	if result.ok and result.count > 0 then
+		notify(string.format("Picked up %d %s. You'll find them in your inventory.", result.count, if result.count == 1 then "animal" else "animals"), "success")
+	end
+	if result.ok and isSelected(s, model) then
+		storeAll(model)
+	end
+end
+
+showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean? }?)
 	hideActionBar()
 	local s = session
 	s.actions = {}
@@ -510,9 +559,16 @@ showActionBar = function(model: Model, sure: boolean?)
 	if isFence and not s.practice and s.plotModel then
 		local fences = PenMove.joined(model, s.plotModel, s.plotCF)
 		if #fences > 1 then
-			table.insert(buttons, { text = if sure then "Sure? " .. #fences else "Store all", key = "R3", style = if sure then "danger" else nil, icon = icons.Store, emoji = "📦", fn = function()
-				storeAll(model, fences, sure == true)
-			end })
+			local sure = asked and asked.sure
+			if asked and asked.stuck then
+				table.insert(buttons, { text = "Pick up all", key = "R3", icon = icons.Store, emoji = "📦", fn = function()
+					pickUpAll(model)
+				end })
+			else
+				table.insert(buttons, { text = if sure then "Sure? " .. #sure else "Store all", key = "R3", style = if sure then "danger" else nil, icon = icons.Store, emoji = "📦", fn = function()
+					storeAll(model, sure)
+				end })
+			end
 		end
 	end
 	if isFence then

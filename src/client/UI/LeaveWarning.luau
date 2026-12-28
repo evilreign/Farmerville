@@ -1,4 +1,4 @@
--- Asks before a player leaves a World 1 zone any other way than through its gate. That
+-- Asks before a player leaves a zone any other way than through its gate. That
 -- ends their trip, so the ticket is wasted (server TicketService). An animal on their
 -- lasso goes home to their farm (server LeadService). Every teleport the player asks for goes through
 -- here: the portal, My Farm (H) and the Market (K). So does Reset Character (client/World1).
@@ -33,7 +33,7 @@ function LeaveWarning.check(go: () -> ())
 		return
 	end
 	-- The way to a later zone took the tickets of the zones before it too.
-	local many = onTrip and (zone :: number) > 1
+	local many = onTrip and (zone :: number) - (valley :: Valleys.Valley).before > 1
 	local win
 	if animal then
 		win = AreYouSure.ask({

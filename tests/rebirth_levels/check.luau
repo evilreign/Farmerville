@@ -62,6 +62,7 @@ check("a level always has a price", Levels.needed(5000) < math.huge)
 check("level 200 costs over 5,000 times level 50", Levels.needed(200) / Levels.needed(50) > 5000, Levels.needed(200) / Levels.needed(50))
 
 local source = fs.readFile("src/shared/Config/Upgrades.luau")
+local counts: { [string]: number } = {}
 for id, range in { race = { 18, 36 }, bull = { 18, 36 }, lasso = { 11, 11 }, boots = { 11, 11 } } do
 	local from = assert(string.find(source, 'id = "' .. id .. '"', 1, true))
 	local list = string.sub(source, from, string.find(source, "\n\t},", from, true))
@@ -76,8 +77,12 @@ for id, range in { race = { 18, 36 }, bull = { 18, 36 }, lasso = { 11, 11 }, boo
 		before = now
 		tiers += 1
 	end
+	counts[id] = tiers
 	check(string.format("%s: %d tiers, each dearer and at least 2.1 times the one before", id, tiers), tiers >= range[1] and tiers <= range[2] and dearerEach and least >= 2.1, least)
 end
+
+-- The dearer levels past 300 and the upgrades that pay for them only work together.
+check("Levels.WORLD2_TIERS is on once there are more than 18 runs and 18 bulls", Levels.WORLD2_TIERS == (counts.race > 18 and counts.bull > 18), Levels.WORLD2_TIERS)
 
 if failed > 0 then
 	error(failed .. " checks failed")
