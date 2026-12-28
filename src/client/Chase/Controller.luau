@@ -32,6 +32,7 @@ local ChaseShared = Shared:WaitForChild("Chase")
 local Animals = require(Shared:WaitForChild("Animals"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
+local OpenZones = require(Shared:WaitForChild("OpenZones"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
 local SnakeReach = require(ChaseShared:WaitForChild("SnakeReach"))
@@ -1382,7 +1383,7 @@ local function askAbout(animal: Model?, reach: number?)
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ChasePrompt"
-	prompt.ObjectText = string.format("You have a ticket up to Zone %d", player:GetAttribute("TripZone") :: number)
+	prompt.ObjectText = string.format("You have a ticket up to Zone %d", (select(2, OpenZones.worldOf(player:GetAttribute("TripZone") :: number))))
 	local finish = Animals.finishOf(animal)
 	prompt.ActionText = "Chase " .. (if finish then AnimalInfo.label(variant, nil, finish) else AnimalInfo.speciesName(Animals.speciesOf(variant)))
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
