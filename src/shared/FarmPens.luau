@@ -20,8 +20,12 @@
 --   FarmPens.strengthAt(farm, x, z) -> the highest tier of animal that can't get out of there
 --   FarmPens.waysOut(farm, x, z, tier) -> the fences that one of a higher tier can get out through
 --   FarmPens.regionAt(farm, x, z)  -> which part of the farm it is: a face, "barn" or 0
---   FarmPens.joined(segments, id) -> { [id] = true }   that fence and all that hang together with it,
---                                    closed or not. Two that only meet at the barn don't
+--   FarmPens.joined(segments, id) -> { [id] = true }, { id }   that fence and all that hang together
+--                                    with it, closed or not. Two that only meet at the barn don't.
+--                                    The list starts at that fence and goes outwards
+--   FarmPens.storable(farm, id, residents) -> { id }, { Resident }   which of those can go without
+--                                    letting anyone out, that fence first. The others hold somebody.
+--                                    When that fence itself can't go: none, and who would get out
 --   FarmPens.snap(barn, tier, p, reach, from?) -> the point on the barn's wall to end a fence
 --                                    at, or nil when that is further away
 
@@ -92,11 +96,13 @@ local function cut(s: Segment, walls: { { a: Vector2, b: Vector2 } }): { Segment
 end
 
 -- What an animal has to be stronger than to get across an edge of the graph: the best
--- fence that stands there. Nothing gets through the barn's walls.
-local function toughness(farm: Farm, tiers: { [any]: number }, e: number): number
+-- fence that stands there. Nothing gets through the barn's walls. `gone`: fences to leave out.
+local function toughness(farm: Farm, tiers: { [any]: number }, e: number, gone: { [any]: boolean }?): number
 	local most = 0
 	for _, id in farm.graph.edgeIds[e] do
-		most = math.max(most, if farm.fixed[id] then math.huge else tiers[id] or math.huge)
+		if not (gone and gone[id]) then
+			most = math.max(most, if farm.fixed[id] then math.huge else tiers[id] or math.huge)
+		end
 	end
 	return most
 end
@@ -338,7 +344,7 @@ function FarmPens.ofFence(farm: Farm, id: any): any
 	return result
 end
 
-function FarmPens.joined(segments: { Segment }, id: any): { [any]: boolean }
+function FarmPens.joined(segments: { Segment }, id: any): ({ [any]: boolean }, { any })
 	local graph: any = FenceGraph.build(segments)
 	local at: { [number]: { number } } = {} -- the edges at every corner
 	for e = 1, graph.edgeCount do
@@ -347,17 +353,22 @@ function FarmPens.joined(segments: { Segment }, id: any): { [any]: boolean }
 			table.insert(at[v], e)
 		end
 	end
-	local out: { [any]: boolean } = { [id] = true }
+	local out: { [any]: boolean }, order: { any } = { [id] = true }, { id }
 	local seen: { [number]: boolean } = {}
 	local todo = table.clone(graph.segEdges[id] or {})
-	while #todo > 0 do
-		local e = table.remove(todo) :: number
+	local index = 0
+	while index < #todo do
+		index += 1
+		local e = todo[index]
 		if seen[e] then
 			continue
 		end
 		seen[e] = true
 		for _, one in graph.edgeIds[e] do
-			out[one] = true
+			if not out[one] then
+				out[one] = true
+				table.insert(order, one)
+			end
 		end
 		for _, v in { graph.edgeA[e], graph.edgeB[e] } do
 			for _, other in at[v] do
@@ -367,7 +378,80 @@ function FarmPens.joined(segments: { Segment }, id: any): { [any]: boolean }
 			end
 		end
 	end
-	return out
+	return out, order
+end
+
+-- Pens that an animal can walk between, as a tree: every pen points to another one it is open to.
+type Open = { [number]: number }
+local function rootOf(open: Open, region: number): number
+	while open[region] do
+		region = open[region]
+	end
+	return region
+end
+
+-- Opens the pens on both sides of an edge to each other, if an animal of this tier gets across it.
+local function openAcross(farm: Farm, tiers: { [any]: number }, open: Open, e: number, tier: number, gone: { [any]: boolean })
+	local r, s = FenceGraph.regionOf(farm.graph, 2 * e - 1), FenceGraph.regionOf(farm.graph, 2 * e)
+	if r ~= s and toughness(farm, tiers, e, gone) < tier then
+		r, s = rootOf(open, r), rootOf(open, s)
+		if r ~= s then
+			open[r] = s
+		end
+	end
+end
+
+-- Residents that can get out already, or live in the barn itself, keep nothing in place.
+export type Resident = { x: number, z: number, tier: number, rec: any? }
+function FarmPens.storable(farm: Farm, id: any, residents: { Resident }): ({ any }, { Resident })
+	local tiers = tiersOf(farm)
+	local gone: { [any]: boolean } = {}
+	local kinds: { [number]: { open: Open, homes: { [Resident]: number } } } = {} -- by tier
+	for _, one in residents do
+		local region = FarmPens.regionAt(farm, one.x, one.z)
+		if region == "barn" or FarmPens.strengthAt(farm, one.x, one.z) < one.tier then
+			continue
+		end
+		if not kinds[one.tier] then
+			local open: Open = {}
+			for e = 1, farm.graph.edgeCount do
+				openAcross(farm, tiers, open, e, one.tier, gone)
+			end
+			kinds[one.tier] = { open = open, homes = {} }
+		end
+		kinds[one.tier].homes[one] = region :: number
+	end
+
+	local _, order = FarmPens.joined(farm.segments, id)
+	local out: { any } = {}
+	for _, fence in order do
+		gone[fence] = true
+		local opened: { [number]: Open }, free: { Resident } = {}, {}
+		for tier, kind in kinds do
+			local open = table.clone(kind.open)
+			for _, e in farm.graph.segEdges[fence] or {} do
+				openAcross(farm, tiers, open, e, tier, gone)
+			end
+			local outside = rootOf(open, 0)
+			for one, region in kind.homes do
+				if rootOf(open, region) == outside then
+					table.insert(free, one)
+				end
+			end
+			opened[tier] = open
+		end
+		if #free == 0 then
+			table.insert(out, fence)
+			for tier, open in opened do
+				kinds[tier].open = open
+			end
+		elseif fence == id then
+			return {}, free
+		else
+			gone[fence] = nil
+		end
+	end
+	return out, {}
 end
 
 -- With `from`, the other end of the fence, the fence keeps its direction where it can.
