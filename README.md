@@ -65,7 +65,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **Q** / **E** | Rotate 90 degrees |
 | **G** | Snap on (every 4 studs) or off (anywhere) |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
-| **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. Not while an animal in there could get out |
+| **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. The ones in red go: a fence that still has to keep an animal in stays, so an old pen can go when a newer one stands round it. When the fence you clicked is one of those, the button turns into **Pick up all**, which puts the animals behind it in the inventory and then asks about the fences again. Check: `lune run tests/move_pen/server.luau` |
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |

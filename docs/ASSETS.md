@@ -238,7 +238,7 @@ and `world1_packs.py` exports them, as for the meadow.
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
-(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls and `W1Pack_BullMore.glb` the second bull of each zone (9 models). `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
+(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls and `W1Pack_BullMore.glb` the second bull of each zone (9 models). World 2's eighteen are in `W1Pack_BullMine.glb`, `W1Pack_BullDeep.glb` and `W1Pack_BullCore.glb`, six in each. `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
 round them; it doesn't need a bake, the server adds it when it starts. Each has one
 texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
 Until then plain shapes stand in. `assets/blender/training.py`, `bull.py` and `bull_ring.py` make
@@ -326,8 +326,8 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-Six files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
-45 models, a different one for each species:
+Nine files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+60 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
 |---|---|---|
@@ -337,6 +337,9 @@ Six files in `assets/Goods`, each with one texture. They are packs like the ones
 | `FarmPack_GoodsWild.glb` | 10, zones 4 to 9: feathers, eggs, slime, tooth, scale, venom | `animal_items_wild.py` |
 | `FarmPack_GoodsFur.glb` | 12, zones 4 to 9: fur and hair | `animal_items_fur.py` |
 | `FarmPack_GoodsMilk.glb` | 8, zones 4 to 9: milk | `animal_items_milk.py` |
+| `FarmPack_GoodsW2Z1.glb` | 5, World 2 zone 1 | `animal_items_w2z1.py` |
+| `FarmPack_GoodsW2Z2.glb` | 5, World 2 zone 2 | `animal_items_w2z2.py` |
+| `FarmPack_GoodsW2Z3.glb` | 5, World 2 zone 3 | `animal_items_w2z3.py` |
 
 They are the pictures in the inventory's Goods tab, and what a player holds.
 

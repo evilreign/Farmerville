@@ -56,7 +56,7 @@ local modules: any = {
 	-- World 1 has tickets, World 2 doesn't yet.
 	Valleys = { of = function(who)
 		local zone = who:GetAttribute("World1Zone")
-		return if zone then { world = if zone > 9 then 2 else 1, gate = if zone > 9 then "Mine Gate" else "Meadow Gate" } else nil
+		return if zone then { world = if zone > 9 then 2 else 1, before = if zone > 9 then 9 else 0, gate = if zone > 9 then "Mine Gate" else "Meadow Gate" } else nil
 	end, hasTickets = function(valley)
 		return valley.world == 1
 	end },
