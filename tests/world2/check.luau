@@ -250,7 +250,7 @@ for i in Layout.ZONES do
 	zones[i] = { triangles = 0, lights = 0, models = 0 }
 end
 local FOLDERS = { "Cliffs", "Tunnels", "Rocks", "Props", "Hanging", "Small", "Hub", "Gate", "Paths" }
-local inTrail, inLane, inRoof, loosePillars, sunk, loose = {}, {}, {}, {}, {}, {}
+local inTrail, inLane, inRoof, loosePillars, sunk, loose, inGate = {}, {}, {}, {}, {}, {}, {}
 for _, folder in FOLDERS do
 	for _, m in cave[folder]:GetChildren() do
 		local name = m:GetAttribute("AssetName")
@@ -278,6 +278,13 @@ for _, folder in FOLDERS do
 		-- Everything but what hangs stands on the floor the player sees.
 		if folder ~= "Hanging" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
 			table.insert(sunk, string.format("%s (at %.1f, floor %.1f)", name, spot.Y, OFF))
+		end
+		-- The rocks along the walls leave every gate free.
+		for _, zone in if folder == "Cliffs" then Layout.ZONES else {} do
+			local dx, dz = math.max(low.X, -high.X, 0), math.max(low.Z - zone.top, zone.top - high.Z, 0)
+			if dx < Layout.BARRIER_WIDTH / 2 - 2 and dz < 2 then
+				table.insert(inGate, string.format("%s at %.0f, %.0f", name, spot.X, spot.Z))
+			end
 		end
 		if folder == "Paths" and high.Y < OFF + 0.05 then
 			table.insert(sunk, name .. " is under the floor")
@@ -316,6 +323,7 @@ for _, d in cave:GetDescendants() do
 end
 check(barriers == #Layout.ZONES, "every barrier stands on the floor")
 check(#sunk == 0, "everything stands on the floor " .. table.concat(sunk, ", ", 1, math.min(#sunk, 8)))
+check(#inGate == 0, "no wall rock stands in a gate " .. table.concat(inGate, ", "))
 check(#loose == 0, "what hangs reaches the ceiling " .. table.concat(loose, ", "))
 check(#inTrail == 0, "nothing stands on the trail " .. table.concat(inTrail, ", "))
 check(#inLane == 0, "nothing stands in front of a tunnel " .. table.concat(inLane, ", "))
