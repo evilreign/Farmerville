@@ -104,7 +104,7 @@ local Worlds = modules.Worlds
 Travel.start()
 
 local function player(name: string, perks: boolean): any
-	local root = { CFrame = Travel.spots(0).portal, Size = roblox.Vector3.new(2, 2, 1), IsA = function()
+	local root: any = { Parent = true, CFrame = Travel.spots(0).portal, Size = roblox.Vector3.new(2, 2, 1), IsA = function()
 		return true
 	end }
 	local character = { Parent = true, FindFirstChild = function()
@@ -286,26 +286,116 @@ end
 -- The rocket to World 3
 -------------------------------------------------------------------------------
 local hold: any = nil
-local prompt: any = { Triggered = { Connect = function(_, f)
+local hatch = roblox.CFrame.new(layout.toWorld(-50, 15.5, -3590))
+local prompt: any = { Parent = { CFrame = hatch }, Triggered = { Connect = function(_, f)
 	hold = f
 end } }
 tagged = { prompt }
 services.CollectionService.GetTagged = function(_, tag)
 	return if tag == "FV_RocketPrompt" then tagged else {}
 end
+services.Players = { GetPlayers = function()
+	return { boss, plain }
+end }
 modules.TravelService = Travel
 modules.Rocket = { PROMPT_TAG = "FV_RocketPrompt" }
-local told: { string } = {}
+local told: { string }, launches: { any } = {}, {}
 modules.Net.notify = function(_, message)
 	table.insert(told, message)
 end
-load("src/server/Services/RocketService.luau").start()
+modules.Net.fireRocket = function(to, info)
+	table.insert(launches, { to = to, info = info })
+end
+for _, who in { boss, plain } do
+	local set = {}
+	who.UserId = if who == boss then 1 else 2
+	who.GetAttribute = function(self, name)
+		return if name == "AdminPerksOn" then self.perks else set[name]
+	end
+	who.SetAttribute = function(_, name, value)
+		set[name] = value
+	end
+end
+-- Time passes only while the service waits. `during` looks on.
+local clock, during = 0, nil :: ((number) -> ())?
+local function loadRocket(): any
+	usePortal = nil
+	local source = fs.readFile("src/server/Services/RocketService.luau")
+	source = string.gsub(source, "os%.clock", "CLOCK")
+	local service = luau.load(luau.compile(source), { debugName = "RocketService", environment = {
+		script = node("", "src/server/Services/RocketService"),
+		game = { GetService = function(_, name)
+			return services[name]
+		end },
+		require = function(which)
+			if modules[which.Name] == nil then
+				modules[which.Name] = load(which.path .. ".luau")
+			end
+			return modules[which.Name]
+		end,
+		CLOCK = function()
+			return clock
+		end,
+		task = { wait = function(dt)
+			clock += dt
+			if during then
+				during(clock)
+			end
+		end },
+		CFrame = CFrame,
+		Vector3 = roblox.Vector3,
+		math = math,
+		table = table,
+	} :: any })()
+	service.start()
+	return service
+end
+local Times = load("src/shared/RocketTimes.luau")
+modules.RocketTimes = Times
+loadRocket()
+local skip = usePortal
 check("the rocket says Coming soon", prompt.ActionText == "Coming soon" and prompt.ObjectText == "Rocket to World 3", prompt.ActionText)
-boss.perks = true
-local before = boss.root.CFrame
-hold(boss)
+
+local before = plain.root.CFrame
 hold(plain)
-check("...to an admin too, and nobody goes anywhere", #told == 2 and boss.root.CFrame == before and string.find(told[1], "coming soon", 1, true) ~= nil, told[1])
+check("...to a player, and nothing happens", #told == 1 and #launches == 0 and plain.root.CFrame == before and string.find(told[1], "coming soon", 1, true) ~= nil, told[1])
+
+boss.perks = true
+local held, refused = nil :: any, nil :: any
+during = function(t)
+	if t > Times.ABOARD + 1 and not held then
+		held = { anchored = boss.root.Anchored, at = hatch:PointToObjectSpace(boss.root.CFrame.Position) }
+		refused = Travel.blocked(boss)
+		hold(boss) -- once is enough
+	end
+end
+hold(boss)
+local stands = hatch:PointToObjectSpace(boss.root.CFrame.Position)
+check("an admin can launch it to look at it, and everybody sees it", #launches == 2 and launches[1].info.userId == 1 and launches[1].info.trip == false, #launches)
+check("...is held in the cabin on the way", held.anchored and math.abs(held.at.X) < 0.1 and held.at.Z < -8 and held.at.Y > -1 and held.at.Y < 1, held.at)
+check("...can't be teleported out of it", refused ~= nil, refused)
+check("...and stands at the hatch again after it", clock > Times.GONE - 0.1 and clock < Times.GONE + 0.2 and boss.root.Anchored == false and stands.Z > 3 and math.abs(stands.Y - held.at.Y) < 0.1, clock)
+check("...free to do anything else", not boss:GetAttribute("InRocket") and not boss:GetAttribute("InMinigame") and Travel.blocked(boss) == nil and string.find(told[#told], "coming soon", 1, true) ~= nil, told[#told])
+
+during = function(t)
+	if t > 6 then
+		skip(boss)
+	end
+end
+clock = 0
+hold(boss)
+check("skipping it ends it", clock < 6.3 and not boss:GetAttribute("InRocket"), clock)
+clock = 0
+during = function(t)
+	if t > 6 then
+		boss.Character = nil -- they reset
+	end
+end
+local body = boss.Character
+hold(boss)
+check("nobody is stuck in it when they reset", clock < 6.3 and not boss:GetAttribute("InRocket") and not boss:GetAttribute("InMinigame") and Travel.blocked(boss) == nil, clock)
+boss.Character, during = body, nil
+
 -- Once World 3 is open and built, the same prompt flies there.
 Worlds.get(3).open = true
 local spots = Travel.spots
@@ -314,10 +404,10 @@ Travel.spots = function(world)
 	return if world == 3 then { arrival = landing, portal = landing } else spots(world)
 end
 table.insert(ground, landing.Position + FLOOR)
-load("src/server/Services/RocketService.luau").start()
+loadRocket()
 check("when World 3 opens it says Fly", prompt.ActionText == "Fly", prompt.ActionText)
 hold(plain)
-check("...and takes a player there", Travel.worldOf(plain) == 3, told[3])
+check("...and takes a player there", Travel.worldOf(plain) == 3 and launches[#launches].info.trip == true and not plain:GetAttribute("InRocket"), told[#told])
 
 print(if failed == 0 then "all good" else failed .. " failed")
 if failed > 0 then

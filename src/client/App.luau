@@ -25,6 +25,7 @@ local BarnGates = require(script.Parent.BarnGates)
 local CrateHands = require(script.Parent.CrateHands)
 local CrateShow = require(script.Parent.CrateShow)
 local DecorClips = require(script.Parent.DecorClips)
+local RocketShow = require(script.Parent.RocketShow)
 local PathReady = require(script.Parent.PathReady)
 local Fountain = require(script.Parent.Fountain)
 local WelcomeClouds = require(script.Parent.WelcomeClouds)
@@ -168,7 +169,7 @@ local PLAYER_RANGE = 300
 
 local function mayInspect(): boolean
 	-- With a crate in your arms a click opens that.
-	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.mine())
+	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.mine() or RocketShow.riding())
 end
 
 -- The animal on or near a click, and what shows how it is doing. Another player's
@@ -635,6 +636,7 @@ function App.start(player: Player?)
 	end)
 	Animator.start()
 	DecorClips.start()
+	RocketShow.start(localPlayer)
 	AnimalAnimator.start()
 	BarnGates.start()
 	Fountain.start()
@@ -644,7 +646,7 @@ function App.start(player: Player?)
 	TroughSigns.start()
 	Chase.start()
 	local function minigame(): boolean
-		return Chase.hasControls() or Training.isPlaying()
+		return Chase.hasControls() or Training.isPlaying() or RocketShow.riding()
 	end
 	KeepWalking.start(localPlayer, minigame)
 	Riding.start(localPlayer, minigame)

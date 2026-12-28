@@ -153,7 +153,12 @@ local NX, NY, NZ = 96, 64, 1024
 local LOW = Vector3.new(-192, -32, -3840)
 local full: { [number]: number } = {}
 local made: { [number]: string } = {} -- and its material
+local bore: any = nil -- the hole in the rock for the rocket's shaft. The shaft closes it, so the rock counts as whole
 local terrain = {
+	FillCylinder = function(_, at, height, radius)
+		assert(bore == nil, "one hole only")
+		bore = { at = at, height = height, radius = radius }
+	end,
 	WriteVoxels = function(_, region, _, mat, occ)
 		voxelChunks += 1
 		assert(#mat == 32)
@@ -424,6 +429,47 @@ do
 			buried = buried and crown.Y > Layout.ceilingHeight(at.X + dx * 11, at.Z + dz * 11)
 		end
 		check(free, "nothing is in the rocket's way up to the shaft")
+		-- The shaft: its wall hides the edge of the hole in the rock, and its lid the end of it.
+		local lid = Layout.toLocal((shaft:FindFirstChild("Shade") :: any).CFrame.Position).Y
+		local bottom = Layout.toLocal(bore.at.Position).Y - bore.height / 2
+		check(bore.radius < 14.5 and bore.radius > 12.9 and bottom <= mouth.Y + 0.1 and bottom + bore.height < lid and lid - (bottom + bore.height) < 4, "the hole in the rock stays within the shaft")
+		-- The rigs: every joint at rest leaves its part where the model has it.
+		local joints, off, loose = 0, 0, {}
+		for _, m in { rocket, shaft } do
+			for _, d in m:GetDescendants() do
+				if d:IsA("Motor6D") or d:IsA("Weld") then
+					joints += if d:IsA("Motor6D") then 1 else 0
+					off = math.max(off, ((d.Part0.CFrame * d.C0 * d.C1:Inverse()).Position - d.Part1.CFrame.Position).Magnitude)
+				elseif d:IsA("BasePart") and not d.Anchored and not (d:FindFirstChildOfClass("Motor6D") or d:FindFirstChildOfClass("Weld")) then
+					table.insert(loose, d.Name)
+				end
+			end
+		end
+		check(joints == 14 and off < 0.01 and #loose == 0, "the hatch, the flames and the roof doors hang on their joints " .. joints .. " " .. table.concat(loose, ", "))
+		-- The passenger's camera: over the floor, and not inside anything.
+		local shots = load(node("src/client/RocketShots"))
+		local blind = {}
+		for t = 0, 16.8, 0.2 do
+			local h = if t > 11.5 then math.min(160, 6.3 * (t - 11.5) ^ 2) else 0
+			local eye = shots.at(t, 2 + h)
+			local spot = Layout.toLocal(frame * CFrame0.new(eye - Vector3.new(0, 2, 0)).Position)
+			for _, folder in { "Props", "Hanging", "Cliffs", "Rocks" } do
+				for _, m in cave[folder]:GetChildren() do
+					local lo, hi = boxOf(m)
+					if not string.find(m:GetAttribute("AssetName") or "Rocket", "Rocket") and spot.X > lo.X - 1 and spot.X < hi.X + 1 and spot.Y > lo.Y - 1 and spot.Y < hi.Y + 1 and spot.Z > lo.Z - 1 and spot.Z < hi.Z + 1 then
+						blind[m:GetAttribute("AssetName") .. " " .. t] = true
+					end
+				end
+			end
+			if spot.Y < 3 or (spot.Y < 60 and spot.Y > Layout.ceilingHeight(spot.X, spot.Z) - 4) then
+				blind["rock " .. t] = true
+			end
+		end
+		local list = {}
+		for name in blind do
+			table.insert(list, name)
+		end
+		check(#list == 0, "the camera of the launch has a clear view " .. table.concat(list, ", "))
 		check(buried, "the shaft ends in the rock on every side")
 		-- The dais, and the stair with some room round it
 		local spots = { { at, 14.5 } }
