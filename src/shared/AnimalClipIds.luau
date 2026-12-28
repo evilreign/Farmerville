@@ -112,6 +112,18 @@ return {
 		Struggle = "rbxassetid://75908153152679",
 		Walk = "rbxassetid://73725216063403",
 	},
+	Cougar = {
+		Blink = "rbxassetid://93286762103257",
+		Exhausted = "rbxassetid://92799590718151",
+		Flee = "rbxassetid://95809707554151",
+		Graze = "rbxassetid://84360644103975",
+		Idle = "rbxassetid://91718785955258",
+		Run = "rbxassetid://131895286860986",
+		Squint = "rbxassetid://98507846966101",
+		Startle = "rbxassetid://85192172636977",
+		Struggle = "rbxassetid://132023807361491",
+		Walk = "rbxassetid://123496175959934",
+	},
 	Cow = {
 		Blink = "rbxassetid://71109449877638",
 		Exhausted = "rbxassetid://136026690764800",

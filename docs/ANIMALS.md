@@ -59,6 +59,7 @@ species.
 | Red fox | `RedFox_Red`, `RedFox_Silver`, `RedFox_Cross`, `RedFox_Platinum` | `RedFox_<Clip>` |
 | Bighorn sheep | `BighornSheep_Brown`, `BighornSheep_Dark`, `BighornSheep_Desert`, `BighornSheep_White` | `BighornSheep_<Clip>` |
 | Wolverine | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Grey`, `Wolverine_Blonde` | `Wolverine_<Clip>` |
+| Cougar | `Cougar_Tawny`, `Cougar_Grey`, `Cougar_Red`, `Cougar_Dark` | `Cougar_<Clip>` |
 | Dodo | `Dodo_Grey`, `Dodo_Brown`, `Dodo_Dark`, `Dodo_White` | `Dodo_<Clip>` |
 | Procoptodon | `Procoptodon_Tawny`, `Procoptodon_Grey`, `Procoptodon_Rust`, `Procoptodon_Cream` | `Procoptodon_<Clip>` |
 | Irish elk | `IrishElk_Chestnut`, `IrishElk_Dark`, `IrishElk_Dun`, `IrishElk_White` | `IrishElk_<Clip>` |
@@ -69,10 +70,6 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
-| Skunk (asset only, not in the game yet) | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
-| Red Fox (asset only, not in the game yet) | `RedFox_Red`, `RedFox_Cross`, `RedFox_Silver`, `RedFox_Platinum` | `RedFox_<Clip>` |
-| Bighorn Sheep (asset only, not in the game yet) | `BighornSheep_Brown`, `BighornSheep_Desert`, `BighornSheep_Dark`, `BighornSheep_White` | `BighornSheep_<Clip>` |
-| Wolverine (asset only, not in the game yet) | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Blonde`, `Wolverine_Grey` | `Wolverine_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -219,9 +216,9 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 
 ### The Mine Entrance animals (World 2, zone 1)
 
-Skunk, red fox, bighorn sheep and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb` and `Wolverine.glb` from
+Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
-items yet. The cougar joins them once its face is done: add it to `Animals.SPECIES` and to the tenth list of `Animals.ZONES`.
+items yet.
 
 World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
@@ -511,6 +508,12 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
+- A mount jumps again only once it is back on the ground. Roblox would let it in mid-air: its Humanoid stands as soon as there
+  is ground within its HipHeight, which is the height of the animal (`isDown` in `src/client/Riding.luau`).
+- An animal can't be lost on a ride. Riding never takes it out of the save. A rider under the map is put back on the
+  ground; over the edge of the world the animal goes home before Roblox deletes what falls; and when a model is deleted
+  all the same, `FarmAnimalService` makes it anew in its place on the farm. The check against flying
+  (`AdminService`) puts a rider down at the height of their animal, without a message, and skips passengers.
 - The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
   apart, and `Mount_Front` has them ahead on a back too wide to straddle, mixed with `Mount_Uphill` or `Mount_Downhill` where the back slopes under them (`back` in AnimalSeats). `fits` in AnimalSeats has the sizes each one
   goes up to for every animal, and `Riding.pose` mixes the two nearest. On top of that `Mount_Bob`, `Mount_Bob2`, `Mount_Sway`, `Mount_Surge`,

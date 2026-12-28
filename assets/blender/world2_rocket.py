@@ -103,7 +103,7 @@ def rocket(s):
     porthole(k, g, 0.0, 30.6, 2.05)
     porthole(k, g, PI, 30.6, 2.05)
     # the door, a stair above the court
-    C.door(k, g, Tr((0, -5.75, DOOR)) @ FACE, 4.4, 10.4, deep=2.6)
+    C.door(k, g, Tr((0, -6.2, DOOR)) @ FACE, 4.4, 10.4, deep=3.0)
     # engine: a collar, then the bell, dark inside
     k.lathe([(3.35, 6.6), (3.5, 6.2), (3.2, 5.7), (1.9, 5.6)], 24, GOLD, caps=False)
     k.lathe([(1.7, 5.9), (1.75, 5.0), (2.15, 3.8), (2.75, 2.5), (3.3, 1.5), (3.45, 1.2), (3.3, 1.05), (3.05, 1.2)], 24, RICH, caps=False)

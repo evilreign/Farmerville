@@ -499,6 +499,14 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 28,
 		growSeconds = 770,
 	},
+	Cougar = {
+		space = 26,
+		maxWater = 130,
+		maxFood = 155,
+		waterPerHour = 37,
+		foodPerHour = 32,
+		growSeconds = 775,
+	},
 	Dodo = {
 		space = 10,
 		maxWater = 50,

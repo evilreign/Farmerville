@@ -435,7 +435,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		model:SetAttribute("Size", size or 1)
 		model:SetAttribute("Finish", finish)
 		local mesh = thing("Mesh")
-		mesh.Anchored, mesh.CFrame = true, roblox.CFrame.new()
+		mesh.Anchored, mesh.CFrame, mesh.Parent = true, roblox.CFrame.new(), model
 		model.inside = { mesh }
 		return model
 	end
@@ -532,6 +532,13 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	server.plots = plots
 	server.PlotService = loaded["src/server/Services/PlotService"]
 	server.run = run
+	server.workspace = workspace
+	-- One of the services that are left out, for real.
+	function server.real(name: string): any
+		local path = "src/server/Services/" .. name
+		real[path], loaded[path] = true, nil
+		return run(path)
+	end
 	function server.tag(one: any, tag: string)
 		services.CollectionService:AddTag(one, tag)
 	end
@@ -546,7 +553,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		function one.humanoid.GetPropertyChangedSignal()
 			return satChanged
 		end
-		one.root.Size = roblox.Vector3.new(2, 2, 1)
+		one.root.Size, one.root.AssemblyLinearVelocity = roblox.Vector3.new(2, 2, 1), roblox.Vector3.zero
 		one:PivotTo(roblox.CFrame.new(0, 3, 0))
 		player.Character = one
 	end

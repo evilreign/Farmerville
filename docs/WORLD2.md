@@ -17,7 +17,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 ## The animals
 | Zone | Animals, weakest first (`Animals.ZONES`) | Strength |
 |---|---|---|
-| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine | 275 to 302 |
+| 1 Mine Entrance (10) | Skunk, red fox, bighorn sheep, wolverine, cougar | 275 to 310 |
 | 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 315 to 350 |
 | 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 355 to 400 |
 
@@ -39,6 +39,7 @@ music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/v
 ## Closed in, and blended
 - The rock over the ceiling reaches past the blocks beside it (`rockTop`): beside a wall the ceiling can rise 30 studs from one block to the next, and a layer of one thickness would let the sky in. The check looks for ways out of the cave.
 - Zones run into each other: the light over 120 studs each side of a gate (`World2Light`), the walls along a slanting line (`wallMaterial`), and up to 90 studs from a gate some wall rocks and small things come from the zone behind it (`mixedZone`).
+- While a player is in the cave, `World2Light` puts a dark shell round it, so that rock that has not come in yet shows no sky. `Loading` keeps the screen covered until there is rock on every side.
 - Pictures of a gate: `world2_view.py --zone 6 --view border,borderback`.
 
 ## The rocket to World 3
@@ -50,7 +51,7 @@ A camera that follows it up has to stop below the dark shell round the cave, who
 Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
 
 ## The path
-`assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in). If the pack isn't imported, the builder paints the old terrain path.
+`assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in), and so it does through the gates where the floor changes (3 to 4, 5 to 6, 6 to 7), with half of the sheet in each zone's path. If the pack isn't imported, the builder paints the old terrain path.
 
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 

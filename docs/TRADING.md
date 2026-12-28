@@ -1,7 +1,7 @@
 # Trading
 
 Two players in the same server swap animals, goods, items and coins. The **Trade** button is under the other
-buttons on the right (**T** on a keyboard).
+buttons on the right (**T** on a keyboard). Or click a player: their card shows their name, Speed and Strength, and asks them too.
 
 ## How it goes
 
@@ -46,6 +46,7 @@ them. Restart old servers after publishing.
 - `src/shared/Config/Trading.luau`: the numbers
 - `src/server/Services/TradeService.luau`: asking, offers and the swap
 - `src/client/UI/TradeUI.luau`: the list, the question, the board and the result
+- `src/client/UI/PlayerCard.luau`: the card of a player you click; `src/client/App.luau` works out whom a click is for
 
 ## Tests
 

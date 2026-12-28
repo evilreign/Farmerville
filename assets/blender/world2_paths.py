@@ -6,7 +6,7 @@ Roblox paints its terrain in blocks of 4 studs, so a path of terrain has stepped
 get wider and narrower, and dip under the floor at both edges, where the texture has faded to the colour of that floor.
 Everything is flat dirt with two wheel ruts, or big flat slabs in the Golden City: no small stones, holes or spots (docs/WORLD2.md).
 
-Where a zone's floor changes on the way, BLENDS lays a sheet of ground from wall to wall that fades from one floor to the other, and
+Where the floor changes, inside a zone or from one zone to the next, BLENDS lays a sheet of ground from wall to wall that fades from one floor to the other, and
 the path fades with it: terrain can only switch from one colour to the next.
 
 A zone's floor changed? Change FLOORS, run this again and import the pack.
@@ -42,10 +42,18 @@ LOOKS = {
     "slabs": ((176, 146, 116), (236, 214, 176), (214, 176, 128)),   # paving on Pavement: (floor, palest slab, darkest slab)
 }
 # What each zone's path runs through: (from this many studs in, floor)
-FLOORS = {1: [(0, "asphalt")], 2: [(0, "asphalt")], 3: [(0, "asphalt"), (22, "asphalt_leafygrass"), (102, "leafygrass")], 4: [(0, "limestone")], 5: [(0, "limestone")],
-          6: [(0, "ice")], 7: [(0, "pavement")], 8: [(0, "pavement")], 9: [(0, "pavement"), (58, "slabs")]}
-# zone: (from this many studs in, to, floor before, floor after). TILE long, so that one texture fits the piece of path in it.
-BLENDS = {3: (22, 102, "asphalt", "leafygrass")}
+FLOORS = {1: [(0, "asphalt")], 2: [(0, "asphalt")], 3: [(0, "asphalt"), (22, "asphalt_leafygrass"), (102, "leafygrass"), (320, "leafygrass_limestone_a")],
+          4: [(0, "leafygrass_limestone_b"), (80, "limestone")], 5: [(0, "limestone"), (320, "limestone_ice_a")],
+          6: [(0, "limestone_ice_b"), (80, "ice"), (320, "ice_pavement_a")], 7: [(0, "ice_pavement_b"), (80, "pavement")], 8: [(0, "pavement")], 9: [(0, "pavement"), (58, "slabs")]}
+# zone: {path in FLOORS: (from this many studs in, to, floor before, floor after, where the whole fade begins and ends)}. TILE long, so
+# that one texture fits the piece of path in it. A fade through a gate has a half (_a, _b) in each of the two zones.
+BLENDS = {
+    3: {"asphalt_leafygrass": (22, 102, "asphalt", "leafygrass", 22, 102), "leafygrass_limestone_a": (320, 400, "leafygrass", "limestone", 320, 480)},
+    4: {"leafygrass_limestone_b": (0, 80, "leafygrass", "limestone", -80, 80)},
+    5: {"limestone_ice_a": (320, 400, "limestone", "ice", 320, 480)},
+    6: {"limestone_ice_b": (0, 80, "limestone", "ice", -80, 80), "ice_pavement_a": (320, 400, "ice", "pavement", 320, 480)},
+    7: {"ice_pavement_b": (0, 80, "ice", "pavement", -80, 80)},
+}
 GROUND_W, GROUND_H, GROUND_HALF = 2048, 1024, 80             # the sheet's texture, and half its width: its sides end inside the walls
 ENDS = {9: 318}                                              # studs in, where a path stops short: the city square begins
 PIECE = 100                                                  # studs in one part, so the far ones can be drawn simply
@@ -123,39 +131,42 @@ def paint_slabs(rng, floor, pale, dark):
     return c
 
 
-def turned(zone, t, drift=0.0):
-    """How far the floor of BLENDS[zone] has turned into the next, 0 to 1, t studs in. Nothing drifts at the sheet's two ends."""
-    a, b = BLENDS[zone][:2]
+def turned(blend, t, drift=0.0):
+    """How far the floor has turned into the next, 0 to 1, t studs in. Nothing drifts at the two ends of the fade."""
+    a, b = blend[4:]
     u = np.clip((t - a - 8) / (b - a - 16), 0, 1)
     return smooth(0, 1, u + drift * 4 * u * (1 - u))
 
 
-def paint_ground(zone):
+def paint_ground(zone, name):
     """The sheet of ground: long soft tongues of one floor reaching into the other, calmer beside the path."""
-    a, b, before, after = BLENDS[zone]
-    size, px = (GROUND_H, GROUND_W), GROUND_W / (2 * GROUND_HALF)
-    rng = np.random.default_rng(zone)
-    t = a + (np.arange(GROUND_H)[:, None] + 0.5) / GROUND_H * (b - a)
+    a, b, before, after, start, stop = BLENDS[zone][name]
+    whole = GROUND_H * (stop - start) // (b - a)             # both halves are cut from one picture, so they fit
+    size, px = (whole, GROUND_W), GROUND_W / (2 * GROUND_HALF)
+    rng = np.random.default_rng(sum(map(ord, before + after)) if stop - start > b - a else zone)
+    t = start + (np.arange(whole)[:, None] + 0.5) / whole * (stop - start)
     x = (np.arange(GROUND_W)[None] + 0.5) / px - GROUND_HALF
     path = np.array([trail(TOP - LENGTH * (zone - 1) - v) for v in t[:, 0]])[:, None]
     away = smooth(HALF, HALF + 14, np.abs(x - path))
     drift = (noise(rng, 34 * px, 20 * px, size) * 0.2 + noise(rng, 15 * px, 6 * px, size) * 0.09) * away
-    k = turned(zone, t, drift)[..., None]
+    k = turned(BLENDS[zone][name], t, drift)[..., None]
     c = np.array(LOOKS[before][0], float) * (1 - k) + np.array(LOOKS[after][0], float) * k
     tone = noise(rng, 22 * px, 18 * px, size) * 0.03
     for along, across, amount in ((12, 7, 0.03), (6, 3, 0.02)):
         n = noise(rng, along * px, across * px, size)
         tone = tone + (smooth(0.2, 0.5, n) - smooth(0.2, 0.5, -n)) * amount
-    return save("ground%d" % zone, c * (1 + tone * (0.3 + 0.7 * away))[..., None])
+    c = c * (1 + tone * (0.3 + 0.7 * away))[..., None]
+    first = GROUND_H * (a - start) // (b - a)
+    return save("ground%d" % zone if name == "asphalt_leafygrass" else "ground_" + name, c[first:first + GROUND_H])
 
 
 def paint_blend(name):
     """A path that fades from one floor's look to the next, as the ground beside it does."""
-    zone = next(z for z, b in BLENDS.items() if name == "%s_%s" % b[2:])
-    a, _, before, after = BLENDS[zone]
+    blend = next(b[name] for b in BLENDS.values() if name in b)
+    a, _, before, after = blend[:4]
     t = (np.arange(H)[:, None] + 0.5) * TILE / H
     t = np.where(t < a % TILE, t + TILE, t) + a // TILE * TILE
-    k = turned(zone, t)[..., None]
+    k = turned(blend, t)[..., None]
     return save(name, colours(before) * (1 - k) + colours(after) * k)
 
 
@@ -251,13 +262,17 @@ def strip(name, stations, half, middle, mat, corners=(), shape=SHAPE):
     return o
 
 
-def ground(zone, mat):
-    """The sheet of BLENDS[zone]. It lies just over the floor and lower still under the path's edges, and dips into the floor at both ends."""
-    a, b = BLENDS[zone][:2]
+def ground(zone, name, number, mat):
+    """A sheet of BLENDS[zone]. It lies just over the floor and lower still under the path's edges, and dips into the floor where the fade ends."""
+    a, b, _, _, start, stop = BLENDS[zone][name]
     top = TOP - LENGTH * (zone - 1)
     across = (-80, -62, -46, -32, -22, -14, -10, -5, 0, 5, 10, 14, 22, 32, 46, 62, 80)
     first, last = wander(200 + zone), wander(300 + zone)
-    rows = [(a, 0, -0.35), (a, 2.5, 0.08)] + [(t, None, 0.1) for t in range(a + 8, b - 7, 4)] + [(b, -2.5, 0.08), (b, 0, -0.35)]
+    rows = [(t, None, 0.1) for t in range(a + 8, b - 7, 4)]
+    # Ice is uneven, so there the ends go deeper. In a gate two sheets meet edge to edge.
+    deep = -0.35 if name == "asphalt_leafygrass" else -SINK
+    rows = ([(a, 0, deep), (a, 2.5, 0.08)] if a == start else [(a, None, 0.1), (a + 4, None, 0.1)]) + rows
+    rows += [(b, -2.5, 0.08), (b, 0, deep)] if b == stop else [(b - 4, None, 0.1), (b, None, 0.1)]
     n = len(across)
     verts, faces = [], []
     for t, inset, h in rows:
@@ -271,7 +286,7 @@ def ground(zone, mat):
         for j in range(n - 1):
             q = i * n + j
             faces.append((q, q + 1, q + n + 1, q + n))
-    me = bpy.data.meshes.new("W2_Path_%d__Ground" % zone)
+    me = bpy.data.meshes.new("W2_Path_%d__Ground%s" % (zone, number))
     me.from_pydata(verts, [], faces)
     layer = me.uv_layers.new(name="UVMap")
     for loop in me.loops:
@@ -301,8 +316,8 @@ def zone_path(zone, mats):
         steps = max(1, round((b - a) / STEP))
         corners = ((-REACH, 0), (REACH, 0), (-REACH, LENGTH), (REACH, LENGTH)) if i == 0 else ()
         parts.append(strip("W2_Path_%d__Path%d" % (zone, i + 1), [a + (b - a) * k / steps for k in range(steps + 1)], half, lambda t: trail(top - t), mats[floor], corners, FLAT if floor == "slabs" else SHAPE))
-    if zone in BLENDS:
-        parts.append(ground(zone, paint_ground(zone)))
+    for i, name in enumerate(BLENDS.get(zone, {})):
+        parts.append(ground(zone, name, i + 1 if i else "", paint_ground(zone, name)))
     return parts
 
 
