@@ -110,15 +110,19 @@ end
 local FRAY = 14
 
 -- The walls and the ceiling change along one long, slanting line, with no patches of one in
--- the other. Pale ice and black basalt have a stretch of slate between them.
-local WALL_FRAY, WALL_BETWEEN = 60, 44
-local BETWEEN: { [number]: Enum.Material } = { [6] = M.Slate } -- after this zone
+-- the other. Where the two are far apart
+-- in colour, a stretch of a third lies between them.
+local WALL_FRAY = 60
+local BETWEEN: { [number]: { material: Enum.Material, length: number } } = { -- after this zone
+	[3] = { material = M.Basalt, length = 64 }, -- brown rock, blue slate
+	[6] = { material = M.Slate, length = 44 }, -- pale ice, black basalt
+}
 local function wallMaterial(x: number, z: number): Enum.Material
 	local frayed = math.min(z + math.noise(x / 24, 3.3, 8.1) * WALL_FRAY, Layout.BARRIER_Z)
 	local zone = Layout.zoneOfZ(frayed)
-	for id, material in BETWEEN do
-		if math.abs(frayed - Layout.ZONES[id].bottom) < WALL_BETWEEN / 2 then
-			return material
+	for id, between in BETWEEN do
+		if math.abs(frayed - Layout.ZONES[id].bottom) < between.length / 2 then
+			return between.material
 		end
 	end
 	return SCENERY[zone.id].wall
