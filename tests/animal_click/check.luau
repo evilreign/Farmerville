@@ -1,4 +1,4 @@
--- What a click means when an animal and something placed are close together: plays clicks and
+-- What a click means when animals, other players and something placed are close together: plays clicks and
 -- taps through the real App, AnimalPick and Placement on the farm of tests/build_touch.
 --   lune run tests/animal_click/check.luau
 local roblox = require("@lune/roblox")
@@ -104,6 +104,20 @@ end }
 F.stubs["src/client/Chase/Controller"] = { start = function() end, isBusy = function()
 	return false
 end }
+local card: any = nil
+local opening = function() end
+F.stubs["src/client/UI/PlayerCard"] = {
+	start = function(_, _, putAway)
+		opening = putAway
+	end,
+	show = function(other)
+		opening()
+		card = other
+	end,
+	hide = function()
+		card = nil
+	end,
+}
 local tapped
 F.stubs["src/client/TouchTap"] = { connect = function(_, f)
 	tapped = f
@@ -166,7 +180,7 @@ local function calm()
 	if BuildMode.active then
 		BuildMode.exit()
 	end
-	panel, wildSign, popup = nil, nil, nil
+	panel, wildSign, popup, card = nil, nil, nil, nil
 end
 
 ---------------------------------------------------------------------------
@@ -229,6 +243,62 @@ local function clickBuild(x, y, z, hit)
 end
 check("in build mode a click on the trough stays with the trough", clickBuild(0.2, 2, 5, trough) == false and BuildMode.active)
 check("in build mode a click on an animal goes to it", clickBuild(-6, 3, 6, fence) == true and panel == cow and not BuildMode.active)
+
+-- Another player
+calm()
+local function person(name: string, at: Vector3)
+	local character = Instance.new("Model")
+	character.Name = name
+	local body = Instance.new("Part")
+	body.Name, body.Size, body.CFrame = "Body", Vector3.new(3, 5, 1.5), CFrame.new(at + Vector3.new(0, 2.5, 0))
+	body.Parent = character
+	character.Parent = F.workspace
+	return { Name = name, Character = character }
+end
+local friend = person("Friend", Vector3.new(24, 0, 0))
+local people = { friend }
+F.services.Players.GetPlayers = function()
+	return people
+end
+click(24, 3, 0)
+check("a click on another player shows their card", card == friend and panel == nil)
+click(-6, 3, 6)
+check("then one on an animal closes it", card == nil and panel == cow)
+click(24, 3, 0)
+check("and back", card == friend and panel == nil)
+calm()
+tapped(F.screen(24, 2.5, 0) + F.INSET + Vector2.new(-32, 0), false)
+check("a tap just beside a player is for them", card == friend)
+calm()
+tapped(F.screen(24, 2.5, 0) + F.INSET, true)
+check("also where the thumbstick is", card == friend)
+calm()
+click(30, 0, 20)
+check("a click far from everybody isn't", card == nil)
+
+local behind = person("Behind", Vector3.new(14, 0, 18))
+table.insert(people, behind)
+pig.Parent = nil
+click(14, 3.6, 18)
+check("a player behind a fence", card == behind and selected == nil)
+calm()
+click(9, 0.6, 10.4)
+check("the fence itself still opens build mode", selected == fence and card == nil)
+calm()
+pig.Parent = animals
+behind.Character:FindFirstChild("Body").CFrame = CFrame.new(14, 2.5, 17)
+click(14, 3.4, 14)
+check("an animal in front of a player is for the animal", panel == pig and card == nil)
+calm()
+local inFront = person("InFront", Vector3.new(0.5, 0, 0))
+table.insert(people, inFront)
+click(0.5, 3, 0)
+check("a player in front of a trough", card == inFront and selected == nil)
+calm()
+inFront.Character:FindFirstChild("Body").CFrame = CFrame.new(0.5, 2.5, 9)
+click(0.5, 2, 5)
+check("a trough in front of a player", selected == trough and card == nil)
+check("in build mode a click on a player opens nothing", clickBuild(24, 3, 0, trough) == false and BuildMode.active and card == nil)
 
 check("no errors", #F.problems == 0, F.problems[1])
 print(if failed == 0 then "\nall good" else "\n" .. failed .. " failed")
