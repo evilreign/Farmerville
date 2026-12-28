@@ -26,7 +26,9 @@ DRAFT = "--draft" in sys.argv
 
 
 def module(look):
-    return importlib.import_module("race_w2." + look.lower())
+    m = importlib.import_module("race_w2." + look.lower())
+    m.Bird.SPLIT_UV = True                                  # no paint of one part on another (bird_common.split_overlaps)
+    return m
 
 
 def shared(looks):
