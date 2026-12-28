@@ -314,9 +314,9 @@ def caihong_scale(k, rng):
         tl = step(0.35, 0.55, y)
         q = mix(q, shimmer(c["sheen"], (1.2 - y) / 0.8), 0.8 * tl)
         f = mix(flat(P, c["hide"]), c["back"], step(0.02, 0.14, H[:, 2]))
-        f = mix(f, shimmer(c["sheen"], 0.62 + 0.5 * (H[:, 1] + 0.05) + 0.4 * H[:, 2]), 0.75 * step(-0.36, -0.1, H[:, 1]))
+        f = mix(f, shimmer(c["sheen"], np.clip(0.2 - 2.0 * H[:, 2] + 0.5 * step(-0.1, -0.5, H[:, 1]) * step(0.1, -0.05, H[:, 2]), 0.05, 0.75)), 0.75 * step(-0.36, -0.1, H[:, 1]))
         f = mix(f, c["belly"], 0.75 * step(-0.05, -0.12, H[:, 2]) * step(0.05, -0.15, H[:, 1]))
-        return mix(q, f, step(0.04, -0.04, face(H)))
+        return mix(q, f, step(0.09, 0.01, face(H)))
     with placed(k, body):
         sculpt(k, whole, (-0.65, -1.35, -0.05), (0.7, 1.4, 2.75), 0.034, paint, 0.36, lambda P: 0.6 * step(0.1, 0.0, face(loc(P))) + 0.25 * step(0.7, 0.4, P[:, 2]))
         for s in (-1, 1):  # feet: two toes down, and the sickle claw held up
@@ -390,7 +390,7 @@ B.KINDS["w5_rainbow"] = k_rainbow
 
 def pulmonoscorpius_shell(k, rng):
     """Its old shell, empty and open along the back: a treasure chest on eight legs, with the tail for a handle."""
-    shell, deep, joint, claw, inside = col(92, 106, 128), col(60, 70, 90), col(232, 208, 170), col(196, 112, 82), col(244, 212, 164)
+    shell, deep, joint, claw, inside = col(92, 106, 128), col(60, 70, 90), col(232, 208, 170), col(74, 88, 116), col(244, 212, 164)
     limb_c = col(104, 112, 128)
     mid = (0, 0.32, 1.0)
 
@@ -434,7 +434,7 @@ def pulmonoscorpius_shell(k, rng):
         h = mix(flat(P, shell), deep, 0.7 * step(-0.95, -0.35, y))
         h = mix(h, joint, 0.8 * step(0.76, 0.7, z))
         c = mix(c, h, step(0.03, -0.02, hood(P)) * step(-0.18, -0.26, y))
-        j = mix(flat(P, claw), col(70, 44, 42), step(0.72, 0.62, z) * step(-1.1, -1.18, y))
+        j = mix(flat(P, claw), col(40, 44, 58), step(0.72, 0.62, z) * step(-1.1, -1.18, y))
         return mix(c, j, step(0.02, 0.0, jaws(P)))
     sculpt(k, body, (-1.1, -1.4, 0.15), (1.1, 1.4, 1.5), 0.042, paint, 0.25, lambda P: 0.45 * step(-0.45, -0.75, P[:, 1]))
     for s in (-1, 1):
@@ -467,9 +467,9 @@ def pulmonoscorpius_shell(k, rng):
         m = mirrored(P)
         c = mix(flat(P, limb_c), joint, step(0.17, 0.1, np.abs(np.linalg.norm(m - E, axis=1) - 0.02)))
         c = mix(c, joint, step(0.16, 0.08, dist(m, W + np.array((0, 0.02, 0)))))
-        pc = mix(flat(P, claw), col(84, 50, 46), step(-0.62, -0.95, q[:, 1]))
+        pc = mix(flat(P, claw), col(44, 48, 64), step(-0.62, -0.95, q[:, 1]))
         pc = mix(pc, joint, step(0.1, 0.03, np.abs(q[:, 1] + 0.02)))
-        pc = mix(pc, col(196, 134, 104), 0.5 * step(0.2, 0.9, N[:, 2]) * step(-0.8, -0.4, q[:, 1]))
+        pc = mix(pc, col(122, 138, 168), 0.5 * step(0.2, 0.9, N[:, 2]) * step(-0.8, -0.4, q[:, 1]))
         return mix(c, pc, step(0.02, -0.01, d))
     sculpt(k, limbs, (-1.85, -2.35, 0.0), (1.85, -0.3, 1.45), 0.042, paint_arm, 0.25)
 
@@ -485,7 +485,7 @@ def pulmonoscorpius_shell(k, rng):
         w = (0.27, 0.255, 0.24, 0.222, 0.205)[i]
         d = (J[i + 1] - J[i]).normalized() * 0.05
         rod(k, [J[i] - d, J[i + 1] + d], [(0, w * 0.62, joint), (0.1, w * 0.9, joint), (0.25, w, joint), (0.29, w * 1.05, shell), (0.6, w * 1.08, shell), (0.86, w * 1.06, deep), (0.96, w * 0.92, deep), (1, w * 0.6, deep)], 12, 0.62, (1, 0, 0))
-    amber, dark = col(214, 124, 62), col(70, 44, 42)
+    amber, dark = col(84, 98, 126), col(74, 48, 44)
     rod(k, curve([(0, 0.14, 2.46), (0, -0.1, 2.4), (0, -0.32, 2.26), (0, -0.45, 2.06), (0, -0.45, 1.82)], 4),
         [(0, 0.12, joint), (0.05, 0.17, amber), (0.17, 0.225, amber), (0.32, 0.225, amber), (0.46, 0.165, amber), (0.58, 0.1, mix(amber, dark, 0.5)), (0.76, 0.066, dark), (0.9, 0.036, dark), (1, 0.008, dark)], 12, ups=(1, 0, 0))
 
@@ -523,7 +523,7 @@ def ankylosaurus_egg(k, rng):
     body = turned(56)
     head_l = Matrix.Translation((0.02, -1.08, 0.72)) @ turned(-36, 3) @ Matrix.Scale(1.42, 4)
     loc, sc = into(head_l)
-    beak, horn, tip = col(84, 68, 56), col(196, 158, 112), col(236, 208, 164)
+    beak, horn, tip = col(66, 54, 48), col(196, 158, 112), col(236, 208, 164)
     tail = curve([(0.05, 0.7, 0.56), (0.3, 1.18, 0.5), (0.86, 1.26, 0.36), (1.22, 0.86, 0.27), (1.26, 0.34, 0.25)], 4)
 
     def face(H):
@@ -564,11 +564,11 @@ def ankylosaurus_egg(k, rng):
         q = mix(q, k_, step(0.04, -0.01, club(P)))
         f = mix(flat(P, c["hide"]), c["back"], 0.8 * step(0.08, 0.2, H[:, 2]))
         f = mix(f, c["belly"], 0.8 * step(-0.1, -0.2, H[:, 2]))
-        f = mix(f, beak, step(-0.5, -0.55, H[:, 1] + 0.6 * np.maximum(H[:, 2] + 0.08, 0)))
+        f = mix(f, beak, step(-0.4, -0.45, H[:, 1] + 0.6 * np.maximum(H[:, 2] + 0.08, 0)))
         far = np.maximum(step(0.36, 0.5, m[:, 0] + 0.35 * m[:, 1]), 0)
         f = mix(f, horn, step(0.36, 0.41, m[:, 0]))
         f = mix(f, tip, step(0.43, 0.52, m[:, 0]))
-        return mix(q, f, step(0.05, -0.05, face(H)))
+        return mix(q, f, step(0.1, 0.02, face(H)))
     with placed(k, body):
         sculpt(k, whole, (-1.2, -2.3, -0.06), (1.85, 1.7, 1.45), 0.05, paint, 0.29, lambda P: 0.65 * step(0.1, 0.0, face(loc(P))))
         A.egg(k, 1.5, "w5_egg", Matrix.Translation((0, 0.12, 0.52)), 28, 18)
