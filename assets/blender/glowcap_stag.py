@@ -3,9 +3,9 @@
 A real red deer stag, Cervus elaphus, that the forest has grown on: slim and long-legged with a level back, a tucked belly and
 a proud neck with a mane at the throat; a mantle of moss from the crown along the neck and back, falling over the upper flanks;
 and pale, slightly gnarled branches for antlers, in the red deer's plan (brow, bez and trez tines and a crown), with a broad
-smooth mushroom cap that glows at four of the tips on each side. The glow is paint: one mesh, one texture, no light of its own.
-The profile of the head is traced from a photograph of a stag (shares of the head's length, poll to nose). 7.8 studs long,
-6 at the back, 10.2 to the top of the caps, 4.3 across them.
+smooth mushroom cap that glows at three of the tips on each side (few and far apart: no cluster). The glow is paint: one mesh, one texture, no light of its own.
+The profile of the head is traced from a photograph of a stag (shares of the head's length, poll to nose). 7.6 studs long,
+5.9 at the back, 10.1 to the top of the caps, 4.8 across them.
 Colours: MossGreen, MoonWhite, DarkBrown and BlueGlow. The mesh, the mouth, the eyes and the hooves are made as in irish_elk.py.
 
 Clips (24 fps): Idle 72, Walk 28 (four-beat, springy), Run 16 (a floating trot), Graze 96, Startle 33 (a snort, a leap on the
@@ -34,7 +34,7 @@ if HERE not in sys.path:
 import zone6_common as Z  # noqa: E402
 from fur_tufts import grow  # noqa: E402
 from gem_common import SIDES, TAU, main  # noqa: E402
-from irish_elk import ANTLER, CLAW, TOOTH, IrishElk, outwards  # noqa: E402
+from irish_elk import ANTLER, CLAW, TOOTH, IrishElk, outwards, tube  # noqa: E402
 from savannah_hoofed import Loft, curve, noise, ramp, sd_leaf, step  # noqa: E402
 from zone6_common import (BODY, Rx, Ry, Rz, _len, camera, mix, pulse, rgb, rot_x, sd_ellipsoid, sd_polyline, sd_roundcone,  # noqa: E402
 	smin, smoothstep, spline, surface_nets, unit)
@@ -52,8 +52,9 @@ class GlowcapStag(IrishElk):
 	VARIANTS = ["MossGreen", "MoonWhite", "DarkBrown", "BlueGlow"]
 	K = 3.05
 	TRIS = 3250  # the skin without ears, rims of the eyes, eyes, antlers, hooves and fur
-	BRANCH_TRIS = 560  # one antler without its caps
-	LONG_TUFTS, MOSS_TUFTS, STRANDS = 460, 450, 30
+	BRANCH_TRIS = 600  # one antler without its caps
+	LONG_TUFTS, MOSS_TUFTS = 455, 450
+	MAX_KB = 4096  # its picture has 2048 texels, twice the elk's
 	SIZE = ((3.6, 5.0), (7.2, 8.2), (9.6, 10.6))
 	LO, HI = (-1.25, -3.7, -0.08), (1.25, 5.2, 8.4)
 	HEAD_LOOK = (0, 0.1, -0.05, 2.7)
@@ -81,7 +82,7 @@ class GlowcapStag(IrishElk):
 		"Flee": dict(duty=0.2, reach=(0.62, 0.46), heel=(48, 48), lift=(0.38, 0.24), flex=(112, 60), peak=(0.36, 0.36),
 			phase={"BL": 0.0, "BR": 0.09, "FL": 0.43, "FR": 0.53}),
 	}
-	GRAZE = dict(hips=-2, spine=-2, chest=-5, neck=-107, head=52, drop=-0.02, feet={"FL": 0.26, "FR": -0.12})
+	GRAZE = dict(hips=-2, spine=-2, chest=-9, neck=-111, head=55, drop=-0.02, feet={"FL": 0.26, "FR": -0.12})
 	TIRED = dict(neck=-66, head=30)
 	NECK = dict(at=(0, 0.81 * 3.05, 2.2 * 3.05), axis=(0, 0.42, 0.907), reach=1.6)
 
@@ -137,14 +138,14 @@ class GlowcapStag(IrishElk):
 			add("jowl", ell(hp(0.33, -0.3, sx * 0.08), hs(0.058, 0.17, 0.155), HR), 0.04, self.jaw_w, "head")
 			add("brow", ell(hp(0.33, -0.012, sx * 0.13), hs(0.05, 0.1, 0.04), HR), 0.03, H, "head")
 			add("cheekbone", ell(hp(0.45, -0.19, sx * 0.112), hs(0.038, 0.16, 0.042), HR), 0.07, H, "head")
-			add("pedicle", ell(hp(0.14, 0.06, sx * 0.105), hs(0.062, 0.068, 0.08), HR), 0.03, H, "head")
+			add("pedicle", ell(hp(0.14, 0.06, sx * 0.118), hs(0.052, 0.058, 0.07), HR), 0.03, H, "head")
 			add("lip", ell(hp(0.91, -0.16, sx * 0.05), hs(0.048, 0.085, 0.04), HR), 0.025, self.jaw_w, "head")
 			add("nostril", ell(hp(0.935, -0.088, sx * 0.05), hs(0.034, 0.05, 0.036), HR), 0.02, H, "head")
 		add("nose", ell(hp(0.952, -0.112), hs(0.06, 0.048, 0.056), HR), 0.03, H, "head")
 		for s, sx in SIDES.items():
 			a, _, R = self.ear(sx)
 			add("ear", lambda P, a=a, R=R: sd_leaf(P, a, R, self.EAR["length"], self.EAR["prof"]), 0.025, {"Ear" + s: 1}, "ear")
-		self.limbs(add, dict(arm=(0.125, 0.07), knee=0.069, cannon=0.046, fet=0.053, gaskin=(0.16, 0.068), hock=0.071, shank=0.049, w=0.88))
+		self.limbs(add, dict(arm=(0.13, 0.075), knee=0.074, cannon=0.051, fet=0.057, gaskin=(0.165, 0.073), hock=0.076, shank=0.054, w=0.88))
 		for fb, L, x0 in (("F", self.FRONT, self.FX), ("B", self.BACK, self.BX)):
 			fy, fz = L["foot"]
 			for s, sx in SIDES.items():
@@ -162,6 +163,12 @@ class GlowcapStag(IrishElk):
 		p = q[:, 1:] - np.array(self.NAPE)
 		return p @ nd, p @ np.array([nd[1], -nd[0]])
 
+	def rump(self, q, more=0.0):
+		"""0..1: the pale patch round the tail (design units), its edge `more` further out."""
+		x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+		half = np.interp(z, (1.2, 1.32, 1.45, 1.58, 1.72, 1.85), (0.05, 0.085, 0.125, 0.148, 0.148, 0.13)) + more
+		return smoothstep(0.045, -0.045, x - half) * smoothstep(-0.8, -0.9, y - 0.15 * (z - 1.55) - more) * smoothstep(1.14, 1.32, z + more)
+
 	def moss(self, q):
 		"""How far inside the edge of the moss points (design units) lie, roughly in units; below 0 there is none."""
 		x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
@@ -176,32 +183,36 @@ class GlowcapStag(IrishElk):
 		crown = (0.115 - np.hypot(1.15 * hx, 0.75 * (t - 0.02))) * self.HS + 0.35 * wave  # and a little between the antlers
 		return np.where(f > -0.12, np.maximum(lev, crown), lev)
 
+	def saddle(self, q):
+		"""0..1: where a rider sits. The moss lies low and even there."""
+		return smoothstep(-0.55, -0.38, q[:, 1]) * smoothstep(0.32, 0.18, q[:, 1]) * smoothstep(0.24, 0.16, np.abs(q[:, 0])) * (q[:, 2] > 1.6)
+
 	def solid(self, P):
 		"""The moss stands a little off the skin, in soft cushions."""
 		d = super().solid(P)
 		near = (np.abs(d) < 0.35) & (P[:, 2] > 1.3 * self.K)
 		if near.any():
 			q = P[near] / self.K
-			cushion = 0.026 + 0.012 * noise(q * 7, 31) + 0.006 * noise(q * 15, 32)
-			d[near] -= self.K * cushion * smoothstep(-0.01, 0.05, self.moss(q))
+			cushion = 0.021 + 0.007 * noise(q * 7, 31) + 0.004 * noise(q * 15, 32) - 0.008 * smoothstep(2.3, 2.45, q[:, 2])
+			d[near] -= self.K * (cushion + 0.85 * self.saddle(q) * (0.018 - cushion)) * smoothstep(-0.01, 0.05, self.moss(q))
 		return d
 
 	# -- parts drawn by hand --
 	# The right antler, design units from its burr (x out, y forwards, z up): points and thicknesses of its branches.
 	BRANCHES = (
-		((0.0, 0.0, -0.05, 0.05), (0.022, -0.012, 0.045, 0.046), (0.078, -0.062, 0.145, 0.043), (0.165, -0.135, 0.255, 0.041), (0.262, -0.185, 0.375, 0.039), (0.328, -0.19, 0.5, 0.036), (0.343, -0.15, 0.62, 0.031), (0.338, -0.115, 0.7, 0.027)),
-		((0.018, 0.0, 0.03, 0.036), (0.035, 0.085, 0.045, 0.031), (0.062, 0.175, 0.085, 0.026), (0.075, 0.235, 0.155, 0.021), (0.074, 0.25, 0.205, 0.019)),  # brow
-		((0.062, -0.045, 0.12, 0.03), (0.09, 0.03, 0.155, 0.024), (0.118, 0.085, 0.22, 0.017), (0.124, 0.1, 0.3, 0.006)),  # bez: a bare point
-		((0.225, -0.17, 0.33, 0.034), (0.258, -0.06, 0.335, 0.028), (0.282, 0.045, 0.37, 0.023), (0.288, 0.092, 0.44, 0.02)),  # trez
-		((0.318, -0.192, 0.47, 0.033), (0.4, -0.262, 0.49, 0.027), (0.486, -0.335, 0.515, 0.023), (0.532, -0.372, 0.57, 0.02)),  # the crown's outer tine
+		((0.0, 0.0, -0.05, 0.043), (0.022, -0.012, 0.045, 0.04), (0.078, -0.062, 0.145, 0.037), (0.165, -0.135, 0.255, 0.037), (0.262, -0.185, 0.375, 0.036), (0.328, -0.19, 0.5, 0.034), (0.343, -0.15, 0.62, 0.03), (0.338, -0.115, 0.7, 0.027)),
+		((0.012, 0.0, 0.04, 0.026), (0.03, 0.085, 0.055, 0.027), (0.062, 0.18, 0.085, 0.025), (0.082, 0.245, 0.14, 0.022), (0.086, 0.265, 0.19, 0.02)),  # brow
+		((0.062, -0.045, 0.12, 0.026), (0.09, 0.03, 0.155, 0.023), (0.118, 0.085, 0.22, 0.017), (0.124, 0.1, 0.3, 0.006)),  # bez: a bare point
+		((0.225, -0.17, 0.33, 0.03), (0.258, -0.05, 0.325, 0.027), (0.29, 0.045, 0.375, 0.02), (0.298, 0.075, 0.47, 0.007)),  # trez: bare too
+		((0.318, -0.192, 0.47, 0.03), (0.41, -0.275, 0.45, 0.027), (0.51, -0.36, 0.45, 0.023), (0.565, -0.405, 0.495, 0.02)),  # the crown's outer tine
 	)
 	# The caps: branch, radius, which way they lean, how they are turned.
-	CAPS = ((0, 0.178, (0.1, 0.03, 1), 0.4), (1, 0.105, (0.1, 0.3, 1), 1.7), (3, 0.13, (0.18, 0.2, 1), 2.9), (4, 0.138, (0.3, -0.22, 1), 5.0))
+	CAPS = ((0, 0.19, (0.1, 0.03, 1), 0.4), (1, 0.122, (0.1, 0.3, 1), 1.7), (4, 0.15, (0.3, -0.22, 1), 5.0))
 	DOME = ((0.36, 0.5), (0.7, 0.36), (0.93, 0.13), (1.0, -0.06), (0.88, -0.14), (0.3, -0.06))  # its section: out, up
 
 	def branches(self):
 		"""The lines (points, radii) through the right antler, design units, slightly gnarled."""
-		b = self.hp(0.125, 0.105, 0.108)
+		b = self.hp(0.125, 0.105, 0.122)
 		out = []
 		for i, keys in enumerate(self.BRANCHES):
 			s = np.linspace(0, len(keys) - 1, 8 * (len(keys) - 1) + 1)
@@ -222,9 +233,8 @@ class GlowcapStag(IrishElk):
 			d = None
 			for pts, rad in lines:
 				v = sd_polyline(P, pts, rad, 9)[0]
-				d = v if d is None else smin(d, v, 0.035)
-			burr = sd_ellipsoid(P, self.hp(0.125, 0.112, 0.108), (0.07, 0.07, 0.03), rot_x(12))
-			return smin(d, burr, 0.014) + 0.0035 * noise(P * (13, 13, 6), 41)
+				d = v if d is None else smin(d, v, 0.022)
+			return d + 0.0035 * noise(P * (13, 13, 6), 41)
 		all_ = np.concatenate([p for p, _ in lines])
 		V, Q = surface_nets(field, all_.min(0) - 0.09, all_.max(0) + 0.09, 0.0125)
 		me = bpy.data.meshes.new("Branch")
@@ -239,6 +249,15 @@ class GlowcapStag(IrishElk):
 		self._antler = *outwards([v.co[:] for v in thin.vertices], [tuple(p.vertices) for p in thin.polygons]), lines
 		bpy.data.objects.remove(ob)
 		return self._antler
+
+	def burr(self):
+		"""The coronet on the pedicle: a smooth ring, well clear of the other side's."""
+		pts = self.antler()[2][0][0]
+		c, d = pts[5], unit(pts[8] - pts[2])
+		u = unit(np.cross((1.0, 0, 0), d))
+		a = np.arange(14) * TAU / 14
+		way = np.cos(a)[:, None] * u + np.sin(a)[:, None] * np.cross(d, u)
+		return outwards(*tube([c + d * h + way * r for h, r in ((-0.022, 0.038), (-0.011, 0.048), (0.0, 0.051), (0.009, 0.048), (0.018, 0.036))]))
 
 	def cap_frames(self):
 		"""(middle, radius, frame with z up through the cap, turn) of the right antler's caps."""
@@ -279,7 +298,7 @@ class GlowcapStag(IrishElk):
 		return out
 
 	def extra(self):
-		out = [(*self.ear_mesh(), BODY), (*self.antler()[:2], ANTLER)] + self.cap_meshes() + self.claws() + self.teeth()
+		out = [(*self.ear_mesh(), BODY), (*self.antler()[:2], ANTLER), (*self.burr(), ANTLER)] + self.cap_meshes() + self.claws() + self.teeth()
 		return [([np.array(v) * self.K for v in V], F, kind) for V, F, kind in out]
 
 	def build_mesh(self):
@@ -293,11 +312,42 @@ class GlowcapStag(IrishElk):
 	def unwrap_half(self, ob, kind):
 		super().unwrap_half(ob, np.where(kind == CAP, ANTLER, kind))
 
+	def neck_w(self, P):
+		"""At the throat the bend is spread over more of the neck, or the skin folds in on itself when it grazes."""
+		s, out = self.along_neck(P)
+		s = s / np.linalg.norm(np.array(self.POLL) - self.NAPE) + 0.08
+		throat = smoothstep(-0.05, 0.25, out)
+		w, h = smoothstep(-0.05 - 0.8 * throat, 0.5 + 0.3 * throat, s), 0.55 * smoothstep(0.78, 1.08, s)
+		w = np.maximum(w, h)
+		return {"Chest": 1 - w, "Neck": w - h, "Head": h}
+
 	def skin(self, ob, arm):
+		"""As the elk's; but a tuft moves with the three corners of the triangle it stands on, so that none is left hanging in
+		the air where the neck bends."""
 		kind = self.kind
 		self.kind = np.where(kind == CAP, ANTLER, kind)
 		super().skin(ob, arm)
 		self.kind = kind
+		me, n0 = ob.data, self.bald
+		tris = [tuple(p.vertices) for p in me.polygons if p.vertices[0] < n0 and kind[p.vertices[0]] == BODY]
+		at = self.roots
+		tree = BVHTree.FromPolygons([tuple(p) for p in at[:n0]], tris)
+		names = {g.index: g for g in ob.vertex_groups}
+		for i in range(n0, len(me.vertices), 4):
+			p, _, j, _ = tree.find_nearest(Vector(at[i]))
+			T = at[list(tris[j])]
+			k = np.clip(np.linalg.lstsq(np.vstack([T.T, np.ones(3)]), np.append(np.array(p), 1), rcond=None)[0], 0, 1)
+			W = {}
+			for v, share in zip(tris[j], k / k.sum()):
+				for g in me.vertices[v].groups:
+					W[g.group] = W.get(g.group, 0) + share * g.weight
+			W = dict(sorted(W.items(), key=lambda x: -x[1])[:4])
+			mine = list(range(i, i + 4))
+			for g in names.values():
+				g.remove(mine)
+			for g, w in W.items():
+				if w > 0.005:
+					names[g].add(mine, w / sum(W.values()), "REPLACE")
 
 	# -- what makes 2048 texels bearable: the slow parts of the picture once, not for every colour --
 	def regions(self, P):
@@ -321,22 +371,22 @@ class GlowcapStag(IrishElk):
 	# -- coat --
 	COATS = {
 		"MossGreen": dict(coat=rgb(158, 98, 58), back=rgb(122, 72, 44), dark=rgb(82, 52, 38), mane=rgb(112, 74, 50), pale=rgb(224, 196, 158), leg=rgb(126, 86, 60), face=rgb(140, 98, 68), crown=rgb(150, 84, 46), nose=rgb(62, 54, 56),
-			inner=rgb(232, 210, 186), hoof=rgb(54, 45, 42), lid=rgb(186, 142, 104), antler=rgb(222, 206, 178), root=rgb(136, 104, 76), tip=rgb(240, 230, 208),
+			inner=rgb(232, 210, 186), hoof=rgb(54, 45, 42), lid=rgb(154, 112, 80), antler=rgb(222, 206, 178), root=rgb(136, 104, 76), tip=rgb(240, 230, 208),
 			moss=(rgb(44, 66, 30), rgb(88, 116, 46), rgb(144, 164, 74)), cap=rgb(24, 190, 226), rim=rgb(176, 250, 250), glow=rgb(120, 236, 244)),
-		"MoonWhite": dict(coat=rgb(222, 224, 230), back=rgb(200, 204, 214), dark=rgb(150, 156, 170), mane=rgb(200, 204, 214), pale=rgb(248, 249, 251), leg=rgb(196, 200, 210), face=rgb(212, 215, 222), crown=rgb(196, 200, 210), nose=rgb(74, 72, 84),
-			inner=rgb(244, 226, 224), hoof=rgb(104, 104, 116), lid=rgb(170, 174, 188), antler=rgb(236, 236, 238), root=rgb(180, 182, 192), tip=rgb(250, 250, 252),
+		"MoonWhite": dict(grain=0.5, coat=rgb(222, 224, 230), back=rgb(200, 204, 214), dark=rgb(150, 156, 170), mane=rgb(200, 204, 214), pale=rgb(248, 249, 251), leg=rgb(196, 200, 210), face=rgb(212, 215, 222), crown=rgb(196, 200, 210), nose=rgb(74, 72, 84),
+			inner=rgb(244, 226, 224), hoof=rgb(104, 104, 116), lid=rgb(188, 191, 203), antler=rgb(236, 236, 238), root=rgb(180, 182, 192), tip=rgb(250, 250, 252),
 			moss=(rgb(112, 134, 118), rgb(154, 176, 154), rgb(200, 216, 194)), cap=rgb(116, 178, 250), rim=rgb(238, 250, 255), glow=rgb(200, 230, 255)),
 		"DarkBrown": dict(coat=rgb(82, 58, 46), back=rgb(60, 43, 37), dark=rgb(42, 32, 30), mane=rgb(56, 42, 37), pale=rgb(158, 128, 100), leg=rgb(66, 49, 42), face=rgb(80, 60, 50), crown=rgb(72, 46, 34), nose=rgb(28, 24, 26),
-			inner=rgb(176, 146, 122), hoof=rgb(38, 32, 32), lid=rgb(134, 104, 84), antler=rgb(196, 172, 138), root=rgb(112, 86, 64), tip=rgb(226, 206, 172),
+			inner=rgb(176, 146, 122), hoof=rgb(38, 32, 32), lid=rgb(104, 80, 66), antler=rgb(196, 172, 138), root=rgb(112, 86, 64), tip=rgb(226, 206, 172),
 			moss=(rgb(30, 50, 26), rgb(58, 86, 38), rgb(104, 130, 58)), cap=rgb(250, 146, 22), rim=rgb(255, 232, 150), glow=rgb(255, 200, 96)),
-		"BlueGlow": dict(coat=rgb(94, 116, 144), back=rgb(68, 88, 116), dark=rgb(46, 60, 84), mane=rgb(70, 90, 120), pale=rgb(188, 206, 222), leg=rgb(76, 96, 122), face=rgb(90, 110, 136), crown=rgb(64, 82, 112), nose=rgb(30, 34, 46),
-			inner=rgb(196, 206, 222), hoof=rgb(42, 48, 62), lid=rgb(140, 162, 186), antler=rgb(204, 218, 228), root=rgb(122, 142, 162), tip=rgb(232, 242, 248),
+		"BlueGlow": dict(grain=0.8, coat=rgb(94, 116, 144), back=rgb(68, 88, 116), dark=rgb(46, 60, 84), mane=rgb(70, 90, 120), pale=rgb(188, 206, 222), leg=rgb(76, 96, 122), face=rgb(90, 110, 136), crown=rgb(64, 82, 112), nose=rgb(30, 34, 46),
+			inner=rgb(196, 206, 222), hoof=rgb(42, 48, 62), lid=rgb(110, 132, 160), antler=rgb(204, 218, 228), root=rgb(122, 142, 162), tip=rgb(232, 242, 248),
 			moss=(rgb(16, 84, 84), rgb(36, 134, 124), rgb(110, 196, 174)), cap=rgb(10, 136, 255), rim=rgb(150, 240, 255), glow=rgb(84, 206, 255)),
 	}
 
 	def eye_look(self, variant):
 		"""Dark, with the deer's pupil: a bar that lies level."""
-		return dict(super().eye_look(variant), iris=rgb(96, 62, 38), pupil=20, slit=1.7)
+		return dict(super().eye_look(variant), iris=rgb(134, 88, 48), pupil=17, slit=2.1)
 
 	def coat_detail(self, P, N, region):
 		"""As the elk's, with finer hair, and what the moss is made of: how thick it lies (inside its edge), its cushions and its
@@ -357,6 +407,7 @@ class GlowcapStag(IrishElk):
 			m = q[at]
 			soft[at] = 0.5 * noise(m * 6, 51) + 0.42 * noise(m * 15, 52) + 0.3 * noise(m * 34, 53)
 			curl = np.stack([noise(m * 11, 54 + i) for i in range(3)], 1) + (0, -0.25, -0.35)  # short sprigs that lie every way
+			soft[at] *= smoothstep(0.0, 0.07, np.abs(m[:, 0]) + 0.02)  # calm along the spine, where both sides mirror each other
 			fibre[at] = 0.65 * hair(m, N[at], curl, 0.0045, 0.013) + 0.5 * hair(m, N[at], curl, 0.009, 0.022)
 			return fine, hair(q, N, f, 0.022, 0.2), self.occlusion(P, N, (0.1, 0.25, 0.5)), lev, soft, fibre
 		cache = self.__dict__.setdefault("_detail", {})
@@ -392,14 +443,13 @@ class GlowcapStag(IrishElk):
 		mane = np.maximum(mane, body * smoothstep(0.62, 0.76, y + 0.03 * rag) * smoothstep(1.2, 1.4, z) * smoothstep(1.95, 1.75, z))
 		col = mix(col, C["mane"], 0.9 * mane)
 		col = mix(col, C["pale"], 0.3 * neck * smoothstep(0.08, 0.2, out + 0.05 * rag) * smoothstep(0.25, 0.55, s))  # greyer under the throat
-		# The pale rump round the tail, with a dark edge.
-		half = np.interp(z, (1.25, 1.45, 1.62, 1.76, 1.82), (0.08, 0.13, 0.155, 0.13, 0.05))
-		patch = lambda more: smoothstep(half + more + 0.02, half + more - 0.02, x + 0.02 * rag) * smoothstep(-0.82, -0.9, y - 0.15 * (z - 1.55) - more) * smoothstep(1.18, 1.32, z) * (body | leg)
-		col = mix(col, C["dark"], 0.5 * patch(0.03))
-		col = mix(col, C["pale"], 0.94 * patch(0.0))
+		# The rump round the tail: buff, melting into the coat, with a faint dark edge.
+		buff = mix(C["pale"], C["coat"], 0.24)
+		col = mix(col, C["dark"], 0.22 * self.rump(q, 0.045 + 0.012 * rag) * ~(region == "tail"))
+		col = mix(col, buff, 0.92 * self.rump(q, 0.012 * rag))
 		tail = region == "tail"
-		col = mix(col, C["pale"], tail * smoothstep(0.1, 0.5, N[:, 1]))
-		col = mix(col, C["coat"], 0.9 * tail * smoothstep(0.3, -0.2, N[:, 1]))
+		col = mix(col, mix(buff, C["coat"], 0.62), tail)
+		col = mix(col, C["back"], 0.4 * tail * smoothstep(0.022, 0.006, x + 0.004 * rag) * smoothstep(0.1, -0.4, N[:, 1]))
 
 		# The face: a dark bridge of the nose, a warm crown, paler round the eyes, on the lips and the chin.
 		hc = np.tile(C["face"], (n, 1))
@@ -435,8 +485,8 @@ class GlowcapStag(IrishElk):
 		col = mix(col, hc, k)
 
 		# Hair by hair, soft light, and the shade in the folds.
-		amount = np.where(head, 0.75, np.where(leg, 0.7, 1.0)) * (1 - k * nose)
-		col = col * (1 + amount * (0.17 * fine + 0.12 * clump) + 0.1 * head * fine + 0.03 * soft)[:, None]
+		amount = np.where(head, 0.75, np.where(leg, 0.7, 1.0)) * (1 - k * nose) * (1 - 0.45 * self.rump(q)) * C.get("grain", 1.0)
+		col = col * (1 + amount * (0.17 * fine + 0.12 * clump) + 0.1 * C.get("grain", 1.0) * head * fine + 0.03 * soft)[:, None]
 		# The moss: cushions in three greens, dark between them, with sprigs over it all; it throws a soft shadow on the coat.
 		m = smoothstep(-0.012, 0.012, lev + 0.022 * rag + 0.008 * fibre)
 		col = col * (1 - 0.34 * smoothstep(-0.075, 0.0, lev + 0.01 * rag) * (1 - m))[:, None]
@@ -445,7 +495,7 @@ class GlowcapStag(IrishElk):
 		g = mix(g, pale, 0.85 * smoothstep(0.0, 0.75, soft_moss + 0.4 * fibre + 0.12 * smoothstep(0.2, 0.9, N[:, 2])))
 		g = g * (1 + 0.24 * fibre + 0.08 * soft)[:, None]
 		col = mix(col, g, m)
-		col = self.torso_shade(col, N) * (1 - 0.36 * crease * (region != "ear"))[:, None]
+		col = self.torso_shade(col, N) * (1 - 0.36 * crease * (region != "ear") * (1 - 0.7 * self.rump(q)))[:, None]
 		shine = smoothstep(0.35, 0.9, N[:, 2]) * smoothstep(0.02, 0.05, hole)
 		col = mix(col, C["nose"] * (1 + 0.7 * shine)[:, None] + 0.05 * shine[:, None], k * nose)
 		col = mix(col, C["nose"] * 0.16, 0.97 * smoothstep(0.004, -0.004, hole) * head)
@@ -497,16 +547,19 @@ class GlowcapStag(IrishElk):
 			n = N * np.where(P[:, :1] < 0, (-1, 1, 1), (1, 1, 1))
 			grain = 0.6 * hair(q, n, way, 0.01, 0.16) + 0.6 * hair(q, n, way, 0.024, 0.26)
 			lit = np.max([np.exp(-np.maximum(d - 0.3 * R, 0) / 0.05) for (_, _, d), (_, R, _, _) in zip(self.in_caps(P), self.cap_frames())], 0)
-			return along, _len(q - lines[0][0][3]), grain, noise(q * 9, 9), lit
+			c, d = lines[0][0][5], unit(lines[0][0][8] - lines[0][0][2])
+			skin = smoothstep(-0.012, -0.02, (q - c) @ d + 0.003 * grain) * (_len(q - c) < 0.1)  # the haired pedicle under the burr
+			return along, _len(q - lines[0][0][3]), grain, noise(q * 9, 9), lit, skin
 		made = self.__dict__.setdefault("_wood", {})
 		if len(P) not in made:
 			made[len(P)] = make()
-		tip, far, grain, soft, lit = made[len(P)]
+		tip, far, grain, soft, lit, skin = made[len(P)]
 		col = np.tile(C["antler"], (len(P), 1))
 		col = mix(col, C["root"], 0.9 * smoothstep(0.34, 0.06, far + 0.03 * grain))
 		col = mix(col, C["tip"], 0.9 * smoothstep(0.5, 0.95, tip))
 		col = col * (1 + 0.09 * grain + 0.02 * soft - 0.1 * smoothstep(0.1, -0.9, N[:, 2]))[:, None]
-		return mix(col, C["glow"], 0.75 * lit)
+		col = mix(col, C["glow"], 0.75 * lit)
+		return mix(col, C["face"] * (0.92 + 0.12 * grain)[:, None], skin)
 
 	def paint_caps(self, P, N, C):
 		"""A bright dome with a wide soft rim of light; below it is smooth, brightest at the edge."""
@@ -560,13 +613,14 @@ class GlowcapStag(IrishElk):
 		throat = np.maximum(neck * smoothstep(-0.02, 0.12, out), body * smoothstep(0.66, 0.78, y) * smoothstep(1.15, 1.3, z) * smoothstep(1.85, 1.7, z))
 		belly = body * smoothstep(1.24, 1.12, z) * (N[:, 2] < 0.1) * smoothstep(0.72, 0.58, y)
 		rump = body * smoothstep(-0.86, -0.93, y) * smoothstep(1.3, 1.45, z)
-		L = np.where(body, 0.075, 0.0) + 0.1 * throat - 0.01 * belly - 0.01 * rump
+		fold = smoothstep(-0.22, -0.1, s) * smoothstep(0.36, 0.2, s) * smoothstep(-0.05, 0.12, out)  # the neck bends here: long locks would gape
+		L = np.where(body, 0.075, 0.0) + 0.1 * throat * (1 - 0.8 * fold) - 0.01 * belly - 0.01 * rump
 		L = np.where(leg & (z > 0.95), 0.045 + 0.025 * smoothstep(0.95, 1.25, z), L)
-		L = np.where(tail, 0.045, L)
+		L = np.where(tail | (self.rump(q, 0.03) > 0.02), 0, L)  # short smooth hair, painted
 		t, f, _ = self.head_coords(q)
 		L = np.where((region == "head") & (t < 0.12) & (f < -0.2), 0.05, L)
 		L = np.where((t > 0.05) & (region != "head") & (f > -0.6), np.minimum(L, 0.05), L)
-		L = np.where(self.bare(P, N, q, region) | (self.moss(q) > -0.005), 0, L)
+		L = np.where(self.bare(P, N, q, region) | (self.moss(q) > -0.005) | ((fold > 0.35) & (np.abs(q[:, 0]) > 0.09)), 0, L)  # (the crease at the side of the bent neck stays clean)
 		return L, self.flow(q, region), np.max([throat, 0.8 * belly, 0.8 * rump, tail * 1.0], 0)
 
 	def moss_sites(self, P, N):
@@ -574,29 +628,22 @@ class GlowcapStag(IrishElk):
 		region, q = self.regions(P), P / self.K
 		lev = self.moss(q)
 		ok = np.isin(region, ["body", "head"]) & (lev > 0.012) & ~self.bare(P, N, q, region)
+		ok &= ~((np.abs(q[:, 0]) < 0.12) & (q[:, 1] > 0.18) & (q[:, 1] < 0.48) & (q[:, 2] > 1.9))  # on the withers they would come loose when it grazes
 		lie = np.stack([noise(q * 8, 71 + i) for i in range(3)], 1) + (0, -0.35, -0.55)
-		return ok * 1.0, np.full(len(P), 0.042 * self.K), lie
-
-	def strand_sites(self, P, N):
-		"""A few longer strands that hang from the edge."""
-		region, q = self.regions(P), P / self.K
-		lev = self.moss(q)
-		ok = (region == "body") & (lev > 0.03) & (lev < 0.06) & (np.abs(N[:, 0]) > 0.5) & ~self.bare(P, N, q, region)
-		return ok * 1.0, (0.16 + 0.04 * noise(q * 12, 75)) * self.K, np.tile((0.0, -0.12, -1.0), (len(P), 1))
+		return ok * 1.0, (0.04 - 0.014 * self.saddle(q)) * self.K, lie
 
 	def rasterize(self, ob, res):
 		"""The fur and the sprigs of moss grow once the body has its UVs: they take their colour from the skin they stand on."""
 		raster = super(IrishElk, self).rasterize(ob, res)
 		me = ob.data
-		bare = len(me.vertices)
+		bare = self.bald = len(me.vertices)
 		body = self.kind == BODY
 		skin = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons if body[p.vertices[0]]])
 		self.roots = np.array([v.co[:] for v in me.vertices])
 		blade = dict(lift=0.2, soft=0.85, blade=True)
 		for count, sites, kw, rise in (
 				(self.LONG_TUFTS, self.long_sites, dict(blade, width=0.15, gap=0.15, stray=0.09), 0.13),
-				(self.MOSS_TUFTS, self.moss_sites, dict(blade, width=0.55, gap=0.5, stray=0.35), 0.34),
-				(self.STRANDS, self.strand_sites, dict(blade, width=0.13, gap=0.4, stray=0.06), 0.1)):
+				(self.MOSS_TUFTS, self.moss_sites, dict(blade, width=0.6, gap=0.5, stray=0.35), 0.24)):
 			n0 = len(me.vertices)
 			me, root = grow(me, np.concatenate([body, np.zeros(n0 - bare, bool)]), count, sites, seed=3 + count, **kw)
 			self.roots = np.concatenate([self.roots, root[n0:]])

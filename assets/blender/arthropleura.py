@@ -5,7 +5,7 @@
 The giant millipede of the coal forests, 13 studs long, 3 wide and 1.6 tall: a wide, gently arched body of 20
 broad smooth plates that overlap like roof tiles, each with a raised middle lobe and two side lobes that sweep out
 and back to a blunt point; a small round head like a shield, partly under the first plate, with short stalked eyes
-and bent antennae of seven segments (the head as in the 2024 description of the Montceau-les-Mines fossils).
+and bent antennae of seven segments under its rim (the head as in the 2024 description of the Montceau-les-Mines fossils).
 The real animal had about 30 plates; ours are fewer and bigger. It is kept free of the fossil's tubercles.
 
 What is its own here:
@@ -34,8 +34,10 @@ from mathutils import Matrix, Vector  # noqa: E402
 import zone6_common as Z  # noqa: E402
 import zone8_common as Z8  # noqa: E402
 from zone6_common import (FPS, TAU, Part, Rx, Ry, Rz, _len, assign, const_w, ease, find_action, mix, noise3, pulse, rgb,  # noqa: E402
-	rot_x, sd_ellipsoid, sd_roundcone, smoothstep, spline)
+	sd_ellipsoid, sd_roundcone, smin, smoothstep, spline)
 
+# The noise is laid out askew to the body, or its lattice shows as lines along and across the plates.
+TURN = np.array((Rz(37) @ Rx(28) @ Ry(33)))
 PLATE, LEG, BELLY, ANTENNA, JAW = 4, 5, 6, 7, 8  # vertex kinds, after those of zone6_common
 
 AXIS = 0.9  # height of the trunk's bones
@@ -56,11 +58,11 @@ PITCH = np.interp(_U, [0, 0.06, 0.25, 0.6, 1], [0.5, 0.54, 0.65, 0.63, 0.42])
 PITCH *= (5.42 + 5.92) / PITCH.sum()
 Y_PLATE = 5.42 - np.cumsum(PITCH) + PITCH / 2
 _c = lambda *p: np.array([spline(u, p) for u in _U])
-WIDTH = _c((0, 0.92), (0.053, 1.2), (0.16, 1.4), (0.33, 1.5), (0.55, 1.42), (0.76, 1.12), (0.9, 0.78), (0.95, 0.62), (1, 0.32))
+WIDTH = _c((0, 0.92), (0.053, 1.2), (0.16, 1.4), (0.33, 1.5), (0.55, 1.42), (0.76, 1.16), (0.9, 0.88), (0.95, 0.74), (1, 0.46))
 TOP = _c((0, 1.32), (0.06, 1.42), (0.2, 1.53), (0.45, 1.56), (0.7, 1.42), (0.9, 1.12), (1, 0.93))
 DROP = _c((0, 0.44), (0.1, 0.62), (0.3, 0.7), (0.6, 0.66), (0.85, 0.44), (1, 0.2))  # from the crown to the tips
-SWEEP = _c((0, 0.02), (0.06, 0.16), (0.2, 0.26), (0.5, 0.3), (0.8, 0.42), (0.94, 0.4), (1, 0.0))  # how far back the tips point
-COLS = np.array([0, 0.24, 0.42, 0.5, 0.58, 0.75, 0.89, 0.97, 1.0])
+SWEEP = _c((0, 0.02), (0.06, 0.16), (0.2, 0.26), (0.5, 0.3), (0.75, 0.3), (0.9, 0.2), (0.95, 0.14), (1, 0.0))  # how far back the tips point
+COLS = np.array([0, 0.25, 0.43, 0.52, 0.64, 0.78, 0.89, 0.965, 1.0])
 COLS = np.concatenate([-COLS[:0:-1], COLS])
 THICK = 0.075
 
@@ -72,14 +74,16 @@ def plate_edges(k, a):
 	p, y, sw = PITCH[k], Y_PLATE[k], SWEEP[k]
 	t = np.clip((a - 0.5) / 0.5, 0, 1)
 	tail, collar = k == N_PLATES - 1, k == 0
-	rear = y - 0.62 * p - sw * t ** 1.6
-	tip = y - 0.36 * p - sw  # where the front edge comes down to
+	blunt = 0.22 * smoothstep(9, 16, k)  # the lobes get rounder towards the tail
+	# The middle lobe bulges back a little, a shallow notch at the fold, then the side lobe swings back to a round tip.
+	rear = y - 0.62 * p - sw * t ** 1.6 - 0.07 * p * (1 - np.clip(a / 0.5, 0, 1) ** 2) + (0.22 + blunt) * p * (1 - np.sqrt(1 - np.clip((a - 0.6) / 0.4, 0, 1) ** 2.4))
+	tip = y - (0.28 - blunt) * p - sw  # where the front edge comes down to
 	front = y + 0.62 * p
 	front = front - (front - tip) * (1 - np.sqrt(np.clip(1 - t ** 2.3, 0, 1)))
 	r = np.sqrt(np.clip(1 - np.minimum(a, 1) ** 2, 0, 1))
-	rear = np.where(tail, y + 0.3 * p - 1.05 * p * r, rear)  # rounded
+	rear = np.where(tail, y + 0.12 * p - 0.87 * p * r, rear)  # rounded
 	front = np.where(tail, y + 0.62 * p - 0.3 * p * a ** 4, front)
-	rear = np.where(collar, rear + 0.3 * p * t ** 2.2, rear)
+	rear = np.where(collar, rear + 0.08 * p * t ** 2.2, rear)
 	front = np.where(collar, np.minimum(front, y + 0.5 * p), front)
 	return front, rear
 
@@ -90,7 +94,7 @@ def plate_top(k, a):
 	t = np.clip((a - 0.5) / 0.5, 0, 1)
 	mid = 0.27 * d * (np.minimum(a, 0.5) / 0.5) ** 2.2
 	side = 0.73 * d * (0.42 * t + 0.58 * t ** 2)
-	fold = 0.05 * np.exp(-((a - 0.5) / 0.05) ** 2) * (k < N_PLATES - 1)
+	fold = 0.04 * np.exp(-((a - 0.5) / 0.075) ** 2) * (k < N_PLATES - 1)
 	return TOP[k] - mid - side - fold
 
 
@@ -175,16 +179,16 @@ class Arthropleura(Z8.Zone8Animal):
 	TEX_RES, MAX_TRIS, MAX_KB = 2048, 9200, 7168
 	START_AIR = -0.05  # rears up, but its back legs stay down
 	SNOUT_Y, SNOUT_MAX = Y_HEAD + 0.6, 0.25
-	EYE = dict(r=0.15)
+	EYE = dict(r=0.16)
 	LID_KIT = dict(cover=0.51, rise=0.25, angry=8)
 	HEAD_LOOK = (0, 0.05, -0.1, 2.6)
 	H0 = np.array([0, Y_HEAD, AXIS])
 	NECK = dict(at=(0, Y_HEAD + 0.07, AXIS), axis=(0, 1, 0), reach=1.5)
 
 	def make_eye(self, sx):
-		f = Z.unit((sx * 0.8, 0.7, 0.14))
+		f = Z.unit((sx * 0.76, 0.74, 0.12))
 		u = Z.unit(np.array([0, 0, 1.0]) - f[2] * f)
-		c = self.H0 + np.array([sx * 0.67, 0.38, 0.1])
+		c = self.H0 + np.array([sx * 0.83, 0.42, 0.04])
 		return dict(sx=sx, c=c, r=self.EYE["r"], f=f, u=u, s=np.cross(f, u))
 
 	# -- rig --
@@ -203,7 +207,7 @@ class Arthropleura(Z8.Zone8Animal):
 			p = h + np.array(self.ANTENNA) * [sx, 1, 1]
 			B["Antenna" + s] = (tuple(p[0]), tuple(p[3]), "Head")
 			B["Antenna" + s + "2"] = (tuple(p[3]), tuple(p[-1]), "Antenna" + s)
-			B["Mandible" + s] = (tuple(h + [sx * 0.3, 0.6, -0.24]), tuple(h + [sx * 0.2, 0.9, -0.36]), "Head")
+			B["Mandible" + s] = (tuple(h + [sx * 0.29, 0.28, -0.32]), tuple(h + [sx * 0.2, 0.5, -0.5]), "Head")
 			self.feelers[s] = p
 		for k in LEGS_OF:
 			for s, sx in Z.SIDES.items():
@@ -215,13 +219,13 @@ class Arthropleura(Z8.Zone8Animal):
 		return B
 
 	# Right antenna from the Head joint: out, up a little, then bent down and forwards; seven segments.
-	ANTENNA = [(0.34, 0.72, 0.03), (0.47, 0.86, 0.12), (0.59, 1.0, 0.17), (0.7, 1.15, 0.16), (0.78, 1.3, 0.08), (0.83, 1.43, -0.03), (0.86, 1.54, -0.15), (0.87, 1.63, -0.28)]
+	ANTENNA = [(0.36, 0.72, -0.15), (0.5, 0.9, -0.16), (0.63, 1.05, -0.16), (0.75, 1.2, -0.18), (0.85, 1.34, -0.22), (0.92, 1.46, -0.29), (0.96, 1.56, -0.37), (0.97, 1.63, -0.46)]
 
 	@staticmethod
 	def leg_line(k):
 		"""Right leg of plate k: joints from the hip, hidden in the belly, over the knee to the foot."""
 		w, z = WIDTH[k], TOP[k] - DROP[k]
-		y, up = Y_PLATE[k] - 0.1 * PITCH[k], float(plate_top(k, 0.62)) - 0.235
+		y, up = Y_PLATE[k] - 0.1 * PITCH[k], float(plate_top(k, 0.62)) - 0.27
 		return np.array([(0.3 * w, y + 0.06, min(0.72, up)), (0.58 * w, y + 0.05, up), (0.78 * w, y + 0.02, up - 0.12), (0.89 * w, y - 0.06, 0.45 * up), (0.965 * w, y - 0.15, 0.05)])
 
 	@staticmethod
@@ -231,22 +235,31 @@ class Arthropleura(Z8.Zone8Animal):
 		return {b: np.interp(y, [MID[c] for c in TRUNK], [float(c == b) for c in TRUNK]) for b in TRUNK}
 
 	# -- the head --
+	@staticmethod
+	def rim(y):
+		"""Height of the shield's lower edge at y, both from the Head joint: lower in front."""
+		return -0.19 - 0.07 * smoothstep(0.1, 0.8, y)
+
 	def parts(self):
 		h, out = self.H0, []
 		H = lambda x, y, z: (x, h[1] + y, h[2] + z)
 
 		def add(name, sdf, k):
 			out.append(Part(name, sdf, k, const_w(Head=1), "head"))
-		tilt = rot_x(-19)
-		add("neck", lambda P: sd_roundcone(P, H(0, -0.3, -0.06), H(0, 0.2, -0.02), 0.34, 0.36), 0)
-		add("shield", lambda P: sd_ellipsoid(P, H(0, 0.42, -0.01), (0.62, 0.6, 0.33), tilt), 0.12)
-		add("rim", lambda P: sd_ellipsoid(P, H(0, 0.43, -0.1), (0.655, 0.635, 0.13), tilt), 0.14)
-		add("face", lambda P: sd_ellipsoid(P, H(0, 0.32, -0.23), (0.45, 0.46, 0.2)), 0.08)
+		def shield(P):
+			"""A low dome, open below: its front comes down to a level rim, with the face and the jaws under it."""
+			r = np.array([0.76, 0.68, 0.6])
+			q = np.abs(P - H(0, 0.2, -0.27)) / r + 1e-6
+			n = (q ** 2.45).sum(1) ** (1 / 2.45)  # a little fuller than an ellipsoid, so the front stands steep
+			dome = (n - 1) / _len((q / n[:, None]) ** 1.45 / r)
+			return -smin(-dome, P[:, 2] - h[2] - self.rim(P[:, 1] - h[1]), 0.045)
+		add("neck", lambda P: sd_roundcone(P, H(0, -0.3, -0.06), H(0, 0.2, -0.02), 0.34, 0.34), 0)
+		add("shield", shield, 0.06)
+		add("face", lambda P: sd_ellipsoid(P, H(0, 0.22, -0.25), (0.52, 0.46, 0.17)), 0.05)
 		for sx in (-1, 1):
 			e = self.make_eye(sx)
-			add(f"cheek{sx}", lambda P, sx=sx: sd_ellipsoid(P, H(sx * 0.27, 0.5, -0.29), (0.17, 0.22, 0.14)), 0.08)
-			back = e["c"] - 0.075 * e["f"]
-			add(f"stalk{sx}", lambda P, sx=sx, b=tuple(back): sd_roundcone(P, H(sx * 0.4, 0.3, 0.02), b, 0.15, 0.198), 0.1)
+			back = e["c"] - 0.08 * e["f"]
+			add(f"stalk{sx}", lambda P, sx=sx, b=tuple(back): sd_roundcone(P, H(sx * 0.45, 0.28, -0.04), b, 0.1, 0.21), 0.05)
 		return out
 
 	# -- mesh --
@@ -291,7 +304,8 @@ class Arthropleura(Z8.Zone8Animal):
 			V = np.concatenate(rows)
 			m = len(rows)
 			across = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))])
-			hid = rows[1][:, 1] + (0.4 if k else 1) * (rows[0][:, 1] - rows[1][:, 1])  # mostly under the plate before: fewer texels
+			hid = rows[0][:, 1] - rows[1][:, 1]  # mostly under the plate before: fewer texels, but not at the tips, which show
+			hid = rows[1][:, 1] + np.where(a > 0.8, np.hypot(hid, rows[0][:, 2] - rows[1][:, 2]), (0.4 if k else 1) * hid)
 			down = [hid, rows[1][:, 1], rows[2][:, 1], rows[3][:, 1], rows[3][:, 1] - 0.055, rows[3][:, 1] - 0.115]
 			F, UV = [], []
 			for i in range(m - 1):
@@ -319,17 +333,18 @@ class Arthropleura(Z8.Zone8Animal):
 			line = [p[0], q(1, 0.92), q(2, 0.1), q(2, 0.92), q(3, 0.12), q(3, 0.6), p[4]]
 			rad = np.array([0.12, 0.158, 0.135, 0.143, 0.112, 0.086, 0.03]) * s
 			line[-1] = line[-1] * [1, 1, 0] + [0, 0, rad[-1] * 0.4]
-			S.tube(line, rad, 6, LEG, i, [0, 1.92, 2.1, 2.92, 3.12, 3.6, 4.0], up=(0, 1, 0), scale=0.8)
-		ys = np.linspace(Y_HEAD - 0.1, Y_PLATE[-1] - 0.1, 12)
-		w = np.interp(-ys, -Y_PLATE, WIDTH) * 0.52
+			S.tube(line, rad, 6, LEG, i, [0, 1.92, 2.1, 2.92, 3.12, 3.6, 4.0], up=(0, 1, 0), scale=0.8, flat=1.15)
+		ys = np.linspace(Y_HEAD - 0.1, Y_PLATE[-1] + 0.12, 12)
+		w = np.interp(-ys, -Y_PLATE, WIDTH) * 0.57
 		top = np.interp(-ys, -Y_PLATE, TOP) - 0.2
-		bottom = np.interp(ys, [-6.3, -4.5, -2, 4, 5.3], [0.6, 0.44, 0.34, 0.36, 0.52])
+		bottom = np.interp(ys, [-6.3, -4.5, -2, 4, 5.3], [0.68, 0.4, 0.27, 0.29, 0.5])
 		mid = (top + bottom) / 2
 		n0 = len(S.V)
 		S.tube(np.stack([0 * ys, ys, mid], 1), w, 10, BELLY, 0, np.zeros(12), scale=0.18)
 		for i in range(n0, len(S.V)):  # as high as there is room between the plates and the ground
 			j = (i - n0) // 10
 			x, y, z = S.V[i]
+			x *= max(abs(x) / w[j], 0.05) ** -0.5  # full at the sides, so that the hips are buried in it
 			S.V[i] = (x, y, mid[j] + (z - mid[j]) / w[j] * (top[j] - bottom[j]) / 2)
 		for i, (s, sx) in enumerate(Z.SIDES.items()):
 			p = self.feelers[s]
@@ -341,8 +356,8 @@ class Arthropleura(Z8.Zone8Animal):
 				t += [j + 0.08, j + 0.9]
 			rad[-1] *= 0.75
 			S.tube(line, rad, 5, ANTENNA, i, t, scale=1.3)
-			q = self.H0 + np.array([(0.27, 0.56, -0.28), (0.28, 0.72, -0.36), (0.22, 0.84, -0.43), (0.125, 0.89, -0.475), (0.04, 0.88, -0.5)]) * [sx, 1, 1]
-			S.tube(q, [0.1, 0.105, 0.09, 0.065, 0.03], 7, JAW, i, [0, 1, 2, 3, 4], scale=1.4, flat=0.8)
+			q = self.H0 + np.array([(0.27, 0.27, -0.3), (0.32, 0.35, -0.39), (0.29, 0.43, -0.46), (0.19, 0.49, -0.5), (0.07, 0.5, -0.5)]) * [sx, 1, 1]
+			S.tube(q, [0.08, 0.09, 0.08, 0.058, 0.028], 7, JAW, i, [0, 1, 2, 3, 4], scale=1.4, flat=0.8)
 		return S
 
 	def unwrap(self, ob):
@@ -470,9 +485,9 @@ class Arthropleura(Z8.Zone8Animal):
 	@staticmethod
 	def clouds(P, k=1.0):
 		"""Soft mottling, -1..1: large clouds with finer ones in them."""
-		q = P * [1.5, 1.9, 1.5] * k
-		q = q + 0.6 * (noise3(P * 2.3 * k + 9)[:, None] - 0.5)
-		v = 0.5 * noise3(q + 3) + 0.3 * noise3(q * 2.3 + 17) + 0.2 * noise3(q * 5.1 + 31)
+		q = P @ TURN * 1.6 * k
+		q = q + 0.6 * (noise3(P @ TURN * 2.3 * k + 9)[:, None] - 0.5)
+		v = 0.5 * noise3(q + 3) + 0.3 * noise3(q[:, [1, 2, 0]] * 2.3 + 17) + 0.2 * noise3(q * 5.1 + 31)
 		return np.clip((v - 0.5) * 3.6, -1, 1)
 
 	@staticmethod
@@ -487,10 +502,10 @@ class Arthropleura(Z8.Zone8Animal):
 
 	@staticmethod
 	def shell(P):
-		"""The fine figure of polished shell, -1..1: thin, crossing veins like tortoiseshell, and a very fine grain."""
-		q = P + 0.09 * (noise3(P * 6 + 5)[:, None] - 0.5)
-		vein = sum(w * smoothstep(0.1, 0.0, np.abs(noise3(q * f + f) - 0.5)) for f, w in ((5.0, 0.5), (10.5, 0.35)))
-		return np.clip(0.9 * (noise3(P * 34) - 0.5) + 0.8 * (noise3(P * 71) - 0.5) + 0.15 - vein, -1, 1)
+		"""The fine figure of polished shell, -1..1: soft flecks in two sizes under the gloss."""
+		q = P @ TURN
+		q = q + 0.05 * (noise3(q * 7 + 5)[:, None] - 0.5)
+		return np.clip(1.5 * (noise3(q * 13 + 2) - 0.5) + 1.1 * (noise3(q[:, [2, 0, 1]] * 29) - 0.5) + 0.7 * (noise3(q * 61) - 0.5), -1, 1)
 
 	def paint_plates(self, P, N, k, T, C):
 		x, y = P[:, 0], P[:, 1]
@@ -499,61 +514,58 @@ class Arthropleura(Z8.Zone8Animal):
 		front, rear = plate_edges(k, a)
 		d = np.maximum(y - rear, 0)
 		cloud, fine = self.clouds(P), self.shell(P)
-		col = mix(np.tile(C["coat"], (len(P), 1)), C["side"], smoothstep(0.46, 0.56, a))
-		col = mix(col, C["deep"], 0.7 * smoothstep(0.05, 0.5, cloud + 0.12 * fine))
-		col = mix(col, C["pale"], 0.38 * smoothstep(0.1, 0.65, -cloud + 0.12 * fine))
-		col = mix(col, C["pale"], 0.3 * smoothstep(0.35 * p, 0.95 * p, d))  # lighter where the plate before it wears it
+		col = mix(np.tile(C["coat"], (len(P), 1)), C["side"], smoothstep(0.38, 0.7, a))
+		col = mix(col, C["deep"], 0.6 * smoothstep(0.08, 0.55, cloud + 0.22 * fine))
+		col = mix(col, C["pale"], 0.3 * smoothstep(0.1, 0.6, -cloud + 0.22 * fine))
 		# Every plate a shade of its own, darker along the middle of the back.
 		col = col * (1 + 0.05 * np.sin(k * 2.4))[:, None]
-		col = mix(col, C["deep"], 0.3 * smoothstep(0.26, 0.0, a) * smoothstep(1.0, 0.2, np.abs(cloud)))
-		wave = 0.012 * (noise3(P * 4) - 0.5) + 0.006 * (noise3(P * 17) - 0.5)
+		col = mix(col, C["deep"], 0.32 * smoothstep(0.32, 0.0, a))
+		wave = 0.05 * (noise3(P @ TURN * 2.6) - 0.5) + 0.012 * (noise3(P @ TURN * 11) - 0.5)
 		tip = (1 - a) * w * 1.5 + 0.02
 		e = np.where(a > 0.6, np.minimum(d, np.maximum(tip, 0)), d) + wave  # distance from the free edge
 		if "band" in C:
-			gold = smoothstep(0.045, 0.07, e) * smoothstep(0.27, 0.235, e + 0.03 * cloud)
-			g = np.tile(C["band"], (len(P), 1)) * (1 + 0.1 * cloud + 0.13 * smoothstep(0.24, 0.08, e) - 0.06)[:, None]
+			gold = smoothstep(0.035, 0.08, e) * smoothstep(0.29, 0.21, e + 0.02 * cloud)
+			g = np.tile(C["band"], (len(P), 1)) * (1.02 + 0.1 * cloud + 0.05 * fine - 0.14 * smoothstep(0.15, 0.3, e))[:, None]
 			col = mix(col, g, gold)
 		else:
 			gold = 0
-			col = mix(col, C["rear"], 0.78 * smoothstep(0.22, 0.05, e) * (1 - 0.25 * cloud))
-		# Growth lines: fine, uneven, close to the free edge and fading out on the plate.
-		q = e / 0.026 + 0.8 * noise3(P * 3 + 40)
-		line = np.abs(q - np.round(q)) * 2  # 0 on a line, 1 between
-		vary = 0.45 + 0.75 * noise3(np.stack([np.round(q) * 7.3, k * 3.1, x * 2.2], 1))
-		fade = smoothstep(0.18, 0.08, e) * smoothstep(0.02, 0.05, e)
-		tone = 1 - vary * fade * (0.17 * smoothstep(0.5, 0.05, line) - 0.08 * smoothstep(0.5, 0.95, line))
-		tone = tone + 0.06 * fine
-		# Worn rear ridge, broken up by the fibres; the lip under it is dark.
-		ridge = smoothstep(0.05, 0.028, d + wave * 0.6) * (T < 0.05)
-		col = mix(col, C["worn"], ridge * np.clip(0.55 + 0.45 * cloud + 0.35 * fine, 0.1, 0.9))
-		col = mix(col, C["rear"], 0.85 * smoothstep(0.1, 0.55, T))
-		# Painted light: a soft polished sheen on the crown of each lobe, a fold between the lobes, and shade under
-		# the plate in front.
-		crown = np.exp(-(a / 0.3) ** 2) + 0.75 * np.exp(-((a - 0.67) / 0.11) ** 2)
-		at = (d + 0.05 * (noise3(P * 2.2 + 70) - 0.5)) / p
-		sheen = crown * (0.5 * np.exp(-((at - 0.55) / 0.2) ** 2) + 0.42 * smoothstep(0.13, 0.03, np.abs(at - 0.62)) * (0.75 + 0.35 * fine)) * (N[:, 2] > 0.2) * (1 - gold * 0.6)
-		fold = np.exp(-((a - 0.5) / 0.022) ** 2)
-		tone = tone * (1 - 0.3 * fold) * (0.95 + 0.09 * smoothstep(0.3, 1.0, N[:, 2]))
+			# Growth: new shell is pale and a little clear, the free edge is old, thick and dark.
+			col = mix(col, C["pale"], 0.3 * smoothstep(0.16, 0.26, e) * smoothstep(0.42, 0.28, e))
+			col = mix(col, C["rear"], 0.72 * smoothstep(0.2, 0.03, e) * (1 - 0.2 * cloud))
+		# Two or three broad, very faint zones of growth, parallel to the edge and never the same twice.
+		zone = np.sin(TAU * (e / 0.17 + 0.9 * noise3(P @ TURN * 1.7 + 40)))
+		tone = 1 + 0.035 * zone * smoothstep(0.2, 0.3, e) + 0.08 * fine
+		# Worn rear ridge, broken up softly; the lip under it is dark.
+		ridge = smoothstep(0.07, 0.03, d) * (T < 0.05)
+		col = mix(col, C["worn"], ridge * np.clip(0.42 + 0.5 * cloud + 0.3 * fine, 0.05, 0.8))
+		col = mix(col, C["rear"], 0.8 * smoothstep(0.1, 0.55, T))
+		# Painted light: a soft polished sheen on the crown of each lobe and a wide, shallow dip between the lobes.
+		crown = np.exp(-(a / 0.3) ** 2) + 0.8 * np.exp(-((a - 0.7) / 0.12) ** 2)
+		at = (d + 0.16 * (noise3(P @ TURN * 1.9 + 70) - 0.5)) / p
+		sheen = crown * (0.45 * np.exp(-((at - 0.6) / 0.22) ** 2) + 0.4 * np.exp(-((at - 0.66) / 0.075) ** 2)) * (0.9 + 0.12 * fine) * (N[:, 2] > 0.2) * (1 - gold * 0.6)
+		fold = np.exp(-((a - 0.5 - 0.05 * (noise3(P @ TURN * 2.1 + 11) - 0.5)) / 0.075) ** 2)
+		tone = tone * (1 - 0.15 * fold) * (0.95 + 0.09 * smoothstep(0.3, 1.0, N[:, 2]))
 		col = col * tone[:, None]
 		col = col + (np.array([1.0, 0.97, 0.9]) * 0.17 + 0.13 * C["pale"]) * np.maximum(sheen, 0)[:, None]
+		# Shade under the plate in front.
 		before = np.maximum(k - 1, 0)
 		aw = np.minimum(np.abs(x) / WIDTH[before], 1)
 		gap = plate_edges(before, aw)[1] - y
 		under = (k > 0) & (np.abs(x) < WIDTH[before])
-		shade = np.where(under, smoothstep(0.13, -0.01, gap), 0)
-		col = col * (1 - 0.5 * shade)[:, None]
-		return mix(col, C["under"] * 0.5, smoothstep(-0.1, -0.5, N[:, 2]))
+		shade = np.where(under, smoothstep(0.16, -0.01, gap), 0)
+		col = col * (1 - 0.42 * shade)[:, None]
+		return mix(col, C["under"] * 0.85, smoothstep(-0.1, -0.5, N[:, 2]))
 
 	def paint_legs(self, P, N, i, T, C):
 		P = np.abs(P)  # left and right share their texture
 		cloud, fine = self.clouds(P, 2.0), self.shell(P)
 		seg = T - np.floor(T)
 		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"], 0.45 * smoothstep(0.0, 0.9, cloud))
-		col = mix(col, C["leg2"], 0.8 * smoothstep(3.35, 3.6, T))
-		col = mix(col, C["leg2"] * 0.8, 0.75 * smoothstep(0.12, 0.0, np.minimum(np.abs(T - 2.02), np.abs(T - 3.02))))
+		col = mix(col, C["leg2"], 0.6 * smoothstep(3.3, 3.8, T))
+		col = mix(col, C["leg2"] * 0.8, 0.45 * smoothstep(0.2, 0.0, np.minimum(np.abs(T - 2.02), np.abs(T - 3.02))))
 		col = mix(col, C["worn"], 0.3 * smoothstep(0.62, 0.8, seg) * smoothstep(0.93, 0.84, seg))
-		tone = 1 + 0.07 * fine
-		return col * (tone * (0.86 + 0.2 * smoothstep(-0.6, 0.8, N[:, 2])))[:, None] * (0.6 + 0.4 * smoothstep(0.6, 1.5, T))[:, None]
+		col = col * ((1 + 0.07 * fine) * (0.86 + 0.2 * smoothstep(-0.6, 0.8, N[:, 2])))[:, None]
+		return mix(col, C["under"] * 1.15, smoothstep(1.75, 1.2, T))  # the thigh runs into the belly
 
 	def paint_antennae(self, P, N, i, T, C):
 		seg = T - np.floor(T)
@@ -566,9 +578,7 @@ class Arthropleura(Z8.Zone8Animal):
 		return col * (0.85 + 0.2 * smoothstep(-0.7, 0.8, N[:, 2]) + 0.06 * self.grain(P, 1))[:, None]
 
 	def paint_belly(self, P, N, i, T, C):
-		q = P[:, 1] / 0.6
-		seam = smoothstep(0.08, 0.0, np.abs(q - np.round(q)))
-		return np.tile(C["under"], (len(P), 1)) * (0.55 + 0.07 * self.clouds(P) - 0.1 * seam)[:, None]
+		return np.tile(C["under"], (len(P), 1)) * (1.25 - 0.4 * smoothstep(4.2, 5.2, P[:, 1]) + 0.07 * self.clouds(P) + 0.04 * self.shell(P))[:, None]
 
 	def paint_head(self, P, N, i, T, C):
 		q = P - self.H0
@@ -576,35 +586,29 @@ class Arthropleura(Z8.Zone8Animal):
 		cloud, fine = self.clouds(P, 1.6), self.shell(P)
 		col = mix(np.tile(C["head"], (len(P), 1)), C["deep"], 0.55 * smoothstep(0.0, 0.8, cloud))
 		col = mix(col, C["pale"], 0.35 * smoothstep(0.1, 0.8, -cloud))
-		# Distance from the middle of the shield, in its own tilted plane: the rim is at 1.
-		r = np.sqrt((x / 0.665) ** 2 + ((y - 0.42) / 0.65) ** 2)
-		upper = smoothstep(-0.15, 0.2, N[:, 2]) * smoothstep(-0.02, 0.06, y)
-		wave = 0.03 * (noise3(P * 6) - 0.5)
-		s = (r + wave * 0.5) / 0.045
-		line = np.abs(s - np.round(s)) * 2
-		ahead = smoothstep(0.1, 0.4, y)
-		tone = 1 - upper * ahead * smoothstep(0.74, 0.9, r) * (0.14 * smoothstep(0.42, 0.05, line) - 0.06 * smoothstep(0.6, 0.95, line)) + 0.07 * fine
+		g = z - self.rim(y) + 0.03 * (noise3(P @ TURN * 3) - 0.5)  # height over the shield's rim
+		upper = np.maximum(smoothstep(-0.55, -0.2, N[:, 2]) * smoothstep(-0.03, 0.01, z - self.rim(y)), smoothstep(0.56, 0.62, np.abs(x)))  # and the eye stalks
+		tone = 1 + 0.06 * fine
 		if "band" in C:
-			col = mix(col, C["band"] * (1 + 0.08 * cloud)[:, None], upper * ahead * smoothstep(0.8, 0.84, r + wave) * smoothstep(0.985, 0.95, r + wave))
+			col = mix(col, C["band"] * (1 + 0.08 * cloud + 0.05 * fine)[:, None], upper * smoothstep(0.05, 0.08, g) * smoothstep(0.2, 0.14, g))
 		else:
-			col = mix(col, C["rear"], 0.4 * upper * ahead * smoothstep(0.78, 0.95, r))
-		rim = ahead * smoothstep(0.94, 0.985, r) * smoothstep(-0.35, 0.1, N[:, 2])
-		col = mix(col, C["worn"], rim * np.clip(0.5 + 0.15 * fine + 0.2 * cloud, 0.1, 0.8))
-		# The face under the shield: paler, with a dark mouth between the jaws.
-		face = smoothstep(0.05, -0.3, N[:, 2]) * smoothstep(-0.02, -0.14, z)
-		face = np.maximum(face, smoothstep(-0.2, -0.26, z))
+			col = mix(col, C["rear"], 0.5 * smoothstep(0.17, 0.02, g))
+		col = mix(col, C["worn"], smoothstep(0.045, 0.01, z - self.rim(y)) * np.clip(0.4 + 0.35 * cloud + 0.2 * fine, 0.05, 0.7))
+		# The face under the shield: paler, with a soft shade between the jaws.
 		low = mix(C["under"], C["leg"], 0.5) * (0.88 + 0.1 * cloud + 0.05 * fine)[:, None]
-		col = mix(col, low, 0.92 * face)
-		col = mix(col, C["leg2"] * 0.4, 0.8 * smoothstep(1.3, 0.8, _len((q - [0, 0.76, -0.36]) / [0.2, 0.2, 0.08])))
-		sheen = np.exp(-((x / 0.34) ** 2 + ((y - 0.5) / 0.2) ** 2)) * smoothstep(0.4, 0.9, N[:, 2])
+		low = low * (1 - 0.6 * smoothstep(1.4, 0.6, _len((q - [0, 0.44, -0.42]) / [0.18, 0.2, 0.1])))[:, None]
+		col = mix(col, low, 1 - upper)
+		sheen = 0.6 * np.exp(-((x / 0.36) ** 2 + ((y - 0.46) / 0.17) ** 2)) + 0.5 * np.exp(-((x / 0.24) ** 2 + ((y - 0.5) / 0.075) ** 2))
+		sheen = sheen * smoothstep(0.3, 0.8, N[:, 2])
 		# Dark ring where the eye sits in its stalk.
 		for e in self.eyes.values():
 			t = _len(P - e["c"]) / e["r"]
-			col = mix(col, C["rear"], 0.55 * smoothstep(1.3, 1.08, t))
+			col = mix(col, C["rear"], 0.5 * smoothstep(1.5, 1.15, t))
+			col = mix(col, rgb(34, 24, 24), smoothstep(1.18, 1.11, t))  # as dark as the ball's rim, so that their seam does not show
 		tone = tone * (0.9 + 0.14 * smoothstep(-0.3, 0.8, N[:, 2]))
-		shade = smoothstep(0.24, 0.1, y) * upper * smoothstep(0.62, 0.5, np.abs(x))
+		shade = smoothstep(0.2, 0.04, y) * upper * smoothstep(0.62, 0.5, np.abs(x))
 		col = col * (tone * (1 - 0.35 * shade))[:, None]
-		return col + (np.array([1.0, 0.97, 0.9]) * 0.1 + 0.1 * C["pale"]) * (sheen * (0.8 + 0.4 * fine))[:, None]
+		return col + (np.array([1.0, 0.97, 0.9]) * 0.13 + 0.12 * C["pale"]) * (sheen * (0.9 + 0.15 * fine))[:, None]
 
 	def eye_look(self, variant):
 		return dict(iris=self.COATS[variant]["iris"], pupil=28, ring=46, slit=1.0, ball=rgb(34, 24, 24))
@@ -631,11 +635,12 @@ class Arthropleura(Z8.Zone8Animal):
 			else:  # laid back
 				out["feel"] = tuple((28 + 4 * s(1, p), 6 * s(1, p), 14) for p in (0, 0.5))
 		elif clip == "Idle":
+			z = lambda n, ph=0.0: s(n, ph) - math.sin(TAU * ph)  # 0 at the start, where Startle takes over
 			br = 0.5 - 0.5 * math.cos(TAU * 2 * t)
 			look = q((0, 0), (14, 0), (24, 9), (38, 9), (50, -7), (62, -7), (72, 0))
 			out.update(at=(0, 0.03 * br), pitch=lambda y: 0.5 * br * np.sin(TAU * y / 9), heading=lambda y: look * 0.3 * smoothstep(3, 5, y) + 2.5 * s(1) * smoothstep(-3, -5.5, y),
 				head=(look * 0.75, 2.5 * s(2, 0.1), 2 * s(1, 0.2)), jaw=4 * pulse(t, 0.3, 0.05) + 4 * pulse(t, 0.4, 0.05),
-				feel=((12 * s(2) + 6 * s(3, 0.2), 14 * s(3, 0.1) + 6 * s(1), 12 * s(4, 0.3)), (12 * s(1, 0.3) + 7 * s(3, 0.6), 14 * s(2, 0.45) + 7 * s(5), 12 * s(3, 0.1))))
+				feel=((12 * z(2) + 6 * z(3, 0.2), 14 * z(3, 0.1) + 6 * z(1), 12 * z(4, 0.3)), (12 * z(1, 0.3) + 7 * z(3, 0.6), 14 * z(2, 0.45) + 7 * z(5), 12 * z(3, 0.1))))
 		elif clip == "Graze":
 			down = 1.0 - 0.18 * pulse(t, 0.62, 0.12)
 			chew = 0.5 - 0.5 * math.cos(TAU * 12 * t)
@@ -653,7 +658,7 @@ class Arthropleura(Z8.Zone8Animal):
 		elif clip == "Struggle":
 			b = 0.5 + 0.5 * s(2)
 			out.update(heading=lambda y: 17 * np.sin(TAU * (y / 9.5 + t)) * smoothstep(0.3, 3.5, np.abs(y - Y0)),
-				roll=lambda y: 15 * np.sin(TAU * (y / 13 + t + 0.15)) * (0.4 + 0.6 * smoothstep(0.5, 4, np.abs(y - Y0))),
+				roll=lambda y: 15 * np.sin(TAU * (y / 13 + t + 0.15)) * (0.4 + 0.6 * smoothstep(0.5, 4, np.abs(y - Y0))) * (1 - 0.65 * smoothstep(-2.5, -5, y)),
 				pitch=lambda y: 24 * b * smoothstep(0.6, 3.2, y) * smoothstep(6.2, 4.2, y) - 22 * (1 - b) * smoothstep(-1.8, -4.2, y),
 				at=(0.14 * s(1, 0.2), 0.07 * s(2, 0.2)), head=(15 * s(1, 0.6), 8 * s(2, 0.3), 9 * s(1)), jaw=14 + 10 * s(3), wiggle=1,
 				feel=((14 * s(2), 18 * s(2, 0.2), 16 * s(2, 0.4)), (14 * s(2, 0.5), 18 * s(2, 0.7), 16 * s(2, 0.9))))
@@ -741,7 +746,7 @@ class Arthropleura(Z8.Zone8Animal):
 				far = math.sqrt(max((carried - hip).length ** 2 - d.y ** 2 - d.z ** 2, 0))
 				F.x += L["sx"] * max(0.0, min(far - abs(d.x), 0.12)) * math.sin(math.pi * v)
 		elif carried.z > 0:  # the body takes it off the ground
-			w = ease(min(1.0, carried.z / 0.35))
+			w = ease(min(1.0, carried.z / 0.14))
 			beat = 0.16 * S["wiggle"] * math.sin(TAU * (3 * t - L["k"] / 5))
 			F = F.lerp(carried + C.to_3x3() @ Vector((0, beat, 0)), w)
 			F.z = max(carried.z, 0)
@@ -752,16 +757,18 @@ class Arthropleura(Z8.Zone8Animal):
 		# The foot's lowest point rests on the ground, however the leg is turned.
 		V = self.rest_verts[self.foot_verts[name]] - np.array(L["hip"])
 		p.z += F.z - float((V @ np.array(R).T)[:, 2].min()) - p.z
-		# Where the knee would come up through the plates, the leg leans down over its foot.
+		# Where the knee would come up through the plates, the leg leans in and down over its foot, into the belly.
 		for _ in range(12):
-			over = self.poke(name, L, P, p, R) + 0.07
+			over = self.poke(name, L, P, p, R) + 0.045
 			if over < 0.004:
 				break
-			lean = Matrix.Rotation(L["sx"] * min(over * 1.6, 0.15), 3, C.to_3x3() @ Vector((0, 1, 0)))
+			lean = Matrix.Rotation(-L["sx"] * min(over * 1.6, 0.06), 3, C.to_3x3() @ Vector((0, 1, 0)))
 			at = p + R @ (L["foot"] - L["hip"])
 			R = lean @ R
 			p = at + lean @ (p - at)
 			p.z += F.z - float((V @ np.array(R).T)[:, 2].min()) - p.z
+		low = float(((self.leg_verts[name] - np.array(L["hip"])) @ np.array(R).T)[:, 2].min()) + p.z
+		p.z -= min(low, 0)  # a leg that is laid flat rests on its shin
 		return p, R
 
 	# -- checks and pictures --
@@ -828,9 +835,22 @@ class Arthropleura(Z8.Zone8Animal):
 	CLOSE = (((0, 5.9, 0.85), (0.5, 1, 0.3), 5.0), ((0, 5.9, 0.8), (0.02, 1, 0.04), 4.6), ((0, 5.8, 0.8), (1, 0.15, 0.08), 4.6), ((0, 5.4, 1), (0.02, 0.15, 1), 5.5),
 		((0.8, 1.4, 1.1), (0.9, 0.35, 0.75), 4.2), ((1.1, 0.5, 0.5), (1, 0.1, 0.05), 3.4), ((0, -4.8, 0.9), (0.6, -0.8, 0.6), 5.5), ((0, 0, 0.8), (0.75, 0.9, 0.5), 17))
 
+	def previews(self):
+		super().previews()
+		self.lineup()
+
+	def lineup(self):
+		"""The four colours side by side: in the shared picture a body this long runs out of the frame."""
+		Z.render_setup((1600, 640), 16)
+		for i, v in enumerate(self.VARIANTS):
+			self.load(os.path.join(Z.OUT_ANIMALS, f"{self.SPECIES}_{v}.glb"), ((i - 1.5) * 5.0 - 2.0, 0, 0), -160)
+		Z.camera((0, -31, 13), (0, -0.6, 0.5), lens=46)
+		Z.render(os.path.join(Z.OUT_PREV, "arthropleura_lineup.png"))
+
 	def close_ups(self, out, w=800, h=640, shots=None):
 		sc = bpy.context.scene
 		sc.render.resolution_x, sc.render.resolution_y = w, h
+		bpy.data.objects["Ground"].data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.42, 0.38, 0.32, 1)
 		tiles = []
 		for i, (c, d, far) in enumerate(shots or self.CLOSE):
 			Z.camera(tuple(np.array(c) + Z.unit(d) * far), tuple(c), lens=48)

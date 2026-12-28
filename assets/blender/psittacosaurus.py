@@ -14,18 +14,18 @@ from dino_common import *
 from dino_common import _len
 
 BIG = 1.12  # the head is drawn with a skull of length 1 (a from 0 at the back to 1 at the beak), and built this much larger
-HEAD_AT, TILT = (2.08, 2.99), 10
+HEAD_AT, TILT = (2.08, 3.2), 10
 # The skull as a loft: (a, b, half width, up, down, squareness). Measured from the skull A.M. 6254.
 SKULL = [(-0.04, 0.06, 0.17, 0.17, 0.2, 2.2), (0.12, 0.09, 0.24, 0.258, 0.24, 2.5), (0.3, 0.1, 0.268, 0.285, 0.24, 2.9), (0.47, 0.1, 0.256, 0.295, 0.22, 2.9),
-	(0.62, 0.1, 0.212, 0.29, 0.22, 2.7), (0.74, 0.09, 0.166, 0.27, 0.22, 2.4), (0.83, 0.07, 0.126, 0.225, 0.21, 2.2), (0.9, 0.05, 0.086, 0.15, 0.17, 2.0)]
+	(0.62, 0.1, 0.2, 0.29, 0.22, 2.6), (0.74, 0.09, 0.15, 0.27, 0.22, 2.3), (0.83, 0.07, 0.115, 0.225, 0.21, 2.1), (0.9, 0.05, 0.08, 0.15, 0.17, 2.0)]
 JAW = [(0.08, -0.2, 0.16, 0.1, 0.1, 2.2), (0.27, -0.23, 0.195, 0.12, 0.155, 2.3), (0.45, -0.24, 0.186, 0.12, 0.175, 2.3), (0.62, -0.235, 0.14, 0.11, 0.17, 2.2),
-	(0.76, -0.225, 0.092, 0.1, 0.13, 2.0), (0.86, -0.215, 0.05, 0.055, 0.075, 2.0)]
+	(0.76, -0.225, 0.1, 0.1, 0.13, 2.0), (0.865, -0.215, 0.064, 0.06, 0.08, 2.0)]
 # Beak: a tube down the front of the face, (a, b, radius), squeezed from side to side.
 BEAK, BEAK_FLAT = [(0.74, 0.17, 0.17), (0.828, 0.07, 0.17), (0.865, -0.04, 0.142), (0.905, -0.14, 0.098), (0.94, -0.215, 0.05)], 0.56
 
 # The quills, front to back: place along the tail (y), lean back and to its left (degrees), length, bend
 QUILLS = [(-0.76, 10, 5, 1.16, 0.62), (-0.9, 19, -8, 1.36, 0.48), (-1.05, 20, 3, 1.18, 0.6), (-1.19, 28, -4, 1.42, 0.44), (-1.34, 30, 10, 1.2, 0.56), (-1.48, 37, -6, 1.34, 0.44),
-	(-1.63, 39, 4, 1.04, 0.54), (-1.78, 46, -9, 1.12, 0.44), (-1.94, 48, 7, 0.86, 0.5), (-2.1, 57, -3, 0.9, 0.36)]
+	(-1.63, 36, 4, 1.04, 0.5), (-1.78, 40, -9, 1.1, 0.4), (-1.94, 41, 7, 0.86, 0.44), (-2.1, 47, -3, 0.88, 0.32)]
 QUILL_R = 0.047
 
 # The right hand: palm inwards and back. Fingers, inner first: place across the palm, splay, length, radius, claw (length, radius)
@@ -56,9 +56,9 @@ class Psittacosaurus(Dino):
 	SPECIES = "Psittacosaurus"
 	VARIANTS = ["MossBrown", "LeafGreen", "Ochre", "DuskyRed"]
 	# tail tip, tail, hips (5), belly, chest (8), neck, skull
-	SPINE = [(-3.35, 1.7, 0.03, 0.035, 0.035), (-2.7, 1.63, 0.09, 0.11, 0.11), (-2.0, 1.63, 0.165, 0.19, 0.2), (-1.35, 1.7, 0.27, 0.29, 0.34),
+	SPINE = [(-3.33, 1.7, 0.06, 0.06, 0.06), (-2.7, 1.63, 0.105, 0.12, 0.12), (-2.0, 1.63, 0.165, 0.19, 0.2), (-1.35, 1.7, 0.27, 0.29, 0.34),
 		(-0.75, 1.82, 0.41, 0.38, 0.52), (-0.2, 1.93, 0.54, 0.44, 0.68), (0.35, 2.02, 0.6, 0.45, 0.8), (0.85, 2.15, 0.57, 0.45, 0.74),
-		(1.25, 2.34, 0.48, 0.41, 0.6), (1.55, 2.56, 0.41, 0.37, 0.49), (1.8, 2.78, 0.37, 0.34, 0.41), (2.05, 2.95, 0.33, 0.3, 0.34), (2.3, 3.0, 0.27, 0.25, 0.27)]
+		(1.25, 2.36, 0.48, 0.41, 0.6), (1.55, 2.62, 0.41, 0.37, 0.5), (1.8, 2.91, 0.37, 0.34, 0.42), (2.04, 3.14, 0.33, 0.3, 0.35), (2.3, 3.21, 0.27, 0.25, 0.27)]
 	TAIL_CUTS = (4.4, 3.5, 2.6, 1.7, 0.8)
 	FORE_CUTS = (5.6, 6.8, 8.0, 9.0, 10.0, 11.1)
 	RIBS = (5.4, 7.8)
@@ -70,8 +70,8 @@ class Psittacosaurus(Dino):
 	GAPE = 24
 	NOSTRILS = (0.13, 0.845 * BIG, 0.2 * BIG, 0.036, 0.024, -50)
 	VOXEL = 0.026
-	LO, HI = (-1.05, -3.65, -0.08), (1.05, 3.5, 3.75)
-	SIZE = ((1.0, 2.0), (6.3, 6.8), (3.3, 3.8))
+	LO, HI = (-1.05, -3.7, -0.08), (1.05, 3.5, 3.9)
+	SIZE = ((1.0, 2.0), (6.3, 6.8), (3.45, 3.8))
 	SCALE = 0.021
 	EMBOSS = 0.42
 	TRIS = 4800
@@ -79,20 +79,20 @@ class Psittacosaurus(Dino):
 	EYE = dict(r=0.09, sink=0.62, origin=(0.02, *head_point(0.47, 0.2)), aim=(1, 0.05, 0.1), gaze=(0.93, 0.36, 0.05))
 	HEAD_LOOK = (0, 0.0, -0.12, 1.7)
 	SNOUT_Y, SNOUT_MAX = 2.95, 0.12
-	NECK = dict(at=(0, 1.7, 2.7), axis=(0, 0.72, 0.69), reach=0.7)
+	NECK = dict(at=(0, 1.7, 2.8), axis=(0, 0.66, 0.75), reach=0.7)
 	GAIT = flat_toes(two_legs(1.75, walk=(24, 0.62, 0.62, 0.085), run=(14, 0.4, 0.74, 0.14), flee=(11, 0.34, 0.84, 0.17), track=0.04))
 	KNEE_MIN, ANKLE_MIN = 58, 66
 	M = dict(look=17, tail=5, breath=0.8,
 		walk=dict(bob=0.022, pump=3, tail=5),
-		run=dict(bob=0.035, pitch=-6, neck=-10, tail=5, lift=2),
-		flee=dict(bob=0.045, pitch=-10, neck=-18, tail=6, lift=3),
+		run=dict(bob=0.035, pitch=-6, neck=-10, tail=5, lift=2, arm=10, fore=2),  # the arms are held forward, clear of the knees
+		flee=dict(bob=0.045, pitch=-10, neck=-18, tail=6, lift=3, arm=16, fore=0),
 		graze=dict(hips=-34, chest=-10, neck=-52, head=8, crouch=0.14, up=0.14),
-		startle=dict(jump=0.17, crouch=0.09, pitch=7, neck=8),
+		startle=dict(jump=0.21, crouch=0.09, pitch=7, neck=8),
 		exhausted=dict(neck=-30, head=6))
 	FOLD_X = 0.06
 	FOLDS = [
-		([(1.98, 3.2), (1.88, 2.95), (1.94, 2.7), (2.1, 2.52)], 0.026, 0.04, 1),  # behind the jaw
-		([(1.6, 2.9), (1.56, 2.6), (1.68, 2.32)], 0.028, 0.045, 1),  # neck
+		([(1.98, 3.4), (1.88, 3.15), (1.94, 2.9), (2.1, 2.72)], 0.026, 0.04, 1),  # behind the jaw
+		([(1.6, 3.0), (1.56, 2.69), (1.68, 2.4)], 0.028, 0.045, 1),  # neck
 		([(1.3, 2.7), (1.22, 2.4), (1.34, 2.05)], 0.026, 0.045, 1),
 		([(0.95, 2.45), (0.78, 2.15), (0.76, 1.85), (0.88, 1.6)], 0.032, 0.05, 1),  # behind the shoulder
 		([(0.42, 2.1), (0.52, 1.8), (0.5, 1.5), (0.36, 1.32)], 0.028, 0.05, -1),  # in front of the thigh
@@ -102,12 +102,12 @@ class Psittacosaurus(Dino):
 	COATS = {
 		"MossBrown": dict(hide=rgb(128, 100, 56), back=rgb(66, 56, 34), belly=rgb(222, 196, 144), band=rgb(56, 48, 30), mask=rgb(48, 40, 30), dark=rgb(38, 30, 22), lid=rgb(142, 114, 70),
 			iris=rgb(204, 144, 48), claw=rgb(64, 54, 44), beak=rgb(168, 126, 74), quill=rgb(196, 156, 88)),
-		"LeafGreen": dict(hide=rgb(104, 122, 62), back=rgb(52, 68, 38), belly=rgb(212, 208, 152), band=rgb(42, 56, 34), mask=rgb(38, 48, 32), dark=rgb(28, 34, 22), lid=rgb(124, 138, 78),
-			iris=rgb(212, 152, 46), claw=rgb(58, 56, 46), beak=rgb(140, 124, 82), quill=rgb(202, 184, 122)),
+		"LeafGreen": dict(hide=rgb(116, 124, 66), back=rgb(62, 70, 40), belly=rgb(212, 208, 152), band=rgb(48, 56, 34), mask=rgb(42, 48, 32), dark=rgb(30, 34, 22), lid=rgb(132, 138, 80),
+			iris=rgb(212, 152, 46), claw=rgb(58, 56, 46), beak=rgb(170, 142, 88), quill=rgb(202, 184, 122)),
 		"Ochre": dict(hide=rgb(196, 142, 68), back=rgb(128, 82, 38), belly=rgb(240, 212, 152), band=rgb(112, 68, 32), mask=rgb(82, 52, 32), dark=rgb(62, 40, 24), lid=rgb(196, 146, 82),
 			iris=rgb(172, 100, 36), claw=rgb(74, 58, 44), beak=rgb(120, 92, 64), quill=rgb(222, 186, 116)),
-		"DuskyRed": dict(hide=rgb(148, 76, 54), back=rgb(82, 40, 34), belly=rgb(222, 172, 134), band=rgb(66, 32, 30), mask=rgb(50, 28, 28), dark=rgb(42, 22, 20), lid=rgb(158, 92, 68),
-			iris=rgb(220, 156, 56), claw=rgb(58, 46, 42), beak=rgb(116, 94, 78), quill=rgb(212, 174, 128)),
+		"DuskyRed": dict(hide=rgb(142, 80, 58), back=rgb(80, 44, 36), belly=rgb(222, 172, 134), band=rgb(66, 32, 30), mask=rgb(50, 28, 28), dark=rgb(42, 22, 20), lid=rgb(158, 92, 68),
+			iris=rgb(220, 156, 56), claw=rgb(58, 46, 42), beak=rgb(134, 104, 80), quill=rgb(212, 174, 128)),
 	}
 
 	# -- the head, drawn at its own size --
@@ -141,6 +141,7 @@ class Psittacosaurus(Dino):
 
 	def shape(self):
 		H = self.HIND
+		self.add("tailtip", cone((0, -3.3, 1.7), (0, -3.46, 1.712), 0.058, 0.028), 0.03, self.axis_w, "torso")
 		self.hind_leg((0.47, 0.27), 0.255, (0.225, 0.14), (0.14, 0.135), flat=0.72, k=0.18, lean=0.06)
 		self.arm_parts((0.21, 0.145), (0.145, 0.1), k=0.14)
 		for s, sx in SIDES.items():
@@ -157,9 +158,9 @@ class Psittacosaurus(Dino):
 		self.head("cheek", (0.12, 0.46, -0.1), (0.11, 0.2, 0.14), 0.08, pair=True)
 		# Cheek bones: out, down and back to a point.
 		for sx in (-1, 1):
-			self.add("jugal", tube([self.hp(sx * x, a, b) for x, a, b in scaled(((0.15, 0.48, 0.0), (0.29, 0.37, -0.07), (0.46, 0.26, -0.15)))], np.array((0.15, 0.115, 0.03)) * BIG), 0.12, const_w(Head=1), "head")
+			self.add("jugal", tube([self.hp(sx * x, a, b) for x, a, b in scaled(((0.15, 0.48, 0.0), (0.29, 0.37, -0.07), (0.46, 0.26, -0.15)))], np.array((0.15, 0.115, 0.045)) * BIG), 0.12, const_w(Head=1), "head")
 		self.add("jaw", self.loft(JAW), 0.05, self.head_w, "jaw")
-		self.add("beak", self.beak_sdf, 0.05, self.head_w, "beak")
+		self.add("beak", self.beak_sdf, 0.1, self.head_w, "beak")
 
 	def hands(self):
 		for s, sx in SIDES.items():
@@ -259,6 +260,7 @@ class Psittacosaurus(Dino):
 			F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
 		print(f"body: {int(bad.sum())} folded triangles left", flush=True)
 		V[:, 2] = np.maximum(V[:, 2], 0)
+		F = self.no_slivers(V, F)
 		F = [tuple(f) for f in F.tolist()] + rest
 		keep = np.unique([i for f in F for i in f])
 		new = np.zeros(len(V), int)
@@ -269,10 +271,99 @@ class Psittacosaurus(Dino):
 		ob.data = me
 		return ob
 
+	@staticmethod
+	def no_slivers(V, F, poor=0.3):
+		"""Turns the long edge of thin triangles the other way. In a fold of the flank such a sliver, flat while it stands, springs
+		open as a dark notch as soon as the leg moves."""
+		F = [tuple(f) for f in F.tolist()]
+		cross = lambda f: np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]])
+		good = lambda f: 2 * math.sqrt(3) * np.linalg.norm(cross(f)) / max(sum(((V[f[i]] - V[f[i - 1]]) ** 2).sum() for i in range(3)), 1e-12)
+		for _ in range(12):
+			at = {}
+			for n, f in enumerate(F):
+				for i in range(3):
+					at[f[i], f[(i + 1) % 3]] = n
+			q = [good(f) for f in F]
+			used, turned = set(), 0
+			for n in sorted((n for n in range(len(F)) if q[n] < poor), key=lambda n: q[n]):
+				f = F[n]
+				for i in sorted(range(3), key=lambda i: -np.linalg.norm(V[f[i]] - V[f[(i + 1) % 3]]))[:2]:
+					a, b, c = f[i], f[(i + 1) % 3], f[(i + 2) % 3]
+					m = at.get((b, a))
+					if m is None or {a, b, c} & used:
+						continue
+					d = next(k for k in F[m] if k not in (a, b))
+					if d in used or (c, d) in at or (d, c) in at:
+						continue
+					new, was = ((c, a, d), (d, b, c)), unit(cross(f) + cross(F[m]))
+					if min(map(good, new)) > 1.15 * min(q[n], q[m]) and all(unit(cross(g)) @ was > 0.75 for g in new):
+						F[n], F[m] = new
+						used |= {a, b, c, d}
+						turned += 1
+						break
+			if not turned:
+				break
+		print(f"body: {sum(good(f) < 0.12 for f in F)} slivers left", flush=True)
+		return np.array(F)
+
+	def cut_mouth(self, V, F):
+		"""A point of the mesh that lies on the lip line just at its corner leaves a small hole beside the mouth: then the corner is
+		moved by a hair."""
+		a0, b0 = self.LIP[0]
+		for k in range(12):
+			self.LIP = ((a0 + 0.004 * ((k + 1) // 2) * (-1) ** k, b0), *self.LIP[1:])
+			out, faces, skin = super().cut_mouth(V, F)
+			uses = defaultdict(int)
+			for f in faces:
+				if f[0] < skin:
+					for i, j in zip(f, f[1:] + f[:1]):
+						uses[min(i, j), max(i, j)] += 1
+			on = {tuple(np.round(p, 5)) for p in self.rim}
+			holes = [e for e, n in uses.items() if n == 1 and any(tuple(np.round(out[i], 5)) not in on for i in e)]
+			if not holes:
+				break
+		print(f"mouth: corner moved by {self.LIP[0][0] - a0:+.3f}, {len(holes)} open edges beside it", flush=True)
+		return out, faces, skin
+
+	def skin(self, ob, arm):
+		"""The weights are evened out over the skin between shoulder and thigh, so that the flank gives instead of creasing, and
+		behind the corner of the mouth, where the cheek would fold over when the jaw drops."""
+		super().skin(ob, arm)
+		n, names = len(ob.data.vertices), [g.name for g in ob.vertex_groups]
+		W, P = np.zeros((n, len(names))), np.array([v.co[:] for v in ob.data.vertices])
+		for v in ob.data.vertices:
+			for g in v.groups:
+				W[v.index, g.group] = g.weight
+		E = np.array([e.vertices[:] for e in ob.data.edges])
+		E = E[(self.kind[E] == Z.BODY).all(1)]
+		E = np.concatenate([E, E[:, ::-1]])
+		k = smoothstep(-0.9, -0.5, P[:, 1]) * smoothstep(1.35, 1.0, P[:, 1]) * smoothstep(0.95, 1.25, P[:, 2]) * (self.kind == Z.BODY)
+		k = k * smoothstep(0.1, -0.05, self.trunk(P) - 0.06)  # not down the limbs
+		a, b = self.head_ab(P)
+		c = self.LIP[0][0]
+		cheek = smoothstep(c - 0.32, c - 0.2, a) * (a <= c) * smoothstep(0.24, 0.12, np.abs(b - self.LIP[0][1])) * (self.kind == Z.BODY)
+		cheek[list(self.fixed)] = 0
+		k = np.maximum(k, cheek)
+		many = np.maximum(np.bincount(E[:, 0], minlength=n), 1)
+		was = W.copy()
+		for _ in range(6):
+			mean = np.zeros_like(W)
+			np.add.at(mean, E[:, 0], W[E[:, 1]])
+			W += (0.6 * k)[:, None] * (mean / many[:, None] - W)
+		for i in np.nonzero(k > 0.01)[0]:
+			top = np.argsort(-W[i])[:4]
+			new = {j: W[i, j] for j in top if W[i, j] > 0.02}
+			for j in np.nonzero(was[i])[0]:
+				if j not in new:
+					ob.vertex_groups[int(j)].remove([int(i)])
+			for j, w in new.items():
+				ob.vertex_groups[int(j)].add([int(i)], float(w / sum(new.values())), "REPLACE")
+
 	def detail(self, P):
-		"""Hands and feet keep more of their triangles."""
+		"""Hands, feet and the thin end of the tail keep more of their triangles."""
 		hand = _len((P - (WRIST + 0.12 * HAND) * np.stack([np.sign(P[:, 0]), *np.ones((2, len(P)))], 1)))
 		k = np.minimum(super().detail(P), 0.35 + 0.65 * smoothstep(0.2, 0.4, hand))
+		k = np.minimum(k, 0.25 + 0.75 * smoothstep(-2.4, -1.9, P[:, 1]))  # and the end of the tail, or it is a three-sided spike
 		return np.minimum(k, 0.45 + 0.55 * smoothstep(0.2, 0.4, P[:, 2]))
 
 	# -- motion --
@@ -285,8 +376,8 @@ class Psittacosaurus(Dino):
 		if clip == "Startle":  # the quills go up and fan out, and rattle
 			up = spline(f, [(0, 0), (4, 0), (10, 1), (24, 0.9), (33, 0)])
 			for j, q in enumerate(quills):
-				A[q][0] -= (15 - 2 * j) * up
-				A[q][2] += 5 * up * math.sin(TAU * f / 4 + 1.9 * j)
+				A[q][0] -= (14 + 5 * j) * up  # the low ones behind rise most
+				A[q][2] += up * (11 * (-1) ** j + 4 * math.sin(TAU * f / 4 + 1.9 * j))
 		elif clip != "Squint":  # they give a little, each later than the one before
 			n = 2 if clip in self.GAITS else 1
 			for j, q in enumerate(quills):
@@ -299,7 +390,23 @@ class Psittacosaurus(Dino):
 	def uv_scale(self, c):
 		"""The body is cut into lengths for the texture (another scale cuts an island): in one piece, from tail to neck, it would
 		be the longest thing on it and make everything else small."""
-		return super().uv_scale(c) * (1 + 0.012 * (int((c[1] + 3.4) / 1.35) % 4))
+		return super().uv_scale(c) * (1 + 0.012 * (int((c[1] + 3.6) / self.cut) % 4))
+
+	def unwrap(self, ob):
+		"""How well the pieces pack depends much on where the cuts fall: takes the sharpest of a few."""
+		def sharp():
+			me, uv = ob.data, ob.data.uv_layers.active.data
+			at = lambda p: [uv[i].uv for i in p.loop_indices]
+			k = [abs((q[1] - q[0]).cross(q[2] - q[0])) / 2 / p.area for p in me.polygons
+				if len(p.vertices) == 3 and p.area > 1e-6 and p.center.y < 1.5 and max(self.kind[i] for i in p.vertices) == Z.BODY for q in (at(p),)]
+			return float(np.median(np.sqrt(k)))
+		best = (0.0, 0.0)
+		for self.cut in (1.35, 1.15, 0.95, 0.8, 0.65):
+			super().unwrap(ob)
+			best = max(best, (sharp(), self.cut))
+		self.cut = best[1]
+		super().unwrap(ob)
+		print(f"unwrap: cut into lengths of {self.cut} studs, {sharp() * self.TEX_RES:.0f} texels a stud on the body", flush=True)
 
 	def paint_all(self, raster, variant):
 		self.variant = variant  # for the fingers, which are painted like the skin next to them
@@ -320,11 +427,12 @@ class Psittacosaurus(Dino):
 		a, b = self.head_ab(P)
 		up = b > self.lip(a)
 		a, b = a / BIG, b / BIG
-		return np.where(up, a - 0.815 - 0.3 * (b + 0.1), a - 0.79 - 0.35 * (b + 0.2))
+		wob = 0.03 * (self.once("beakwob", P, lambda: noise3(P * 5 + 9)) - 0.5)
+		return wob + np.where(up, a - 0.8 - 0.22 * (b + 0.1) - 0.9 * np.maximum(b + 0.1, 0) ** 2, a - 0.8 - 0.35 * (b + 0.17))
 
 	def horn(self, P):
-		"""1 on the beak."""
-		return self.once("horn", P, lambda: smoothstep(-0.006, 0.006, self.beak_edge(P)) * self.in_face(P))
+		"""1 on the beak. Skin and horn pass over into each other, or the beak looks like a plate that was put on."""
+		return self.once("horn", P, lambda: smoothstep(-0.008, 0.012, self.beak_edge(P)) * self.in_face(P))
 
 	def smooth_skin(self, P, region):
 		return 1 - self.horn(P)
@@ -362,8 +470,10 @@ class Psittacosaurus(Dino):
 		streak = noise3(np.stack([P[:, 0] * 16, a * 14, b * 3], 1) + 30) - 0.5
 		horn = mix(np.tile(C["beak"] * 1.08, (n, 1)), C["beak"] * 0.72, np.maximum(smoothstep(0.05, 0.25, b), smoothstep(-0.12, -0.24, b)))
 		k = self.horn(P)
-		col = mix(col, C["dark"], 0.5 * self.once("rimline", P, lambda: smoothstep(0.02, 0.0, np.abs(self.beak_edge(P))) * self.in_face(P)))
-		return mix(col, horn * (1 + 0.3 * streak)[:, None], k)
+		at = self.beak_edge(P)
+		col = mix(col, C["back"], 0.45 * smoothstep(-0.13, -0.01, at) * self.in_face(P))
+		horn = mix(C["back"] * 0.3 + C["beak"] * 0.45, horn, smoothstep(-0.01, 0.045, at + 0.05 * streak))  # young horn at its root is dark
+		return mix(col, horn * (1 + 0.42 * streak)[:, None], k)
 
 	def occlusion(self, P, N, reach=(0.06, 0.14, 0.3)):
 		"""As in zone6_common.py, but measured from where P is: the middle of a large triangle lies a little under the exact
