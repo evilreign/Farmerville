@@ -326,7 +326,7 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-Nine files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+Fifteen files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
 90 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
