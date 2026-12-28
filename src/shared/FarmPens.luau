@@ -20,6 +20,8 @@
 --   FarmPens.strengthAt(farm, x, z) -> the highest tier of animal that can't get out of there
 --   FarmPens.waysOut(farm, x, z, tier) -> the fences that one of a higher tier can get out through
 --   FarmPens.regionAt(farm, x, z)  -> which part of the farm it is: a face, "barn" or 0
+--   FarmPens.joined(segments, id) -> { [id] = true }   that fence and all that hang together with it,
+--                                    closed or not. Two that only meet at the barn don't
 --   FarmPens.snap(barn, tier, p, reach, from?) -> the point on the barn's wall to end a fence
 --                                    at, or nil when that is further away
 
@@ -334,6 +336,38 @@ function FarmPens.ofFence(farm: Farm, id: any): any
 		result.yard = farm.yard
 	end
 	return result
+end
+
+function FarmPens.joined(segments: { Segment }, id: any): { [any]: boolean }
+	local graph: any = FenceGraph.build(segments)
+	local at: { [number]: { number } } = {} -- the edges at every corner
+	for e = 1, graph.edgeCount do
+		for _, v in { graph.edgeA[e], graph.edgeB[e] } do
+			at[v] = at[v] or {}
+			table.insert(at[v], e)
+		end
+	end
+	local out: { [any]: boolean } = { [id] = true }
+	local seen: { [number]: boolean } = {}
+	local todo = table.clone(graph.segEdges[id] or {})
+	while #todo > 0 do
+		local e = table.remove(todo) :: number
+		if seen[e] then
+			continue
+		end
+		seen[e] = true
+		for _, one in graph.edgeIds[e] do
+			out[one] = true
+		end
+		for _, v in { graph.edgeA[e], graph.edgeB[e] } do
+			for _, other in at[v] do
+				if not seen[other] then
+					table.insert(todo, other)
+				end
+			end
+		end
+	end
+	return out
 end
 
 -- With `from`, the other end of the fence, the fence keeps its direction where it can.

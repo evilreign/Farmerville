@@ -200,6 +200,62 @@ pad(Enum.KeyCode.ButtonR2)
 check("RT puts it down", #F.sent == 1 and F.sent[1].name == "MovePen")
 BuildMode.exit()
 
+---------------------------------------------------------------------------
+-- "Store all"
+---------------------------------------------------------------------------
+local function boxes(): number
+	local n = 0
+	for _, d in Placement.clientFolder():GetChildren() do
+		n += if d.ClassName == "SelectionBox" then 1 else 0
+	end
+	return n
+end
+F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.MouseMovement, true, false
+F.camera.CFrame = CFrame.new(0, 80, -10) * CFrame.Angles(math.rad(-90), 0, 0)
+BuildMode.enter()
+F.frame()
+table.clear(tiles)
+F.sent = {}
+click(F.screen(-30, 2, -20))
+check("one fence by itself has no Store all", tiles.Store ~= nil and tiles["Store all"] == nil)
+click(F.screen(-4, 2, -8))
+check("with a mouse a pen has it", tiles["Store all"] ~= nil)
+tiles["Store all"]()
+check("the first press only asks, and shows which", #F.sent == 0 and tiles["Sure? 8"] ~= nil and boxes() == 8, boxes())
+click(F.screen(-30, 2, -20))
+check("another click drops it", #F.sent == 0 and boxes() == 0)
+click(F.screen(-4, 2, -8))
+tiles["Store all"]()
+tiles["Sure? 8"]()
+check("the second press stores them", #F.sent == 1 and F.sent[1].name == "StoreFences" and F.sent[1].payload.count == 8 and boxes() == 0 and session().selected == nil)
+BuildMode.exit()
+
+F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.Touch, false, true
+BuildMode.enter()
+F.frame()
+F.sent = {}
+F.tap(F.screen(-4, 2, -8))
+check("a phone has it", press("Store all") and #F.sent == 0 and boxes() == 8)
+check("and asks as well", press("Sure? 8") and #F.sent == 1)
+BuildMode.exit()
+
+F.lastInput = Enum.UserInputType.Gamepad1
+BuildMode.enter()
+F.camera.CFrame = CFrame.new(-4, 80, -8) * CFrame.Angles(math.rad(-90), 0, 0)
+F.frame()
+F.sent = {}
+pad(Enum.KeyCode.ButtonR2)
+pad(Enum.KeyCode.ButtonR3)
+check("a gamepad asks with the right stick", #F.sent == 0 and boxes() == 8)
+pad(Enum.KeyCode.ButtonB)
+check("B drops it", boxes() == 0 and session().selected == nil)
+pad(Enum.KeyCode.ButtonR2)
+pad(Enum.KeyCode.ButtonR3)
+pad(Enum.KeyCode.ButtonR3)
+check("a second press stores them", #F.sent == 1 and F.sent[1].name == "StoreFences")
+BuildMode.exit()
+check("leaving takes the frames away", boxes() == 0)
+
 check("no warnings", #F.problems == 0, table.concat(F.problems, "; "))
 if failed > 0 then
 	error(failed .. " failed")
