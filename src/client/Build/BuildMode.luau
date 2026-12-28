@@ -22,9 +22,10 @@
 -- G snap on / off, press an item and drag to move it, X / Esc / right-click cancel, Delete store,
 -- M move selected, Enter confirm, Shift (fences) free angle.
 --
--- Controls (gamepad): what is in the middle of the screen counts. RT place / select, D-pad left
--- and right turn, D-pad up and down take the previous / next item, B cancel. A selected
--- item's buttons are chosen with the D-pad and pressed with A.
+-- Controls (gamepad): what is in the middle of the screen counts, and what you hold follows it
+-- while you walk and look around. RT place / select, LB and RB (or D-pad left and right) turn,
+-- D-pad up and down take the previous / next item, LT snap, B cancel and then leave. A selected
+-- item: RT move, LT move all, Y store, X gate.
 --
 -- Controls (touch): tap an item to select it, or press it and drag it straight away. What
 -- you place or move then follows a finger anywhere on the screen, or goes where you tap,
@@ -38,6 +39,7 @@
 -- server is exactly the ghost's base CFrame.
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -46,6 +48,7 @@ local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local FenceTool = require(script.Parent.FenceTool)
 local Fingers = require(script.Parent.Fingers)
+local PadAim = require(script.Parent.PadAim)
 local PenMove = require(script.Parent.PenMove)
 local BuildUI = require(script.Parent.BuildUI)
 local Practice = require(script.Parent.Practice)
@@ -85,6 +88,8 @@ local DRAG_START = 1 -- studs an item has to be dragged before it leaves its pla
 
 local DRAG_ACTION = "FV_BuildDrag"
 local PAD_ACTION = "FV_BuildPad"
+local PAD_TURNS: { [string]: number } = { ButtonL1 = 1, ButtonR1 = -1, DPadLeft = 1, DPadRight = -1 }
+local PAD_ACTIONS: { [string]: string } = { ButtonL2 = "LT", ButtonY = "Y", ButtonX = "X" } -- for the selected item
 local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
 local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
@@ -123,19 +128,6 @@ local function lastInputIsTouch(now: boolean?): boolean
 		return onlyTouch
 	end
 	return if now == nil then onlyTouch else now
-end
-
-local function lastInputIsPad(now: boolean?): boolean
-	local ok, kind = pcall(function()
-		return UserInputService:GetLastInputType()
-	end)
-	local name = if ok then kind.Name else ""
-	if string.find(name, "^Gamepad") then
-		return true
-	elseif name == "Keyboard" or name == "Touch" or string.find(name, "^Mouse") then
-		return false
-	end
-	return now == true
 end
 
 local function shiftDown(): boolean
@@ -228,6 +220,15 @@ local function refreshPlot()
 		s.fence.ctx.groundY = s.groundY
 	end
 	Overlay.show(s.plotCF, s.landSize, s.groundY)
+end
+
+-- Something is in the hand now. The button it was picked with lets go of the gamepad.
+local function showHeld(mode: string, itemId: string?)
+	local s = session
+	s.ui:setMode(mode, itemId)
+	if s.padMode then
+		PadAim.letGo()
+	end
 end
 
 local function clearGhost()
@@ -487,6 +488,7 @@ local beginPenMove: (Model) -> ()
 local function showActionBar(model: Model)
 	hideActionBar()
 	local s = session
+	s.actions = {}
 	local root = model.PrimaryPart or model:FindFirstChild("Root")
 	if not root or not root:IsA("BasePart") then
 		return
@@ -496,31 +498,34 @@ local function showActionBar(model: Model)
 	local isFence = Placement.isFence(model)
 	local icons = UIArt.Icons
 	local buttons = {
-		{ text = "Move", icon = icons.Move, emoji = "✥", fn = function()
+		{ text = "Move", key = "RT", icon = icons.Move, emoji = "✥", fn = function()
 			beginMove(model)
 		end },
 	}
 	if isFence and not s.practice and s.plotModel then
 		local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
 		if pen or why ~= "open" then
-			table.insert(buttons, { text = "Move all", icon = icons.Move, emoji = "✥", fn = function()
+			table.insert(buttons, { text = "Move all", key = "LT", icon = icons.Move, emoji = "✥", fn = function()
 				beginPenMove(model)
 			end })
 		end
 	end
 	if not isBarn then
-		table.insert(buttons, { text = "Turn", icon = icons.Turn, emoji = "↻", fn = function()
+		table.insert(buttons, { text = "Turn", key = "RB", icon = icons.Turn, emoji = "↻", fn = function()
 			rotateSelected(-90)
 		end })
-		table.insert(buttons, { text = "Store", icon = icons.Store, emoji = "📦", fn = storeSelected })
+		table.insert(buttons, { text = "Store", key = "Y", icon = icons.Store, emoji = "📦", fn = storeSelected })
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
-		table.insert(buttons, { text = if isGate then "No gate" else "Gate", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
+		table.insert(buttons, { text = if isGate then "No gate" else "Gate", key = "X", icon = if isGate then icons.Fence else icons.Gate, emoji = "🚪", fn = function()
 			toggleGate(not isGate)
 		end })
 	end
 
+	for _, b in buttons do
+		s.actions[b.key] = b.fn
+	end
 	if s.touchMode or s.padMode then
 		s.ui:setActions(buttons, s.padMode) -- next to the thumb, not on top of the item
 		return
@@ -616,7 +621,7 @@ beginMove = function(model: Model)
 			deselectAndMode("select")
 		end
 	end)
-	s.ui:setMode("move", nil)
+	showHeld("move", nil)
 	if s.touchMode then
 		tellFingers()
 	end
@@ -651,7 +656,7 @@ beginPenMove = function(model: Model)
 			deselectAndMode("select")
 		end
 	end)
-	s.ui:setMode("move", nil)
+	showHeld("move", nil)
 	if s.touchMode then
 		tellFingers()
 	end
@@ -726,7 +731,7 @@ local function pickItem(itemId: string)
 			count = countOf,
 			call = call,
 		})
-		s.ui:setMode("fence", itemId)
+		showHeld("fence", itemId)
 	else
 		s.mode = "place"
 		local ok, model = pcall(Models.build, itemId)
@@ -737,7 +742,7 @@ local function pickItem(itemId: string)
 			deselectAndMode("select")
 			return
 		end
-		s.ui:setMode("place", itemId)
+		showHeld("place", itemId)
 	end
 	if s.touchMode then
 		startAim()
@@ -785,9 +790,12 @@ local function currentRay(): Ray?
 	if s.touchMode then
 		return s.aimRay
 	end
-	local camera = workspace.CurrentCamera
-	if s.padMode and camera then
-		return Placement.screenRay(camera.ViewportSize / 2, true)
+	if s.padMode then
+		if s.mode == "select" then
+			local camera = workspace.CurrentCamera
+			return camera and Placement.screenRay(camera.ViewportSize / 2, true)
+		end
+		return PadAim.ray(s.groundY, if s.moving then { s.moving.model } else nil)
 	end
 	return Placement.screenRay(UserInputService:GetMouseLocation(), true)
 end
@@ -827,7 +835,7 @@ local function update()
 		return
 	end
 	setTouchMode(lastInputIsTouch(s.touchMode))
-	setPadMode(lastInputIsPad(s.padMode))
+	setPadMode(PadAim.isOn(s.padMode))
 	-- The hand that carries something can't walk as well.
 	local walk = not (s.touchMode and s.mode ~= "select")
 	if s.walk ~= walk then
@@ -837,6 +845,12 @@ local function update()
 	-- keep the selection valid
 	if s.selected and not s.selected.model.Parent then
 		deselect()
+	end
+	-- X and Y are for the selected item on a gamepad, not for a well or a gate nearby.
+	local prompts = not (s.padMode and s.selected)
+	if s.prompts ~= prompts then
+		s.prompts = prompts
+		ProximityPromptService.Enabled = prompts
 	end
 
 	local drag = s.drag
@@ -889,7 +903,7 @@ local function update()
 			-- A pen goes along the ground, from where the mouse took hold of it.
 			local pen = s.moving.pen
 			at = Placement.rayPlane(ray :: Ray, s.groundY)
-			if at and not s.touchMode then
+			if at and not s.touchMode and not s.padMode then
 				pen.grip = pen.grip or at - pen.home
 				at -= pen.grip
 			end
@@ -1065,7 +1079,7 @@ local function confirm()
 			pcall(sparkleAt, cf.Position)
 			local model = s.moving and s.moving.model
 			deselectAndMode("select")
-			if model and model.Parent then
+			if model and model.Parent and not s.padMode then
 				selectModel(model)
 			end
 		end
@@ -1090,7 +1104,7 @@ cancel = function(): boolean
 	if s.mode == "move" then
 		local model = s.moving and s.moving.model
 		deselectAndMode("select")
-		if model and model.Parent then
+		if model and model.Parent and not s.padMode then
 			selectModel(model)
 		end
 		return true
@@ -1445,8 +1459,10 @@ function BuildMode.enter(itemId: string?)
 		yaw = 0,
 		busy = false,
 		touchMode = lastInputIsTouch(),
-		padMode = lastInputIsPad(),
+		padMode = PadAim.isOn(),
 		walk = true,
+		prompts = true,
+		actions = {}, -- of the selected item, by the gamepad's button
 		touchControls = GuiService.TouchControlsEnabled,
 		aimRay = nil,
 		restAt = nil,
@@ -1524,6 +1540,9 @@ function BuildMode.enter(itemId: string?)
 	end)
 	HotbarShown.set(not s.touchMode)
 	maid:give(function()
+		if not s.prompts then
+			ProximityPromptService.Enabled = true
+		end
 		if not s.walk then
 			setWalking(s.touchControls)
 		end
@@ -1694,7 +1713,10 @@ function BuildMode.enter(itemId: string?)
 			dragTo(at)
 		end
 	end))
-	-- With one of the screen's buttons chosen, the gamepad is for that. B still goes back.
+	if s.padMode then
+		PadAim.letGo()
+	end
+	-- With one of the screen's buttons chosen, the gamepad is for that. B lets go of it.
 	ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState, input: InputObject)
 		local key = input.KeyCode
 		if session == s and state ~= Enum.UserInputState.Begin then
@@ -1702,32 +1724,46 @@ function BuildMode.enter(itemId: string?)
 		end
 		if session ~= s or (GuiService.SelectedObject and key ~= Enum.KeyCode.ButtonB) or GuiService.MenuIsOpen then
 			return Enum.ContextActionResult.Pass
+		elseif (key == Enum.KeyCode.ButtonX or key == Enum.KeyCode.ButtonY) and not (s.mode == "select" and s.selected) then
+			return Enum.ContextActionResult.Pass -- for a prompt
 		elseif state ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Sink
 		end
 		setTouchMode(false)
 		setPadMode(true)
 		local camera = workspace.CurrentCamera
+		local selected = s.mode == "select" and s.selected ~= nil
 		if key == Enum.KeyCode.ButtonR2 and camera then
-			if s.mode == "select" then
-				worldClick(camera.ViewportSize / 2, true)
-			else
+			if s.mode ~= "select" then
 				confirm()
+			elseif selected and not s.hovered and s.actions.RT then
+				s.actions.RT()
+			else
+				worldClick(camera.ViewportSize / 2, true)
 			end
-		elseif key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.DPadRight then
-			pressTurn(key, if key == Enum.KeyCode.DPadLeft then 1 else -1, if snapping then 90 else 15)
+		elseif key == Enum.KeyCode.ButtonL2 and not selected then
+			toggleSnap()
+		elseif PAD_ACTIONS[key.Name] then
+			local action = selected and s.actions[PAD_ACTIONS[key.Name]]
+			if action then
+				action()
+			end
+		elseif PAD_TURNS[key.Name] then
+			pressTurn(key, PAD_TURNS[key.Name], if snapping then 90 else 15)
 		elseif key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
 			local id = s.ui:nextItem(if key == Enum.KeyCode.DPadUp then -1 else 1)
 			if id then
 				pickItem(id)
 			end
 		elseif key == Enum.KeyCode.ButtonB then
-			if not cancel() then
-				GuiService.SelectedObject = nil
+			if GuiService.SelectedObject then
+				PadAim.letGo()
+			elseif not cancel() then
+				BuildMode.exit()
 			end
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonR1, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown)
 	maid:give(function()
 		ContextActionService:UnbindAction(PAD_ACTION)
 	end)
