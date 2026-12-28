@@ -36,6 +36,8 @@
 --   AdminReplayTutorial {}  the tutorial from its first step again
 --   AdminBuryMine {}      the way into World 2 as for a new player: the mine is buried
 --                         again and the portal in World 2 isn't linked
+--   AdminRestart { everywhere }  this server restarts, or every server that is as old or
+--                         older, and everyone comes back on the newest version (RestartService)
 --   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
 --                         your Player attribute MatchAnimalStats; off to start
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
@@ -73,6 +75,7 @@ local MineService = require(script.Parent.MineService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
+local RestartService = require(script.Parent.RestartService)
 local RideService = require(script.Parent.RideService)
 local TicketService = require(script.Parent.TicketService)
 local TravelService = require(script.Parent.TravelService)
@@ -641,6 +644,13 @@ local function watch(player: Player, now: number)
 end
 AdminService._watch = watch -- for tests
 
+local function restart(_player: Player, payload: any)
+	if type(payload.everywhere) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	return RestartService.ask(payload.everywhere)
+end
+
 function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
 	register("AdminSpawnSized", spawnSized)
@@ -661,6 +671,7 @@ function AdminService.start()
 	register("AdminMaxLand", maxLand)
 	register("AdminReplayTutorial", replayTutorial)
 	register("AdminBuryMine", buryMine)
+	register("AdminRestart", restart)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 		state.adminPanel = AdminList.isListed(player)

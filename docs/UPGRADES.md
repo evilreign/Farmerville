@@ -18,10 +18,10 @@ more water a well gives (`src/shared/Config/Water.luau`).
 | Tier | Lassos and boots | XP | Pasture | Animals eat and drink |
 |---|---|---|---|---|
 | 1 | free | 1x | free | as usual |
-| 2 | 1,000 | 4x | 3,000 | 10% less |
-| 3 | 6,000 | 16x | 20,000 | 20% less |
-| 4 | 30,000 | 64x | 150,000 | 30% less |
-| 5 | 400,000 | 250x | 25,000,000 | 40% less |
+| 2 | 700 | 4x | 3,000 | 10% less |
+| 3 | 3,500 | 16x | 20,000 | 20% less |
+| 4 | 15,000 | 64x | 150,000 | 30% less |
+| 5 | 250,000 | 250x | 25,000,000 | 40% less |
 | 6 | 7,000,000 | 1,000x | | |
 | 7, Frost | 400 million | 3,000x | | |
 | 8, Molten | 1.2 billion | 9,000x | | |
@@ -94,9 +94,9 @@ a tier keep it and what it saves.
 
 A normal player's income in coins an hour, from the simulation (docs/LEVELS.md), with the coins kept at each rebirth:
 
-| After, before the prices of Zones 4 to 9 were lowered | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h | 7 h |
-|---|---|---|---|---|---|---|---|---|
-| Coins an hour | 50,000 | 200,000 | 900,000 | 5.6M | 23M | 164M | 1.4B | 4.1B |
+| After | 30 min | 1 h | 2 h | 3 h | 4 h | 5 h | 6 h |
+|---|---|---|---|---|---|---|---|
+| Coins an hour since the start | 60,000 | 220,000 | 1.9M | 15M | 64M | 240M | 390M |
 
 Each upgrade costs 5 to 30 minutes of what a player earns when they want it, and the last ones about an hour.
 Tiers 7 to 11 of the lassos and boots are for after World 1. In the simulation a normal player buys the first after 5.5 to 6 hours

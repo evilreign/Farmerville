@@ -201,8 +201,8 @@ local decorations = {
 	{ "deco_aurora_beacon", "Aurora Beacon", "Lighting", "Mythic", 110000, Vector3.new(8, 22, 8), "A spire that paints the sky with colour." },
 	{ "deco_storm_cage", "Caged Lightning Storm", "Lighting", "Mythic", 125000, Vector3.new(8, 14, 8), "A real thunderstorm behind bars. Sometimes it gathers itself for one big bolt." },
 	-- Water
-	{ "deco_birdbath", "Stone Birdbath", "Water", "Common", 300, Vector3.new(3, 4, 3), "A carved bowl on a fluted column." },
 	{ "deco_hand_pump", "Hand Water Pump", "Water", "Common", 350, Vector3.new(3, 5, 4), "A cast iron pump over a tub." },
+	{ "deco_birdbath", "Stone Birdbath", "Water", "Uncommon", 900, Vector3.new(3, 4, 3), "A carved bowl on a fluted column." },
 	{ "deco_wishing_well", "Wishing Well", "Water", "Uncommon", 1100, Vector3.new(7, 11, 7), "Stone well with a shingled roof and bucket." },
 	{ "deco_rain_chain", "Rain Chain Basin", "Water", "Uncommon", 800, Vector3.new(3, 9, 3), "Copper cups chiming into a basin." },
 	{ "deco_frog_pond", "Frog Pond", "Water", "Rare", 3800, Vector3.new(12, 3, 10), "Frogs on lily pads that croak, hop and dive." },

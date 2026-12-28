@@ -13,7 +13,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 2. Its lamp lights up, and holding the prompt again takes them to World 2's first zone, past the hub and the Mine Gate.
 3. A dead portal stands there. Holding its prompt links it, and from then on every world portal goes to World 2.
 
-Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine again** on the admin panel's second page starts it over.
+Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine** on the admin panel's second page starts it over.
 
 | File | What |
 |---|---|
@@ -39,7 +39,7 @@ Check: `lune run tests/mine/check.luau`
 | 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 340 to 385 |
 | 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 395 to 440 |
 
-Zones 4 to 9 have none yet; their stats are planned (docs/CHASE.md, "The strength rule"), and what every World 2 animal's item is worth is in `Orders.SPECIES_PRICE`. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
+Zones 4 to 9 have none yet: their rows in `Animals.ZONES` are empty until they do. Their stats are planned (docs/CHASE.md, "The strength rule"), and what every World 2 animal's item is worth is in `Orders.SPECIES_PRICE`. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
