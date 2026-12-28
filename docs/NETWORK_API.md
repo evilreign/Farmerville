@@ -64,6 +64,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
 | `MovePen` | `{ uid, cframe }`: a fence of a closed pen, and where that fence goes | `moved`. The whole pen goes along (`Shared/PenGroup`): fences, what stands inside, its paths and its animals. All or nothing |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
+| `StoreFences` | `{ uid, count?, check? }` puts a fence and all that hang together with it in the inventory, except those that still have to keep an animal in. Refused when `uid` itself has to, or when `count` isn't how many would go. With `check: true` nothing is stored | `stored`. With `check`: `uids` that would go, and `kept`, how many would stay. Refused for animals: `animals`, how many are in the way |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
 | `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
 | `UpgradeBarn` | `{}` the same | – |
@@ -226,6 +227,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
+| `PickUpAnimals` | `{ uid }` of a fence: puts all the animals that could get out without it back in the bag, one on the leash too | `count` |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |

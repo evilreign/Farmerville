@@ -65,6 +65,17 @@ function CrateHands.start(localPlayer: Player, mayOpen: () -> boolean)
 		Parent = root,
 		onClick = openHeld,
 	})
+	-- How high the button is over the bottom of the screen
+	local function place(): number
+		local riding = Riding.animal() or Riding.behind()
+		return AutoTickets.top(localPlayer) + GAP + (if riding then GET_OFF else 0)
+	end
+	local function tall(): number
+		return math.ceil(math.max(HEIGHT, FINGER / C.currentScale))
+	end
+	CrateShow.setBottom(function()
+		return place() + tall() + GAP
+	end)
 	button.Visible = false
 	button.Selectable = false -- a gamepad has the trigger for it, and may not get stuck on this one
 
@@ -84,11 +95,10 @@ function CrateHands.start(localPlayer: Player, mayOpen: () -> boolean)
 
 	task.spawn(function()
 		while true do
-			local on = heldTool() ~= nil and not CrateShow.mine() and not Window.isOpen() and mayOpen()
+			local on = heldTool() ~= nil and not CrateShow.watching() and not CrateShow.full() and not Window.isOpen() and mayOpen()
 			if on then
-				local riding = Riding.animal() or Riding.behind()
-				button.Size = UDim2.fromOffset(WIDTH, math.ceil(math.max(HEIGHT, FINGER / C.currentScale)))
-				button.Position = UDim2.new(0.5, 0, 1, -(AutoTickets.top(localPlayer) + GAP + (if riding then GET_OFF else 0)))
+				button.Size = UDim2.fromOffset(WIDTH, tall())
+				button.Position = UDim2.new(0.5, 0, 1, -place())
 				api.setText(wording())
 			end
 			button.Visible = on

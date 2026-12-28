@@ -178,7 +178,7 @@ local PLAYER_RANGE = 300
 
 local function mayInspect(): boolean
 	-- With a crate in your arms a click opens that.
-	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.mine())
+	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.watching())
 end
 
 -- The animal on or near a click, and what shows how it is doing. Another player's
