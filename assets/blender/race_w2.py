@@ -136,6 +136,7 @@ def face(look):
 
 
 def luau():
+    import bpy  # noqa: F401  (brings mathutils, which the looks need)
     rgb = lambda c: "rgb(%d, %d, %d)" % tuple(c)
     for look in ORDER:
         t = module(look).THEME

@@ -84,6 +84,25 @@ RoosterRace.TIERS = {
 	{ speed = 37, rooster = 0.98, gap = 32.5, bales = 18, hurdles = 22, mixed = 26, corn = 13, rollers = 21, rollSpeed = 1.2 },
 	{ speed = 38, rooster = 0.985, gap = 33, bales = 14, hurdles = 24, mixed = 22, corn = 14, rollers = 26, rollSpeed = 1.3 },
 	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 22, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
+	-- World 2: as long and as fast as the 18th, because a round's pay rests on its length. What lies on the course differs.
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 24, mixed = 24, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 18, hurdles = 22, mixed = 22, corn = 13, rollers = 28, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 20, hurdles = 22, mixed = 24, corn = 13, rollers = 24, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 20, mixed = 26, corn = 13, rollers = 28, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 14, hurdles = 26, mixed = 24, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 18, hurdles = 24, mixed = 22, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 26, mixed = 22, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 22, hurdles = 20, mixed = 24, corn = 13, rollers = 24, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 14, hurdles = 24, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 18, hurdles = 22, mixed = 26, corn = 13, rollers = 24, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 24, mixed = 22, corn = 13, rollers = 28, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 20, hurdles = 20, mixed = 24, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 22, mixed = 26, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 20, hurdles = 22, mixed = 22, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 14, hurdles = 24, mixed = 26, corn = 13, rollers = 26, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 18, hurdles = 20, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 26, mixed = 24, corn = 13, rollers = 24, rollSpeed = 1.4 },
+	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 22, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
 } :: { Tier }
 
 export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller"
