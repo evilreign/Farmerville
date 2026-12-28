@@ -34,7 +34,7 @@ import world1_textures as TX  # noqa: E402
 DRAFT = "--draft" in sys.argv
 OUT = "/tmp/w2draft" if DRAFT else os.path.join(SA.ROOT, "World2")
 W1P.DRAFT, W1P.OUT, W1P.SIZE = DRAFT, OUT, 1024 if DRAFT else 2048
-UNBAKED = W1P.LEAFY + ("Void", "SwirlGlow")
+UNBAKED = W1P.LEAFY + ("Void", "SwirlGlow", "FlameA", "FlameB", "FlameC", "Shade", "Shade1", "Shade2", "Shade3")   # one plain colour each
 SKINS = ("Mine", "Deep", "Core")
 PER_ROW = 5
 
@@ -152,7 +152,8 @@ def check(pack, path, members):
 
 
 GLOWS = dict(Glow=(255, 206, 134), GlowCyan=(110, 226, 240), GlowGreen=(140, 236, 150), GlowViolet=(178, 136, 246), GlowPink=(246, 150, 206),
-             GlowRed=(255, 118, 70), GlowLava=(255, 118, 34), GlowIce=(190, 230, 255), GlowGold=(255, 204, 92), Fire=(255, 170, 60))
+             GlowRed=(255, 118, 70), GlowLava=(255, 118, 34), GlowIce=(190, 230, 255), GlowGold=(255, 204, 92), Fire=(255, 170, 60),
+             FlameA=(255, 120, 40), FlameB=(255, 190, 80), FlameC=(255, 244, 214), Shade=(0, 0, 0), Shade1=(0, 0, 0), Shade2=(0, 0, 0), Shade3=(0, 0, 0))
 
 
 def shine(o):
