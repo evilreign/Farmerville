@@ -1960,6 +1960,7 @@ end
 
 local warnWeak: (any, FarmPens.Farm?) -> () -- below
 local comeHome: (Animal) -> () -- below, with what it needs to know whether a spot is free
+local makeAnew: (Animal) -> () -- below
 
 -- Has its owner got off in one of the pens on their own farm?
 local function backInPen(a: Animal): boolean
@@ -2064,6 +2065,7 @@ local function live(a: Animal)
 		end
 		task.wait()
 	end
+	makeAnew(a)
 end
 
 local function syncStats(a: Animal)
@@ -2153,6 +2155,25 @@ local function takeIn(a: Animal)
 			a.model:Destroy()
 		end
 	end
+end
+
+-- Something deleted the model of an animal that is still out, such as Roblox at the bottom of
+-- the world. Its record is fine, so it stands in its place on the farm again.
+function makeAnew(a: Animal)
+	local farm = farms[a.player]
+	if not a.alive or not farm or farm[a.rec.uid] ~= a then
+		return -- it was taken in
+	end
+	takeIn(a)
+	local new = putOut(a.player, a.plot, a.rec)
+	if not new then
+		warn("[FarmAnimalService] no model for", a.rec.variant)
+		return
+	end
+	Net.notify(a.player, a.rec.name .. " is back in its place on your farm.", "info")
+	task.spawn(live, new)
+	PlayerData.markDirty(a.player)
+	FarmAnimalService.checkTroughs(a.player)
 end
 
 -------------------------------------------------------------------------------
