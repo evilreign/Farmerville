@@ -55,6 +55,11 @@ species.
 | Rhino | `Rhino_Grey`, `Rhino_White`, `Rhino_Black`, `Rhino_Red` | `Rhino_<Clip>` |
 | Lion | `Lion_Golden`, `Lion_White`, `Lion_Dark`, `Lion_Red`, `Lion_Lioness` (own body) | `Lion_<Clip>` |
 | Elephant | `Elephant_Grey`, `Elephant_Brown`, `Elephant_White`, `Elephant_Red` | `Elephant_<Clip>` |
+| Dodo | `Dodo_Grey`, `Dodo_Brown`, `Dodo_Dark`, `Dodo_White` | `Dodo_<Clip>` |
+| Procoptodon | `Procoptodon_Tawny`, `Procoptodon_Grey`, `Procoptodon_Rust`, `Procoptodon_Cream` | `Procoptodon_<Clip>` |
+| Irish elk | `IrishElk_Chestnut`, `IrishElk_Dark`, `IrishElk_Dun`, `IrishElk_White` | `IrishElk_<Clip>` |
+| Andrewsarchus | `Andrewsarchus_Brown`, `Andrewsarchus_Grey`, `Andrewsarchus_Rust`, `Andrewsarchus_Pale` | `Andrewsarchus_<Clip>` |
+| Megatherium | `Megatherium_Brown`, `Megatherium_Rust`, `Megatherium_Dark`, `Megatherium_Blond` | `Megatherium_<Clip>` |
 | Compsognathus | `Compsognathus_Chestnut`, `Compsognathus_Olive`, `Compsognathus_Slate`, `Compsognathus_Sandy` | `Compsognathus_<Clip>` |
 | Protoceratops | `Protoceratops_Sand`, `Protoceratops_Ochre`, `Protoceratops_Olive`, `Protoceratops_Russet` | `Protoceratops_<Clip>` |
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
@@ -192,6 +197,16 @@ The elephant, giraffe and rhino are 1.3 times the size they were first made at (
 the files themselves are bigger, so size 1 is the bigger animal and `scale` stays 1. A 1x giraffe is 14.9 studs tall,
 so indoors it needs a barn from the Grand Gambrel up; a 1x elephant (12 studs) just fits the ground floor of the first
 barn. The elephant and giraffe walk with `steady_legs.py`.
+
+### The Gem Tunnels animals (World 2, zone 2)
+
+Dodo, Procoptodon (a giant kangaroo), Irish elk, Andrewsarchus and Megatherium (a giant ground sloth): import `Dodo.glb`,
+`Procoptodon.glb`, `IrishElk.glb`, `Andrewsarchus.glb` and `Megatherium.glb` from `assets/Animals/Combined/`, and their
+`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. Like the dinosaurs, they are in no list of `Animals.ZONES`
+until their map is in the game: none come out, the index leaves them out, and an admin can spawn them. They have no items yet.
+
+The elk's antlers are part of its `Head` bone. The chase close-up and the rope leave them out of its head
+(`ANTLERS` in `assets/animation/chase_faces.py` and `assets/blender/measure/base.py`), or they would frame and dodge eleven studs of antler.
 
 ### The dinosaurs of The Breakthrough (World 2, zone 3)
 
@@ -608,6 +623,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # Zone 9: giraffe, cheetah, rhino, lion (with the lioness), elephant. The same, sharing
 # zone6_common.py and zone9_common.py.
 /tmp/bvenv/bin/python assets/blender/lion.py --preview
+# World 2, zone 2: dodo, procoptodon, irish_elk, andrewsarchus, megatherium (gem_common.py). blink.py makes their Blink,
+# except the procoptodon's, which its own script makes: procoptodon.py --blink
+/tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
