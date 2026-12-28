@@ -15,6 +15,8 @@
 --   ShowGood { key }              -> {}         the next board asks for it a few times
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
+--   SellAnimals { uids, confirmed = true } -> { paid, count }   gone for good (Orders.animalPrice);
+--                                 all of them or, when one can't be sold now, none
 --
 --   OrderService.load(player)     the player's data is ready
 
@@ -27,9 +29,12 @@ local Animals = require(Shared.Animals)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
+local Trading = require(Shared.Config.Trading)
 local Worlds = require(Shared.Config.Worlds)
 
 local AdminList = require(script.Parent.AdminList)
+local AnimalService = require(script.Parent.AnimalService)
+local FarmAnimalService = require(script.Parent.FarmAnimalService)
 local GoodsService = require(script.Parent.GoodsService)
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
@@ -319,6 +324,48 @@ local function sellAll(player: any, payload: any): any
 	return { ok = true, paid = LevelService.earnCoins(player, coins), count = count }
 end
 
+local function sellAnimals(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	if payload.confirmed ~= true then
+		return Net.fail("Confirm selling your animals first.")
+	end
+	if player:GetAttribute(Trading.ATTRIBUTE) then
+		return Net.fail("Finish your trade first.")
+	end
+	local uids = payload.uids
+	if type(uids) ~= "table" or #uids == 0 or #uids > #data.animals then
+		return Net.fail("Choose which animals to sell.")
+	end
+	local recs, seen, price = {}, {}, 0
+	for _, uid in uids do
+		local rec = AnimalService.find(player, uid)
+		if not rec or seen[uid] then
+			return Net.fail("One of those animals isn't yours any more. Take another look.")
+		end
+		seen[uid] = true
+		local kept = FarmAnimalService.keptBy(player, rec)
+		if kept then
+			return Net.fail(kept)
+		end
+		local class = AnimalInfo.sizeClass(rec.size)
+		price += Orders.animalPrice(AnimalInfo.speciesOf(rec.variant), class and class.id, rec.finish)
+		table.insert(recs, rec)
+	end
+	for _, rec in recs do
+		if rec.placed then
+			FarmAnimalService.toBag(player, rec)
+		end
+		AnimalService.remove(player, rec.uid)
+	end
+	-- Not LevelService.earnCoins: the rebirth bonus would make catching animals to sell them pay.
+	data.coins += price
+	PlayerData.markDirty(player)
+	return { ok = true, paid = price, count = #recs }
+end
+
 function OrderService.load(player: any)
 	local data = PlayerData.get(player)
 	if data then
@@ -358,6 +405,7 @@ function OrderService.start()
 	Net.register("ShowGood", showGood)
 	Net.register("SellHeldGood", sellHeld)
 	Net.register("SellAllGoods", sellAll)
+	Net.register("SellAnimals", sellAnimals)
 	Net.addStateProvider(function(player, state)
 		local orders = PlayerData.get(player).orders
 		state.orders = {

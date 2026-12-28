@@ -624,7 +624,8 @@ function World1Service.start()
 		-- Not in an older baked place without this valley.
 		if #CollectionService:GetTagged(valley.barrier) > 0 then
 			for _, line in valley.layout.ZONES do
-				if Animals.ZONES[valley.before + line.id] then
+				local species = Animals.ZONES[valley.before + line.id]
+				if species and #species > 0 then
 					startZone(valley, line)
 				end
 			end

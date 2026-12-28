@@ -94,11 +94,11 @@ Worlds.LIST = {
 		zones = {
 			{ id = 1, name = "Zone 1", price = 150, open = true, blurb = "Clover Meadow" },
 			{ id = 2, name = "Zone 2", price = 1850, open = true, blurb = "Willow Brook" },
-			{ id = 3, name = "Zone 3", price = 8000, open = true, blurb = "Mossy Ruins" },
+			{ id = 3, name = "Zone 3", price = 5000, open = true, blurb = "Mossy Ruins" },
 			-- The jungle
-			{ id = 4, name = "Zone 4", price = 30000, open = true, blurb = "Palm Thicket" },
-			{ id = 5, name = "Zone 5", price = 110000, open = true, blurb = "Lost Lagoon" },
-			{ id = 6, name = "Zone 6", price = 350000, open = true, blurb = "Sunken Temple" },
+			{ id = 4, name = "Zone 4", price = 18000, open = true, blurb = "Palm Thicket" },
+			{ id = 5, name = "Zone 5", price = 80000, open = true, blurb = "Lost Lagoon" },
+			{ id = 6, name = "Zone 6", price = 260000, open = true, blurb = "Sunken Temple" },
 			-- The savannah
 			{ id = 7, name = "Zone 7", price = 1000000, open = true, blurb = "Golden Plains" },
 			{ id = 8, name = "Zone 8", price = 3000000, open = true, blurb = "Baobab Springs" },

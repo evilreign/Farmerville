@@ -1,14 +1,11 @@
 -- The corner panel for one of your own animals: click it to open.
 --   AnimalPanel.animals() -> { Model }   your animals that are out, which can be clicked
---   AnimalPanel.show(model, selling?) / AnimalPanel.hide()   selling: it opens on the question whether to sell it
---   AnimalPanel.isSelling() -> boolean   that question is up
+--   AnimalPanel.show(model) / AnimalPanel.hide()
 --   AnimalPanel.shown() -> Model?   the one it is open for
 --
 -- Everything shown comes from the model's attributes, which the server updates
 -- every few seconds (FarmAnimalService); in between the numbers run on here.
 -- The panel closes by itself once you walk away from the animal.
-local ContextActionService = game:GetService("ContextActionService")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -23,14 +20,12 @@ local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
 local Harvest = require(script.Parent.Parent.Harvest)
 local Riding = require(script.Parent.Parent.Riding)
-local PadAim = require(script.Parent.Parent.Build.PadAim)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Finishes = require(Shared.Config.Finishes)
-local Orders = require(Shared.Config.Orders)
 local Animals = require(Shared.Animals)
 local RidingRules = require(Shared.Riding)
 
@@ -44,12 +39,9 @@ local WIDTH = 356
 -- further away than the nearest you have been since.
 local CLOSE_DISTANCE = 30
 local WALK_OFF = 15
--- The button that sells comes up where the one before it was: a double click must not reach it.
-local SELL_WAIT = 0.7
-local PAD_ACTION = "FV_SellAnimal"
 
 local root: Frame? = nil
-local current: { maid: any, model: Model, selling: boolean, ask: (boolean) -> () }? = nil
+local current: { maid: any, model: Model }? = nil
 
 local function attr(model: Model, name: string): number
 	return tonumber(model:GetAttribute(name)) or 0
@@ -68,10 +60,6 @@ end
 
 function AnimalPanel.shown(): Model?
 	return current and current.model
-end
-
-function AnimalPanel.isSelling(): boolean
-	return current ~= nil and current.selling
 end
 
 function AnimalPanel.hide()
@@ -128,11 +116,8 @@ local function gapTo(model: Model, radius: number): number?
 	return math.max(0, (model:GetPivot().Position - part.Position).Magnitude - radius)
 end
 
-function AnimalPanel.show(model: Model, selling: boolean?)
+function AnimalPanel.show(model: Model)
 	if current and current.model == model then
-		if selling and not current.selling then
-			current.ask(true)
-		end
 		return
 	end
 	AnimalPanel.hide()
@@ -141,8 +126,7 @@ function AnimalPanel.show(model: Model, selling: boolean?)
 		root = r
 	end
 	local maid = Maid.new()
-	local me = { maid = maid, model = model, selling = false, ask = function(_: boolean) end }
-	current = me
+	current = { maid = maid, model = model }
 
 	local variant = tostring(model:GetAttribute("Variant") or model.Name)
 	local size = Animals.sizeOf(model)
@@ -321,96 +305,6 @@ function AnimalPanel.show(model: Model, selling: boolean?)
 		end,
 	})
 
-	-- Selling it: first the question, with the price, in the place of everything else.
-	local class = AnimalInfo.sizeClass(size)
-	local price = Util.commas(Orders.animalPrice(AnimalInfo.speciesOf(variant), class and class.id, finish))
-	local sellButton = C.button({
-		Name = "Sell",
-		text = "Sell for " .. price .. " coins",
-		style = "wood",
-		art = true,
-		font = Fonts.western,
-		Size = UDim2.new(1, 0, 0, 38),
-		textSize = 15,
-		LayoutOrder = 8,
-		Parent = body,
-		onClick = function()
-			me.ask(true)
-		end,
-	})
-	local question = C.label({
-		Name = "Question",
-		Text = "",
-		FontFace = Fonts.bodyBold,
-		TextSize = 18,
-		TextColor3 = Colors.woodText,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 9,
-		Visible = false,
-		Parent = body,
-	})
-	local choices = C.frame({ Name = "Choices", Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 10, Visible = false, Parent = body })
-	local pad = PadAim.isOn()
-	local straightIn = selling == true -- there is nothing to go back to
-	local armed: any = nil
-	local function cancel()
-		if straightIn then
-			AnimalPanel.hide()
-		else
-			me.ask(false)
-		end
-	end
-	local keepButton = C.button({
-		Name = "Keep",
-		text = "Keep",
-		style = "wood",
-		art = true,
-		font = Fonts.western,
-		Size = UDim2.new(0.4, -4, 1, 0),
-		textSize = 17,
-		Parent = choices,
-		onClick = cancel,
-	})
-	local yesButton, yesApi
-	yesButton, yesApi = C.button({
-		Name = "SellYes",
-		text = "Yes, sell it",
-		style = "danger",
-		art = true,
-		font = Fonts.western,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.6, -4, 1, 0),
-		textSize = 17,
-		Parent = choices,
-		onClick = function()
-			if not me.selling or not yesApi.enabled then
-				return
-			end
-			local name = tostring(model:GetAttribute("AnimalName"))
-			yesApi.setBusy(true)
-			local result = Net.call("SellAnimal", { uid = model:GetAttribute("AnimalUid"), confirmed = true })
-			yesApi.setBusy(false)
-			if result.ok then
-				Notifications.show(string.format("Sold %s for %s coins.", name, Util.commas(result.paid)), "success")
-				if current == me then
-					AnimalPanel.hide()
-				end
-			end
-		end,
-	})
-	local function letGoOfPad()
-		if pad then
-			ContextActionService:UnbindAction(PAD_ACTION)
-			if GuiService.SelectedObject == keepButton or GuiService.SelectedObject == yesButton then
-				PadAim.letGo()
-			end
-		end
-	end
-	maid:give(letGoOfPad)
-
 	local outline = Instance.new("Highlight")
 	outline.FillTransparency = 1
 	outline.OutlineColor = if finish then (Finishes.get(finish) :: Finishes.Finish).color else Color3.fromRGB(255, 236, 170)
@@ -441,11 +335,9 @@ function AnimalPanel.show(model: Model, selling: boolean?)
 		local water, food = attr(model, "Water"), attr(model, "Food")
 		local left = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food) - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
-		collectButton.Visible = Harvest.isReady(model) and not me.selling
+		collectButton.Visible = Harvest.isReady(model)
 		local leashed = model:GetAttribute("Leashed") == true
-		actions.Visible = not loose and not me.selling
-		sellButton.Visible = actions.Visible
-		question.Text = string.format("Sell %s for %s coins?\nIt will be gone for good.", sign.Text, price)
+		actions.Visible = not loose
 		if leashApi.enabled then -- not while it says "..."
 			leashApi.setText(if leashed then "Take off leash" else "Put on leash")
 		end
@@ -481,38 +373,7 @@ function AnimalPanel.show(model: Model, selling: boolean?)
 			status.Text ..= "\nEats " .. feedText .. "\nFence: " .. fenceText
 		end
 	end
-	function me.ask(on: boolean)
-		on = on and model:GetAttribute("Loose") ~= true
-		me.selling = on
-		for _, name in { "Hunger", "Thirst", "Status" } do
-			(body:FindFirstChild(name) :: GuiObject).Visible = not on
-		end
-		harvest.Visible = info.product ~= nil and not on
-		question.Visible, choices.Visible = on, on
-		refresh()
-		if not on then
-			letGoOfPad()
-			return
-		end
-		local this = {}
-		armed = this
-		yesApi.setEnabled(false)
-		task.delay(SELL_WAIT, function()
-			if armed == this and current == me and me.selling then
-				yesApi.setEnabled(true)
-			end
-		end)
-		if pad then
-			GuiService.SelectedObject = keepButton
-			ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState)
-				if state == Enum.UserInputState.Begin then
-					cancel()
-				end
-				return Enum.ContextActionResult.Sink
-			end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
-		end
-	end
-	me.ask(selling == true)
+	refresh()
 	local radius = model:GetExtentsSize().Magnitude / 2
 	local nearest = math.huge
 	task.spawn(function()
@@ -528,9 +389,6 @@ function AnimalPanel.show(model: Model, selling: boolean?)
 					AnimalPanel.hide()
 					return
 				end
-			end
-			if me.selling and model:GetAttribute("Loose") == true then
-				me.ask(false) -- it ran off meanwhile
 			end
 			refresh()
 			task.wait(0.25)
