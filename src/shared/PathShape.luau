@@ -8,7 +8,7 @@
 --
 --   PathShape.join(paths, lifts, known?)   what to draw for each path (see Shape). `known` is a
 --                                table that the caller keeps between calls: it makes them quick
---   PathShape.alone(size)            what to draw for one path that touches nothing
+--   PathShape.alone(size, id?)       what to draw for one path that touches nothing
 --   PathShape.triangles(face)      a face as right-angled triangles
 --
 -- All paths lie at one height. A path is cut away under the ones over it, because two pictures
@@ -530,8 +530,9 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 	return out
 end
 
-function PathShape.alone(size: number): Shape
+function PathShape.alone(size: number, id: string?): Shape
 	local h = size / 2
+	local moves = if id and PathMoves.KINDS[id] then PathMoves.alone(id) else nil
 	return {
 		frame = { x = 0, z = 0, yaw = 0 },
 		lines = {
@@ -540,7 +541,9 @@ function PathShape.alone(size: number): Shape
 			{ x1 = -h, z1 = h, x2 = -h, z2 = -h, nx = -1, nz = 0 },
 			{ x1 = -h, z1 = -h, x2 = h, z2 = -h, nx = 0, nz = -1 },
 		} :: { Line },
+		faces = if moves and moves.cell then {} else nil,
 		more = {},
+		moves = moves,
 	}
 end
 
