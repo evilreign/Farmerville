@@ -28,6 +28,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   crates = { [crateId] = count }, -- bought and not opened yet
   crateShop = { endsAt = number, stock = { [crateId] = count } }, -- the crates Diana has left for you (missing = sold out); endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
+  hotbar = { ["1"] = ref, ... },       -- what the player keeps in the numbered bar's slots (Config/Hotbar.luau)
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
@@ -221,6 +222,8 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `RideAlone` | `{ alone }` whether you ride without passengers; the ones you have get off | – |
 | `OpenGate` | `{ gate: Model }` opens or closes a barn or fence gate that the animal you ride stands at (BarnGateService). On foot it is the gate's own prompt | – |
 | `CollectGood` | `{ uid }` takes what a placed animal of yours has grown | `key` of the good, `class` (the animal's size) if it could have been a sized one, and `finish` (`Gold` or `Diamond`) if the animal has one, so the good could have been that. The key says what it became |
+| `HoldBucket` | `{}` takes your bucket in your hand | – |
+| `SetHotbar` | `{ slots = { ["1"] = ref, ... } }` all slots of the numbered bar at once (Config/Hotbar.luau); what isn't real, or an animal you don't have, is left out | – |
 | `HoldGood` | `{ key? }` puts one of your goods in your hand; without a key, puts it away | – |
 | `HoldFeed` | `{ itemId? }` puts a bag of feed you own in your hands; without an id, puts it away. Buying feed with `BuyItem` does this too | – |
 

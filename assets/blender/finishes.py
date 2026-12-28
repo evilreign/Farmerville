@@ -51,11 +51,12 @@ CALM_GOODS = {"Good_TigerFur": 1.0}  # fur whose stripes the shards would hide
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
 # No clusters of small spots, pits or bumps (see without_spots). SPOTTED get their spots painted over,
 # BUMPY (and SPOTTED) a much shallower engraving.
-SPOTTED = {"Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
+SPOTTED = {"Skunk", "RedFox", "BighornSheep", "Wolverine", "Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
 BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
 # Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
 # tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
-SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16, "Crocodile": 8, "Sheep": 0}
+SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16, "Crocodile": 8, "Sheep": 0,
+         "Skunk": 16, "RedFox": 16, "BighornSheep": 16, "Wolverine": 16}
 SOFT = {"Sheep"}  # its gold body has the wool smoothed from round lumps to a gently rolling fleece
 # Painted plates, dots or patches that no smoothing saves: plain gold, shaped only by the body itself.
 PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
@@ -166,6 +167,7 @@ def raster(obj, n):
 def eyes_of(species):
     """Eye centres (offsets from the Head bone at rest) and radius, from Animals.luau."""
     text = open(os.path.join(ROOT, "src", "shared", "Animals.luau")).read()
+    text += open(os.path.join(HERE, "mine_entrance.luau")).read()  # not in the game yet
     m = re.search(r"\n\t%s = \{.*?radius = ([\d.]+), restLeft = Vector3\.new\(([^)]*)\), restRight = Vector3\.new\(([^)]*)\)" % species, text, re.S)
     return float(m[1]), [[float(x) for x in g.split(",")] for g in (m[2], m[3])]
 

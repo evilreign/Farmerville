@@ -60,6 +60,10 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Skunk (asset only, not in the game yet) | `Skunk_Striped`, `Skunk_Brown`, `Skunk_Cream`, `Skunk_Smoke` | `Skunk_<Clip>` |
+| Red Fox (asset only, not in the game yet) | `RedFox_Red`, `RedFox_Cross`, `RedFox_Silver`, `RedFox_Platinum` | `RedFox_<Clip>` |
+| Bighorn Sheep (asset only, not in the game yet) | `BighornSheep_Brown`, `BighornSheep_Desert`, `BighornSheep_Dark`, `BighornSheep_White` | `BighornSheep_<Clip>` |
+| Wolverine (asset only, not in the game yet) | `Wolverine_Brown`, `Wolverine_Dark`, `Wolverine_Blonde`, `Wolverine_Grey` | `Wolverine_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -195,6 +199,13 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. They are in no list of `Animals.ZONES` until their map is built, so none come out and the index
 leaves them out; an admin can spawn them. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+
+### The Mine Entrance animals (World 2, zone 1)
+
+Skunk, red fox, bighorn sheep and wolverine: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb` and `Wolverine.glb` from
+`assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They are not in the game
+yet: their speeds, eyes and necks wait in `assets/blender/mine_entrance.luau` for `Animals.SPECIES`, and their clips for
+`clips_to_data.py`.
 
 ### See them move
 
