@@ -18,7 +18,7 @@ return {
 	BullSnort = 84546283627881, -- assets/audio/bull_snort.ogg: two blasts of air, with the steam
 	BullMotor = 127281603223929, -- assets/audio/bull_motor.ogg: looped motor while somebody rides
 	MusicFarm = 109595578433497, -- assets/audio/music_farm.ogg: looped background music of the farm world
-	MusicMeadow = 86967733808756, -- assets/audio/music_meadow.ogg: looped, World 1's hub and meadow zones
+	MusicMeadow = 120512685195066, -- assets/audio/music_meadow.ogg: looped, World 1's hub and meadow zones
 	MusicJungle = 91161021442705, -- assets/audio/music_jungle.ogg: looped, World 1's jungle zones
 	MusicSavannah = 87405076878689, -- assets/audio/music_savannah.ogg: looped, World 1's savannah zones
 	RaceShot = 94897420538656, -- assets/audio/race_shot.ogg: the shot for "GO!" in the rooster race
