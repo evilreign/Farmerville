@@ -1,8 +1,10 @@
 --!strict
 -- Golden City of Agartha: the lost city at the end of the world. A gate, then a processional
 -- street of lamps, banners and golden lions between rows of houses; a garden to the left, the
--- market to the right, and at the far end the Palace of the Sun. (Types.luau says what every
+-- market to the right, and at the far end the Palace of the Sun, with the rocket to World 3
+-- (Rocket.luau) to its left. (Types.luau says what every
 -- field is.)
+local Rocket = require(script.Parent.Rocket)
 local Types = require(script.Parent.Types)
 
 -- Everything is placed by hand: { name, x, studs in, faces, scale? }. Faces: "in" the trail,
@@ -31,9 +33,7 @@ local HOUSES: { Item } = {
 	{ "W2_GoldHouse_B", 61, 294, "in", 1.05 },
 	{ "W2_GoldHouse_A", 61, 321.5, "in" },
 	-- beside the palace
-	{ "W2_GoldHouse_A", -60, 342, "in", 1.05 },
 	{ "W2_GoldHouse_C", 62, 346, "in" },
-	{ "W2_GoldTower", -56, 368, "back", 1.15 },
 	{ "W2_GoldTower", 63, 374, "back", 1.15 },
 }
 
@@ -63,7 +63,6 @@ local SCENES: { Item } = {
 	{ "W2_GoldStreetLamp", -47, 167, "in" },
 	{ "W2_GoldStreetLamp", -39, 245, "in" },
 	{ "W2_GoldStreetLamp", -39, 269, "in" },
-	{ "W2_GoldStreetLamp", -38, 328, "in" },
 	{ "W2_GoldStreetLamp", 48, 326, "in" },
 	-- in the gate's shadow
 	{ "W2_GoldTreasureHeap", -45, 80, "in" },
@@ -163,6 +162,7 @@ local function build(kit: Types.Kit, zone)
 	end
 	stand(HOUSES, false)
 	stand(SCENES, true)
+	Rocket.build(kit, zone)
 
 	for _, pair in PAIRS do
 		local z = zone.top - pair[1]

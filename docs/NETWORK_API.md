@@ -11,6 +11,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level, training? })` someone levelled up or was reborn; `training`: in a minigame |
 | `Trade` | RemoteEvent | server → client | `{ kind = "ask", userId, name, displayName, seconds }`, `{ kind = "askOver", userId }`, `{ kind = "view", view: Trading.View }` whenever the trade changes, `{ kind = "over", done, message, got? }` |
+| `RocketLaunch` | RemoteEvent | server → every client | `({ userId, trip })` someone goes aboard the rocket in World 2; `trip`: it takes them to World 3. Each client shows the launch itself (`client/RocketShow.luau`) |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.
@@ -181,6 +182,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
+| `SkipRocket` | `{}` the passenger of the rocket doesn't want to see the rest of the launch | – |
 | `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal, and to a world the player has unlocked. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
 | `HoldDigTool` | `{ tool? }` `"Pickaxe"` or `"Shovel"` into the player's hand at the abandoned mine, put away without one or after 12 seconds. The pickaxe takes Strength 300, the shovel Speed 300 | – |
 | `DigMine` | `{}` the abandoned mine at the end of World 1 is dug out. Within 40 studs of it, by the same two rules | – |
