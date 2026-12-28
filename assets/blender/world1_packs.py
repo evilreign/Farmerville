@@ -1,7 +1,7 @@
 """Builds World 1's scenery and exports it as packs to import: assets/World1/W1Pack_*.glb.
 
 Six packs for the meadow (Trees, Zone1..Zone4, Rocks), five for the jungle (JungleTrees, Jungle4..Jungle6, JungleRocks)
-and five for the savannah (SavannahTrees, Savannah7..Savannah9, SavannahRocks).
+and six for the savannah (SavannahTrees, Savannah7..Savannah9, SavannahRocks, SavannahMine).
 
     python assets/blender/world1_packs.py                      # textures, all packs, check
     python assets/blender/world1_packs.py --only Zone1,Rocks   # some of them
@@ -31,6 +31,7 @@ import trees as T  # noqa: E402
 import world1_jungle_props as JP  # noqa: E402
 import world1_jungle_textures as JTX  # noqa: E402
 import world1_jungle_trees as JWT  # noqa: E402
+import world1_mine as MP  # noqa: E402
 import world1_props as P  # noqa: E402
 import world1_savannah_props as SP  # noqa: E402
 import world1_savannah_textures as STX  # noqa: E402
@@ -45,7 +46,7 @@ UV_GAP, UV_BLEED = 2.0, 4                                          # texels betw
 GAP = 14.0
 LEAFY = ("Leaves", "Petals")
 PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS, "SavannahTrees": SWT.PLANTS}
-PROPS = {**P.ZONES, **JP.ZONES, **SP.ZONES}
+PROPS = {**P.ZONES, **JP.ZONES, **SP.ZONES, **MP.ZONES}
 
 
 def sheets(pack):
@@ -71,7 +72,7 @@ def build_model(pack, name):
         site = None
     else:
         fns = PROPS[pack]
-        site = P.Site(100 + list(fns).index(name[3:]) * 7 + len(pack) * 31, JTX if pack in JP.ZONES else STX if pack in SP.ZONES else TX)
+        site = P.Site(100 + list(fns).index(name[3:]) * 7 + len(pack) * 31, JTX if pack in JP.ZONES else STX if pack.startswith("Savannah") else TX)
         fns[name[3:]](site)
         parts = {n: kit.to_object(n) for n, kit in site.kits.items()}
         if site.g.leaves.faces:

@@ -27,9 +27,19 @@ export type World = {
 	open: boolean, -- false = "Coming soon" in the portal
 	color: Color3,
 	zones: { Zone },
+	-- What a player has to have (one of Worlds.UNLOCKS) before the portals take them there,
+	-- once the world is open. nil = nothing. The hint says how to get it.
+	unlock: string?,
+	unlockHint: string?,
 }
 
 local Worlds = {}
+
+-- What a player has opened for themselves, saved as `unlocks` (server/Services/PlayerData).
+Worlds.UNLOCKS = {
+	mine = true, -- dug out the abandoned mine at the end of World 1 (World1Layout.MINE)
+	world2 = true, -- linked the portal in World 2's first zone (World2Layout.LINK_PORTAL_CFRAME)
+}
 
 Worlds.HOME = 0
 Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
@@ -98,6 +108,8 @@ Worlds.LIST = {
 		open = false,
 		color = Color3.fromRGB(232, 140, 72),
 		zones = {},
+		unlock = "world2",
+		unlockHint = "There must be a way down somewhere at the end of World 1.",
 	},
 	{
 		id = 3,
@@ -129,6 +141,17 @@ function Worlds.zone(worldId: any, zoneId: any): Zone?
 		end
 	end
 	return nil
+end
+
+-- A clean copy of saved unlocks: known ones only.
+function Worlds.cleanUnlocks(raw: any): { [string]: boolean }
+	local out = {}
+	for name in Worlds.UNLOCKS do
+		if type(raw) == "table" and raw[name] == true then
+			out[name] = true
+		end
+	end
+	return out
 end
 
 -- Coins for the tickets of every zone from the first up to this one: what a trip there costs.

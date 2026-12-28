@@ -347,6 +347,10 @@ function AdminPanel.init()
 		return "The tutorial starts again from the first step."
 	end)
 
+	action(page2, 9, "Bury the mine again", "AdminBuryMine", function()
+		return "The mine at the end of World 1 is buried, and World 2's portal isn't linked."
+	end)
+
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
 		fly.setStyle(if flying then "gold" else "wood")
