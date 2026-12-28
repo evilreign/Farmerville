@@ -587,6 +587,12 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 48,
 		growSeconds = 960,
 	},
+	-- World 2, zone 4 (Glowcap Forest)
+	-- World 2, zone 5 (Crystal Caverns)
+	-- World 2, zone 6 (Frozen Vault)
+	-- World 2, zone 7 (Bone Canyon)
+	-- World 2, zone 8 (Lava Fields)
+	-- World 2, zone 9 (Golden City)
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -618,6 +624,12 @@ AnimalInfo.SPECIES_NAMES = {
 	RedFox = "Red Fox",
 	BighornSheep = "Bighorn Sheep",
 	IrishElk = "Irish Elk",
+	GlowcapStag = "Glowcap Stag",
+	DireWolf = "Dire Wolf",
+	WoollyRhino = "Woolly Rhino",
+	WoollyMammoth = "Woolly Mammoth",
+	FireSalamander = "Fire Salamander",
+	TRex = "T. Rex",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.

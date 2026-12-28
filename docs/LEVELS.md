@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 15.8% more up to 30, 11.8% up to 50, 9.2% up to 100, 7.9% up to 175, 6.1% up to 250, 2.6% up to 350, 0.9% up to 1,300 and 0.6% after that, without end |
+| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 13% more up to 30, 9% up to 100, 7.9% up to 175, 7.5% up to 250, 2.6% up to 350, 0.9% up to 1,300 and 0.6% after that, without end |
 | Level limit | 50, then 100, 175, 250, 350, 450, 575, 700 and so on, one for each rebirth. The step grows by 25 every two rebirths (owner's request). Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -30,18 +30,18 @@ XP of a flawless round. An average race earns about 83% of it and an average rid
 ([UPGRADES.md](UPGRADES.md)) multiply that by up to 240,000, in ten big steps: up to 1,000 in World 1, and five more after it. The minigame tiers
 are 17 smaller ones that come in between:
 
-| Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level (up to tier 10: before the pace of World 1 was raised) |
+| Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
 |---|---|---|---|---|---|
 | 1 | 1 | free | 100 | 110 |  |
 | 2 | 1 | 100 | 250 | 280 | 5 |
-| 3 | 2 | 600 | 625 | 715 | 10 to 15 |
-| 4 | 2 | 2,500 | 1,600 | 1,800 | 15 to 20 |
-| 5 | 3 | 7,500 | 3,900 | 4,500 | 30 to 35 |
-| 6 | 3 | 20,000 | 9,800 | 11,000 | 40, or just after the first rebirth |
-| 7 | 4 | 50,000 | 24,000 | 28,000 | 50, after the first rebirth |
-| 8 | 4 | 120,000 | 61,000 | 73,000 | 70 to 80 |
-| 9 | 5 | 250,000 | 150,000 | 180,000 | 85 to 90 |
-| 10 | 5 | 500,000 | 380,000 | 450,000 | 95 to 120, before or after the second rebirth |
+| 3 | 2 | 600 | 625 | 715 | 5 to 15 |
+| 4 | 2 | 1,800 | 1,600 | 1,800 | 15 to 20 |
+| 5 | 3 | 5,000 | 3,900 | 4,500 | 30 to 40 |
+| 6 | 3 | 12,000 | 9,800 | 11,000 | just after the first rebirth |
+| 7 | 4 | 30,000 | 24,000 | 28,000 | after the first rebirth, up to 85 |
+| 8 | 4 | 80,000 | 61,000 | 73,000 | 100, around the second rebirth |
+| 9 | 5 | 200,000 | 150,000 | 180,000 | 100 to 130 |
+| 10 | 5 | 500,000 | 380,000 | 450,000 | 100 to 140 |
 | 11 | 6 | 1,500,000 | 950,000 | 1,200,000 | 150, before the third rebirth |
 | 12 | 6 | 3,000,000 | 2,400,000 | 3,000,000 | 150 to 165 |
 | 13 | 7 | 7,000,000 | 6,000,000 | 7,500,000 | around the third rebirth |
@@ -61,13 +61,13 @@ one of the two (`value` in Upgrades, `Levels.GROWTH`) and the other has to follo
 
 | From level | With tier, boots | Minutes | Next tier missing | Those boots missing | Three tiers and those boots missing |
 |---|---|---|---|---|---|
-| 25 | 4, 3 | 6 | 16 | 25 | 415 |
-| 50 | 6, 3 | 11 | 27 | 43 | 706 |
-| 100 | 9, 5 | 2 | 4 | 6 | 99 |
-| 140 | 11, 5 | 3 | 7 | 11 | 177 |
-| 175 | 12, 6 | 3 | 8 | 12 | 199 |
-| 200 | 13, 6 | 3 | 7 | 11 | 190 |
-| 200 | 14, 6 | 1 | 3 | 5 | 74 |
+| 25 | 4, 3 | 3 | 8 | 13 | 213 |
+| 50 | 6, 3 | 4 | 11 | 17 | 286 |
+| 100 | 9, 5 | 1 | 2 | 2 | 38 |
+| 140 | 11, 5 | 1 | 3 | 4 | 67 |
+| 175 | 12, 6 | 1 | 4 | 6 | 92 |
+| 200 | 13, 6 | 2 | 4 | 7 | 121 |
+| 200 | 14, 6 | 1 | 2 | 3 | 47 |
 | 250 | 16, 6 | 3 | 6 | 11 | 136 |
 | 350 | 18, 6 | 3 | 7 | 12 | 142 |
 
@@ -78,17 +78,24 @@ A new player starts with no coins and one Zone 1 ticket, so all of these are ear
 animals.
 
 World 1 should take four to five hours: the owner found 8 hours too slow and 3 hours too much XP. In the simulation a
-normal player first catches a Zone 9 animal after about 4.1 hours (a casual one 5.3, one who trains whenever they can 3.6), during the fourth rebirth's levels. If the limits or the XP growth
+normal player first catches a Zone 9 animal after about 3.3 hours and digs out the mine after 5 (a casual one 4.3 and 6.6), during the fourth rebirth's levels. If the limits or the XP growth
 change, check the simulation again.
 
 Simulated hours since the rebirth before, average of three runs with every tier of boots and lassos there is (up to 240,000x). These haven't been checked by playing:
 
-| Rebirth | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|---|
-| Level needed | 50 | 100 | 175 | 250 | 350 | 450 | 575 | 700 |
-| Casual player | 1.5 | 1.2 | 2.0 | 1.5 | 1.5 | 1.1 | 0.9 | 1.0 |
-| Normal player | 1.3 | 0.9 | 1.6 | 1.3 | 1.1 | 0.9 | 0.9 | 0.8 |
-| Trains whenever they can | 1.2 | 0.8 | 1.2 | 1.1 | 1.2 | 1.1 | 0.8 | 0.5 |
+| Rebirth | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Level needed | 50 | 100 | 175 | 250 | 350 |
+| Casual player | 1.2 | 0.9 | 1.7 | 2.0 | 1.4 |
+| Normal player | 1.0 | 0.7 | 1.3 | 1.5 | 1.3 |
+
+The way from Zone 2 to Zone 5 is short on purpose (owner's request). Minutes to the first catch in each zone, average of eight runs:
+
+| Zone | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|
+| Casual player | 20 | 46 | 90 | 109 | 155 | 182 |
+| Normal player | 19 | 41 | 75 | 89 | 126 | 149 |
+| Normal player before that | 19 | 49 | 98 | 119 | 165 | 194 |
 
 ### Pace, by the minute
 
@@ -102,7 +109,7 @@ top levels cost at least 2.5 times as much, for 1.8 times the XP. The boots and 
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
-in Zone 2 and 20 to 30 minutes from Zone 3 on, and in about half that with orders.
+in Zone 2, 13 to 20 minutes from Zone 3 to 6 and 20 to 30 after that, and in about half that with orders.
 
 The target for a normal new player is a trip to Zone 2, and the levels to catch a Sheep, after
 about 15 minutes.
@@ -115,7 +122,16 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are very hard |
 | 2 | 175 | All of Zone 5 and Zone 6. Most of Zone 7 is hard |
 | 3 | 250 | All of Zone 7, Zone 8 and Zone 9, where the Lion and Elephant are hard |
-| 4 and up | 350 and up | Everything in World 1 |
+| 4 | 350 | Everything in World 1. World 2 opens at 300 (`Worlds.MINE_NEEDS`): all of its zones 1 and 2, and the first two animals of zone 3 |
+| 5 | 450 | World 2 zones 3 and 4 |
+| 6 | 575 | World 2 zones 5 and 6 |
+| 7 | 700 | World 2 zones 7 and 8 |
+| 8 | 850 | World 2 zone 9, so everything there is |
+
+In the simulation a normal player digs out the mine after about 5 hours. World 2 is planned with runs and bulls 19 to 36
+and dearer levels from 300 up, which come in one update: then a normal player first catches a World 2 Zone 9 animal after
+about 10.9 hours and has every animal of both worlds after 11.8 (casual: 6.6, 13.4 and 14.4). They have all boots and
+lassos after about 10.8 hours, so none are missing for World 2.
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of a limit of 30, plus 30 for each rebirth (`Levels.clean`), so 10 of 10 becomes 30. If a level comes to need less XP

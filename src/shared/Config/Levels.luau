@@ -29,11 +29,11 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
 	{ to = 15, times = 1.255 },
-	{ to = 30, times = 1.158 },
-	{ to = 50, times = 1.118 },
-	{ to = 100, times = 1.092 },
+	{ to = 30, times = 1.13 },
+	{ to = 50, times = 1.09 },
+	{ to = 100, times = 1.09 },
 	{ to = 175, times = 1.0787 },
-	{ to = 250, times = 1.0613 },
+	{ to = 250, times = 1.075 },
 	{ to = 350, times = 1.0255 },
 	{ to = 1300, times = 1.0094 },
 	{ to = math.huge, times = 1.006 },
@@ -71,7 +71,7 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 19, 24, 30, ... 3,256 at 30.
+-- XP to go from `level` to the next one: 15, 19, 24, 30, ... 2,256 at 30.
 function Levels.needed(level: number): number
 	local cost, from = Levels.FIRST_COST, 1
 	for _, band in Levels.GROWTH do

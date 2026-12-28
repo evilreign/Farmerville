@@ -235,6 +235,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		FindFirstChildOfClass = function() end,
 		FallenPartsDestroyHeight = -500,
 	}, { __index = anything })
+	local gameTable: any = { BindToClose = function(_, f)
+		table.insert(closers, f)
+	end }
 	local services: any = {
 		Players = Players,
 		Workspace = workspace,
@@ -328,6 +331,10 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		end })
 	end
 	services.ReplicatedStorage = node("src")
+	function gameTable.GetService(_, name)
+		return services[name] or anything
+	end
+	server.services, server.game = services, gameTable
 	local real = {}
 	for _, name in REAL do
 		real["src/server/Services/" .. name] = true
@@ -348,11 +355,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 			loaded[path] = luau.load(fs.readFile(file), {
 				debugName = path,
 				environment = {
-					game = { GetService = function(_, name)
-						return services[name] or anything
-					end, BindToClose = function(_, f)
-						table.insert(closers, f)
-					end },
+					game = gameTable,
 					workspace = workspace,
 					script = node(if path == "src/server/init.server" then "src/server" else path),
 					require = function(at)
@@ -466,6 +469,10 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	end, fail = function(message)
 		return { ok = false, error = message }
 	end, pushState = function() end, addStateProvider = function() end }, { __index = anything })
+
+	loaded["src/server/Services/RestartService"] = { isStopover = function()
+		return false
+	end, start = function() end }
 
 	-- Every player's plot, one after the other, with only a barn on it.
 	local FarmPens, Progression = run("src/shared/FarmPens"), run("src/shared/Config/Progression")
