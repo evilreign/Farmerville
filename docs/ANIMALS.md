@@ -508,6 +508,8 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
+- A mount jumps again only once it is back on the ground. Roblox would let it in mid-air: its Humanoid stands as soon as there
+  is ground within its HipHeight, which is the height of the animal (`isDown` in `src/client/Riding.luau`).
 - The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
   apart, and `Mount_Front` has them ahead on a back too wide to straddle, mixed with `Mount_Uphill` or `Mount_Downhill` where the back slopes under them (`back` in AnimalSeats). `fits` in AnimalSeats has the sizes each one
   goes up to for every animal, and `Riding.pose` mixes the two nearest. On top of that `Mount_Bob`, `Mount_Bob2`, `Mount_Sway`, `Mount_Surge`,

@@ -57,6 +57,10 @@ local SEEN = 0.002 -- studs the hips have to be moved to measure `stretch` by it
 local SETTLED = 0.6 -- seconds after getting on; until then other clips still fade out
 local LEARN = 0.1 -- of what it measures, each frame
 local SURE = 0.05 -- studs the clips move the hips, at least, to learn that fast
+local NEAR = 1 -- studs over where it stands that still count as on the ground
+local TAKE_OFF = 0.3 -- seconds in which a jump is only on its way up, however near the ground is
+local RISING = 2 -- studs/s
+local STILL, STILL_FOR = 0.5, 0.25 -- neither up nor down (studs/s) for so long (s): it stands on something
 local ACTIONS_OFF = { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Seated }
 
 type Tracks = { sit: AnimationTrack?, wider: AnimationTrack?, lift: AnimationTrack?, moves: { [number]: AnimationTrack }, reach: Rules.Reach } -- moves: as in Rules.MOVES
@@ -74,6 +78,10 @@ type Ride = {
 	stretch: number, -- how many times as large Roblox plays a move of the hips
 	began: number,
 	tracks: Tracks,
+	jumped: number?, -- when it jumped, until it is down again
+	still: number, -- seconds it has gone neither up nor down
+	mayJump: boolean,
+	states: RBXScriptConnection?,
 }
 
 local current: Ride? = nil
@@ -517,6 +525,12 @@ local function finish()
 	if r.hold then
 		r.hold:Destroy()
 	end
+	if r.states then
+		r.states:Disconnect()
+	end
+	if not r.mayJump and r.humanoid.Parent then
+		r.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	end
 	drop(r.tracks.sit)
 	drop(r.tracks.wider)
 	dropMoves(r.tracks)
@@ -549,6 +563,8 @@ local function begin(player: Player, model: Model, character: Model, place: numb
 		stretch = stretch,
 		began = os.clock(),
 		tracks = sit(humanoid, seat, stretch),
+		still = 0,
+		mayJump = true,
 	}
 	current = ride
 	if place > 0 then
@@ -566,8 +582,59 @@ local function begin(player: Player, model: Model, character: Model, place: numb
 	align.Parent = root
 	ride.align, ride.hold = align, hold
 	humanoid.AutoRotate = false
+	ride.states = humanoid.StateChanged:Connect(function(_, state)
+		if state == Enum.HumanoidStateType.Jumping then
+			ride.jumped = os.clock()
+		end
+	end)
 	for _, state in ACTIONS_OFF do
 		humanoid:SetStateEnabled(state, false) -- none of them fits somebody on a horse
+	end
+end
+
+-- Whether it stands on the ground. `jumpedFor`: seconds since it jumped, nil once it was down
+-- again; `gap`: studs over where it stands, nil: nothing under it; `rise`: studs/s upwards.
+function Riding.isDown(jumpedFor: number?, gap: number?, rise: number, still: number): boolean
+	if still > STILL_FOR then
+		return true -- on an edge, with nothing right under its middle
+	end
+	return gap ~= nil and gap < NEAR and (jumpedFor == nil or jumpedFor > TAKE_OFF or rise < RISING)
+end
+
+local function gapUnder(r: Ride): number?
+	local ignore: { Instance } = { workspace:FindFirstChild("FarmAnimals") :: any }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	local stands = r.humanoid.HipHeight + r.root.Size.Y / 2
+	local hit = workspace:Raycast(r.root.Position, Vector3.new(0, -(stands + NEAR), 0), params)
+	return if hit then r.root.Position.Y - hit.Position.Y - stands else nil
+end
+
+-- One jump at a time. Roblox takes a Humanoid for standing when there is ground within reach of
+-- its HipHeight, and a rider's is as high as the animal: they could jump again in mid-air.
+-- This comes after Roblox's controls, so it goes for keys, the touch button and gamepads.
+local function oneJump(r: Ride, dt: number)
+	local rise = r.root.AssemblyLinearVelocity.Y
+	r.still = if math.abs(rise) < STILL then r.still + dt else 0
+	local down = Riding.isDown(if r.jumped then os.clock() - r.jumped else nil, gapUnder(r), rise, r.still)
+	if down then
+		r.jumped = nil
+	else
+		r.humanoid.Jump = false
+	end
+	-- Also for a jump that Roblox makes by itself (over a step, on phones). Not while the one
+	-- jump it may make has yet to push it off.
+	if down ~= r.mayJump and (down or r.humanoid:GetState() ~= Enum.HumanoidStateType.Jumping) then
+		r.mayJump = down
+		r.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, down)
 	end
 end
 
@@ -603,6 +670,7 @@ function Riding.start(player: Player, taken: () -> boolean)
 		local heading = CFrame.Angles(0, r.yaw, 0)
 		r.align.CFrame = heading
 		player:Move(heading.LookVector * r.pace, false)
+		oneJump(r, dt)
 	end)
 	RunService.Heartbeat:Connect(bobAll)
 	Players.PlayerRemoving:Connect(function(who)
