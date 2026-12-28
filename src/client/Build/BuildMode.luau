@@ -27,10 +27,9 @@
 -- D-pad up and down take the previous / next item, LT snap, B cancel and then leave. A selected
 -- item: RT move, LT move all, Y store, X gate.
 --
--- Controls (touch): tap an item to select it, or press it and drag it straight away. What
--- you place or move then follows a finger anywhere on the screen, or goes where you tap,
--- and stays there until the check button. Meanwhile the thumbstick is off and a second
--- finger turns the camera.
+-- Controls (touch): tap an item to select it, or press it and drag it straight away. What you
+-- place or move stands where the middle of the screen points while you walk and look around,
+-- until the check button. A finger on it drags it somewhere else on the screen.
 --
 -- Grounding: every model's pivot is its base (Build.root), so ghosts are
 -- pivoted straight onto the surface found by Placement.groundPoint (the
@@ -93,7 +92,6 @@ local PAD_ACTIONS: { [string]: string } = { ButtonL2 = "LT", ButtonY = "Y", Butt
 local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
 local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
-local AIM_FAR, AIM_AHEAD = 90, 10 -- studs from the player where a new item starts on touch
 
 -- Turning: a short press is one step, holding turns on until it is let go.
 local TURN_HOLD = 0.2 -- seconds a press may take and still be a short one
@@ -135,12 +133,6 @@ local function shiftDown(): boolean
 		return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 	end)
 	return ok and down == true
-end
-
-local function setWalking(on: boolean)
-	pcall(function()
-		GuiService.TouchControlsEnabled = on
-	end)
 end
 
 -- The barn, while it can't be moved.
@@ -251,54 +243,16 @@ local told = false
 local function tellFingers()
 	if not told and not session.practice then -- the lesson says it itself
 		told = true
-		notify("Drag to move it. Use a second finger to look around.")
+		notify("Walk and look around to move it, or drag it with a finger.")
 	end
 end
 
--- On touch screens what you hold stays at one place on the farm: where `aimRay` meets the
--- ground, or at `restAt` for an item that hasn't left its place yet.
+-- On touch screens what you hold stands where the middle of the screen points, or where a
+-- finger has dragged it on the screen: `aimPoint`, as a part of the viewport's size.
 local function dropAim()
 	local s = session
 	s.drag = nil
-	s.aimRay = nil
-	s.restAt = nil
-end
-
-local function aimAt(position: Vector3)
-	-- from just above, so that it lands under a roof and not on it
-	session.aimRay = Ray.new(position + Vector3.new(0, 2, 0), Vector3.new(0, -1, 0))
-end
-
-local function onLand(position: Vector3): boolean
-	local s = session
-	local p = s.plotCF:PointToObjectSpace(position)
-	local half = s.landSize / 2
-	return math.abs(p.X) <= half and math.abs(p.Z) <= half
-end
-
--- A new item starts in the middle of the screen, or in front of the player when that is
--- the sky, far away or not their land.
-local function startAim()
-	local s = session
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	local character = Context.player and Context.player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local from = if hrp then hrp.Position else camera.CFrame.Position
-	local ray = Placement.screenRay(camera.ViewportSize / 2, true)
-	local point = ray and Placement.groundPoint(ray, SNAP_OFF, s.plotCF, s.groundY)
-	if ray and point and onLand(point) and (point - from).Magnitude <= AIM_FAR then
-		s.aimRay = ray
-		return
-	end
-	local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
-	local ahead = from + (if look.Magnitude > 0.01 then look.Unit * AIM_AHEAD else Vector3.zero)
-	local p = s.plotCF:PointToObjectSpace(ahead)
-	local reach = s.landSize / 2 - AIM_AHEAD
-	local onPlot = s.plotCF:PointToWorldSpace(Vector3.new(math.clamp(p.X, -reach, reach), 0, math.clamp(p.Z, -reach, reach)))
-	aimAt(Vector3.new(onPlot.X, math.max(s.groundY, if onLand(from) then from.Y else s.groundY), onPlot.Z))
+	s.aimPoint = nil
 end
 
 local function setGhost(model: Model?)
@@ -614,7 +568,6 @@ beginMove = function(model: Model)
 	end
 	s.yaw = if uid == "barn" then 0 else modelYaw(model)
 	setGhost(ghostModel)
-	s.restAt = model:GetPivot().Position
 	Placement.setLocallyHidden(model, true)
 	s.movingConn = model.AncestryChanged:Connect(function(_, parent)
 		if parent == nil and session and session.moving and session.moving.model == model then
@@ -647,7 +600,6 @@ beginPenMove = function(model: Model)
 	s.moving = { model = model, uid = model:GetAttribute("Uid"), y = s.groundY, pen = pen }
 	s.yaw = 0
 	setGhost(pen:ghost())
-	s.restAt = pen.home
 	for _, part in pen.models do
 		Placement.setLocallyHidden(part, true)
 	end
@@ -745,7 +697,6 @@ local function pickItem(itemId: string)
 		showHeld("place", itemId)
 	end
 	if s.touchMode then
-		startAim()
 		tellFingers()
 	end
 end
@@ -756,17 +707,11 @@ local function setTouchMode(on: boolean)
 		return
 	end
 	s.touchMode = on
+	s.aimPoint = nil
 	s.ui:setTouch(on)
 	HotbarShown.set(not on) -- on a phone the board needs its place
 	if s.selected then
 		showActionBar(s.selected.model)
-	elseif on and s.mode ~= "select" and not s.aimRay then
-		-- It was following the mouse: it stays where it is.
-		if s.ghost and s.lastCF then
-			aimAt(s.lastCF.Position)
-		else
-			startAim()
-		end
 	end
 end
 
@@ -787,15 +732,12 @@ end
 ---------------------------------------------------------------------------
 local function currentRay(): Ray?
 	local s = session
-	if s.touchMode then
-		return s.aimRay
-	end
-	if s.padMode then
+	if s.padMode or s.touchMode then
 		if s.mode == "select" then
 			local camera = workspace.CurrentCamera
 			return camera and Placement.screenRay(camera.ViewportSize / 2, true)
 		end
-		return PadAim.ray(s.groundY, if s.moving then { s.moving.model } else nil)
+		return PadAim.ray(s.groundY, if s.moving then s.moving.pen and s.moving.pen.models or { s.moving.model } else nil, s.aimPoint and s.aimPoint * workspace.CurrentCamera.ViewportSize)
 	end
 	return Placement.screenRay(UserInputService:GetMouseLocation(), true)
 end
@@ -836,12 +778,6 @@ local function update()
 	end
 	setTouchMode(lastInputIsTouch(s.touchMode))
 	setPadMode(PadAim.isOn(s.padMode))
-	-- The hand that carries something can't walk as well.
-	local walk = not (s.touchMode and s.mode ~= "select")
-	if s.walk ~= walk then
-		s.walk = walk
-		setWalking(walk and s.touchControls)
-	end
 	-- keep the selection valid
 	if s.selected and not s.selected.model.Parent then
 		deselect()
@@ -856,9 +792,7 @@ local function update()
 	local drag = s.drag
 	local ray = if drag then Placement.screenRay(drag.at + drag.offset, not drag.touch) else currentRay()
 	if s.mode == "place" or s.mode == "move" then
-		-- On touch an item stays exactly where it stood until it is dragged or sent away.
-		local rest = if s.touchMode and not drag and not s.aimRay then s.restAt else nil
-		if not s.ghost or not (ray or rest) or (drag and s.busy) then
+		if not s.ghost or not ray or (drag and s.busy) then
 			return
 		end
 		keepTurning()
@@ -881,9 +815,9 @@ local function update()
 				end
 			end
 		end
-		local base, hit = rest, nil
+		local base, hit = nil, nil
 		local at: Vector3? = nil -- what a drag points at, before any snapping
-		if s.moving and s.moving.ends and not rest then
+		if s.moving and s.moving.ends then
 			-- A fence goes along the ground, past what stands in the way, and joins up.
 			at = Placement.rayPlane(ray :: Ray, s.moving.y)
 			base = at and FenceTool.placeSection({
@@ -899,7 +833,7 @@ local function update()
 				landSize = s.landSize,
 				groundY = s.groundY,
 			})
-		elseif s.moving and s.moving.pen and not rest then
+		elseif s.moving and s.moving.pen then
 			-- A pen goes along the ground, from where the mouse took hold of it.
 			local pen = s.moving.pen
 			at = Placement.rayPlane(ray :: Ray, s.groundY)
@@ -908,7 +842,7 @@ local function update()
 				at -= pen.grip
 			end
 			base = at and Placement.snapPoint(at, snapStep(), s.plotCF)
-		elseif not rest then
+		else
 			base, hit = Placement.groundPoint(ray :: Ray, snapStep(), s.plotCF, s.groundY, exclude)
 		end
 		if not base then
@@ -922,7 +856,7 @@ local function update()
 				base = drag.home
 			end
 		end
-		local stays = rest ~= nil or (drag ~= nil and not drag.away)
+		local stays = drag ~= nil and not drag.away
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
 		if s.lastCF ~= cf then
 			s.lastCF = cf
@@ -998,29 +932,6 @@ local function sparkleAt(position: Vector3)
 	end)
 end
 
--- On touch the next one of an item goes beside the one just placed, not into it.
-local function besideLast(cf: CFrame)
-	local s = session
-	local camera = workspace.CurrentCamera
-	if not s.ghostSize or not camera then
-		return
-	end
-	local right = s.plotCF:VectorToObjectSpace(camera.CFrame.RightVector)
-	local way = if math.abs(right.X) >= math.abs(right.Z) then Vector3.new(math.sign(right.X), 0, 0) else Vector3.new(0, 0, math.sign(right.Z))
-	way = s.plotCF:VectorToWorldSpace(way)
-	local across = cf:VectorToObjectSpace(way)
-	local far = math.abs(across.X) * s.ghostSize.X + math.abs(across.Z) * s.ghostSize.Z
-	local step = snapStep()
-	far = math.ceil(far / step - 0.01) * step
-	for _, side in { 1, -1 } do
-		local next = cf + way * far * side
-		if Placement.isValid(next, s.ghostSize, s.plotCF, s.landSize, s.groundY) then
-			aimAt(next.Position)
-			return
-		end
-	end
-end
-
 local cancel: () -> boolean
 
 local function confirm()
@@ -1049,9 +960,6 @@ local function confirm()
 		if result.ok then
 			pcall(sparkleAt, cf.Position)
 			-- keep the item selected for quick repeats while some are left
-			if session == s and s.mode == "place" and s.touchMode and not s.drag then
-				besideLast(cf)
-			end
 			task.defer(function()
 				if session == s and s.mode == "place" and s.itemId == itemId and countOf(itemId) <= 0 then
 					deselectAndMode("select")
@@ -1060,10 +968,6 @@ local function confirm()
 		end
 	elseif s.mode == "move" then
 		if not s.lastCF or not s.moving then
-			return
-		end
-		if s.touchMode and not s.drag and not s.aimRay and s.yaw == (if s.moving.pen then 0 else modelYaw(s.moving.model)) then
-			cancel() -- it is still where it was
 			return
 		end
 		if not s.valid then
@@ -1287,10 +1191,15 @@ local function ownItemAt(position: Vector2, touch: boolean): Model?
 	return if selected or quick then model else nil
 end
 
--- What is in your hand on a touch screen, once it stands somewhere.
-local function hasHeld(): boolean
+-- Does a finger there take hold of what is in your hand?
+local function isOnHeld(at: Vector2, onStick: boolean): boolean
 	local s = session
-	return s.mode ~= "select" and not s.busy and (if s.fence then s.fence.finish ~= nil else s.ghost ~= nil and s.lastCF ~= nil)
+	if s.busy then
+		return false
+	elseif s.fence then
+		return s.fence.finish ~= nil and Fingers.onHeld(at, onStick, CFrame.new(s.fence.finish), Vector3.new(4, 6, 4))
+	end
+	return s.ghost ~= nil and s.lastCF ~= nil and Fingers.onHeld(at, onStick, s.lastCF, s.ghostSize)
 end
 
 -- Moves what is in your hand along with the finger, from where it stands.
@@ -1313,28 +1222,20 @@ local function startDrag(model: Model, from: Vector2, touch: boolean)
 	if not s or s.mode ~= "select" or s.busy or not model.Parent then
 		return
 	end
-	if touch then
-		beginMove(model)
-		if s.mode == "move" then
-			update() -- puts it where it stands
-			if s.lastCF then
-				dragHeld(from)
-			end
-		end
-		return
-	end
 	-- Aim at the item's foot from wherever on it the press was, so it doesn't jump.
 	local camera = workspace.CurrentCamera
 	local home = model:GetPivot().Position
-	local foot = camera:WorldToViewportPoint(home)
+	local foot = if touch then camera:WorldToScreenPoint(home) else camera:WorldToViewportPoint(home)
 	beginMove(model)
 	if s.mode == "move" then
-		s.ui:setMode("drag", nil)
+		if not touch then
+			s.ui:setMode("drag", nil)
+		end
 		s.drag = {
 			at = from,
 			offset = if foot.Z > 0 then Vector2.new(foot.X, foot.Y) - from else Vector2.zero,
 			home = home,
-			touch = false,
+			touch = touch,
 			yaw = s.yaw, -- it may be turned on the way
 			away = false,
 		}
@@ -1373,13 +1274,7 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 	end
 	if s.mode ~= "select" then
 		if s.touchMode or not isViewportPoint then
-			-- touch: a tap aims; the check button confirms
-			local ray = Placement.screenRay(position, isViewportPoint)
-			if ray and not (s.ghost and s.lastCF and Fingers.onBox(ray, s.lastCF, s.ghostSize)) then
-				s.aimRay = ray
-				s.lastCF = nil
-			end
-			return
+			return -- touch: the check button confirms
 		end
 		confirm()
 		return
@@ -1460,12 +1355,9 @@ function BuildMode.enter(itemId: string?)
 		busy = false,
 		touchMode = lastInputIsTouch(),
 		padMode = PadAim.isOn(),
-		walk = true,
 		prompts = true,
 		actions = {}, -- of the selected item, by the gamepad's button
-		touchControls = GuiService.TouchControlsEnabled,
-		aimRay = nil,
-		restAt = nil,
+		aimPoint = nil,
 	}
 	session = s
 	BuildMode.active = true
@@ -1542,9 +1434,6 @@ function BuildMode.enter(itemId: string?)
 	maid:give(function()
 		if not s.prompts then
 			ProximityPromptService.Enabled = true
-		end
-		if not s.walk then
-			setWalking(s.touchControls)
 		end
 	end)
 
@@ -1768,11 +1657,11 @@ function BuildMode.enter(itemId: string?)
 		ContextActionService:UnbindAction(PAD_ACTION)
 	end)
 	maid:give(Fingers.watch(DRAG_ACTION, {
-		grab = function(at)
+		grab = function(at, onStick)
 			if session ~= s then
 				return nil
 			elseif s.mode ~= "select" then
-				return if hasHeld() then { tried = false } else nil
+				return if isOnHeld(at, onStick) then { tried = false } else nil
 			end
 			local model = ownItemAt(at, true)
 			if not model then
@@ -1792,7 +1681,7 @@ function BuildMode.enter(itemId: string?)
 				held.tried = true
 				if held.model then
 					startDrag(held.model, from, true)
-				elseif hasHeld() then
+				elseif isOnHeld(from, false) then
 					dragHeld(from)
 				end
 			end
@@ -1809,9 +1698,8 @@ function BuildMode.enter(itemId: string?)
 				return
 			end
 			update()
-			if s.fence or drag.away then
-				s.aimRay = Placement.screenRay(drag.at + drag.offset, false) or s.aimRay
-			end
+			-- From here on it goes along with that point of the screen.
+			s.aimPoint = (drag.at + drag.offset + Placement.guiInset()) / workspace.CurrentCamera.ViewportSize
 			s.drag = nil
 			s.lastCF = nil
 			update()

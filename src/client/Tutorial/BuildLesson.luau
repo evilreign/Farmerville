@@ -109,8 +109,8 @@ end
 
 local function steer(look: Look, more: string?): Hint
 	return {
-		text = if look.device == "touch" then "Drag it with your finger" elseif look.device == "pad" then "Look around to move it" else "Move it with your mouse",
-		detail = if look.device == "touch" then "Use a second finger to look around." else more,
+		text = if look.device == "touch" then "Walk or look around to move it" elseif look.device == "pad" then "Look around to move it" else "Move it with your mouse",
+		detail = if look.device == "touch" then "You can also drag it with a finger." else more,
 	}
 end
 
@@ -253,7 +253,7 @@ local ORDER: { Step } = {
 				end
 				return key(look, "Tap the check mark to start", "Confirm", "Click the grass to start a fence", "Press RT to start a fence", "Start / end")
 			elseif s.fence.sections < 1 or not s.fence.runValid then
-				return { text = if look.device == "touch" then "Drag to make it longer" elseif look.device == "pad" then "Look to the side to make it longer" else "Move the mouse to make it longer" }
+				return { text = if look.device ~= "keys" then "Look to the side to make it longer" else "Move the mouse to make it longer" }
 			elseif s.fence.sections > look.practice:count(FENCE) then
 				return { text = "Too long! Make it shorter" }
 			end

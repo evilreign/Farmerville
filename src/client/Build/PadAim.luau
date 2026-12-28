@@ -1,10 +1,11 @@
 --!strict
--- Building with a gamepad: what you hold stands where the middle of the screen points, while
--- the sticks walk and look around as always.
+-- Building with a gamepad or on a phone: what you hold stands where the middle of the screen
+-- points, while the player walks and looks around as always.
 --   PadAim.isOn(now?) -> boolean   is a gamepad being used? `now`: the answer while nothing says so
 --   PadAim.letGo()                 no button of the screen is chosen any more, and Roblox's cursor
 --                                  is away: either one keeps the sticks and the D-pad to itself
---   PadAim.ray(groundY, exclude?) -> Ray?   from the camera to that place, at most FAR away
+--   PadAim.ray(groundY, exclude?, at?) -> Ray?   from the camera to that place, at most FAR away.
+--                                  `at`: another point of the screen (viewport), nil: the middle
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -47,9 +48,9 @@ function PadAim.letGo()
 	end)
 end
 
-function PadAim.ray(groundY: number, exclude: { Instance }?): Ray?
+function PadAim.ray(groundY: number, exclude: { Instance }?, at: Vector2?): Ray?
 	local camera = workspace.CurrentCamera
-	local ray = camera and Placement.screenRay(camera.ViewportSize / 2, true)
+	local ray = camera and Placement.screenRay(at or camera.ViewportSize / 2, true)
 	if not camera or not ray then
 		return nil
 	end
@@ -60,7 +61,7 @@ function PadAim.ray(groundY: number, exclude: { Instance }?): Ray?
 	local hit = Placement.raycast(ray, "surface", exclude)
 	local point = if hit then hit.Position else Placement.rayPlane(ray, groundY)
 	local flat = Vector3.new(1, 0, 1)
-	local look = camera.CFrame.LookVector * flat
+	local look = ray.Direction * flat
 	if (point and ((point - from) * flat).Magnitude <= PadAim.FAR) or look.Magnitude < 0.01 then
 		return ray
 	end

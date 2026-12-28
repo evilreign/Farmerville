@@ -10,7 +10,8 @@
 -- Click to place, R / Shift+R / Q / E to turn (E only with no prompt in reach), X / Esc / right-click to cancel.
 -- On a gamepad it stands where the middle of the screen points: RT places, LB and RB turn
 -- (held, smoothly), B cancels.
--- On touch screens it follows a finger or goes where you tap, and the Place button confirms.
+-- On touch screens it stands where the middle of the screen points while you walk and look around,
+-- a finger on it drags it somewhere else on the screen, and buttons turn, place and cancel.
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -23,6 +24,7 @@ local Fingers = require(script.Parent.Fingers)
 local Placement = require(script.Parent.Placement)
 local Overlay = require(script.Parent.Overlay)
 local PadAim = require(script.Parent.PadAim)
+local BuildLayout = require(script.Parent.BuildLayout)
 local BuildUI = require(script.Parent.BuildUI)
 local Prompts = require(script.Parent.Prompts)
 local State = require(script.Parent.Parent.State)
@@ -248,7 +250,7 @@ local function buildBar(s: any)
 	local gui, root = C.screen("FV_AnimalPlacer", 16)
 	C.freeMouse(root)
 	s.maid:give(gui)
-	local _, body = C.panel({
+	local bar, body = C.panel({
 		Name = "Bar",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -20),
@@ -284,6 +286,37 @@ local function buildBar(s: any)
 	local buttons = C.frame({ Name = "Buttons", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(206, 44), Parent = body })
 	Theme.list(buttons, Enum.FillDirection.Horizontal, 8)
 	s.keys = keys
+	-- On a touch screen big buttons for a thumb take their place, as in build mode.
+	s.touchControls = BuildUI.touchControls(root, {
+		onTurn = function(way: number)
+			-- The end of a long press is no tap.
+			if not (s.turn and s.turn.last) and os.clock() - s.turnedAt > 0.3 then
+				s.turn = nil
+				s.yaw += way * 15
+			end
+		end,
+		onTurnHeld = function(way: number, input: InputObject)
+			s.turnedAt = -1
+			s.turn = { key = input, way = way, since = os.clock(), last = nil }
+		end,
+		onCancel = AnimalPlacer.stop,
+		onConfirm = function()
+			send(false)
+		end,
+	})
+	s.arrange = function()
+		local touch = s.touch == true
+		s.touchControls.Visible, buttons.Visible = touch, not touch
+		local size = gui.AbsoluteSize / C.currentScale
+		if size.Y > 1 then
+			local layout = BuildLayout.place(size.X, size.Y, C.currentScale, touch)
+			s.touchControls.Position = UDim2.new(1, -16, 1, -layout.controls)
+			-- On a phone held upright the thumbstick and the jump button are under it.
+			bar.Position = UDim2.new(0.5, 0, 1, -(if touch and size.X < size.Y then layout.bottom else 20))
+		end
+	end
+	s.maid:give(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(s.arrange))
+	s.arrange()
 	C.button({ text = "Cancel", style = "wood", art = true, font = Fonts.western, Size = UDim2.fromOffset(99, 44), textSize = 16, LayoutOrder = 1, Parent = buttons, onClick = AnimalPlacer.stop })
 	C.button({
 		text = "Place",
@@ -324,28 +357,37 @@ local function askFit(s: any)
 	end)
 end
 
+-- `now`: the answer for input that says nothing, such as a phone's tilt sensor.
+local function isTouch(now: boolean?): boolean
+	local kind = UserInputService:GetLastInputType()
+	if kind == Enum.UserInputType.Touch then
+		return true
+	elseif kind == Enum.UserInputType.Keyboard or string.find(kind.Name, "^Mouse") or string.find(kind.Name, "^Gamepad") then
+		return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	end
+	return now == true
+end
+
 local function update()
 	local s = session
 	if not s or s.warning or s.busy then
 		return
 	end
 	local ray
-	if not s.ray and UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
-		local camera = workspace.CurrentCamera
-		s.ray = camera and Placement.screenRay(camera.ViewportSize / 2, true)
-	end
 	s.pad = PadAim.isOn(s.pad)
+	local touch = not s.pad and isTouch(s.touch)
+	if s.touch ~= touch then
+		s.touch, s.at = touch, nil
+		s.arrange()
+	end
 	s.keys.Visible = s.pad
 	local turn, clock = s.turn, os.clock()
 	if turn and (turn.last or clock - turn.since >= TURN_HOLD) then
 		s.yaw += turn.way * TURN_SPEED * math.min(clock - (turn.last or clock), 0.1)
 		turn.last = clock
 	end
-	if s.pad then
-		s.ray = nil
-		ray = PadAim.ray(s.groundY, { s.ghost })
-	elseif s.ray then
-		ray = s.ray -- on touch it stays there while the camera turns
+	if s.pad or s.touch then
+		ray = PadAim.ray(s.groundY, { s.ghost }, s.at and s.at * workspace.CurrentCamera.ViewportSize)
 	else
 		ray = Placement.screenRay(UserInputService:GetMouseLocation(), true)
 	end
@@ -436,6 +478,10 @@ function AnimalPlacer.start(uid: string)
 		graph = nil,
 		nextGraph = 0,
 		pad = PadAim.isOn(),
+		touch = isTouch(UserInputService.TouchEnabled and not UserInputService.MouseEnabled),
+		at = nil, -- where a finger has dragged it, as a part of the viewport's size. nil: the middle
+		size = Placement.modelSize(ghost),
+		turnedAt = -1,
 		turn = nil,
 	} :: any
 	session = s
@@ -449,7 +495,6 @@ function AnimalPlacer.start(uid: string)
 	maid:give(UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			mouseDown = if processed then nil else UserInputService:GetMouseLocation()
-			s.ray = nil
 		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
 			rightDown = UserInputService:GetMouseLocation()
 		elseif not processed and input.UserInputType == Enum.UserInputType.Keyboard then
@@ -470,6 +515,10 @@ function AnimalPlacer.start(uid: string)
 	end))
 	maid:give(UserInputService.InputEnded:Connect(function(input)
 		local up = UserInputService:GetMouseLocation()
+		if s.turn and s.turn.key == input then -- a turn button of the screen
+			s.turnedAt = if s.turn.last then os.clock() else -1
+			s.turn = nil
+		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			local down = mouseDown
 			mouseDown = nil
@@ -523,10 +572,10 @@ function AnimalPlacer.start(uid: string)
 	maid:give(function()
 		ContextActionService:UnbindAction(PAD_ACTION)
 	end)
-	-- A finger anywhere on the screen moves it along, and a tap sends it there.
+	-- A finger on it drags it along. The rest of the screen is for walking and looking around.
 	maid:give(Fingers.watch("FV_AnimalDrag", {
-		grab = function()
-			return if session == s and s.cf and not s.warning and not s.busy then {} else nil
+		grab = function(at, onStick)
+			return if session == s and s.cf and not s.warning and not s.busy and Fingers.onHeld(at, onStick, s.cf, s.size) then {} else nil
 		end,
 		carry = function(held, from, at)
 			local camera = workspace.CurrentCamera
@@ -537,26 +586,11 @@ function AnimalPlacer.start(uid: string)
 				local foot = camera:WorldToScreenPoint(s.cf.Position)
 				held.offset = if foot.Z > 0 then Vector2.new(foot.X, foot.Y) - from else Vector2.zero
 			end
-			s.ray = Placement.screenRay(at + held.offset, false) or s.ray
+			s.at = (at + held.offset + Placement.guiInset()) / camera.ViewportSize
 		end,
 		release = function() end,
-		tap = function(at)
-			if session == s and not s.warning then
-				s.ray = Placement.screenRay(at, false) or s.ray
-			end
-		end,
+		tap = function() end,
 	}))
-	if UserInputService.TouchEnabled then
-		local walking = GuiService.TouchControlsEnabled
-		pcall(function()
-			GuiService.TouchControlsEnabled = false
-		end)
-		maid:give(function()
-			pcall(function()
-				GuiService.TouchControlsEnabled = walking
-			end)
-		end)
-	end
 	-- Moved to another plot, or the animal went out some other way.
 	maid:give(State.Changed:Connect(function()
 		local rec = findRecord(uid)
