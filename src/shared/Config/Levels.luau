@@ -25,17 +25,17 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- as fast as they should, and with old ones many times slower, so players have to go and earn
 -- coins (owner's request). Make the one steeper and the other has to follow, or the game takes longer
 -- to beat. Past 350 there is only gear left to buy, one for every rebirth or two. The top levels
--- of each rebirth then cost at least 2.6 times as much, for 1.8 times the XP.
+-- of each rebirth then cost at least 2.5 times as much, for 1.8 times the XP.
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
 	{ to = 15, times = 1.255 },
 	{ to = 30, times = 1.158 },
 	{ to = 50, times = 1.118 },
 	{ to = 100, times = 1.092 },
-	{ to = 175, times = 1.083 },
-	{ to = 250, times = 1.05 },
-	{ to = 350, times = 1.0348 },
-	{ to = 1300, times = 1.0096 },
+	{ to = 175, times = 1.0787 },
+	{ to = 250, times = 1.0613 },
+	{ to = 350, times = 1.0255 },
+	{ to = 1300, times = 1.0094 },
 	{ to = math.huge, times = 1.006 },
 }
 

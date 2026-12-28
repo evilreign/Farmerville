@@ -33,7 +33,7 @@ local function signalOf(inst, name: string)
 	signals[key] = signals[key] or F.signal()
 	return signals[key]
 end
-for class, names in { GuiObject = { "MouseEnter", "MouseLeave" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
+for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
 	for _, name in names do
 		roblox.implementProperty(class, name, function(self)
 			return signalOf(self, name)
@@ -186,6 +186,7 @@ local function use(name: string)
 end
 local function typeKey(code)
 	F.UIS.InputBegan:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = code }, false)
+	F.UIS.InputEnded:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = code })
 end
 local function padKey(code)
 	local f = F.actions.FV_BuildPad

@@ -27,6 +27,7 @@ local Build = require(Shared.Util.Build)
 local Bucket = require(Shared.Models.Bucket)
 local Well = require(Shared.Models.Well)
 
+local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 
@@ -506,6 +507,16 @@ function WaterService.start()
 		watched[player] = nil
 	end)
 	RunService.Heartbeat:Connect(WaterService.step)
+	-- The bucket's slot in the numbered bar. A player who died without water in it has none.
+	Net.register("HoldBucket", function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 or player:GetAttribute("InMinigame") then
+			return Net.fail("You can't hold anything right now.")
+		end
+		bringBucket(player, PlayerData.get(player), true)
+		return { ok = true, noStateChange = true }
+	end)
 end
 
 return WaterService

@@ -1,6 +1,6 @@
 -- The player's inventory: everything bought but not placed or opened, the animals caught
 -- and what they gave, shown against the inside of a bag. The search bar narrows
--- down whichever tab is open.
+-- down whichever tab is open. Anything in it can be dragged to the numbered bar (Hotbar).
 --   Inventory.open() / Inventory.toggle()
 --   Inventory.setPlaceHandler(fn(itemId))   called by the Place buttons
 --   Inventory.setAnimalPlaceHandler(fn(uid))   the same for animals; they have
@@ -15,6 +15,8 @@ local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
 local CrateCard = require(script.Parent.CrateCard)
 local GoodsCard = require(script.Parent.GoodsCard)
+local Hotbar = require(script.Parent.Hotbar)
+local ItemDrag = require(script.Parent.ItemDrag)
 local NamingScreen = require(script.Parent.NamingScreen)
 local BagBackground = require(script.Parent.BagBackground)
 local Viewport = require(script.Parent.Viewport)
@@ -426,11 +428,23 @@ local function startTab(): Tab
 	return TABS[1]
 end
 
+-- The button a drag began on hears of it as a click, when it ends there too.
+local function unlessDragged(fn: (...any) -> ()): (...any) -> ()
+	return function(...)
+		if not ItemDrag.wasDrag() then
+			fn(...)
+		end
+	end
+end
+
 function Inventory.open()
+	local foot, closed = Hotbar.openWith()
 	Window.open({
 		name = WINDOW_NAME,
 		bare = true,
+		foot = foot,
 		build = function(win)
+			win.maid:give(closed)
 			local panel = win.content
 			BagBackground.create(panel)
 			local edge = win.body:FindFirstChildOfClass("UIStroke")
@@ -536,18 +550,19 @@ function Inventory.open()
 							group = win.group,
 							count = entry.count,
 							Parent = scroll,
-							onPlace = function(itemId)
+							onPlace = unlessDragged(function(itemId)
 								win.close()
 								if placeHandler then
 									placeHandler(itemId)
 								end
-							end,
-							onHold = function(itemId)
+							end),
+							onHold = unlessDragged(function(itemId)
 								if Net.call("HoldFeed", { itemId = itemId }).ok then
 									win.close()
 								end
-							end,
+							end),
 						})
+						ItemDrag.source(holder, "item/" .. id, scroll)
 						card = { holder = holder, api = api }
 						cards[id] = card
 					end
@@ -568,14 +583,15 @@ function Inventory.open()
 							Parent = scroll,
 							onHover = tooltip.show,
 							onLeave = tooltip.hide,
-							onRename = NamingScreen.rename,
+							onRename = unlessDragged(NamingScreen.rename),
 							onPlace = if animalPlaceHandler
-								then function(uid)
+								then unlessDragged(function(uid)
 									win.close()
 									animalPlaceHandler(uid)
-								end
+								end)
 								else nil,
 						})
+						ItemDrag.source(holder, "animal/" .. rec.uid, scroll)
 						card = { holder = holder, api = api }
 						cards[rec.uid] = card
 					end
@@ -592,7 +608,8 @@ function Inventory.open()
 						continue -- made once it is found
 					end
 					if not card then
-						local holder, api = CrateCard.create(entry.crate, { group = win.group, count = entry.count, Parent = scroll, onOpen = CrateShow.open, onHold = onHoldCrate })
+						local holder, api = CrateCard.create(entry.crate, { group = win.group, count = entry.count, Parent = scroll, onOpen = unlessDragged(CrateShow.open), onHold = unlessDragged(onHoldCrate) })
+						ItemDrag.source(holder, "crate/" .. id, scroll)
 						card = { holder = holder, api = api }
 						cards[id] = card
 					end
@@ -610,7 +627,8 @@ function Inventory.open()
 						continue -- made once it is found
 					end
 					if not card then
-						local holder, api = GoodsCard.create(entry.key, { group = win.group, count = entry.count, Parent = scroll, onHold = onHold })
+						local holder, api = GoodsCard.create(entry.key, { group = win.group, count = entry.count, Parent = scroll, onHold = unlessDragged(onHold) })
+						ItemDrag.source(holder, id, scroll)
 						card = { holder = holder, api = api }
 						cards[id] = card
 					end
