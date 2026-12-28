@@ -25,7 +25,7 @@ JOINTS = {
     "GnomeHead": (0, 0.02, 1.42), "GnomeArm": (-0.42, 0, 1.36), "BirdhouseBird": (0, -1.02, 5.72),
     "FlyA": (1.6, -1.55, 9.2), "FlyB": (-2.0, -1.5, 8.2), "FlyC": (2.0, -0.7, 2.0),
     "SundialRingA": (0, 0, 5.02), "SundialRingB": (0, 0, 5.02),
-    "VentL": (-3.2, -0.12, 11.02), "VentR": (3.2, 0.12, 11.02), "GreenBasket": (0, 0, 10.6),
+    "VentL": (-3.2, -0.12, 12.12), "VentR": (3.2, 0.12, 12.12), "GreenBasket": (0, 0, 11.7),
     "MapleSwing": (5.2, -1.2, 9.4), "ShedVane": (-2.6, 0, 9.5),
     "CrateBody": (0, 0, 0), "CrateLid": (0, 1.9, 3.3),
 }
@@ -561,8 +561,10 @@ def potted(k, rng, x, y, z, r, key):
 
 
 def deco_greenhouse(s, rng):
+    """In a pack of its own, garden_greenhouse.py. A player (4 wide, about 5.5 tall) walks in through the open doors."""
     k, g = s("Body"), s("Glass")
-    X, Y, P, E, RZ = 6.2, 4.2, 1.5, 7.0, 10.9                       # half width, half depth, plinth, eaves, ridge
+    X, Y, P, E, RZ = 6.2, 4.2, 1.5, 8.9, 12.0                       # half width, half depth, plinth, eaves, ridge. The spikes stay under 13.5, so that it still fits in the lowest barns
+    DX, DZ, RAIL = 2.25, 6.95, 5.4                                  # half the doorway, the bar over it, the rail round the walls
     k.box((2 * X + 0.5, 2 * Y + 0.5, 0.2), (0, 0, 0.1), "slab_b", 0.05)
     for i in range(9):                                             # a brick walk inside
         for j in range(4):
@@ -576,34 +578,33 @@ def deco_greenhouse(s, rng):
                 a, b = max((i - 0.5 * (r % 2)) * L / n, 0), min((i + 1 - 0.5 * (r % 2)) * L / n, L)
                 k.box((b - a - 0.03, 0.5, 0.42), ((a + b) / 2, 0, 0.2 + 0.43 * (r + 0.5)), rng.choice(("brick_a", "brick_a", "brick_b", "brick_c")), 0.04, M=M)
         k.box((L + 0.1, 0.64, 0.16), (L / 2, 0, P + 0.06), "sand_s", 0.04, M=M)
-    plinth(-X, Y, X, Y), plinth(-X, -Y, -X, Y), plinth(X, -Y, X, Y), plinth(-X, -Y, -1.45, -Y), plinth(1.45, -Y, X, -Y)
+    plinth(-X, Y, X, Y), plinth(-X, -Y, -X, Y), plinth(X, -Y, X, Y), plinth(-X, -Y, -DX, -Y), plinth(DX, -Y, X, -Y)
     bar = lambda a, b, w=0.2, key="white_w": k.beam(a, b, w, w, (0.3, 0.7, 0.2), key, 0.03)
-    xs = [-X, -3.8, -1.45, 1.45, 3.8, X]
-    for x in xs:
+    for x in (-X, -4.2, -DX, DX, 4.2, X):
         for y in (-Y, Y):
-            bar((x, y, P if not (abs(x) < 2 and y < 0) else 0.2), (x, y, E), 0.24)
+            bar((x, y, 0.2 if abs(x) == DX and y < 0 else P), (x, y, E), 0.24)
         for q in (-1, 1):
             bar((x, q * Y, E), (x, 0, RZ), 0.2)
     for q in (-1, 1):
         for y in (-1.4, 1.4):
             bar((q * X, y, P), (q * X, y, E + (RZ - E) * (1 - abs(y) / Y)), 0.2)
         bar((q * X, 0, E), (q * X, 0, RZ), 0.2)
-        bar((q * X, -Y, 4.3), (q * X, Y, 4.3), 0.14)
+        bar((q * X, -Y, RAIL), (q * X, Y, RAIL), 0.14)
         k.box((0.36, 2 * Y + 0.4, 0.3), (q * X, 0, E), "white_w", 0.05)
         k.box((2 * X + 0.46, 0.42, 0.36), (0, q * Y, E), "white_w", 0.05)
         mid = Vector((0, q * Y / 2, (E + RZ) / 2))
         bar((-X, mid.y, mid.z), (X, mid.y, mid.z), 0.14)
         g.box((0.06, 2 * Y - 0.1, E - P - 0.1), (q * X, 0, (E + P) / 2), "Glass", 0.0)
         g.prism([(-Y, E), (Y, E), (0, RZ)], q * X - 0.03, q * X + 0.03, "Glass", "X")
-    bar((-X, Y, 4.3), (X, Y, 4.3), 0.14)
+    bar((-X, Y, RAIL), (X, Y, RAIL), 0.14)
     for q in (-1, 1):
-        bar((q * 1.45, -Y, 4.3), (q * X, -Y, 4.3), 0.14)
-        g.box((X - 1.5, 0.06, E - P - 0.1), (q * (X + 1.45) / 2, -Y, (E + P) / 2), "Glass", 0.0)
+        bar((q * DX, -Y, RAIL), (q * X, -Y, RAIL), 0.14)
+        g.box((X - DX - 0.05, 0.06, E - P - 0.1), (q * (X + DX) / 2, -Y, (E + P) / 2), "Glass", 0.0)
     g.box((2 * X - 0.1, 0.06, E - P - 0.1), (0, Y, (E + P) / 2), "Glass", 0.0)
     k.box((2 * X + 0.6, 0.36, 0.3), (0, 0, RZ), "white_w", 0.05)
     for i in range(13):                                            # cresting
         x = -X + 2 * X * i / 12
-        k.lathe([(0.05, 0.0), (0.05, 0.3), (0.12, 0.4), (0.0, 0.62)] if i % 6 else [(0.09, 0.0), (0.09, 0.6), (0.24, 0.86), (0.26, 1.0), (0.1, 1.24), (0.0, 1.8)], 6, "white_w" if i % 6 else "gold_a", at=(x, 0, RZ + 0.1), caps=False)
+        k.lathe([(0.05, 0.0), (0.05, 0.3), (0.12, 0.4), (0.0, 0.62)] if i % 6 else [(0.08, 0.0), (0.08, 0.42), (0.2, 0.6), (0.22, 0.72), (0.09, 0.88), (0.0, 1.26)], 6, "white_w" if i % 6 else "gold_a", at=(x, 0, RZ + 0.1), caps=False)
     # roof panes: whole but for one vent on each side of the ridge
     def pane(kit, key, x0, x1, q, t0, t1, lift=0.0):
         a, b = Vector((0, q * Y, E)), Vector((0, 0, RZ))
@@ -622,21 +623,25 @@ def deco_greenhouse(s, rng):
             pane(vent, "teal_p", a, b, q, 0.53, 0.97, 0.12)
         for t0, t1 in ((0.53, 0.57), (0.93, 0.97)):
             pane(vent, "teal_p", lo, hi, q, t0, t1, 0.13)
-    # doors, standing open
+    # doors, standing open in front of the walls beside them
+    W, H = DX - 0.12, DZ - 0.44
     for q in (-1, 1):
-        M = T((q * 1.36, -Y, 0.24)) @ R(q * math.radians(152), 4, "Z") @ T((-q * 0.66, 0, 0))
-        k.box((1.3, 0.1, 1.0), (0, 0, 0.5), "teal_v", 0.03, M=M)
-        for x in (-0.6, 0.6):
-            k.box((0.13, 0.12, 4.4), (x, 0, 2.2), "teal_v", 0.03, M=M)
-        for z in (2.6, 4.35):
-            k.box((1.3, 0.12, 0.13), (0, 0, z), "teal_v", 0.03, M=M)
-    bar((-1.45, -Y, 4.75), (1.45, -Y, 4.75), 0.2)
-    g.box((2.7, 0.06, 2.1), (0, -Y, 5.9), "Glass", 0.0)
-    k.box((3.4, 0.5, 0.3), (0, -Y - 0.45, 0.15), "sand_s", 0.05)
-    k.lathe([(0.0, 0.0), (0.62, 0.0), (0.62, 0.12), (0.0, 0.16)], 14, "gold_a", M=T((0, -Y - 0.1, 5.9)) @ R(math.pi / 2, 4, "X"), caps=False)   # a sunburst over the door
+        M = T((q * (DX - 0.02), -Y - 0.4, 0.24)) @ R(q * math.radians(171), 4, "Z") @ T((-q * W / 2, 0, 0))
+        k.box((W, 0.1, 1.3), (0, 0, 0.65), "teal_v", 0.03, M=M)
+        for x in (-W / 2 + 0.07, W / 2 - 0.07):
+            k.box((0.14, 0.12, H), (x, 0, H / 2), "teal_v", 0.03, M=M)
+        for z in (RAIL - 1.5, H - 0.07):
+            k.box((W, 0.12, 0.14), (0, 0, z), "teal_v", 0.03, M=M)
+        for z in (0.9, RAIL - 0.6):                                # hinges
+            k.box((0.16, 0.34, 0.22), (q * (DX + 0.02), -Y - 0.26, z + 0.24), "gold_a", 0.03)
+    bar((-DX, -Y, DZ), (DX, -Y, DZ), 0.2)
+    g.box((2 * DX - 0.1, 0.06, E - DZ), (0, -Y, (E + DZ) / 2), "Glass", 0.0)
+    k.box((2 * DX + 0.5, 0.5, 0.3), (0, -Y - 0.45, 0.15), "sand_s", 0.05)
+    sun, f = (E + DZ) / 2 - 0.04, 0.86                             # a sunburst over the door
+    k.lathe([(0.0, 0.0), (0.62 * f, 0.0), (0.62 * f, 0.12), (0.0, 0.16)], 14, "gold_a", M=T((0, -Y - 0.1, sun)) @ R(math.pi / 2, 4, "X"), caps=False)
     for i in range(12):
         a = TAU * i / 12
-        k.beam((0.6 * math.cos(a), -Y - 0.12, 5.9 + 0.6 * math.sin(a)), (0.94 * math.cos(a), -Y - 0.12, 5.9 + 0.94 * math.sin(a)), 0.13, 0.06, (0, -1, 0), "gold_b", 0.0)
+        k.beam((0.6 * f * math.cos(a), -Y - 0.12, sun + 0.6 * f * math.sin(a)), (0.94 * f * math.cos(a), -Y - 0.12, sun + 0.94 * f * math.sin(a)), 0.12, 0.06, (0, -1, 0), "gold_b", 0.0)
     # benches and plants
     for x, y, w, d in ((0, 3.2, 10.6, 1.4), (-5.1, -0.3, 1.4, 4.6), (5.1, -0.3, 1.4, 4.6)):
         k.box((w, d, 0.16), (x, y, 2.4), "board_a" if w < 3 else "edge_wood", 0.03)
@@ -648,21 +653,22 @@ def deco_greenhouse(s, rng):
     for i, (x, y) in enumerate([(-4.4, 3.2), (-2.6, 3.2), (-0.9, 3.2), (0.9, 3.2), (2.6, 3.2), (4.4, 3.2), (-5.1, 1.2), (-5.1, -0.4), (-5.1, -2.0), (5.1, 1.2), (5.1, -0.4), (5.1, -2.0)]):
         potted(s("Canopy"), rng, x, y, 2.48, rng.uniform(0.36, 0.46), blooms[i % 6])
     for q in (-1, 1):                                              # clipped balls by the door
-        k.lathe([(0.5, 0.0), (0.68, 1.0), (0.76, 1.0), (0.76, 1.2), (0.6, 1.2), (0.0, 1.1)], 12, "pot", at=(q * 2.3, -Y - 0.02 - 0.0, 0) if False else (q * 3.0, -2.9, 0.2), caps=False)
-        bush(s("Canopy"), rng, (q * 3.0, -2.9, 2.2), 0.85, spacing=0.3, length=0.42)
+        k.lathe([(0.5, 0.0), (0.68, 1.0), (0.76, 1.0), (0.76, 1.2), (0.6, 1.2), (0.0, 1.1)], 12, "pot", at=(q * 3.3, -2.9, 0.2), caps=False)
+        bush(s("Canopy"), rng, (q * 3.3, -2.9, 2.2), 0.85, spacing=0.3, length=0.42)
     b = s("GreenBasket")
-    b.tube([(0, 0, 10.62), (0, 0, 8.3)], 0.04, "crate_iron", 5)
+    U = RZ - 3.28                                                  # the rim of its pot
+    b.tube([(0, 0, RZ - 0.28), (0, 0, U + 0.68)], 0.04, "crate_iron", 5)
     for i in range(3):
         a = TAU * i / 3
-        b.tube([(0, 0, 8.3), (0.62 * math.cos(a), 0.62 * math.sin(a), 7.5)], 0.03, "crate_iron", 4)
-    b.lathe([(0.0, 6.9), (0.4, 7.0), (0.66, 7.5), (0.58, 7.5), (0.0, 7.4)], 12, "trunk", caps=False)
-    bush(b, rng, (0, 0, 7.62), 0.6, spacing=0.24, length=0.4)
+        b.tube([(0, 0, U + 0.68), (0.62 * math.cos(a), 0.62 * math.sin(a), U - 0.12)], 0.03, "crate_iron", 4)
+    b.lathe([(0.0, U - 0.72), (0.4, U - 0.62), (0.66, U - 0.12), (0.58, U - 0.12), (0.0, U - 0.22)], 12, "trunk", caps=False)
+    bush(b, rng, (0, 0, U), 0.6, spacing=0.24, length=0.4)
     for i in range(12):
         a = TAU * i / 12
         L = rng.uniform(0.7, 1.3)
         for q in range(4):
-            leaf(b, Vector((0.66 * math.cos(a), 0.66 * math.sin(a), 7.55 - L * q / 4)), Vector((math.cos(a), math.sin(a), 0.1)).normalized(), Vector((0, 0, -1)), 0.34, 0.2, rng.choice(GREENS), 0.2)
-        bloom(b, (0.72 * math.cos(a), 0.72 * math.sin(a), 7.62 - 0.4 * (i % 2)), (math.cos(a), math.sin(a), 0.4), 0.17, ("rose_p", "daisy")[i % 2])
+            leaf(b, Vector((0.66 * math.cos(a), 0.66 * math.sin(a), U - 0.07 - L * q / 4)), Vector((math.cos(a), math.sin(a), 0.1)).normalized(), Vector((0, 0, -1)), 0.34, 0.2, rng.choice(GREENS), 0.2)
+        bloom(b, (0.72 * math.cos(a), 0.72 * math.sin(a), U - 0.4 * (i % 2)), (math.cos(a), math.sin(a), 0.4), 0.17, ("rose_p", "daisy")[i % 2])
 
 
 def squashed(d, by):
@@ -751,9 +757,9 @@ for _k in list(D.B.PAINTS):
         D.B.FINISH[_k] = dict(ao_dist=0.6, ao_amt=0.5, edge_amt=0.0, top=0.04)
 
 SMALL = {f.__name__: f for f in (deco_flowerpot, deco_gnome, deco_birdhouse, deco_topiary, deco_rose_arch, land_planter, land_flower_bed, crate_garden)}
-BIG = {f.__name__: f for f in (deco_greenhouse, land_shed, land_stone_wall, land_hedge, land_hedge_tall)}
+BIG = {f.__name__: f for f in (land_shed, land_stone_wall, land_hedge, land_hedge_tall)}
 TREES = {f.__name__: f for f in (deco_golden_maple, land_tree_pine)}
-SIZES = dict(deco_flowerpot=(3, 3, 3), deco_gnome=(2, 2, 3), deco_birdhouse=(3, 3, 8), deco_topiary=(4, 4, 9), deco_rose_arch=(8, 4, 11), deco_greenhouse=(14, 10, 13),
+SIZES = dict(deco_flowerpot=(3, 3, 3), deco_gnome=(2, 2, 3), deco_birdhouse=(3, 3, 8), deco_topiary=(4, 4, 9), deco_rose_arch=(8, 4, 11),
              deco_golden_maple=(18, 18, 22), land_planter=(4, 4, 3), land_flower_bed=(8, 4, 2.5), land_shed=(10, 8, 11), land_stone_wall=(8, 2.5, 4), land_hedge=(8, 3, 4),
              land_hedge_tall=(8, 3.5, 9), land_tree_pine=(10, 10, 30), crate_garden=(4.1, 4.1, 4))
 WEIGHT = dict(deco_gnome=1.8, deco_flowerpot=1.4, deco_birdhouse=1.3, crate_garden=1.3, BirdhouseBird=1.5)
@@ -777,7 +783,7 @@ def previews(pack):
     D.scene((1800, 1000))
     yaw = math.radians(-18)
     pack.load({"deco_flowerpot": (-13.5, -9, 0), "deco_gnome": (-10.5, -9.4, yaw), "deco_birdhouse": (-7.2, -8.4, yaw), "deco_topiary": (-2.8, -8, yaw), "land_planter": (6.2, -9, yaw),
-               "land_flower_bed": (12.6, -9, 0), "deco_rose_arch": (-12.5, 0, 0), "land_shed": (-2.4, 1, 0), "deco_greenhouse": (11.4, 1, 0)})
+               "land_flower_bed": (12.6, -9, 0), "deco_rose_arch": (-12.5, 0, 0), "land_shed": (-2.4, 1, 0)})
     D.shot("garden_small", (1, -50, 18), (1, -2, 3.8), 40)
     D.scene((1800, 1100))
     pack.load({"deco_golden_maple": (-13, 4, 0), "land_tree_pine": (10, 6, 0), "land_hedge": (-21, -9, 0), "land_hedge_tall": (-26, 2, 0), "land_stone_wall": (-11, -10, 0),
