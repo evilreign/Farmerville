@@ -238,7 +238,7 @@ and `world1_packs.py` exports them, as for the meadow.
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
-(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls and `W1Pack_BullMore.glb` the second bull of each zone (9 models). `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
+(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls and `W1Pack_BullMore.glb` the second bull of each zone (9 models). World 2's eighteen are in `W1Pack_BullMine.glb`, `W1Pack_BullDeep.glb` and `W1Pack_BullCore.glb`, six in each. `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
 round them; it doesn't need a bake, the server adds it when it starts. Each has one
 texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
 Until then plain shapes stand in. `assets/blender/training.py`, `bull.py` and `bull_ring.py` make
