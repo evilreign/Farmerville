@@ -7,6 +7,9 @@ One model, W1_AbandonedMine: a doorway in the red rock, and what buries it. Ever
 because the game takes them away one by one while the player digs (src/client/AbandonedMine.luau): Boulder1.., Plank1.. and
 Dirt1... Spoil1 and Spoil2 are the heaps beside it that grow meanwhile. Front faces -Y, 1 metre = 1 stud.
 Same rules as everywhere in World 2's art: no holes, no clusters of small round things (docs/WORLD2.md).
+
+Two more models are what the player holds while digging: W1_MinePickaxe for the stone, W1_MineShovel for the soil. One part
+each, "Body", the handle straight up +Z at x = 0, y = 0. Pictures of them: python assets/blender/mine_tools_view.py
 """
 import math
 
@@ -31,6 +34,38 @@ B.PAINTS.update({
 })
 for _k in ("soil_a", "soil_b", "soil_c", "soil_fresh"):      # loose earth has no worn, pale edges
     B.FINISH[_k] = dict(edge_amt=0.0)
+
+
+def k_toolwood(N, c0, c1, axis="z"):
+    """Old wood seen from close by: long grain along the axis, no gaps between boards."""
+    a = dict(x=N.x, y=N.y, z=N.z)
+    at = lambda across, along: N.combine(*(N.scaled(a[i], along if i == axis else across) for i in "xyz"))
+    grain, streak, wear = N.vnoise(at(9.0, 0.55), 1.0, 3.0, 0.55), N.vnoise(at(24.0, 0.9), 1.0, 2.0), N.vnoise(at(1.5, 1.1), 1.0, 2.0)
+    col = N.mix(N.centred(N.math("ADD", N.scaled(grain, 0.7), N.scaled(wear, 0.3)), 4.0), srgb(c0), srgb(c1))
+    return N.mix(N.maprange(streak, 0.53, 0.64, 0.0, 0.65), col, N.mul(srgb(c0), 0.68))
+
+
+def k_toolsteel(N, c0, c1, bright, z=None, y=None):
+    """Worn steel. It is rubbed bright toward the end that works: from z[0] down to z[1], or from |y| = y[0] out to y[1]."""
+    n = N.vnoise(N.obj, 1.7, 2.0)
+    col = N.mix(N.math("ADD", N.centred(N.brush(0.9), 1.0), N.scaled(N.math("SUBTRACT", n, 0.5), 1.1), clamp=True), srgb(c0), srgb(c1))
+    far, ends = (N.z, z) if z else (N.math("ABSOLUTE", N.y), y)
+    far = N.math("ADD", far, N.scaled(N.math("SUBTRACT", N.vnoise(N.obj, 2.6, 2.0), 0.5), 0.5))
+    return N.mix(N.maprange(far, ends[0], ends[1], 0.0, 0.85), col, srgb(bright))
+
+
+srgb = B.srgb
+B.KINDS.update(toolwood=k_toolwood, toolsteel=k_toolsteel)
+_steel = dict(c0=(126, 132, 146), c1=(176, 184, 196), bright=(218, 224, 230))
+B.PAINTS.update({
+    "tool_wood": ("toolwood", dict(c0=(150, 104, 68), c1=(210, 162, 110))),
+    "tool_grip": ("toolwood", dict(c0=(108, 74, 54), c1=(158, 112, 78), axis="x")),
+    "tool_end": sol((196, 152, 104), (226, 186, 134), 0.8), "tool_iron": sol((78, 82, 94), (118, 124, 138), 0.9),
+    "tool_pick": ("toolsteel", dict(_steel, y=(0.75, 1.4))), "tool_blade": ("toolsteel", dict(_steel, z=(0.62, 0.02))),
+})
+# They are held in a hand and seen from close by: narrow worn edges and close shadows, as on the hammer.
+for _k in ("tool_wood", "tool_grip", "tool_end", "tool_iron", "tool_pick", "tool_blade"):
+    B.FINISH[_k] = dict(ao_dist=0.3, ao_amt=0.6, edge_amt=0.3, edge_r=0.035, top=0.08)
 
 
 def mound(k, x, y, rx, ry, h, key, seed, z=0.0, lean=(0.0, 0.0), sides=30, rings=9, rough=0.20):
@@ -149,4 +184,57 @@ def mine(s):
     rubble(s)
 
 
-ZONES = {"SavannahMine": dict(AbandonedMine=mine)}
+# ---------------------------------------------------------------------------
+# The tools in the player's hand
+# ---------------------------------------------------------------------------
+
+def turned(k, prof, key, sides=12):
+    """Something round up the handle: [(half its width in X, half its depth in Y, z)]."""
+    k.loft([[V(rx * math.cos(TAU * i / sides), ry * math.sin(TAU * i / sides), z) for i in range(sides)] for rx, ry, z in prof], key)
+
+
+def cut_box(w, h, y, z, cut=0.34):
+    """A slice across the pickaxe's head at y: a box with cut corners, half sizes w and h, its middle at z."""
+    c = min(w, h) * 2 * cut
+    return [V(a, y, z + b) for a, b in ((w, h - c), (w - c, h), (c - w, h), (-w, h - c), (-w, c - h), (c - w, -h), (w - c, -h), (w, c - h))]
+
+
+def hand_pickaxe(s):
+    """For the stone. Foot at z = 0, the head's points at y = -1.5 and 1.5."""
+    k = s.k
+    turned(k, ((0.115, 0.125, 0.0), (0.15, 0.17, 0.035), (0.155, 0.178, 0.12), (0.128, 0.142, 0.27), (0.122, 0.134, 0.8), (0.127, 0.14, 1.5), (0.122, 0.134, 2.3),
+               (0.13, 0.15, 3.0), (0.145, 0.175, 3.6), (0.145, 0.175, 4.36), (0.12, 0.15, 4.4)), "tool_wood")
+    k.box((0.05, 0.23, 0.05), (0, 0, 4.4), "tool_iron", 0.012)                # the wedge that holds the head
+    drop = lambda y: 4.07 - 0.34 * (abs(y) / 1.5) ** 1.7                       # the head bows down to its points
+    for e in (-1, 1):
+        k.loft([cut_box(w, h, e * y, drop(y)) for y, w, h in ((0.2, 0.205, 0.235), (0.42, 0.165, 0.215), (0.7, 0.135, 0.18), (1.0, 0.108, 0.138), (1.25, 0.078, 0.092), (1.42, 0.044, 0.05), (1.5, 0.016, 0.018))], "tool_pick")
+    k.loft([cut_box(w, h, y, 4.07, 0.2) for y, w, h in ((-0.36, 0.2, 0.235), (-0.3, 0.235, 0.27), (-0.12, 0.275, 0.285), (0.12, 0.275, 0.285), (0.3, 0.235, 0.27), (0.36, 0.2, 0.235))], "tool_iron")
+    turned(k, ((0.165, 0.195, 3.38), (0.195, 0.225, 3.41), (0.195, 0.225, 3.51), (0.172, 0.202, 3.54), (0.18, 0.212, 3.7), (0.205, 0.24, 3.84)), "tool_iron")
+    s.weight = TOOL_DETAIL
+
+
+def hand_shovel(s):
+    """For the soil. The blade's tip at z = 0, its hollow side to the front, the grip's middle at z = 4.6."""
+    k = s.k
+    # z, half the width, half the thickness. The top edge is rolled, for the foot.
+    rows = [(1.5 * q, 0.6 * math.sin(math.pi / 2 * min(1.0, (q / 0.62) ** 0.62)) + 0.03 * (1 - q), 0.018 + 0.018 * min(1.0, q * 4)) for q in (0.0, 0.012, 0.035, 0.075, 0.13, 0.2, 0.29, 0.4, 0.55, 0.72, 0.9)]
+    rows += [(1.385, 0.602, 0.074), (1.46, 0.6, 0.08), (1.5, 0.58, 0.058)]
+    rings = []
+    for z, w, t in rows:
+        mid = 0.06 - 0.2 * (1 - z / 1.5) ** 2                                  # the tip comes forward
+        side = [(w * q, mid - 0.27 * (w * q / 0.6) ** 2) for q in (-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1)]
+        rings.append([V(x, y - t, z) for x, y in side] + [V(x, y + t, z) for x, y in reversed(side)])
+    k.loft(rings, "tool_blade")
+    # the socket grows out of the blade and takes the shaft
+    k.loft([[V(rx * math.cos(TAU * i / 12), y + ry * math.sin(TAU * i / 12), z) for i in range(12)] for rx, ry, y, z in (
+        (0.02, 0.02, 0.0, 0.62), (0.075, 0.075, 0.015, 0.85), (0.13, 0.125, 0.015, 1.2), (0.17, 0.165, 0.0, 1.55), (0.16, 0.16, 0.0, 2.1), (0.185, 0.185, 0.0, 2.13), (0.185, 0.185, 0.0, 2.24), (0.155, 0.155, 0.0, 2.27))], "tool_iron")
+    turned(k, ((0.13, 0.13, 2.2), (0.135, 0.135, 2.8), (0.128, 0.128, 3.6), (0.138, 0.138, 4.2), (0.15, 0.15, 4.55)), "tool_wood")
+    turned(k, ((0.155, 0.155, 4.2), (0.18, 0.18, 4.23), (0.18, 0.18, 4.32), (0.165, 0.165, 4.36), (0.19, 0.165, 4.52)), "tool_iron")
+    k.loft([[V(x, r * math.cos(TAU * i / 12), 4.6 + r * math.sin(TAU * i / 12)) for i in range(12)] for x, r in (
+        (-0.56, 0.1), (-0.53, 0.135), (-0.45, 0.15), (-0.32, 0.135), (-0.16, 0.14), (0.0, 0.15), (0.16, 0.14), (0.32, 0.135), (0.45, 0.15), (0.53, 0.135), (0.56, 0.1))], "tool_grip")
+    s.weight = TOOL_DETAIL
+
+
+TOOL_DETAIL = 7.0                                            # they are small, and fill the screen in first person
+
+ZONES = {"SavannahMine": dict(AbandonedMine=mine, MinePickaxe=hand_pickaxe, MineShovel=hand_shovel)}

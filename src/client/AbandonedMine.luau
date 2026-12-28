@@ -1,7 +1,8 @@
 --!strict
 -- The abandoned mine at the end of World 1, on this player's own screen (docs/WORLD2.md, "The way in").
--- Holding the prompt digs: boulders and boards tumble off, the earth sinks away heap by heap and
--- piles up at the sides. Letting go keeps what is dug for as long as the player is in the game.
+-- It takes two tools, one hold of the prompt each. With the pickaxe every blow sends a boulder or
+-- a board tumbling off, then with the shovel every scoop takes a heap of earth, which piles up at
+-- the sides. Letting go keeps what is dug for as long as the player is in the game.
 -- Once it is open the lamp burns, and the prompt in the doorway takes them down to World 2.
 --   AbandonedMine.start()
 --
@@ -10,11 +11,18 @@
 -- has the ones they need.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
-local Worlds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Worlds"))
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local DigPoses: { [string]: { clip: string, length: number, hit: number } } = require(Config:WaitForChild("DigPoses")) :: any
+local Worlds = require(Config:WaitForChild("Worlds"))
+local AnimationLibrary = require(script.Parent.Chase.AnimationLibrary)
+local Controls = require(script.Parent.Controls)
 local Loading = require(script.Parent.Loading)
 local Net = require(script.Parent.Net)
+local Riding = require(script.Parent.Riding)
 local State = require(script.Parent.State)
 local LeaveWarning = require(script.Parent.UI.LeaveWarning)
 local Notifications = require(script.Parent.UI.Notifications)
@@ -23,11 +31,14 @@ local AbandonedMine = {}
 
 local TAG = "W1_Mine"
 local WORLD = 2 -- where it leads
-local DIG_SECONDS = 7 -- of holding, in all
 local ENTER_SECONDS = 0.8
 local REACH = 15
--- What goes when, front to back. Each starts as soon as this share of the digging is done.
-local ORDER = { "Boulder1", "Plank1", "Boulder2", "Boulder3", "Dirt1", "Plank2", "Boulder4", "Dirt2", "Boulder5", "Plank3", "Dirt3", "Boulder6", "Dirt4", "Dirt5" }
+-- What goes when: what lies on the earth from front to back, and then the earth.
+local ORDER = { "Boulder1", "Plank1", "Boulder2", "Boulder3", "Plank2", "Boulder4", "Boulder5", "Plank3", "Boulder6", "Dirt1", "Dirt2", "Dirt3", "Dirt4", "Dirt5" }
+local TOOLS = { Pickaxe = "Break the rocks", Shovel = "Shovel the dirt" }
+local AFTER = 0.25 -- seconds from the last blow until the hold is done
+local STAND_OFF = 3.6 -- studs from the middle of the player to what they strike
+local MAX_STEP, STEP_SECONDS = 6, 0.3
 local TUMBLE, SINK = 1.1, 1.2 -- seconds one piece takes
 local FLAT = 0.04 -- how high a heap still is when it is gone
 local ASIDE = 13 -- studs to the side that a boulder rolls
@@ -42,6 +53,7 @@ type Mine = {
 	heaps: { BasePart }, -- the two that grow
 	middle: Vector3,
 	gone: number, -- how many of the pieces have been sent off
+	heaped: number, -- how big the heaps are, 0 to 1. They follow the digging
 	going: { Going },
 	dust: ParticleEmitter?,
 	dig: ProximityPrompt?,
@@ -52,7 +64,7 @@ type Mine = {
 -- streaming out, as we left them.
 local rests: { [BasePart]: Rest } = setmetatable({}, { __mode = "k" }) :: any
 local mines: { [Instance]: Mine } = {}
-local progress = 0 -- 0 buried, 1 open
+local dug = 0 -- how many of ORDER are gone: 0 buried, all of them open
 local holding = false
 local asking = false -- the server is being told
 
@@ -99,10 +111,14 @@ local function puff(mine: Mine, at: Vector3, count: number)
 	end
 end
 
+local function isEarth(name: string?): boolean
+	return name ~= nil and string.sub(name, 1, 4) == "Dirt"
+end
+
 local function sendOff(mine: Mine, index: number)
 	local part = mine.pieces[index]
 	local rest = restOf(part)
-	local earth = string.sub(part.Name, 1, 4) == "Dirt"
+	local earth = isEarth(part.Name)
 	local off = rest.cf.Position.X - mine.middle.X
 	part.CanCollide = false
 	part.CanQuery = false
@@ -116,7 +132,20 @@ local function sendOff(mine: Mine, index: number)
 	puff(mine, rest.cf.Position, if earth then 16 else 7)
 end
 
+-- The share of the earth that is dug: that is what the heaps are made of.
+local function earthDug(): number
+	local all, gone = 0, 0
+	for i, name in ORDER do
+		if isEarth(name) then
+			all += 1
+			gone += if i <= dug then 1 else 0
+		end
+	end
+	return gone / all
+end
+
 local function growHeaps(mine: Mine, share: number)
+	mine.heaped = share
 	for _, heap in mine.heaps do
 		local shown = share > 0.08
 		heap.Transparency = if shown then 0 else 1
@@ -166,44 +195,64 @@ local function lamp(mine: Mine, on: boolean)
 	end
 end
 
--- The mine as it is at `progress`, at once, without anything flying about.
+-- The mine as it is with `dug` pieces gone, at once, without anything flying about.
 local function settle(mine: Mine)
 	table.clear(mine.going)
-	mine.gone = math.floor(progress * #mine.pieces + 1e-6)
+	mine.gone = dug
 	for i, part in mine.pieces do
 		putBack(part)
 		if i <= mine.gone then
 			hide(part)
 		end
 	end
-	growHeaps(mine, progress)
-	lamp(mine, progress >= 1)
+	growHeaps(mine, earthDug())
+	lamp(mine, dug >= #ORDER)
 end
 
 local function advance()
 	for _, mine in mines do
-		-- The last piece leaves just before the end, so that the way is free when it comes.
-		local want = if progress >= 1 then #mine.pieces else math.floor(progress * #mine.pieces)
-		while mine.gone < want do
+		while mine.gone < math.min(dug, #mine.pieces) do
 			mine.gone += 1
 			sendOff(mine, mine.gone)
 		end
-		growHeaps(mine, progress)
 	end
 end
 
+-- What the next pieces take: the tool, and how many of them it is good for.
+local function nextStage(): (string, number)
+	local earth = isEarth(ORDER[dug + 1])
+	local count = 0
+	for i = dug + 1, #ORDER do
+		if isEarth(ORDER[i]) ~= earth then
+			break
+		end
+		count += 1
+	end
+	return if earth then "Shovel" else "Pickaxe", count
+end
+
+local function strongEnough(): boolean
+	local levels = State.current.levels
+	return State.current.isAdmin or math.min(levels.speed.level, levels.strength.level) >= Worlds.MINE_LEVEL
+end
+
 local function refreshPrompts()
-	local dug = State.current.unlocks.mine == true
+	local open = State.current.unlocks.mine == true
 	for _, mine in mines do
-		if mine.dig then
-			mine.dig.Enabled = State.current.mineOpen and not dug and not asking
-			if not holding then
-				mine.dig.HoldDuration = math.max(DIG_SECONDS * (1 - progress), 0.2)
-				mine.dig.ActionText = if progress > 0 then "Keep digging" else "Dig it out"
+		local dig = mine.dig
+		if dig then
+			dig.Enabled = State.current.mineOpen and not open and not asking and dug < #ORDER
+			if not holding and dug < #ORDER then
+				local tool, count = nextStage()
+				local pose = DigPoses[tool]
+				local able = strongEnough()
+				dig.HoldDuration = if able then (count - 1) * pose.length + pose.hit + AFTER else 0
+				dig.ActionText = TOOLS[tool]
+				dig.ObjectText = if able then "Buried mine" else string.format("Needs Speed %d and Strength %d", Worlds.MINE_LEVEL, Worlds.MINE_LEVEL)
 			end
 		end
 		if mine.door then
-			mine.door.Enabled = State.current.mineOpen and dug
+			mine.door.Enabled = State.current.mineOpen and open
 		end
 	end
 end
@@ -211,9 +260,9 @@ end
 -- What the server says: dug out, or (also after an admin buried it again) not.
 local function refresh()
 	if not holding and not asking then
-		local dug = State.current.unlocks.mine == true
-		if dug ~= (progress >= 1) then
-			progress = if dug then 1 else 0
+		local open = State.current.unlocks.mine == true
+		if open ~= (dug >= #ORDER) then
+			dug = if open then #ORDER else 0
 			for _, mine in mines do
 				settle(mine)
 			end
@@ -223,9 +272,7 @@ local function refresh()
 end
 
 local function finished()
-	progress = 1
 	asking = true
-	advance()
 	refreshPrompts()
 	local result = Net.call("DigMine", {})
 	asking = false
@@ -235,7 +282,7 @@ local function finished()
 		end
 		Notifications.show("You uncovered an old mine! Go in and see where it leads.", "success")
 	else
-		progress = 0
+		dug = 0
 		for _, mine in mines do
 			settle(mine)
 		end
@@ -282,33 +329,123 @@ local function prompt(mine: Mine, spot: string, name: string, action: string, ob
 	return p
 end
 
-local function hookDig(p: ProximityPrompt)
-	local from = 0 -- how far it was when this hold began
-	local began = 0
-	p.PromptButtonHoldBegan:Connect(function()
-		if holding or asking then
-			return
+-- Turns the player to a piece and brings them up to what lies in front of it.
+local function stepUp(root: BasePart, piece: BasePart)
+	local to = restOf(piece).cf.Position - root.Position
+	local flat = Vector3.new(to.X, 0, to.Z)
+	if flat.Magnitude < 0.5 then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { root.Parent :: Instance }
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(root.Position - Vector3.new(0, 1, 0), flat, params)
+	local free = if hit then (hit.Position - root.Position) * Vector3.new(1, 0, 1) else flat
+	local step = math.clamp(free.Magnitude - STAND_OFF, 0, MAX_STEP)
+	local spot = root.Position + flat.Unit * step
+	TweenService:Create(root, TweenInfo.new(STEP_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+		CFrame = CFrame.lookAt(spot, spot + flat),
+	}):Play()
+end
+
+local function walking(on: boolean)
+	pcall(function()
+		local controls = Controls.get()
+		if controls and on then
+			controls:Enable()
+		elseif controls then
+			controls:Disable()
 		end
-		holding = true
-		from, began = progress, os.clock()
-		while holding and p.Parent do
-			-- Not to the end: that is Triggered's.
-			progress = math.min(from + (os.clock() - began) / DIG_SECONDS, 0.99)
-			advance()
+	end)
+end
+
+-- Digs with the tool that is next for as long as the prompt is held: one piece goes each time it strikes.
+local function dig(mine: Mine, still: () -> boolean)
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not (root and root:IsA("BasePart")) then
+		return
+	end
+	local tool, count = nextStage()
+	local pose = DigPoses[tool]
+	humanoid:UnequipTools()
+	walking(false)
+	local track = AnimationLibrary.loadClip(humanoid, pose.clip)
+	if track then
+		track:Play(0.12)
+	end
+	task.spawn(Net.call, "HoldDigTool", { tool = tool })
+	local began = os.clock()
+	for blow = 1, count do
+		local piece = mine.pieces[dug + 1]
+		if piece then
+			stepUp(root, piece)
+		end
+		local lands = (blow - 1) * pose.length + pose.hit
+		while still() and os.clock() - began < lands do
 			RunService.Heartbeat:Wait()
 		end
+		if not still() then
+			break
+		end
+		dug += 1
+		advance()
+		puff(mine, (root.CFrame * CFrame.new(0, -1.8, -STAND_OFF)).Position, 6)
+		if blow < count then
+			-- The step to the next piece waits until the tool is up again.
+			while still() and os.clock() - began < blow * pose.length do
+				RunService.Heartbeat:Wait()
+			end
+		else
+			task.wait(AFTER)
+		end
+	end
+	if track then
+		track:Stop(0.2)
+		task.delay(0.5, function()
+			track:Destroy()
+		end)
+	end
+	if dug < #ORDER then
+		task.spawn(Net.call, "HoldDigTool", {})
+	end
+end
+
+local function hookDig(mine: Mine, p: ProximityPrompt)
+	local held = false -- the button is down
+	p.PromptButtonHoldBegan:Connect(function()
+		if holding or asking or not strongEnough() then
+			return
+		elseif Riding.animal() then
+			Notifications.show("Get off your animal first.", "info")
+			return
+		end
+		holding, held = true, true
+		local character = Players.LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local ok, problem = pcall(dig, mine, function()
+			return held and p.Parent ~= nil and mines[mine.model] == mine and humanoid ~= nil and humanoid.Health > 0
+		end)
+		walking(true)
 		holding = false
-		if not asking then
+		if not ok then
+			warn("[Farmerville] Digging:", problem)
+		end
+		if dug >= #ORDER and State.current.unlocks.mine ~= true then
+			finished()
+		else
 			refresh()
 		end
 	end)
 	p.PromptButtonHoldEnded:Connect(function()
-		holding = false
+		held = false
 	end)
 	p.Triggered:Connect(function()
-		holding = false
-		if not asking and State.current.unlocks.mine ~= true then
-			finished()
+		if not strongEnough() then
+			local levels = State.current.levels
+			Notifications.show(string.format("You need Speed %d and Strength %d to dig here. You have %d and %d.", Worlds.MINE_LEVEL, Worlds.MINE_LEVEL, levels.speed.level, levels.strength.level), "info")
 		end
 	end)
 end
@@ -321,7 +458,7 @@ local function add(model: Instance)
 	if not (dig and dig:IsA("BasePart")) then
 		return
 	end
-	local mine: Mine = { model = model, pieces = {}, heaps = {}, middle = dig.Position - Vector3.new(0, 3, 0), gone = 0, going = {} }
+	local mine: Mine = { model = model, pieces = {}, heaps = {}, middle = dig.Position - Vector3.new(0, 3, 0), gone = 0, heaped = 0, going = {} }
 	for _, name in ORDER do
 		local part = model:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") then
@@ -350,10 +487,10 @@ local function add(model: Instance)
 	dust.Parent = at
 	at.Parent = dig
 	mine.dust = dust
-	mine.dig = prompt(mine, "DigSpot", "DigPrompt", "Dig it out", "Buried mine", DIG_SECONDS)
+	mine.dig = prompt(mine, "DigSpot", "DigPrompt", TOOLS.Pickaxe, "Buried mine", 1)
 	mine.door = prompt(mine, "DoorSpot", "MinePrompt", "Go down", "Abandoned mine", ENTER_SECONDS)
 	if mine.dig then
-		hookDig(mine.dig)
+		hookDig(mine, mine.dig)
 	end
 	if mine.door then
 		mine.door.Triggered:Connect(enter)
@@ -367,7 +504,6 @@ local function remove(model: Instance)
 	local mine = mines[model]
 	if mine then
 		mines[model] = nil
-		holding = false
 		for _, p in { mine.dig, mine.door } :: { any } do
 			p:Destroy()
 		end
@@ -385,8 +521,13 @@ function AbandonedMine.start()
 	end
 	State.Changed:Connect(refresh)
 	refresh()
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt)
+		local earth = earthDug()
 		for _, mine in mines do
+			if mine.heaped ~= earth then
+				local by = dt / 0.9
+				growHeaps(mine, mine.heaped + math.clamp(earth - mine.heaped, -by, by))
+			end
 			if #mine.going > 0 then
 				animate(mine)
 			end

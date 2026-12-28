@@ -8,9 +8,11 @@
 --   MineService.bury(player)   forget both steps (AdminService, to try it again)
 --
 -- Who may do any of this is TravelService.mayVisit: everybody once World 2 is open
--- (Config/Worlds.luau), and until then only admins with their perks on.
+-- (Config/Worlds.luau), and until then only admins with their perks on. Digging also takes
+-- Worlds.MINE_LEVEL in Speed and in Strength; what is dug out stays so after a rebirth.
 --
 -- Requests:
+--   HoldDigTool { tool? }   "Pickaxe" or "Shovel" into the player's hand, without one put it away
 --   DigMine {}              the entrance is dug out. The client holds the prompt and shows it
 --   EnterMine {}            down into World 2
 --   LinkPortal { worldId }  the portal the player stands at in that world is theirs to use
@@ -21,6 +23,9 @@ local Config = ReplicatedStorage.Shared.Config
 local World1Layout = require(Config.World1Layout)
 local Worlds = require(Config.Worlds)
 
+local DigTool = require(ReplicatedStorage.Shared.Models.DigTool)
+
+local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local TravelService = require(script.Parent.TravelService)
@@ -29,6 +34,7 @@ local MineService = {}
 
 MineService.WORLD = 2 -- where the mine leads
 MineService.REACH = 40 -- studs, from where the client's prompts are
+MineService.TOOL_SECONDS = 12 -- a tool that nobody put away goes by itself. One hold is shorter
 
 local function near(player: any, at: Vector3): boolean
 	local character = player.Character
@@ -48,16 +54,64 @@ local function refuse(player: any): any
 	return nil
 end
 
+function MineService.strongEnough(player: any): boolean
+	local levels = PlayerData.get(player).levels
+	return AdminList.isAdmin(player) or math.min(levels.speed.level, levels.strength.level) >= Worlds.MINE_LEVEL
+end
+
+local function refuseDigging(player: any): any
+	local no = refuse(player)
+	if no then
+		return no
+	elseif not MineService.strongEnough(player) then
+		return Net.fail(string.format("You need Speed %d and Strength %d to dig here.", Worlds.MINE_LEVEL, Worlds.MINE_LEVEL))
+	end
+	return nil
+end
+
+-- Counts up each time a player's tool changes, so that only the last one's time runs out.
+local turns: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function hold(player: any, tool: string?)
+	local turn = (turns[player] or 0) + 1
+	turns[player] = turn
+	local character = player.Character
+	if not character then
+		return
+	end
+	DigTool.hold(character, tool)
+	if tool then
+		task.delay(MineService.TOOL_SECONDS, function()
+			if turns[player] == turn and character.Parent then
+				DigTool.hold(character, nil)
+			end
+		end)
+	end
+end
+
 function MineService.bury(player: any)
 	local unlocks = PlayerData.get(player).unlocks
 	unlocks.mine, unlocks.world2 = nil, nil
 end
 
+Net.register("HoldDigTool", function(player, payload)
+	local tool = payload.tool
+	if tool ~= nil then
+		local no = if DigTool.isTool(tool) then refuseDigging(player) else Net.fail("There is no such tool.")
+		if no then
+			return no
+		end
+	end
+	hold(player, tool)
+	return { ok = true, noStateChange = true }
+end)
+
 Net.register("DigMine", function(player)
-	local no = refuse(player)
+	local no = refuseDigging(player)
 	if no then
 		return no
 	end
+	hold(player, nil)
 	PlayerData.get(player).unlocks.mine = true
 	return { ok = true }
 end)

@@ -22,8 +22,8 @@ OUT = arg("--out", SA.PREV)
 MINE, LION = 42.0, -15.1
 CLIFFS = json.load(open(arg("--cliffs"))) if "--cliffs" in sys.argv else [["W1_RedCliff_A", 78, 9, 0.95, 0], ["W1_RedRock", 19.5, 2, 1.5, 0], ["W1_RedCliff_C", 88, -30, 1.0, -1.57], ["W1_RedCliff_B", -62, 9, 1.0, 0.1]]
 VIEWS = {"front": ((30, -74, 10), (30, 0, 10), 24), "close": ((40, -44, 6.5), (47, 0, 8.0), 26), "side": ((20, -34, 8), (48, -8, 6), 26), "lion": ((-4, -96, 12), (10, 0, 14), 24)}
-GONE = {"buried": 0, "half": 8, "open": 99}
-ORDER = ["Boulder1", "Plank1", "Boulder2", "Boulder3", "Dirt1", "Plank2", "Boulder4", "Dirt2", "Boulder5", "Plank3", "Dirt3", "Boulder6", "Dirt4", "Dirt5"]
+GONE = {"buried": 0, "rocks": 5, "half": 9, "soil": 11, "open": 99}
+ORDER = ["Boulder1", "Plank1", "Boulder2", "Boulder3", "Plank2", "Boulder4", "Boulder5", "Plank3", "Boulder6", "Dirt1", "Dirt2", "Dirt3", "Dirt4", "Dirt5"]
 
 
 def load(pack, where):

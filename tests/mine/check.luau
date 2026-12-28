@@ -2,7 +2,9 @@
 --   lune run tests/mine/check.luau
 -- 1. World 1's real builder stands it at the far end with stand-ins of the right size for the
 --    models: its doorway where the Layout says, clear of the trail, the lion and everything else.
--- 2. The way through: who may dig, go in and link the portal, that the steps come in order, that
+-- 2. A player digs it out with the real client: the rocks with the pickaxe, then the earth with the
+--    shovel, one piece a blow, stopping and going on.
+-- 3. The way through: who may dig, go in and link the portal, that the steps come in order, that
 --    they are saved, and what a player without them hears at a portal.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -113,7 +115,7 @@ local function node(path)
 	})
 end
 -- Lune's parts have no Position. What the builders call the parts they ask for it:
-local PART_NAMES = { "part", "void", "throat", "board", "glow", "d" }
+local PART_NAMES = { "part", "void", "throat", "board", "glow", "d", "dig", "root" }
 local function load(module)
 	local path = module.path
 	if stubs[module.Name] then
@@ -235,8 +237,7 @@ check(math.abs(lowest.Y - floorY) < 3, string.format("it stands on the ground (%
 local source = fs.readFile("src/client/AbandonedMine.luau")
 local all = true
 for _, part in partsOf(mine) do
-	local piece = string.match(part.Name, "^(%a+)%d$")
-	all = all and (piece == nil or string.find(source, piece, 1, true) ~= nil)
+	all = all and (not string.match(part.Name, "^%a+%d$") or string.find(source, '"' .. part.Name .. '"', 1, true) ~= nil)
 end
 check(all and mine:FindFirstChild("DigSpot") ~= nil and mine:FindFirstChild("DoorSpot") ~= nil, "the client knows every loose piece and the two spots")
 check(mine:FindFirstChild("Throat").CanCollide == false and mine:FindFirstChild("Spoil1").Transparency == 1, "nobody bumps into the tunnel, and the dug out soil isn't there yet")
@@ -267,6 +268,240 @@ check(#inWay == 0, "nothing stands in front of it " .. table.concat(inWay, ", ")
 check(#inside == 0, "it and the lion stand apart")
 check(mineLo.X - Layout.toWorld(Layout.trailX(MINE.z + 20), 0, 0).X > 12, "the trail runs past it")
 check(Layout.zoneAt(MINE.dig) == #Layout.ZONES and Layout.zoneAt(MINE.door + Vector3.new(0, 0, 8)) == #Layout.ZONES, "it is in the last zone")
+
+-------------------------------------------------------------------------------
+print("-- digging, on the player's own screen")
+-------------------------------------------------------------------------------
+do
+	local function signal()
+		local fns = {}
+		return { Connect = function(_, f)
+			table.insert(fns, f)
+		end, Fire = function(_, ...)
+			for _, f in fns do
+				f(...)
+			end
+		end }
+	end
+	-- What lune's prompts and parts lack
+	local signals: { [any]: any } = {}
+	for _, name in { "PromptButtonHoldBegan", "PromptButtonHoldEnded", "Triggered" } do
+		roblox.implementProperty("ProximityPrompt", name, function(prompt)
+			local key = prompt.Name .. name
+			signals[key] = signals[key] or signal()
+			return signals[key]
+		end, function() end)
+	end
+	roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+	roblox.implementProperty("Attachment", "WorldPosition", function() end, function() end)
+
+	local clock, waiting = 0, {} :: { { thread: thread, at: number } }
+	local beat = signal()
+	local function resume(thread, ...)
+		local fine, after = coroutine.resume(thread, ...)
+		assert(fine, after)
+		if coroutine.status(thread) ~= "dead" then
+			table.insert(waiting, { thread = thread, at = clock + (after or 0) })
+		end
+	end
+	local function spawn(f, ...)
+		resume(coroutine.create(f), ...)
+	end
+	local function pass(seconds: number)
+		local stop = clock + seconds
+		while clock < stop do
+			clock += 1 / 60
+			local due = waiting
+			waiting = {}
+			for _, w in due do
+				if w.at <= clock then
+					resume(w.thread)
+				else
+					table.insert(waiting, w)
+				end
+			end
+			beat:Fire(1 / 60)
+		end
+	end
+	beat.Wait = function()
+		coroutine.yield(0)
+	end
+
+	local mineRoot = { CFrame = CFrame.new(MINE.dig + Vector3.new(0, 2, 12)) }
+	local rootPart = Instance.new("Part")
+	rootPart.Name, rootPart.CFrame = "HumanoidRootPart", mineRoot.CFrame
+	local humanoid = { Health = 100, UnequipTools = function() end }
+	local me = { FindFirstChildOfClass = function()
+		return humanoid
+	end, FindFirstChild = function()
+		return rootPart
+	end }
+	local asked, playing, told, walks = {} :: { string }, nil :: string?, "", true
+	local serverSays = true
+	local changed = signal()
+	local current = { unlocks = {} :: any, mineOpen = true, isAdmin = false, levels = { speed = { level = 400 }, strength = { level = 299 } } }
+	local fakes = {
+		State = { current = current, Changed = changed },
+		Loading = {}, LeaveWarning = {},
+		Riding = { animal = function()
+			return nil
+		end },
+		Notifications = { show = function(text)
+			told = text
+		end },
+		Controls = { get = function()
+			return { Enable = function()
+				walks = true
+			end, Disable = function()
+				walks = false
+			end }
+		end },
+		AnimationLibrary = { loadClip = function(_, name)
+			return { Play = function()
+				playing = name
+			end, Stop = function()
+				playing = nil
+			end, Destroy = function() end }
+		end },
+		Net = { call = function(what, payload)
+			table.insert(asked, what .. (if payload.tool then " " .. payload.tool else ""))
+			if what == "DigMine" and serverSays then
+				current.unlocks = { mine = true }
+			end
+			return { ok = serverSays }
+		end },
+	}
+	for name, fake in fakes do
+		stubs[name] = fake
+	end
+	local oldGame, oldTask, oldOs = env.game, env.task, env.os
+	local services = {
+		Players = { LocalPlayer = { Character = me } },
+		RunService = { Heartbeat = beat },
+		TweenService = { Create = function(_, part, _, goal)
+			return { Play = function()
+				part.CFrame = goal.CFrame
+			end }
+		end },
+		CollectionService = { GetTagged = function()
+			return { mine }
+		end, GetInstanceAddedSignal = signal, GetInstanceRemovedSignal = signal },
+		ReplicatedStorage = replicated,
+	}
+	env.game = { GetService = function(_, name)
+		return services[name]
+	end }
+	env.task = { spawn = spawn, wait = function(s)
+		coroutine.yield(s)
+	end, delay = function() end }
+	env.os = { clock = function()
+		return clock
+	end }
+	env.TweenInfo = { new = function() end }
+	-- What the ray up to a piece meets: 5 studs of open ground, and then the piece.
+	local oldRay = place.Raycast
+	place.Raycast = function(_, from, way)
+		return { Position = from + way.Unit * math.min(5, way.Magnitude) }
+	end
+	env.RaycastParams = { new = function()
+		return {}
+	end }
+	load(node("src/client/AbandonedMine")).start()
+	local digPrompt = mine:FindFirstChild("DigSpot"):FindFirstChild("DigPrompt")
+	local doorPrompt = mine:FindFirstChild("DoorSpot"):FindFirstChild("MinePrompt")
+	local function gone(): (number, number)
+		local rocks, earth = 0, 0
+		for _, part in partsOf(mine) do
+			if string.match(part.Name, "^%a+%d$") and part.CanCollide == false and string.sub(part.Name, 1, 5) ~= "Spoil" then
+				if string.sub(part.Name, 1, 4) == "Dirt" then
+					earth += 1
+				else
+					rocks += 1
+				end
+			end
+		end
+		return rocks, earth
+	end
+	local function press()
+		spawn(function()
+			signals.DigPromptPromptButtonHoldBegan:Fire()
+		end)
+	end
+	local function release()
+		signals.DigPromptPromptButtonHoldEnded:Fire()
+	end
+
+	check(digPrompt.Enabled and digPrompt.HoldDuration == 0 and string.find(digPrompt.ObjectText, "300") ~= nil, "too weak, the prompt says what it takes: " .. digPrompt.ObjectText)
+	press()
+	signals.DigPromptTriggered:Fire()
+	pass(1)
+	check(#asked == 0 and gone() == 0 and string.find(told, "400 and 299") ~= nil, told)
+	current.levels.strength.level = 300
+	changed:Fire()
+	check(digPrompt.HoldDuration > 6 and digPrompt.HoldDuration < 8, string.format("strong enough: %s, %.1f seconds", digPrompt.ActionText, digPrompt.HoldDuration))
+	press()
+	pass(0.3)
+	check(playing == "Dig_Pickaxe" and asked[1] == "HoldDigTool Pickaxe" and not walks and gone() == 0, "the pickaxe goes up")
+	pass(2)
+	local rocks, earth = gone()
+	check(rocks == 3 and earth == 0, "three blows, three pieces")
+	release()
+	pass(0.5)
+	check(playing == nil and asked[#asked] == "HoldDigTool" and walks, "letting go puts it away")
+	pass(3)
+	check(gone() == 3 and digPrompt.HoldDuration < 5, string.format("and keeps what is dug: %.1f seconds left", digPrompt.HoldDuration))
+	press()
+	pass(digPrompt.HoldDuration)
+	rocks, earth = gone()
+	release()
+	signals.DigPromptTriggered:Fire()
+	pass(0.5)
+	check(rocks == 9 and earth == 0 and walks and playing == nil, "the hold ends just after the last rock")
+	check(digPrompt.Enabled and string.find(digPrompt.ActionText, "Shovel") ~= nil and not doorPrompt.Enabled, "then: " .. digPrompt.ActionText)
+	press()
+	pass(0.2)
+	check(playing == "Dig_Shovel" and asked[#asked] == "HoldDigTool Shovel", "with the shovel")
+	pass(1.5)
+	check(select(2, gone()) == 2, "a heap a scoop")
+	check(mine:FindFirstChild("Spoil1").Transparency == 0, "and it piles up at the side")
+	pass(digPrompt.HoldDuration - 1.7)
+	release()
+	pass(2)
+	check(asked[#asked] == "DigMine" and not digPrompt.Enabled and doorPrompt.Enabled and walks, "dug out: " .. told)
+	check(mine:FindFirstChild("Glow").Material.Name == "Neon", "the lamp is lit")
+	current.unlocks = {}
+	changed:Fire()
+	check(gone() == 0 and select(2, gone()) == 0 and digPrompt.Enabled and not doorPrompt.Enabled and mine:FindFirstChild("Boulder1").Transparency == 0, "buried again, all of it is back")
+	env.game, env.task, env.os, place.Raycast = oldGame, oldTask, oldOs, oldRay
+	for name in fakes do
+		stubs[name] = nil
+	end
+	table.clear(loaded)
+end
+
+-- The tools in the hand, by the same sum as the clips were made with.
+do
+	local Tool = load(node("src/shared/Models/DigTool"))
+	for name, length in { Pickaxe = 4.4, Shovel = 4.75 } do
+		local character = Instance.new("Model")
+		local hand = Instance.new("Part")
+		hand.Name, hand.Size, hand.CFrame = "RightHand", Vector3.new(1, 0.3, 1), CFrame.new(3, 5, 7) * CFrame.Angles(0.3, 1, 0)
+		hand.Parent = character
+		Tool.hold(character, name)
+		Tool.hold(character, name)
+		local count, body = 0, nil :: any
+		for _, d in character:GetDescendants() do
+			if d.Name == "Body" then
+				count, body = count + 1, d
+			end
+		end
+		check(count == 1 and not body.Anchored and not body.CanCollide and body:FindFirstChildOfClass("Weld") ~= nil, name .. ": one, in the hand")
+		local at = (hand.CFrame * Tool.inHand(name, 0.3)):ToObjectSpace(body.CFrame)
+		check(math.abs(at.Position.Y - length / 2) < 0.05 and math.abs(at.Position.X) < 0.02 and math.abs(at.Position.Z) < 0.07 and body.Size.Y > 4.3, string.format("%s: the handle's foot is at its origin (%.2f, %.2f, %.2f)", name, at.X, at.Y, at.Z))
+		Tool.hold(character, nil)
+		check(character:FindFirstChild("DigTool") == nil, name .. ": put away")
+	end
+end
 
 -------------------------------------------------------------------------------
 print("-- the way through")
@@ -310,6 +545,14 @@ local env0 = env.typeof
 env.typeof = function(v)
 	return if type(v) == "table" then "Instance" else typeof(v)
 end
+local held: { [any]: string? }, delayed = {}, {} :: { () -> () }
+local RealTool = load(node("src/shared/Models/DigTool"))
+stubs.DigTool = { isTool = RealTool.isTool, hold = function(character, tool)
+	held[character] = tool
+end }
+env.task.delay = function(_, f)
+	table.insert(delayed, f)
+end
 local Travel = load(node("src/server/Services/TravelService"))
 local Mine = load(node("src/server/Services/MineService"))
 env.typeof = env0
@@ -328,7 +571,7 @@ local function person(perks: boolean): any
 		body.CFrame = cf
 	end }
 	local who = { Name = "Somebody", Character = character, body = body, perks = perks, RequestStreamAroundAsync = function() end, GetAttribute = function() end }
-	saves[who] = { unlocks = {} }
+	saves[who] = { unlocks = {}, levels = { speed = { level = 300 }, strength = { level = 300 } } }
 	return who
 end
 local function state(who: any): any
@@ -368,8 +611,27 @@ for _, perks in { false, true } do
 	ok, why = ask(who, "DigMine")
 	check(not ok, "from far off: " .. why)
 	who.body.CFrame = CFrame.new(MINE.dig)
-	check(ask(who, "DigMine") and state(who).unlocks.mine and not state(who).unlocks.world2, "dug out")
+	if not perks then
+		saves[who].levels.strength.level = 299
+		ok, why = ask(who, "DigMine")
+		check(not ok and not state(who).unlocks.mine and not ask(who, "HoldDigTool", { tool = "Pickaxe" }), "Speed 300, Strength 299: " .. why)
+		saves[who].levels = { speed = { level = 299 }, strength = { level = 900 } }
+		check(not ask(who, "DigMine"), "Speed 299 isn't enough either")
+		saves[who].levels = { speed = { level = 300 }, strength = { level = 300 } }
+	else
+		saves[who].levels = { speed = { level = 1 }, strength = { level = 1 } }
+	end
+	check(not ask(who, "HoldDigTool", { tool = "Hammer" }) and not ask(who, "HoldDigTool", { tool = 5 }) and held[who.Character] == nil, "no other tools")
+	check(ask(who, "HoldDigTool", { tool = "Pickaxe" }) and held[who.Character] == "Pickaxe", "the pickaxe in hand")
+	check(ask(who, "HoldDigTool", { tool = "Shovel" }) and held[who.Character] == "Shovel", "then the shovel")
+	delayed[#delayed - 1]()
+	check(held[who.Character] == "Shovel", "the pickaxe's time running out doesn't take the shovel")
+	delayed[#delayed]()
+	check(held[who.Character] == nil, "but its own does")
+	ask(who, "HoldDigTool", { tool = "Shovel" })
+	check(ask(who, "DigMine") and held[who.Character] == nil and state(who).unlocks.mine and not state(who).unlocks.world2, "dug out")
 	who.body.CFrame = CFrame.new(MINE.door)
+	saves[who].levels = { speed = { level = 1 }, strength = { level = 1 } } -- a rebirth
 	check(ask(who, "EnterMine") and Travel.worldOf(who) == 2, "and in")
 	local at = who.body.CFrame.Position
 	check(cave.zoneAt(at) == 1 and math.abs(at.Y - cave.ORIGIN.Y - OFF - 3) < 1.5, string.format("on the floor of World 2's first zone (%.1f)", at.Y - cave.ORIGIN.Y))

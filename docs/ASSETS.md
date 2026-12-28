@@ -227,7 +227,8 @@ tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole 
 The ground colours of the savannah are the terrain materials Snow, Salt, Sand, Concrete and
 Sandstone, recoloured in `Atmosphere.luau`. Don't paint terrain with them anywhere else.
 
-A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2: one model in 22 parts. The
+A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one model in 22 parts, and the
+`W1_MinePickaxe` and `W1_MineShovel` that players dig it out with. The
 `Boulder`, `Plank` and `Dirt` parts are what players dig away, `Spoil` is the soil that piles up beside it,
 and `Void` marks the doorway. After importing it, run `sortAssets()` and `bake()`.
 

@@ -9,17 +9,19 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 | 7 Bone Canyon, 8 Lava Fields, 9 Golden City of Agartha | the Core | `world2_core.py` |
 
 ## The way in
-1. At the end of World 1's last zone stands an abandoned mine, buried in rocks, planks and soil. The player holds its prompt for 7 seconds in all, and the pieces come away one after another. Letting go keeps what is dug.
+1. At the end of World 1's last zone stands an abandoned mine, buried in rocks, planks and soil. Digging it out takes 300 in Speed and in Strength (`Worlds.MINE_LEVEL`), and two holds of the prompt: with a pickaxe each blow takes a rock or a plank (7 seconds), then with a shovel each scoop takes a heap of soil (5.5 seconds). The tools come out by themselves. Letting go keeps what is dug.
 2. Its lamp lights up, and holding the prompt again takes them to World 2's first zone, past the hub and the Mine Gate.
 3. A dead portal stands there. Holding its prompt links it, and from then on every world portal goes to World 2.
 
-Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no link to use the portals. **Bury the mine again** on the admin panel's second page starts it over.
+Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine again** on the admin panel's second page starts it over.
 
 | File | What |
 |---|---|
 | `src/shared/Config/Worlds.luau` | `UNLOCKS`, and each world's `unlock` and `unlockHint` (what a locked world says in the portal menu). Another world can be locked the same way |
 | `src/shared/Config/World1Layout.luau` `MINE`, `World2Layout.luau` `LINK_*` | Where the mine, the arrival and the portal are |
 | `src/server/Services/MineService.luau` | The requests |
+| `src/shared/Models/DigTool.luau` | The pickaxe and shovel in the player's right hand (`HoldDigTool`), which everybody sees |
+| `assets/animation/dig_r15.py` | The two clips, `Dig_Pickaxe` and `Dig_Shovel` (`src/shared/Clips/Dig.luau`), and how the tools sit in the hand (`Config/DigPoses.luau`) |
 | `src/client/AbandonedMine.luau`, `LinkPortal.luau` | What the player sees: the digging, and the portal dead and waking |
 
 Check: `lune run tests/mine/check.luau`

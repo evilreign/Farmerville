@@ -41,6 +41,9 @@ Worlds.UNLOCKS = {
 	world2 = true, -- linked the portal in World 2's first zone (World2Layout.LINK_PORTAL_CFRAME)
 }
 
+-- The Speed and the Strength it takes to dig out the mine. An admin with their perks on needs neither.
+Worlds.MINE_LEVEL = 300
+
 Worlds.HOME = 0
 Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
 -- What a new player starts with, by Worlds.ticketKey. Anyone who later has no way
