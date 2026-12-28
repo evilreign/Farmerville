@@ -12,6 +12,13 @@ local Net = require(Services.Net)
 
 Net.createRemotes()
 
+-- A restart sends everyone past an empty server on their way to a new one.
+local RestartService = require(Services.RestartService)
+if RestartService.isStopover() then
+	RestartService.runStopover()
+	return
+end
+
 local function timed(label: string, fn: () -> ())
 	local t0 = os.clock()
 	local ok, err = pcall(fn)
@@ -170,6 +177,7 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
+RestartService.start()
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end

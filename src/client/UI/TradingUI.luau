@@ -1,6 +1,6 @@
 -- Hank's Trading Post (docs/ORDERS.md), drawn as wooden signs and paper notes.
 --   TradingUI.start(player)       hooks the prompts and the show stand
---   TradingUI.openMenu(anchor?)   Hank's three choices: orders, sell what you hold, sell all
+--   TradingUI.openMenu(anchor?)   Hank's four choices: orders, sell what you hold, sell all, sell animals (SellAnimals.luau)
 --   TradingUI.openOrders(anchor?) the board: ten orders, and advertising an item
 --
 -- Prices and orders come from Shared/Config/Orders.luau and PlayerState.orders;
@@ -21,6 +21,7 @@ local Good = require(Shared.Models.Good)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local AnimalCard = require(script.Parent.AnimalCard)
+local SellAnimals = require(script.Parent.SellAnimals)
 local Window = require(script.Parent.Window)
 local Viewport = require(script.Parent.Viewport)
 local Notifications = require(script.Parent.Notifications)
@@ -1001,18 +1002,27 @@ local function choice(parent: Instance, order: number, style: string, onClick: (
 end
 
 function TradingUI.openMenu(anchor: BasePart?)
+	local low = Window.room().Y < 520 -- a phone on its side: two by two
 	Window.open({
 		name = MENU,
 		bare = true,
-		width = 520,
-		height = 440,
+		width = if low then 780 else 520,
+		height = if low then 346 else 524,
 		build = function(win)
 			local board = woodenWindow(win, Orders.TRADER.title)
 			stayNear(win, anchor)
 			local speech = paper({ Name = "Speech", Position = UDim2.fromOffset(34, 68), Size = UDim2.new(1, -68, 0, 78), Parent = board })
 			local words = centred({ Name = "Words", FontFace = Fonts.bodyBold, TextSize = 18, TextColor3 = Colors.woodText, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), Parent = speech })
 			local column = C.frame({ Name = "Choices", Position = UDim2.fromOffset(34, 160), Size = UDim2.new(1, -68, 1, -180), Parent = board })
-			Theme.list(column, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Center)
+			if low then
+				local grid = Instance.new("UIGridLayout")
+				grid.CellSize = UDim2.new(0.5, -5, 0, 74)
+				grid.CellPadding = UDim2.fromOffset(10, 10)
+				grid.SortOrder = Enum.SortOrder.LayoutOrder
+				grid.Parent = column
+			else
+				Theme.list(column, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Center)
+			end
 
 			local confirming, sending = false, false
 			local refresh: () -> ()
@@ -1054,6 +1064,11 @@ function TradingUI.openMenu(anchor: BasePart?)
 					refresh()
 				end
 			end)
+			local setAnimals, animalsApi = choice(column, 4, "wood", function()
+				SellAnimals.open(anchor, function()
+					TradingUI.openMenu(anchor)
+				end)
+			end)
 
 			function refresh()
 				local ready = fillable()
@@ -1062,7 +1077,11 @@ function TradingUI.openMenu(anchor: BasePart?)
 					confirming = false
 				end
 				local key = heldKey()
+				local animals = #SellAnimals.sellable()
 				heldApi.button.Visible = not confirming
+				animalsApi.button.Visible = not confirming
+				animalsApi.setEnabled(animals > 0 and not sending)
+				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "You have no animals to sell")
 				ordersApi.setEnabled(not sending)
 				heldApi.setEnabled(key ~= nil and not sending)
 				allApi.setEnabled(count > 0 and not sending)
