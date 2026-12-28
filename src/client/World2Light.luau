@@ -2,7 +2,8 @@
 -- Light and air in World 2, the cave. Under rock there is no sky, so while this player's
 -- camera is in the cave their own Lighting changes: an even light without sun shadows (the
 -- rock overhead would leave everything black), and haze in the colour of the zone. It
--- fades from zone to zone, and goes back to the farm's daylight outside.
+-- fades from zone to zone, and goes back to the farm's daylight outside. A dark shell round the
+-- whole cave hides the sky where the rock hasn't come in or isn't drawn yet.
 --   World2Light.start()
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,9 @@ local World2Light = {}
 
 local FADE = 120 -- studs on each side of a gate
 local LOOK_EVERY = 0.1
+local SHELL_GAP, SHELL_TOP, SHELL_BOTTOM = 12, 230, -40 -- studs outside the rock; highest and lowest point
+local SHELL_SHADE = 0.4 -- of the haze's colour
+local LONGEST = 2000 -- Roblox makes no part longer than 2048
 
 type Look = { ambient: Color3, haze: Color3, density: number, tint: Color3 }
 
@@ -63,7 +67,40 @@ local function lookAt(looks: { Look }, z: number): Look
 	return here
 end
 
+local function buildShell(): Folder
+	local folder = Instance.new("Folder")
+	folder.Name = "CaveShell"
+	local out = Layout.EDGE_WIDTH + SHELL_GAP
+	local x = Layout.VALLEY_HALF_WIDTH + out
+	local z0, z1 = Layout.VALLEY_END_Z - out, Layout.HUB_RADIUS + out
+	local function wall(from: Vector3, to: Vector3)
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = Color3.fromRGB(52, 46, 50)
+		part.Size = to - from + Vector3.one
+		part.CFrame = CFrame.new(Layout.toWorld(0, 0, 0) + (from + to) / 2)
+		part.Parent = folder
+	end
+	for _, z in { z0, z1 } do
+		wall(Vector3.new(-x, SHELL_BOTTOM, z), Vector3.new(x, SHELL_TOP, z))
+	end
+	local pieces = math.ceil((z1 - z0) / LONGEST)
+	for i = 1, pieces do
+		local a, b = z0 + (z1 - z0) * (i - 1) / pieces, z0 + (z1 - z0) * i / pieces
+		for _, side in { -x, x } do
+			wall(Vector3.new(side, SHELL_BOTTOM, a), Vector3.new(side, SHELL_TOP, b))
+		end
+		for _, y in { SHELL_BOTTOM, SHELL_TOP } do
+			wall(Vector3.new(-x, y, a), Vector3.new(x, y, b))
+		end
+	end
+	return folder
+end
+
 function World2Light.start()
+	local shell: Folder? = nil
 	local saved: { { inst: Instance, props: { [string]: any } } }? = nil
 	local looks: { Look }? = nil
 
@@ -93,6 +130,13 @@ function World2Light.start()
 		since = 0
 		local camera = workspace.CurrentCamera
 		local inside = camera ~= nil and Layout.contains(camera.CFrame.Position)
+		if inside then
+			-- Before anything else: this can't wait for what the server sends.
+			shell = shell or buildShell();
+			(shell :: Folder).Parent = workspace
+		elseif shell then
+			shell.Parent = nil
+		end
 		if not inside then
 			if saved then
 				for _, entry in saved do
@@ -120,6 +164,9 @@ function World2Light.start()
 		end
 		local look = lookAt(looks, Layout.toLocal((camera :: Camera).CFrame.Position).Z)
 		set(Lighting, { Ambient = look.ambient, OutdoorAmbient = look.ambient })
+		for _, part in (shell :: Folder):GetChildren() do
+			(part :: BasePart).Color = Color3.new():Lerp(look.haze, SHELL_SHADE)
+		end
 		set(air, { Density = look.density, Color = look.haze, Decay = look.haze, Haze = 0, Glare = 0 })
 		set(color, { TintColor = look.tint })
 	end)

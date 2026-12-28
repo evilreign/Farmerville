@@ -183,6 +183,92 @@ player.Character.root.Position = Vector3.new(1000, -450, 0)
 World.run(3)
 check("falling off the world: the animal isn't lost", free("a1") == nil and animal("a1") == horse and atHome("a1", horse) == nil, free("a1") or atHome("a1", horse))
 
+-- Roblox deletes what falls to the bottom of the world, before the server has seen it fall.
+local function deleted(what: string, model: any)
+	local rec = server.PlayerData.get(player).animals[1]
+	local size, name = rec.size, rec.name
+	for _, part in model.inside do
+		part:Destroy()
+	end
+	if what == "all of it" then
+		model:Destroy()
+	else
+		player.Character.humanoid.Died:Fire()
+	end
+	server.respawn(player)
+	World.run(3)
+	local new = animal("a1")
+	check(what .. " deleted under its rider: a new one stands on the farm", new ~= nil and new ~= model and free("a1") == nil and atHome("a1", new) == nil, if new then free("a1") or atHome("a1", new) else "it is gone")
+	check("  the same animal, once", new ~= nil and new:GetAttribute("Size") == size and rec.name == name and #server.animals() == 4 and #server.PlayerData.get(player).animals == 4, #server.animals())
+	horse = new
+end
+again("deleted")
+deleted("all of it", horse)
+again("deleted in part")
+deleted("a part", horse)
+check("  and it can be ridden again", again("anew") and horse:GetAttribute("RiddenBy") == 1)
+
+print("-- through the ground")
+do
+	local Ground = server.run("src/shared/Util/Ground")
+	local root = player.Character.root
+	local lift = seat.height + seat.lift + Riding.sitting(player.Character)
+	Ground.override = function()
+		return 0
+	end
+	root.Position, root.CFrame = Vector3.new(1005, -60, -30), CFrame.new(1005, -60, -30)
+	root.AssemblyLinearVelocity = Vector3.new(0, -150, 0)
+	World.run(0.3)
+	check("under the map: back on top, still riding", near(root.CFrame.Position.Y, lift + 0.2) and root.AssemblyLinearVelocity.Y == 0 and horse:GetAttribute("RiddenBy") == 1, root.CFrame.Position)
+	Ground.override = nil
+	root.Position = Vector3.new(1005, -200, -30)
+	root.AssemblyLinearVelocity = Vector3.new(0, -400, 0)
+	World.run(0.3)
+	check("falling fast: off long before the bottom", free("a1") == nil, free("a1"))
+	root.AssemblyLinearVelocity = Vector3.zero
+	World.run(3)
+	check("  and home", animal("a1") == horse and atHome("a1", horse) == nil, atHome("a1", horse))
+end
+
+print("-- the check against flying")
+do
+	local watch = server.real("AdminService")._watch
+	local root = player.Character.root
+	local lift = seat.height + seat.lift + Riding.sitting(player.Character)
+	server.workspace.Raycast = function(_, from)
+		return { Position = Vector3.new(from.X, 0, from.Z) }
+	end
+	local clock = 0
+	local function hang(who: any)
+		table.clear(server.told)
+		who.Character.root.Position = Vector3.new(1005, 60, -30)
+		who.Character:PivotTo(CFrame.new(1005, 60, -30))
+		for _ = 0, 4 do -- the last one is when it steps in
+			watch(who, clock)
+			clock += 1
+		end
+	end
+	hang(player)
+	check("on foot: put on the ground and told", near(root.CFrame.Position.Y, 4) and #server.told == 1, root.CFrame.Position)
+	again("in the air")
+	hang(player)
+	check("riding: put down at the animal's height, not told off", near(root.CFrame.Position.Y, lift + 0.2) and #server.told == 0 and horse:GetAttribute("RiddenBy") == 1, root.CFrame.Position)
+	local friend = server.join(2)
+	World.run(3)
+	stand(5, -30)
+	friend.Character:PivotTo(CFrame.new(1007, 3, -30))
+	server.ask("HopOn", friend, { rider = 1 })
+	World.run(0.2)
+	check("a passenger", friend:GetAttribute(Riding.WITH) == 1)
+	hang(friend)
+	check("  is left alone", near(friend.Character.root.CFrame.Position.Y, 60) and #server.told == 0 and friend:GetAttribute(Riding.WITH) == 1, friend.Character.root.CFrame.Position)
+	server.leave(friend)
+	server.workspace.Raycast = function() end
+	stand(5, -30)
+	ask("RideAnimal", "a1", false)
+	World.run(3)
+end
+
 again("putting away")
 ask("StoreAnimal", "a1", false)
 check("putting it in the inventory", player:GetAttribute("Riding") == nil and player.Character.humanoid.HipHeight == 2 and animal("a1") == nil)
@@ -608,6 +694,48 @@ do
 	check("still on its back: over they go", Client.still(from, Vector3.new(0.4, 11, 0.2), spot))
 	check("  also when they dropped straight down", Client.still(from, Vector3.new(0, 3, 0), spot))
 	check("  not once they are there, or walk on", not Client.still(from, spot, spot) and not Client.still(from, Vector3.new(9, 3, 2), spot))
+end
+
+print("-- one jump at a time")
+do
+	-- A jump as Roblox does it, holding the button all the way, on ground that rises by `slope` studs/s.
+	local function jumps(fps: number, slope: number, seconds: number): number
+		local y, rise, ground, jumped, still, count = 0, 0, 0, nil :: number?, 0, 0
+		local now, dt = 0, 1 / fps
+		while now < seconds do
+			still = if math.abs(rise) < 0.5 then still + dt else 0
+			if Client.isDown(if jumped then now - jumped else nil, if y - ground < 1 then y - ground else nil, rise, still) then
+				count += 1
+				jumped, rise = now, 50
+			end
+			for _ = 1, 8 do
+				ground += slope * dt / 8
+				rise -= 196.2 * dt / 8
+				y += rise * dt / 8
+				if y <= ground then
+					y, rise = ground, slope
+				end
+			end
+			now += dt
+		end
+		return count
+	end
+	-- As many as fit in, each all the way up and down; a frame late at every landing.
+	local function fit(fps: number, slope: number, count: number): boolean
+		local air = 2 * (50 - slope) / 196.2
+		return count <= math.ceil(3 / air) and count >= math.floor(3 / (air + 2 / fps))
+	end
+	for _, fps in { 20, 30, 60, 144 } do
+		local count = jumps(fps, 0, 3)
+		check(`holding jump for 3 s at {fps} frames/s: only from the ground`, fit(fps, 0, count), count)
+	end
+	local count = jumps(60, 15, 3)
+	check("  also uphill, and it can still jump there", fit(60, 15, count), count)
+	check("just pushed off: not again", not Client.isDown(0.02, 0.3, 45, 0))
+	check("in the air: not again, up or down", not Client.isDown(0.25, 6, 1, 0) and not Client.isDown(0.4, nil, -20, 0))
+	check("off a ledge without a jump: not in the air either", not Client.isDown(nil, nil, -20, 0))
+	check("running over bumps: any time", Client.isDown(nil, 0.4, 12, 0) and Client.isDown(nil, -0.3, -12, 0))
+	check("standing on an edge with nothing under its middle", Client.isDown(nil, nil, 0, 0.3) and Client.isDown(1, nil, 0, 0.3))
 end
 
 print("-- clips that never loaded")

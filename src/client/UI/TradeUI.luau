@@ -3,6 +3,9 @@
 --   TradeUI.start(player, isBusy, makeRoom)   isBusy(): a chase or a minigame has the screen;
 --                                 makeRoom(): stop building, a trade is opening
 --   TradeUI.toggle()              the Trade button: the list of players, or the trade going on
+--   TradeUI.askState(other) -> (string, boolean, boolean)   what a button for asking this player
+--                                 says, whether it works now, and whether they are asking you
+--   TradeUI.ask(other) -> boolean   asks them, or says yes when they asked first
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -884,6 +887,32 @@ end
 local askedUntil: { [number]: number } = {} -- by user id
 local askers: { { userId: number, name: string, displayName: string, till: number } } = {}
 
+function TradeUI.askState(other: any): (string, boolean, boolean)
+	local asksMe = false
+	for _, asker in askers do
+		asksMe = asksMe or asker.userId == other.UserId
+	end
+	if other:GetAttribute(Trading.ATTRIBUTE) then
+		return "Trading", false, asksMe
+	elseif other:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) then
+		return "Busy", false, asksMe
+	elseif asksMe then
+		return "Say yes!", true, true
+	elseif (askedUntil[other.UserId] or 0) > os.clock() then
+		return "Asked...", false, false
+	end
+	return "Ask to trade", true, false
+end
+
+function TradeUI.ask(other: any): boolean
+	askedUntil[other.UserId] = os.clock() + Trading.ASK_SECONDS
+	local ok = Net.call("AskTrade", { userId = other.UserId }).ok
+	if not ok then
+		askedUntil[other.UserId] = nil
+	end
+	return ok
+end
+
 local function openList()
 	Window.open({
 		name = LIST,
@@ -910,10 +939,7 @@ local function openList()
 				C.label({ Name = "PlayerName", Text = other.DisplayName, FontFace = Fonts.western, TextSize = layout.text + 1, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(76, 9), Size = UDim2.new(1, -268, 0, 30), Parent = row })
 				C.label({ Name = "Account", Text = "@" .. other.Name, FontFace = Fonts.bodyBold, TextSize = if layout.phone then 18 else 15, TextColor3 = Colors.woodTextDim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(76, 38), Size = UDim2.new(1, -268, 0, 24), Parent = row })
 				local _, api = woodButton({ Name = "Ask", text = "Ask", style = "gold", art = true, textSize = layout.text, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(172, 52), Parent = row, onClick = function()
-					askedUntil[other.UserId] = os.clock() + Trading.ASK_SECONDS
-					if not Net.call("AskTrade", { userId = other.UserId }).ok then
-						askedUntil[other.UserId] = nil
-					end
+					TradeUI.ask(other)
 				end })
 				return { row = row, api = api }
 			end
@@ -930,21 +956,8 @@ local function openList()
 					here[other] = true
 					rows[other] = rows[other] or addRow(other)
 					local one = rows[other]
-					local asksMe = false
-					for _, asker in askers do
-						asksMe = asksMe or asker.userId == other.UserId
-					end
+					local text, on, asksMe = TradeUI.askState(other)
 					one.row.LayoutOrder = if asksMe then i - 1000 else i -- on top
-					local text, on = "Ask to trade", true
-					if other:GetAttribute(Trading.ATTRIBUTE) then
-						text, on = "Trading", false
-					elseif other:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) then
-						text, on = "Busy", false
-					elseif asksMe then
-						text = "Say yes!"
-					elseif (askedUntil[other.UserId] or 0) > os.clock() then
-						text, on = "Asked...", false
-					end
 					one.api.setText(text)
 					one.api.setEnabled(on)
 				end

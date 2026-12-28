@@ -5,6 +5,7 @@
 --   local practice = Practice.new({ [itemId] = count }, itemsFolder)
 --   practice:call(name, payload) -> { ok, error? }   answers in the server's place
 --   practice:count(itemId), practice:owns(model), practice:find(itemId) -> Model?
+--   practice.wanted     the one of them the lesson asks to pick now, if any: only that one can be
 --   practice.did[what]   how often: every call's name, and Turn, Cancel, Snap, Tab_<id>
 --   practice:clean()     takes it all off the farm again
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +23,7 @@ function Practice.new(inventory: { [string]: number }, itemsFolder: () -> Instan
 		itemsFolder = itemsFolder,
 		models = {} :: { [string]: Model }, -- by uid
 		did = {} :: { [string]: number },
+		wanted = nil :: Model?,
 		nextId = 0,
 	}, Practice)
 end
