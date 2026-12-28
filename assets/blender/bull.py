@@ -17,6 +17,13 @@ Motor6Ds at JOINTS, so they all play the same clips (assets/animation/bull_rig.p
     Body    trunk, saddle, handle        Tail
     Head    neck, skull, horns, sockets  Jaw     EyeL, EyeR  (glowing red, they roll about in the sockets)
     GlowPad, GlowBody, GlowHead          glowing trim that some looks have
+    Glow2Pad, Glow2Body, ...             the same in the look's second colour
+    WingL, WingR                         wings, which beat by themselves (clip Bull_Wings)
+    Orbit                                what floats round the bull; turns about the upright line through its joint (clip Bull_Orbit)
+    Halo                                 what stands behind the rider; turns like a wheel about the line through its joint from nose to tail
+                                         (all four can have Glow and Glow2 parts too: GlowWingL, Glow2Halo)
+
+The eighteen bulls of World 2 are in bull_w2/, made by the same rules.
 
 Keep JOINTS the same as Shared/Training/BullRig.luau (there x = -x, y = z, z = y, because the game faces -Z).
 """
@@ -40,6 +47,7 @@ V, TAU, sol = B.V, math.tau, P.sol
 JOINTS = {
     "Turn": (0, 0, 0.5), "Piston": (0, 0, 0.5), "Body": (0, 0, 2.35), "Tail": (0, 2.72, 3.95),
     "Head": (0, -2.05, 3.95), "Jaw": (0, -3.35, 3.78), "EyeR": (-0.47, -3.8, 4.62), "EyeL": (0.47, -3.8, 4.62),
+    "WingR": (-0.95, 1.45, 4.3), "WingL": (0.95, 1.45, 4.3), "Orbit": (0, 0, 3.6), "Halo": (0, 2.6, 6.6),
 }
 SEAT = (0, 0.35, 4.62)       # where the rider sits
 GRIP = (0, -0.72, 5.0)       # the handle their left hand holds
@@ -221,8 +229,9 @@ def base_bull(s, t):
             c = V(sx * 1.01, y, 2.2)
             body.lathe([(w * 0.78, -0.14), (w * 0.86, 0.0), (w * 0.78, 0.14)], 12, m, at=c)
             body.lathe([(w * 0.4, -0.3), (w * 0.44, -0.12)], 10, "steel_l", at=c)
-    gear(body, (1.28, 1.72, 3.56), 0.46, 0.2, 10, m2, stud)
-    gear(body, (-1.28, 1.72, 3.56), 0.46, 0.2, 10, m2, stud)
+    if t.get("gears", True):
+        gear(body, (1.28, 1.72, 3.56), 0.46, 0.2, 10, m2, stud)
+        gear(body, (-1.28, 1.72, 3.56), 0.46, 0.2, 10, m2, stud)
 
     # Saddle, girth and the handle
     shell(body, TRUNK, -0.55, 1.25, t["blanket"], 0.05, 5)
@@ -261,6 +270,8 @@ def base_bull(s, t):
         head.lathe([(0.44, -0.55), (0.48, 0.16), (0.42, 0.24), (0.36, 0.16), (0.36, 0.02)], 16, m, M=M, caps=False)
         head.lathe([(0.365, 0.05), (0, 0.04)], 16, "socket", M=M)
         head.beam((sx * 0.08, -4.14, 4.86), (sx * 1.0, -3.88, 5.24), 0.46, 0.22, (0, -0.35, 1), t["brow"], 0.05)    # scowl
+        if not t.get("ears", True):
+            continue
         ear = [(sx * a, b, c) for a, b, c in ((0.72, -2.95, 4.86), (1.1, -2.98, 4.98), (1.5, -3.02, 4.86), (1.72, -3.04, 4.62))]
         head.tube(curve(ear, 3), [0.13, 0.18, 0.22, 0.25, 0.27, 0.26, 0.23, 0.18, 0.11, 0.04], h, 7)
         head.cyl(0.16, 0.16, (sx * 0.84, -3.0, 4.62) if sx > 0 else (sx * 0.84 - 0.16, -3.0, 4.62), stud, 8, "X")
@@ -275,16 +286,21 @@ def base_bull(s, t):
         for i in range(3):
             jaw.box((0.17, 0.15, 0.17), (sx * (0.1 + i * 0.13), -4.72 + i * 0.05, 3.68), "tooth", 0.02)
 
-    # Tail
-    pts = curve([(0, 2.7, 3.95), (0, 3.15, 4.12), (0, 3.45, 3.7), (0, 3.55, 3.05), (0, 3.7, 2.5)], 3)
-    tail.tube(pts, [0.15 - 0.006 * i for i in range(len(pts))], t["tail"], 7)
-    tail.lathe([(0.05, 0.4), (0.2, 0.15), (0.24, -0.15), (0.14, -0.5), (0, -0.75)], 8, t["tuft"], M=Matrix.Translation((0, 3.72, 2.42)) @ Matrix.Rotation(0.2, 4, "X"))
+    if not t.get("own_tail"):                                         # own_tail: the look makes one itself
+        plain_tail(tail, t)
 
     # Eyes: a glowing red lens on the front of an unseen ball round the joint
     for name in ("EyeL", "EyeR"):
         x, y, z = JOINTS[name]
         M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.copysign(0.32, x), 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
         s.part(name).lathe([(0.21, 0.24), (0.2, 0.31), (0.13, 0.37), (0, 0.39)], 14, "eye", M=M)
+
+
+def plain_tail(tail, t):
+    pts = curve([(0, 2.7, 3.95), (0, 3.15, 4.12), (0, 3.45, 3.7), (0, 3.55, 3.05), (0, 3.7, 2.5)], 3)
+    tail.tube(pts, [0.15 - 0.006 * i for i in range(len(pts))], t["tail"], 7)
+    tail.lathe([(0.05, 0.4), (0.2, 0.15), (0.24, -0.15), (0.14, -0.5), (0, -0.75)], 8, t["tuft"], M=Matrix.Translation((0, 3.72, 2.42)) @ Matrix.Rotation(0.2, 4, "X"))
+
 
 
 def mat(s, edge, top, seam=None, r=6.4, h=0.5, segs=12):
