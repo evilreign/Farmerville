@@ -645,6 +645,12 @@ AnimalStats.SPECIES = {
 			tagline = "Watch the spikes",
 		},
 	},
+	-- World 2, zone 4 (Glowcap Forest)
+	-- World 2, zone 5 (Crystal Caverns)
+	-- World 2, zone 6 (Frozen Vault)
+	-- World 2, zone 7 (Bone Canyon)
+	-- World 2, zone 8 (Lava Fields)
+	-- World 2, zone 9 (Golden City)
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).

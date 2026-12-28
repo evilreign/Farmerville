@@ -5,6 +5,7 @@
 -- 3. The advice names the level a rebirth needs, and is only for who is at the limit.
 -- 4. The top levels of each later rebirth get dearer at least as fast as it raises XP.
 -- 5. Every run, bull, lasso and pair of boots gives at least 2.1 times the XP of the one before, and costs more.
+--    There are eighteen runs and bulls, and up to eighteen more for World 2.
 local Levels = require("../../src/shared/Config/Levels")
 local fs = require("@lune/fs")
 
@@ -61,7 +62,7 @@ check("a level always has a price", Levels.needed(5000) < math.huge)
 check("level 200 costs over 5,000 times level 50", Levels.needed(200) / Levels.needed(50) > 5000, Levels.needed(200) / Levels.needed(50))
 
 local source = fs.readFile("src/shared/Config/Upgrades.luau")
-for id, count in { race = 18, bull = 18, lasso = 11, boots = 11 } do
+for id, range in { race = { 18, 36 }, bull = { 18, 36 }, lasso = { 11, 11 }, boots = { 11, 11 } } do
 	local from = assert(string.find(source, 'id = "' .. id .. '"', 1, true))
 	local list = string.sub(source, from, string.find(source, "\n\t},", from, true))
 	local before, least, tiers = nil :: number?, math.huge, 0
@@ -75,7 +76,7 @@ for id, count in { race = 18, bull = 18, lasso = 11, boots = 11 } do
 		before = now
 		tiers += 1
 	end
-	check(string.format("%s: %d tiers, each dearer and at least 2.1 times the one before", id, count), tiers == count and dearerEach and least >= 2.1, least)
+	check(string.format("%s: %d tiers, each dearer and at least 2.1 times the one before", id, tiers), tiers >= range[1] and tiers <= range[2] and dearerEach and least >= 2.1, least)
 end
 
 if failed > 0 then

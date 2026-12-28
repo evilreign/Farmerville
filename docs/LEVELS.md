@@ -121,9 +121,10 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 7 | 700 | World 2 zones 7 and 8 |
 | 8 | 850 | World 2 zone 9, so everything there is |
 
-In the simulation a normal player digs out the mine after about 6 hours, first catches a World 2 Zone 9 animal after 9.5 and has every animal of both worlds
-after 11.4 (casual: 7.4, 11.6 and 14.1). They have all boots and lassos after about 9.8 hours, so none are missing for World 2,
-but after that coins have little left to buy.
+In the simulation a normal player digs out the mine after about 6 hours. World 2 is planned with runs and bulls 19 to 36
+and dearer levels from 300 up, which come in one update: then a normal player first catches a World 2 Zone 9 animal after
+about 10.9 hours and has every animal of both worlds after 11.8 (casual: 7.4, 13.4 and 14.4). They have all boots and
+lassos after about 10.8 hours, so none are missing for World 2.
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of a limit of 30, plus 30 for each rebirth (`Levels.clean`), so 10 of 10 becomes 30. If a level comes to need less XP
