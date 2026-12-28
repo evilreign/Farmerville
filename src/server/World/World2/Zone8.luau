@@ -159,9 +159,9 @@ local function build(kit: Types.Kit, zone)
 		local highest = 0
 		for turn = 0, 7 do
 			local a = turn * math.pi / 4
-			highest = math.max(highest, kit.ceilingY(x + math.cos(a) * PLATE_REACH * scale, z + math.sin(a) * PLATE_REACH * scale))
+			highest = math.max(highest, kit.headroom(x + math.cos(a) * PLATE_REACH * scale, z + math.sin(a) * PLATE_REACH * scale))
 		end
-		local lift = highest + PLATE * scale - (kit.ceilingY(x, z) + 2.5)
+		local lift = highest + PLATE * scale - (kit.headroom(x, z) + 2.5)
 		if model and lift > 0 then
 			model:PivotTo(model:GetPivot() + Vector3.new(0, lift, 0))
 		end

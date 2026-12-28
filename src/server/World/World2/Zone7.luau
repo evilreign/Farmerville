@@ -60,7 +60,7 @@ local function build(kit: Types.Kit, zone)
 	for _, p in PILLARS do
 		local side, at = p[1], zone.top - p[2]
 		local x = side * (layout.halfWidth(at, side) - p[3])
-		local scale = (kit.ceilingY(x, at) + 2) / PILLAR
+		local scale = (kit.headroom(x, at) + 2) / PILLAR
 		kit.put("W2_BoneCanyonPillar", x, at, kit.facing(-side, 0), { scale = scale })
 		-- The ceiling rises away from the wall: a head of rock closes the gap on that side.
 		kit.hang("W2_BoneCanyonCap", x - side * 4, at, kit.facing(-side, 0), { scale = scale })
