@@ -454,24 +454,24 @@ def amber(s):
     # The fence: ferns and stumps, and the old tree broken open
     r = s.part("Ring")
     for i, (a, H, L) in enumerate(((62, 1.1, 0.8), (124, 1.7, 1.1), (236, 1.9, 1.2), (298, 1.2, 0.9))):
-        x, y = arc(6.85, a, a, 1)[0]
+        x, y = arc(6.8, a, a, 1)[0]
         bark(r, (x, y, 0), 0.78, ((0, 1.25), (0.35, 1.0), (H, 0.94)), "amber_bark", i, 12, 0.06, 0, "amber_wood")
         M = Matrix.Translation((x, y, H)) @ Matrix.Rotation(i * 1.3, 4, "Z")
         lump(r, M, 0.86, L * 0.9, "amber_a")
-        lump(r, Matrix.Translation(arc_v(6.85, a + 5.5, H - 0.05)) @ Matrix.Rotation(2.0 + i, 4, "Z"), 0.42, L * 0.62, "amber_l")
+        lump(r, Matrix.Translation(arc_v(6.8, a + 5.5, H - 0.05)) @ Matrix.Rotation(2.0 + i, 4, "Z"), 0.42, L * 0.62, "amber_l")
         lump(gp, Matrix.Translation(arc_v(6.95 - 0.5, a, H + 0.3)) @ Matrix.Diagonal((1, 1, 1, 1)), 0.4, L * 0.6, "amber_glow")
         d = V(-x, -y, 0).normalized()                                  # it ran down the side towards the bull
         drip(r, V(x, y, H + 0.05) + d * 0.66, H * 0.75, 0.2, "amber_a")
         drip(r, V(x, y, H + 0.05) + V(-d.y, d.x, 0) * 0.62 + d * 0.3, H * 0.5, 0.16, "amber_l")
     for i, (a, H) in enumerate(((93, 3.5), (150, 5.2), (210, 5.2), (267, 3.5))):
-        x, y = arc(6.5, a, a, 1)[0]
+        x, y = arc(6.45, a, a, 1)[0]
         t = math.atan2(y, x) + math.pi / 2
         for m, (e, q, da) in enumerate(((1, 1.0, 0.15), (-1, 0.86, -0.1), (1, 0.62, -0.75), (-1, 0.66, 0.85), (0, 0.8, 0.0))):       # a crown of leaves, the lowest ones inwards
             if m == 4 and H < 5:
                 continue
             yaw = t if e > 0 else t + math.pi if e < 0 else t - math.pi / 2
             frond(r, (x, y, 0), yaw + da, H * q, H * (0.44 if m < 2 else 0.32 if m < 4 else 0.18), H * 0.165, ("amber_fern", "amber_fern", "amber_fern_l", "amber_fern_l", "amber_fern_l")[m])
-    x, y = arc(6.55, 180, 180, 1)[0]
+    x, y = arc(6.5, 180, 180, 1)[0]
     rows = []                                                         # a leaning trunk with deep folds in its bark, broken off at a slant
     for z, q, dx in ((0, 1.3, 0), (0.5, 1.1, 0), (1.5, 0.95, 0.06), (2.8, 0.9, 0.16), (4.0, 0.96, 0.2), (4.7, 1.04, 0.2)):
         rows.append([V(dx + math.cos(a) * q * g * 1.25, y + 0.05 + math.sin(a) * q * g * 0.95, z + (0 if z < 4.5 else 0.5 + 0.55 * math.cos(a - 0.4) + 0.35 * (i % 4 == 0)))

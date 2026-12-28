@@ -17,7 +17,7 @@ PAINTS = {
     "mammoth_shadow": sol((22, 52, 96), (36, 74, 124), 0.8), "mammoth_glow": sol((110, 226, 255), (200, 250, 255), 0.4),
     "aurora_night": sol((22, 28, 92), (42, 54, 138), 0.7), "aurora_mid": sol((48, 78, 178), (82, 122, 222), 0.6), "aurora_star": sol((150, 196, 246), (222, 242, 255), 0.5),
     "aurora_horn": sol((206, 214, 236), (250, 252, 255), 0.5), "aurora_horn_d": sol((74, 84, 140), (118, 130, 190), 0.6), "aurora_silver": sol((150, 164, 200), (214, 224, 246), 0.5),
-    "aurora_plum": sol((104, 44, 132), (152, 78, 180), 0.6), "aurora_sky": sol((14, 20, 88), (30, 42, 132), 0.9), "aurora_rock": sol((54, 64, 116), (90, 104, 164), 0.9),
+    "aurora_veil": sol((132, 62, 214), (206, 120, 252), 0.6), "aurora_plum": sol((104, 44, 132), (152, 78, 180), 0.6), "aurora_sky": sol((14, 20, 88), (30, 42, 132), 0.9), "aurora_rock": sol((54, 64, 116), (90, 104, 164), 0.9),
     "aurora_glow": sol((60, 255, 160), (150, 255, 200), 0.4), "aurora_glow2": sol((220, 100, 255), (240, 160, 255), 0.4),
 }
 GLOWS = ("scorpion_glow", "scorpion_glow2", "mammoth_glow", "aurora_glow", "aurora_glow2")
@@ -468,7 +468,7 @@ def aurora(s):
             rows.append([V(*BL.arc(q + o, a, a, 1)[0], z) for o, z in ((-0.05, foot), (-0.05, (foot + top) / 2), (0, top), (0.05, (foot + top) / 2), (0.05, foot))])
         k.loft(rows, key)
     for a0, a1, lo, hi, rays in ((74, 134, 1.3, 4.7, 2), (131, 229, 1.5, 6.1, 3), (226, 286, 1.3, 4.7, 2)):
-        sheet(vp, "aurora_glow2", 1, a0, a1, lo, hi, rays, 0.5)
+        sheet(r, "aurora_veil", 1, a0, a1, lo, hi, rays, 0.5)
         sheet(gp, "aurora_glow", -1, a0 + 2, a1 - 2, lo - 0.3, lo + (hi - lo) * 0.74, rays, 0.0)
 
 

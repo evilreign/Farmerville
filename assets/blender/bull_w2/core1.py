@@ -574,7 +574,7 @@ def phoenix(s):
     r = s.part("Ring")
     def blaze(a, H, q, inner=True):
         """A flame of three tongues, tangent to the ring, leaning to the side q."""
-        x, y = BL.arc(6.75, a, 0, 1)[0]
+        x, y = BL.arc(6.7, a, 0, 1)[0]
         d = V(x, y, 0).normalized()
         c, tn = V(x, y, 0), V(-d.y, d.x, 0) * q
         def lick(kit, key, off, h, w, curl, out, t):
@@ -588,7 +588,7 @@ def phoenix(s):
         lick(g2p, light, 0.05, H * 0.4, H * 0.12, 0.14, -0.34, 0.2)
     def glass(a, H, w):
         for off, f, l in ((0, 1, 0.1), (4.5, 0.62, 0.3), (-4.5, 0.5, -0.34)):
-            x, y = BL.arc(6.8, a + off, 0, 1)[0]
+            x, y = BL.arc(6.73, a + off, 0, 1)[0]
             d = V(x, y, 0).normalized()
             BL.shard(r, (x, y, -0.05), V(0, 0, 1) + V(-d.y, d.x, 0) * l + d * 0.06, H * f, w * (0.6 + 0.4 * f), "phoenix_obsidian", 5)
     for a, H in ((74, 2.6), (106, 3.7), (138, 4.9)):
@@ -597,8 +597,8 @@ def phoenix(s):
             glass((a + 16) * q, H * 0.72, 0.5)
     glass(63, 1.5, 0.45)
     glass(-63, 1.5, 0.45)
-    c = V(0, 7.0, 1.95)
-    r.lathe([(1.0, 0.0), (1.05, 0.35), (0.8, 0.75), (0.55, 0.9)], 9, "phoenix_obsidian", at=(0, 6.95, 0))
+    c = V(0, 6.94, 1.95)
+    r.lathe([(1.0, 0.0), (1.05, 0.35), (0.8, 0.75), (0.55, 0.9)], 9, "phoenix_obsidian", at=(0, 6.9, 0))
     egg = [(math.sin(math.pi * i / 12) * (1.0 - 0.13 * math.cos(math.pi * i / 12) * -1 * -1), -math.cos(math.pi * i / 12) * 1.32) for i in range(13)]
     egg[0], egg[-1] = (0, -1.32), (0, 1.32)
     r.lathe(egg[:5], 18, orange, at=c, caps=False)
@@ -611,7 +611,7 @@ def phoenix(s):
             return egg[e][0] + (egg[e + 1][0] - egg[e][0]) * (j - e) + o
         feather([(gp if i % 2 else r, fire if i % 2 else red, 1)], [M @ V(shell(z, 0.02), sw, z) for z, sw in ((-0.75, 0), (-0.2, -0.06), (0.3, 0.05), (0.85 if i % 2 else 0.6, 0.16))], 0.82, M.to_3x3() @ V(1, 0, 0.1), 0.05, FLAME)
     for x, H, curl in ((-1.35, 4.6, -1), (1.35, 4.6, 1), (0, 6.0, 1)):
-        p = V(x, 7.35 if x else 7.6, 0)
+        p = V(x, 7.15 if x else 7.48, 0)
         for kit, key, f, w, y, t in ((r, red if x else deep, 1, 0.3, 0, 0.26), (gp, fire, 0.74, 0.17, -0.24, 0.2)):
             feather([(kit, key, 1)], [p + V(0, y, 0), p + V(curl * 0.25, y, H * f * 0.3), p + V(curl * -0.1, y, H * f * 0.62), p + V(curl * 0.36, y, H * f * 0.84), p + V(curl * 0.4, y, H * f)], H * w, (0, -1, 0), t, FLAME, 0, True)
 

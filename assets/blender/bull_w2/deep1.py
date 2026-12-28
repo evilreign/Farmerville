@@ -2,6 +2,7 @@
 import math
 from mathutils import Matrix, Vector
 from bull_w2 import BL
+from bull_w2.mine2 import cut, facet, place, standing
 
 V, TAU, sol = BL.V, math.tau, BL.sol
 TRUNK, SKULL, on_trunk, curve, arc = BL.TRUNK, BL.SKULL, BL.on_trunk, BL.curve, BL.arc
@@ -15,9 +16,22 @@ PAINTS = {
     "moonmoth_plum": sol((104, 40, 92), (152, 72, 132), 0.6), "moonmoth_silk": sol((146, 62, 132), (200, 112, 180), 0.6), "moonmoth_gold": sol((206, 168, 96), (248, 222, 156), 0.6),
     "moonmoth_night": sol((34, 40, 92), (60, 70, 134), 0.9), "moonmoth_pool": sol((16, 34, 84), (32, 66, 128), 1.6), "moonmoth_wave": sol((60, 118, 176), (96, 164, 208), 0.8),
     "moonmoth_glow": sol((160, 255, 200), (200, 255, 220), 0.4), "moonmoth_glow2": sol((255, 224, 130), (255, 240, 180), 0.4),
+    "prism_white": sol((206, 216, 240), (238, 244, 255), 0.5), "prism_clear": sol((236, 243, 255), (255, 255, 255), 0.4), "prism_shade": sol((158, 172, 216), (192, 204, 238), 0.5),
+    "prism_silver": sol((138, 146, 176), (196, 204, 226), 0.5), "prism_silver_d": sol((84, 90, 124), (122, 130, 164), 0.5), "prism_velvet": sol((44, 32, 104), (74, 56, 150), 0.6),
+    "prism_floor": sol((196, 206, 236), (226, 234, 252), 0.8), "prism_glow": sol((190, 250, 255), (230, 255, 255), 0.3), "prism_glow2": sol((255, 90, 214), (255, 150, 232), 0.3),
 }
-GLOWS = ("glowcap_glow", "glowcap_glow2", "moonmoth_glow", "moonmoth_glow2")
-SHINE = {"Glowcap": ((70, 240, 235), (164, 92, 255)), "Moonmoth": ((120, 245, 165), (255, 214, 104))}
+HUES = {"red": (238, 44, 70), "orange": (255, 126, 28), "yellow": (255, 206, 40), "green": (44, 200, 96), "blue": (34, 158, 246), "indigo": (74, 84, 232), "violet": (168, 70, 236)}
+for _n, _c in HUES.items():                                            # each colour of the rainbow: deep, clear and nearly white
+    for _s, _q in (("a", 0.0), ("b", 0.3), ("c", 0.68)):
+        _m = tuple(int(v + (255 - v) * _q) for v in _c)
+        PAINTS["prism_%s_%s" % (_n, _s)] = sol(tuple(int(v * 0.88) for v in _m), _m, 0.4)
+for _k in PAINTS:
+    if _k.startswith("prism_") and "silver" not in _k:                # cut crystal has a fine light edge, not a worn one
+        BL.B.FINISH[_k] = dict(ao_amt=0.35, edge_amt=0.1)
+RAINBOW = tuple(HUES)
+CLEAR = ("prism_shade", "prism_white", "prism_white", "prism_clear")
+GLOWS = ("glowcap_glow", "glowcap_glow2", "moonmoth_glow", "moonmoth_glow2", "prism_glow", "prism_glow2")
+SHINE = {"Glowcap": ((70, 240, 235), (164, 92, 255)), "Moonmoth": ((120, 245, 165), (255, 214, 104)), "Prism": ((130, 240, 255), (255, 70, 205))}
 
 
 # ---------------------------------------------------------------------------
@@ -352,4 +366,131 @@ def moonmoth(s):
         gp.lathe([(0, 0.0), (0.18, -0.12), (0.27, -0.42), (0.18, -0.72), (0, -0.98)], 10, "moonmoth_glow", at=m - V(0, 0, 0.12))
 
 
-LOOKS = {"Glowcap": glowcap, "Moonmoth": moonmoth}
+# ---------------------------------------------------------------------------
+def hue(i):
+    n = "prism_" + RAINBOW[i % 7]
+    return (n + "_a", n + "_b", n + "_c", "prism_clear")
+
+
+def blade(k, M, h, rows, n=6, off=0.25):
+    """A cut crystal along z. rows: (height as a share of h, radius, paints of the faces that start there); its point is off the middle."""
+    ring = lambda z, r: [M @ V(math.cos(TAU * i / n) * r, math.sin(TAU * i / n) * r, z * h) for i in range(n)]
+    tip = M @ V(rows[-1][1] * off, 0, h)
+    for i, (z, r, keys) in enumerate(rows):
+        lo = ring(z, r)
+        hi = ring(*rows[i + 1][:2]) if i + 1 < len(rows) else None
+        c = M @ V(0, 0, h * (z + (rows[i + 1][0] if hi else 1)) / 2)
+        for j in range(n):
+            q = (j + 1) % n
+            facet(k, (lo[j], lo[q], hi[q], hi[j]) if hi else (lo[j], lo[q], tip), keys[(j * 2 + i) % len(keys)], c)
+
+
+def prism(s):
+    """Tier 27. Prism Breaker: a bull of clear cut crystal that breaks white light, red at the muzzle to violet at the tail."""
+    BL.base_bull(s, dict(metal="prism_silver", metal2="prism_silver_d", hide="prism_white", hide2="prism_red_b", stud="prism_silver", brow="prism_orange_a", blanket="prism_velvet",
+                         saddle="prism_velvet", saddle2="prism_silver", grip="prism_silver", gears=False, ears=False, own_tail=True, ring=False))
+    b, h, tl, o, gb, gh, g2h, gp = (s.part(n) for n in ("Body", "Head", "Tail", "Orbit", "GlowBody", "GlowHead", "Glow2Head", "GlowPad"))
+    # The coat: big facets, one colour to a band
+    cut(b, TRUNK, (-2.34, -2.0, -1.66), 8, (0.1, 0.3, 0.34), hue(2))
+    cut(b, TRUNK, (-1.66, -1.3, -0.96), 8, (0.34, 0.36, 0.2), hue(3))
+    cut(b, TRUNK, (1.28, 1.6, 1.96), 8, (0.2, 0.34, 0.36), hue(4))
+    cut(b, TRUNK, (1.96, 2.35, 2.74), 8, (0.36, 0.32, 0.18), hue(5))
+    facet(b, [V(math.cos(TAU * i / 8) * 0.8, 2.92, 3.6 + math.sin(TAU * i / 8) * 0.78) for i in range(8)], "prism_violet_b", (0, 2, 3.6))
+    cut(h, SKULL, (-2.3, -2.6, -2.95), 8, (0.08, 0.14, 0.14), CLEAR, 2.7)
+    cut(h, SKULL, (-2.95, -3.3, -3.72), 8, (0.14, 0.13, 0.04), hue(1), 2.7)
+    cut(h, SKULL, (-4.18, -4.5, -4.84), 8, (0.07, 0.16, 0.12), hue(0), 2.7)
+    for sx in (1, -1):
+        for y, i in ((1.62, 4), (-1.45, 3)):                           # knees like cut stones
+            blade(b, Matrix.Translation((sx * 0.9, y, 3.3)) @ Matrix.Rotation(sx * -0.16, 4, "Y") @ Matrix.Rotation(math.pi, 4, "X"), 1.9, ((0.0, 0.5, hue(i)), (0.2, 0.74, hue(i)), (0.55, 0.52, CLEAR)), 7, 0.0)
+        # Horns: six-sided, sweeping out and up, the whole rainbow in each
+        c = curve([(sx * 0.5, -2.95, 4.95), (sx * 1.35, -2.9, 5.0), (sx * 2.35, -3.0, 5.35), (sx * 3.05, -3.3, 6.2), (sx * 3.2, -3.7, 7.35)], 2)
+        rad = (0.5, 0.52, 0.5, 0.47, 0.43, 0.38, 0.32, 0.25)
+        rings = []
+        for i in range(8):
+            d = (c[i + 1] - c[max(i - 1, 0)]).normalized()
+            M = place(c[i], d, (0, 0, 1) if abs(d.z) < 0.9 else (0, 1, 0))
+            u = V(0, -1, 0)
+            u = (u - d * u.dot(d)).normalized()
+            w = d.cross(u)
+            rings.append([c[i] + (u * math.cos(TAU * j / 6) + w * math.sin(TAU * j / 6)) * rad[i] for j in range(6)])
+        for i in range(7):
+            k, keys = (gh, ("prism_glow",)) if i == 6 else (h, CLEAR if i == 0 else (hue(i - 1)[0], hue(i - 1)[1], hue(i - 1)[1], hue(i - 1)[2]))
+            for j in range(6):
+                q = (j + 1) % 6
+                facet(k, (rings[i][j], rings[i][q], rings[i + 1][q], rings[i + 1][j]), keys[(j * 2 + i) % len(keys)], (c[i] + c[i + 1]) / 2)
+        for j in range(6):
+            facet(gh, (rings[7][j], rings[7][(j + 1) % 6], c[8]), "prism_glow", c[7])
+        # Blades over the shoulders, short in front and swept back
+        for y, a, L, i in ((-2.0, 34, 1.25, 2), (-1.5, 58, 1.7, 3), (-1.35, 96, 1.35, 4)):
+            p = on_trunk(y, sx * a, 0.0)
+            d = V(p.x * 0.75, 0.75, (p.z - 3.6) * 0.75 + 0.15)
+            blade(b, towards(p, d, 0.3), L, ((0.0, 0.26, CLEAR), (0.42, 0.35, hue(i))), 6)
+    # A fan of long blades behind the saddle, red on one side to violet on the other
+    root = V(0, 2.1, 4.0)
+    for i in range(7):
+        a = math.radians((i - 3) * 25)
+        d = V(math.sin(a), 0.5 - 0.05 * abs(i - 3), math.cos(a) + 0.12).normalized()
+        L = (3.1, 3.7, 4.3, 4.9, 4.3, 3.7, 3.1)[i]
+        M = towards(root + d * 0.2, d, 0.4)
+        blade(b, M, L, ((0.0, 0.2, CLEAR), (0.34, 0.36, CLEAR), (0.62, 0.42, hue(i))), 6)
+    for sx in (1, -1):
+        blade(gb, towards(V(sx * 0.35, 2.75, 4.35), V(sx * 0.22, 0.75, 0.8)), 1.5, ((0.0, 0.16, ("prism_glow",)), (0.6, 0.24, ("prism_glow",))), 6)
+    # The stone in the forehead, magenta light in a clear setting
+    M = place((0, -3.5, 5.2), (0, -0.62, 1), (0, 1, 1))
+    tri = [M @ V(math.sin(TAU * i / 3) * 0.62, math.cos(TAU * i / 3) * 0.62 - 0.1, 0.0) for i in range(3)]
+    h.tube(tri, 0.13, "prism_clear", 6, closed=True)
+    facet(g2h, [M @ V(math.sin(-TAU * i / 3) * 0.55, math.cos(TAU * i / 3) * 0.55 - 0.1, 0.05) for i in range(3)], "prism_glow2", M @ V(0, 0, -0.4))
+    # Tail: three long crystals, one hung from the other
+    for p, d, L, r, keys in (((0, 2.7, 4.0), (0, 1, 0.3), 1.15, 0.22, hue(5)), ((0, 3.62, 4.25), (0, 0.6, -1), 1.35, 0.24, hue(6)), ((0, 4.25, 3.2), (0, 0.12, -1), 1.8, 0.36, hue(6))):
+        blade(tl, towards(V(*p), d), L, ((0.0, r * 0.5, CLEAR), (0.35, r, keys)), 6, 0.0)
+    # Six slim crystals that float round the bull
+    for i, q in enumerate((0, 1, 2, 3, 4, 6)):
+        a = TAU * i / 6 + 0.3
+        z = (1.15, 1.6)[i % 2]
+        p = V(math.sin(a) * 5.05, -math.cos(a) * 5.05, z)
+        M = Matrix.Translation(p) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(0.16, 4, "Y") 
+        blade(o, M, 1.25, ((0.0, 0.3, hue(q)), (0.3, 0.36, hue(q))), 6, 0.0)
+        blade(o, M @ Matrix.Rotation(math.pi, 4, "X"), 0.6, ((0.0, 0.3, CLEAR),), 6, 0.0)
+
+    # The mat: a beam of white light comes in from the back and leaves the prism in the middle as a rainbow
+    BL.mat(s, "prism_silver", "prism_floor", None)
+    p, r = s.part("Pad"), s.part("Ring")
+    pt = lambda R, a, z: V(math.sin(math.radians(a)) * R, -math.cos(math.radians(a)) * R, z)
+    for i in range(7):                                                 # facing front, 24 degrees each
+        a0, a1 = -84 + 24 * i, -60 + 24 * i
+        n = 4
+        for lo, hi, key in ((1.9, 4.2, "_a"), (4.2, 5.42, "_b")):
+            line = [pt(lo, a0 + (a1 - a0) * j / n, 0) for j in range(n + 1)] + [pt(hi, a1 - (a1 - a0) * j / n, 0) for j in range(n + 1)]
+            p.loft([[V(v.x, v.y, z) for v in line] for z in (0.42, 0.53)], "prism_%s%s" % (RAINBOW[i], key))
+    for sx in (1, -1):                                                 # quiet facets on the other half
+        for i, (a0, a1) in enumerate(((94, 120), (120, 146), (146, 166))):
+            facet(p, (pt(1.9, sx * a0, 0.5), pt(5.4, sx * (a0 + a1) / 2, 0.5), pt(1.9, sx * a1, 0.5))[::sx], CLEAR[(0, 1, 3)[i]], pt(3, sx * (a0 + a1) / 2, 0.2))
+    line = [pt(1.9, 170, 0), pt(1.9, 190, 0), pt(5.42, 184, 0), pt(5.42, 176, 0)]
+    gp.loft([[V(v.x, v.y, z) for v in line] for z in (0.44, 0.56)], "prism_glow")
+
+    # The fence: great clear crystals leaning outward, each with one colour burning in its point
+    for i, (a, H, w) in enumerate(((58, 2.5, 0.62), (82, 3.3, 0.7), (107, 4.1, 0.78), (133, 4.9, 0.84), (227, 4.9, 0.84), (253, 4.1, 0.78), (278, 3.3, 0.7), (302, 2.5, 0.62))):
+        q = i if i < 4 else i - 1
+        S = standing(a, 6.72)
+        out = V(S.translation.x, S.translation.y, 0).normalized()
+        side = V(-out.y, out.x, 0)
+        blade(r, towards(S.translation, out * 0.09 + V(0, 0, 1), a), H, ((0.0, w * 0.8, CLEAR), (0.45, w, CLEAR), (0.68, w * 0.94, hue(q))), 6)
+        for e, L in ((1, 0.46), (-1, 0.34)):                            # smaller ones at its foot
+            blade(r, towards(S.translation + side * e * w * 0.95 - out * 0.1, side * e * 0.38 + out * 0.05 + V(0, 0, 1), a + e), H * L, ((0.0, 0.3, hue(q)), (0.55, 0.38, CLEAR)), 6)
+    # and behind him the prism itself: a great triangle with light along its inside
+    S = standing(180, 6.85)
+    cor = [S @ V(x, y, 0) for x, y in ((-2.35, 0.3), (2.35, 0.3), (0, 5.3))]
+    for i in range(3):
+        A, C = cor[i], cor[(i + 1) % 3]
+        d = (C - A).normalized()
+        M = towards(A - d * 0.2, d)
+        L = (C - A).length + 0.4
+        inn = (sum(cor, V(0, 0, 0)) / 3 - (A + C) / 2).normalized()
+        blade(r, M, L, ((0.0, 0.42, CLEAR), (0.12, 0.5, CLEAR), (0.5, 0.5, CLEAR), (0.88, 0.46, CLEAR)), 6, 0.0)
+        gp.tube([A + d * 1.3 + inn * 0.5, C - d * 1.3 + inn * 0.5], 0.1, "prism_glow", 6)
+    for i in range(7):                                                 # the colours leave it at the foot, side by side
+        x = -1.35 + 0.45 * i
+        blade(r, S @ Matrix.Translation((x, 0, 0.25)) @ Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Rotation((i - 3) * 0.14, 4, "Y"), 1.5 + 0.3 * (3 - abs(i - 3)), ((0.0, 0.2, hue(i)), (0.6, 0.27, hue(i))), 6, 0.0)
+
+
+LOOKS = {"Glowcap": glowcap, "Moonmoth": moonmoth, "Prism": prism}

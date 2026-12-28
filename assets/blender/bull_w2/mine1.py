@@ -429,10 +429,10 @@ def drill(s):
     for i in range(8):
         a = TAU * (i + 0.5) / 8
         r.box((0.8, 0.62, 0.95), (2.4, 0, 0.12), "drill_org" if i % 2 else "drill_black", 0.07, M=M @ Matrix.Rotation(a, 4, "Z"))
-    crag(r, s.rng, (0, 7.5, 0), (2.35, 0.42, 5.9), "drill_rock_d")
-    for a, rad, w, H, key in ((153, 6.95, 1.15, 5.4, "drill_rock"), (207, 6.95, 1.15, 4.7, "drill_rock_l"), (136, 7.0, 1.15, 3.5, "drill_rock_l"), (224, 7.0, 1.15, 4.0, "drill_rock"),
-                              (119, 7.0, 1.15, 4.1, "drill_rock"), (241, 7.0, 1.15, 2.8, "drill_rock_d"), (102, 7.0, 1.1, 2.4, "drill_rock_d"), (258, 7.0, 1.1, 3.2, "drill_rock"),
-                              (86, 6.95, 1.0, 2.8, "drill_rock"), (274, 6.95, 1.0, 1.9, "drill_rock_l"), (72, 7.0, 0.75, 1.3, "drill_rock_l"), (288, 7.0, 0.75, 1.3, "drill_rock")):
+    crag(r, s.rng, (0, 7.44, 0), (2.35, 0.42, 5.9), "drill_rock_d")
+    for a, rad, w, H, key in ((153, 6.89, 1.15, 5.4, "drill_rock"), (207, 6.89, 1.15, 4.7, "drill_rock_l"), (136, 6.93, 1.15, 3.5, "drill_rock_l"), (224, 6.93, 1.15, 4.0, "drill_rock"),
+                              (119, 6.93, 1.15, 4.1, "drill_rock"), (241, 6.93, 1.15, 2.8, "drill_rock_d"), (102, 6.93, 1.1, 2.4, "drill_rock_d"), (258, 6.93, 1.1, 3.2, "drill_rock"),
+                              (86, 6.89, 1.0, 2.8, "drill_rock"), (274, 6.89, 1.0, 1.9, "drill_rock_l"), (72, 6.93, 0.75, 1.3, "drill_rock_l"), (288, 6.93, 0.75, 1.3, "drill_rock")):
         (x, y), = BL.arc(rad, a, a, 1)[:1]
         crag(r, s.rng, (x, y, 0), (w, 0.72, H), key, math.atan2(y, x) - math.pi / 2)
     for a in (64, 113, 247, 296):                                          # warning lamps
@@ -579,11 +579,11 @@ def geode(s):
             (231, 1.95, 1.85, 1.1, 0.0, ((0.16, 0.5, 0.2, 1.7, 0.27, A), (-0.27, 0.5, -0.4, 1.15, 0.2, B_), (0.48, 0.45, 1.0, 0.66, 0.14, C_), (-0.08, 0.36, -0.1, 0.62, 0.13, D))),
             (84, 1.45, 1.35, 0.9, 0.0, ((0.12, 0.5, 0.2, 1.65, 0.28, C_), (-0.26, 0.5, -0.45, 1.05, 0.2, B_))),
             (276, 1.45, 1.35, 0.9, 0.0, ((-0.12, 0.5, -0.2, 1.65, 0.28, A), (0.26, 0.5, 0.45, 1.05, 0.2, C_)))):
-        (x, y), = BL.arc(6.6, a, a, 1)[:1]
+        (x, y), = BL.arc(6.5, a, a, 1)[:1]
         M = outward(x, y, -0.12, turn) @ Matrix.Rotation(-0.06, 4, "X")
         geode_half(s, r, gp, g2p, M, w, H, deep, shards)
     for i, a in enumerate((106.5, 253.5, 153.5, 206.5)):                   # crystals and rock in the gaps
-        (x, y), = BL.arc(7.1, a, a, 1)[:1]
+        (x, y), = BL.arc(7.0, a, a, 1)[:1]
         o = V(x, y, 0).normalized()
         crag(r, rng, (x, y, 0), (0.95, 0.6, 0.5 if i < 2 else 0.8), "geode_rock", math.atan2(y, x) - math.pi / 2, 0.06)
         side = V(-o.y, o.x, 0) * (-1) ** i
