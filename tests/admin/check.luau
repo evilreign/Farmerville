@@ -19,7 +19,7 @@ World.run(5)
 local AdminList = server.real("AdminList", { ["src/server/Admins"] = { "player1" } })
 local blocked: string? = nil
 server.TravelService.addBlocker(function(player)
-	return if player == admin then blocked else nil
+	return if player == admin then blocked else player.chasing
 end)
 
 -- What the spawning asks ChaseService for, and how much room there is
@@ -45,11 +45,18 @@ end
 server.run("src/shared/Util/Ground").feetToPivot = function()
 	return 3
 end
+-- What happens to their tickets is in tests/ticket_refund.
+local passes: { any } = {}
+local Tickets = setmetatable({ brought = function(player, zone)
+	table.insert(passes, { player, zone or "none" })
+end }, { __index = function()
+	return function() end
+end })
 local Finish = { has = function(variant)
 	return variant == "Horse_Bay"
 end }
 -- AdminService is loaded with this in place of the look that nothing has here.
-local AdminService = server.real("AdminService", { ["src/shared/FinishLook"] = Finish })
+local AdminService = server.real("AdminService", { ["src/shared/FinishLook"] = Finish, ["src/server/Services/TicketService"] = Tickets })
 AdminService.start()
 
 local function ask(name: string, payload: any, who: any?, seconds: number?): any
@@ -62,10 +69,10 @@ local function ask(name: string, payload: any, who: any?, seconds: number?): any
 end
 
 print("-- who may")
-for _, request in { { "AdminSpawnExact", { variant = "Horse_Bay", size = 2 } }, { "AdminVisit", { userId = 2 } } } do
+for _, request in { { "AdminSpawnExact", { variant = "Horse_Bay", size = 2 } }, { "AdminVisit", { userId = 2 } }, { "AdminBring", { userId = 2 } } } do
 	check(request[1] .. ": not an admin with their perks off", ask(request[1], request[2]).error == "Admins only.")
 	friend:SetAttribute(AdminList.PERKS_ON, true)
-	check(request[1] .. ": nobody else", ask(request[1], request[2], friend).error == "Admins only.")
+	check(request[1] .. ": nobody else", ask(request[1], if request[2].userId then { userId = 1 } else request[2], friend).error == "Admins only.")
 	friend:SetAttribute(AdminList.PERKS_ON, nil)
 end
 check("nothing came of it", #spawned == 0)
@@ -190,6 +197,77 @@ admin:SetAttribute("InMinigame", nil)
 friend.Character.humanoid.Health = 0
 refused("someone who just died", 2, "on their feet")
 friend.Character.humanoid.Health = 100
+
+print("-- a player to the admin")
+local LoadedLayout = server.run("src/shared/Config/World1Layout")
+function friend.RequestStreamAroundAsync(_, position)
+	friend.streamed = position
+	friend.covered = friend:GetAttribute("BroughtTo")
+	World.task.wait(1)
+end
+local function bring(seconds: number?): any
+	return ask("AdminBring", { userId = 2 }, admin, seconds or 4)
+end
+local zone3 = LoadedLayout.toWorld(0, 0, (LoadedLayout.ZONES[3].top + LoadedLayout.ZONES[3].bottom) / 2)
+for name, spot in { ["on a farm"] = Vector3.new(900, 3, 40), ["in a zone of World 1"] = zone3 + Vector3.new(0, 3, 0) } do
+	put(friend, Vector3.new(0, 3, 0))
+	put(admin, spot)
+	floor = spot.Y - 3
+	table.clear(passes)
+	table.clear(trips)
+	table.clear(server.told)
+	result = bring()
+	check(name .. ": they stand beside the admin", result.ok and result.name == "Player2" and flat(at(friend), spot) < 5.01 and math.abs(at(friend).Y - spot.Y) < 0.01, tostring(at(friend)) .. " " .. tostring(result.error))
+	check(name .. ": the admin stays", at(admin) == spot)
+	check(name .. ": their screen was covered, and isn't any more", friend.covered == "Player1" and friend:GetAttribute("BroughtTo") == nil)
+	check(name .. ": they are told", #server.told == 1 and string.find(server.told[1], "Player1 brought you", 1, true) ~= nil, server.told[1])
+	local far = server.TravelService.worldOf(admin) ~= 0
+	check(name .. ": the lasso and the gates hear of it first", #passes == 1 and passes[1][1] == friend and passes[1][2] == (if far then 3 else "none") and #trips == (if far then 1 else 0), passes[1] and passes[1][2])
+end
+
+floor = 0
+put(admin, Vector3.new(900, 3, 40))
+local home = Vector3.new(0, 3, 0)
+put(friend, home)
+local function stays(name: string, words: string)
+	result = bring()
+	check("stays: " .. name, result ~= nil and not result.ok and string.find(result.error, words, 1, true) ~= nil and at(friend) == home and friend:GetAttribute("BroughtTo") == nil, result and result.error)
+end
+friend.chasing = "Finish the chase first!"
+stays("in a chase", "middle of a chase")
+friend.chasing = nil
+friend:SetAttribute("InMinigame", true)
+stays("in training", "is training")
+friend:SetAttribute("InMinigame", nil)
+friend.Character.humanoid.Health = 0
+stays("just died", "on their feet")
+friend.Character.humanoid.Health = 100
+admin:SetAttribute("InMinigame", true)
+stays("while the admin trains", "your training")
+admin:SetAttribute("InMinigame", nil)
+floor = -1e6
+stays("nothing under the admin", "no ground")
+put(admin, portal2 + Vector3.new(0, 3, 30))
+floor = portal2.Y
+stays("a world that isn't open", "isn't open yet")
+put(admin, Vector3.new(900, 150, 40))
+floor = 0
+result = bring()
+check("the admin is in the air: on the ground under them", result.ok and math.abs(at(friend).Y - 3) < 0.01, at(friend))
+put(friend, home)
+
+server.ask("AdminBring", admin, { userId = 2 }, function(answer)
+	result = answer
+end)
+World.run(1)
+check("a second time while they are on their way", string.find(tostring(bring(0.1).error), "already on their way", 1, true) ~= nil)
+friend.chasing = "Finish the chase first!"
+server.ask("AdminBring", admin, { userId = 2 })
+World.run(4)
+check("a chase began meanwhile: they stay in it", at(friend) == home and friend:GetAttribute("BroughtTo") == nil, at(friend))
+friend.chasing = nil
+put(admin, before)
+
 server.ask("AdminVisit", admin, { userId = 2 }, function(answer)
 	result = answer
 end)

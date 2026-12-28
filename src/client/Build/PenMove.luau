@@ -1,6 +1,7 @@
 -- The preview of "Move all": a whole closed pen in the player's hand (Shared/PenGroup says what
 -- goes along and where it fits, and the server's MovePen checks the same).
 --   PenMove.of(fence, plotModel, plotCF, groundY) -> pen?, why?   why: a key of PenGroup.WHY
+--   PenMove.joined(fence, plotModel, plotCF) -> { Model }   that fence and all it hangs together with
 --   pen.models          the placed models that go along
 --   pen.home            the point it is held at, on the ground
 --   pen:ghost()         a model of all of it, its base at the middle; stands at CFrame.new(home)
@@ -23,9 +24,9 @@ PenMove.__index = PenMove
 local GRID = 4 -- turned round a point of build mode's grid, the fences stay on it
 local TALL = 6 -- studs: where the sign over it hangs
 
-function PenMove.of(fence: Model, plotModel: Instance, plotCF: CFrame, groundY: number): (any, string?)
+-- What is placed on the plot, by uid, and its fences for FarmPens.
+local function read(plotModel: Instance, plotCF: CFrame): (any, { [string]: Model }, { any })
 	local items = plotModel:FindFirstChild("Items")
-	local uid = fence:GetAttribute("Uid")
 	local records, models, segments = {}, {}, {}
 	for _, model in if items then items:GetChildren() else {} do
 		local id, own = model:GetAttribute("ItemId"), model:GetAttribute("Uid")
@@ -42,6 +43,21 @@ function PenMove.of(fence: Model, plotModel: Instance, plotCF: CFrame, groundY: 
 			table.insert(segments, { id = own, a = middle - half, b = middle + half })
 		end
 	end
+	return records, models, segments
+end
+
+function PenMove.joined(fence: Model, plotModel: Instance, plotCF: CFrame): { Model }
+	local _, models, segments = read(plotModel, plotCF)
+	local out = {}
+	for uid in FarmPens.joined(segments, fence:GetAttribute("Uid")) do
+		table.insert(out, models[uid])
+	end
+	return out
+end
+
+function PenMove.of(fence: Model, plotModel: Instance, plotCF: CFrame, groundY: number): (any, string?)
+	local uid = fence:GetAttribute("Uid")
+	local records, models, segments = read(plotModel, plotCF)
 	if not records[uid] then
 		return nil, "open"
 	end

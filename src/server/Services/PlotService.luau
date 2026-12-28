@@ -60,6 +60,9 @@ PlotService.debugFills = nil :: { any }?
 -- Called with (player, group, motion) when a whole pen moves, after its things and before
 -- LayoutChanged: whoever keeps something in a pen takes it along (see PenGroup).
 PlotService.penMovers = {} :: { (any, PenGroup.Group, PenGroup.Motion) -> () }
+-- Asked with (player, before, after), the pens as they are and as they would be, before a group
+-- of fences is stored: how many animals that are held now would be able to get out?
+PlotService.penWatchers = {} :: { (any, FarmPens.Farm, FarmPens.Farm) -> number }
 -- Called with (player) just before a barn grows. The answer is called when the new barn
 -- stands there, before LayoutChanged. The saved spots of the animals went along in between.
 PlotService.barnGrowers = {} :: { (any) -> () -> () }
@@ -1657,6 +1660,54 @@ Net.register("Store", function(player, payload)
 	Feed.giveBack(data, rec.feed)
 	layoutChanged(state)
 	return { ok = true }
+end)
+
+-- "Store all": fence `uid` and every fence it hangs together with, gates too. What stands in the
+-- pen stays. Not while that would let an animal out. `count`: how many the player was shown.
+Net.register("StoreFences", function(player, payload)
+	local state, err = ownPlot(player)
+	if not state then
+		return Net.fail(err :: string)
+	end
+	local uid = Net.check.string(payload.uid)
+	local fence = uid and state.records[uid]
+	if not fence or Catalog.get(fence.id).category ~= "Fence" then
+		return Net.fail("That isn't a fence.")
+	end
+	local data = state.data
+	local pens = pensOf(state)
+	local group = FarmPens.joined(pens.segments, uid)
+	local rest, count = {}, 0
+	for _, segment in pens.segments do
+		if group[segment.id] then
+			count += 1
+		else
+			table.insert(rest, segment)
+		end
+	end
+	if payload.count ~= nil and payload.count ~= count then
+		return Net.fail("The fences have changed. Try again.")
+	end
+	local after = FarmPens.build(rest, data.barn, barnTierInfo(data))
+	local out = 0
+	for _, watcher in PlotService.penWatchers do
+		out += watcher(player, pens, after)
+	end
+	if out > 0 then
+		return Net.fail(if out == 1 then "An animal lives in there and could run away. Move it first." else string.format("%d animals live in there and could run away. Move them first.", out))
+	end
+	local left = {}
+	for _, rec in data.items do
+		if group[rec.uid] then
+			despawnItem(state, rec.uid)
+			data.inventory[rec.id] = (data.inventory[rec.id] or 0) + 1
+		else
+			table.insert(left, rec)
+		end
+	end
+	data.items = left
+	layoutChanged(state)
+	return { ok = true, stored = count }
 end)
 
 -- Land and barns for coins, only while Progression.BY_REBIRTH is false.

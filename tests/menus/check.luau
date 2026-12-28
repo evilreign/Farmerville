@@ -1,5 +1,5 @@
 -- The menus that used to be white panels: the animal menu, placing an animal, the animal index,
--- the suggestion board, the Admin menu, the inventory's cards and the naming screen. And the sign
+-- the suggestion board, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
 -- with the odds of a find, in the black bar over the chase's close-ups.
 --   lune run tests/menus/check.luau
 --   lune run tests/menus/check.luau out.json   also writes the screens for tests/build_screen/draw.js
@@ -1047,9 +1047,11 @@ end
 
 State.current.isAdmin = true
 on(PC)
-local visited: any = nil
+local visited: any, brought: any = nil, nil
 load("src/client/UI/AdminPanel").init(function(other)
 	visited = other
+end, function(other)
+	brought = other
 end)
 local admin = playerGui.FV_Admin
 fire(find(admin, "Toggle"), "Activated")
@@ -1157,8 +1159,16 @@ do
 	send("PlayerAdded")
 	check("admin players: both are there, by name", not find(admin, "Nobody").Visible and find(admin, "Visit_" .. dusty.Name).LayoutOrder < find(admin, "Visit_zoe_1").LayoutOrder and find(admin, "Visit_" .. player.DisplayName) == nil)
 	press("Visit_zoe_1", admin)
-	check("admin players: goes to the one that was pressed", visited == zoe)
+	check("admin players: goes to the one that was pressed", visited == zoe and brought == nil)
 	look("admin_players", PC, { "FV_Admin" })
+	visited = nil
+	press("Bring", admin)
+	look("admin_players_bring", PC, { "FV_Admin" })
+	press("Visit_zoe_1", admin)
+	check("admin players: or brings them", visited == nil and brought == zoe and find(admin, "Visit_zoe_1").Active)
+	press("Go", admin)
+	press("Visit_" .. dusty.Name, admin)
+	check("admin players: and back", visited == dusty and brought == zoe)
 	send("PlayerRemoving", zoe)
 	check("admin players: gone when they leave", find(admin, "Visit_zoe_1") == nil and find(admin, "Visit_" .. dusty.Name) ~= nil)
 	for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
@@ -1288,6 +1298,225 @@ for screenName, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright
 		film[name].scale = scale
 		gui:Destroy()
 	end
+end
+
+---------------------------------------------------------------------------
+-- The card of a trough, and the words over the "!" of one that animals can't use
+---------------------------------------------------------------------------
+do
+	local TroughCard = load("src/client/UI/TroughCard")
+	local function trough(id: string, more: { [string]: any })
+		local model = Instance.new("Model")
+		more.ItemId = id
+		more[if string.find(id, "^feed") then "FeedCapacity" else "WaterCapacity"] = 1
+		for key, value in more do
+			model:SetAttribute(key, value)
+		end
+		return model
+	end
+	local names = "Sir Fluffington the Third, Montgomery the Thunderer, Daisy and 12 more"
+	local everything = "Common 1200 · Uncommon 800 · Rare 400 · Epic 300 · Legendary 1200 · Mythic 650"
+	local cases = {
+		{ "water", trough("trough_wooden", { TroughActive = true, Water = 450 }), "Wooden Trough", "UNCOMMON", "450 / 600 water" },
+		{ "no_fence", trough("trough_plastic", { TroughActive = false, CantReach = "", Water = 0 }), "Plastic Trough", "COMMON", "Empty", "Needs a fence around it", "closed pen" },
+		{ "feed", trough("feedtrough_aluminum", { TroughActive = true, Feed = 620, FeedMix = "Common 120 · Rare 500" }), "Aluminum Food Trough", "RARE", "620 / 1,500 feed" },
+		{ "no_room", trough("feedtrough_gilded", { TroughActive = true, CantReach = names, Feed = 4550, FeedMix = everything }), "Gilded Wooden Food Trough", "LEGENDARY", "4,550 / 5,000 feed", "Animals can't reach it", "Sir Fluffington the Third" },
+	} :: { { any } }
+	for screenName, screen in { [""] = PC, _phone = PHONE, _small_phone = SMALL, _upright_phone = UPRIGHT } :: { [string]: any } do
+		on(screen)
+		for _, case in cases do
+			local name = "trough_" .. case[1] .. screenName
+			local gui, root = C.screen("FV_TroughCard", 28, true)
+			local card = TroughCard.create(root)
+			card.show(case[2], true)
+			card.moveTo(Vector2.new(screen[1] / 2 - 192 * math.max(C.currentScale, 0.8), 14))
+			look(name, screen, { "FV_TroughCard" })
+			local holder = card.holder
+			check(name .. ": name, rarity and amount", find(holder, "Title").Text == case[3] and find(find(holder, "Badges"), "Text").Text == case[4] and find(find(holder, "Meter"), "Amount").Text == case[5], find(find(holder, "Meter"), "Amount").Text)
+			local problem = find(holder, "Problem")
+			if case[6] then
+				check(name .. ": says what is wrong", problem ~= nil and find(problem, "What").Text == case[6] and string.find(find(problem, "Fix").Text, case[7], 1, true) ~= nil)
+				card.show(case[2], false)
+				check(name .. ": but only to its owner", find(holder, "Problem") == nil)
+			else
+				check(name .. ": nothing is wrong", problem == nil)
+			end
+			local rows = 0
+			for _, bag in load("src/shared/Config/Feed").BAGS do
+				local line = find(holder, "Feed_" .. bag.rarity)
+				local amount = string.match(tostring(case[2]:GetAttribute("FeedMix")), bag.rarity .. " (%d+)")
+				rows += if (line ~= nil) == (amount ~= nil) and (not line or (find(line, "FeedName").Text == bag.name and find(line, "Text").Text == string.upper(bag.rarity) and string.gsub(find(line, "Amount").Text, ",", "") == amount)) then 1 else 0
+			end
+			check(name .. ": each feed in it", rows == 6, rows)
+			gui:Destroy()
+		end
+	end
+
+	-- On the screen, off the pointer and off the prompts, wherever it points.
+	local bad = nil
+	for _, area in { Vector2.new(1280, 720), Vector2.new(1920, 1080), Vector2.new(844, 390) } do
+		for _, size in { Vector2.new(290, 130), Vector2.new(290, 240) } do
+			for x = 5, area.X - 5, 45 do
+				for y = 5, area.Y - 5, 35 do
+					local point = Vector2.new(x, y)
+					for _, taken in { {}, { { low = point - Vector2.new(135, 42), high = point + Vector2.new(135, 42) } } } do
+						local corner = TroughCard.spot(point, size, area, taken)
+						local far = corner + size
+						local out = corner.X < 0 or corner.Y < 0 or far.X > area.X or far.Y > area.Y
+						local room = area.Y > 700 -- a phone hasn't got it for everything at once
+						local over = x > corner.X and x < far.X and y > corner.Y and y < far.Y
+						for _, box in taken do
+							over = over or (corner.X < box.high.X and far.X > box.low.X and corner.Y < box.high.Y and far.Y > box.low.Y)
+						end
+						if out or (room and over) then
+							bad = bad or string.format("%s at %s on %s, %d taken: %s", tostring(size), tostring(point), tostring(area), #taken, tostring(corner))
+						end
+					end
+				end
+			end
+		end
+	end
+	check("a trough's card stays on the screen and off the prompts", bad == nil, bad)
+
+	-- Pointing with a mouse, a finger and a gamepad
+	on(PC)
+	local model, over = cases[2][2], true
+	local building, placer = nil :: any, load("src/client/Build/AnimalPlacer")
+	local tap: any, signsAt, explained = nil, nil :: any, nil :: any
+	stubs["src/client/Build/BuildMode"] = { getSession = function()
+		return building
+	end }
+	stubs["src/client/TouchTap"] = { connect = function(_, f)
+		tap = f
+	end }
+	stubs["src/client/TroughSigns"] = { at = function()
+		return signsAt
+	end, setExplained = function(which)
+		explained = which
+	end }
+	stubs["src/client/UI/HotbarShown"] = { HEIGHT = 70 }
+	local Placement = stubs["src/client/Build/Placement"]
+	local oldRaycast = Placement.raycast
+	Placement.raycast = function()
+		return if over then { Instance = model } else nil
+	end
+	Placement.placedModelFrom = function()
+		return model
+	end
+	model.Parent = playerGui
+	State.plotModel = function()
+		return playerGui
+	end
+	services.ProximityPromptService.PromptShown, services.ProximityPromptService.PromptHidden = signal("PromptShown"), signal("PromptHidden")
+	services.CollectionService.GetInstanceAddedSignal = function()
+		return signal("Tagged")
+	end
+	camera.WorldToViewportPoint = function()
+		return Vector3.new(700, 300, 20)
+	end
+	player.CharacterAdded = signal("CharacterAdded")
+	local where = Vector3.zero
+	player.Character = { GetPivot = function()
+		return CFrame.new(where)
+	end, ChildAdded = signal("ChildAdded"), ChildRemoved = signal("ChildRemoved"), FindFirstChildOfClass = function() end }
+	input.MouseEnabled = true
+	load("src/client/UI/WaterUI").start(player)
+	local holder = find(playerGui.FV_TroughCard, "TroughCard")
+	local function tick(): boolean
+		send("Heartbeat", 0.2)
+		return holder.Visible
+	end
+	check("a mouse on a trough shows its card", tick() and explained == model)
+	check("and what is wrong, for its owner", find(holder, "Problem") ~= nil)
+	over = false
+	check("off it, the card goes", not tick() and explained == nil)
+	signsAt = model
+	check("a mouse on the ! shows it too", tick())
+	signsAt, over = nil, true
+	building = { mode = "place" }
+	check("not while placing something", not tick())
+	building = { mode = "select" }
+	check("but it does in build mode", tick())
+	building = nil
+	placer.active = true
+	check("nor while placing an animal", not tick())
+	placer.active = false
+	AnimalPanel.show(animal("Chicken_White", "Peck", 1, { Food = 6, Water = 2, Grow = 100 }))
+	check("nor beside an animal's menu", not tick())
+	AnimalPanel.hide()
+	lastInput = Enum.UserInputType.Gamepad1
+	check("a gamepad: the trough in the middle of the view", tick())
+	where = Vector3.new(200, 0, 0)
+	check("a gamepad: not from far away", not tick())
+	lastInput, input.MouseEnabled = Enum.UserInputType.Touch, false
+	check("a finger: nothing without a tap", not tick())
+	tap(Vector2.new(100, 100))
+	check("a finger: a tap shows it", tick())
+	over = false
+	tap(Vector2.new(400, 100))
+	check("a finger: a tap beside it hides it", not tick())
+	lastInput = Enum.UserInputType.MouseMovement
+	Placement.raycast = oldRaycast
+	State.plotModel = function()
+		return nil
+	end
+
+	-- The words over the sign itself
+	stubs["src/client/TroughSigns"] = nil
+	stubs["src/client/Harvest"].disc = function(parent)
+		local disc = Instance.new("Frame")
+		disc.Parent = parent
+		return disc
+	end
+	stubs["src/client/Harvest"].lift = function()
+		return 0
+	end
+	stubs["src/client/Harvest"].SIGN_DISTANCE = 140
+	local plot = Instance.new("Model")
+	plot:SetAttribute("OwnerUserId", 1)
+	Placement.placedModelFrom = function(of)
+		return of, plot
+	end
+	local tag = load("src/shared/Config/Water").BLOCKED_TAG
+	local near, far = cases[2][2], cases[4][2]
+	for x, blocked in { near, far } do
+		local part = Instance.new("Part")
+		part.Name, part.Position, part.Parent = "Root", Vector3.new(x * 10, 0, 0), blocked
+		blocked.PrimaryPart = part
+		blocked:AddTag(tag)
+	end
+	services.CollectionService.GetInstanceRemovedSignal = function()
+		return signal("Untagged")
+	end
+	services.CollectionService.GetTagged = function()
+		return { near, far }
+	end
+	local Signs = load("src/client/TroughSigns")
+	Signs.start()
+	local function said(): string
+		send("Heartbeat", 0.3)
+		local list = {}
+		for _, gui in playerGui:GetChildren() do
+			if gui.Name == "FV_TroughWords" and gui.Enabled then
+				table.insert(list, find(gui, "Text").Text)
+			end
+		end
+		return table.concat(list, ", ")
+	end
+	where = Vector3.zero
+	check("the nearest sign says why", said() == "Needs a fence around it", said())
+	where = Vector3.new(30, 0, 0)
+	check("and then the other one", said() == "Animals can't reach it", said())
+	Signs.setExplained(far)
+	check("no words while its card is up", said() == "", said())
+	Signs.setExplained(nil)
+	where = Vector3.new(300, 0, 0)
+	check("nor from far away", said() == "", said())
+	camera.FieldOfView = 70
+	check("the ! can be pointed at", Signs.at(Vector2.new(705, 305)) ~= nil and Signs.at(Vector2.new(900, 300)) == nil)
+	send("Untagged", near)
+	send("Untagged", far)
+	check("the signs go when animals can use it", playerGui:FindFirstChild("FV_TroughWords") == nil and playerGui:FindFirstChild("FV_TroughSign") == nil)
 end
 
 if process.args[1] then

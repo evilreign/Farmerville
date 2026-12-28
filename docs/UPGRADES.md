@@ -5,7 +5,7 @@
 | **The Rebirth menu** (side button or U) | Only the rebirth |
 | **Your well** (press **Y** beside it, or click it) | A better well, which gives more water at a time. Marina sells the same ones |
 | **Dusty's Training Gear** (stall 5 of the market) | Lassos for Strength XP and boots for Speed XP |
-| **Wells & Troughs**, Marina's stall (stall 3) | Buckets and wells, on the page Wells & Buckets beside the troughs |
+| **Wells, Buckets & Troughs**, Marina's stall (stall 3) | Buckets and wells, on the page Wells & Buckets beside the troughs |
 | **Rebirthing** | More land and a bigger barn, see below |
 
 ## Prices
