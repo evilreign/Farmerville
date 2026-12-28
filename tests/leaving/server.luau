@@ -404,6 +404,15 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		return loaded[path]
 	end
 
+	-- TravelService only requires a world's layout once somebody travels or rides, and here that
+	-- would be in the middle of a request: reading a file waits, and not on this clock.
+	for file in configs do
+		local name = string.match(file, "^(World%d+Layout)%.luau$")
+		if name then
+			run("src/shared/Config/" .. name)
+		end
+	end
+
 	-- Animals without their meshes.
 	loaded["src/shared/FinishLook"] = anything
 	loaded["src/shared/AnimalClipBuilder"] = anything
