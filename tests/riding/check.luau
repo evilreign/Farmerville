@@ -610,6 +610,48 @@ do
 	check("  not once they are there, or walk on", not Client.still(from, spot, spot) and not Client.still(from, Vector3.new(9, 3, 2), spot))
 end
 
+print("-- one jump at a time")
+do
+	-- A jump as Roblox does it, holding the button all the way, on ground that rises by `slope` studs/s.
+	local function jumps(fps: number, slope: number, seconds: number): number
+		local y, rise, ground, jumped, still, count = 0, 0, 0, nil :: number?, 0, 0
+		local now, dt = 0, 1 / fps
+		while now < seconds do
+			still = if math.abs(rise) < 0.5 then still + dt else 0
+			if Client.isDown(if jumped then now - jumped else nil, if y - ground < 1 then y - ground else nil, rise, still) then
+				count += 1
+				jumped, rise = now, 50
+			end
+			for _ = 1, 8 do
+				ground += slope * dt / 8
+				rise -= 196.2 * dt / 8
+				y += rise * dt / 8
+				if y <= ground then
+					y, rise = ground, slope
+				end
+			end
+			now += dt
+		end
+		return count
+	end
+	-- As many as fit in, each all the way up and down; a frame late at every landing.
+	local function fit(fps: number, slope: number, count: number): boolean
+		local air = 2 * (50 - slope) / 196.2
+		return count <= math.ceil(3 / air) and count >= math.floor(3 / (air + 2 / fps))
+	end
+	for _, fps in { 20, 30, 60, 144 } do
+		local count = jumps(fps, 0, 3)
+		check(`holding jump for 3 s at {fps} frames/s: only from the ground`, fit(fps, 0, count), count)
+	end
+	local count = jumps(60, 15, 3)
+	check("  also uphill, and it can still jump there", fit(60, 15, count), count)
+	check("just pushed off: not again", not Client.isDown(0.02, 0.3, 45, 0))
+	check("in the air: not again, up or down", not Client.isDown(0.25, 6, 1, 0) and not Client.isDown(0.4, nil, -20, 0))
+	check("off a ledge without a jump: not in the air either", not Client.isDown(nil, nil, -20, 0))
+	check("running over bumps: any time", Client.isDown(nil, 0.4, 12, 0) and Client.isDown(nil, -0.3, -12, 0))
+	check("standing on an edge with nothing under its middle", Client.isDown(nil, nil, 0, 0.3) and Client.isDown(1, nil, 0, 0.3))
+end
+
 print("-- clips that never loaded")
 do
 	local modules = Riding :: any -- everything Client requires is this table here
