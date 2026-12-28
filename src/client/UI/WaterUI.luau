@@ -29,7 +29,9 @@ local Water = require(Shared.Config.Water)
 
 local WaterUI = {}
 
-local HOVER_INTERVAL = 0.1
+local HOVER_INTERVAL = 0.05
+local LINGER = 0.25 -- seconds the card stays when the pointer slips off the trough
+local LAYERS = 6 -- fences in front of a trough that the pointer looks past
 local TAP_SECONDS = 6
 local PAD_REACH = 40 -- studs, with a gamepad
 local PROMPT = Vector2.new(270, 84) -- pixels: about as big as Roblox draws a prompt with a long name
@@ -38,11 +40,45 @@ local function amount(value: any, capacity: any, word: string): string
 	return string.format("%s / %s %s", Util.commas(math.floor((tonumber(value) or 0) + 0.5)), Util.commas(tonumber(capacity) or 0), word)
 end
 
+-- Past the fences: a trough stands in a pen, and the pointer goes over its rails all the time.
 local function troughAt(point: Vector2): Model?
 	local ray = Placement.screenRay(point, true)
-	local result = ray and Placement.raycast(ray, "select", nil)
-	local model = result and Placement.placedModelFrom(result.Instance)
-	return if model and (model:GetAttribute("WaterCapacity") or model:GetAttribute("FeedCapacity")) then model else nil
+	local past: { Instance } = {}
+	for _ = 1, if ray then LAYERS else 0 do
+		local result = Placement.raycast(ray :: Ray, "select", past)
+		local model = result and Placement.placedModelFrom(result.Instance)
+		if not model then
+			return nil
+		elseif model:GetAttribute("WaterCapacity") or model:GetAttribute("FeedCapacity") then
+			return model
+		elseif not Placement.isFence(model) then
+			return nil
+		end
+		table.insert(past, model)
+	end
+	return nil
+end
+
+-- What a trough covers on the screen. By the size in the config: what is in it moves.
+local function boxOf(model: Model, camera: Camera): TroughCard.Box
+	local id = tostring(model:GetAttribute("ItemId"))
+	local info = Water.TROUGHS_BY_ID[id] or Feed.TROUGHS_BY_ID[id]
+	local size = if info then info.size else Vector3.one
+	local pivot, screen = model:GetPivot(), camera.ViewportSize
+	local low, high = screen, Vector2.zero
+	for x = -0.5, 0.5 do
+		for z = -0.5, 0.5 do
+			for y = 0, 1 do
+				local seen = camera:WorldToViewportPoint(pivot * (size * Vector3.new(x, y, z)))
+				if seen.Z <= 0 then
+					return { low = Vector2.zero, high = screen } -- right at the camera
+				end
+				local at = Vector2.new(math.clamp(seen.X, 0, screen.X), math.clamp(seen.Y, 0, screen.Y))
+				low, high = low:Min(at), high:Max(at)
+			end
+		end
+	end
+	return { low = low, high = high }
 end
 
 -- What Roblox's prompts (E, Sell) cover on the screen.
@@ -76,29 +112,36 @@ local function startCard(player: Player)
 	local _, root = C.screen("FV_TroughCard", 28, true)
 	local card = TroughCard.create(root)
 
-	local at = Vector2.zero -- the point that the card is about
-	local function place()
+	local keeper = TroughCard.keeper()
+
+	-- It stands at the trough, not at the pointer, and follows it every frame.
+	local current: Model? = nil
+	local function place(dt: number)
 		local camera = workspace.CurrentCamera
-		if camera and card.holder.Visible then
-			card.moveTo(TroughCard.spot(at, card.size(), camera.ViewportSize, promptBoxes()))
+		if camera and current and card.holder.Visible then
+			card.moveTo(keeper.step(boxOf(current, camera), card.size(), camera.ViewportSize, promptBoxes(), dt))
 		end
 	end
 	-- Its height follows its text, a moment after that changes.
-	card.holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	card.holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		place(0)
+	end)
+	RunService:BindToRenderStep("FV_TroughCard", Enum.RenderPriority.Camera.Value + 1, place)
 
-	local function show(model: Model?, point: Vector2)
-		if model and not model:IsDescendantOf(workspace) then
-			model = nil
-		end
+	local function show(model: Model?)
 		TroughSigns.setExplained(model)
+		local new = model ~= current
+		current = model
 		if not model then
 			card.holder.Visible = false
 			return
 		end
 		local plot = State.plotModel()
 		card.show(model, plot ~= nil and model:IsDescendantOf(plot))
-		at = point
-		place()
+		if new then
+			keeper.reset()
+			place(0)
+		end
 	end
 
 	-- While something is being placed, the view has to stay free.
@@ -107,49 +150,50 @@ local function startCard(player: Player)
 		return AnimalPlacer.active or (building ~= nil and (building.mode ~= "select" or PadAim.isOn()))
 	end
 
-	-- What the card is for now, and the point of the screen that it stands at.
-	local tapped: Model?, tappedAt, tapUntil = nil, Vector2.zero, 0
-	local function wanted(): (Model?, Vector2)
+	-- What is pointed at. The second value: nothing may show now, so don't linger either.
+	local tapped: Model?, tapUntil = nil, 0
+	local function wanted(): (Model?, boolean)
 		local camera = workspace.CurrentCamera
 		if not camera or Window.isOpen() or AnimalPanel.shown() or PlayerCard.shown() or isPlacing() then
 			tapUntil = 0
-			return nil, Vector2.zero
+			return nil, true
 		end
 		if os.clock() < tapUntil then
-			return tapped, tappedAt
+			return tapped, false
 		end
 		if PadAim.isOn() then
 			-- A gamepad has no pointer: the trough in the middle of the view, close by.
 			local middle = camera.ViewportSize / 2
 			local model = TroughSigns.at(middle) or troughAt(middle)
-			if model and gapTo(player, model) <= PAD_REACH then
-				local pivot = model:GetPivot().Position
-				local top = camera:WorldToViewportPoint(pivot + Vector3.new(0, model:GetExtentsSize().Y, 0))
-				return model, Vector2.new(top.X, top.Y)
-			end
-			return nil, middle
+			return if model and gapTo(player, model) <= PAD_REACH then model else nil, false
 		end
 		if not UserInputService.MouseEnabled then
-			return nil, Vector2.zero
+			return nil, true
 		end
 		local mouse = UserInputService:GetMouseLocation()
-		return TroughSigns.at(mouse) or troughAt(mouse), mouse
+		return TroughSigns.at(mouse) or troughAt(mouse), false
 	end
 
-	local acc = 0
+	local acc, lost = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
 		if acc < HOVER_INTERVAL then
 			return
 		end
+		local model, now = wanted()
+		lost = if model then 0 else lost + acc
 		acc = 0
-		show(wanted())
+		if not model and not now and lost < LINGER then
+			model = current
+		end
+		show(if model and model:IsDescendantOf(workspace) then model else nil)
 	end)
 	-- No hovering on a touch screen: a tap shows the card for a moment.
 	TouchTap.connect(function()
 		return not Window.isOpen()
 	end, function(point)
-		tapped, tappedAt = TroughSigns.at(point) or troughAt(point), point
+		tapped = TroughSigns.at(point) or troughAt(point)
+		lost = LINGER
 		tapUntil = if tapped then os.clock() + TAP_SECONDS else 0
 	end)
 	ProximityPromptService.PromptShown:Connect(function(prompt)

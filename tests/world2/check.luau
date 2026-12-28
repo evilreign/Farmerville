@@ -153,7 +153,12 @@ local NX, NY, NZ = 96, 64, 1024
 local LOW = Vector3.new(-192, -32, -3840)
 local full: { [number]: number } = {}
 local made: { [number]: string } = {} -- and its material
+local bore: any = nil -- the hole in the rock for the rocket's shaft. The shaft closes it, so the rock counts as whole
 local terrain = {
+	FillCylinder = function(_, at, height, radius)
+		assert(bore == nil, "one hole only")
+		bore = { at = at, height = height, radius = radius }
+	end,
 	WriteVoxels = function(_, region, _, mat, occ)
 		voxelChunks += 1
 		assert(#mat == 32)
@@ -339,7 +344,7 @@ for _, folder in FOLDERS do
 			flat = flat and not part.CanCollide
 		end
 		-- Everything but what hangs stands on the floor the player sees.
-		if folder ~= "Hanging" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
+		if folder ~= "Hanging" and name ~= "W2_Rocket" and Layout.floorDistance(spot.X, spot.Z) <= 4 and math.abs(spot.Y - OFF) > 0.6 then
 			table.insert(sunk, string.format("%s (at %.1f, floor %.1f)", name, spot.Y, OFF))
 		end
 		-- The rocks along the walls leave every gate free.
@@ -376,6 +381,28 @@ for _, folder in FOLDERS do
 		end
 	end
 end
+-- The portal players link stands in Zone 1, and they arrive from the mine in front of it.
+local portalAt, arriveAt = Layout.toLocal(Layout.LINK_PORTAL_CFRAME.Position), Layout.toLocal(Layout.LINK_ARRIVAL_CFRAME.Position)
+local inPortal = {}
+for _, folder in FOLDERS do
+	for _, m in cave[folder]:GetChildren() do
+		if m:GetAttribute("AssetName") and folder ~= "Paths" and folder ~= "Small" then
+			local pivot = getPivot(m)
+			local lo, hi = bounds(partsOf(m), pivot) -- in its own directions: the wall rocks are long
+			for spot, clear in { [portalAt] = 12, [arriveAt] = 5 } do
+				local at = pivot:PointToObjectSpace(Layout.toWorld(spot.X, OFF, spot.Z))
+				local dx, dz = math.max(lo.X - at.X, at.X - hi.X, 0), math.max(lo.Z - at.Z, at.Z - hi.Z, 0)
+				if math.sqrt(dx * dx + dz * dz) < clear and lo.Y + pivot.Position.Y < Layout.ORIGIN.Y + OFF + 24 then
+					local where = Layout.toLocal(pivot.Position)
+					table.insert(inPortal, string.format("%s (%s) at %.0f, %.0f", m:GetAttribute("AssetName"), folder, where.X, where.Z))
+				end
+			end
+		end
+	end
+end
+check(#inPortal == 0, "nothing stands where the portal to link is, or where players arrive " .. table.concat(inPortal, ", "))
+check(Layout.zoneAt(Layout.LINK_PORTAL_CFRAME.Position) == 1 and Layout.zoneAt(Layout.LINK_ARRIVAL_CFRAME.Position) == 1, "both are in Zone 1")
+check(Layout.floorDistance(portalAt.X, portalAt.Z) < -8 and Layout.floorDistance(arriveAt.X, arriveAt.Z) < -8, "both are out on the floor")
 local barriers = 0
 for _, d in cave:GetDescendants() do
 	if d.Name == "Words" then
@@ -396,6 +423,110 @@ for i, zone in Layout.ZONES do
 	local z = zones[i]
 	print(string.format("      Zone %d %s: %d models, %d triangles, %d lights", i, zone.name, z.models, z.triangles, z.lights))
 	check(z.triangles <= MAX_TRIANGLES and z.lights <= MAX_LIGHTS, "Zone " .. i .. " is light enough for phones")
+end
+-- The rocket to World 3: room to walk round its court and up its stair, and a free way up into
+-- the shaft, whose upper end is in the rock on every side.
+do
+	local function boxOf(m)
+		local lo, hi = bounds(partsOf(m), CFrame.new())
+		return Layout.toLocal(lo), Layout.toLocal(hi)
+	end
+	local rocket, shaft = cave.Props:FindFirstChild("W2_Rocket"), cave.Hanging:FindFirstChild("W2_RocketShaft")
+	local prompt = nil
+	for _, d in cave.Props:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d:HasTag("FV_RocketPrompt") then
+			prompt = d
+		end
+	end
+	check(rocket ~= nil and shaft ~= nil and prompt ~= nil and cave.Props:FindFirstChild("W2_RocketPad") ~= nil, "the rocket stands in its court")
+	if rocket and shaft and prompt then
+		local frame = getPivot(rocket)
+		local at = Layout.toLocal(frame.Position)
+		local _, nose = boxOf(rocket)
+		local mouth, crown = boxOf(shaft)
+		local free, buried = nose.Y < mouth.Y - 5, true
+		for i = 0, 23 do
+			local dx, dz = math.sin(i / 24 * math.pi * 2), math.cos(i / 24 * math.pi * 2)
+			free = free and Layout.ceilingHeight(at.X + dx * 9, at.Z + dz * 9) - OFF > mouth.Y
+			buried = buried and crown.Y > Layout.ceilingHeight(at.X + dx * 11, at.Z + dz * 11)
+		end
+		check(free, "nothing is in the rocket's way up to the shaft")
+		-- The shaft: its wall hides the edge of the hole in the rock, and its lid the end of it.
+		local lid = Layout.toLocal((shaft:FindFirstChild("Shade") :: any).CFrame.Position).Y
+		local bottom = Layout.toLocal(bore.at.Position).Y - bore.height / 2
+		check(bore.radius < 14.5 and bore.radius > 12.9 and bottom <= mouth.Y + 0.1 and bottom + bore.height < lid and lid - (bottom + bore.height) < 4, "the hole in the rock stays within the shaft")
+		-- The rigs: every joint at rest leaves its part where the model has it.
+		local joints, off, loose = 0, 0, {}
+		for _, m in { rocket, shaft } do
+			for _, d in m:GetDescendants() do
+				if d:IsA("Motor6D") or d:IsA("Weld") then
+					joints += if d:IsA("Motor6D") then 1 else 0
+					off = math.max(off, ((d.Part0.CFrame * d.C0 * d.C1:Inverse()).Position - d.Part1.CFrame.Position).Magnitude)
+				elseif d:IsA("BasePart") and not d.Anchored and not (d:FindFirstChildOfClass("Motor6D") or d:FindFirstChildOfClass("Weld")) then
+					table.insert(loose, d.Name)
+				end
+			end
+		end
+		check(joints == 14 and off < 0.01 and #loose == 0, "the hatch, the flames and the roof doors hang on their joints " .. joints .. " " .. table.concat(loose, ", "))
+		-- The passenger's camera: over the floor, and not inside anything.
+		local shots = load(node("src/client/RocketShots"))
+		local blind = {}
+		for t = 0, 16.8, 0.2 do
+			local h = if t > 11.5 then math.min(160, 6.3 * (t - 11.5) ^ 2) else 0
+			local eye = shots.at(t, 2 + h)
+			local spot = Layout.toLocal(frame * CFrame0.new(eye - Vector3.new(0, 2, 0)).Position)
+			for _, folder in { "Props", "Hanging", "Cliffs", "Rocks" } do
+				for _, m in cave[folder]:GetChildren() do
+					local lo, hi = boxOf(m)
+					if not string.find(m:GetAttribute("AssetName") or "Rocket", "Rocket") and spot.X > lo.X - 1 and spot.X < hi.X + 1 and spot.Y > lo.Y - 1 and spot.Y < hi.Y + 1 and spot.Z > lo.Z - 1 and spot.Z < hi.Z + 1 then
+						blind[m:GetAttribute("AssetName") .. " " .. t] = true
+					end
+				end
+			end
+			for _, m in cave.Tunnels:GetChildren() do -- their boxes hold the open space in front of the mouth too
+				local mouth = Layout.toLocal(getPivot(m).Position)
+				if (mouth - spot).Magnitude < 21 then
+					blind[m.Name .. " " .. t] = true
+				end
+			end
+			if spot.Y < Layout.groundHeight(spot.X, spot.Z) + 3 or (spot.Y < 60 and spot.Y > Layout.ceilingHeight(spot.X, spot.Z) - 4) then
+				blind["rock " .. t] = true
+			end
+		end
+		local list = {}
+		for name in blind do
+			table.insert(list, name)
+		end
+		check(#list == 0, "the camera of the launch has a clear view " .. table.concat(list, ", "))
+		check(buried, "the shaft ends in the rock on every side")
+		-- The dais, and the stair with some room round it
+		local spots = { { at, 14.5 } }
+		for ahead = 16, 32, 4 do
+			table.insert(spots, { at + frame:VectorToWorldSpace(Vector3.new(0, 0, ahead)), 5 })
+		end
+		local close = {}
+		for _, m in cave.Props:GetChildren() do
+			local name = m:GetAttribute("AssetName")
+			if not name or string.find(name, "Rocket") then
+				continue
+			end
+			local solid = false
+			for _, part in partsOf(m) do
+				solid = solid or part.CanCollide
+			end
+			local lo, hi = boxOf(m)
+			for _, spot in if solid then spots else {} do
+				local dx, dz = math.max(lo.X - spot[1].X, spot[1].X - hi.X, 0), math.max(lo.Z - spot[1].Z, spot[1].Z - hi.Z, 0)
+				if math.sqrt(dx * dx + dz * dz) < spot[2] then
+					table.insert(close, name)
+					break
+				end
+			end
+		end
+		check(#close == 0, "nothing stands in the rocket's court " .. table.concat(close, ", "))
+		local door = frame:PointToObjectSpace(prompt.Parent.CFrame.Position)
+		check(math.abs(door.X) < 0.1 and door.Z > 6 and door.Z < 12 and door.Y > 9 and door.Y < 13, "the prompt is at the rocket's door")
+	end
 end
 local sky = leaks()
 check(sky == nil, "no sky shows between the rocks " .. (if sky then "(zones " .. table.concat(sky, ", ") .. ")" else ""))

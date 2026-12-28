@@ -28,7 +28,7 @@
 --                              -- first; the ones that were free are not in it (TicketService)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
---     unlockedZone = number    -- the furthest World 1 zone they have had a ticket for, 0 = none (TicketService).
+--     unlockedZone = number    -- the furthest zone they have had a ticket for, counted on through the worlds, 0 = none (TicketService).
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
@@ -41,6 +41,7 @@
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
 --                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
+--     unlocks = { [name] = true }   -- Worlds.UNLOCKS: "mine" is dug out, "world2" can be reached by portal
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }
@@ -68,6 +69,7 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local Catalog = require(Config.Catalog)
+local OpenZones = require(Shared.OpenZones)
 local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
 local Finishes = require(Config.Finishes)
@@ -198,6 +200,7 @@ function PlayerData.defaultData()
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 		trades = {},
+		unlocks = {},
 	}
 end
 
@@ -330,7 +333,7 @@ end
 local function unlockedFrom(raw: any, data: any, listedAdmin: boolean?): number
 	local unlocked = 0
 	for zoneId in Animals.ZONES do
-		if (data.tickets[Worlds.ticketKey(Orders.WORLDS[1], zoneId)] or 0) > 0 then
+		if (data.tickets[Worlds.ticketKey(OpenZones.worldOf(zoneId))] or 0) > 0 then
 			unlocked = math.max(unlocked, zoneId)
 		end
 	end
@@ -485,6 +488,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.buildLesson = raw.buildLesson == true
 	data.trades = cleanTrades(raw.trades)
+	data.unlocks = Worlds.cleanUnlocks(raw.unlocks)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
 	return data
 end
@@ -717,6 +721,7 @@ function PlayerData.serialize(data: any)
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		trades = cleanTrades(data.trades),
+		unlocks = Worlds.cleanUnlocks(data.unlocks),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
 	}
 end

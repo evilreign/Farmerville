@@ -24,20 +24,41 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- with the upgrades (Config/Upgrades.luau): with the ones a player can pay for by then, levels come
 -- as fast as they should, and with old ones many times slower, so players have to go and earn
 -- coins (owner's request). Make the one steeper and the other has to follow, or the game takes longer
--- to beat. Past 350 there is only gear left to buy, one for every rebirth or two. The top levels
+-- to beat. Past 850 there is nothing left to buy. The top levels
 -- of each rebirth then cost at least 2.5 times as much, for 1.8 times the XP.
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
 	{ to = 15, times = 1.255 },
-	{ to = 30, times = 1.158 },
-	{ to = 50, times = 1.118 },
-	{ to = 100, times = 1.092 },
+	{ to = 30, times = 1.13 },
+	{ to = 50, times = 1.09 },
+	{ to = 100, times = 1.09 },
 	{ to = 175, times = 1.0787 },
-	{ to = 250, times = 1.0613 },
-	{ to = 350, times = 1.0255 },
-	{ to = 1300, times = 1.0094 },
-	{ to = math.huge, times = 1.006 },
+	{ to = 250, times = 1.075 },
+	{ to = 300, times = 1.0255 },
 }
+-- Set this to true in the change that brings the first runs AND bulls past tier 18 (tests/rebirth_levels
+-- fails until then). Without those upgrades nobody could pay for these levels; with them, levels that
+-- stay cheap would rush players through World 2, which should take twice as long as World 1 (owner's request).
+Levels.WORLD2_TIERS = false
+for _, band in
+	if Levels.WORLD2_TIERS
+		then {
+			{ to = 350, times = 1.09 },
+			{ to = 450, times = 1.063 },
+			{ to = 575, times = 1.048 },
+			{ to = 700, times = 1.045 },
+			{ to = 850, times = 1.036 },
+			{ to = 1300, times = 1.0094 },
+			{ to = math.huge, times = 1.006 },
+		}
+		else {
+			{ to = 350, times = 1.0255 },
+			{ to = 1300, times = 1.0094 },
+			{ to = math.huge, times = 1.006 },
+		}
+do
+	table.insert(Levels.GROWTH, band)
+end
 
 -- The level both stats need for a rebirth, which is also as high as they go before it:
 -- 50, 100, 175, 250, 350, 450, 575, 700 and so on. The step to the next one grows by 25
@@ -71,7 +92,7 @@ function Levels.isStat(value: any): boolean
 	return value == "speed" or value == "strength"
 end
 
--- XP to go from `level` to the next one: 15, 19, 24, 30, ... 3,256 at 30.
+-- XP to go from `level` to the next one: 15, 19, 24, 30, ... 2,256 at 30.
 function Levels.needed(level: number): number
 	local cost, from = Levels.FIRST_COST, 1
 	for _, band in Levels.GROWTH do

@@ -6,10 +6,15 @@
 --
 --   CrateShow.start(player, mayOpen)   once. mayOpen() is false while something else goes on
 --   CrateShow.open(crateId)            asks the server to open one of yours
---   CrateShow.mine() -> boolean        yours is opening now
+--   CrateShow.mine() -> boolean        one of yours is opening now
+--   CrateShow.watching() -> boolean    and the camera is on it
+--   CrateShow.full() -> boolean        no more of yours at once
+--   CrateShow.setBottom(fn)            fn() is how many pixels at the bottom of the screen are taken
 --
 -- The item is already yours when the show begins (server CrateService). Your camera goes round to
--- see it all, and is yours again as soon as you walk off.
+-- see it all, and is yours again as soon as you walk off. What you got is then still told at the
+-- bottom of the screen (UI/CrateWords.luau). You can open the next one at any time: the server
+-- puts it beside the others, and the camera takes in all that are near.
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +26,9 @@ local PhoneMode = require(script.Parent.PhoneMode)
 local State = require(script.Parent.State)
 local C = require(script.Parent.UI.Components)
 local CrateSpin = require(script.Parent.UI.CrateSpin)
+local CrateWords = require(script.Parent.UI.CrateWords)
 local ItemCard = require(script.Parent.UI.ItemCard)
+local Notifications = require(script.Parent.UI.Notifications)
 local PrizeSpin = require(script.Parent.UI.PrizeSpin)
 local Theme = require(script.Parent.UI.Theme)
 local Window = require(script.Parent.UI.Window)
@@ -40,7 +47,10 @@ local LIFT = 3.4 -- studs over what it looks at
 local CLOSEST = 5
 local CAMERA_SECONDS = 0.6
 local FREE_AFTER = 0.8 -- seconds before walking gives the camera back: you may still be walking when you open it
-local OTHERS = 2 -- other people's crates at once; no more on a phone that is slow
+local FARTHEST = 34 -- studs, for several crates on a narrow screen
+local NEAR = 24 -- studs: crates this near each other are in one picture
+local MINE, MINE_SLOW = 6, 3 -- your crates at once, and on a phone that is slow
+local OTHERS = 4 -- other people's crates at once; none on a phone that is slow
 local SKIP = 6 -- times as fast
 local FALL = 13 -- studs, for a crate that has no clip
 
@@ -52,8 +62,15 @@ local mayOpen: () -> boolean = function()
 	return true
 end
 local rng = Random.new()
-local mine, asking = false, false
+local asking = false
 local others = 0
+local bottom: () -> number = function()
+	return 76
+end
+
+-- Your crates that are open now, the newest last.
+type Mine = { crateId: string, at: CFrame, rate: number, spinning: boolean, closing: boolean, leaving: boolean }
+local shows: { Mine } = {}
 
 local function ease(x: number): number
 	x = math.clamp(x, 0, 1)
@@ -212,165 +229,175 @@ end
 ---------------------------------------------------------------------------
 -- The camera of whoever opens it
 ---------------------------------------------------------------------------
-type Shot = { free: () -> (), step: (seconds: number) -> (), leave: () -> () }
+type View = {
+	before: CFrame, -- where the camera was, and the player with it
+	stood: Vector3,
+	humanoid: Humanoid,
+	root: BasePart,
+	start: CFrame, -- on its way from here since then, to the goal or back
+	since: number,
+	goal: CFrame,
+	leaving: boolean,
+}
+local view: View? = nil
+local viewSide = 1
 
--- Stands beside the player, on the side with the better view. Returns its place and what it looks at.
-local function placeCamera(camera: Camera, at: CFrame, side: number, ignore: { Instance }): (CFrame, number)
+-- Stands beside the player, on that side of the crates. Returns its place and how far it could go.
+local function placeCamera(camera: Camera, crates: { CFrame }, side: number, ignore: { Instance }): (CFrame, number)
+	local middle = Vector3.zero
+	for _, at in crates do
+		middle += at.Position / #crates
+	end
+	local front = crates[#crates].LookVector
+	if #crates > 1 then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local toPlayer = if root then Vector3.new(root.Position.X - middle.X, 0, root.Position.Z - middle.Z) else front
+		front = if toPlayer.Magnitude > 1 then toPlayer.Unit else front
+	end
+	local way = (CFrame.Angles(0, math.rad(SIDE * side), 0) * front).Unit
+	local across = Vector3.new(-way.Z, 0, way.X)
+	-- How far they reach across the picture, up and down, and towards the camera
+	local lo, hi, low, high, near = math.huge, -math.huge, math.huge, -math.huge, 0
+	for _, at in crates do
+		local from = at.Position - middle
+		local x = from:Dot(across)
+		lo, hi = math.min(lo, x), math.max(hi, x)
+		low, high = math.min(low, from.Y), math.max(high, from.Y)
+		near = math.max(near, from:Dot(way))
+	end
+	local ground = middle + across * (lo + hi) / 2 + Vector3.new(0, (low + high) / 2, 0)
 	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
-	local distance = CrateSpin.distance(aspect, camera.FieldOfView)
-	local look = at.Position + Vector3.new(0, (CrateSpin.TOP + CrateSpin.BOTTOM) / 2, 0)
-	local way = (CFrame.Angles(0, math.rad(SIDE * side), 0) * at.LookVector).Unit
+	local distance = math.min(CrateSpin.distance(aspect, camera.FieldOfView, (hi - lo) / 2, (high - low) / 2) + near, FARTHEST)
+	local look = ground + Vector3.new(0, (CrateSpin.TOP + CrateSpin.BOTTOM) / 2, 0)
 	local from = look + way * distance + Vector3.new(0, LIFT, 0)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.IgnoreWater = true
 	-- From over the ground: what it looks at can be under it, to leave room for the words.
-	local clear = at.Position + Vector3.new(0, 4.5, 0)
+	local clear = ground + Vector3.new(0, 4.5, 0)
 	local hit = workspace:Spherecast(clear, 0.6, from - clear, params)
 	local far = if hit then math.max(hit.Distance - 0.3, CLOSEST) else (from - clear).Magnitude
 	local place = clear + (from - clear).Unit * far
 	return CFrame.lookAt(place, look:Lerp(clear, 1 - far / (from - clear).Magnitude)), far
 end
 
-local function takeCamera(at: CFrame, ignore: { Instance }): (Shot?, number)
+-- Where the camera was, moved along with the player.
+local function back(v: View): CFrame
+	return if v.root.Parent then v.before + (v.root.Position - v.stood) else v.before
+end
+
+local function freeView()
+	local v, camera = view, workspace.CurrentCamera
+	view = nil
+	if v and camera and camera.CameraType == Enum.CameraType.Scriptable then
+		camera.CFrame = back(v)
+		camera.CameraType = Enum.CameraType.Custom
+	end
+end
+
+local function leaveView()
+	if view and not view.leaving then
+		view.start, view.since, view.leaving = workspace.CurrentCamera.CFrame, os.clock(), true
+	end
+end
+
+-- Takes the camera to the newest of your crates and those round it. Returns where it goes.
+local function watch(): CFrame
 	local camera = workspace.CurrentCamera
-	local right, farRight = placeCamera(camera, at, 1, ignore)
-	local left, farLeft = placeCamera(camera, at, -1, ignore)
-	local side = if farLeft > farRight + 0.5 then -1 else 1
-	local goal = if side == 1 then right else left
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not camera or camera.CameraType ~= Enum.CameraType.Custom or not humanoid or not root then
-		return nil, side
-	end
-
-	local before, stood = camera.CFrame, root.Position
-	local start, held = before, true
-	local leaving: number? = nil
-	camera.CameraType = Enum.CameraType.Scriptable
-
-	-- Where it was, moved along with the player.
-	local function back(): CFrame
-		return if root.Parent then before + (root.Position - stood) else before
-	end
-	local function done()
-		held = false
-		if camera.CameraType == Enum.CameraType.Scriptable then
-			camera.CFrame = back()
-			camera.CameraType = Enum.CameraType.Custom
+	local newest = shows[#shows]
+	local crates = {}
+	for _, one in shows do
+		if one == newest or not one.leaving and (one.at.Position - newest.at.Position).Magnitude < NEAR then
+			table.insert(crates, one.at)
 		end
 	end
-	local shot: Shot
-	shot = {
-		step = function(seconds)
-			if not held then
-				return
-			end
-			if player:GetAttribute("InMinigame") or camera.CameraType ~= Enum.CameraType.Scriptable then
-				held = false -- something else has it now
-				return
-			elseif not root.Parent or humanoid.Health <= 0 or not mayOpen() then
-				done()
-				return
-			end
-			if not leaving and seconds > FREE_AFTER and (humanoid.MoveDirection.Magnitude > 0.1 or humanoid.Jump) then
-				shot.leave()
-			end
-			if leaving then
-				local x = (os.clock() - leaving) / CAMERA_SECONDS
-				if x >= 1 then
-					done()
-				else
-					camera.CFrame = start:Lerp(back(), ease(x))
-				end
-			else
-				camera.CFrame = before:Lerp(goal, ease(seconds / CAMERA_SECONDS))
-			end
-		end,
-		leave = function()
-			if held and not leaving then
-				start, leaving = camera.CFrame, os.clock()
-			end
-		end,
-		free = function()
-			if held then
-				done()
-			end
-		end,
-	}
-	return shot, side
+	local character = player.Character
+	local ignore: { Instance } = if character then { character } else {}
+	local goal, far = placeCamera(camera, crates, viewSide, ignore)
+	local other, farOther = placeCamera(camera, crates, -viewSide, ignore)
+	-- With the camera there already, only a much better view is worth going to the other side.
+	if farOther > far + (if view then 4 else 0.5) then
+		goal, viewSide = other, -viewSide
+	end
+
+	local v = view
+	if v then
+		v.start, v.since, v.goal, v.leaving = camera.CFrame, os.clock(), goal, false
+		return goal
+	end
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if camera.CameraType == Enum.CameraType.Custom and humanoid and root then
+		view = { before = camera.CFrame, stood = root.Position, humanoid = humanoid, root = root, start = camera.CFrame, since = os.clock(), goal = goal, leaving = false }
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
+	return goal
+end
+
+local function stepView()
+	local v, camera = view, workspace.CurrentCamera
+	if not v then
+		return
+	elseif player:GetAttribute("InMinigame") or camera.CameraType ~= Enum.CameraType.Scriptable then
+		view = nil -- something else has it now
+		return
+	elseif not v.root.Parent or v.humanoid.Health <= 0 or not mayOpen() then
+		freeView()
+		return
+	end
+	if not v.leaving and os.clock() - v.since > FREE_AFTER and (v.humanoid.MoveDirection.Magnitude > 0.1 or v.humanoid.Jump) then
+		leaveView()
+	end
+	local x = (os.clock() - v.since) / CAMERA_SECONDS
+	if v.leaving and x >= 1 then
+		freeView()
+	else
+		camera.CFrame = v.start:Lerp(if v.leaving then back(v) else v.goal, ease(x))
+	end
 end
 
 ---------------------------------------------------------------------------
--- The words of whoever opens it
+-- All of yours together
 ---------------------------------------------------------------------------
-type Words = { passing: (itemId: string) -> (), won: (itemId: string, left: number, again: () -> (), close: () -> ()) -> (), close: () -> () }
+local stepping: RBXScriptConnection? = nil
 
-local function makeWords(skip: () -> ()): Words
-	local gui, root = C.screen("FV_CrateShow", 30)
-	local stack = C.frame({ Name = "Stack", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.fromOffset(620, 190), Parent = root })
-	local list = Theme.list(stack, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center)
-	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	local name = C.label({
-		Name = "ItemName",
-		Text = "",
-		FontFace = Theme.Fonts.headingHeavy,
-		TextSize = 30,
-		TextColor3 = Color3.new(1, 1, 1),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextWrapped = false,
-		Size = UDim2.new(1, 0, 0, 40),
-		LayoutOrder = 1,
-		Parent = stack,
-	})
-	local edge = Theme.textStroke(name, Theme.Colors.ink, 3, 0)
-	local buttons = C.frame({ Name = "Buttons", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 3, Parent = stack })
-	Theme.list(buttons, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
-	local function button(text: string, style: string, width: number, onClick: () -> ())
-		C.button({ Name = "Button", text = text, style = style, art = true, font = Theme.Fonts.western, textSize = 18, Size = UDim2.fromOffset(width, 46), Parent = buttons, onClick = onClick })
+local function looking(): boolean
+	return view ~= nil and not view.leaving
+end
+
+-- How many of them aren't on their way out.
+local function staying(): number
+	local n = 0
+	for _, one in shows do
+		n += if one.leaving then 0 else 1
 	end
-	button("Skip", "wood", 110, skip)
+	return n
+end
 
-	return {
-		passing = function(itemId)
-			local item = Catalog.get(itemId)
-			if item then
-				name.Text = item.name
-				name.TextColor3 = Theme.tint(Rarity.get(item.rarity or "Common").color, 0.25)
-			end
-		end,
-		won = function(itemId, left, again, close)
-			for _, child in buttons:GetChildren() do
-				if child:IsA("GuiObject") then
-					child:Destroy()
-				end
-			end
-			local item = Catalog.get(itemId) :: Catalog.Item
-			local rarity = Rarity.get(item.rarity or "Common")
-			name.Text = item.name
-			name.TextColor3 = Color3.new(1, 1, 1)
-			if edge and edge:IsA("UIStroke") then
-				edge.Color = rarity.darkColor
-			end
-			name.TextSize = 30
-			Theme.tween(name, 0.35, { TextSize = 42 }, Enum.EasingStyle.Back)
-			name.Size = UDim2.new(1, 0, 0, 50)
-			local pills = C.frame({ Name = "Pills", Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 2, Parent = stack })
-			Theme.list(pills, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-			C.rarityPill(rarity.name, { textSize = 17, LayoutOrder = 1, Parent = pills })
-			C.woodPill("Added to your inventory", { Name = "Added", textSize = 16, LayoutOrder = 2, Parent = pills })
-			if left > 0 then
-				button(string.format("Open another (%d left)", left), "gold", 250, again)
-			end
-			button("Done", "wood", 110, close)
-		end,
-		close = function()
-			Theme.tween(stack, 0.3, { Position = UDim2.new(0.5, 0, 1, 240) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			Debris:AddItem(gui, 0.35)
-		end,
-	}
+local function step()
+	local ok, problem = (pcall :: any)(stepView)
+	if not ok then
+		warn("[CrateShow] " .. tostring(problem))
+		freeView()
+	end
+	local spinning = false
+	for _, one in shows do
+		spinning = spinning or one.spinning
+	end
+	local newest = shows[#shows]
+	if newest and looking() then
+		local left = if CrateShow.full() then 0 else State.current.crates[newest.crateId] or 0
+		CrateWords.buttons(spinning, left, not spinning)
+	else
+		CrateWords.buttons(false, 0, false)
+		CrateWords.passing(nil)
+	end
+	local words = CrateWords.step(looking())
+	if not words and #shows == 0 and not view and stepping then
+		stepping:Disconnect()
+		stepping = nil
+	end
 end
 
 -- What the others read over the crate.
@@ -421,7 +448,7 @@ local function fallen(t: number): number
 	return 0
 end
 
-local function run(info: Info, isMine: boolean, clean: { any })
+local function run(info: Info, me: Mine?, clean: { any })
 	local crate = Catalog.CRATES_BY_ID[info.crateId]
 	local item = Catalog.get(info.itemId)
 	if not crate or not item then
@@ -441,16 +468,12 @@ local function run(info: Info, isMine: boolean, clean: { any })
 	end
 	table.insert(clean, model)
 
-	local shot: Shot? = nil
-	local side = 1
-	if isMine then
-		shot, side = takeCamera(info.at, { player.Character :: any })
-		if shot then
-			table.insert(clean, shot.free)
-		end
-	end
 	-- The front of it all looks at the camera.
-	local base = info.at * CFrame.Angles(0, math.rad(SIDE * side), 0)
+	local base = info.at * CFrame.Angles(0, math.rad(SIDE), 0)
+	if me then
+		local from = watch().Position
+		base = CFrame.lookAt(ground, Vector3.new(from.X, ground.Y, from.Z))
+	end
 
 	model:PivotTo(base + Vector3.new(0, FALL, 0))
 	model.Parent = workspace
@@ -458,17 +481,6 @@ local function run(info: Info, isMine: boolean, clean: { any })
 	local track = DecorClips.play(model, "Crate_Drop")
 	if track then
 		model:PivotTo(base)
-	end
-
-	local rate = 1
-	local words = nil :: Words?
-	local closing = false
-	local again = false
-	if isMine then
-		words = makeWords(function()
-			rate = SKIP
-		end)
-		table.insert(clean, (words :: Words).close)
 	end
 
 	-- Everything that can be in it, one a frame while the crate still falls.
@@ -499,7 +511,7 @@ local function run(info: Info, isMine: boolean, clean: { any })
 	local chosenAt = CrateSpin.WHEEL + spin.total
 	local shownAt = chosenAt + CrateSpin.REVEAL
 	local leaveAt = shownAt + CrateSpin.HOLD
-	local t, turned, heard, lastTick = 0, 0, math.round(spin.start), 0
+	local t, heard, lastTick = 0, math.round(spin.start), 0
 	local did: { [string]: boolean } = {}
 	-- True once, when it is time for that.
 	local function due(name: string, at: number): boolean
@@ -510,24 +522,20 @@ local function run(info: Info, isMine: boolean, clean: { any })
 		return true
 	end
 
+	local rate = 1
 	while t < leaveAt + CrateSpin.LEAVE do
 		local dt = math.min(RunService.RenderStepped:Wait(), 0.05)
 		makeNext()
-		if rate ~= 1 and t >= chosenAt then
-			rate = 1
+		local wanted = if me and t < chosenAt then me.rate else 1
+		if wanted ~= rate then
+			rate = wanted
 			if track then
-				track:AdjustSpeed(1)
+				track:AdjustSpeed(rate)
 			end
-		elseif track and rate ~= 1 then
-			track:AdjustSpeed(rate)
 		end
 		t += dt * rate
-		turned += dt
-		if closing and t < leaveAt then
-			t = math.max(t, leaveAt)
-		end
-		if shot then
-			shot.step(turned)
+		if me and me.closing and t < leaveAt then
+			t = leaveAt
 		end
 		if not track then
 			model:PivotTo(base + Vector3.new(0, fallen(t), 0))
@@ -580,8 +588,8 @@ local function run(info: Info, isMine: boolean, clean: { any })
 			local at = math.round(left)
 			if at ~= heard and t < chosenAt then
 				heard = at
-				if words then
-					words.passing(order[at % #order + 1])
+				if me and shows[#shows] == me and looking() then
+					CrateWords.passing(order[at % #order + 1])
 				end
 				if os.clock() - lastTick > 0.06 then -- a fast wheel skips some
 					lastTick = os.clock()
@@ -620,13 +628,12 @@ local function run(info: Info, isMine: boolean, clean: { any })
 					Theme.tween(beam, CrateSpin.HOLD, { Size = Vector3.new(60, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quad)
 					Debris:AddItem(beam, CrateSpin.HOLD + 0.1)
 				end
-				if words then
-					local left = State.current.crates[info.crateId] or 0
-					words.won(info.itemId, left, function()
-						closing, again = true, true
-					end, function()
-						closing = true
-					end)
+				if me then
+					me.spinning = false
+					if shows[#shows] == me then
+						CrateWords.passing(nil)
+					end
+					CrateWords.won(info.itemId, looking() and staying() == 1)
 				else
 					local who = Players:GetPlayerByUserId(info.userId)
 					sign(ground + Vector3.new(0, 10.2, 0), item, if who then who.DisplayName else "Somebody")
@@ -648,8 +655,11 @@ local function run(info: Info, isMine: boolean, clean: { any })
 		end
 
 		if due("leave", leaveAt) then
-			if shot then
-				shot.leave()
+			if me then
+				me.leaving = true
+				if staying() == 0 then
+					leaveView()
+				end
 			end
 			dust(spot, ground + Vector3.new(0, 1, 0), 0.8)
 			for _, d in model:GetDescendants() do
@@ -659,26 +669,14 @@ local function run(info: Info, isMine: boolean, clean: { any })
 			end
 		end
 	end
-	-- The camera may still be on its way back.
-	local waited = 0
-	while shot and waited < CAMERA_SECONDS do
-		waited += RunService.RenderStepped:Wait()
-		shot.step(turned + waited)
-	end
-	if isMine and again then
-		task.defer(CrateShow.open, info.crateId)
-	elseif isMine and (State.current.crates[info.crateId] or 0) > 0 then
-		local character = player.Character
-		if character and not character:FindFirstChildOfClass("Tool") and mayOpen() then
-			task.spawn(Net.request, "HoldCrate", { crateId = info.crateId }) -- the next of the pile
-		end
-	end
 end
 
 local function show(info: Info)
-	local isMine = info.userId == player.UserId
-	if isMine then
-		mine, asking = true, false
+	local me: Mine? = nil
+	if info.userId == player.UserId then
+		me = { crateId = info.crateId, at = info.at, rate = 1, spinning = true, closing = false, leaving = false }
+		table.insert(shows, me :: Mine)
+		stepping = stepping or RunService.RenderStepped:Connect(step)
 	else
 		if others >= (if PhoneMode.level() >= 2 then 0 else OTHERS) then
 			return
@@ -686,7 +684,7 @@ local function show(info: Info)
 		others += 1
 	end
 	local clean: { any } = {}
-	local ok, problem = (xpcall :: any)(run, debug.traceback, info, isMine, clean)
+	local ok, problem = (xpcall :: any)(run, debug.traceback, info, me, clean)
 	for _, thing in clean do
 		if type(thing) == "function" then
 			pcall(thing)
@@ -697,31 +695,82 @@ local function show(info: Info)
 	if not ok then
 		warn("[CrateShow] " .. tostring(problem)) -- the item is the player's either way
 	end
-	if isMine then
-		mine = false
+	if me then
+		table.remove(shows, table.find(shows, me))
+		if staying() == 0 then
+			leaveView()
+		end
 	else
 		others -= 1
 	end
 end
 
 function CrateShow.mine(): boolean
-	return mine or asking
+	return asking or #shows > 0
+end
+
+function CrateShow.watching(): boolean
+	return asking or looking()
+end
+
+function CrateShow.full(): boolean
+	return #shows >= (if PhoneMode.level() >= 2 then MINE_SLOW else MINE)
+end
+
+function CrateShow.setBottom(fn: () -> number)
+	bottom = fn
+end
+
+-- The next of the pile, as soon as the last one is out of your arms.
+local function holdNext(crateId: string)
+	local character = player.Character
+	if (State.current.crates[crateId] or 0) > 0 and character and not character:FindFirstChildOfClass("Tool") and mayOpen() then
+		Net.request("HoldCrate", { crateId = crateId })
+	end
 end
 
 function CrateShow.open(crateId: string)
-	if CrateShow.mine() or not mayOpen() then
+	if asking or not mayOpen() then
+		return
+	elseif CrateShow.full() then
+		Notifications.show("That's as many crates as can be open at once. Wait for one to finish.", "info")
 		return
 	end
 	asking = true
 	Window.close()
-	Net.call("OpenCrate", { crateId = crateId })
+	local result = Net.call("OpenCrate", { crateId = crateId })
 	-- The show comes with an event of its own, just before the answer.
 	task.wait()
 	asking = false
+	if result.ok then
+		task.delay(CrateSpin.LAND, holdNext, crateId)
+	end
 end
 
 function CrateShow.start(who: Player, may: () -> boolean)
 	player, mayOpen = who, may
+	CrateWords.start({
+		skip = function()
+			for _, one in shows do
+				one.rate = SKIP
+			end
+		end,
+		another = function()
+			local newest = shows[#shows]
+			if newest then
+				CrateShow.open(newest.crateId)
+			end
+		end,
+		done = function()
+			for _, one in shows do
+				one.closing = true
+			end
+			CrateWords.clear()
+		end,
+		bottom = function()
+			return bottom()
+		end,
+	})
 	Net.CrateOpened:Connect(function(info)
 		if type(info.crateId) == "string" and type(info.itemId) == "string" and typeof(info.at) == "CFrame" then
 			task.spawn(show, info)

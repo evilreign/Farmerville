@@ -1,11 +1,10 @@
--- Selling an animal: what it pays, what the server refuses, and which animal the prompt is for.
+-- Selling animals at Hank's: what it pays and what the server refuses. The screen is in tests/menus.
 --   lune run tests/sell_animal/check.luau
--- Runs the real sell() of FarmAnimalService, Orders.animalPrice and SellPrompt.lookedAt.
+-- Runs the real sellAnimals() of OrderService, keptBy() of FarmAnimalService and Orders.animalPrice.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
-local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 
 local failed = 0
 local function check(name: string, ok: boolean, detail: any?)
@@ -51,9 +50,13 @@ local AnimalInfo = run(fs.readFile("src/shared/AnimalInfo.luau"), "src/shared/An
 
 ---------------------------------------------------------------------------
 print("-- the price")
-local worst, which = 0, ""
+local worst, which, priced = 0, "", 0
 for species in Orders.SPECIES_PRICE do
 	local good = Goods.forSpecies(species)
+	if not good then -- priced before its item is in the game (World 2)
+		continue
+	end
+	priced += 1
 	for _, class in { "", "Big", "Huge", "Gigantic" } do
 		for _, finish in { "", "Gold", "Diamond" } do
 			local c, f = if class ~= "" then class else nil, if finish ~= "" then finish else nil
@@ -64,15 +67,18 @@ for species in Orders.SPECIES_PRICE do
 		end
 	end
 end
+check("the animals of World 1 are in it", priced >= 45, priced)
 check("never more than about a fifth of one of its own items", worst > 0 and worst < 0.21, which .. " " .. worst)
 check("a frog, a big gold cow", Orders.animalPrice("Frog") == 52 and Orders.animalPrice("Cow", "Big", "Gold") == math.floor(2600 * (1.5 + Finishes.times("Gold")) * 0.2 + 0.5), Orders.animalPrice("Cow", "Big", "Gold"))
 check("one nobody has priced yet still sells", Orders.animalPrice("Unicorn") > 0)
 
 ---------------------------------------------------------------------------
 print("-- the server")
-local source = fs.readFile("src/server/Services/FarmAnimalService.luau")
-local body = string.match(source, "\nlocal function sell%(.-\nend\n") :: string
-local data: any, bagged: { any } = nil, {}
+local data: any, bagged: { string }, near, attributes = nil, {}, true, {}
+local farms: any = {}
+local player: any = { GetAttribute = function(_, name)
+	return attributes[name]
+end }
 local function find(_, uid)
 	for i, rec in data.animals do
 		if rec.uid == uid then
@@ -81,66 +87,72 @@ local function find(_, uid)
 	end
 	return nil
 end
-local sell = run(body .. "\nreturn sell", "src/server/Services/FarmAnimalService", {
+local function fail(why)
+	return { ok = false, error = why }
+end
+local farm = fs.readFile("src/server/Services/FarmAnimalService.luau")
+local FarmAnimalService: any = run("local FarmAnimalService = {}\n" .. (string.match(farm, "\nfunction FarmAnimalService%.keptBy%(.-\nend\n") :: string) .. "\nreturn FarmAnimalService", "farm", { farms = farms })
+function FarmAnimalService.toBag(_, rec)
+	table.insert(bagged, rec.uid)
+	rec.placed = nil
+end
+local source = fs.readFile("src/server/Services/OrderService.luau")
+local sell = run((string.match(source, "\nlocal function sellAnimals%(.-\nend\n") :: string) .. "\nreturn sellAnimals", "orders", {
 	AnimalInfo = AnimalInfo,
 	Orders = Orders,
-	Net = { fail = function(why)
-		return { ok = false, error = why }
-	end },
-	PlayerData = { get = function()
-		return data
-	end, markDirty = function() end },
-	AnimalService = { find = find, remove = function(player, uid)
-		local _, i = find(player, uid)
+	Trading = { ATTRIBUTE = "Trading" },
+	FarmAnimalService = FarmAnimalService,
+	Net = { fail = fail },
+	atTrader = function()
+		if near then
+			return data, nil
+		end
+		return nil, fail("Go to Hank first.")
+	end,
+	PlayerData = { markDirty = function() end },
+	AnimalService = { find = find, remove = function(who, uid)
+		local _, i = find(who, uid)
 		table.remove(data.animals, i)
-	end },
-	FarmAnimalService = { toBag = function(_, rec)
-		table.insert(bagged, rec)
-		rec.placed = nil
 	end },
 })
 local function fresh()
-	bagged = {}
+	bagged, near, attributes = {}, true, {}
 	data = { coins = 100, rebirths = 5, animals = {
 		{ uid = "a", variant = "Frog_Green", size = 1, name = "Hop", placed = { x = 0, z = 0, yaw = 0 } },
 		{ uid = "b", variant = "Cow_Holstein", size = 1.8, finish = "Gold", name = "Bess" },
 		{ uid = "c", variant = "Pig_Pink", size = 1, name = "Ham", placed = { x = 0, z = 0, yaw = 0, loose = true } },
+		{ uid = "d", variant = "Duck_White", size = 1, name = "Walker", placed = { x = 0, z = 0, yaw = 0 } },
 	} }
+	farms[player] = { d = { leash = {} } }
 end
 fresh()
-local r = sell({}, { uid = "a", confirmed = true })
-check("one on the farm: gone, taken off the farm, paid without the rebirth bonus", r.ok and r.paid == 52 and data.coins == 152 and #data.animals == 2 and bagged[1].uid == "a", r.paid)
-check("not a second time", not sell({}, { uid = "a", confirmed = true }).ok and data.coins == 152)
-r = sell({}, { uid = "b", confirmed = true })
-check("a big gold one in the bag", r.ok and r.paid == Orders.animalPrice("Cow", "Big", "Gold"), r.paid)
-fresh()
-for name, payload in { ["without confirming"] = { uid = "a" }, ["one on the loose"] = { uid = "c", confirmed = true }, ["somebody else's"] = { uid = "z", confirmed = true }, ["nonsense"] = { uid = 5, confirmed = true } } do
-	r = sell({}, payload)
-	check("refuses " .. name, not r.ok and type(r.error) == "string" and data.coins == 100 and #data.animals == 3, r.error)
+local cow = Orders.animalPrice("Cow", "Big", "Gold")
+local r = sell(player, { uids = { "a", "b" }, confirmed = true })
+check("two at once: gone, off the farm, paid without the rebirth bonus", r.ok and r.count == 2 and r.paid == 52 + cow and data.coins == 152 + cow and #data.animals == 2, r.paid)
+check("only the one on the farm is taken off it", table.concat(bagged, " ") == "a")
+check("not a second time", not sell(player, { uids = { "a" }, confirmed = true }).ok and data.coins == 152 + cow)
+local function refuses(name: string, payload: any, before: (() -> ())?)
+	fresh()
+	if before then
+		before()
+	end
+	r = sell(player, payload)
+	check("refuses " .. name, not r.ok and type(r.error) == "string" and data.coins == 100 and #data.animals == 4 and #bagged == 0, r.error)
 end
-
----------------------------------------------------------------------------
-print("-- which one the player looks at")
-local quiet: any = {}
-local SellPrompt = run(fs.readFile("src/client/SellPrompt.luau"), "src/client/SellPrompt", { require = function()
-	return quiet
-end })
-local function animal(at: any, more: { [string]: any }?): any
-	return { GetPivot = function()
-		return CFrame.new(at)
-	end, GetExtentsSize = function()
-		return Vector3.new(2, 2, 2)
-	end, GetAttribute = function(_, name)
-		return more and more[name]
-	end }
-end
-local eye = CFrame.new(0, 6, 12) * CFrame.Angles(math.rad(-18), 0, 0) -- behind the player, who is at the middle (Lune's lookAt looks the wrong way)
-local me = Vector3.new(0, 3, 0)
-local ahead, side, behind, far = animal(Vector3.new(0, 1, -5)), animal(Vector3.new(3, 1, -6)), animal(Vector3.new(0, 1, 20)), animal(Vector3.new(0, 1, -40))
-check("the one in the middle of the view", SellPrompt.lookedAt({ side, ahead, behind, far }, eye, me) == ahead)
-check("the one beside it when that is all there is", SellPrompt.lookedAt({ side, far }, eye, me) == side)
-check("none behind the camera or far away", SellPrompt.lookedAt({ behind, far }, eye, me) == nil)
-check("none on the leash or on the loose", SellPrompt.lookedAt({ animal(Vector3.new(0, 1, -5), { Leashed = true }), animal(Vector3.new(0, 1, -5), { Loose = true }) }, eye, me) == nil)
+refuses("without confirming", { uids = { "a" } })
+refuses("all when one is on the loose", { uids = { "a", "c" }, confirmed = true })
+refuses("all when one is on a walk or ridden", { uids = { "a", "d" }, confirmed = true })
+refuses("the same one twice", { uids = { "a", "a" }, confirmed = true })
+refuses("somebody else's", { uids = { "a", "z" }, confirmed = true })
+refuses("none", { uids = {}, confirmed = true })
+refuses("nonsense", { uids = "a", confirmed = true })
+refuses("more nonsense", { uids = { 5, {} }, confirmed = true })
+refuses("away from Hank", { uids = { "a" }, confirmed = true }, function()
+	near = false
+end)
+refuses("during a trade", { uids = { "a" }, confirmed = true }, function()
+	attributes.Trading = true
+end)
 
 print(if failed == 0 then "all good" else failed .. " failed")
 process.exit(if failed == 0 then 0 else 1)

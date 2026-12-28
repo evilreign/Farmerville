@@ -51,16 +51,17 @@ CALM_GOODS = {"Good_TigerFur": 1.0}  # fur whose stripes the shards would hide
 GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
 # No clusters of small spots, pits or bumps (see without_spots). SPOTTED get their spots painted over,
 # BUMPY (and SPOTTED) a much shallower engraving.
-SPOTTED = {"Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium", "Skunk", "RedFox", "BighornSheep", "Cougar", "Wolverine", "Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
-BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+SPOTTED = {"Carbuncle", "GlowcapStag", "DireWolf", "WoollyRhino", "Yeti", "WoollyMammoth", "Griffin", "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium", "Skunk", "RedFox", "BighornSheep", "Cougar", "Wolverine", "Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
+BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_BighornWool", "Good_DodoEgg", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
 # Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
 # tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
 SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16, "Crocodile": 8, "Sheep": 0,
          "Skunk": 16, "RedFox": 16, "BighornSheep": 16, "Cougar": 16, "Wolverine": 16, "Dodo": 8, "Procoptodon": 16, "IrishElk": 16,
-         "Andrewsarchus": 16, "Megatherium": 16}
+         "Andrewsarchus": 16, "Megatherium": 16,
+         "Carbuncle": 16, "GlowcapStag": 16, "DireWolf": 16, "WoollyRhino": 16, "Yeti": 16, "WoollyMammoth": 16, "Griffin": 16}
 SOFT = {"Sheep"}  # its gold body has the wool smoothed from round lumps to a gently rolling fleece
 # Painted plates, dots or patches that no smoothing saves: plain gold, shaped only by the body itself.
-PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
+PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_AndrewsarchusHair", "Good_MegatheriumFur", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
 OWN_BODY = {"Cow_Bull", "Pig_Hog", "Lion_Lioness"}  # as in AnimalInfo.luau
 TUFTS = 60
 CRUMBS = {"Warthog": 0.05}  # its mane is full of slivers this small, which would eat the facets: merge them first
@@ -835,6 +836,12 @@ def eye_faces(obj):
     for at, r in OTHER_EYES.get(obj.name.split("__")[0], ()):
         found += [co for co, c, h in parts if np.linalg.norm(c - at) < r and h.max() < r]
         eyes.append((None, np.array(at), r))
+    # World 2's items: a tiny highlight (38 or 42 points) on a ball, some with a coloured ring and a pupil. Their lids stay out.
+    for co, c, h in parts:
+        near = [(b, m, r) for b, m, r in parts if len(b) in (56, 80, 114, 128, 146) and r.max() < 0.17 and np.linalg.norm(m - c) < 0.13]
+        if len(co) in (38, 42) and h.max() < 0.035 and near:
+            found += [co] + [b for b, *_ in near]
+            eyes.append((None, c, 0))
     found += [co for co, c, h in parts if len(co) <= 62 and any(np.linalg.norm(c - e) < r * 1.3 and h.max() < r for _, e, r in eyes)]
     me = obj.data
     if not eyes:
@@ -1200,7 +1207,7 @@ def preview_goods(out, pack, names, px=420, samples=16):
     for row, o in shown:
         if row:
             pts = corners(o); front = np.where((pts[:, 1] < np.median(pts[:, 1])) & (abs(pts[:, 0] - pts[:, 0].mean()) > np.ptp(pts[:, 0]) * 0.32))[0]
-            for j in rng.choice(front, 3):
+            for j in rng.choice(front if len(front) else len(pts), 3):
                 star(pts[j] + np.array((0, -2, 0.5)), rng.uniform(0.1, 0.22), ((1, 0.9, 0.5), (0.88, 0.96, 1))[row - 1], cam)
     bpy.context.scene.render.filepath = out
     bpy.ops.render.render(write_still=True)

@@ -1,8 +1,9 @@
 -- The ticket seller's shop, and what opens it and the world portal's menu (PortalMenu.luau).
 --   WorldUI.start(player)   hooks the two prompts (PortalPrompt, TicketPrompt),
 --                           walking into the swirl, and the portal's glow
---   WorldUI.openTickets(anchor, zoneId)
---   WorldUI.askAutoTicket(zoneId, position)   auto-buy: is the player sure?
+--   WorldUI.openTickets(anchor, zoneId, worldId)   that world's tickets
+--   WorldUI.breathe(portal)   makes its light and runes glow in and out. Returns the tweens, to stop it
+--   WorldUI.askAutoTicket(zoneId, position, worldId)   auto-buy: is the player sure?
 --
 -- The portals and booths are built by server/World/Portal.luau. Worlds, zones,
 -- prices and the ticket limit come from Shared/Config/Worlds.luau.
@@ -13,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Worlds = require(Shared.Config.Worlds)
+local OpenZones = require(Shared.OpenZones)
 local ZoneNeeds = require(Shared.ZoneNeeds)
 
 local Theme = require(script.Parent.Theme)
@@ -78,8 +80,8 @@ end
 -- Ticket shop
 ---------------------------------------------------------------------------
 -- Asks if the player is sure about a ticket for a zone where they can't match any animal.
-local function askTooHard(zone: Worlds.Zone, position: Vector3, yes: () -> (), no: (() -> ())?)
-	local needs = ZoneNeeds.of(zone.id) :: ZoneNeeds.Needs
+local function askTooHard(worldId: number, zone: Worlds.Zone, position: Vector3, yes: () -> (), no: (() -> ())?)
+	local needs = ZoneNeeds.of(OpenZones.number(worldId, zone.id)) :: ZoneNeeds.Needs
 	local levels = State.current.levels
 	local win = AreYouSure.ask({
 		name = "TicketWarning",
@@ -96,23 +98,23 @@ local function askTooHard(zone: Worlds.Zone, position: Vector3, yes: () -> (), n
 end
 
 -- Auto-buy is on and the player is at the gate of a zone that is too hard for them.
-function WorldUI.askAutoTicket(zoneId: number, position: Vector3)
+function WorldUI.askAutoTicket(zoneId: number, position: Vector3, worldId: number)
 	Building.stop()
-	local zone = Worlds.zone(1, zoneId)
+	local zone = Worlds.zone(worldId, zoneId)
 	if zone then
-		askTooHard(zone, position, function()
-			if Net.call("AllowAutoTicket", { worldId = 1, zoneId = zoneId }).ok then
+		askTooHard(worldId, zone, position, function()
+			if Net.call("AllowAutoTicket", { worldId = worldId, zoneId = zoneId }).ok then
 				Notifications.show(string.format("Walk through the gate to buy your %s ticket and go in.", zone.name), "success")
 			end
 		end)
 	end
 end
 
--- `zoneId`: the zone at whose gate the booth stands. Its ticket is in view first.
-function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
+-- `zoneId` and `worldId`: the zone at whose gate the booth stands. Its ticket is in view first.
+function WorldUI.openTickets(anchor: BasePart, zoneId: number?, worldId: number?)
 	Building.stop()
 	local seller = Worlds.TICKET_SELLER
-	local world = Worlds.get(1) :: Worlds.World
+	local world = Worlds.get(worldId or 1) :: Worlds.World
 	local win = Window.open({
 		name = "Tickets",
 		title = seller.name .. "'s " .. seller.title,
@@ -171,7 +173,8 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				centred({ Name = "Covers", Text = covers, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 130 - lift), Parent = body })
 				local owned = centred({ Name = "Owned", FontFace = Fonts.bodyBold, TextSize = 18, Position = UDim2.fromOffset(0, 160 - lift), Parent = body })
 				-- What you need to catch something there, so nobody buys a ticket too early.
-				local needs = ZoneNeeds.of(zone.id)
+				local number = OpenZones.number(world.id, zone.id)
+				local needs = ZoneNeeds.of(number)
 				local needed: TextLabel? = nil
 				if needs then
 					centred({ Name = "Easiest", Text = "Easiest animal: " .. needs.name, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(0, 190 - lift), Parent = body })
@@ -200,12 +203,12 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 							return
 						end
 						local levels = State.current.levels
-						local free = zone.id == 1 and State.current.freeTicket
-						if not free and ZoneNeeds.tooHard(zone.id, levels.speed.level, levels.strength.level) then
+						local free = number == 1 and State.current.freeTicket
+						if not free and ZoneNeeds.tooHard(number, levels.speed.level, levels.strength.level) then
 							local function back()
-								WorldUI.openTickets(anchor, zone.id)
+								WorldUI.openTickets(anchor, zone.id, world.id)
 							end
-							askTooHard(zone, anchor.Position, function()
+							askTooHard(world.id, zone, anchor.Position, function()
 								local result = Net.call("BuyTicket", { worldId = world.id, zoneId = zone.id, confirmed = true })
 								if result.ok then
 									Notifications.show(zone.name .. " ticket added. It's used when you walk in.", "success")
@@ -253,8 +256,8 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 				function refresh()
 					local tickets = State.current.tickets
 					local count = tickets[Worlds.ticketKey(world.id, zone.id)] or 0
-					local cost = if zone.id == 1 and State.current.freeTicket then 0 else zone.price
-					local full = cost > 0 and Worlds.ticketTotal(tickets) >= Worlds.MAX_TICKETS
+					local cost = if number == 1 and State.current.freeTicket then 0 else zone.price
+					local full = cost > 0 and Worlds.ticketTotal(tickets, world.id) >= Worlds.MAX_TICKETS
 					local afford = State.current.coins >= cost
 					local admin = State.current.isAdmin
 					local paid = State.current.ticketsPaid[Worlds.ticketKey(world.id, zone.id)] or {}
@@ -280,7 +283,7 @@ function WorldUI.openTickets(anchor: BasePart, zoneId: number?)
 
 			local function refreshAll()
 				local levels = State.current.levels
-				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets), Worlds.MAX_TICKETS)
+				local held = if State.current.isAdmin then "Admins have unlimited tickets" else string.format("Carrying %d of %d tickets", Worlds.ticketTotal(State.current.tickets, world.id), Worlds.MAX_TICKETS)
 				carrying.Text = string.format("%s  ·  You: Speed %d, Strength %d", held, levels.speed.level, levels.strength.level)
 				for _, refresh in refreshers do
 					refresh()
@@ -302,7 +305,7 @@ local started = false
 local function touchedPortal(position: Vector3): Model?
 	for _, portal in CollectionService:GetTagged(PORTAL_TAG) do
 		local gate = portal:FindFirstChild("Gate")
-		if gate and gate:IsA("BasePart") then
+		if gate and gate:IsA("BasePart") and not portal:GetAttribute("Asleep") then
 			local p = gate.CFrame:PointToObjectSpace(position)
 			if math.abs(p.X) < 6 and math.abs(p.Y) < 8 and math.abs(p.Z) < 1.9 then
 				return portal
@@ -312,19 +315,23 @@ local function touchedPortal(position: Vector3): Model?
 	return nil
 end
 
-local function breathe(portal: Instance)
+function WorldUI.breathe(portal: Instance): { Tween }
+	local tweens: { Tween } = {}
 	local info = TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	local function glow(d: Instance)
 		if d:IsA("PointLight") and d.Parent and d.Parent.Name == "Light" then
-			TweenService:Create(d, info, { Brightness = d.Brightness * 1.7, Range = d.Range + 4 }):Play()
+			table.insert(tweens, TweenService:Create(d, info, { Brightness = d.Brightness * 1.7, Range = d.Range + 4 }))
+			tweens[#tweens]:Play()
 		elseif d:IsA("BasePart") and d.Name == "Runes" then
-			TweenService:Create(d, info, { Color = Color3.fromRGB(28, 104, 190) }):Play()
+			table.insert(tweens, TweenService:Create(d, info, { Color = Color3.fromRGB(28, 104, 190) }))
+			tweens[#tweens]:Play()
 		end
 	end
 	for _, d in portal:GetDescendants() do
 		glow(d)
 	end
 	portal.DescendantAdded:Connect(glow)
+	return tweens
 end
 
 function WorldUI.start(player: Player)
@@ -344,13 +351,19 @@ function WorldUI.start(player: Player)
 			end
 		elseif prompt.Name == "TicketPrompt" and prompt.Parent and prompt.Parent:IsA("BasePart") then
 			local npc = prompt:FindFirstAncestorOfClass("Model")
-			WorldUI.openTickets(prompt.Parent, npc and npc:GetAttribute("Zone") :: number?)
+			WorldUI.openTickets(prompt.Parent, npc and npc:GetAttribute("Zone") :: number?, npc and npc:GetAttribute("WorldId") :: number?)
 		end
 	end)
 
-	CollectionService:GetInstanceAddedSignal(PORTAL_TAG):Connect(breathe)
+	-- One that has to be linked first does it from then on (LinkPortal.luau).
+	local function found(portal: Instance)
+		if not portal:GetAttribute("Link") then
+			WorldUI.breathe(portal)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(PORTAL_TAG):Connect(found)
 	for _, portal in CollectionService:GetTagged(PORTAL_TAG) do
-		breathe(portal)
+		found(portal)
 	end
 
 	-- Walking into the swirl opens the menu once, until the player steps back.

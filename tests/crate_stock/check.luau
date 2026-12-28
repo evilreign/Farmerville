@@ -44,8 +44,11 @@ local Random = {
 	end,
 }
 local now = 1_800_000_000
+local ticking = 0
 local clock = setmetatable({ time = function()
 	return now
+end, clock = function()
+	return ticking
 end }, { __index = os })
 local actions: { [string]: any } = {}
 local providers: { any } = {}
@@ -81,8 +84,14 @@ loaded["src/server/Services/Net"] = Net
 loaded["src/server/Services/FeedService"] = anything
 loaded["src/shared/AnimalNav"] = anything
 loaded["src/shared/Models/CrateTool"] = anything
-loaded["src/server/Services/CrateSpot"] = { find = function()
-	return roblox.CFrame.new()
+local noSpot, stands, spots = false, nil :: any, 0
+loaded["src/server/Services/CrateSpot"] = { find = function(_, taken)
+	if noSpot then
+		error("no ground")
+	end
+	stands = taken
+	spots += 1
+	return roblox.CFrame.new(spots, 0, 0)
 end }
 local function node(path: string)
 	return setmetatable({ path = path }, {
@@ -245,6 +254,46 @@ for i = 1, n do
 	check("and shows that one", shown.itemId == result.itemId and shown.crateId == crate.id and shown.userId == 1)
 end
 check("then they are gone", data.crates[crate.id] == nil and not actions.OpenCrate(one, { crateId = crate.id }).ok)
+
+-- Several at once
+data.crates[crate.id], data.crates[soldOut.id] = 4, 1
+ticking += 100
+local function total(): (number, number)
+	local unopened, items = 0, 0
+	for _, count in data.crates do
+		unopened += count
+	end
+	for _, count in data.inventory do
+		items += count
+	end
+	return unopened, items
+end
+local closed, had = total()
+noSpot = true
+check("a crate with nowhere to go stays yours", not pcall(actions.OpenCrate, one, { crateId = crate.id }))
+noSpot = false
+local stillClosed, stillHad = total()
+check("and gives nothing", stillClosed == closed and stillHad == had)
+for i = 1, 3 do
+	check("open crate " .. i .. " while the others stand there", actions.OpenCrate(one, { crateId = crate.id }).ok and #stands == i - 1)
+end
+check("and another kind", actions.OpenCrate(one, { crateId = soldOut.id }).ok and #stands == 3)
+data.crates[crate.id] += 1
+players[2].crates[crate.id] = 1
+check("other players keep clear of them too", actions.OpenCrate(two, { crateId = crate.id }).ok and #stands == 4)
+-- Gone in the middle of all the shows: what is saved has every item, and no opened crate.
+local left = PlayerData.sanitize(PlayerData.serialize(data))
+local items = 0
+for _, count in left.inventory do
+	items += count
+end
+check("leaving midway loses and doubles nothing", items == had + 4 and left.crates[crate.id] == 2 and left.crates[soldOut.id] == nil, items - had)
+check("the last two", actions.OpenCrate(one, { crateId = crate.id }).ok and actions.OpenCrate(one, { crateId = crate.id }).ok)
+check("and not one more", not actions.OpenCrate(one, { crateId = crate.id }).ok and select(2, total()) == had + 6)
+ticking += CrateService.STANDS
+data.crates[crate.id] = 1
+check("afterwards the place is free again", actions.OpenCrate(one, { crateId = crate.id }).ok and #stands == 0)
+
 local odd = PlayerData.serialize(PlayerData.defaultData())
 odd.crates = { crate_path = 2.7, crate_x = 5, crate_garden = -1, crate_water = 0 / 0 }
 local kept = PlayerData.sanitize(odd).crates

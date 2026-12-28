@@ -227,6 +227,11 @@ tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole 
 The ground colours of the savannah are the terrain materials Snow, Salt, Sand, Concrete and
 Sandstone, recoloured in `Atmosphere.luau`. Don't paint terrain with them anywhere else.
 
+A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one model in 22 parts, and the
+`W1_MinePickaxe` and `W1_MineShovel` that players dig it out with. The
+`Boulder`, `Plank` and `Dirt` parts are what players dig away, `Spoil` is the soil that piles up beside it,
+and `Void` marks the doorway. After importing it, run `sortAssets()` and `bake()`.
+
 `world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
 and `world1_packs.py` exports them, as for the meadow.
 
@@ -321,8 +326,8 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-Six files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
-45 models, a different one for each species:
+Nine files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+60 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
 |---|---|---|
@@ -332,6 +337,9 @@ Six files in `assets/Goods`, each with one texture. They are packs like the ones
 | `FarmPack_GoodsWild.glb` | 10, zones 4 to 9: feathers, eggs, slime, tooth, scale, venom | `animal_items_wild.py` |
 | `FarmPack_GoodsFur.glb` | 12, zones 4 to 9: fur and hair | `animal_items_fur.py` |
 | `FarmPack_GoodsMilk.glb` | 8, zones 4 to 9: milk | `animal_items_milk.py` |
+| `FarmPack_GoodsW2Z1.glb` | 5, World 2 zone 1 | `animal_items_w2z1.py` |
+| `FarmPack_GoodsW2Z2.glb` | 5, World 2 zone 2 | `animal_items_w2z2.py` |
+| `FarmPack_GoodsW2Z3.glb` | 5, World 2 zone 3 | `animal_items_w2z3.py` |
 
 They are the pictures in the inventory's Goods tab, and what a player holds.
 

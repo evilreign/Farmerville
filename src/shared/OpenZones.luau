@@ -5,6 +5,7 @@
 --                                  same numbers. For everything that tells players about animals they
 --                                  could go and catch
 --   OpenZones.worldOf(zone)     -> the world it is in, and its number there
+--   OpenZones.number(world, own) -> the other way round: 10 for World 2's first
 --   OpenZones.label(zone)       -> "Zone 3", "World 2 Zone 1"
 local Worlds = require(script.Parent.Config.Worlds)
 
@@ -14,6 +15,10 @@ OpenZones.PER_WORLD = 9
 
 function OpenZones.worldOf(zone: number): (number, number)
 	return (zone - 1) // OpenZones.PER_WORLD + 1, (zone - 1) % OpenZones.PER_WORLD + 1
+end
+
+function OpenZones.number(world: number, own: number): number
+	return (world - 1) * OpenZones.PER_WORLD + own
 end
 
 function OpenZones.of(zones: { { string } }): { { string } }

@@ -27,12 +27,28 @@ export type World = {
 	open: boolean, -- false = "Coming soon" in the portal
 	color: Color3,
 	zones: { Zone },
+	-- What a player has to have (one of Worlds.UNLOCKS) before the portals take them there,
+	-- once the world is open. nil = nothing. The hint says how to get it.
+	unlock: string?,
+	unlockHint: string?,
 }
 
 local Worlds = {}
 
+-- What a player has opened for themselves, saved as `unlocks` (server/Services/PlayerData).
+Worlds.UNLOCKS = {
+	mine = true, -- dug out the abandoned mine at the end of World 1 (World1Layout.MINE)
+	world2 = true, -- linked the portal in World 2's first zone (World2Layout.LINK_PORTAL_CFRAME)
+}
+
+-- What each tool takes to dig out the mine with. An admin with their perks on needs neither.
+Worlds.MINE_NEEDS = {
+	Pickaxe = { stat = "strength", name = "Strength", level = 300 },
+	Shovel = { stat = "speed", name = "Speed", level = 300 },
+} :: { [string]: { stat: string, name: string, level: number } }
+
 Worlds.HOME = 0
-Worlds.MAX_TICKETS = 3 -- most tickets a player can carry, all zones together
+Worlds.MAX_TICKETS = 3 -- most tickets a player can carry for each world, all its zones together
 -- What a new player starts with, by Worlds.ticketKey. Anyone who later has no way
 -- to pay for a trip gets the first zone's ticket free (TicketService.isStuck).
 Worlds.STARTING_TICKETS = { ["1_1"] = 1 } :: { [string]: number }
@@ -78,11 +94,11 @@ Worlds.LIST = {
 		zones = {
 			{ id = 1, name = "Zone 1", price = 150, open = true, blurb = "Clover Meadow" },
 			{ id = 2, name = "Zone 2", price = 1850, open = true, blurb = "Willow Brook" },
-			{ id = 3, name = "Zone 3", price = 8000, open = true, blurb = "Mossy Ruins" },
+			{ id = 3, name = "Zone 3", price = 5000, open = true, blurb = "Mossy Ruins" },
 			-- The jungle
-			{ id = 4, name = "Zone 4", price = 30000, open = true, blurb = "Palm Thicket" },
-			{ id = 5, name = "Zone 5", price = 110000, open = true, blurb = "Lost Lagoon" },
-			{ id = 6, name = "Zone 6", price = 350000, open = true, blurb = "Sunken Temple" },
+			{ id = 4, name = "Zone 4", price = 18000, open = true, blurb = "Palm Thicket" },
+			{ id = 5, name = "Zone 5", price = 80000, open = true, blurb = "Lost Lagoon" },
+			{ id = 6, name = "Zone 6", price = 260000, open = true, blurb = "Sunken Temple" },
 			-- The savannah
 			{ id = 7, name = "Zone 7", price = 1000000, open = true, blurb = "Golden Plains" },
 			{ id = 8, name = "Zone 8", price = 3000000, open = true, blurb = "Baobab Springs" },
@@ -97,14 +113,27 @@ Worlds.LIST = {
 		blurb = "Nobody has mapped this one yet.",
 		open = false,
 		color = Color3.fromRGB(232, 140, 72),
-		zones = {},
+		zones = {
+			-- A zone goes on sale (open = true) with its animals: Animals.ZONES, tests/valleys.
+			{ id = 1, name = "Zone 1", price = 6000000, open = true, blurb = "Mine Entrance" },
+			{ id = 2, name = "Zone 2", price = 12000000, open = true, blurb = "Gem Tunnels" },
+			{ id = 3, name = "Zone 3", price = 24000000, open = true, blurb = "The Breakthrough" },
+			{ id = 4, name = "Zone 4", price = 48000000, open = false, blurb = "Glowcap Forest" },
+			{ id = 5, name = "Zone 5", price = 96000000, open = false, blurb = "Crystal Caverns" },
+			{ id = 6, name = "Zone 6", price = 190000000, open = false, blurb = "Frozen Vault" },
+			{ id = 7, name = "Zone 7", price = 380000000, open = false, blurb = "Bone Canyon" },
+			{ id = 8, name = "Zone 8", price = 770000000, open = false, blurb = "Lava Fields" },
+			{ id = 9, name = "Zone 9", price = 1500000000, open = false, blurb = "Golden City" },
+		},
+		unlock = "world2",
+		unlockHint = "There must be a way down somewhere at the end of World 1.",
 	},
 	{
 		id = 3,
 		name = "World 3",
 		theme = "Unexplored",
 		blurb = "Strange lights have been seen here.",
-		open = false,
+		open = false, -- also lets everyone fly the rocket at the end of World 2 (RocketService), once its World3Layout is there
 		color = Color3.fromRGB(158, 122, 200),
 		zones = {},
 	},
@@ -131,6 +160,17 @@ function Worlds.zone(worldId: any, zoneId: any): Zone?
 	return nil
 end
 
+-- A clean copy of saved unlocks: known ones only.
+function Worlds.cleanUnlocks(raw: any): { [string]: boolean }
+	local out = {}
+	for name in Worlds.UNLOCKS do
+		if type(raw) == "table" and raw[name] == true then
+			out[name] = true
+		end
+	end
+	return out
+end
+
 -- Coins for the tickets of every zone from the first up to this one: what a trip there costs.
 function Worlds.costTo(worldId: number, zoneId: number): number
 	local world = Worlds.get(worldId)
@@ -148,21 +188,23 @@ function Worlds.ticketKey(worldId: number, zoneId: number): string
 	return worldId .. "_" .. zoneId
 end
 
-function Worlds.ticketTotal(tickets: { [string]: number }): number
+-- How many of these tickets are for this world.
+function Worlds.ticketTotal(tickets: { [string]: number }, worldId: number): number
+	local world = Worlds.get(worldId)
 	local total = 0
-	for _, count in tickets do
-		total += count
+	for _, zone in if world then world.zones else {} do
+		total += tickets[Worlds.ticketKey(worldId, zone.id)] or 0
 	end
 	return total
 end
 
--- A clean copy of saved tickets: known zones only, never more than the limit and
+-- A clean copy of saved tickets: known zones only, never more for a world than the limit and
 -- the free one that can come on top of it (TicketService.isStuck).
 function Worlds.cleanTickets(raw: any): { [string]: number }
 	local out = {}
-	local room = Worlds.MAX_TICKETS + 1
 	if type(raw) == "table" then
 		for _, world in Worlds.LIST do
+			local room = Worlds.MAX_TICKETS + 1
 			for _, zone in world.zones do
 				local key = Worlds.ticketKey(world.id, zone.id)
 				local count = raw[key]

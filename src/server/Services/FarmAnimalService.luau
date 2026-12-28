@@ -11,7 +11,7 @@
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
---   SellAnimal { uid, confirmed = true } -> { paid }   the animal is gone for good (Orders.animalPrice)
+--   PickUpAnimals { uid } -> { count }   uid: a fence; all the animals that only it keeps in
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
 --   RideAnimal { uid, on }           on: its owner gets on its back; off: gets off again
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
@@ -72,7 +72,6 @@ local PenGroup = require(Shared.PenGroup)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Goods = require(Shared.Config.Goods)
-local Orders = require(Shared.Config.Orders)
 local GroundSpill = require(Shared.Models.GroundSpill)
 local Progression = require(Shared.Config.Progression)
 local Upgrades = require(Shared.Config.Upgrades)
@@ -2431,29 +2430,21 @@ local function store(player: any, payload: any): any
 	return { ok = true }
 end
 
-local function sell(player: any, payload: any): any
-	local rec = AnimalService.find(player, payload.uid)
-	if not rec then
-		return Net.fail("That animal isn't yours.")
+-- "Pick up all": the animals that keep a fence from being stored go in the bag, also one of
+-- them that is on the leash.
+local function pickUpAnimals(player: any, payload: any): any
+	local uid = Net.check.string(payload.uid)
+	local held = uid and PlotService.heldBy(player, uid)
+	if not held then
+		return Net.fail("That isn't a fence on your farm.")
 	end
-	if rec.placed and rec.placed.loose then
-		return Net.fail(rec.name .. " is on the loose. You'll have to catch it first.")
+	for _, one in held do
+		FarmAnimalService.toBag(player, one.rec)
 	end
-	if payload.confirmed ~= true then
-		return Net.fail("Confirm selling " .. rec.name .. " first.")
-	end
-	local class = AnimalInfo.sizeClass(rec.size)
-	local price = Orders.animalPrice(AnimalInfo.speciesOf(rec.variant), class and class.id, rec.finish)
-	FarmAnimalService.toBag(player, rec)
-	AnimalService.remove(player, rec.uid)
-	-- Not LevelService.earnCoins: the rebirth bonus would make catching animals to sell them pay.
-	local data = PlayerData.get(player)
-	data.coins += price
-	PlayerData.markDirty(player)
-	return { ok = true, paid = price }
+	return { ok = true, count = #held }
 end
 
--- For trades. Anything else that has hold of an animal on a farm belongs in here too.
+-- For trades and for selling. Anything else that has hold of an animal on a farm belongs in here too.
 function FarmAnimalService.keptBy(player: any, rec: any): string?
 	if not rec.placed then
 		return nil
@@ -2854,17 +2845,19 @@ local function penMoved(player: any, group: PenGroup.Group, motion: PenGroup.Mot
 	end
 end
 
--- Fences are about to be stored all at once: how many animals could get out, that can't now?
--- One that is out on the leash counts where it lives.
-local function wouldGetOut(player: any, before: FarmPens.Farm, after: FarmPens.Farm): number
-	local count = 0
+-- Fences are about to be stored: the animals that they may have to hold. One that is out on
+-- the leash counts where it lives.
+local function residents(player: any): { FarmPens.Resident }
+	local all = {}
 	for _, a in farms[player] or {} do
-		local p, _, up = homeOf(a)
-		if a.alive and not up and FarmPens.strengthAt(before, p.X, p.Y) >= a.tier and FarmPens.strengthAt(after, p.X, p.Y) < a.tier then
-			count += 1
+		if a.alive and not a.rec.placed.loose then
+			local p, _, up = homeOf(a)
+			if not up then
+				table.insert(all, { x = p.X, z = p.Y, tier = a.tier, rec = a.rec })
+			end
 		end
 	end
-	return count
+	return all
 end
 
 -- A place on the barn's ground floor for an animal, as near as can be. Nil when it
@@ -3084,7 +3077,7 @@ function FarmAnimalService.start()
 	folder = f :: Folder
 
 	table.insert(PlotService.penMovers, penMoved)
-	table.insert(PlotService.penWatchers, wouldGetOut)
+	table.insert(PlotService.penResidents, residents)
 	table.insert(PlotService.barnGrowers, barnGrows)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
@@ -3140,7 +3133,7 @@ function FarmAnimalService.start()
 	end)
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
-	Net.register("SellAnimal", sell)
+	Net.register("PickUpAnimals", pickUpAnimals)
 	Net.register("LeashAnimal", leash)
 	Net.register("RideAnimal", rideAnimal)
 	Net.register("CollectGood", collect)

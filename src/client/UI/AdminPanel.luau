@@ -4,6 +4,7 @@
 --   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
 -- Pages 1 and 2 are here, the Spawn page in AdminSpawn and the Players page in AdminPlayers.
 local AdminPlayers = require(script.Parent.AdminPlayers)
+local AreYouSure = require(script.Parent.AreYouSure)
 local AdminSpawn = require(script.Parent.AdminSpawn)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -27,6 +28,7 @@ local WIDTH = 296
 local ROW, GAP = 32, 4 -- how high a button is, and what is between two
 local TOP = 54 + C.PANEL_SIGN
 local HALF = UDim2.new(0.5, -4, 0, ROW)
+local SMALLER = 14 -- text on a half button that has more of it
 -- From the top of the screen to the page: the menu's place, its sign, the numbers and the perks
 -- switch. Then the frame under the page.
 local ABOVE = TOP + 39 + 28 + GAP + ROW + GAP
@@ -146,14 +148,14 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		menu.Visible = not menu.Visible
 	end)
 
-	local function row(page: Frame, order: number, text: string, onClick: () -> (), size: UDim2?)
+	local function row(page: Frame, order: number, text: string, onClick: () -> (), size: UDim2?, textSize: number?)
 		local _, api = C.button({
 			Name = "Row" .. order,
 			text = text,
 			style = "wood",
 			art = true,
 			Size = size or UDim2.new(1, 0, 0, ROW),
-			textSize = 17,
+			textSize = textSize or 17,
 			LayoutOrder = order,
 			Parent = page,
 			onClick = onClick,
@@ -162,7 +164,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	end
 
 	-- A button that asks the server, busy until it answers.
-	local function action(page: Frame, order: number, text: string, name: string, done: (any) -> string)
+	local function action(page: Frame, order: number, text: string, name: string, done: (any) -> string, size: UDim2?, textSize: number?)
 		local api: any
 		api = row(page, order, text, function()
 			api.setBusy(true)
@@ -171,7 +173,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 			if result.ok then
 				Notifications.show(done(result), "success")
 			end
-		end)
+		end, size, textSize)
 	end
 
 	-- An on/off button for a Player attribute that the server sets, gold while the
@@ -358,9 +360,41 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		stats.setStyle(if on then "gold" else "wood")
 	end)
 
-	action(page2, 8, "Replay the tutorial", "AdminReplayTutorial", function()
+	local again = C.frame({ Name = "Again", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 8, Parent = page2 })
+	Theme.list(again, Enum.FillDirection.Horizontal, 8)
+	action(again, 8, "Replay tutorial", "AdminReplayTutorial", function()
 		return "The tutorial starts again from the first step."
-	end)
+	end, HALF, SMALLER)
+
+	action(again, 9, "Bury the mine", "AdminBuryMine", function()
+		return "The mine at the end of World 1 is buried, and World 2's portal isn't linked."
+	end, HALF, SMALLER)
+
+	-- Everybody moves to a new server, on the version that was published last.
+	local restarts = C.frame({ Name = "Restarts", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 9, Parent = page2 })
+	Theme.list(restarts, Enum.FillDirection.Horizontal, 8)
+	for i, everywhere in { false, true } do
+		local api: any
+		api = row(restarts, i, if everywhere then "Restart all" else "Restart server", function()
+			AreYouSure.ask({
+				name = "RestartServer",
+				subtitle = if everywhere then "Restart all servers" else "Restart this server",
+				warning = if everywhere then "Everyone in every server moves to a new one." else "Everyone in this server moves to a new one.",
+				detail = "They get a 30 second countdown and their farms are saved. They come back on the version published last.",
+				last = "Chases, races and trades still going on will end.",
+				noText = "Cancel",
+				yesText = "Restart",
+				yes = function()
+					api.setBusy(true)
+					local result = Net.call("AdminRestart", { everywhere = everywhere })
+					api.setBusy(false)
+					if result.ok and everywhere then
+						Notifications.show("The other servers are restarting too.", "success")
+					end
+				end,
+			})
+		end, HALF, SMALLER)
+	end
 
 	onShow[3] = AdminSpawn.build(spawnPage, animalList, function(choosing)
 		view.CanvasPosition = Vector2.zero

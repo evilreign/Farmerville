@@ -387,7 +387,8 @@ local function buildPaths()
 	end
 end
 
--- Hangs one from the ceiling, its top a little way into the rock.
+-- Hangs one from the ceiling, its top a little way into the rock, or with its lowest point
+-- `bottom` studs above the floor.
 local HANG_INTO = 2.5
 local function hang(name: string, x: number, z: number, yaw: number, opts: Types.Options?): Model?
 	local template = new(name)
@@ -395,7 +396,8 @@ local function hang(name: string, x: number, z: number, yaw: number, opts: Types
 		return nil
 	end
 	local height = Assets.templateHeight(template) * (if opts and opts.scale then opts.scale else 1)
-	return spawnAt(template, "Hanging", Layout.toWorld(x, ceilingY(x, z) - height + HANG_INTO, z), yaw, opts)
+	local y = if opts and opts.bottom then groundY(x, z) + opts.bottom else ceilingY(x, z) - height + HANG_INTO
+	return spawnAt(template, "Hanging", Layout.toWorld(x, y, z), yaw, opts)
 end
 
 -- Yaw that turns an asset's front towards the local direction (dx, dz).
@@ -613,8 +615,7 @@ local function buildGate(zone: Layout.Zone)
 		Parent = holder,
 	})
 	barrier:SetAttribute("Zone", zone.id)
-	-- Not World 1's tag: its tickets don't open these. They stay shut
-	-- for everyone but admins (client/World2Barriers), as World1Service has it on the server.
+	-- Opens for who has a ticket for the zone (client/World1, server World1Service).
 	barrier:AddTag("W2_Barrier")
 	for side = -1, 1, 2 do
 		local plate = Build.part({
@@ -784,6 +785,10 @@ local function buildZone(zone: Layout.Zone, look: Types.Scenery, rng: Random)
 		end, spots, function(x, z)
 			if Layout.zoneDistance(x, z, zone.id) > -item.r or z > zone.top - 30 or z < zone.bottom + 30 then
 				return false
+			end
+			local link = Layout.toLocal(Layout.LINK_PORTAL_CFRAME.Position)
+			if (x - link.X) ^ 2 + (z - link.Z) ^ 2 < (item.r + Layout.LINK_CLEAR_RADIUS) ^ 2 then
+				return false -- the portal under it needs the headroom
 			end
 			return true
 		end)
