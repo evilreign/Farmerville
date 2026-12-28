@@ -39,7 +39,7 @@ LOOKS = {
     "limestone": ((92, 134, 134), (142, 164, 150), (104, 134, 128)),
     "ice": ((208, 230, 242), (234, 242, 248), (184, 208, 226)),
     "pavement": ((176, 146, 116), (206, 178, 142), (162, 130, 102)),
-    "slabs": ((214, 168, 136), (236, 214, 176), (214, 176, 128)),   # paving on Brick: (floor, palest slab, darkest slab)
+    "slabs": ((176, 146, 116), (236, 214, 176), (214, 176, 128)),   # paving on Pavement: (floor, palest slab, darkest slab)
 }
 # What each zone's path runs through: (from this many studs in, floor)
 FLOORS = {1: [(0, "asphalt")], 2: [(0, "asphalt")], 3: [(0, "asphalt"), (22, "asphalt_leafygrass"), (102, "leafygrass")], 4: [(0, "limestone")], 5: [(0, "limestone")],
