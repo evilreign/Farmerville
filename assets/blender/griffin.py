@@ -913,6 +913,24 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 					q = (np.array(uv[li].uv[:]) - lo) * k
 					q = q[::-1] if turned else q
 					uv[li].uv = ((q[0] + x) / W, (q[1] + y) / W)
+		# The shut slit behind the bill is a row of slivers with no room of their own on the texture: they take the colour of the mouth's wall.
+		co = np.array([v.co[:] for v in me.vertices]) / self.K
+		off = co[:, 2] - mouth_z(co[:, 1])
+		slit, wall = [], []
+		for p in me.polygons:
+			vs = list(p.vertices)
+			if self.kind[vs[0]] != Z.BODY or co[vs, 2].min() < 3.6 or np.abs(off[vs]).max() > 0.02:
+				continue
+			if off[vs].min() < 0 < off[vs].max():
+				if co[vs, 1].min() > CORNER - 0.03:
+					slit.append(p)
+			elif co[vs, 1].min() > CORNER + 0.015:
+				wall.append(p)
+		at = np.mean([uv[li].uv[:] for li in max(wall, key=lambda p: p.area).loop_indices], 0)
+		for p in slit:
+			for li in p.loop_indices:
+				uv[li].uv = at
+		print(f"mouth: {len(slit)} slivers of the slit take the colour of its wall", flush=True)
 		for p in me.polygons:
 			name = self.sprite.get(p.index)
 			for li, vi in zip(p.loop_indices, p.vertices):
