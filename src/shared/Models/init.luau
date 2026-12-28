@@ -162,6 +162,9 @@ function Models.build(itemId: string): Model
 	local template = Models.assetTemplate(itemId)
 	if PathLayers.isPath(itemId) and not PathSurface.moves(itemId) then
 		PathSurface.alone(model, itemId, item.size.X)
+	elseif PathLayers.isPath(itemId) and buildFromPack(model, itemId) then
+		-- Its moving parts lie on the picture that it shares with others of its kind.
+		PathSurface.alone(model, itemId, item.size.X)
 	elseif buildFromPack(model, itemId) or (template and buildFromAsset(model, template, item.size)) then
 		-- built from the imported asset
 	elseif builder then

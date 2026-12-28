@@ -73,6 +73,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |
 | `AdminSpawnSized` | `{ class, finish? }` admins only, one random wild animal in front of you: `Normal`, `Big`, `Huge` or `Gigantic`, and `Gold` or `Diamond` (of a kind whose look is imported) | `label, size, distance` |
+| `AdminSpawnExact` | `{ variant, size, finish?, count? }` admins only, exactly this wild animal in front of you: `variant` such as `Horse_Bay`, `size` 1 to 25 in steps of 0.01, `finish` `Gold` or `Diamond` if its look is imported, `count` 1 to 10 | `label, size, count, distance` |
+| `AdminVisit` | `{ userId }` admins only, puts you beside that player, in any world, on a farm or riding. Refused during your own chase or training | `name` |
 | `AdminClearIndex` | `{}` admins only, shows you an empty animal index while your perks are on; the real one is kept | – |
 | `AdminFillIndex` | `{}` admins only, shows you an index with every animal caught at every size, in gold and in diamond, while your perks are on; the real one is kept | `count` |
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
@@ -215,6 +217,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
+| `SellAnimal` | `{ uid, confirmed: true }` sells one of your animals, out on the farm or in the bag (not a loose one). It is gone for good | `paid`: `Orders.animalPrice`, without the rebirth bonus |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |

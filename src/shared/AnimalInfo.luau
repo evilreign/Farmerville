@@ -774,6 +774,9 @@ function AnimalInfo.rollSizeIn(classId: string, rng: { NextNumber: (any) -> numb
 	return nil
 end
 
+-- The biggest an admin can spawn. Wild ones have no maximum, but over 12x is 1 in 80,000.
+AnimalInfo.MAX_SPAWN_SIZE = 25
+
 -- 1.67 -> "1.67x", 2 -> "2x"
 function AnimalInfo.sizeText(size: number): string
 	local s = string.format("%.2f", size)

@@ -453,8 +453,10 @@ def path_cogs(s, rng):
     for r in range(16):
         for c in range(-1, 9):
             x0, y0 = -4 + c * L + (0.5 if r % 2 else 0), -4 + r * W
-            p = clip_rect(rect(x0, y0, x0 + L, y0 + W), -4, -4, 4, 4)
-            for wx, wy in windows:
+            if OPEN and x0 < -4:
+                continue                                           # it is the one that runs over the right edge
+            p = clip_rect(rect(x0, y0, x0 + L, y0 + W), -4, -4, 4.5 if OPEN and x0 < 4 else 4, 4)
+            for wx, wy in windows + ([(x + 8, y) for x, y in windows] if OPEN else []):
                 if len(p) < 3 or min(math.dist(q, (wx, wy)) for q in p + [centre(p)]) > R + 0.21:
                     continue
                 if max(math.dist(q, (wx, wy)) for q in p) < R + 0.3:

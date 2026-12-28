@@ -13,7 +13,11 @@
 --                         "Huge" or "Gigantic" (AnimalInfo.SIZE_CLASSES), and "Gold" or
 --                         "Diamond" (Config/Finishes.luau): only
 --                         kinds whose look is imported, each once before any repeats
---   AdminClearAnimals {}  removes the ones spawned either way
+--   AdminSpawnExact { variant, size, finish?, count? }  exactly this animal ("Horse_Bay") at
+--                         exactly this size (1 to AnimalInfo.MAX_SPAWN_SIZE), 1 to
+--                         MAX_EXACT at once, in front of you
+--   AdminClearAnimals {}  removes the ones spawned in any of these ways
+--   AdminVisit { userId } puts you beside that player, in whichever world they are
 --   AdminAddCoins {}      +100,000 coins for you
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
@@ -48,9 +52,12 @@ local Workspace = game:GetService("Workspace")
 
 local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
+local AnimalNav = require(ReplicatedStorage.Shared.AnimalNav)
 local Animals = require(ReplicatedStorage.Shared.Animals)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
+local TrainingConfig = require(ReplicatedStorage.Shared.Training.Config)
 local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
@@ -61,12 +68,14 @@ local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 local RideService = require(script.Parent.RideService)
 local TicketService = require(script.Parent.TicketService)
+local TravelService = require(script.Parent.TravelService)
 local TutorialService = require(script.Parent.TutorialService)
 
 local AdminService = {}
 
 AdminService.SPAWN_COUNT = 100
 AdminService.MAX_SPAWNED = 300 -- at once, so repeated presses can't stall the server
+AdminService.MAX_EXACT = 10 -- of one animal at once
 AdminService.COINS = 100000
 AdminService.FENCE_ID = "fence_t6" -- Starlight Crystal Fence
 AdminService.FENCES = 25
@@ -190,6 +199,71 @@ local function spawnSized(player: any, payload: any)
 	}
 end
 
+local function isImported(variant: string): boolean
+	for _, model in Animals.list() do
+		if model.Name == variant then
+			return true
+		end
+	end
+	return false
+end
+
+local function spawnExact(player: any, payload: any)
+	local variant = Net.check.string(payload.variant)
+	local size = payload.size
+	local finish = Finishes.clean(payload.finish)
+	local count = if payload.count == nil then 1 else Net.check.int(payload.count, 1, AdminService.MAX_EXACT)
+	if not variant or not Net.check.finite(size) or finish ~= payload.finish or not count then
+		return Net.fail("Bad request.")
+	end
+	size = math.round(size * 100) / 100
+	if size < 1 or size > AnimalInfo.MAX_SPAWN_SIZE then
+		return Net.fail(string.format("Choose a size from 1 to %d.", AnimalInfo.MAX_SPAWN_SIZE))
+	end
+	if not isImported(variant) then
+		return Net.fail("That animal isn't in the game yet.")
+	end
+	if finish and not FinishLook.has(variant, finish) then
+		return Net.fail(string.format("%s doesn't have a %s look yet.", AnimalInfo.label(variant), string.lower(finish)))
+	end
+	local made, distance = 0, 0
+	for i = 1, count do
+		local root = rootOf(player) -- they may walk on, or leave, in between
+		if not root then
+			break
+		end
+		if ChaseService.crowdSize() >= AdminService.MAX_SPAWNED then
+			if made == 0 then
+				return tooMany()
+			end
+			break
+		end
+		local model = ChaseService.spawnSized(root.Position, root.CFrame.LookVector, size, finish, variant)
+		if not model then
+			break
+		end
+		made += 1
+		if made == 1 then
+			local offset = model:GetPivot().Position - root.Position
+			distance = math.round(Vector3.new(offset.X, 0, offset.Z).Magnitude)
+		end
+		if i % 4 == 0 then
+			task.wait()
+		end
+	end
+	if made == 0 then
+		return Net.fail(if rootOf(player) then "There's no room for one that big around here. Clear the animals, or go somewhere more open." else "No character.")
+	end
+	return {
+		ok = true,
+		noStateChange = true,
+		label = AnimalInfo.label(variant, size, finish),
+		size = size,
+		count = made,
+		distance = distance,
+	}
+end
+
 local function clearAnimals()
 	return { ok = true, noStateChange = true, count = ChaseService.clearCrowd() }
 end
@@ -295,6 +369,115 @@ local function replayTutorial(player: any)
 end
 
 -------------------------------------------------------------------------------
+-- To another player
+-------------------------------------------------------------------------------
+local BESIDE = 5 -- studs from them, more when they ride
+local STEP = 6 -- how much higher or lower the ground there may be
+
+-- Solid things only, without the players and what they ride.
+local function solid(): RaycastParams
+	local ignore: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+		local animal = RideService.animalOf(other)
+		if animal then
+			table.insert(ignore, animal)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	return params
+end
+
+-- Where to stand beside them, on whatever is under them (a loft, a cave, the grass under
+-- someone who flies), and facing them. Cast from where they are, because from above a ray
+-- would stop on the roof.
+local function besidePlayer(other: any, character: Model): CFrame
+	local root = rootOf(other) :: BasePart
+	local from = root.Position
+	local params = solid()
+	local down = Vector3.new(0, -FIND_GROUND, 0)
+	local under = Workspace:Raycast(from, down, params)
+	local floor = if under then under.Position else from - Vector3.new(0, Ground.feetToPivot(other.Character), 0)
+	local look = root.CFrame.LookVector
+	local ahead = Vector3.new(look.X, 0, look.Z)
+	ahead = if ahead.Magnitude > 1e-3 then ahead.Unit else Vector3.new(0, 0, -1)
+	local animal = RideService.animalOf(other)
+	local away = BESIDE + (if animal then AnimalNav.body(animal).side else 0)
+	local chest = floor + Vector3.new(0, 3, 0)
+	local spot = floor
+	for _, turn in { 90, -90, 180, 0 } do
+		local way = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(ahead) * away
+		if not Workspace:Spherecast(chest, 1, way, params) then
+			local ground = Workspace:Raycast(chest + way, Vector3.new(0, -3 - STEP, 0), params)
+			if ground then
+				spot = ground.Position
+				break
+			end
+		end
+	end
+	local at = spot + Vector3.new(0, Ground.feetToPivot(character), 0)
+	local toThem = Vector3.new(from.X - at.X, 0, from.Z - at.Z)
+	return CFrame.lookAt(at, at + (if toThem.Magnitude > 0.1 then toThem else ahead))
+end
+
+local function standing(player: any): Model?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return if character and character.Parent and rootOf(player) and humanoid and humanoid.Health > 0 then character else nil
+end
+
+local function visit(player: any, payload: any)
+	local other: any = nil
+	for _, one in Players:GetPlayers() do
+		if one.UserId == payload.userId then
+			other = one
+		end
+	end
+	if not other then
+		return Net.fail("They have left the game.")
+	elseif other == player then
+		return Net.fail("That's you.")
+	elseif not standing(other) then
+		return Net.fail(other.DisplayName .. " isn't on their feet right now. Try again in a moment.")
+	elseif player:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) == true then
+		return Net.fail("Finish your training first!")
+	end
+	local why = TravelService.blocked(player)
+	if why then
+		return Net.fail(why)
+	end
+	local ok, message = TravelService.loadAhead(player, (rootOf(other) :: BasePart).Position)
+	if not ok then
+		return Net.fail(message or "You can't travel right now.")
+	end
+	-- That took a while: they may have moved on, died or left, or this admin may have
+	-- turned their perks off.
+	if not AdminList.isAdmin(player) then
+		return Net.fail("Admins only.")
+	elseif not other.Parent or not standing(other) then
+		return Net.fail(other.DisplayName .. " is no longer there.")
+	end
+	-- First, because it takes the admin off an animal, which moves them.
+	TravelService.leaving(player, TravelService.worldOf(other))
+	local character = standing(player)
+	if not character then
+		return Net.fail("You can't travel right now.")
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	humanoid.Sit = false
+	character:PivotTo(besidePlayer(other, character))
+	local root = rootOf(player) :: BasePart
+	root.AssemblyLinearVelocity = Vector3.zero
+	return { ok = true, noStateChange = true, name = other.DisplayName }
+end
+
+-------------------------------------------------------------------------------
 -- No flying for anyone else
 -------------------------------------------------------------------------------
 local airborneSince: { [any]: number } = {}
@@ -359,6 +542,8 @@ AdminService._watch = watch -- for tests
 function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
 	register("AdminSpawnSized", spawnSized)
+	register("AdminSpawnExact", spawnExact)
+	register("AdminVisit", visit)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
 	register("AdminLevelUp", levelUp)
