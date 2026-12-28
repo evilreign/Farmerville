@@ -102,12 +102,12 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 | 1 | Clucky's Farm Run | free | 100 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | 1 | Pippin's Apple Orchard | 100 | 250 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
 | 2 | Dusty's Cattle Trail | 600 | 625 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| 2 | Casey's Railroad | 2,500 | 1,600 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
-| 3 | Sheriff Strut's Main Street | 7,500 | 3,900 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| 3 | Six-Peck Pete's Canyon | 20,000 | 9,800 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
-| 4 | Nugget's Gold Mine | 50,000 | 24,000 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| 4 | Rumblebeak's Temple | 120,000 | 61,000 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
-| 5 | Mossbeak's Wild Wood | 250,000 | 150,000 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| 2 | Casey's Railroad | 1,800 | 1,600 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
+| 3 | Sheriff Strut's Main Street | 5,000 | 3,900 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| 3 | Six-Peck Pete's Canyon | 12,000 | 9,800 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
+| 4 | Nugget's Gold Mine | 30,000 | 24,000 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| 4 | Rumblebeak's Temple | 80,000 | 61,000 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
+| 5 | Mossbeak's Wild Wood | 200,000 | 150,000 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
 | 5 | Boocluck's Haunted Hollow | 500,000 | 380,000 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
 | 6 | Frostfeather's Glacier | 1,500,000 | 950,000 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
 | 6 | Captain Cluckbeard's Cove | 3,000,000 | 2,400,000 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
@@ -121,10 +121,10 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
 | 1 | Barrel Buck, Haystack Hank | free, 100 | 110, 280 |
-| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 715, 1,800 |
-| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 4,500, 11,000 |
-| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 28,000, 73,000 |
-| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 180,000, 450,000 |
+| 2 | Rusty Bucker, Tractor Toro | 600, 1,800 | 715, 1,800 |
+| 3 | Ranch Hereford, Prairie Bison | 5,000, 12,000 | 4,500, 11,000 |
+| 4 | Saloon Bronco, Carousel King | 30,000, 80,000 | 28,000, 73,000 |
+| 5 | Rodeo Champion, Cactus Jack | 200,000, 500,000 | 180,000, 450,000 |
 | 6 | Iron Longhorn, Frozen Fury | 1,500,000, 3,000,000 | 1,200,000, 3,000,000 |
 | 7 | Midnight Outlaw, Bone Rattler | 7,000,000, 14,000,000 | 7,500,000, 18,000,000 |
 | 8 | Molten Diablo, Emerald Dragon | 30,000,000, 70,000,000 | 40,000,000, 87,000,000 |
