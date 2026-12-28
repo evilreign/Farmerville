@@ -41,6 +41,7 @@ export type Scenery = {
 	patch: Enum.Material?, -- in soft patches on the floor
 	beyond: { along: number, floor: Enum.Material, patch: Enum.Material? }?, -- another floor from `along` studs in
 	wall: Enum.Material, -- and ceiling
+	skin: string?, -- its gate, wall rocks and tunnels, from SKINS in init.luau; the look of its area if left out
 	props: { Prop },
 	hanging: { { name: string, count: number, r: number, scale: NumberRange?, lamp: boolean? } }?, -- from the ceiling
 	small: { [string]: number }, -- low things all over the floor, and how often

@@ -35,6 +35,7 @@
 --     crates = { [crate id] = count }   -- bought and not opened yet (CrateService)
 --     crateBuys = { window, bought = { [crate id] = count } }   -- bought from Diana's stock in
 --                             -- that restock window (ShopService)
+--     hotbar = { ["1"] = ref }       -- the numbered bar's slots (Shared/Config/Hotbar.luau)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
@@ -71,6 +72,7 @@ local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
 local Finishes = require(Config.Finishes)
 local Goods = require(Config.Goods)
+local Hotbar = require(Config.Hotbar)
 local Levels = require(Config.Levels)
 local Orders = require(Config.Orders)
 local Progression = require(Config.Progression)
@@ -192,6 +194,7 @@ function PlayerData.defaultData()
 		orders = Orders.clean(nil),
 		crates = {},
 		crateBuys = { window = 0, bought = {} },
+		hotbar = {},
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 		trades = {},
@@ -469,6 +472,14 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	end
 	data.crates = cleanCrates(raw.crates)
 	data.crateBuys = cleanCrateBuys(raw.crateBuys)
+	data.hotbar = Hotbar.clean(raw.hotbar, function(uid)
+		for _, animal in data.animals do
+			if animal.uid == uid then
+				return true
+			end
+		end
+		return false
+	end)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
@@ -702,6 +713,7 @@ function PlayerData.serialize(data: any)
 		orders = Orders.clean(data.orders),
 		crates = cleanCrates(data.crates),
 		crateBuys = cleanCrateBuys(data.crateBuys),
+		hotbar = Hotbar.clean(data.hotbar),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		trades = cleanTrades(data.trades),

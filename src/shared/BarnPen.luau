@@ -13,7 +13,9 @@
 --   BarnPen.building(barn, tier)       -> outline of the whole building
 --   BarnPen.edges(barn, tier)          -> walls animals never cross, doorways included
 --   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip or over the porch)?
---   BarnPen.upperEdges(barn, tier)     -> walls round the loft floor
+--   BarnPen.upperEdges(barn, tier, height?) -> walls round the loft floor; for an animal that is
+--                                      higher than the side walls, round where the roof is high enough
+--   BarnPen.roofRise(tier, x)          -> how far the roof is over the side walls, x studs from the middle
 --   BarnPen.covers(barn, tier, x, z)   -> inside the building or in its walls (not on the porch)?
 --   BarnPen.inWall(barn, tier, spot, y) -> does that rectangle on the ground run into one of its walls?
 --                                      (BarnWalls says what may stand where)
@@ -329,10 +331,48 @@ end
 -- stair 4.6 studs wide up to tier 5 and 5.6 after). The part over the porch is
 -- left out by upperContains and upperEdges: the porch is outside the barn, so
 -- an animal above it would count as out of its pen.
-function BarnPen.upperRect(barn: Barn, tier: Tier): { x: number, z: number, yaw: number, sx: number, sz: number }
+function BarnPen.roofRise(tier: Tier, x: number): number
+	-- The profile in Models/Barn.luau.
+	local W = tier.width
+	local u = math.max(W / 2 - math.abs(x), 0)
+	if tier.tier < 6 then
+		return u * 0.84
+	elseif u < W * 0.15 then
+		return u * 2
+	end
+	return W * 0.3 + (u - W * 0.15) * 3 / 7
+end
+
+local ROOF_CLEAR = 1 -- studs between an animal's head and the roof
+local RIDGE = 1.2 -- and this much more under the ridge, for its beam and the cupolas
+
+-- How far from the side walls the roof is high enough for an animal: 0 up to about the
+-- height of the walls, and nil when it doesn't fit under the ridge either.
+local function roofInset(tier: Tier, height: number): number?
+	local W, rise = tier.width, height + ROOF_CLEAR - tier.upperHeight
+	if rise <= 0 then
+		return 0
+	elseif rise > BarnPen.roofRise(tier, 0) - RIDGE then
+		return nil
+	elseif tier.tier < 6 then
+		return rise / 0.84
+	elseif rise < W * 0.3 then
+		return rise / 2
+	end
+	return W * 0.15 + (rise - W * 0.3) * 7 / 3
+end
+
+-- Is there any place on the loft where an animal can stand that is this high and wide?
+function BarnPen.fitsUpper(tier: Tier, height: number, wide: number): boolean
+	local inset = roofInset(tier, height)
+	return inset ~= nil and tier.width - inset * 2 >= wide
+end
+
+function BarnPen.upperRect(barn: Barn, tier: Tier, height: number?): { x: number, z: number, yaw: number, sx: number, sz: number }
 	local stair = if tier.tier <= 5 then 4.6 else 5.6
-	local x0 = -tier.width / 2 + WALL + stair + STAIR_CLEAR
-	local x1 = tier.width / 2 - WALL
+	local inset = if height then roofInset(tier, height) or tier.width / 2 - 0.1 else 0
+	local x0 = -tier.width / 2 + math.max(WALL + stair + STAIR_CLEAR, inset)
+	local x1 = tier.width / 2 - math.max(WALL, inset)
 	local c = BarnPen.fromBuilding(barn, tier, Vector2.new((x0 + x1) / 2, 0))
 	return { x = c.X, z = c.Y, yaw = barn.yaw, sx = x1 - x0, sz = tier.depth - WALL * 2 }
 end
@@ -342,8 +382,8 @@ function BarnPen.upperContains(barn: Barn, tier: Tier, x: number, z: number): bo
 	return PenWalk.inRectangle(Vector2.new(x, z), r.x, r.z, r.yaw, r.sx, r.sz) and BarnPen.contains(barn, tier, x, z)
 end
 
-function BarnPen.upperEdges(barn: Barn, tier: Tier): { PenWalk.Wall }
-	local r = BarnPen.upperRect(barn, tier)
+function BarnPen.upperEdges(barn: Barn, tier: Tier, height: number?): { PenWalk.Wall }
+	local r = BarnPen.upperRect(barn, tier, height)
 	local walls = PenWalk.rectangle(r.x, r.z, r.yaw, r.sx, r.sz)
 	addPorch(walls, barn, tier)
 	return walls

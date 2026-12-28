@@ -171,7 +171,7 @@ type Animal = {
 type Walker = { player: any, plot: any, up: boolean, height: number, side: number, tier: number }
 
 type Solid = AnimalNav.Outline
-type Layout = { fences: { PenWalk.Wall }, solids: { Solid }, loftSolids: { Solid }, barn: Solid? }
+type Layout = { fences: { PenWalk.Wall }, solids: { Solid }, loftSolids: { Solid }, barn: Solid?, aloft: { Instance } }
 -- The barn as it was last seen, to take the animals in it along when it moves.
 type Barn = { at: { x: number, z: number, yaw: number }, tier: Progression.BarnTier }
 
@@ -236,7 +236,15 @@ local function layoutOf(player: any, plot: any): Layout
 			end
 		end
 	end
-	local layout: Layout = { fences = PlotService.fencesOf(player) :: any, solids = solids, loftSolids = loftSolids, barn = barn }
+	-- Not looked at on the loft: BarnPen.upperEdges knows its walls and roof, so of the barn
+	-- only the railings count.
+	local aloft: { Instance } = { plot.items }
+	for _, part in if plot.barn then plot.barn:GetChildren() else {} do
+		if part.Name ~= "Railing" then
+			table.insert(aloft, part)
+		end
+	end
+	local layout: Layout = { fences = PlotService.fencesOf(player) :: any, solids = solids, loftSolids = loftSolids, barn = barn, aloft = aloft }
 	layouts[player] = layout
 	return layout
 end
@@ -269,7 +277,7 @@ end
 local function loftWalls(a: Walker, p: Vector2, radius: number): { PenWalk.Wall }
 	local layout = layoutOf(a.player, a.plot)
 	local here = barnOf(a.plot) :: Barn
-	local walls = BarnPen.upperEdges(here.at, here.tier)
+	local walls = BarnPen.upperEdges(here.at, here.tier, a.height)
 	for _, w in AnimalNav.walls(layout.loftSolids, p) do
 		table.insert(walls, w)
 	end
@@ -277,7 +285,7 @@ local function loftWalls(a: Walker, p: Vector2, radius: number): { PenWalk.Wall 
 	local plotYaw = PlotService.yawOf(frame)
 	local centre = frame:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
 	local nearby: { Solid } = {}
-	for _, o in AnimalNav.around(centre.X, centre.Z, radius, a.height, { a.plot.items }, loftY(a.plot)) do
+	for _, o in AnimalNav.around(centre.X, centre.Z, radius, a.height, layout.aloft, loftY(a.plot)) do
 		local rel = frame:PointToObjectSpace(Vector3.new(o.x, 0, o.z))
 		local box = { x = rel.X, z = rel.Z, yaw = o.yaw - plotYaw, sx = o.sx, sz = o.sz }
 		if inRoom(here, box) then
@@ -2282,8 +2290,8 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	if not body then
 		return no("This animal's model hasn't been imported yet (docs/ANIMALS.md).", "This animal isn't ready yet")
 	end
-	if indoors and here and body.height >= (if up then here.tier.upperHeight else here.tier.groundHeight) - 1 then
-		-- Not with its head through the ceiling.
+	if indoors and here and (if up then not BarnPen.fitsUpper(here.tier, body.height, body.side * 2) else body.height >= here.tier.groundHeight - 1) then
+		-- Not with its head through the ceiling or the roof.
 		return no(
 			rec.name .. " is too tall for " .. (if up then "this loft. Try the ground floor." else "this barn."),
 			if up then "Too tall for the loft" else "Too tall for this barn"
@@ -2296,7 +2304,10 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	if not indoors then
 		return if fits(AnimalNav.walls(layout.solids, p)) then nil else no("Something is in the way there.", "Something is in the way")
 	end
-	if here and not fits(if up then BarnPen.upperEdges(here.at, here.tier) else BarnPen.edges(here.at, here.tier)) then
+	if here and not fits(if up then BarnPen.upperEdges(here.at, here.tier, body.height) else BarnPen.edges(here.at, here.tier)) then
+		if up and fits(BarnPen.upperEdges(here.at, here.tier)) then
+			return no("The roof is too low for " .. rec.name .. " there. Move it to the middle of the loft.", "Too low: move to the middle")
+		end
 		return no(rec.name .. " is too close to the wall. Move it further in, or turn it.", "Too close to the wall: move in or turn")
 	end
 	local reach = body.side + body.spine
@@ -2304,7 +2315,7 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 	if clear then
 		-- Not under the stairs either.
 		local world = plot.info.cframe:PointToWorldSpace(Vector3.new(p.X, 0, p.Y))
-		for _, o in AnimalNav.around(world.X, world.Z, reach, body.height, { plot.items }, if up then loftY(plot) else nil) do
+		for _, o in AnimalNav.around(world.X, world.Z, reach, body.height, if up then layout.aloft else { plot.items }, if up then loftY(plot) else nil) do
 			clear = clear and not PenWalk.inRectangle(Vector2.new(world.X, world.Z), o.x, o.z, o.yaw, o.sx, o.sz)
 		end
 	end

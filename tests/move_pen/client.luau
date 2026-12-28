@@ -115,6 +115,30 @@ F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
 BuildMode.exit()
 check("leaving build mode puts it back", #F.sent == 0 and next(F.hidden) == nil)
 
+-- Held, the turn button turns the whole pen to any angle.
+BuildMode.enter()
+F.frame()
+F.tap(F.screen(-4, 2, -8))
+press("Move all")
+F.drag(F.screen(0, 0, -16), F.screen(-20, 0, -8))
+local finger = { UserInputType = Enum.UserInputType.Touch }
+ui.callbacks.onTurnHeld(1, finger)
+for _ = 1, 40 do
+	F.frame()
+end
+UIS.InputEnded:Fire(finger)
+ui.callbacks.onTurn(1)
+F.frame()
+local free = session().yaw
+check("a pen turns to any angle", free > 20 and free % 15 > 0.1 and session().valid, free)
+ui.callbacks.onConfirm()
+F.frame()
+at = F.sent[1] and F.sent[1].payload.cframe
+local spot = roblox.CFrame.Angles(0, math.rad(free), 0) * roblox.Vector3.new(-4, 0, 8)
+check("and is sent like that", #F.sent == 1 and F.sent[1].name == "MovePen" and near(at.Position, -20 + spot.X, -8 + spot.Z), at and at.Position)
+F.sent = {}
+BuildMode.exit()
+
 ---------------------------------------------------------------------------
 -- A mouse, and a gamepad
 ---------------------------------------------------------------------------

@@ -40,7 +40,6 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Placement = require(script.Parent.Placement)
@@ -59,6 +58,7 @@ local Context = require(script.Parent.Parent.Context)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local C = require(script.Parent.Parent.UI.Components)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
+local HotbarShown = require(script.Parent.Parent.UI.HotbarShown)
 local Bubble = require(script.Parent.Parent.UI.Bubble)
 local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 
@@ -89,6 +89,12 @@ local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
 local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
 local AIM_FAR, AIM_AHEAD = 90, 10 -- studs from the player where a new item starts on touch
+
+-- Turning: a short press is one step, holding turns on until it is let go.
+local TURN_HOLD = 0.2 -- seconds a press may take and still be a short one
+local TURN_SPEED = 90 -- degrees a second
+local TURN_GRID = 15 -- degrees: the smallest step
+local TURN_REPEAT = 0.15 -- seconds between two of those, for what only turns in steps
 
 local snapping = true -- kept when build mode closes
 
@@ -137,11 +143,6 @@ local function shiftDown(): boolean
 		return UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 	end)
 	return ok and down == true
-end
-
--- On a phone the board needs the place where the hammer's slot is.
-local function showHotbar(on: boolean)
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, on)
 end
 
 local function setWalking(on: boolean)
@@ -239,6 +240,7 @@ local function clearGhost()
 	s.ghostSize = nil
 	s.ghostSign = nil
 	s.lastCF = nil
+	s.turn = nil
 	s.refusal = nil
 	s.valid = false
 end
@@ -378,6 +380,20 @@ local function modelYaw(model: Model): number
 	return Placement.yawOf(model:GetPivot(), session.plotCF)
 end
 
+-- Fences and paths turn in steps only: at any other angle they don't meet the ones beside them.
+local function inSteps(model: Model): boolean
+	return Placement.isFence(model) or PathLayers.isPath(model:GetAttribute("ItemId") or "")
+end
+
+-- How far one step of `degrees` turns a thing that stands at `yaw`. After it was turned freely, a
+-- step goes to the next straight angle, so that it can be brought in line again.
+local function stepFrom(yaw: number, degrees: number): number
+	if math.abs(yaw / TURN_GRID - math.round(yaw / TURN_GRID)) * TURN_GRID < 0.01 then
+		return degrees
+	end
+	return math.ceil(yaw / degrees) * degrees - yaw
+end
+
 local function rotateSelected(degrees: number)
 	local s = session
 	local sel = s.selected
@@ -390,7 +406,8 @@ local function rotateSelected(degrees: number)
 	end
 	local model: Model = sel.model
 	local pivot = model:GetPivot()
-	local newCF = pivot * CFrame.Angles(0, math.rad(degrees), 0)
+	local turn = if inSteps(model) then degrees else stepFrom(modelYaw(model), degrees)
+	local newCF = pivot * CFrame.Angles(0, math.rad(turn), 0)
 	local items = itemsFolder()
 	if Placement.isFence(model) and items then
 		-- Its ends join up again after the turn.
@@ -735,7 +752,7 @@ local function setTouchMode(on: boolean)
 	end
 	s.touchMode = on
 	s.ui:setTouch(on)
-	showHotbar(not on)
+	HotbarShown.set(not on) -- on a phone the board needs its place
 	if s.selected then
 		showActionBar(s.selected.model)
 	elseif on and s.mode ~= "select" and not s.aimRay then
@@ -802,6 +819,8 @@ local function overPaths(cf: CFrame, ghost: Model, paths: { Model }, plotCF: CFr
 	return cf + Vector3.new(0, PathLayers.over(rec, laid) - rec.y, 0)
 end
 
+local keepTurning: () -> ()
+
 local function update()
 	local s = session
 	if not s then
@@ -828,6 +847,7 @@ local function update()
 		if not s.ghost or not (ray or rest) or (drag and s.busy) then
 			return
 		end
+		keepTurning()
 		-- The ghost's pivot is its base: put it exactly on the surface under
 		-- the (grid-snapped) cursor, every frame, for new items and moves alike.
 		local exclude = if s.moving then { s.moving.model } else nil
@@ -1110,12 +1130,66 @@ local function rotate(degrees: number)
 	if s.mode == "move" and s.moving and s.moving.uid == "barn" then
 		notify("The barn always faces your gate, so it can be moved but not turned.", "info")
 	elseif s.mode == "place" or s.mode == "move" then
+		local held = s.moving and s.moving.model or s.ghost
+		local pen = s.moving and s.moving.pen
+		if held and (pen or not inSteps(held)) then
+			-- A whole pen is held as it stood: its own angle is that of its fence.
+			degrees = stepFrom(s.yaw + (if pen then modelYaw(held) else 0), degrees)
+		end
 		s.yaw = (s.yaw + degrees) % 360
 		did("Turn")
 		s.lastCF = nil -- force a refresh
 	elseif s.mode == "select" and s.selected then
 		rotateSelected(degrees)
 	end
+end
+
+-- `source` is what is pressed: a key, or the finger or mouse button on a button of the screen. The
+-- short press of that one comes as onTurn.
+local function pressTurn(source: any, way: number, step: number)
+	local s = session
+	if s.ghost and not (s.moving and s.moving.uid == "barn") then
+		s.turnedAt = nil
+		s.turn = { source = source, way = way, step = step, since = os.clock(), last = nil }
+	elseif typeof(source) == "EnumItem" then
+		rotate(way * step)
+	end
+end
+
+local function releaseTurn(source: any)
+	local s = session
+	local turn = s.turn
+	if not turn or turn.source ~= source then
+		return
+	end
+	s.turn = nil
+	if turn.last then
+		s.turnedAt = os.clock()
+	elseif typeof(source) == "EnumItem" then
+		rotate(turn.way * turn.step)
+	end
+end
+
+-- Every frame, while it is held.
+keepTurning = function()
+	local s = session
+	local turn, now = s.turn, os.clock()
+	if not turn or s.busy or (not turn.last and now - turn.since < TURN_HOLD) then
+		return
+	end
+	local held = s.moving and s.moving.model or s.ghost
+	if inSteps(held) and not (s.moving and s.moving.pen) then
+		if not turn.last or now - turn.last >= TURN_REPEAT * turn.step / TURN_GRID then
+			turn.last = now
+			rotate(turn.way * turn.step)
+		end
+		return
+	end
+	if not turn.last then
+		did("Turn")
+	end
+	s.yaw = (s.yaw + turn.way * TURN_SPEED * math.min(now - (turn.last or now), 0.1)) % 360
+	turn.last = now
 end
 
 local function toggleSnap()
@@ -1426,7 +1500,15 @@ function BuildMode.enter(itemId: string?)
 			BuildMode.exit()
 		end,
 		onTurn = function(way: number)
+			-- The end of a long press is no tap.
+			if (s.turn and s.turn.last) or os.clock() - (s.turnedAt or -1) < 0.3 then
+				return
+			end
+			s.turn = nil
 			rotate(way * (if snapping then 90 else 15))
+		end,
+		onTurnHeld = function(way: number, input: InputObject)
+			pressTurn(if input.UserInputType == Enum.UserInputType.Touch then input else "mouse", way, if snapping then 90 else 15)
 		end,
 		onConfirm = confirm,
 		onCancel = function()
@@ -1436,11 +1518,11 @@ function BuildMode.enter(itemId: string?)
 	maid:give(function()
 		s.ui:destroy()
 	end)
-	local hotbar = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+	local hotbar = HotbarShown.get()
 	maid:give(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, hotbar)
+		HotbarShown.set(hotbar)
 	end)
-	showHotbar(not s.touchMode)
+	HotbarShown.set(not s.touchMode)
 	maid:give(function()
 		if not s.walk then
 			setWalking(s.touchControls)
@@ -1540,9 +1622,9 @@ function BuildMode.enter(itemId: string?)
 		if key == Enum.KeyCode.G then
 			toggleSnap()
 		elseif key == Enum.KeyCode.R then
-			rotate(if shiftDown() then -15 else 15)
+			pressTurn(key, if shiftDown() then -1 else 1, 15)
 		elseif key == Enum.KeyCode.T then
-			rotate(-15)
+			pressTurn(key, -1, 15)
 		elseif key == Enum.KeyCode.Q then
 			rotate(-90)
 		elseif key == Enum.KeyCode.E then
@@ -1566,7 +1648,12 @@ function BuildMode.enter(itemId: string?)
 			return
 		end
 		local t = input.UserInputType
-		if t == Enum.UserInputType.MouseButton1 then
+		if t == Enum.UserInputType.Keyboard then
+			releaseTurn(input.KeyCode)
+		elseif t == Enum.UserInputType.Touch then
+			releaseTurn(input)
+		elseif t == Enum.UserInputType.MouseButton1 then
+			releaseTurn("mouse")
 			local down = mouseDown
 			mouseDown = nil
 			pressed = nil
@@ -1587,6 +1674,12 @@ function BuildMode.enter(itemId: string?)
 			end
 		end
 	end))
+	-- The key may be let go in another window: that is never heard of here.
+	maid:give(UserInputService.WindowFocusReleased:Connect(function()
+		if session == s then
+			s.turn = nil
+		end
+	end))
 	maid:give(UserInputService.InputChanged:Connect(function(input)
 		if session ~= s or input.UserInputType ~= Enum.UserInputType.MouseMovement then
 			return
@@ -1604,6 +1697,9 @@ function BuildMode.enter(itemId: string?)
 	-- With one of the screen's buttons chosen, the gamepad is for that. B still goes back.
 	ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState, input: InputObject)
 		local key = input.KeyCode
+		if session == s and state ~= Enum.UserInputState.Begin then
+			releaseTurn(key)
+		end
 		if session ~= s or (GuiService.SelectedObject and key ~= Enum.KeyCode.ButtonB) or GuiService.MenuIsOpen then
 			return Enum.ContextActionResult.Pass
 		elseif state ~= Enum.UserInputState.Begin then
@@ -1619,7 +1715,7 @@ function BuildMode.enter(itemId: string?)
 				confirm()
 			end
 		elseif key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.DPadRight then
-			rotate((if key == Enum.KeyCode.DPadLeft then 1 else -1) * (if snapping then 90 else 15))
+			pressTurn(key, if key == Enum.KeyCode.DPadLeft then 1 else -1, if snapping then 90 else 15)
 		elseif key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
 			local id = s.ui:nextItem(if key == Enum.KeyCode.DPadUp then -1 else 1)
 			if id then
