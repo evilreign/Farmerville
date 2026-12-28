@@ -1,0 +1,259 @@
+"""Farmerville pachycephalosaurus generator (Blender 5.x, run as a Python module).
+
+    /tmp/bvenv/bin/python assets/blender/pachycephalosaurus.py --preview     # options in zone6_common.py and dino_common.py
+
+The dome-headed plant eater on two legs: a high smooth dome of bone over a short low snout, a few blunt spikes on the
+shelf behind it, a short thick neck held up, a level back, a wide deep belly between very wide hips, a heavy stiff tail,
+small five-fingered arms and strong legs on three broad hoofed toes, with a small first toe that never reaches the ground.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import sys
+
+import bpy  # noqa: F401  (first: it brings mathutils)
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dino_common import (SIDES, TAU, Dino, Trunk, _len, bands, cone, ell, fbm, main, mix, noise3, rgb, rot_x, seg_t, smoothstep, spline,  # noqa: E402
+	two_legs, unit)
+
+# The right hand: palm inwards, so the fingers lie one below the other, the thumb in front.
+WRIST = np.array([0.8, 2.98, 2.72])
+HAND = unit((-0.08, 0.7, -0.72))  # the way the fingers point
+AHEAD = unit((0.0, 0.72, 0.7))  # across the palm, towards the thumb
+# Fingers, thumb first: place across the palm, splay towards the thumb, length, radius
+FINGERS = [(0.16, 0.72, 0.22, 0.07), (0.095, 0.27, 0.31, 0.068), (0.0, 0.0, 0.34, 0.067), (-0.095, -0.27, 0.29, 0.064), (-0.16, -0.68, 0.21, 0.06)]
+
+# Skull and dome in head coordinates: (a, b, half width, height above b, depth below b).
+FACE = [(0.0, 0.02, 0.24, 0.16, 0.3), (0.25, 0.0, 0.37, 0.24, 0.36), (0.6, -0.02, 0.4, 0.26, 0.35), (0.85, -0.04, 0.345, 0.26, 0.3), (1.1, -0.07, 0.255, 0.23, 0.26),
+	(1.35, -0.11, 0.185, 0.17, 0.21), (1.55, -0.15, 0.15, 0.12, 0.19, 2.2), (1.66, -0.18, 0.135, 0.115, 0.18, 2.3), (1.725, -0.21, 0.11, 0.09, 0.15, 2.1), (1.765, -0.24, 0.055, 0.045, 0.08)]
+DOME = [(0.08, 0.1, 0.2, 0.15, 0.1), (0.15, 0.1, 0.33, 0.35, 0.2), (0.3, 0.1, 0.42, 0.51, 0.2), (0.52, 0.1, 0.44, 0.57, 0.2), (0.76, 0.1, 0.395, 0.48, 0.2),
+	(1.02, 0.07, 0.28, 0.33, 0.2), (1.25, 0.01, 0.17, 0.19, 0.15), (1.42, -0.03, 0.08, 0.07, 0.08)]
+# Spikes of the head, right side: root (x, a, b), direction (x, a, b), length, radius
+SPIKES = [((0.17, 0.12, 0.2), (0.25, -1.0, 0.5), 0.27, 0.075), ((0.31, 0.13, 0.05), (0.45, -1.0, 0.1), 0.5, 0.105), ((0.33, 0.2, -0.17), (0.75, -0.9, -0.3), 0.24, 0.075),
+	((0.09, 1.36, 0.03), (0.4, 0.12, 1.0), 0.19, 0.06), ((0.36, 0.52, -0.33), (1.0, -0.35, -0.4), 0.17, 0.066)]
+
+
+class Pachycephalosaurus(Dino):
+	SPECIES = "Pachycephalosaurus"
+	VARIANTS = ["Clay", "Moss", "Sandy", "Blue"]
+	SPINE = [(-5.75, 4.0, 0.05, 0.05, 0.05), (-4.6, 3.9, 0.19, 0.21, 0.23), (-3.3, 3.86, 0.37, 0.4, 0.46), (-2.0, 3.94, 0.62, 0.62, 0.8),
+		(-0.9, 4.06, 0.94, 0.76, 1.12), (0.1, 4.12, 1.18, 0.76, 1.36), (1.1, 4.1, 1.2, 0.75, 1.44), (2.0, 4.13, 1.02, 0.71, 1.28),
+		(2.75, 4.24, 0.77, 0.62, 1.0), (3.4, 4.44, 0.59, 0.52, 0.8), (3.88, 4.78, 0.48, 0.42, 0.62), (4.2, 5.08, 0.42, 0.34, 0.5), (4.62, 5.25, 0.36, 0.26, 0.4)]
+	TAIL_CUTS = (4.2, 3.4, 2.6, 1.8, 0.9)
+	FORE_CUTS = (5.6, 6.7, 8.0, 9.0, 10.0, 11.4)
+	RIBS = (5.3, 7.9)
+	HIND = dict(x=0.76, top=(-0.1, 4.0), knee=(0.78, 2.5), ankle=(-0.42, 1.2), ball=(0.12, 0.29), ground=0.52, toe=0.34, soft=(0.28, 0.2, 0.12, 0.08))
+	ARM = dict(top=(0.62, 2.8, 3.92), joint=(0.8, 2.42, 3.12), foot=tuple(WRIST), tip=tuple(WRIST + 0.42 * HAND), soft=0.1)
+	HEAD_AT, TILT, HEAD_LONG = (4.62, 5.53), 14.0, 1.75
+	LIP = [(0.95, -0.34), (1.15, -0.295), (1.4, -0.285), (1.6, -0.315), (1.85, -0.38)]
+	JAW_AT = (0.32, -0.28)
+	MOUTH_DEPTH, MOUTH_INSET = (0.08, 0.07), 0.17
+	NOSTRILS = (0.115, 1.6, -0.125, 0.052, 0.034, -25)
+	GAPE = 20
+	EYE = dict(r=0.118, sink=0.72, origin=(0.02, 5.345, 5.38), aim=(1, 0.06, 0.02), gaze=(0.88, 0.46, 0.02))
+	EYE_UV = (4.0, 2.9)
+	HEAD_LOOK = (0, 0.1, -0.05, 2.5)
+	NECK = dict(at=(0, 3.75, 4.8), axis=(0, 0.75, 0.66), reach=1.3)
+	VOXEL = 0.034
+	LO, HI = (-1.9, -6.0, -0.1), (1.9, 6.6, 6.35)
+	SIZE = ((2.2, 3.4), (11.6, 12.5), (5.8, 6.3))
+	TOE, HEEL, SOLE = 0.66, -0.35, 0.85
+	SNOUT_Y, SNOUT_MAX = 6.0, 0.2
+	SCALE = 0.041
+	TRIS = 4900
+	FACE_DETAIL = 0.2
+	GAIT = two_legs(4.0, walk=(28, 0.62, 0.62, 0.08), run=(17, 0.4, 0.7, 0.15), flee=(13, 0.34, 0.8, 0.2), track=0.045)
+	M = dict(tail=3, look=14, walk=dict(tail=3, bob=0.022, neck=2), run=dict(tail=3, lift=-1), flee=dict(tail=4, lift=-1, neck=-14), startle=dict(jump=0.11))
+	FOLDS = [
+		([(4.02, 5.35), (3.86, 5.0), (3.9, 4.6), (4.08, 4.4)], 0.045, 0.06, 1),  # neck
+		([(3.42, 5.02), (3.22, 4.6), (3.2, 4.15), (3.38, 3.85)], 0.05, 0.07, 1),
+		([(2.35, 4.65), (2.12, 4.1), (2.1, 3.6), (2.3, 3.2)], 0.05, 0.075, 1),  # behind the shoulder
+		([(1.05, 4.1), (1.3, 3.55), (1.3, 3.1), (1.08, 2.75)], 0.04, 0.08, -1),  # in front of the thigh
+		([(0.0, 2.32), (0.48, 2.18), (1.05, 2.2)], 0.02, 0.055, 1),  # knee
+		([(-0.75, 1.55), (-0.35, 1.44), (0.05, 1.52)], 0.025, 0.045, 1),  # ankle
+	]
+	COATS = {
+		"Clay": dict(hide=rgb(158, 92, 62), back=rgb(112, 60, 42), belly=rgb(222, 188, 148), band=rgb(74, 40, 32), dome=rgb(206, 180, 134), dark=rgb(48, 30, 24),
+			rim=rgb(182, 118, 84), lid=rgb(196, 142, 104), iris=rgb(178, 104, 38), claw=rgb(76, 60, 50), spike=rgb(96, 74, 58), beak=rgb(128, 98, 74)),
+		"Moss": dict(hide=rgb(112, 120, 70), back=rgb(72, 82, 48), belly=rgb(206, 202, 154), band=rgb(44, 54, 34), dome=rgb(214, 176, 100), dark=rgb(34, 38, 26),
+			rim=rgb(138, 142, 92), lid=rgb(152, 152, 104), iris=rgb(196, 112, 40), claw=rgb(70, 66, 52), spike=rgb(172, 154, 114), beak=rgb(116, 106, 76)),
+		"Sandy": dict(hide=rgb(200, 162, 100), back=rgb(160, 118, 66), belly=rgb(236, 218, 178), band=rgb(118, 78, 44), dome=rgb(158, 78, 42), dark=rgb(66, 46, 30),
+			rim=rgb(212, 172, 116), lid=rgb(188, 140, 88), iris=rgb(172, 96, 36), claw=rgb(92, 74, 56), spike=rgb(98, 66, 46), beak=rgb(134, 100, 70)),
+		"Blue": dict(hide=rgb(134, 122, 108), back=rgb(92, 84, 78), belly=rgb(212, 202, 182), band=rgb(56, 52, 52), dome=rgb(58, 98, 134), dark=rgb(36, 34, 36),
+			face=rgb(84, 124, 152), rim=rgb(120, 146, 160), lid=rgb(142, 160, 168), iris=rgb(214, 150, 50), claw=rgb(66, 62, 60), spike=rgb(174, 162, 138), beak=rgb(96, 100, 106)),
+	}
+
+	# -- anatomy --
+	def __init__(self, voxel_scale=1.0):
+		self.face, self.dome = Trunk(FACE), Trunk(DOME)
+		super().__init__(voxel_scale)
+
+	def parts(self):
+		"""Trunk and thigh share the skin where they meet over a wide strip, so the flank stretches and doesn't pinch."""
+		out = super().parts()
+		for p in out:
+			p.tau = {"trunk": 0.2, "thighL": 0.28, "thighR": 0.28, "hamL": 0.25, "hamR": 0.25}.get(p.name, p.tau)
+		return out
+
+	def shape(self):
+		self.hind_leg((0.86, 0.47), 0.45, (0.38, 0.22), (0.22, 0.2), flat=0.76, k=0.3, lean=0.06)
+		H = self.HIND
+		for s, sx in SIDES.items():
+			w, x = self.leg_w("B" + s), sx * H["x"]
+			# The big tail muscle runs from the thigh back into the tail.
+			self.add("ham" + s, ell((sx * 0.6, -0.75, 3.7), (0.46, 0.95, 0.7), rot_x(12)), 0.45, w, "torso", 0.2)
+			self.add("kneecap" + s, ell((x, 0.76, 2.46), (0.31, 0.29, 0.44), rot_x(-15)), 0.25, w, "leg")
+			self.add("heel" + s, ell((x, -0.47, 1.25), (0.19, 0.21, 0.25)), 0.14, w, "leg")
+			# The first toe hangs on the inside of the foot.
+			root = np.array([x - sx * 0.13, -0.08, 0.6])
+			way = unit((-sx * 0.5, 0.6, -0.55))
+			self.add("firsttoe" + s, cone(root, root + 0.28 * way, 0.1, 0.075), 0.04, w, "foot", 0.02)
+			self.claw("firstclaw" + s, root + 0.31 * way, way, 0.17, 0.066, f"LegB{s}_Hoof")
+			a = self.arm_w(s)
+			self.add("shoulder" + s, ell((sx * 0.56, 2.72, 4.05), (0.34, 0.48, 0.6), rot_x(20)), 0.3, a, "torso", 0.15)
+		self.toes("B", [(-29, 0.72), (0, 0.88), (29, 0.72)], (0.2, 0.14), k=0.06, claw=(0.3, 0.125), pad=(0.27, 0.3, 0.19))
+		self.arm_parts((0.29, 0.18), (0.19, 0.125), k=0.22)
+		self.hands()
+		skull = lambda loft: lambda P: loft(np.stack([P[:, 0], *self.head_ab(P)], 1))
+		self.add("face", skull(self.face), 0.14, self.head_w, "head")
+		self.add("dome", skull(self.dome), 0.07, self.head_w, "head")
+		self.head("brow", (0.31, 0.76, 0.19), (0.125, 0.27, 0.065), 0.06, pair=True)
+		self.head("cheek", (0.24, 0.66, -0.22), (0.17, 0.34, 0.12), 0.08, pair=True)  # the cheek bone under the eye
+		self.head("muscle", (0.2, 0.45, -0.4), (0.19, 0.26, 0.24), 0.1, "jaw", pair=True)
+		self.head_cone("jaw", (0, 0.4, -0.4), (0, 1.58, -0.405), 0.24, 0.085, 0.08, "jaw", squash=(1.1, 0.95))
+		self.head("chin", (0, 1.6, -0.395), (0.12, 0.145, 0.08), 0.05, "jaw")
+
+	def hands(self):
+		for s, sx in SIDES.items():
+			m, w = np.array([sx, 1, 1]), self.arm_w(s)
+			R = np.stack([np.cross(AHEAD, HAND), AHEAD, HAND], 1) * m[:, None]
+			self.add("palm" + s, ell((WRIST + 0.1 * HAND) * m, (0.11, 0.21, 0.2), R), 0.06, w, "arm")
+			for i, (at, splay, long, r) in enumerate(FINGERS):
+				d = unit(HAND + splay * AHEAD)
+				a = WRIST + 0.16 * HAND + at * AHEAD
+				b = a + d * long
+				self.add(f"finger{s}{i}", cone(a * m, b * m, r, r * 0.85), 0.02, w, "arm", 0.02)
+				self.claw(f"handclaw{s}{i}", b * m, d * m, 0.13, r * 0.8, f"LegF{s}_Hoof", droop=0.2)
+
+	def claw(self, name, at, out, long, r, bone, droop=0.12, n=7):
+		"""Blunt, like a small hoof."""
+		at, out = np.asarray(at, float), unit(out)
+		pts = [at + out * long * t + np.array([0, 0, -droop * long * t]) for t in (-0.2, 0.35, 0.78, 1.0)]
+		tip, base = pts[-1], pts[0]
+
+		def paint(P, N, C):
+			c = mix(np.tile(C["claw"] * 0.8, (len(P), 1)), np.minimum(C["claw"] * 1.4, 1), smoothstep(0.1, 0.95, seg_t(P, base, tip)))
+			return c * (0.85 + 0.3 * smoothstep(0, 0.9, N[:, 2]))[:, None]
+		self.spike(name, pts, (r, r * 0.98, r * 0.7), bone, paint, n, flat=((0, 0, 1), 0.8) if name.startswith("clawB") else None)
+
+	def extras(self):
+		turn = lambda v, sx: sx * v[0] * np.array([1.0, 0, 0]) + v[1] * self.FWD + v[2] * self.UP
+		for s, sx in SIDES.items():
+			for i, (at, way, long, r) in enumerate(SPIKES):
+				root, d = self.H0 + turn(at, sx), unit(turn(way, sx))
+				pts = [root + d * long * t + self.UP * 0.1 * long * t * t for t in (-0.25, 0.15, 0.5, 0.82, 1.0)]
+
+				def paint(P, N, C, a=pts[0], b=pts[-1]):
+					t = seg_t(P, a, b)
+					streak = noise3(np.stack([P[:, 0] * 16, P[:, 1] * 6, P[:, 2] * 16], 1)) - 0.5
+					return mix(np.tile(C["spike"] * 0.72, (len(P), 1)), np.minimum(C["spike"] * 1.2, 1), smoothstep(0.15, 1.0, t)) * (1 + 0.22 * streak)[:, None]
+				self.spike(f"horn{s}{i}", pts, (r, r * 0.96, r * 0.74, r * 0.42), "Head", paint, 9, uv=1.6)
+		self.tongue(1.0, 1.52, 0.07)
+
+	def detail(self, P):
+		"""Hands, feet and the neck keep more of their triangles too."""
+		hand = _len(P - (WRIST + 0.25 * HAND) * np.stack([np.sign(P[:, 0]), *np.ones((2, len(P)))], 1))
+		k = np.minimum(super().detail(P), 0.2 + 0.8 * smoothstep(0.55, 0.8, hand))
+		k = np.minimum(k, 1 - 0.5 * smoothstep(3.0, 3.6, P[:, 1]) * smoothstep(3.6, 4.2, P[:, 2]))
+		return np.minimum(k, 0.5 + 0.5 * smoothstep(0.35, 0.7, P[:, 2]))
+
+	# -- motion --
+	def act(self, A, T, clip, t, f):
+		s = lambda n, ph=0.0: math.sin(TAU * (n * t + ph))
+		if clip == "Graze":  # the tail stays near level while the body tips
+			for i, k in enumerate((0.45, 0.2, 0.05)):
+				A[f"Tail{i + 1}"][0] -= k * A["Hips"][0]
+		elif clip == "Startle":  # drops its head, dome to the front, and shows it to whoever comes
+			ram = spline(f, ((0, 0), (12, 0), (18, 1), (25, 1), (33, 0)))
+			self.spread(A, self.necks, 0, -16 * ram)
+			A["Head"][0] -= 14 * ram
+			A["Hips"][0] -= 5 * ram
+			A["Jaw"][0] *= 1 - ram
+		elif clip == "Struggle":  # butts at the rope, twice a loop
+			butt = max(0.0, s(2, 0.05)) ** 1.5
+			T["Hips"].y += 0.05 * self.HIP * butt
+			self.spread(A, self.necks, 0, -20 * butt)
+			A["Head"][0] -= 16 * butt
+			A["Jaw"][0] *= 1 - 0.8 * butt
+
+	# -- colours --
+	def horn(self, P):
+		"""(dome, beak): 1 on the bare dome, 1 on the beak."""
+		def f():
+			a, b = self.head_ab(P)
+			x = np.abs(P[:, 0])
+			edge = np.interp(a, [0.0, 0.2, 0.5, 0.75, 1.0, 1.25, 1.4], [0.26, 0.26, 0.29, 0.31, 0.27, 0.17, 0.1])
+			near = self.in_face(P) & (a > 0.0)
+			wob = 0.02 * (noise3(P * 3) - 0.5)
+			dome = smoothstep(-0.018, 0.018, b - edge + wob) * smoothstep(1.36, 1.26, a + 0.6 * x) * near
+			return dome, smoothstep(1.5, 1.54, a) * smoothstep(-0.195, -0.225, b + 0.35 * np.maximum(1.7 - a, 0)) * near
+		return self.once("horn", P, f)
+
+	def smooth_skin(self, P, region):
+		dome, beak = self.horn(P)
+		return 1 - np.maximum(dome, 0.95 * beak)
+
+	def heights(self, P, region):
+		"""(height over the middle of body or head: 1 top, -1 belly; how far a point stands out from the trunk as a limb, 0..1)."""
+		def f():
+			_, h = self.along(P)
+			a, b = self.head_ab(P)
+			head = np.isin(region, ["head", "jaw"])
+			h = np.where(head, mix(h[:, None], ((b + 0.12) / 0.34)[:, None], smoothstep(0.0, 0.45, a))[:, 0], h)
+			return h, np.where(head, 0.0, smoothstep(0.0, 0.42, self.trunk(P)))
+		return self.once("heights", P, f)
+
+	def pattern(self, P, N, region, C):
+		h, limb = self.heights(P, region)
+		s, _ = self.along(P)
+		a, b = self.head_ab(P)
+		wob = self.once("wob", P, lambda: fbm(P, 1.0, 3, 1) - 0.5)
+		wild = self.once("wild", P, lambda: fbm(P, 2.6, 3, 2) - 0.5)
+		slow = self.once("slow", P, lambda: fbm(P, 0.8, 2, 5) - 0.5)
+		head = np.isin(region, ["head", "jaw"])
+		inner = smoothstep(0.35, -0.8, N[:, 0] * np.sign(P[:, 0]))
+		back = smoothstep(-0.05, 0.9, h + 0.7 * wob + 0.3 * wild)
+		low = smoothstep(-0.2, -0.85, h + 0.5 * wob + 0.25 * wild)
+		foot = smoothstep(1.3, 0.25, P[:, 2] + 0.7 * wob)
+		col = mix(np.tile(C["hide"], (len(P), 1)), C["back"], np.maximum(back * (1 - 0.6 * limb), 0.7 * foot * limb))
+		col = mix(col, C["belly"], low * (1 - limb) + 0.42 * inner * limb * (1 - foot))
+		col = col * (1 + 0.3 * wob + 0.22 * wild)[:, None]
+		# Broad soft bands over back and tail, tapering out down the flanks.
+		u = s * self.trunk.L[-1]
+		reach = smoothstep(-0.5, 0.75, h + 0.4 * wob)
+		m = bands(u + 0.7 * slow, 0.98, 0.18 + 0.36 * reach, 0.22) * reach * smoothstep(0.86, 0.78, s) * smoothstep(0.01, 0.06, s)
+		col = mix(col, C["band"], 0.8 * m * (1 - 0.6 * limb) * ~head)
+		# The face: a dark stripe from the eye down to the neck, and its own colour on the blue one.
+		if "face" in C:
+			col = mix(col, C["face"], 0.75 * head * smoothstep(-0.45, 0.0, b + 0.3 * wob) * smoothstep(0.05, 0.4, a))
+		line = np.interp(a, [-0.3, 0.1, 0.5, 0.78, 1.1, 1.45], [-0.18, -0.09, 0.0, 0.02, -0.03, -0.08])
+		stripe = smoothstep(0.1, 0.03, np.abs(b - line + 0.1 * wob)) * smoothstep(-0.25, 0.25, a) * smoothstep(1.45, 1.0, a) * self.in_face(P)
+		col = mix(col, C["band"], 0.68 * stripe)
+		# Dome and beak are bare: polished bone, a little darker towards its edge, with a faint grain along it.
+		dome, beak = self.horn(P)
+		grain = self.once("grain", P, lambda: fbm(np.stack([P[:, 0] * 2.2, a * 0.8, b * 2.2], 1), 1.6, 3, 9) - 0.5)
+		shine = smoothstep(0.55, 1.0, N @ unit(self.UP + 0.25 * self.FWD))
+		bone = mix(np.tile(C["dome"], (len(P), 1)), C["hide"], 0.4 * smoothstep(0.42, 0.2, b + 0.3 * grain))
+		bone = bone * (0.86 + 0.14 * smoothstep(0.24, 0.5, b) + 0.12 * shine + 0.35 * grain)[:, None]
+		col = mix(col, C["dark"], 0.5 * np.clip(4 * dome * (1 - dome), 0, 1))
+		col = mix(col, bone, dome)
+		bill = mix(np.tile(C["beak"], (len(P), 1)), C["beak"] * 1.4, smoothstep(1.65, 1.82, a)) * (1 + 0.3 * grain)[:, None]
+		return mix(col, bill, beak)
+
+
+if __name__ == "__main__":
+	main(Pachycephalosaurus)
