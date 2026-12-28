@@ -24,7 +24,7 @@ Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor 
 -- with the upgrades (Config/Upgrades.luau): with the ones a player can pay for by then, levels come
 -- as fast as they should, and with old ones many times slower, so players have to go and earn
 -- coins (owner's request). Make the one steeper and the other has to follow, or the game takes longer
--- to beat. Past 350 there is only gear left to buy, one for every rebirth or two. The top levels
+-- to beat. Past 850 there is nothing left to buy. The top levels
 -- of each rebirth then cost at least 2.5 times as much, for 1.8 times the XP.
 -- Judge the pace by XP a minute, not a round (owner's request): rounds differ in length.
 Levels.GROWTH = {
@@ -34,7 +34,13 @@ Levels.GROWTH = {
 	{ to = 100, times = 1.09 },
 	{ to = 175, times = 1.0787 },
 	{ to = 250, times = 1.075 },
-	{ to = 350, times = 1.0255 },
+	{ to = 300, times = 1.0255 },
+	-- World 2 (it opens at 300): these go with runs and bulls 19 to 36, and make it take twice as long as World 1 (owner's request).
+	{ to = 350, times = 1.09 },
+	{ to = 450, times = 1.063 },
+	{ to = 575, times = 1.048 },
+	{ to = 700, times = 1.045 },
+	{ to = 850, times = 1.036 },
 	{ to = 1300, times = 1.0094 },
 	{ to = math.huge, times = 1.006 },
 }
