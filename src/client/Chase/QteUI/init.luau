@@ -2067,9 +2067,11 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		-- their taps. Walking, jumping and the camera are already off for the
 		-- whole chase (Controller), so nothing else hears the taps either.
 		-- A whole screen and two thumbs tap faster than one key: counted taps
-		-- are spaced at least 1 / TOUCH_RATE s apart, about a fast single
-		-- finger or a Space mash, so phones stay as hard as PC.
-		local TOUCH_RATE = 11
+		-- are spaced at least 1 / TOUCH_RATE s apart, so phones stay as hard
+		-- as PC. With a finger's unevenness about 10 a second get through at best,
+		-- as many as the very fastest press a key. At 11 it was 8.5, too few
+		-- to ever catch an animal 35% stronger (Difficulty.needRate).
+		local TOUCH_RATE = 12.5
 		local touchHolder: Frame? = nil
 		local tapCatcher: TextButton? = nil
 		local tapScale: UIScale? = nil
@@ -2470,6 +2472,8 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	end
 
 	---------------------------------------------------------------- brace prompt
+	-- A thumb has to travel to LEFT or RIGHT, and a screen answers later than a key.
+	local TOUCH_GRACE = 0.05
 	local function tugBrace(_self: Ui, dir: TugDir, window: number, onResult: (hit: boolean) -> ())
 		if destroyed then
 			return
@@ -2483,8 +2487,11 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		if old then
 			old.cancel(true) -- replaced: counts as a miss
 		end
-		window = math.max(window, 0.05)
 		local m: Mode = mode
+		if m == "touch" then
+			window += TOUCH_GRACE
+		end
+		window = math.max(window, 0.05)
 		local left = dir == "left"
 		local sign = if left then -1 else 1
 		local W, H = 560, 450

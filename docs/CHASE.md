@@ -45,7 +45,7 @@ Walk up to a wild horse or cow and a cinematic takes over:
 Gamepad players haul with A or R2 and brace with the D-pad or a flick of the
 left stick. On touch screens you haul by tapping anywhere on the screen (a
 "TAP!" sign pops with each haul), with any number of fingers; taps closer than
-1/11 s apart count once, so two thumbs can't out-haul a keyboard. LEFT / RIGHT
+1/12.5 s apart count once, so two thumbs can't out-haul a keyboard. LEFT / RIGHT
 buttons brace, and LEAVE still works.
 
 **Leaving.** A red HOLD TO LEAVE button sits at the bottom of the screen, under
@@ -72,18 +72,22 @@ else can chase the animal at once, also while it is still running. Rejoining doe
 
 - **Your Strength against the animal's strength** sets how hard it pulls. Each
   haul moves the knot the same amount, so a stronger animal needs faster
-  mashing: 4.5 hauls a second at an even match, 5.8 when it has 10% more
-  than you, 7.2 at 20%, 9.8 at 35%, 12.9 at 50% and 18 (nobody can) at 70%. Hauls faster than
+  mashing: 4.5 hauls a second at an even match, 6.2 when it has 10% more
+  than you, 8.4 at 20%, 11 at 30% and 12.5 at 35%. Who braces every lunge and uses all the time gets by with about 2.5 less. Hauls faster than
   14 a second don't count.
 - **Your Speed against the animal's speed** sets its lunges: how often they
   come (every 2.1 s at an even match, down to 1 s), how long you have to
-  brace (0.85 s, 0.55 s when it is 20% faster, 0.41 s at 35%, down to 0.32 s), how much rope a missed brace costs, and the
-  time limit (10 s, 6.8 s at 35%, from 5.5 s to 14 s).
-- **A stat well above the animal's helps the other one** if that is close, by up to 19% (`compensate`). It was up to 41%, which
-  made an animal a third above you in one stat too easy (Alex).
+  brace (0.85 s, 0.43 s when it is 20% faster, 0.28 s at 35%, down to 0.2 s), how much rope a missed brace costs, and the
+  time limit (10 s, 5 s at 35%, from 4 s to 14 s).
+- **A stat well above the animal's helps the other one** if that is close, by up to 19% (`compensate`), fading out to
+  nothing at 35%.
+- **35% above you in either stat is the edge of human skill** (Alex): about 10 hauls a second for the whole tug, or bracing nearly
+  every lunge within 0.28 s. Most people press a key 5 to 7 times a second and the fastest 10 to 12; telling left from right takes most 0.35 to 0.45 s and the fastest
+  about 0.25. So average and fast players practically never win there. From about 28% the sign says "Nearly impossible". Phones get 0.05 s more to brace,
+  because a thumb has to travel. Check: `lune run tests/chase_edge/check.luau`.
 
 With a player at the first level limit, 50: zones 1 and 2 and the Emu, Cow and Horse
-are easy to fair, the Ostrich takes about 6 hauls a second and is much faster than you, the Buffalo takes about 15,
+are easy to fair, the Ostrich takes about 6 hauls a second and is much faster than you, the Buffalo takes about 22 (nobody can),
 and zone 4 is out of reach.
 
 **The strength rule** (Alex): the weakest animal of a zone is stronger than the strongest one of the
