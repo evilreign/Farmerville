@@ -14,6 +14,9 @@
 --   Light <part>, Dim <part>   a part comes up slowly and stays, with the lights of that name, or
 --                              its picture shines stronger (rig.shines), until it is dimmed
 --   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
+--
+-- A dragon scale path lights up from one end to the other (Shared/PathMoves): its embers go by the
+-- clock instead of by the marker, and the clips of its tiles are in step with them.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +25,8 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local DecorRigs = require(Shared.Config.DecorRigs)
 local DecorRig = require(Shared.Models.DecorRig)
+local PathMoves = require(Shared.PathMoves)
+local PathSurface = require(Shared.Models.PathSurface)
 local ClipBuilder = require(Shared.Chase.ClipBuilder)
 local AnimationLibrary = require(script.Parent.Chase.AnimationLibrary)
 
@@ -29,6 +34,8 @@ local DecorClips = {}
 
 local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
+local WAVE_EVERY = 0.06 -- seconds between looks at the waves of dragon scale paths
+local OUT_OF_STEP = 0.3 -- seconds the clip of a tile may be off the wave of its path
 -- How a Glow comes and goes. Gentle on purpose, for players who are sensitive to flashes: keep
 -- the Glow markers of a clip at least a second apart.
 local GLOW = { into = 0.18, hold = 0.12, out = 0.9 }
@@ -114,6 +121,9 @@ local function marker(model: Model, what: string, name: string)
 	elseif what == "Light" or what == "Dim" then
 		light(model, name, what == "Light", if what == "Light" then LIGHT else DIM)
 	elseif what == "Burst" then
+		if model:GetAttribute(PathSurface.RUN) ~= nil then
+			return -- see waves()
+		end
 		for _, inst in spots(model, name) do
 			if inst:IsA("ParticleEmitter") then
 				inst:Emit((inst:GetAttribute("EmitCount") :: number?) or 12)
@@ -184,7 +194,7 @@ end
 -------------------------------------------------------------------------------
 -- In the world
 -------------------------------------------------------------------------------
-type Entry = { track: AnimationTrack?, speed: number, awake: AnimationTrack? }
+type Entry = { track: AnimationTrack?, speed: number, awake: AnimationTrack?, embers: { Attachment }? }
 local entries: { [Model]: Entry } = {}
 local started = false
 
@@ -229,6 +239,14 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 		entry.track, entry.awake, entry.speed = nil, nil, 1
 		return
 	end
+	local run = model:GetAttribute(PathSurface.RUN)
+	if type(run) == "number" and track.Length > 0 then
+		local want = PathMoves.clipTime(run, workspace:GetServerTimeNow()) % track.Length
+		local off = math.abs(want - track.TimePosition)
+		if math.min(off, track.Length - off) > OUT_OF_STEP then
+			track.TimePosition = want
+		end
+	end
 	local rig = rigOf(model)
 	if rig and (rig.step or rig.awake) then
 		local on = steppedOn(model)
@@ -252,6 +270,34 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 			end
 			for _, inst in spots(model, "Awake") do
 				(inst :: any).Enabled = on
+			end
+		end
+	end
+end
+
+-- The embers of the dragon scale paths near you that the wave has come to since the last time.
+local function waves(now: number, passed: number)
+	for model, entry in entries do
+		if entry.track and type(model:GetAttribute(PathSurface.RUN)) == "number" then
+			local embers = entry.embers
+			if not embers then
+				embers = {}
+				for _, d in model:GetDescendants() do
+					if d:IsA("Attachment") and d:GetAttribute(PathSurface.RUN) ~= nil then
+						table.insert(embers :: any, d)
+					end
+				end
+				entry.embers = embers
+			end
+			for _, spot in embers :: { Attachment } do
+				local run = spot:GetAttribute(PathSurface.RUN)
+				if type(run) == "number" and PathMoves.since(run, now) < passed then
+					for _, inst in spot:GetChildren() do
+						if inst:IsA("ParticleEmitter") then
+							inst:Emit((inst:GetAttribute("EmitCount") :: number?) or 12)
+						end
+					end
+				end
 			end
 		end
 	end
@@ -283,6 +329,17 @@ function DecorClips.start()
 				end
 			end
 			task.wait(EVERY)
+		end
+	end)
+	task.spawn(function()
+		local last = workspace:GetServerTimeNow()
+		while true do
+			task.wait(WAVE_EVERY)
+			local now = workspace:GetServerTimeNow()
+			if now > last then
+				waves(now, math.min(now - last, 0.5))
+				last = now
+			end
 		end
 	end)
 end

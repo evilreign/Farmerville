@@ -1,0 +1,427 @@
+--!strict
+-- The moving parts of paths that are joined: cogs, koi, lily pads and dragon scales. Pure logic.
+--
+-- The model of a moving path is a square with its parts in it. All paths of a kind that touch show
+-- one picture, so a model can only show where it fits that picture. PathMoves.plan() finds a place
+-- for the model of every path of a shape:
+--   1. A whole model (a "cell") stands where a full square of the shape is free, in line with the
+--      picture. The picture is cut away there. Of a dragon's rows of scales only the free ones show.
+--   2. Where no square fits, the parts go one by one over the picture: a cog into every window, koi and
+--      lily pads where they have room.
+--
+-- It also works out how far along the path every dragon tile is, from one end to the other, so
+-- that its embers light up in order (Run). Every player sees the same: it goes by the server's clock.
+--
+--   PathMoves.plan(paths, shapes, group, close)   fills `moves` and `run` of the shapes
+--   PathMoves.runAt(run, x, z)   how far along the path a place on that tile is; nil if it is covered
+--   PathMoves.since(run, now)    seconds since the wave was last at a place
+--   PathMoves.clipTime(run, now) where the clip of a tile is, so that its scales rise with the wave
+
+local PathFaces = require(script.Parent.PathFaces)
+local PathLayers = require(script.Parent.PathLayers)
+
+local PathMoves = {}
+
+type Record = PathLayers.Record
+type Frame = { x: number, z: number, yaw: number }
+type Face = PathFaces.Face
+type Shape = { frame: Frame, faces: { Face }?, more: { Face }, moves: Moves?, run: Run?, [string]: any }
+
+-- `cell`: where the whole model stands. `rows`: which rows of it show, from the back; nil = all.
+-- `spots`: without a cell, where each part turns or swims; a part that isn't in it is hidden.
+export type Moves = { cell: Frame?, home: boolean, rows: { boolean }?, spots: { [string]: Frame } }
+-- `at`: studs from the start of the path to the middle (x, z). The path comes along `from` and goes on
+-- along `to`. `open`: the faces of the tile that aren't under another kind; nil = all.
+export type Run = { at: number, x: number, z: number, from: { PathFaces.Point }, to: { PathFaces.Point }, open: { Face }? }
+
+local SIZE = 8 -- studs along a side of these paths
+local HALF = SIZE / 2
+
+-- `stepX`, `stepZ`: moved by so much the model still fits the picture. `rows`: it shows row by row.
+-- `parts`: the middle of what each part does, from the middle of the model, and the room it needs.
+type Part = { name: string, x: number, z: number, room: number }
+type Kind = { stepX: number, stepZ: number, rows: number?, parts: { Part }, still: PathFaces.Point? }
+local KINDS: { [string]: Kind } = {
+	path_brook = {
+		stepX = 4,
+		stepZ = 4,
+		parts = {
+			{ name = "PathFish", x = 0, z = 0, room = 1.35 },
+			{ name = "PathFishB", x = -2, z = 2, room = 1.7 },
+			{ name = "PathPadA", x = -0.1, z = 3, room = 0.65 },
+			{ name = "PathPadB", x = 0.15, z = -2.95, room = 0.55 },
+		},
+	},
+	path_cogs = {
+		stepX = 4,
+		stepZ = 4,
+		parts = {
+			{ name = "PathCogA", x = 2, z = 2, room = 1.45 },
+			{ name = "PathCogB", x = -2, z = 2, room = 1.45 },
+			{ name = "PathCogC", x = 2, z = -2, room = 1.45 },
+		},
+		still = { x = -2, z = -2 }, -- the sun; it is only covered if there is no other window
+	},
+	path_dragon = { stepX = 1, stepZ = 2, rows = 8, parts = {} },
+}
+PathMoves.KINDS = KINDS
+
+-- The wave of a dragon path: every `every` seconds, `pace` seconds for each stud. `at` is when the clip
+-- Path_Dragon_Idle has it in the middle of a tile (assets/animation/decor_paths.py).
+local WAVE = { every = 18, at = 12.75, pace = 0.16 }
+PathMoves.WAVE = WAVE
+local RUNS = "path_dragon"
+
+local ENOUGH = 0.05 -- square studs that may be missing
+
+local function outOf(frame: Frame, x: number, z: number): (number, number)
+	local c, s = math.cos(frame.yaw), math.sin(frame.yaw)
+	return frame.x + x * c + z * s, frame.z - x * s + z * c
+end
+
+local function into(frame: Frame, x: number, z: number): (number, number)
+	local dx, dz = x - frame.x, z - frame.z
+	local c, s = math.cos(frame.yaw), math.sin(frame.yaw)
+	return dx * c - dz * s, dx * s + dz * c
+end
+
+local function middle(face: Face): (number, number)
+	local x, z = 0, 0
+	for _, p in face do
+		x += p.x / #face
+		z += p.z / #face
+	end
+	return x, z
+end
+
+-- Faces by where they are, so that only the near ones are looked at. None is larger than a tile.
+type Map = { [number]: { Face } }
+local BLOCK = 12
+local function blockOf(x: number, z: number, dx: number, dz: number): number
+	return (math.floor(x / BLOCK) + dx) * 4096 + math.floor(z / BLOCK) + dz
+end
+local function put(map: Map, face: Face)
+	local x, z = middle(face)
+	local key = blockOf(x, z, 0, 0)
+	map[key] = map[key] or {}
+	table.insert(map[key], face)
+end
+
+-- How much of a face is left without those of `map`.
+local function rest(face: Face, map: Map): number
+	local x, z = middle(face)
+	local left = { face }
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			for _, other in map[blockOf(x, z, dx, dz)] or {} do
+				left = PathFaces.without(left, other)
+				if #left == 0 then
+					return 0
+				end
+			end
+		end
+	end
+	return PathFaces.areaOf(left)
+end
+
+local function covered(face: Face, map: Map): boolean
+	-- Most that aren't miss a corner: that is quick to see.
+	local x, z = middle(face)
+	for n = 1, #face, 2 do
+		local p = { x = face[n].x * 0.99 + x * 0.01, z = face[n].z * 0.99 + z * 0.01 }
+		local found = false
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				for _, other in map[blockOf(x, z, dx, dz)] or {} do
+					found = found or PathFaces.holds(other, p)
+				end
+			end
+		end
+		if not found then
+			return false
+		end
+	end
+	return rest(face, map) < ENOUGH
+end
+
+local function round(x: number, z: number, radius: number): Face
+	local out = {}
+	for n = 0, 7 do
+		out[n + 1] = { x = x + radius * math.cos(n * math.pi / 4), z = z + radius * math.sin(n * math.pi / 4) }
+	end
+	return out
+end
+
+local function tile(p: Record): Face
+	return PathFaces.square(p.x, p.z, p.yaw, SIZE, SIZE)
+end
+
+-- The places for a model or a part round (x, z) in the frame, the nearest first. `off` is where one is.
+type Place = { x: number, z: number, far: number }
+local function places(x: number, z: number, offX: number, offZ: number, stepX: number, stepZ: number, reach: number): { Place }
+	local out = {}
+	for i = math.ceil((x - reach - offX) / stepX - 1e-3), math.floor((x + reach - offX) / stepX + 1e-3) do
+		for j = math.ceil((z - reach - offZ) / stepZ - 1e-3), math.floor((z + reach - offZ) / stepZ + 1e-3) do
+			local px, pz = offX + i * stepX, offZ + j * stepZ
+			table.insert(out, { x = px, z = pz, far = math.sqrt((px - x) ^ 2 + (pz - z) ^ 2) })
+		end
+	end
+	table.sort(out, function(a, b)
+		if math.abs(a.far - b.far) > 1e-3 then
+			return a.far < b.far
+		elseif math.abs(a.x - b.x) > 1e-3 then
+			return a.x < b.x
+		end
+		return a.z < b.z
+	end)
+	return out
+end
+
+local function sameTurn(a: number, b: number): boolean
+	return math.abs(math.sin((a - b) / 2)) < 0.002
+end
+
+local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { number })
+	local kind = KINDS[paths[group[1]].id]
+	local frame = (shapes[group[1]] :: Shape).frame
+	local cover: Map = {} -- all that the shape shows
+	for _, i in group do
+		for _, face in (shapes[i] :: Shape).faces or { tile(paths[i]) } do
+			put(cover, face)
+		end
+	end
+	local taken: { Face } = {} -- squares of the picture that a model shows instead
+	local takenMap: Map, rowsTaken: Map = {}, {}
+
+	local function rowFace(x: number, z: number, n: number): Face
+		local depth = SIZE / (kind.rows :: number)
+		local wx, wz = outOf(frame, x, z + HALF - (n - 0.5) * depth)
+		return PathFaces.square(wx, wz, frame.yaw, SIZE, depth)
+	end
+	local function try(i: number, at: Place, home: boolean): boolean
+		local wx, wz = outOf(frame, at.x, at.z)
+		local face = PathFaces.square(wx, wz, frame.yaw, SIZE, SIZE)
+		if not covered(face, cover) then
+			return false
+		end
+		local rows: { boolean }? = nil
+		if rest(face, takenMap) < SIZE * SIZE - ENOUGH then
+			if not kind.rows then
+				return false
+			end
+			local free, any = {}, false
+			for n = 1, kind.rows do
+				free[n] = rest(rowFace(at.x, at.z, n), rowsTaken) > SIZE * SIZE / kind.rows - ENOUGH
+				any = any or free[n]
+			end
+			if not any then
+				return false
+			end
+			rows = free
+		end
+		for n = 1, kind.rows or 0 do
+			if not rows or rows[n] then
+				put(rowsTaken, rowFace(at.x, at.z, n))
+			end
+		end
+		table.insert(taken, face)
+		put(takenMap, face)
+		local shape = shapes[i] :: Shape
+		shape.moves = { cell = { x = wx, z = wz, yaw = frame.yaw }, home = home, rows = rows, spots = {} }
+		return true
+	end
+
+	-- Models that can stay where their path is, then the others round theirs.
+	local waiting = {}
+	for _, i in group do
+		local p = paths[i]
+		local x, z = into(frame, p.x, p.z)
+		local cell = PathLayers.LOOKS[p.id].cell
+		local home = sameTurn(p.yaw, frame.yaw) and math.abs(x - math.round(x / cell) * cell) < 0.01 and math.abs(z - math.round(z / cell) * cell) < 0.01
+		if not (home and try(i, { x = x, z = z, far = 0 }, true)) then
+			table.insert(waiting, i)
+		end
+	end
+	local loose = {}
+	for _, i in waiting do
+		local x, z = into(frame, paths[i].x, paths[i].z)
+		local found = false
+		for _, at in places(x, z, 0, 0, kind.stepX, kind.stepZ, if kind.rows then 2 else HALF) do
+			if at.far <= HALF + 0.01 and try(i, at, false) then
+				found = true
+				break
+			end
+		end
+		if not found then
+			(shapes[i] :: Shape).moves = { cell = nil, home = false, rows = nil, spots = {} }
+			table.insert(loose, i)
+		end
+	end
+
+	-- Part by part.
+	local used: { PathFaces.Point } = {}
+	for _, part in kind.parts do
+		for _, i in loose do
+			local x, z = into(frame, paths[i].x, paths[i].z)
+			local list = places(x, z, part.x, part.z, 4, 4, SIZE)
+			local still = kind.still
+			for pass = 1, if still then 2 else 1 do
+				local done = false
+				for _, at in list do
+					if still then
+						local sun = math.abs((at.x - still.x + 4) % 8 - 4) < 0.1 and math.abs((at.z - still.z + 4) % 8 - 4) < 0.1
+						if sun ~= (pass == 2) then
+							continue
+						end
+					end
+					local wx, wz = outOf(frame, at.x, at.z)
+					local free = at.far <= SIZE
+					for _, u in used do
+						free = free and (u.x - wx) ^ 2 + (u.z - wz) ^ 2 > 1
+					end
+					if not free then
+						continue
+					end
+					local face = round(wx, wz, part.room)
+					if covered(face, cover) and rest(face, takenMap) > PathFaces.areaOf({ face }) - 0.01 then
+						table.insert(used, { x = wx, z = wz });
+						((shapes[i] :: Shape).moves :: Moves).spots[part.name] = { x = wx, z = wz, yaw = frame.yaw }
+						done = true
+						break
+					end
+				end
+				if done then
+					break
+				end
+			end
+		end
+	end
+
+	-- The picture is cut away under the models.
+	for _, square in taken do
+		local sx, sz = middle(square)
+		for _, i in group do
+			local p = paths[i]
+			if math.abs(p.x - sx) < 12 and math.abs(p.z - sz) < 12 then
+				local shape = shapes[i] :: Shape
+				local all = shape.faces or { tile(p) }
+				local left = PathFaces.without(all, square)
+				if PathFaces.areaOf(left) < PathFaces.areaOf(all) - 0.01 then
+					shape.faces = left
+				end
+				if #shape.more > 0 then
+					shape.more = PathFaces.without(shape.more, square)
+				end
+			end
+		end
+	end
+end
+
+-- How far everything in `group` is from `start`, along the paths, and what it is reached from.
+local function distances(paths: { Record }, close: { [number]: { number } }, inside: { [number]: boolean }, group: { number }, start: number): ({ [number]: number }, { [number]: number })
+	local far: { [number]: number } = { [start] = 0 }
+	local from: { [number]: number } = {}
+	local done: { [number]: boolean } = {}
+	while true do
+		local best: number? = nil
+		for _, i in group do
+			if far[i] and not done[i] and (not best or far[i] < far[best] - 1e-6) then
+				best = i
+			end
+		end
+		if not best then
+			return far, from
+		end
+		done[best] = true
+		local p = paths[best]
+		for _, j in close[best] do
+			if inside[j] and not done[j] then
+				local d = far[best] + math.sqrt((paths[j].x - p.x) ^ 2 + (paths[j].z - p.z) ^ 2)
+				if not far[j] or d < far[j] - 1e-6 then
+					far[j], from[j] = d, best
+				end
+			end
+		end
+	end
+end
+
+local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { number }, close: { [number]: { number } })
+	local inside = {}
+	for _, i in group do
+		inside[i] = true
+	end
+	local function farthest(start: number): number
+		local far = distances(paths, close, inside, group, start)
+		local best = start
+		for _, i in group do
+			if far[i] > far[best] + 1e-3 then
+				best = i
+			end
+		end
+		return best
+	end
+	-- From one end to the other; it starts at the end that was laid first.
+	local a = farthest(group[1])
+	local far, from = distances(paths, close, inside, group, math.min(a, farthest(a)))
+	local to: { [number]: { PathFaces.Point } } = {}
+	local function direction(i: number, j: number): PathFaces.Point?
+		local dx, dz = paths[j].x - paths[i].x, paths[j].z - paths[i].z
+		local size = math.sqrt(dx * dx + dz * dz)
+		return if size > 0.01 then { x = dx / size, z = dz / size } else nil
+	end
+	for _, i in group do
+		to[i] = {}
+	end
+	for _, i in group do
+		local d = from[i] and direction(from[i], i)
+		if d then
+			table.insert(to[from[i]], d)
+		end
+	end
+	for _, i in group do
+		local p, shape = paths[i], shapes[i] :: Shape
+		local came = from[i] and direction(from[i], i)
+		-- Alone it goes from its back to its front.
+		local ahead = if #to[i] > 0 then to[i] else { came or { x = -math.sin(p.yaw), z = -math.cos(p.yaw) } }
+		shape.run = { at = far[i], x = p.x, z = p.z, from = if came then { came } else ahead, to = ahead, open = shape.faces }
+	end
+end
+
+function PathMoves.plan(paths: { Record }, shapes: { [number]: any }, group: { number }, close: { [number]: { number } })
+	if paths[group[1]].id == RUNS then
+		runs(paths, shapes, group, close)
+	end
+	place(paths, shapes, group)
+end
+
+function PathMoves.runAt(run: Run, x: number, z: number): number?
+	if run.open then
+		local seen = false
+		for _, face in run.open do
+			seen = seen or PathFaces.holds(face, { x = x, z = z })
+		end
+		if not seen then
+			return nil
+		end
+	end
+	local dx, dz = x - run.x, z - run.z
+	local back, ahead = 0, 0
+	for _, d in run.from do
+		back = math.min(back, dx * d.x + dz * d.z)
+	end
+	for _, d in run.to do
+		ahead = math.max(ahead, dx * d.x + dz * d.z)
+	end
+	-- Beside a corner it is a bit of both.
+	return run.at + back + ahead
+end
+
+function PathMoves.since(run: number, now: number): number
+	return (now - WAVE.at - run * WAVE.pace) % WAVE.every
+end
+
+function PathMoves.clipTime(run: number, now: number): number
+	return (now - run * WAVE.pace) % WAVE.every
+end
+
+return PathMoves

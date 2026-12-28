@@ -8,14 +8,18 @@
 --
 --   PathShape.join(paths, lifts, known?)   what to draw for each path (see Shape). `known` is a
 --                                table that the caller keeps between calls: it makes them quick
---   PathShape.alone(size)          what to draw for one path that touches nothing
+--   PathShape.alone(size)            what to draw for one path that touches nothing
 --   PathShape.triangles(face)      a face as right-angled triangles
 --
 -- All paths lie at one height. A path is cut away under the ones over it, because two pictures
 -- over each other would change places with the distance.
 
 local Catalog = require(script.Parent.Config.Catalog)
+local PathFaces = require(script.Parent.PathFaces)
 local PathLayers = require(script.Parent.PathLayers)
+local PathMoves = require(script.Parent.PathMoves)
+
+local side, area, areaOf, without = PathFaces.side, PathFaces.area, PathFaces.areaOf, PathFaces.without
 
 local PathShape = {}
 
@@ -25,13 +29,12 @@ export type Frame = { x: number, z: number, yaw: number }
 -- A line along a side of a path: a piece of the outline, or with `other` the seam to a path of that
 -- kind. (nx, nz) points away from the path.
 export type Line = { x1: number, z1: number, x2: number, z2: number, nx: number, nz: number, other: string? }
-export type Point = { x: number, z: number }
-export type Face = { Point } -- without a dent, in order round it
+export type Face = PathFaces.Face
 -- `faces`: the parts of the surface that show; nil if it is the whole square, uncut. `more`: over the
 -- little steps that turned paths leave, and over little holes between them.
--- `whole`: nothing overlaps the path and the picture lies as it does, so its moving parts can show.
-export type Shape = { frame: Frame, lines: { Line }, faces: { Face }?, more: { Face }, whole: boolean }
-export type Known = { [string]: { lines: { Line }, faces: { Face }? } }
+-- `moves`: where the parts of a moving path are, and `run`: how far along its path it lies (PathMoves).
+export type Shape = { frame: Frame, lines: { Line }, faces: { Face }?, more: { Face }, moves: PathMoves.Moves?, run: PathMoves.Run? }
+export type Known = { [string]: { lines: { Line }, faces: { Face }? } | { group: { Shape } } }
 -- A triangle with its right angle at (x, z). Its sides from there go `along` the direction of `yaw`
 -- (its -Z) and `across` it (its -X).
 export type Corner = { x: number, z: number, yaw: number, along: number, across: number }
@@ -44,7 +47,7 @@ local FAR = 23.5
 local STEP = 1.3 -- a step in the outline up to this deep is evened out
 local SLOPE = 3 -- over at most this many times its depth
 local HOLE = 5 -- square studs of a gap between paths that is filled
-local THIN = 0.02 -- studs; what is thinner isn't drawn
+local THIN = PathFaces.THIN
 
 local function sizeOf(id: string): number
 	return (Catalog.get(id) :: any).size.X
@@ -165,90 +168,8 @@ local function evenOut(a: Shape, b: Shape)
 end
 
 local function corners(p: Record): Face
-	local h = sizeOf(p.id) / 2
-	local c, s = math.cos(p.yaw), math.sin(p.yaw)
-	local out = {}
-	for n, at in { { -h, -h }, { h, -h }, { h, h }, { -h, h } } do
-		out[n] = { x = p.x + at[1] * c + at[2] * s, z = p.z - at[1] * s + at[2] * c }
-	end
-	return out
-end
-
--- Twice the area to the side of the line a-b on which a face lies, 0 on the line.
-local function side(a: Point, b: Point, p: Point): number
-	return (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
-end
-
-local function area(face: Face): number
-	local sum = 0
-	for n = 2, #face - 1 do
-		sum += side(face[1], face[n], face[n + 1])
-	end
-	return sum / 2
-end
-
-local function areaOf(faces: { Face }): number
-	local sum = 0
-	for _, face in faces do
-		sum += math.abs(area(face))
-	end
-	return sum
-end
-
--- The part of a face on one side of the line a-b.
-local function clip(face: Face, a: Point, b: Point, keep: number): Face
-	local out = {}
-	for n, p in face do
-		local q = face[n % #face + 1]
-		local sp, sq = side(a, b, p) * keep, side(a, b, q) * keep
-		if sp >= 0 then
-			table.insert(out, p)
-		end
-		if (sp > 0 and sq < 0) or (sp < 0 and sq > 0) then
-			local t = sp / (sp - sq)
-			table.insert(out, { x = p.x + (q.x - p.x) * t, z = p.z + (q.z - p.z) * t })
-		end
-	end
-	return out
-end
-
--- How wide a face is where it is slimmest, near enough.
-local function width(face: Face): number
-	local longest = 0
-	for n, p in face do
-		local q = face[n % #face + 1]
-		longest = math.max(longest, (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2)
-	end
-	return if longest > 0 then math.abs(area(face)) / math.sqrt(longest) else 0
-end
-
--- Takes a face away from others.
-local function without(faces: { Face }, hole: Face): { Face }
-	local turn = if area(hole) > 0 then 1 else -1
-	local out = {}
-	for _, face in faces do
-		local inside = face
-		local pieces = {}
-		for n, a in hole do
-			local b = hole[n % #hole + 1]
-			local outside = clip(inside, a, b, -turn)
-			if #outside >= 3 and width(outside) > THIN / 2 then
-				table.insert(pieces, outside)
-			end
-			inside = clip(inside, a, b, turn)
-			if #inside < 3 then
-				break
-			end
-		end
-		if #inside >= 3 and width(inside) > THIN / 2 then
-			for _, piece in pieces do
-				table.insert(out, piece)
-			end
-		else
-			table.insert(out, face) -- they don't meet
-		end
-	end
-	return out
+	local size = sizeOf(p.id)
+	return PathFaces.square(p.x, p.z, p.yaw, size, size)
 end
 
 -- Little gaps where paths meet at angles look like holes: the path with the longest side there
@@ -515,30 +436,24 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 		marks[i] = string.format("%s %.3f %.3f %.4f", p.id, p.x, p.z, p.yaw)
 	end
 	local fresh: Known = {}
+	local around: { [number]: string } = {} -- with what is round each
 	local out: { Shape? } = {}
 	for _, i in shown do
 		local p = paths[i]
-		local around = { marks[i] }
-		local whole = sameFrame(p.id, frameOf[first(i)], p)
+		local near = { marks[i] }
 		for _, j in close[i] do
-			table.insert(around, (if j > i then ">" else "<") .. marks[j])
-			whole = whole and not PathLayers.overlaps(p, paths[j])
+			table.insert(near, (if j > i then ">" else "<") .. marks[j])
 		end
-		local mark = table.concat(around, "|")
-		local found = (known and known[mark]) or { lines = outline(i), faces = cut(i) }
+		local mark = table.concat(near, "|")
+		local found = (known and known[mark] :: any) or { lines = outline(i), faces = cut(i) }
 		fresh[mark] = found
+		around[i] = mark
 		local lines = found.lines
 		local copy = table.create(#lines)
 		for n, l in lines do
 			copy[n] = table.clone(l)
 		end
-		out[i] = { frame = frameOf[first(i)], lines = copy, faces = found.faces, more = {}, whole = whole }
-	end
-	if known then
-		table.clear(known)
-		for mark, found in fresh do
-			known[mark] = found
-		end
+		out[i] = { frame = frameOf[first(i)], lines = copy, faces = found.faces, more = {} }
 	end
 	for _, i in shown do
 		for _, j in close[i] do
@@ -560,14 +475,56 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 			for _, j in close[i] do
 				local below = out[j] :: Shape
 				if j < i and kind(paths[i].id) ~= kind(paths[j].id) then
-					local whole = { corners(paths[j]) }
-					local left = without(below.faces or whole, face)
-					if below.faces or areaOf(left) < areaOf(whole) - 0.01 then
+					local all = { corners(paths[j]) }
+					local left = without(below.faces or all, face)
+					if below.faces or areaOf(left) < areaOf(all) - 0.01 then
 						below.faces = left
-						below.whole = false
 					end
 				end
 			end
+		end
+	end
+	-- One shape after the other: what of it can move, and which way its lights run.
+	local groups: { [number]: { number } } = {}
+	local order = {}
+	for _, i in shown do
+		if PathMoves.KINDS[paths[i].id] then
+			local g = first(i)
+			if not groups[g] then
+				groups[g] = {}
+				table.insert(order, g)
+			end
+			table.insert(groups[g], i)
+		end
+	end
+	for _, g in order do
+		local group = groups[g]
+		local names = table.create(#group)
+		for n, i in group do
+			-- A gap that was filled can depend on a path further on.
+			local shape = out[i] :: Shape
+			local filled = shape.more[#shape.more]
+			names[n] = string.format("%s #%d %d %s", around[i], #shape.lines, #shape.more, if filled then string.format("%.2f %.2f", filled[1].x, filled[1].z) else "")
+		end
+		local mark = "group " .. table.concat(names, "/")
+		local before: any = known and known[mark]
+		if before then
+			for n, i in group do
+				out[i] = before.group[n]
+			end
+		else
+			PathMoves.plan(paths, out, group, close)
+			before = { group = {} }
+			for n, i in group do
+				before.group[n] = out[i] :: Shape
+			end
+		end
+		fresh[mark] = before
+	end
+	if known then
+		table.clear(known)
+		for mark, found in fresh do
+			known[mark] = found
 		end
 	end
 	return out
@@ -584,7 +541,6 @@ function PathShape.alone(size: number): Shape
 			{ x1 = -h, z1 = -h, x2 = h, z2 = -h, nx = 0, nz = -1 },
 		} :: { Line },
 		more = {},
-		whole = true,
 	}
 end
 

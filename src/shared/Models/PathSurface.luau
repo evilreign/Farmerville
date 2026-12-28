@@ -5,6 +5,7 @@
 --   PathSurface.moves(id)               does it have moving parts, from its own model?
 --   PathSurface.apply(model, id, shape, rec, at)  draws a path of the farm; does nothing if it is drawn
 --                                       like that already
+--   PathSurface.covered(model)          for one that lies all under others
 --   PathSurface.alone(model, id, size)  draws one that touches nothing, for the shop and previews
 --   PathSurface.texture(piece, id, frame)  how the picture lies on a piece: offsets and turn in degrees
 --   PathSurface.pieces(id, shape, rec)  the pieces of a path: blocks, and wedges on their sides
@@ -12,20 +13,29 @@
 local Shared = script.Parent.Parent
 local PathPictures = require(Shared.Config.PathPictures) :: { [string]: any }
 local PathLayers = require(Shared.PathLayers)
+local PathMoves = require(Shared.PathMoves)
 local PathShape = require(Shared.PathShape)
 
 local PathSurface = {}
 
 local rgb = Color3.fromRGB
 local DEEP = 0.5 -- how far a path reaches into the ground
-local UNDER = 0.02 -- how far the ground of a cut path lies under its pieces
+local UNDER = 0.07 -- how far the ground of a cut path lies under its pieces: also under the models that move
 local MORE = 0.005 -- blocks are this much bigger on each side, so that no line shows between them
 local BAND = 0.75 -- width of the strip over a seam
 local BAND_REPEAT = 2
 local BAND_LIFT = 0.008
-local OURS = { Surface = true, Under = true, Edge = true, Seam = true }
+local OURS = { Surface = true, Under = true, Edge = true, Seam = true, Disc = true }
 local LOOK = "PathLook" -- attribute: how the path is drawn now
 local WAS = "PathShown" -- attribute of the parts of a moving path: how see-through they are
+local HOME = "PathHome" -- attribute of those parts and their joints: where they are in a model by itself
+PathSurface.RUN = "PathRun" -- attribute: how far along its path a tile or an ember is; false if it is covered
+PathSurface.TAG = "FV_Path" -- the models of the paths on farms
+PathSurface.KIND = "PathKind"
+-- A part that moves over the picture is this much higher than in its model. A cog has a dark window under
+-- it, so that the cog in the picture isn't seen.
+local OVER = { PathFish = 0.11, PathFishB = 0.11, PathPadA = 0.05, PathPadB = 0.05, PathCogA = 0.11, PathCogB = 0.11, PathCogC = 0.11 }
+local DISC = { color = rgb(80, 63, 71), radius = 1.41, top = 0.21 }
 
 -- The loose stuff of each path: its sides, its slope into the grass, and what lies over the seam to
 -- another kind, where the one with the lower number wins. `slope` is how far it runs out.
@@ -45,15 +55,15 @@ local LOOSE: { [string]: Loose } = {
 }
 PathSurface.LOOSE = LOOSE
 
--- These have moving parts. They show where the path is whole.
-local MOVING = { path_brook = true, path_cogs = true, path_dragon = true }
+-- These have moving parts; PathMoves says where they show.
+local MOVING = PathMoves.KINDS
 
 local function kind(id: string): string
 	return PathLayers.LOOKS[id].like or id
 end
 
 function PathSurface.moves(id: string): boolean
-	return MOVING[id] == true
+	return MOVING[id] ~= nil
 end
 
 -- A piece of the surface around (x, z). A wedge's right angle is at its +X and +Z.
@@ -170,6 +180,68 @@ local function surface(pool: Pool, id: string, home: CFrame, piece: Piece, frame
 	part.Parent = pool.model
 end
 
+-- Puts the moving parts of a path where they go. `stand` is where its model stands.
+local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: CFrame)
+	local model = pool.model
+	local cell = moves.cell
+	local at = if cell then home * CFrame.new(cell.x, 0, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
+	local parts, joints = {}, {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			if d:GetAttribute(HOME) == nil then
+				d:SetAttribute(HOME, d.C0)
+			end
+			joints[d.Name] = d
+		elseif d:IsA("BasePart") and d ~= model.PrimaryPart and not OURS[d.Name] then
+			if d:GetAttribute(HOME) == nil then
+				d:SetAttribute(HOME, stand:ToObjectSpace(d.CFrame))
+			end
+			table.insert(parts, d)
+		end
+	end
+	for _, part in parts do
+		-- What hangs on a joint comes along with the part that holds it.
+		if not joints[part.Name] then
+			part.CFrame = at * (part:GetAttribute(HOME) :: any)
+		end
+	end
+	for name, joint in joints do
+		local spot = moves.spots[name]
+		local base = joint:GetAttribute(HOME) :: any
+		local holder = joint.Part0
+		if spot and holder then
+			local height = (holder:GetAttribute(HOME) :: any).Y + base.Y + (OVER[name] or 0)
+			joint.C0 = holder.CFrame:ToObjectSpace(home * CFrame.new(spot.x, height, spot.z) * CFrame.Angles(0, spot.yaw, 0))
+			if string.find(name, "Cog") then
+				local disc = take(pool, "Part", "Disc") :: Part
+				disc.Shape = Enum.PartType.Cylinder
+				disc.Size = Vector3.new(0.06, 2 * DISC.radius, 2 * DISC.radius)
+				disc.CFrame = home * CFrame.new(spot.x, DISC.top - 0.03, spot.z) * CFrame.Angles(0, 0, math.pi / 2)
+				disc.Color = DISC.color
+				disc.CanCollide, disc.CanQuery = false, false
+				disc.Parent = model
+			end
+		else
+			joint.C0 = base
+		end
+	end
+	for _, part in parts do
+		local shows = cell ~= nil or moves.spots[part.Name] ~= nil
+		local row = string.match(part.Name, "^PathScale(%d+)")
+		if row and moves.rows then
+			shows = moves.rows[(tonumber(row) :: number) + 1]
+		end
+		local was = part:GetAttribute(WAS)
+		if not shows and was == nil then
+			part:SetAttribute(WAS, part.Transparency)
+			part.Transparency = 1
+		elseif shows and was ~= nil then
+			part.Transparency = was :: number
+			part:SetAttribute(WAS, nil)
+		end
+	end
+end
+
 -- `home` is where (0, 0) of the shape lies in the world, at the height of the path.
 local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number }, home: CFrame)
 	local pool: Pool = { old = {}, model = model }
@@ -180,31 +252,19 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 			table.insert(pool.old[key], part)
 		end
 	end
-	local moving = MOVING[id] and shape.whole
-	if MOVING[id] then
-		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") and part ~= model.PrimaryPart and not OURS[part.Name] then
-				local was = part:GetAttribute(WAS)
-				if not moving and was == nil then
-					part:SetAttribute(WAS, part.Transparency)
-					part.Transparency = 1
-				elseif moving and was ~= nil then
-					part.Transparency = was :: number
-					part:SetAttribute(WAS, nil)
-				end
-			end
-		end
+	local moves = shape.moves
+	if moves then
+		arrange(pool, moves, home, home * CFrame.new(rec.x, 0, rec.z) * CFrame.Angles(0, rec.yaw, 0))
 	end
+	-- Its own model is all there is of it.
+	local moving = moves ~= nil and moves.home and shape.faces ~= nil and #shape.faces == 0
 
 	local top = PathLayers.LOOKS[id].top
 	local loose = LOOSE[kind(id)]
-	for n, piece in PathSurface.pieces(id, shape, rec) do
-		-- Where the path moves, its own model is the whole square.
-		if not moving or n > 1 then
-			surface(pool, id, home, piece, shape.frame)
-		end
+	for _, piece in PathSurface.pieces(id, shape, rec) do
+		surface(pool, id, home, piece, shape.frame)
 	end
-	if shape.faces and #shape.faces > 0 and not moving then
+	if shape.faces and #shape.faces > 0 then
 		-- The colour of the path under its pieces, so that no grass shows between them.
 		local size = PathShape.sizeOf(id)
 		local ground = take(pool, "Part", "Under")
@@ -224,7 +284,7 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 			local band = take(pool, "Part", "Seam")
 			band.Size = Vector3.new(length, 0.05, BAND)
 			-- Strips that cross each other never lie in one plane.
-			band.CFrame = along * CFrame.new(0, top + BAND_LIFT + (n % 8) * 0.001 + (if moving then 0.04 else 0) - 0.025, 0)
+			band.CFrame = along * CFrame.new(0, top + BAND_LIFT + (n % 8) * 0.001 + (if MOVING[id] or MOVING[line.other] then 0.04 else 0) - 0.025, 0)
 			band.Transparency = 1
 			band.CanCollide, band.CanQuery = false, false
 			picture(band, Enum.NormalId.Top, PathPictures.seam, (line.x1 * 7.3 + line.z1 * 3.1) % BAND_REPEAT, 0, BAND_REPEAT, BAND, if other.rank < loose.rank then other.color else loose.color, 0)
@@ -256,7 +316,19 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 		local dx, dz = x - rec.x, z - rec.z
 		return string.format("%.3f,%.3f", dx * c - dz * s + 0, dx * s + dz * c + 0)
 	end
-	local words = { from(frame.x, frame.z), string.format("%.4f", (frame.yaw - rec.yaw) % (2 * math.pi)), tostring(shape.whole) }
+	local words = { from(frame.x, frame.z), string.format("%.4f", (frame.yaw - rec.yaw) % (2 * math.pi)) }
+	local moves = shape.moves
+	if moves then
+		local cell = moves.cell
+		table.insert(words, if cell then from(cell.x, cell.z) .. tostring(moves.home) else "-")
+		for n, row in moves.rows or {} do
+			table.insert(words, if row then tostring(n) else "")
+		end
+		for _, part in PathMoves.KINDS[id].parts do
+			local spot = moves.spots[part.name]
+			table.insert(words, if spot then from(spot.x, spot.z) else "-")
+		end
+	end
 	for _, line in shape.lines do
 		table.insert(words, from(line.x1, line.z1) .. ">" .. from(line.x2, line.z2) .. (line.other or ""))
 	end
@@ -270,11 +342,34 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 		end
 	end
 	local look = table.concat(words, " ")
-	if model:GetAttribute(LOOK) == look then
-		return
+	local home = at * CFrame.Angles(0, -rec.yaw, 0) * CFrame.new(-rec.x, 0, -rec.z)
+	if model:GetAttribute(LOOK) ~= look then
+		model:SetAttribute(LOOK, look)
+		draw(model, id, shape, rec, home)
 	end
-	model:SetAttribute(LOOK, look)
-	draw(model, id, shape, rec, at * CFrame.Angles(0, -rec.yaw, 0) * CFrame.new(-rec.x, 0, -rec.z))
+	if not model:HasTag(PathSurface.TAG) then
+		model:SetAttribute(PathSurface.KIND, kind(id))
+		model:AddTag(PathSurface.TAG)
+	end
+	-- Which of its embers light up when.
+	local run = shape.run
+	if run then
+		model:SetAttribute(PathSurface.RUN, math.round(run.at * 100) / 100)
+		for _, spot in model:GetDescendants() do
+			if spot:IsA("Attachment") and string.match(spot.Name, "^Wave%d") then
+				local p = home:PointToObjectSpace(spot.WorldPosition)
+				local far = PathMoves.runAt(run, p.X, p.Z)
+				spot:SetAttribute(PathSurface.RUN, if far then math.round(far * 100) / 100 else false)
+			end
+		end
+	end
+end
+
+-- For a path that is all covered.
+function PathSurface.covered(model: Model)
+	if model:GetAttribute(PathSurface.RUN) ~= nil then
+		model:SetAttribute(PathSurface.RUN, false)
+	end
 end
 
 function PathSurface.alone(model: Model, id: string, size: number)
