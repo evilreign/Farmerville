@@ -16,6 +16,7 @@ import bmesh  # noqa: E402
 from bpy_extras.mesh_utils import mesh_linked_uv_islands  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
 import bull_w2 as W2  # noqa: E402
 
 BL = W2.BL
@@ -23,22 +24,34 @@ BL = W2.BL
 CARD = ((-13.4, -17.6, 9.2), (0, 0.2, 4.3), 34)
 
 
-THIN = 2.0                                                             # pixels: a piece narrower than this has no colour of its own on the texture
+THIN = 2.5                                                             # pixels: a piece narrower than this has no colour of its own on the texture
 
 _plain_model, _plain_bake = BL.WP.build_model, BL.WP.bake
 
 
 def drop_hidden(o, ground):
     """Takes out the faces that nothing outside the part can see (the backs of cut stones, ends inside other shapes). They would
-    take up room on the texture. Each face looks out from its middle and near its corners in many directions."""
+    take up room on the texture. Each face looks out in many directions, from points no more than about 0.15 studs apart."""
     me = o.data
     tree = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
+    me.calc_loop_triangles()
+    corners = {}
+    for tri in me.loop_triangles:
+        corners.setdefault(tri.polygon_index, []).append([me.vertices[v].co for v in tri.vertices])
     n = 64
     dirs = [Vector((math.cos(i * 2.39996) * math.sqrt(1 - z * z), math.sin(i * 2.39996) * math.sqrt(1 - z * z), z)) for i, z in ((i, 1 - (2 * i + 1) / n) for i in range(n))]
 
+    def spots(p):
+        for a, b, c in corners[p.index]:
+            m = min(14, 2 + int(max((b - a).length, (c - a).length, (c - b).length) / 0.15))
+            for i in range(m):
+                for j in range(m - i):
+                    u, v = (i + 1 / 3) / m, (j + 1 / 3) / m
+                    yield a + (b - a) * u + (c - a) * v
+
     def seen(p):
-        nrm, mid = p.normal, p.center
-        for at in [mid] + [mid.lerp(me.vertices[v].co, 0.8) for v in p.vertices]:
+        nrm = p.normal
+        for at in spots(p):
             at = at + nrm * 0.002
             for d in dirs:
                 if d.dot(nrm) > 0.05 and (not ground or d.z > -0.2) and tree.ray_cast(at, d)[0] is None:
@@ -62,33 +75,61 @@ def build_model(pack, name):
 
 def mend_thin(objs):
     """Edges of plates and the like can be thinner than a pixel, and would show the colour of whatever is beside them on the
-    texture. They get their colour from the middle of the biggest face with the same paint instead."""
+    texture. They get their colour from the nearest face with the same paint that is wide enough instead."""
     size = BL.WP.SIZE
-    best, thin = {}, []                                                # (model, paint): (area, middle)
+    wide, widest, thin = {}, {}, []                                                # (model, paint): [(where it is, where on the texture)]
     for o in objs:
         me, model = o.data, o.name.split("__")[0]
         uv = me.uv_layers.active.data
+        me.calc_loop_triangles()
+        tris = {}
+        for tri in me.loop_triangles:
+            tris.setdefault(tri.polygon_index, []).append(tri)
         for island in mesh_linked_uv_islands(me):
             pts = [uv[i].uv for f in island for i in me.polygons[f].loop_indices]
             far = max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts)) * size
-            area = 0.0
+            area, good = 0.0, []
             for f in island:
-                q = [uv[i].uv for i in me.polygons[f].loop_indices]
-                a = abs(sum(q[i - 1].x * q[i].y - q[i].x * q[i - 1].y for i in range(len(q)))) / 2 * size * size
-                area += a
-                key = (model, me.materials[me.polygons[f].material_index].name)
-                if a > best.get(key, (0,))[0]:
-                    best[key] = (a, sum(q, Vector((0, 0))) / len(q))
+                for tri in tris.get(f, ()):
+                    a, b, c = (uv[i].uv * size for i in tri.loops)
+                    s = abs((b - a).cross(c - a)) / 2
+                    area += s
+                    round_ = (a - b).length + (b - c).length + (c - a).length
+                    across = 4 * s / max(round_, 1e-9)                 # of the biggest circle that fits in it
+                    key = (model, me.materials[tri.material_index].name)
+                    face = (across, sum((me.vertices[v].co for v in tri.vertices), Vector()) / 3,
+                            (a * (b - c).length + b * (c - a).length + c * (a - b).length) / max(round_, 1e-9) / size)
+                    if across > widest.get(key, (0,))[0]:
+                        widest[key] = face
+                    if across > 3:
+                        good.append((key, *face[1:]))
             if area < THIN * max(far, THIN):
                 thin.append((o, model, island))
+            else:
+                for key, where, middle in good:
+                    wide.setdefault(key, []).append((where, middle))
+    for key, (across, where, middle) in widest.items():                # a paint that is only on small things
+        if across > 1 and key not in wide:
+            wide[key] = [(where, middle)]
+    trees = {}
+    for key, faces in wide.items():
+        trees[key] = KDTree(len(faces))
+        for i, (where, _) in enumerate(faces):
+            trees[key].insert(where, i)
+        trees[key].balance()
+    left = 0
     for o, model, island in thin:
         uv = o.data.uv_layers.active.data
         for f in island:
             p = o.data.polygons[f]
-            at = best[(model, o.data.materials[p.material_index].name)][1]
+            key = (model, o.data.materials[p.material_index].name)
+            if key not in trees:
+                left += "Glow" not in o.name
+                continue
+            at = wide[key][trees[key].find(p.center)[1]][1]
             for i in p.loop_indices:
                 uv[i].uv = at
-    print("%d pieces too thin for the texture" % len(thin))
+    print("%d pieces too thin for the texture, %d faces left as they were" % (len(thin), left))
     return objs
 
 
