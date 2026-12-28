@@ -19,7 +19,7 @@ A Good press is worth 90% of a Perfect one, and a fall still pays for the bucks 
 rider who is a little late, or falls now and then, levels up about as fast as a runner of the same skill (`GOOD`, `STEP_SHARE` and `FINISH_SHARE` in `src/shared/Training/BullRide.luau`).
 
 Every upgrade is a new bull. The first ones are plain ranch and rodeo bulls (a barrel, a straw bale, a tractor, a
-bison), then they get stranger, up to a dragon and a bull made of stars. The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
+bison), then they get stranger, up to a dragon and a bull made of stars. World 2's are stranger still: some beat their wings, and some have crystals, slabs or rings turning round them (clips `Bull_Wings` and `Bull_Orbit`, on joints of their own). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
 the same ride from the seed and start time on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
@@ -93,7 +93,7 @@ published place (`tests/long_race/farm.json`). Update that file when a house or 
 
 ## Upgrades
 
-Eighteen bulls and eighteen courses, two of each for every zone of World 1. The first is free, the others cost
+Eighteen bulls and eighteen courses, two of each for every zone of World 1, and then World 2's bulls (below). The first is free, the others cost
 coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 2.2 to 2.6 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
 A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
@@ -102,12 +102,12 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 | 1 | Clucky's Farm Run | free | 100 | Clucky, white | the farm's own dirt, white rails, hay bales |
 | 1 | Pippin's Apple Orchard | 100 | 250 | Pippin, apple red with a straw hat | apple trees, picket fence, crates of apples; nothing rolls yet |
 | 2 | Dusty's Cattle Trail | 600 | 625 | Dusty, cowboy hat and red bandana | cacti, red rocks, a longhorn gate |
-| 2 | Casey's Railroad | 2,500 | 1,600 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
-| 3 | Sheriff Strut's Main Street | 7,500 | 3,900 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
-| 3 | Six-Peck Pete's Canyon | 20,000 | 9,800 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
-| 4 | Nugget's Gold Mine | 50,000 | 24,000 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
-| 4 | Rumblebeak's Temple | 120,000 | 61,000 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
-| 5 | Mossbeak's Wild Wood | 250,000 | 150,000 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
+| 2 | Casey's Railroad | 1,800 | 1,600 | Casey, engineer's cap and denim | a steam engine, signals, suitcases, rolling train wheels |
+| 3 | Sheriff Strut's Main Street | 5,000 | 3,900 | Sheriff Strut, moustache and tin star | shopfronts, barrels, rolling wagon wheels |
+| 3 | Six-Peck Pete's Canyon | 12,000 | 9,800 | Six-Peck Pete, masked, with a sack of loot | mesas, TNT crates, a tar pit, rolling powder kegs |
+| 4 | Nugget's Gold Mine | 30,000 | 24,000 | Nugget, miner's helmet, beard and pickaxe | mine carts, lanterns, rolling boulders |
+| 4 | Rumblebeak's Temple | 80,000 | 61,000 | Rumblebeak, stone with a crown of gold and jade | stepped pyramids, a stone head, rolling boulders |
+| 5 | Mossbeak's Wild Wood | 200,000 | 150,000 | Mossbeak, mossy with a toadstool hat | giant toadstools, a fence of vines, rolling logs |
 | 5 | Boocluck's Haunted Hollow | 500,000 | 380,000 | Boocluck, a sheet and a witch's hat | jack-o'-lanterns, ghosts, a crooked house, rolling pumpkins |
 | 6 | Frostfeather's Glacier | 1,500,000 | 950,000 | Frostfeather, ice crystals | snowmen, icicle rails, rolling snowballs |
 | 6 | Captain Cluckbeard's Cove | 3,000,000 | 2,400,000 | Captain Cluckbeard, tricorn, eyepatch and beard | shipwrecks, treasure, a shark, rolling cannonballs |
@@ -121,14 +121,39 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
 | 1 | Barrel Buck, Haystack Hank | free, 100 | 110, 280 |
-| 2 | Rusty Bucker, Tractor Toro | 600, 2,500 | 715, 1,800 |
-| 3 | Ranch Hereford, Prairie Bison | 7,500, 20,000 | 4,500, 11,000 |
-| 4 | Saloon Bronco, Carousel King | 50,000, 120,000 | 28,000, 73,000 |
-| 5 | Rodeo Champion, Cactus Jack | 250,000, 500,000 | 180,000, 450,000 |
+| 2 | Rusty Bucker, Tractor Toro | 600, 1,800 | 715, 1,800 |
+| 3 | Ranch Hereford, Prairie Bison | 5,000, 12,000 | 4,500, 11,000 |
+| 4 | Saloon Bronco, Carousel King | 30,000, 80,000 | 28,000, 73,000 |
+| 5 | Rodeo Champion, Cactus Jack | 200,000, 500,000 | 180,000, 450,000 |
 | 6 | Iron Longhorn, Frozen Fury | 1,500,000, 3,000,000 | 1,200,000, 3,000,000 |
 | 7 | Midnight Outlaw, Bone Rattler | 7,000,000, 14,000,000 | 7,500,000, 18,000,000 |
 | 8 | Molten Diablo, Emerald Dragon | 30,000,000, 70,000,000 | 40,000,000, 87,000,000 |
 | 9 | Thunder Titan, Cosmic Taurus | 200,000,000, 500,000,000 | 190,000,000, 420,000,000 |
+
+### World 2
+
+Bulls 19 to 36 take you through World 2. They play exactly like the last one of World 1, so a ride is as long and as hard. Coins and XP are rounded here.
+
+| Bull | Coins | XP for a full ride | The look |
+|---|---|---|---|
+| 19 Minecart Maverick | 1 billion | 920 million | a runaway mine cart with lanterns |
+| 20 Drillhorn | 1.4 billion | 2 billion | a digging machine with drill horns and tracks |
+| 21 Geode Grinder | 2.1 billion | 4.5 billion | a geode split open, full of amethyst |
+| 22 Ruby Rampage | 3 billion | 9.8 billion | a great cut ruby set in gold |
+| 23 Amber Ancient | 4.4 billion | 22 billion | amber with ferns caught in it |
+| 24 Tricerabull | 6.4 billion | 48 billion | three horns and a painted frill |
+| 25 Glowcap Stomper | 9.3 billion | 105 billion | bark, moss and glowing mushrooms |
+| 26 Moonmoth | 13 billion | 230 billion | a moth with wings that beat |
+| 27 Prism Breaker | 20 billion | 510 billion | clear crystal that breaks light into a rainbow |
+| 28 Crystal Scorpion | 28 billion | 1.1 trillion | a crystal scorpion, its sting over the rider |
+| 29 Mammoth Mauler | 41 billion | 2.5 trillion | shaggy, with great curled tusks |
+| 30 Aurora Yak | 60 billion | 5.4 trillion | a midnight yak trailing northern lights |
+| 31 Canyon Colossus | 86 billion | 12 trillion | a golem of canyon stone, rune slabs floating round it |
+| 32 Tyrant Rex | 130 billion | 26 trillion | a tyrannosaur with horns |
+| 33 Phoenix Fury | 180 billion | 57 trillion | a bird of fire with beating wings |
+| 34 Core Crusher | 260 billion | 130 trillion | broken black armour round a blazing planet, inside turning rings |
+| 35 Golden Griffin | 380 billion | 280 trillion | gold wings, an eagle's beak and a lion's mane |
+| 36 The Inner Sun | 550 billion | 610 trillion | the sun of Agartha itself, turning behind the rider |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When
@@ -211,7 +236,7 @@ the start of the round on by as long as the pause was, so the check above stays 
 | checks of the bull ride | `lune run tests/bull_ride/check.luau` |
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
-| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb`, `W1Pack_BullWest.glb` and `W1Pack_BullMore.glb` |
+| bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb`, `W1Pack_BullWest.glb` and `W1Pack_BullMore.glb`; `assets/blender/bull_w2/build.py` writes World 2's, `W1Pack_BullMine.glb`, `W1Pack_BullDeep.glb` and `W1Pack_BullCore.glb` |
 | the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
 | the course round Farmerville the racer sees | `RaceCourse.luau` and `ClearWay.luau` beside it, `src/shared/Training/LongCourse.luau` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |

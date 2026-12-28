@@ -802,12 +802,18 @@ end
 -- Row of pips showing tier progress. Returns set(filled).
 function C.pips(parent: Instance, count: number, layoutOrder: number)
 	local row = C.frame({ Name = "Pips", Size = UDim2.new(1, 0, 0, 14), LayoutOrder = layoutOrder, Parent = parent })
-	Theme.list(row, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	-- More than eighteen would be slivers on a phone, so they stand in two thinner rows.
+	local rows = if count > 18 then 2 else 1
+	local across = math.ceil(count / rows)
+	if rows == 1 then
+		Theme.list(row, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	end
 	local list = {}
 	for i = 1, count do
 		local pip = C.frame({
 			Name = "Pip" .. i,
-			Size = UDim2.new(1 / count, -4, 0, 10),
+			Size = UDim2.new(1 / across, -4, 0, if rows == 1 then 10 else 5),
+			Position = UDim2.new(((i - 1) % across) / across, 0, 0, (i - 1) // across * 9), -- the list places a single row
 			BackgroundTransparency = 0,
 			BackgroundColor3 = Colors.paperInset,
 			LayoutOrder = i,

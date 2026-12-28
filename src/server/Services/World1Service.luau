@@ -15,9 +15,8 @@
 --   World1Service.setTicketGate(spend)  spend(player, zone) -> (ok, message?).
 --       Called each time a player crosses into a deeper zone; it takes a ticket,
 --       lets them through on the one they used, or refuses. Without a gate the
---       zones are free to enter. Going back towards the hub is always free. This is for
---       World 1 only: World 2 has no tickets yet. While it isn't open, only admins get through
---       its gates.
+--       zones are free to enter. Going back towards the hub is always free.
+--       While a world isn't open, only admins get through its gates.
 --
 -- The Player attribute World1Zone mirrors zoneOf for clients, in both worlds, and ValleyWorld
 -- says which of the two it is.
@@ -59,8 +58,6 @@ local World1Service = {}
 World1Service.EnteredZone = Instance.new("BindableEvent")
 World1Service.LeftZone = Instance.new("BindableEvent")
 
-local TICKET_WORLD = 1 -- the world whose gates ask for a ticket (setTicketGate)
-
 World1Service.MAX_ANIMALS = 16 -- in each zone
 local START_ANIMALS = 9 -- in each zone, already grazing when the server starts
 local SPAWN_EVERY = NumberRange.new(5, 16) -- seconds between animals coming out
@@ -98,10 +95,12 @@ local ticketed: { [Instance]: boolean } = {}
 
 -- Lets the clients know that a barrier wants a ticket.
 local function markBarriers()
-	for _, barrier in CollectionService:GetTagged("W1_Barrier") do
-		if not ticketed[barrier] then
-			ticketed[barrier] = true
-			barrier:SetAttribute("NeedsTicket", true)
+	for _, valley in Valleys.LIST do
+		for _, barrier in CollectionService:GetTagged(valley.barrier) do
+			if not ticketed[barrier] then
+				ticketed[barrier] = true
+				barrier:SetAttribute("NeedsTicket", true)
+			end
 		end
 	end
 end
@@ -120,13 +119,13 @@ end
 
 -- Whether a player may go on into this zone. Message: what it cost or why not.
 local function admit(player: Player, valley: Valleys.Valley, zone: number): (boolean, string?)
-	if valley.world == TICKET_WORLD then
-		if spendTicket then
-			return spendTicket(player, zone)
-		end
-		return true, nil
+	local world = Worlds.get(valley.world)
+	if not (world and world.open) and not TravelService.mayVisit(player, valley.world) then
+		return false, "This zone isn't open yet."
+	elseif spendTicket then
+		return spendTicket(player, zone)
 	end
-	return TravelService.mayVisit(player, valley.world), "This zone isn't open yet."
+	return true, nil
 end
 
 -- Back in front of the barrier they tried to pass: the one after `from`, by the valley's own count.
@@ -196,7 +195,7 @@ local function track(player: Player, p: Presence)
 			if before == nil then
 				setZone(player, p, 0, valley)
 			end
-			Net.notify(player, message or ("You need a Zone " .. now .. " ticket."), "error")
+			Net.notify(player, message or ("You need a Zone " .. now - valley.before .. " ticket."), "error")
 		end
 	else
 		setZone(player, p, now, valley)
@@ -583,11 +582,13 @@ function World1Service.start()
 	for _, player in Players:GetPlayers() do
 		join(player)
 	end
-	CollectionService:GetInstanceAddedSignal("W1_Barrier"):Connect(function()
-		if spendTicket then
-			markBarriers()
-		end
-	end)
+	for _, valley in Valleys.LIST do
+		CollectionService:GetInstanceAddedSignal(valley.barrier):Connect(function()
+			if spendTicket then
+				markBarriers()
+			end
+		end)
+	end
 	Players.PlayerAdded:Connect(join)
 	TravelService.onTravel(function(player: Player, from: number, to: number)
 		local p = presence[player]
@@ -624,7 +625,8 @@ function World1Service.start()
 		-- Not in an older baked place without this valley.
 		if #CollectionService:GetTagged(valley.barrier) > 0 then
 			for _, line in valley.layout.ZONES do
-				if Animals.ZONES[valley.before + line.id] then
+				local species = Animals.ZONES[valley.before + line.id]
+				if species and #species > 0 then
 					startZone(valley, line)
 				end
 			end

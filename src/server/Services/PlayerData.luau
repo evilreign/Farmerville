@@ -28,7 +28,7 @@
 --                              -- first; the ones that were free are not in it (TicketService)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
---     unlockedZone = number    -- the furthest World 1 zone they have had a ticket for, 0 = none (TicketService).
+--     unlockedZone = number    -- the furthest zone they have had a ticket for, counted on through the worlds, 0 = none (TicketService).
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
 --                             -- the order board (Shared/Config/Orders.luau); shown = the good on show
@@ -69,6 +69,7 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local Catalog = require(Config.Catalog)
+local OpenZones = require(Shared.OpenZones)
 local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
 local Finishes = require(Config.Finishes)
@@ -332,7 +333,7 @@ end
 local function unlockedFrom(raw: any, data: any, listedAdmin: boolean?): number
 	local unlocked = 0
 	for zoneId in Animals.ZONES do
-		if (data.tickets[Worlds.ticketKey(Orders.WORLDS[1], zoneId)] or 0) > 0 then
+		if (data.tickets[Worlds.ticketKey(OpenZones.worldOf(zoneId))] or 0) > 0 then
 			unlocked = math.max(unlocked, zoneId)
 		end
 	end

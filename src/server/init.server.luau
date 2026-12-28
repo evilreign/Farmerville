@@ -12,6 +12,13 @@ local Net = require(Services.Net)
 
 Net.createRemotes()
 
+-- A restart sends everyone past an empty server on their way to a new one.
+local RestartService = require(Services.RestartService)
+if RestartService.isStopover() then
+	RestartService.runStopover()
+	return
+end
+
 local function timed(label: string, fn: () -> ())
 	local t0 = os.clock()
 	local ok, err = pcall(fn)
@@ -74,6 +81,7 @@ local FarmAnimalService = require(Services.FarmAnimalService)
 local BarnGateService = require(Services.BarnGateService)
 local AdminService = require(Services.AdminService)
 local TravelService = require(Services.TravelService)
+local RocketService = require(Services.RocketService)
 local MineService = require(Services.MineService)
 local TicketService = require(Services.TicketService)
 local World1Service = require(Services.World1Service)
@@ -106,6 +114,7 @@ FarmAnimalService.start()
 BarnGateService.start()
 AdminService.start()
 TravelService.start()
+RocketService.start()
 MineService.start()
 TicketService.start()
 UpgradeService.start()
@@ -162,6 +171,7 @@ local function onPlayerRemoving(player: Player)
 	FarmAnimalService.release(player)
 	PlotService.release(player)
 	TravelService.release(player)
+	RocketService.release(player)
 	TicketService.release(player)
 	PlayerData.release(player)
 	Net.forget(player)
@@ -170,6 +180,7 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
+RestartService.start()
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end

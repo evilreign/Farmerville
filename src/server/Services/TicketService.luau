@@ -24,9 +24,11 @@
 --   TicketService.load(player)      sets the attributes once the data is loaded
 --   TicketService.release(player)   the player left
 --
+-- worldId and zoneId are as in Worlds.luau: each world starts at Zone 1. The Player attributes
+-- and `brought` count the zones on through the worlds instead (OpenZones).
 -- The Player attributes TicketsZone1, TicketsZone2, ... are above 0 when the
--- player may walk into that World 1 zone now, so the client can open a barrier
--- without asking. TripZone is the deepest zone they have used or still carry a
+-- player may walk into that zone now, so the client can open a barrier
+-- without asking. TripZone is the deepest zone of this trip's world they have used or still carry a
 -- ticket for, 0 without a trip: animals of the zones before it don't start a chase by themselves
 -- (client/Chase/Controller).
 
@@ -37,6 +39,8 @@ local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local Goods = require(ReplicatedStorage.Shared.Config.Goods)
 local Orders = require(ReplicatedStorage.Shared.Config.Orders)
 local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
+local OpenZones = require(ReplicatedStorage.Shared.OpenZones)
+local Valleys = require(ReplicatedStorage.Shared.Valleys)
 local ZoneNeeds = require(ReplicatedStorage.Shared.ZoneNeeds)
 
 local AdminList = require(script.Parent.AdminList)
@@ -47,8 +51,7 @@ local TravelService = require(script.Parent.TravelService)
 
 local TicketService = {}
 
-local BARRIER_WORLD = 1 -- the world with zone barriers
-local BARRIER_TAG = "W1_Barrier" -- a part with the attribute Zone, one for each zone built
+local FIRST_WORLD = 1 -- where players start, and where the free ticket is for
 
 -- How deep each player has paid their way on this trip.
 -- `used`: the zones that took a ticket. Not those an admin went through or brought them to.
@@ -56,7 +59,7 @@ type Trip = { worldId: number, covers: number, used: { number }? }
 local trips: { [any]: Trip } = {}
 -- An admin just moved them: into the zones up to this one they need no ticket for a moment.
 -- By time, because right after a teleport the server can still get positions from before it.
-local passes: { [any]: { zone: number, till: number } } = {}
+local passes: { [any]: { worldId: number, zone: number, till: number } } = {}
 local PASS_TIME = 10 -- seconds
 -- The zones that are too hard for a player, but that auto-buy may buy on this trip.
 local allowed: { [any]: { [string]: boolean } } = {}
@@ -69,8 +72,9 @@ end
 -- A ticket unlocks its zone's items, and those of the zones before it, for orders
 -- (data.unlockedZone). An admin's free pass doesn't, so testing leaves their own orders alone.
 local function unlock(player: any, data: any, worldId: number, zoneId: number)
-	if worldId == BARRIER_WORLD and zoneId > data.unlockedZone then
-		data.unlockedZone = zoneId
+	local number = OpenZones.number(worldId, zoneId)
+	if number > data.unlockedZone then
+		data.unlockedZone = number
 		PlayerData.markDirty(player)
 	end
 end
@@ -81,7 +85,7 @@ end
 
 -- What the zone's ticket costs this player now.
 local function priceFor(player: any, worldId: number, zoneId: number): number
-	if worldId == BARRIER_WORLD and zoneId == 1 and TicketService.isStuck(player) then
+	if worldId == FIRST_WORLD and zoneId == 1 and TicketService.isStuck(player) then
 		return 0
 	end
 	return (Worlds.zone(worldId, zoneId) :: Worlds.Zone).price
@@ -89,7 +93,7 @@ end
 
 -- Below what every animal of the zone needs: ask before selling them a ticket.
 local function tooHard(data: any, worldId: number, zoneId: number): boolean
-	return worldId == BARRIER_WORLD and ZoneNeeds.tooHard(zoneId, data.levels.speed.level, data.levels.strength.level)
+	return ZoneNeeds.tooHard(OpenZones.number(worldId, zoneId), data.levels.speed.level, data.levels.strength.level)
 end
 
 local function mustAsk(player: any, data: any, worldId: number, zoneId: number): boolean
@@ -108,22 +112,28 @@ end
 
 local function syncAttributes(player: any, data: any)
 	local admin = AdminList.isAdmin(player)
-	local covered = coveredZone(player, BARRIER_WORLD)
-	local heading = covered -- the deepest zone they have a ticket for
-	local reach = true -- every ticket on the way to the zone is there
-	for _, zone in (Worlds.get(BARRIER_WORLD) :: Worlds.World).zones do
-		local count = held(data, BARRIER_WORLD, zone.id)
-		if count > 0 and covered > 0 then
-			heading = math.max(heading, zone.id)
+	local tripZone = 0
+	for _, world in Worlds.LIST do
+		local covered = coveredZone(player, world.id)
+		local heading = covered -- the deepest zone they have a ticket for
+		local reach = world.open -- every ticket on the way to the zone is there
+		for _, zone in world.zones do
+			local count = held(data, world.id, zone.id)
+			if count > 0 and covered > 0 then
+				heading = math.max(heading, zone.id)
+			end
+			local may = admin or covered >= zone.id
+			if not may and zone.open then
+				reach = reach and count > 0
+				may = reach or canAutoBuy(player, data, world.id, zone.id)
+			end
+			player:SetAttribute("TicketsZone" .. OpenZones.number(world.id, zone.id), if may then math.max(count, 1) else 0)
 		end
-		local may = admin or covered >= zone.id
-		if not may and zone.open then
-			reach = reach and count > 0
-			may = reach or canAutoBuy(player, data, BARRIER_WORLD, zone.id)
+		if covered > 0 then
+			tripZone = OpenZones.number(world.id, heading)
 		end
-		player:SetAttribute("TicketsZone" .. zone.id, if may then math.max(count, 1) else 0)
 	end
-	player:SetAttribute("TripZone", heading)
+	player:SetAttribute("TripZone", tripZone)
 end
 
 local function change(data: any, worldId: number, zoneId: number, by: number)
@@ -160,7 +170,7 @@ end
 -- never go on.
 function TicketService.isStuck(player: any): boolean
 	local data = PlayerData.get(player)
-	if not data or AdminList.isAdmin(player) or trips[player] or held(data, BARRIER_WORLD, 1) > 0 then
+	if not data or AdminList.isAdmin(player) or trips[player] or held(data, FIRST_WORLD, 1) > 0 then
 		return false
 	end
 	for _, animal in data.animals do
@@ -168,7 +178,7 @@ function TicketService.isStuck(player: any): boolean
 			return false
 		end
 	end
-	local cheapest = (Worlds.zone(BARRIER_WORLD, 1) :: Worlds.Zone).price
+	local cheapest = (Worlds.zone(FIRST_WORLD, 1) :: Worlds.Zone).price
 	return data.coins + refundValue(data) + Orders.pileValue(data.goods) * LevelService.coinMultiplier(player) < cheapest
 end
 
@@ -179,19 +189,20 @@ function TicketService.release(player: any)
 end
 
 -- Just before an admin moves a player to `zone` (Valleys.zoneAt; nil and 0 are no zone). Lets
--- them into a zone of World 1 for free. If it ends their trip there, they get back the tickets
+-- them into a zone for free. If it ends their trip there, they get back the tickets
 -- it took, unless they have an animal on the lasso: that goes home with them, so the trip was
 -- worth it.
 function TicketService.brought(player: any, zone: number?)
 	local data = PlayerData.get(player)
 	local trip = trips[player]
-	if zone and zone > 0 and Worlds.zone(BARRIER_WORLD, zone) then
-		passes[player] = { zone = zone, till = os.clock() + PASS_TIME }
-	elseif data and trip and trip.worldId == BARRIER_WORLD then
-		passes[player] = { zone = trip.covers, till = os.clock() + PASS_TIME }
+	if zone and zone > 0 then
+		local worldId, own = OpenZones.worldOf(zone)
+		passes[player] = { worldId = worldId, zone = own, till = os.clock() + PASS_TIME }
+	elseif data and trip then
+		passes[player] = { worldId = trip.worldId, zone = trip.covers, till = os.clock() + PASS_TIME }
 		if trip.used and not player:GetAttribute("LeadingAnimal") then
 			for _, id in trip.used do
-				change(data, BARRIER_WORLD, id, 1)
+				change(data, trip.worldId, id, 1)
 			end
 			trip.used = nil
 			syncAttributes(player, data)
@@ -215,28 +226,34 @@ function TicketService.count(player: any, worldId: number, zoneId: number): numb
 	return if data then held(data, worldId, zoneId) else 0
 end
 
--- A place baked with an older World 1 has fewer zones: never sell a ticket to
+-- Whether the zone's barrier stands there, and every zone before it is open, because the way in
+-- leads through them.
+local function isBuilt(worldId: number, zoneId: number): boolean
+	for _, before in (Worlds.get(worldId) :: Worlds.World).zones do
+		if before.id < zoneId and not before.open then
+			return false
+		end
+	end
+	for _, valley in Valleys.LIST do
+		if valley.world == worldId then
+			for _, barrier in CollectionService:GetTagged(valley.barrier) do
+				if barrier:GetAttribute("Zone") == zoneId and barrier:IsDescendantOf(workspace) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- A place baked with an older world has fewer zones: never sell a ticket to
 -- one that isn't there.
 function TicketService.onSale(worldId: number, zoneId: number): boolean
 	local zone = Worlds.zone(worldId, zoneId)
 	if not (zone and zone.open and TravelService.isReady(worldId)) then
 		return false
 	end
-	if worldId ~= BARRIER_WORLD then
-		return true
-	end
-	-- The way in leads through every zone before it.
-	for _, before in (Worlds.get(worldId) :: Worlds.World).zones do
-		if before.id < zoneId and not before.open then
-			return false
-		end
-	end
-	for _, barrier in CollectionService:GetTagged(BARRIER_TAG) do
-		if barrier:GetAttribute("Zone") == zoneId and barrier:IsDescendantOf(workspace) then
-			return true
-		end
-	end
-	return false
+	return isBuilt(worldId, zoneId)
 end
 
 function TicketService.trySpend(player: any, worldId: number, zoneId: number): (boolean, string?)
@@ -252,7 +269,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 		return true, nil
 	end
 	local pass = passes[player]
-	if pass and worldId == BARRIER_WORLD and zoneId <= pass.zone and os.clock() < pass.till then
+	if pass and worldId == pass.worldId and zoneId <= pass.zone and os.clock() < pass.till then
 		local trip = trips[player]
 		trips[player] = { worldId = worldId, covers = pass.zone, used = trip and trip.used }
 		syncAttributes(player, data)
@@ -351,8 +368,8 @@ Net.register("BuyTicket", function(player, payload)
 	local data = PlayerData.get(player)
 	local price = priceFor(player, worldId :: number, zoneId :: number)
 	-- The free one may come on top of the limit, or full pockets would lock them out.
-	if price > 0 and Worlds.ticketTotal(data.tickets) >= Worlds.MAX_TICKETS then
-		return Net.fail("You can only carry " .. Worlds.MAX_TICKETS .. " tickets. Use one first.")
+	if price > 0 and Worlds.ticketTotal(data.tickets, worldId :: number) >= Worlds.MAX_TICKETS then
+		return Net.fail("You can only carry " .. Worlds.MAX_TICKETS .. " tickets for this world. Use one first.")
 	end
 	if data.coins < price then
 		return Net.needCoins(price - data.coins)
@@ -410,16 +427,18 @@ function TicketService.start()
 		state.ticketsOnSale = {}
 		for _, world in Worlds.LIST do
 			for _, zone in world.zones do
-				state.ticketsOnSale[Worlds.ticketKey(world.id, zone.id)] = TicketService.onSale(world.id, zone.id)
+				-- An admin sees the counter of a closed world as players will.
+				local shown = TicketService.onSale(world.id, zone.id) or (zone.open and TravelService.mayVisit(player, world.id) and isBuilt(world.id, zone.id))
+				state.ticketsOnSale[Worlds.ticketKey(world.id, zone.id)] = shown
 			end
 		end
 	end)
-	-- World 1's zone barriers ask us for a ticket when someone walks in.
+	-- The zone barriers ask us for a ticket when someone walks in.
 	local module = script.Parent:FindFirstChild("World1Service")
 	if module then
 		local World1Service = require(module) :: any
-		World1Service.setTicketGate(function(player: any, zoneId: number)
-			return TicketService.trySpend(player, BARRIER_WORLD, zoneId)
+		World1Service.setTicketGate(function(player: any, zone: number)
+			return TicketService.trySpend(player, OpenZones.worldOf(zone))
 		end)
 		World1Service.LeftZone.Event:Connect(function(player: any)
 			if (World1Service.zoneOf(player) or 0) == 0 then

@@ -86,8 +86,7 @@ function AutoTickets.start(player: Player)
 	button.Visible = false
 	task.spawn(function()
 		while true do
-			-- Not in World 2 while it has no tickets. A chase and
-			-- building have their own bars down here.
+			-- A chase and building have their own bars down here.
 			local valley = Valleys.of(player)
 			local shown = valley ~= nil
 				and Valleys.hasTickets(valley)
