@@ -1335,7 +1335,7 @@ do
 	local everything = "Common 1200 · Uncommon 800 · Rare 400 · Epic 300 · Legendary 1200 · Mythic 650"
 	local cases = {
 		{ "water", trough("trough_wooden", { TroughActive = true, Water = 450 }), "Wooden Trough", "UNCOMMON", "450 / 600 water" },
-		{ "no_fence", trough("trough_plastic", { TroughActive = false, CantReach = "", Water = 0 }), "Plastic Trough", "COMMON", "Empty", "Needs a fence around it", "closed pen" },
+		{ "no_fence", trough("trough_plastic", { TroughActive = false, CantReach = "", Water = 0 }), "Plastic Trough", "COMMON", "Empty", "Needs a fence around it", "Close a fence" },
 		{ "feed", trough("feedtrough_aluminum", { TroughActive = true, Feed = 620, FeedMix = "Common 120 · Rare 500" }), "Aluminum Food Trough", "RARE", "620 / 1,500 feed" },
 		{ "no_room", trough("feedtrough_gilded", { TroughActive = true, CantReach = names, Feed = 4550, FeedMix = everything }), "Gilded Wooden Food Trough", "LEGENDARY", "4,550 / 5,000 feed", "Animals can't reach it", "Sir Fluffington the Third" },
 	} :: { { any } }
@@ -1346,10 +1346,10 @@ do
 			local gui, root = C.screen("FV_TroughCard", 28, true)
 			local card = TroughCard.create(root)
 			card.show(case[2], true)
-			card.moveTo(Vector2.new(screen[1] / 2 - 192 * math.max(C.currentScale, 0.8), 14))
+			card.moveTo(Vector2.new(screen[1] / 2 - 140 * math.max(C.currentScale, 0.9), 14))
 			look(name, screen, { "FV_TroughCard" })
 			local holder = card.holder
-			check(name .. ": name, rarity and amount", find(holder, "Title").Text == case[3] and find(find(holder, "Badges"), "Text").Text == case[4] and find(find(holder, "Meter"), "Amount").Text == case[5], find(find(holder, "Meter"), "Amount").Text)
+			check(name .. ": name, rarity and amount", find(holder, "Title").Text == case[3] and find(find(holder, "Line"), "Text").Text == case[4] and find(holder, "Holds").Text == case[5], find(holder, "Holds").Text)
 			local problem = find(holder, "Problem")
 			if case[6] then
 				check(name .. ": says what is wrong", problem ~= nil and find(problem, "What").Text == case[6] and string.find(find(problem, "Fix").Text, case[7], 1, true) ~= nil)
@@ -1362,27 +1362,43 @@ do
 			for _, bag in load("src/shared/Config/Feed").BAGS do
 				local line = find(holder, "Feed_" .. bag.rarity)
 				local amount = string.match(tostring(case[2]:GetAttribute("FeedMix")), bag.rarity .. " (%d+)")
-				rows += if (line ~= nil) == (amount ~= nil) and (not line or (find(line, "FeedName").Text == bag.name and find(line, "Text").Text == string.upper(bag.rarity) and string.gsub(find(line, "Amount").Text, ",", "") == amount)) then 1 else 0
+				rows += if (line ~= nil) == (amount ~= nil) and (not line or (find(line, "FeedName").Text == bag.name and find(line, "Rarity").Text == bag.rarity and string.gsub(find(line, "Amount").Text, ",", "") == amount)) then 1 else 0
 			end
 			check(name .. ": each feed in it", rows == 6, rows)
 			gui:Destroy()
 		end
 	end
 
-	-- On the screen, off the pointer and off the prompts, wherever it points.
+	-- While it is eaten from, only the numbers change: nothing on the card is made again.
+	do
+		on(PC)
+		local gui, root = C.screen("FV_TroughCard", 28, true)
+		local card = TroughCard.create(root)
+		local eaten = trough("feedtrough_aluminum", { TroughActive = true, Feed = 620, FeedMix = "Common 120 · Rare 500" })
+		card.show(eaten, true)
+		local fill, line = find(card.holder, "Fill"), find(card.holder, "Feed_Common")
+		eaten:SetAttribute("Feed", 600)
+		eaten:SetAttribute("FeedMix", "Common 100 · Rare 500")
+		card.show(eaten, true)
+		check("a trough's card isn't rebuilt while animals eat", fill == find(card.holder, "Fill") and math.abs(fill.Size.X.Scale - 0.4) < 1e-6 and line == find(card.holder, "Feed_Common") and find(line, "Amount").Text == "100" and find(card.holder, "Holds").Text == "600 / 1,500 feed")
+		gui:Destroy()
+	end
+
+	-- On the screen, off the trough and off the prompts, wherever the trough is.
 	local bad = nil
 	for _, area in { Vector2.new(1280, 720), Vector2.new(1920, 1080), Vector2.new(844, 390) } do
-		for _, size in { Vector2.new(290, 130), Vector2.new(290, 240) } do
+		for _, size in { Vector2.new(264, 75), Vector2.new(264, 240) } do
 			for x = 5, area.X - 5, 45 do
 				for y = 5, area.Y - 5, 35 do
 					local point = Vector2.new(x, y)
+					local about = { low = point - Vector2.new(60, 30), high = point + Vector2.new(60, 30) }
 					for _, taken in { {}, { { low = point - Vector2.new(135, 42), high = point + Vector2.new(135, 42) } } } do
-						local corner = TroughCard.spot(point, size, area, taken)
+						local corner = TroughCard.spot(about, size, area, taken)
 						local far = corner + size
 						local out = corner.X < 0 or corner.Y < 0 or far.X > area.X or far.Y > area.Y
 						local room = area.Y > 700 -- a phone hasn't got it for everything at once
-						local over = x > corner.X and x < far.X and y > corner.Y and y < far.Y
-						for _, box in taken do
+						local over = false
+						for _, box in { about, taken[1] } do
 							over = over or (corner.X < box.high.X and far.X > box.low.X and corner.Y < box.high.Y and far.Y > box.low.Y)
 						end
 						if out or (room and over) then
@@ -1394,6 +1410,27 @@ do
 		end
 	end
 	check("a trough's card stays on the screen and off the prompts", bad == nil, bad)
+	do
+		local screen, size = Vector2.new(1280, 720), Vector2.new(264, 120)
+		local about = { low = Vector2.new(580, 380), high = Vector2.new(700, 440) }
+		local keeper = TroughCard.keeper()
+		local first = keeper.step(about, size, screen, {}, 0.016)
+		-- An animal's prompt walks up to the card, through it and away again.
+		local last, most, turns, way = first, 0, 0, 0
+		for i = 0, 240 do
+			local y = 420 - math.sin(i / 240 * math.pi) * 90
+			local now = keeper.step(about, size, screen, { { low = Vector2.new(505, y - 42), high = Vector2.new(775, y + 42) } }, 0.016)
+			local moved = now - last
+			most = math.max(most, moved.Magnitude)
+			if moved.Magnitude > 0.05 and math.sign(moved.Y) ~= way then
+				turns, way = turns + 1, math.sign(moved.Y)
+			end
+			last = now
+		end
+		check("a passing prompt moves it once, smoothly", most < 12 and turns == 1, string.format("%.1f pixels a frame, %d turns", most, turns))
+		local moved = keeper.step({ low = about.low + Vector2.new(7, 3), high = about.high + Vector2.new(7, 3) }, size, screen, {}, 0.016)
+		check("it follows the view without lagging behind", (moved - last - Vector2.new(7, 3)).Magnitude < 0.5, tostring(moved - last))
+	end
 
 	-- Pointing with a mouse, a finger and a gamepad
 	on(PC)
@@ -1420,6 +1457,9 @@ do
 	Placement.placedModelFrom = function()
 		return model
 	end
+	Placement.isFence = function(what)
+		return what.Name == "Rail"
+	end
 	model.Parent = playerGui
 	State.plotModel = function()
 		return playerGui
@@ -1431,6 +1471,9 @@ do
 	camera.WorldToViewportPoint = function()
 		return Vector3.new(700, 300, 20)
 	end
+	services.RunService.BindToRenderStep = function(_, _, _, f)
+		handlers.Frame = { f }
+	end
 	player.CharacterAdded = signal("CharacterAdded")
 	local where = Vector3.zero
 	player.Character = { GetPivot = function()
@@ -1440,10 +1483,34 @@ do
 	load("src/client/UI/WaterUI").start(player)
 	local holder = find(playerGui.FV_TroughCard, "TroughCard")
 	local function tick(): boolean
-		send("Heartbeat", 0.2)
+		send("Heartbeat", 0.3)
 		return holder.Visible
 	end
 	check("a mouse on a trough shows its card", tick() and explained == model)
+	local stood = holder.Position
+	input.GetMouseLocation = function()
+		return Vector2.new(720, 330)
+	end
+	tick()
+	send("Frame", 0.016)
+	check("it stands still while the mouse moves over the trough", holder.Position == stood, holder.Position)
+	local rail = Instance.new("Model")
+	rail.Name = "Rail"
+	Placement.raycast = function(_, _, past)
+		return { Instance = if past and table.find(past, rail) then model else rail }
+	end
+	Placement.placedModelFrom = function(part)
+		return part
+	end
+	check("a fence rail in front of the trough doesn't hide it", tick() and explained == model)
+	Placement.raycast = function()
+		return if over then { Instance = model } else nil
+	end
+	over = false
+	send("Heartbeat", 0.06)
+	check("slipping off for a moment doesn't hide it", holder.Visible)
+	over = true
+	tick()
 	check("and what is wrong, for its owner", find(holder, "Problem") ~= nil)
 	over = false
 	check("off it, the card goes", not tick() and explained == nil)
