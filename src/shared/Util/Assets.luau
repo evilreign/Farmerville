@@ -299,6 +299,25 @@ function Assets.prepareTemplates(): number
 	return changed
 end
 
+-- A copy doesn't always take over its template's exact collision shape. Gives it to the
+-- copies in `container` that lack it. Bake only, like prepareTemplates.
+function Assets.matchShapes(container: Instance)
+	for _, model in container:GetDescendants() do
+		local name, category = model:GetAttribute("AssetName"), model:GetAttribute("AssetCategory")
+		local template = if name and category then Assets.get(category, name) else nil
+		for _, part in if template then (template :: Instance):GetDescendants() else {} do
+			if part:IsA("MeshPart") and (part :: any).CollisionFidelity == EXACT then
+				for _, copy in model:GetDescendants() do
+					if copy.Name == part.Name then
+						exactShape(copy)
+					end
+				end
+			end
+		end
+	end
+	finishShapes()
+end
+
 -- Command-bar helper: after Import 3D drops models into Workspace, this moves
 -- every recognised asset (by name prefix) into ReplicatedStorage.Assets/<Category>,
 -- creating the folders, and sets cut-out alpha on leaves, petals, grass and

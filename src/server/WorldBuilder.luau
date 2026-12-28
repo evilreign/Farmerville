@@ -841,6 +841,10 @@ function WorldBuilder.bake(): Folder
 		warn("[Farmerville] The imported models could not all be prepared: " .. tostring(problem))
 	end
 	local world = WorldBuilder.build({ replace = true, quiet = true })
+	local cave = world:FindFirstChild("World2")
+	if cave then
+		require(Shared.Util.Assets).matchShapes(cave)
+	end
 	world:SetAttribute("Baked", true)
 	world:SetAttribute("BakedAt", os.time())
 	world:SetAttribute("BakedVersion", WorldBuilder.VERSION)
