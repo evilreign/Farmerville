@@ -37,14 +37,14 @@ nearest "!" say why, and the card says what to do about it.
 | Rare | 40,000 | 250 | Zones 1–6 |
 | Epic | 280,000 | 350 | Zones 1–8 |
 | Legendary | 1,800,000 | 475 | Zones 1–10 |
-| Mythic | 5,400,000 | 650 | every zone |
+| Mythic | 6,700,000 | 650 | every zone |
 
 There is a new feed every two zones, up to Mythic from the second zone of World 2 on. That world is closed, so no animal needs Mythic feed yet, and its card
 in the shop says so (`Feed.isNeeded`).
 
 Prices come from what the animals pay (`Feed.PAYOUTS_PER_BAG`). A bag costs 0.77 times what the first animal of its
 rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 52,000, Iguana 360,000, Giraffe 2,350,000,
-Dodo 7,000,000. Change a payout (docs/ORDERS.md) and the feed follows.
+Dodo 8,700,000. Change a payout (docs/ORDERS.md) and the feed follows.
 
 From Zone 3 up, the first animal of each rarity spends 0.4 to 1.3% of its earnings on feed, and no animal more than
 1.7%. In Zones 1 and 2 it is under 0.2%. In the simulation a player always has the coins for the first bag when they
