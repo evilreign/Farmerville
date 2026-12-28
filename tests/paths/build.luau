@@ -64,7 +64,7 @@ local loaded: { [string]: any } = {
 	}, { __index = anything }),
 	["src/shared/Models/PathSurface"] = { apply = function(model, _, shape)
 		model.shape = shape
-	end },
+	end, covered = function() end },
 	["src/shared/Models"] = setmetatable({ build = newModel }, { __index = anything }),
 }
 local function node(path: string)

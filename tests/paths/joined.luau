@@ -347,7 +347,7 @@ for n = 1, 300 do
 	local model = roblox.Instance.new("Model")
 	local home = CFrame.new(100, 7, 30) * CFrame.Angles(0, 1.1, 0)
 	local stands = home * CFrame.new(rec.x, 0.02, rec.z) * CFrame.Angles(0, rec.yaw, 0)
-	PathSurface.apply(model, id, { frame = frame, lines = {}, faces = faces, more = {}, whole = false }, rec, stands)
+	PathSurface.apply(model, id, { frame = frame, lines = {}, faces = faces, more = {} }, rec, stands)
 	local parts = model:GetChildren()
 	local look = PathLayers.LOOKS[id]
 	for _ = 1, 30 do

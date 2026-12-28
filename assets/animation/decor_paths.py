@@ -28,7 +28,8 @@ def clips():
 
 
 def dragon():
-    """The scales breathe. Every 18 seconds a wave of embers runs down the path; under somebody's feet they all bristle."""
+    """The scales breathe. Every 18 seconds a wave of embers runs down the path; under somebody's feet they all bristle.
+    When the wave comes is also in PathMoves.WAVE (src/shared)."""
     end, wave = 18, 12.0
     joints = {}
     for i, j in enumerate(SCALES):
