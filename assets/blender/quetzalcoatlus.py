@@ -27,6 +27,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402, F401
 import bmesh  # noqa: E402
+import dino_common  # noqa: E402
 import dino_skin  # noqa: E402
 from dino_common import *  # noqa: E402, F403
 from dino_common import PIECE, Dino, Trunk, _len, cat_legs, gait, noise3  # noqa: E402
@@ -41,9 +42,9 @@ def face(x, a, b):
 
 
 # The closed head: along the beak, half width, height over the lips, depth under them.
-HEAD = [(-0.02, 0.34, 0.5, 0.36), (0.35, 0.44, 0.7, 0.5), (0.85, 0.45, 0.76, 0.54), (1.5, 0.385, 0.67, 0.5), (2.4, 0.29, 0.51, 0.4), (3.4, 0.21, 0.35, 0.28),
-	(4.6, 0.135, 0.2, 0.165), (5.6, 0.095, 0.115, 0.1), (6.1, 0.08, 0.085, 0.08), (6.3, 0.06, 0.06, 0.06)]
-WING_ROOT, WING_TIP = np.array([1.35, 1.93, 0.62]), np.array([1.52, -0.2, 8.3])
+HEAD = [(-0.02, 0.34, 0.5, 0.36), (0.35, 0.44, 0.7, 0.5), (0.85, 0.45, 0.76, 0.54), (1.5, 0.385, 0.67, 0.5), (2.4, 0.29, 0.51, 0.4), (3.5, 0.21, 0.35, 0.28),
+	(4.95, 0.135, 0.2, 0.165), (6.1, 0.095, 0.115, 0.1), (6.7, 0.08, 0.085, 0.08), (6.9, 0.06, 0.06, 0.06)]
+WING_ROOT, WING_TIP = np.array([1.36, 1.9, 0.64]), np.array([1.4, -1.35, 7.75])
 WING_BEND = 0.45  # share of the wing finger where its second bone begins
 
 
@@ -60,16 +61,16 @@ class Quetzalcoatlus(Dino):
 	SPECIES = "Quetzalcoatlus"
 	VARIANTS = ["Sand", "DarkGrey", "Rust", "TealCrest"]
 	BIPED = False
-	SPINE = [(-3.2, 5.34, 0.07, 0.07, 0.07), (-2.75, 5.63, 0.18, 0.17, 0.19), (-2.0, 5.98, 0.55, 0.46, 0.6), (-1.1, 6.32, 0.88, 0.74, 1.0),
-		(0.0, 6.72, 1.0, 0.85, 1.22), (1.1, 7.08, 1.06, 0.92, 1.3), (2.0, 7.55, 0.95, 0.93, 1.2), (2.72, 8.3, 0.75, 0.85, 0.98), (3.25, 9.3, 0.62, 0.74, 0.8),
-		(3.7, 10.5, 0.55, 0.65, 0.68), (4.12, 11.7, 0.5, 0.58, 0.61), (4.6, 12.85, 0.46, 0.52, 0.54), (5.25, 13.7, 0.36, 0.36, 0.36)]
+	SPINE = [(-3.0, 5.44, 0.07, 0.07, 0.07), (-2.6, 5.7, 0.18, 0.17, 0.19), (-1.95, 6.02, 0.55, 0.46, 0.6), (-1.1, 6.36, 0.88, 0.74, 0.98),
+		(0.0, 6.74, 1.0, 0.85, 1.16), (1.1, 7.08, 1.06, 0.9, 1.24), (1.95, 7.5, 0.95, 0.9, 1.14), (2.6, 8.2, 0.75, 0.8, 0.92), (3.12, 9.2, 0.6, 0.66, 0.72),
+		(3.63, 10.35, 0.51, 0.55, 0.58), (4.13, 11.5, 0.45, 0.48, 0.5), (4.63, 12.65, 0.42, 0.44, 0.46), (5.2, 13.7, 0.36, 0.36, 0.36)]
 	TAIL_CUTS = (2.3, 1.2)
 	FORE_CUTS = (3.7, 5.1, 6.4, 7.8, 9.1, 10.4, 11.6)
 	RIBS = (3.4, 5.6)
 	HIND = dict(x=0.7, top=(-0.95, 6.0), knee=(-0.4, 3.5), ankle=(-1.0, 0.42), ball=(-0.12, 0.17), ground=0.2, toe=0.3, soft=(0.34, 0.2, 0.1, 0.07))
-	FRONT = dict(x=1.02, blade=(1.8, 6.95), top=(0.72, 5.6), joint=(2.12, 3.5), foot=(1.95, 0.4), ground=1.85, toe=0.0, soft=(0.34, 0.24, 0.16, 0.08))
-	HEAD_AT, TILT, HEAD_LONG = BACK, TILT, 6.3
-	LIP = [(0.82, 0.03), (1.3, 0.0), (2.5, 0.0), (6.6, 0.0)]
+	FRONT = dict(x=1.02, blade=(1.8, 6.95), top=(0.98, 5.55), joint=(2.0, 3.72), foot=(1.92, 0.4), ground=1.82, toe=0.0, soft=(0.34, 0.24, 0.16, 0.08))
+	HEAD_AT, TILT, HEAD_LONG = BACK, TILT, 6.9
+	LIP = [(0.82, 0.0), (1.3, 0.0), (2.5, 0.0), (7.2, 0.0)]
 	JAW_AT, GAPE = (0.34, -0.08), 13
 	MOUTH_DEPTH, MOUTH_INSET, CHEEK = (0.085, 0.085), 1.5, 0.16
 	NOSTRILS = (0.27, 2.72, 0.13, 0.2, 0.042, 7)
@@ -85,8 +86,8 @@ class Quetzalcoatlus(Dino):
 	SNOUT_Y, SNOUT_MAX = 9.7, 0.25
 	SCALE, RINGS, EMBOSS, WRINKLES = 0.06, 24, 0.42, 0.95
 	KNEE_MIN, ANKLE_MIN = 60, 56
-	TRIS, MEAL = 4700, 0.05
-	GAIT = {"Walk": steps(40, 0.64, 3.3, 0.6, -34, 0.1, 0.09), "Run": steps(20, 0.44, 3.9, 0.85, -44, 0.05, 0.07, 0.2), "Flee": steps(16, 0.38, 4.2, 0.85, -50, 0.05, 0.06, 0.25)}
+	TRIS, MEAL = 4800, 0.05
+	GAIT = {"Walk": steps(40, 0.64, 3.3, 0.6, -34, 0.1, 0.09), "Run": steps(20, 0.44, 3.9, 0.85, -44, 0.05, 0.07, 0.2), "Flee": steps(16, 0.38, 4.2, 0.85, -46, 0.05, 0.06, 0.25)}
 	FOLDS = [
 		([(1.0, 8.0), (0.72, 7.4), (0.55, 6.75), (0.5, 6.2)], 0.045, 0.09, 1),  # behind the shoulder
 		([(2.95, 8.0), (2.55, 7.5), (2.4, 6.95), (2.45, 6.5)], 0.045, 0.09, -1),  # in front of it
@@ -94,9 +95,9 @@ class Quetzalcoatlus(Dino):
 	]
 	M = dict(look=20, breath=0.5, sway=0.02, tail=4,
 		walk=dict(bob=0.012, roll=2.2, yaw=3, sway=0.03, pump=2.6, neck=-3, tail=4),
-		run=dict(bob=0.022, roll=2, yaw=3, sway=0.02, pitch=-1, neck=-12, head=6, pump=3, tail=4, lift=-6, jaw=-2),
-		flee=dict(bob=0.03, roll=2, yaw=3.5, sway=0.015, pitch=-2, neck=-20, head=11, pump=3.5, tail=5, lift=-10, jaw=-5),
-		graze=dict(hips=-2, chest=-5, neck=-86, head=62, crouch=0.01, bow=0.04, bites=3, up=0.26, shares=(0.42, 0.22, 0.12, 0.24)),
+		run=dict(bob=0.022, roll=2, yaw=3, sway=0.02, pitch=-1, neck=-12, head=6, pump=3, tail=4, lift=-6, jaw=0),
+		flee=dict(bob=0.03, roll=2, yaw=3.5, sway=0.015, pitch=-2, neck=-20, head=11, pump=3.5, tail=5, lift=-10, jaw=-3),
+		graze=dict(hips=-2, chest=-5, neck=-84, head=52, crouch=0.01, bow=0.04, bites=3, up=0.26, shares=(0.42, 0.22, 0.12, 0.24)),
 		startle=dict(jump=0.075, crouch=0.05, pitch=5, neck=9, jaw=0.8),
 		struggle=dict(back=0.03, crouch=0.045, pitch=4, thrash=13, step=0.11, tail=8, neck=5),
 		exhausted=dict(crouch=0.05, pitch=-2, neck=-66, head=20, jaw=0.4, heave=0.025, bow=0.02))
@@ -126,20 +127,21 @@ class Quetzalcoatlus(Dino):
 	def in_face(self, P):
 		"""The head is a long spear with the neck close under it: a sphere, as the base has it, would hold half the neck."""
 		a, b = self.head_ab(P)
-		return (a > -0.35) & (a < 6.8) & (np.abs(b) < 0.95) & (np.abs(P[:, 0]) < 0.8)
+		return (a > -0.35) & (a < 7.4) & (np.abs(b) < 0.95) & (np.abs(P[:, 0]) < 0.8)
 
 	def shape(self):
 		self.out[0].tau = 0.12
 		H, F = self.HIND, self.FRONT
 		self.hind_leg((0.9, 0.46), 0.4, (0.38, 0.225), (0.22, 0.17), flat=0.66, k=0.3, lean=0.16)
-		self.front_leg((0.62, 0.42), (0.42, 0.31), (0.32, 0.25), flat=0.74, k=0.28)
+		self.front_leg((0.62, 0.45), (0.45, 0.31), (0.31, 0.26), flat=0.72, k=0.3)
 		for s, sx in SIDES.items():
 			w, x = self.leg_w("B" + s), sx * H["x"]
 			self.add("heel" + s, ell((x, H["ankle"][0] - 0.1, 0.22), (0.23, 0.3, 0.22)), 0.12, w, "foot")
 			self.add("sole" + s, ell((x, -0.42, 0.15), (0.27, 0.62, 0.15)), 0.1, w, "foot")
 			w, x = self.leg_w("F" + s, own=(0.0, 1.1)), sx * F["x"]
-			self.add("wrist" + s, ell((x, F["joint"][0] - 0.02, F["joint"][1]), (0.34, 0.35, 0.42)), 0.16, w, "leg")
+			self.add("wrist" + s, ell((x, F["joint"][0] - 0.02, F["joint"][1]), (0.31, 0.3, 0.44)), 0.22, w, "leg")
 			self.add("knuckle" + s, ell((x + sx * 0.07, F["foot"][0], 0.42), (0.31, 0.29, 0.3)), 0.12, w, "leg")
+			self.add("wingjoint" + s, ell((x + sx * 0.25, F["foot"][0] - 0.05, 0.68), (0.25, 0.31, 0.31)), 0.09, w, "leg")
 			self.add("palm" + s, ell((x + sx * 0.04, F["foot"][0] - 0.03, 0.14), (0.3, 0.3, 0.14)), 0.1, w, "foot")
 			self.add("breast" + s, ell((sx * 0.45, 1.95, 6.75), (0.52, 0.66, 0.78)), 0.4, self.axis_w, "torso")
 		self.toes("B", [(-21, 0.6), (-7, 0.72), (7, 0.7), (22, 0.56)], (0.13, 0.1), k=0.05, claw=(0.2, 0.075))
@@ -154,7 +156,7 @@ class Quetzalcoatlus(Dino):
 	def crest(self, P):
 		"""A thin low blade with a round outline from the middle of the big opening to the back of the skull."""
 		a, b = self.head_ab(P)
-		top = monotone([-0.22, 0.0, 0.35, 0.8, 1.3, 1.75, 2.1], [0.55, 0.92, 1.16, 1.24, 1.14, 0.9, 0.5], np.clip(a, -0.22, 2.1))
+		top = monotone([-0.22, 0.0, 0.35, 0.8, 1.3, 1.75, 2.1], [0.55, 0.94, 1.21, 1.3, 1.19, 0.92, 0.5], np.clip(a, -0.22, 2.1))
 		wide = 0.13 + 0.1 * smoothstep(1.2, 0.5, b)
 		e = np.maximum(np.maximum(b - top, -0.22 - a), np.maximum(a - 2.1, 0.25 - b)) * 0.75 + 0.13  # rounded over by 0.13
 		q = np.maximum(np.stack([np.abs(P[:, 0]) - wide + 0.13, e], 1), 0)
@@ -175,7 +177,7 @@ class Quetzalcoatlus(Dino):
 	def detail(self, P):
 		a, b = self.head_ab(P)
 		inside = self.in_face(P) | (np.abs(P[:, 0]) < 0.4) & (a > -0.6) & (a < 2.4) & (b > 0) & (b < 1.6)
-		head = inside * smoothstep(3.0, 2.0, a)
+		head = inside * smoothstep(3.4, 3.1, a)
 		crest = (b > 0.6) * (a > -0.6) * (a < 2.4) * (np.abs(P[:, 0]) < 0.4)
 		tail = smoothstep(-2.2, -2.7, P[:, 1])
 		F, H = self.FRONT, self.HIND
@@ -183,12 +185,18 @@ class Quetzalcoatlus(Dino):
 		feet = smoothstep(0.75, 0.4, P[:, 2])
 		limb = smoothstep(5.2, 4.6, P[:, 2])
 		neck = smoothstep(8.3, 9.3, P[:, 2]) * ~inside
-		return 1 - np.maximum.reduce([0.7 * head, 0.85 * crest, 0.6 * tail, 0.6 * feet, 0.9 * digits, 0.3 * limb, 0.25 * neck])
+		return 1 - np.maximum.reduce([0.7 * head, 0.92 * crest, 0.8 * tail, 0.6 * feet, 0.9 * digits, 0.3 * limb, 0.25 * neck])
 
 	def body_mesh(self):
 		"""Thinning out folds a few triangles over; their corners go to the middle of their neighbours and back onto the skin,
 		and where that is not enough the shortest edge is closed up (as gallimimus.py does)."""
-		ob = super().body_mesh()
+		whole = self.sdf
+		# The beak is blunt for now: thinned out, its spike would crumple. spear() makes it anew.
+		self.sdf = lambda P: np.where(self.in_face(P), np.maximum(whole(P), self.head_ab(P)[0] - 3.5), whole(P))
+		try:
+			ob = super().body_mesh()
+		finally:
+			del self.sdf
 		V = np.array([v.co[:] for v in ob.data.vertices])
 		every = [tuple(p.vertices) for p in ob.data.polygons]
 		F = np.array([f for f in every if len(f) == 3 and self.kind[f[0]] == 0])
@@ -199,31 +207,36 @@ class Quetzalcoatlus(Dino):
 		def folded():
 			n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
 			g = slope(V[F].mean(1))
-			return ((n * g).sum(1) < 0.35 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01)
-		for _ in range(12):
-			beside = defaultdict(set)
-			for f in F.tolist():
-				for i in f:
-					beside[i].update(f)
-			for _ in range(5):
-				bad = folded()
-				move = [i for i in np.unique(F[bad]) if V[i, 2] > 0.004]
-				if not move:
-					break
-				P = np.array([V[[j for j in beside[i] if j != i]].mean(0) for i in move])
-				g = slope(P)
-				V[move] = P - (self.sdf(P) / np.maximum((g * g).sum(1), 0.2))[:, None] * g
-			bad = folded()
-			if not bad.any():
-				break
-			touched = set()
-			for f in F[bad].tolist():
-				for i, j in sorted(zip(f, f[1:] + f[:1]), key=lambda e: _len(V[e[0]] - V[e[1]])):
-					if not touched & (beside[i] | beside[j]) and len((beside[i] & beside[j]) - {i, j}) == 2:
-						touched |= beside[i] | beside[j]
-						F[F == j] = i
+			beak = self.in_face(V[F].mean(1)) & (self.head_ab(V[F].mean(1))[0] > 3.2)
+			return ((n * g).sum(1) < 0.35 * _len(n) * _len(g)) & (V[F][:, :, 2].max(1) > 0.01) & (V[F][:, :, 1].min(1) > -2.1) & ~beak
+		for again in (False, True):
+			if again:
+				F = self.true_edges(V, F)
+			for _ in range(12):
+				beside = defaultdict(set)
+				for f in F.tolist():
+					for i in f:
+						beside[i].update(f)
+				for _ in range(5):
+					bad = folded()
+					move = [i for i in np.unique(F[bad]) if V[i, 2] > 0.004]
+					if not move:
 						break
-			F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
+					P = np.array([V[[j for j in beside[i] if j != i]].mean(0) for i in move])
+					g = slope(P)
+					V[move] = P - (self.sdf(P) / np.maximum((g * g).sum(1), 0.2))[:, None] * g
+				bad = folded()
+				if not bad.any():
+					break
+				touched = set()
+				for f in F[bad].tolist():
+					for i, j in sorted(zip(f, f[1:] + f[:1]), key=lambda e: _len(V[e[0]] - V[e[1]])):
+						if not touched & (beside[i] | beside[j]) and len((beside[i] & beside[j]) - {i, j}) == 2:
+							touched |= beside[i] | beside[j]
+							F[F == j] = i
+							break
+				F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]
+		bad = folded()
 		print(f"body: {int(bad.sum())} folded triangles left", flush=True)
 		V[:, 2] = np.maximum(V[:, 2], 0)
 		V, F = self.spear(V, F.tolist())
@@ -239,11 +252,65 @@ class Quetzalcoatlus(Dino):
 		ob.data = me
 		return ob
 
+	def true_edges(self, V, F):
+		"""Evens out the points and turns each edge that cuts across a ridge along it: else crest and throat have a sawtooth outline."""
+		F = [tuple(f) for f in F.tolist()]
+		grad = lambda P: np.stack([self.sdf(P + e) - self.sdf(P - e) for e in 1e-3 * np.eye(3)], 1) / 2e-3
+
+		def free(P, last=2.4):
+			"""0 on the beak, which spear() makes anew, and at the tip of the tail, which would shrink."""
+			return np.where(self.in_face(P), smoothstep(last, last - 0.5, self.head_ab(P)[0]), 1.0) * smoothstep(-2.35, -1.9, P[:, 1])
+		for turn in range(5):
+			beside = defaultdict(set)
+			for f in F:
+				for i in f:
+					beside[i].update(f)
+			move = np.array([i for i in beside if V[i, 2] > 0.6])
+			a, b = self.head_ab(V[move])
+			k = 0.45 * np.where(self.in_face(V[move]) & (b < 0.75) & (a > 0.15), 0.15, 1.0) * smoothstep(0.6, 1.0, V[move, 2]) * free(V[move])
+			P = np.array([V[[j for j in beside[i] if j != i]].mean(0) for i in move])
+			P = V[move] + k[:, None] * (P - V[move])
+			for _ in range(2):
+				g = grad(P)
+				P = P - (self.sdf(P) / np.maximum((g * g).sum(1), 0.2))[:, None] * g
+			V[move] = P
+			for _ in range(3):
+				at = defaultdict(list)
+				for n, f in enumerate(F):
+					for i, j in zip(f, f[1:] + f[:1]):
+						at[(min(i, j), max(i, j))].append((n, sum(f) - i - j, (i, j)))
+				pairs = [(e, t) for e, t in at.items() if len(t) == 2 and (min(t[0][1], t[1][1]), max(t[0][1], t[1][1])) not in at]
+				I, J, A, B = (np.array(q) for q in zip(*[(*t[0][2], t[0][1], t[1][1]) for _, t in pairs]))
+				off = lambda p, q: np.abs(self.sdf((V[p] + V[q]) / 2))
+				gain = off(I, J) - off(A, B)
+				area = lambda p, q, r: np.cross(V[q] - V[p], V[r] - V[p])
+				old, n1, n2 = area(I, J, A) + area(J, I, B), area(A, I, B), area(B, J, A)
+				ok = (gain > 0.004) & ((n1 * old).sum(1) > 0.12 * _len(old) ** 2) & ((n2 * old).sum(1) > 0.12 * _len(old) ** 2) & (V[I][:, 2] > 0.5) & (free(V[I], 3.4) > 0)
+				used, count = set(), 0
+				for q in np.argsort(-gain):
+					if not ok[q]:
+						continue
+					f, g = pairs[q][1][0][0], pairs[q][1][1][0]
+					if used & {int(I[q]), int(J[q]), int(A[q]), int(B[q])}:
+						continue
+					used |= {int(I[q]), int(J[q]), int(A[q]), int(B[q])}
+					F[f], F[g] = (int(A[q]), int(I[q]), int(B[q])), (int(B[q]), int(J[q]), int(A[q]))
+					count += 1
+				if not count:
+					break
+		# The base's thinned out points lie a hair under the skin: on the smooth face the difference would show.
+		a, _ = self.head_ab(V)
+		on = np.nonzero(self.in_face(V) & (a > 1.0) & (a < 3.3) & (self.kind[:len(V)] == 0))[0]
+		for _ in range(2):
+			g = grad(V[on])
+			V[on] -= (self.sdf(V[on]) / np.maximum((g * g).sum(1), 0.2))[:, None] * g
+		return np.array(F)
+
 	def spear(self, V, F, start=3.0):
 		"""The beak from `start` on, made anew as clean rings that run to the point: thinned out, it would be ragged."""
 		bm = bmesh.new()
 		vs = [bm.verts.new(v) for v in V]
-		for f in F:
+		for f in {tuple(sorted(f)): f for f in F}.values():
 			bm.faces.new([vs[i] for i in f])
 		# Thinning out can leave a loose flap or a slit: off with the flaps, and the slits are closed.
 		for _ in range(6):
@@ -275,30 +342,40 @@ class Quetzalcoatlus(Dino):
 				break
 			loop.append(n)
 		assert len(loop) == len(rim) > 7, "the beak is cut through more than once"
-		H = np.array(HEAD[:-2] + [(6.3, 0.034, 0.038, 0.034)])
+		H = np.array(HEAD[:-2] + [(6.9, 0.034, 0.038, 0.034)])
 		size = lambda a: [float(monotone(H[:, 0], H[:, k], np.array([a]))[0]) for k in (1, 2, 3)]
 		w, up, down = size(start)
 		P = np.array([v.co[:] for v in loop])
 		b = self.head_ab(P)[1]
 		q = np.stack([P[:, 0] / w, b / np.where(b > 0, up, down)], 1)
 		q /= _len(q)[:, None]
+		# From here on 20 points round are enough, whatever the cut has. They start at the same point and go the same way round.
+		k = int(np.argmax(q[:, 1]))
+		loop, q = loop[k:] + loop[:k], np.roll(q, -k, 0)
+		turn = np.unwrap(np.arctan2(q[:, 0], q[:, 1]))
+		way = np.sign(turn[-1] - turn[0])
+		at, to = np.append(np.maximum.accumulate(way * turn), TAU), np.linspace(0, TAU, 21)
+		few = np.stack([np.sin(way * to[:-1]), np.cos(to[:-1])], 1)
+		w, up, down = size(start)
+		for v, (x, y) in zip(loop, q):
+			v.co = self.hp(x * w, start, y * (up if y > 0 else down))
 		last = loop
-		for a in (start, 3.6, 4.3, 5.0, 5.7, 6.3):
+		for a in (3.7, 4.5, 5.3, 6.1, 6.9):
 			w, up, down = size(a)
-			ring = [self.hp(x * w, a, y * (up if y > 0 else down)) for x, y in q]
-			if a == start:
-				for v, p in zip(loop, ring):
-					v.co = p
-				continue
-			new = [bm.verts.new(p) for p in ring]
-			for i in range(len(loop)):
-				j = (i + 1) % len(loop)
-				bm.faces.new((last[i], last[j], new[j]))
-				bm.faces.new((last[i], new[j], new[i]))
-			last = new
-		tip = bm.verts.new(self.hp(0, 6.4, 0))
-		for i in range(len(loop)):
-			bm.faces.new((last[i], last[(i + 1) % len(loop)], tip))
+			ring = [self.hp(x * w, a, y * (up if y > 0 else down)) for x, y in few]
+			new, n, m = [bm.verts.new(p) for p in ring], len(last), len(ring)
+			i = j = 0
+			while i < n or j < m:  # sew the two rings together, whichever is behind going first
+				if j == m or i < n and at[i + 1] <= to[j + 1]:
+					bm.faces.new((last[i % n], last[(i + 1) % n], new[j % m]))
+					i += 1
+				else:
+					bm.faces.new((last[i % n], new[(j + 1) % m], new[j % m]))
+					j += 1
+			last, at = new, to
+		tip = bm.verts.new(self.hp(0, 7.0, 0))
+		for i in range(len(last)):
+			bm.faces.new((last[i], last[(i + 1) % len(last)], tip))
 		bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 		if bm.calc_volume(signed=True) < 0:
 			bmesh.ops.reverse_faces(bm, faces=bm.faces)
@@ -352,7 +429,7 @@ class Quetzalcoatlus(Dino):
 		cut = [(1.0, 0, 0.0), (0.72, 0, 0.72), (0.0, 0, 1.0), (0, 0.3, 0.62), (0, 0.62, 0.74), (0, 0.9, 0.4), (0, 1.0, 0.0), (0, 0.9, -0.4), (0, 0.62, -0.74), (0, 0.3, -0.62), (0.0, 0, -1.0), (0.72, 0, -0.72)]
 		n = len(cut)
 		for t in T:
-			r = float(np.interp(t, [0, 0.025, 0.1, 0.4, 0.45, 0.5, 0.72, 0.76, 0.8, 1], [0.07, 0.21, 0.185, 0.14, 0.165, 0.135, 0.105, 0.12, 0.095, 0.012]))
+			r = float(np.interp(t, [0, 0.025, 0.1, 0.4, 0.45, 0.5, 0.72, 0.76, 0.8, 1], [0.13, 0.265, 0.2, 0.14, 0.165, 0.135, 0.105, 0.12, 0.095, 0.012]))
 			m = float(np.interp(t, [0, 0.08, 0.2, 0.4, 0.6, 0.82, 1], [0.05, 0.28, 0.5, 0.6, 0.52, 0.32, 0.02]))
 			for f, g, h in cut:
 				V.append(a - np.array([sx * 0.24 * (1 - smoothstep(0, 0.1, t)), 0, 0]) + d * long * t - back * r * f + back * m * g + out * r * h)
@@ -386,9 +463,9 @@ class Quetzalcoatlus(Dino):
 
 	def web(self, s, sx):
 		"""The end of the membrane: a taut sheet from forearm to thigh, its lower edge an arch."""
-		nu, nv = 9, 4
+		nu, nv = 9, 5
 		top = smooth_path([(0.95, 1.12, 6.2), (0.8, 0.3, 6.12), (0.72, -0.75, 5.7)], nu)
-		low = smooth_path([(1.04, 1.86, 3.95), (0.99, 1.1, 4.5), (0.92, 0.38, 4.66), (0.84, -0.15, 4.36), (0.76, -0.45, 3.65)], nu)
+		low = smooth_path([(1.04, 1.8, 1.7), (1.0, 1.4, 2.75), (0.94, 0.75, 3.45), (0.86, 0.1, 3.2), (0.78, -0.42, 2.3)], nu)
 		G = np.array([[top[i] + (low[i] - top[i]) * (j / (nv - 1)) for j in range(nv)] for i in range(nu)])
 		V = np.concatenate([G.reshape(-1, 3) + (h, 0, 0) for h in (-0.03, 0.03)])
 		V[:, 0] *= sx
@@ -564,6 +641,7 @@ class Quetzalcoatlus(Dino):
 				need = 0.0
 				for leg in self.legs.values():
 					if not leg["front"]:
+						self.limb(leg)
 						F, th = self.gait_target(clip, self.GAITS[clip], leg, f / n, P)
 						J, S = self.ankle(leg, F, th + leg["pair"] - math.radians(6)), self.rig.frame0(P, leg["up"]).translation
 						r, h = self.limb(leg)["max"] * 0.995, math.hypot(J.x - S.x, J.y - S.y)
@@ -634,7 +712,7 @@ class Quetzalcoatlus(Dino):
 			k = 0.5 - 0.5 * math.cos(TAU * 2 * f / n)
 			wide, back = 4 + 8 * k, 3 + 9 * k
 		elif clip in ("Run", "Flee"):
-			wide, back = 3.0, 3.0
+			wide, back = 7.0, 3.0
 		P = self.rig.fk(basis)
 		for s, sx in SIDES.items():
 			a, b = Vector(WING_ROOT * (sx, 1, 1)), Vector(WING_TIP * (sx, 1, 1))
@@ -648,13 +726,37 @@ class Quetzalcoatlus(Dino):
 		return basis
 
 	def self_check(self, clips=None, every=1):
-		"""The base's checks. The web is skin that hangs between arm, flank and thigh: its rim is meant to lie under theirs."""
+		"""The base's checks. The web is skin that hangs between arm, flank and thigh: its rim is meant to lie under theirs.
+		The base takes a point for inside when the nearest skin faces away from it. Beside the sharp crease behind a thigh that
+		is also so a stud out in the open, so against the whole skin a point counts only if rays from it say the same."""
+		whole = sum(len(p.vertices) == 3 and self.kind[p.vertices[0]] == Z.BODY for p in self.ob.data.polygons)
+
+		class Tree:
+			@staticmethod
+			def FromPolygons(V, faces):
+				t = Tree()
+				t.tree, t.closed = BVHTree.FromPolygons(V, faces), len(faces) >= whole
+				return t
+
+			def crossings(self, p, way):
+				n, way = 0, Vector(way)
+				while (hit := self.tree.ray_cast(p, way)[0]) is not None:
+					n, p = n + 1, hit + 1e-4 * way
+				return n
+
+			def find_nearest(self, p):
+				at, nrm, i, dist = self.tree.find_nearest(p)
+				if self.closed and at is not None and (p - at).dot(nrm) < 0 and all(self.crossings(p, w) % 2 == 0 for w in ((0.13, 0.98, 0.07), (0.97, 0.2, 0.1), (-0.96, 0.15, 0.2))):
+					nrm = -nrm
+				return at, nrm, i, dist
 		web = [p for p in self.pieces if p["name"].startswith("web")]
 		for p in web:
 			p["name"] = "tongue_" + p["name"]  # the base leaves tongues out
 		try:
+			dino_common.BVHTree = Tree
 			return super().self_check(clips, every)
 		finally:
+			dino_common.BVHTree = BVHTree
 			for p in web:
 				p["name"] = p["name"][7:]
 
