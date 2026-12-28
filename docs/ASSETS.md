@@ -327,7 +327,7 @@ See [ORDERS.md](ORDERS.md).
 ## What the animals give
 
 Nine files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
-60 models, a different one for each species:
+90 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
 |---|---|---|
@@ -340,6 +340,12 @@ Nine files in `assets/Goods`, each with one texture. They are packs like the one
 | `FarmPack_GoodsW2Z1.glb` | 5, World 2 zone 1 | `animal_items_w2z1.py` |
 | `FarmPack_GoodsW2Z2.glb` | 5, World 2 zone 2 | `animal_items_w2z2.py` |
 | `FarmPack_GoodsW2Z3.glb` | 5, World 2 zone 3 | `animal_items_w2z3.py` |
+| `FarmPack_GoodsW2Z4.glb` | 5, World 2 zone 4 | `animal_items_w2z4.py` |
+| `FarmPack_GoodsW2Z5.glb` | 5, World 2 zone 5 | `animal_items_w2z5.py` |
+| `FarmPack_GoodsW2Z6.glb` | 5, World 2 zone 6 | `animal_items_w2z6.py` |
+| `FarmPack_GoodsW2Z7.glb` | 5, World 2 zone 7 | `animal_items_w2z7.py` |
+| `FarmPack_GoodsW2Z8.glb` | 5, World 2 zone 8 | `animal_items_w2z8.py` |
+| `FarmPack_GoodsW2Z9.glb` | 5, World 2 zone 9 | `animal_items_w2z9.py` |
 
 They are the pictures in the inventory's Goods tab, and what a player holds.
 
