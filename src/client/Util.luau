@@ -13,6 +13,20 @@ function Util.commas(n: number): string
 	return (negative and "-" or "") .. out
 end
 
+-- Biggest first. The XP of the late levels goes into the quintillions.
+local SHORT: { { any } } = {
+	{ 1e33, "Dc" },
+	{ 1e30, "No" },
+	{ 1e27, "Oc" },
+	{ 1e24, "Sp" },
+	{ 1e21, "Sx" },
+	{ 1e18, "Qi" },
+	{ 1e15, "Qa" },
+	{ 1e12, "T" },
+	{ 1e9, "B" },
+	{ 1e6, "M" },
+}
+
 -- 1500 -> "1.5K", 2500000 -> "2.5M"
 function Util.compact(n: number): string
 	n = n or 0
@@ -22,15 +36,12 @@ function Util.compact(n: number): string
 		s = s:gsub("%.0$", "")
 		return s .. suffix
 	end
-	if a >= 1e15 then
-		return fmt(n / 1e15, "Qa")
-	elseif a >= 1e12 then
-		return fmt(n / 1e12, "T")
-	elseif a >= 1e9 then
-		return fmt(n / 1e9, "B")
-	elseif a >= 1e6 then
-		return fmt(n / 1e6, "M")
-	elseif a >= 1e4 then
+	for _, size in SHORT do
+		if a >= size[1] then
+			return fmt(n / size[1], size[2])
+		end
+	end
+	if a >= 1e4 then
 		return fmt(n / 1e3, "K")
 	end
 	return Util.commas(n)

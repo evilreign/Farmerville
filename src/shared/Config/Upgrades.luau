@@ -202,6 +202,9 @@ export type Tiers = { [string]: number }
 -- The tiers out of eighteen are saved next to them, as `race18` and `bull18`: a server
 -- that still runs the nine-tier game reads `race` and `bull` as it always did, and drops
 -- the other two when it saves, so a player can go back and forth between old and new.
+-- Tiers past eighteen come after those, so `race18` and `bull18` count them too. A server that
+-- knows fewer tiers than a save has plays with its own last one and keeps the saved one in
+-- `raceAbove` and `bullAbove`, so that it can hand it on.
 local LAYOUT = 2
 local SIX_TO_NINE: { [string]: { number } } = { race = { 1, 5, 6, 7, 8, 9 }, bull = { 1, 4, 6, 7, 8, 9 } }
 
@@ -229,7 +232,11 @@ function Upgrades.clean(raw: any): Tiers
 				tier = if SIX_TO_NINE[id] then moved(id, raw[id], raw.layout) else raw[id]
 			end
 		end
-		out[id] = math.floor(math.clamp(tier, 1, #Upgrades.BY_ID[id].tiers))
+		local last = #Upgrades.BY_ID[id].tiers
+		out[id] = math.floor(math.clamp(tier, 1, last))
+		if SIX_TO_NINE[id] and tier > last and tier < math.huge then
+			out[id .. "Above"] = math.floor(tier)
+		end
 	end
 	return out
 end
@@ -240,7 +247,9 @@ function Upgrades.toSave(tiers: Tiers): { [string]: number }
 	local out: { [string]: number } = table.clone(tiers)
 	out.layout = LAYOUT
 	for id in SIX_TO_NINE do
-		out[id .. "18"] = tiers[id]
+		local above = tiers[id .. "Above"]
+		out[id .. "Above"] = nil :: any
+		out[id .. "18"] = if above and tiers[id] == #Upgrades.BY_ID[id].tiers then above else tiers[id]
 		out[id] = math.min(tiers[id] // 2 + 1, 9)
 	end
 	return out
@@ -268,11 +277,20 @@ function Upgrades.soldAt(shop: string): { Line }
 	return lines
 end
 
+local LARGE = {
+	{ from = 1e15, word = "quadrillion" },
+	{ from = 1e12, word = "trillion" },
+	{ from = 1e9, word = "billion" },
+	{ from = 1e6, word = "million" },
+}
+
 -- "1,500" would need the client's helpers, so numbers are written plainly.
 function Upgrades.describe(line: Line, tier: number): string
 	local value = line.tiers[tier].value
-	if value >= 1e6 then
-		return string.format(line.effect, string.format("%g million", value / 1e6))
+	for _, size in LARGE do
+		if value >= size.from then
+			return string.format(line.effect, string.format("%g %s", value / size.from, size.word))
+		end
 	end
 	return string.format(line.effect, string.format("%g", value))
 end
