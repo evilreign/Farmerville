@@ -1,7 +1,8 @@
 -- Keeps the screen covered until the place a player comes to is really there: the ground
 -- under them, and the models and pictures round them. Without it they see Roblox's gray
 -- "Gameplay Paused" screen and things without their pictures.
---   Loading.start(player)              once, first of all: joining and respawning
+--   Loading.start(player)              once, first of all: joining, respawning and being brought
+--       to an admin
 --   Loading.travel(text, to, go, worldId?)   -> go()'s result, or nil when already on the way.
 --       go() asks the server for the teleport. `to` is where it ends: with the ground there
 --       loaded already, the screen is only covered if the server takes long. nil: always covered.
@@ -225,6 +226,31 @@ local function respawned(character: Model)
 	release()
 end
 
+-- An admin brings them (server AdminService): the attribute is there until they have been moved,
+-- or until it turned out that they couldn't be.
+local BROUGHT = "BroughtTo"
+local function brought()
+	local by = player:GetAttribute(BROUGHT)
+	if not by or travelling then
+		return
+	end
+	travelling = true
+	local root = rootOf()
+	local from = root and root.Position
+	local release = LoadingScreen.hold(string.format("%s is bringing you over...", tostring(by)), COVER)
+	waitFor(15, function()
+		return player:GetAttribute(BROUGHT) == nil
+	end)
+	-- The new position reaches us a moment after that.
+	waitFor(1, function()
+		local now = rootOf()
+		return now ~= nil and (from == nil or (now.Position - from).Magnitude > 40)
+	end)
+	settle(TRAVEL_LIMIT)
+	release()
+	travelling = false
+end
+
 -- Walking or flying into land that isn't there yet still pauses the player. A small sign
 -- says so, in place of Roblox's screen.
 local function watchPauses()
@@ -255,6 +281,7 @@ function Loading.start(localPlayer: Player)
 	task.spawn(join)
 	task.spawn(watchPauses)
 	player.CharacterAdded:Connect(respawned)
+	player:GetAttributeChangedSignal(BROUGHT):Connect(brought)
 end
 
 return Loading

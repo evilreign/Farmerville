@@ -97,7 +97,11 @@ local Worlds = run("src/shared/Config/Worlds")
 local TicketService = run("src/server/Services/TicketService")
 
 local function join(raw: any): any
-	local player = { SetAttribute = function() end }
+	local player = { attributes = {}, SetAttribute = function(self, name, value)
+		self.attributes[name] = value
+	end, GetAttribute = function(self, name)
+		return self.attributes[name]
+	end }
 	profiles[player] = PlayerData.sanitize(raw)
 	return player, profiles[player]
 end
@@ -205,6 +209,41 @@ for _ = 1, 300 do
 	end
 end
 check("no order of buying, using and selling earns coins", ok)
+
+-- An admin brings a player to them: no ticket for the way in, none lost for the way out.
+do
+	local start = { coins = 1e7, tickets = { ["1_1"] = 1, ["1_2"] = 1 }, ticketsPaid = {}, autoTickets = true }
+	local player, data = join(start)
+	TicketService.brought(player, 6)
+	check("brought into zone 6: no ticket and no coins", TicketService.trySpend(player, 1, 6) and data.coins == 1e7 and data.tickets["1_1"] == 1 and data.tickets["1_2"] == 1)
+	check("  and the gates on the way back are open", TicketService.trySpend(player, 1, 3) and data.tickets["1_1"] == 1)
+	TicketService.brought(player, nil)
+	TicketService.endTrip(player)
+	check("  taken out again: nothing to give back", data.tickets["1_1"] == 1 and data.tickets["1_2"] == 1 and data.tickets["1_6"] == nil)
+
+	player, data = join(start)
+	TicketService.trySpend(player, 1, 1)
+	TicketService.trySpend(player, 1, 2)
+	check("on a trip of their own", data.tickets["1_1"] == nil and data.tickets["1_2"] == nil)
+	TicketService.brought(player, 5)
+	TicketService.trySpend(player, 1, 5)
+	check("  brought deeper: still nothing spent", data.coins == 1e7)
+	TicketService.brought(player, 0)
+	TicketService.brought(player, 0)
+	TicketService.endTrip(player)
+	check("  brought out: both tickets are back, once", data.tickets["1_1"] == 1 and data.tickets["1_2"] == 1 and data.tickets["1_5"] == nil and data.coins == 1e7)
+
+	player, data = join(start)
+	TicketService.trySpend(player, 1, 1)
+	player:SetAttribute("LeadingAnimal", "Duck")
+	TicketService.brought(player, nil)
+	TicketService.endTrip(player)
+	check("with a catch on the lasso the ticket is used", data.tickets["1_1"] == nil)
+
+	player, data = join({ coins = 0, tickets = {}, ticketsPaid = {}, autoTickets = false })
+	TicketService.brought(player, 3)
+	check("only as deep as the admin is", not TicketService.trySpend(player, 1, 4))
+end
 
 if failed > 0 then
 	error(failed .. " failed")
