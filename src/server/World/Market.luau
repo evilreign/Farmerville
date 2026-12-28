@@ -270,8 +270,8 @@ local function surfaceText(p: BasePart, face: Enum.NormalId, text: string, color
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0.06, 0)
-	pad.PaddingRight = UDim.new(0.06, 0)
+	pad.PaddingLeft = UDim.new(o.padX or 0.06, 0)
+	pad.PaddingRight = UDim.new(o.padX or 0.06, 0)
 	pad.PaddingTop = UDim.new(o.padY or 0.14, 0)
 	pad.PaddingBottom = UDim.new(o.padY or 0.14, 0)
 	pad.Parent = label
@@ -709,13 +709,23 @@ local function stallCanopy(L: LFn, shop: any)
 	end
 end
 
+-- The words on a stall's boards: the shop's title, or its signText when the title is too
+-- long for one line. Two lines get thinner margins, so the letters stay as big as they can.
+local function titleText(p: BasePart, face: Enum.NormalId, shop: any, color: Color3, opts: { [string]: any }?)
+	local o = if opts then table.clone(opts) else {}
+	if shop.signText then
+		o.padX, o.padY = 0.03, 0.05
+	end
+	surfaceText(p, face, shop.signText or shop.title, color, o)
+end
+
 -- Hanging sign board under the canopy front, and a sign on the back wall.
 local function stallSigns(L: LFn, shop: any)
 	local y = 6.75
 	local z = FRONT_POST_Z - 0.05
 	local board = part({ Name = "Sign", Size = Vector3.new(8.4, 1.7, 0.22), CFrame = L(0, y, z), Material = M.SmoothPlastic, Color = COL.cream, CanCollide = false })
-	surfaceText(board, Enum.NormalId.Front, shop.title, COL.signText)
-	surfaceText(board, Enum.NormalId.Back, shop.title, COL.signText)
+	titleText(board, Enum.NormalId.Front, shop, COL.signText)
+	titleText(board, Enum.NormalId.Back, shop, COL.signText)
 	for _, dy in { -0.92, 0.92 } do
 		part({ Size = Vector3.new(8.7, 0.28, 0.3), CFrame = L(0, y + dy, z), Material = M.Wood, Color = COL.signGreen, decor = true })
 	end
@@ -733,7 +743,7 @@ local function stallSigns(L: LFn, shop: any)
 		Color = COL.signGreen,
 		CanCollide = false,
 	})
-	surfaceText(back, Enum.NormalId.Front, shop.title, COL.cream)
+	titleText(back, Enum.NormalId.Front, shop, COL.cream)
 	for _, dy in { -0.85, 0.85 } do
 		part({ Size = Vector3.new(8.3, 0.24, 0.26), CFrame = L(0, DECK_TOP + 5.6 + dy, 4.98), Material = M.Wood, Color = COL.timberLight, decor = true })
 	end
@@ -1075,7 +1085,7 @@ local function assetStall(k: number, shop: any, parent: Instance, frame: CFrame)
 		end
 		-- Title on whichever face of the board looks at the plaza. (A fixed
 		-- face put the titles on the backs of the boards.)
-		surfaceText(sign, Market.faceToward(sign, frame.LookVector), shop.title, COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
+		titleText(sign, Market.faceToward(sign, frame.LookVector), shop, COL.signText, { ppu = 40, maxSize = 90, padY = 0.12 })
 	end
 	stallBack(m, frame, parent)
 	return m
