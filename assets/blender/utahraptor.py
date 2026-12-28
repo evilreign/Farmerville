@@ -53,6 +53,7 @@ class Utahraptor(Dino):
 	JAW_AT = (0.18, -0.28)
 	MOUTH_DEPTH, MOUTH_INSET = (0.13, 0.15), 0.2
 	GAPE = 24
+	MEAL = 0.08
 	NOSTRILS = (0.19, 1.7, 0.12, 0.1, 0.045, -12)
 	EYE_UV = (4.4, 3.2)
 	EYE = dict(r=0.11, sink=0.78, origin=(0.02, 4.05 + 0.988 * 0.55 + 0.156 * 0.13, 6.42 - 0.156 * 0.55 + 0.988 * 0.13), aim=(1, 0.12, 0.06), gaze=(0.9, 0.42, 0.02))
@@ -70,7 +71,7 @@ class Utahraptor(Dino):
 		run=dict(bob=0.035, pitch=-4, neck=-24, head=-7, pump=3, tail=4, lift=-3, jaw=-5),
 		flee=dict(bob=0.045, pitch=-7, neck=-32, head=-9, pump=3.5, tail=5, lift=-5, jaw=-10),
 		graze=dict(hips=-25, chest=-8, neck=-58, head=46, crouch=0.14, bites=3, up=0.14),
-		startle=dict(jump=0.1, crouch=0.09, pitch=9, neck=12, jaw=0.95),
+		startle=dict(jump=0.12, crouch=0.09, pitch=9, neck=12, jaw=0.95),
 		struggle=dict(back=0.08, crouch=0.1, pitch=10, thrash=21, step=0.15, tail=8),
 		exhausted=dict(neck=-28, head=10))
 	COATS = {
@@ -150,19 +151,19 @@ class Utahraptor(Dino):
 			self.add(name, tube([self.hp(sx * x, a, b) for x, a, b in pts], rad), k, self.head_w, region)
 
 	def skull(self):
-		self.head("cranium", (0, 0.36, 0.03), (0.35, 0.56, 0.35), 0.2)
+		self.head("cranium", (0, 0.36, 0.03), (0.35, 0.56, 0.37), 0.2)
 		# The snout: high all the way, flat-sided, cut off square in front.
 		self.head_cone("snout", (0, 0.72, 0.04), (0, 1.5, 0.04), 0.34, 0.31, 0.14, squash=(0.74, 1.0))
-		self.head_box("muzzle", (0, 1.6, 0.02), (0.215, 0.37, 0.3), 0.17, 0.1)
+		self.head_box("muzzle", (0, 1.6, 0.02), (0.215, 0.37, 0.3), 0.205, 0.1)
 		self.head("nose", (0, 1.62, 0.3), (0.12, 0.24, 0.07), 0.08)
 		# One ridge from the temple over the eye and down the edge of the snout.
-		self.head_tube("brow", [(0.17, -0.22, 0.02), (0.285, 0.2, 0.23), (0.308, 0.58, 0.295), (0.24, 0.92, 0.305), (0.17, 1.3, 0.28), (0.13, 1.6, 0.22)],
-			(0.1, 0.1, 0.088, 0.075, 0.058, 0.05), 0.09)
+		self.head_tube("brow", [(0.16, -0.22, 0.02), (0.26, 0.2, 0.22), (0.292, 0.58, 0.28), (0.23, 0.92, 0.295), (0.16, 1.3, 0.27), (0.11, 1.6, 0.2)],
+			(0.1, 0.1, 0.09, 0.075, 0.058, 0.05), 0.12)
 		# The cheekbone under the eye, and the upper jaw running out of it.
 		self.head_tube("cheek", [(0.27, 0.1, -0.1), (0.3, 0.45, -0.16), (0.235, 0.85, -0.18), (0.165, 1.25, -0.15), (0.12, 1.75, -0.15)], (0.12, 0.12, 0.11, 0.095, 0.08), 0.08)
-		self.head("jawmuscle", (0.27, 0.24, -0.36), (0.18, 0.3, 0.34), 0.1, pair=True, rot=-14)
+		self.head("jawmuscle", (0.27, 0.24, -0.33), (0.18, 0.3, 0.3), 0.1, pair=True, rot=-14)
 		# The lower jaw: deep under the cheek, tapering to a firm chin.
-		self.head_tube("ramus", [(0.17, 0.2, -0.45), (0.175, 0.52, -0.53), (0.15, 0.92, -0.485), (0.108, 1.35, -0.415), (0.08, 1.7, -0.4)], (0.2, 0.215, 0.18, 0.145, 0.135), 0.08, "jaw")
+		self.head_tube("ramus", [(0.17, 0.2, -0.4), (0.175, 0.52, -0.475), (0.15, 0.92, -0.465), (0.108, 1.35, -0.415), (0.08, 1.7, -0.4)], (0.16, 0.19, 0.175, 0.148, 0.135), 0.08, "jaw")
 		self.head("chin", (0, 1.7, -0.4), (0.2, 0.27, 0.16), 0.08, "jaw")
 
 	def sdf(self, P):
@@ -240,7 +241,9 @@ class Utahraptor(Dino):
 		elbow = smoothstep(0.75, 0.45, _len(P - np.array(self.ARM["joint"]) * m))
 		foot = np.maximum(smoothstep(1.1, 0.7, P[:, 2]), 0.45 * smoothstep(3.2, 2.7, P[:, 2]) * (P[:, 1] < 1.5))
 		crown = smoothstep(1.5, 1.2, _len(P - self.hp(0, 0.95, 0)))
-		return np.minimum(super().detail(P), 1 - 0.75 * crown) * (1 - 0.6 * np.maximum.reduce([hand, elbow, foot]))
+		a, b = self.head_ab(P)
+		edge = np.maximum(smoothstep(1.35, 1.6, a), smoothstep(0.1, 0.25, b) * smoothstep(0.14, 0.24, np.abs(P[:, 0]))) * (a > -0.1)  # tip of the snout, brow
+		return np.minimum(super().detail(P), 1 - 0.75 * crown) * (1 - 0.5 * edge) * (1 - 0.6 * np.maximum.reduce([hand, elbow, foot]))
 
 	# -- colours --
 	def heights(self, P, region):

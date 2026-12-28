@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zone6_common as Z  # noqa: E402
-from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Trunk, _len, bands, cone, ell, fbm, main, mix, noise3, rgb, rot_x, seg_t, smoothstep, spline,  # noqa: E402
+from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Trunk, _len, bands, cone, ell, fbm, gait, main, mix, noise3, rgb, rot_x, seg_t, smoothstep, spline,  # noqa: E402
 	two_legs, unit)
 
 # The right hand: palm inwards, so the fingers lie one below the other, the thumb in front.
@@ -66,9 +66,10 @@ class Pachycephalosaurus(Dino):
 	TOE, HEEL, SOLE = 0.66, -0.35, 0.85
 	SNOUT_Y, SNOUT_MAX = 6.0, 0.2
 	SCALE = 0.041
-	TRIS = 5400
-	FACE_DETAIL = 0.13
+	TRIS = 5550
+	FACE_DETAIL = 0.11
 	GAIT = two_legs(4.0, walk=(28, 0.62, 0.62, 0.08), run=(17, 0.4, 0.7, 0.15), flee=(13, 0.34, 0.8, 0.23), track=0.045)
+	GAIT["Flee"] = gait(13, 0.34, 3.2, {"BL": 0.0, "BR": 0.5}, 0.92, track=0.18, drop=44, curl=58)  # the long middle toe hangs less, clear of the ground
 	M = dict(tail=3, look=14, walk=dict(tail=3, bob=0.022, neck=2), run=dict(tail=3, lift=-1), flee=dict(tail=4, lift=-1, neck=-14), startle=dict(jump=0.11))
 	FOLDS = [
 		([(4.02, 5.35), (3.86, 5.0), (3.9, 4.6), (4.08, 4.4)], 0.045, 0.06, 1),  # neck
@@ -140,8 +141,8 @@ class Pachycephalosaurus(Dino):
 				d = unit(HAND + splay * AHEAD)
 				a = WRIST + 0.16 * HAND + at * AHEAD
 				b = a + d * long
-				self.add(f"finger{s}{i}", cone(a * m, b * m, r, r * 0.85), 0.02, w, "arm", 0.02)
-				self.claw(f"handclaw{s}{i}", b * m, d * m, 0.15, r * 0.94, f"LegF{s}_Hoof", droop=0.2, n=6)
+				self.add(f"finger{s}{i}", cone(a * m, b * m, r, r * 0.87), 0.02, w, "arm", 0.02)
+				self.claw(f"handclaw{s}{i}", b * m, d * m, 0.16, r * 0.98, f"LegF{s}_Hoof", droop=0.2, n=6)
 
 	def claw(self, name, at, out, long, r, bone, droop=0.12, n=7):
 		"""Blunt, like a small hoof."""
@@ -159,13 +160,13 @@ class Pachycephalosaurus(Dino):
 		for s, sx in SIDES.items():
 			for i, (at, way, long, r) in enumerate(SPIKES):
 				root, d = self.H0 + turn(at, sx), unit(turn(way, sx))
-				pts = [root + d * long * t + self.UP * 0.1 * long * t * t for t in (-0.25, 0.2, 0.55, 0.8, 0.94, 1.0)]
+				pts = [root + d * long * t + self.UP * 0.1 * long * t * t for t in (-0.25, 0.4, 0.75, 0.93, 1.0)]
 
 				def paint(P, N, C, a=pts[0], b=pts[-1]):
 					t = seg_t(P, a, b)
 					streak = noise3(np.stack([P[:, 0] * 16, P[:, 1] * 6, P[:, 2] * 16], 1)) - 0.5
 					return mix(np.tile(C["spike"] * 0.72, (len(P), 1)), np.minimum(C["spike"] * 1.2, 1), smoothstep(0.15, 1.0, t)) * (1 + 0.22 * streak)[:, None]
-				self.spike(f"horn{s}{i}", pts, (r, r * 0.96, r * 0.8, r * 0.58, r * 0.32), "Head", paint, 8, uv=1.6)
+				self.spike(f"horn{s}{i}", pts, (r, r * 0.9, r * 0.64, r * 0.34), "Head", paint, 8, uv=1.6)
 		self.tongue(0.99, 1.44, 0.07)
 
 	def detail(self, P):
@@ -175,7 +176,7 @@ class Pachycephalosaurus(Dino):
 		k = np.minimum(super().detail(P), 0.05 + 0.95 * smoothstep(0.2, 0.45, snout))
 		k = np.minimum(k, 0.1 + 0.6 * smoothstep(0.55, 0.8, hand) + 0.3 * smoothstep(1.1, 1.4, hand))
 		k = np.minimum(k, 1 - 0.5 * smoothstep(3.0, 3.6, P[:, 1]) * smoothstep(3.6, 4.2, P[:, 2]))
-		k = np.minimum(k, 1 - 0.4 * smoothstep(-2.6, -1.4, P[:, 1]) * smoothstep(3.3, 3.7, P[:, 2]))  # an even outline of rump and back
+		k = np.minimum(k, 1 - 0.52 * smoothstep(-2.6, -1.4, P[:, 1]) * smoothstep(3.5, 4.0, P[:, 2]))  # an even outline of rump and back
 		k = np.minimum(k, 0.25 + 0.75 * smoothstep(-5.5, -4.9, P[:, 1]))
 		return np.minimum(k, 0.5 + 0.5 * smoothstep(0.35, 0.7, P[:, 2]))
 
@@ -300,7 +301,7 @@ class Pachycephalosaurus(Dino):
 		def f():
 			a, b = self.head_ab(P)
 			x = np.abs(P[:, 0])
-			edge = np.interp(a, [0.0, 0.2, 0.5, 0.75, 1.0, 1.2, 1.36], [0.21, 0.22, 0.25, 0.28, 0.24, 0.15, 0.08])
+			edge = np.interp(a, [0.0, 0.2, 0.5, 0.75, 1.0, 1.2, 1.36], [0.21, 0.22, 0.255, 0.3, 0.3, 0.19, 0.08])
 			near = self.in_face(P) & (a > 0.0)
 			wob = 0.17 * (fbm(P, 2.2, 3, 7) - 0.5)
 			dome = smoothstep(-0.05, 0.05, b - edge + wob) * smoothstep(1.34, 1.2, a + 0.6 * x + 0.5 * wob) * near
@@ -347,16 +348,16 @@ class Pachycephalosaurus(Dino):
 		line = np.interp(a, [-0.3, 0.1, 0.5, 0.78, 1.1, 1.45], [-0.18, -0.09, 0.0, 0.02, -0.03, -0.08])
 		stripe = smoothstep(0.1, 0.03, np.abs(b - line + 0.1 * wob)) * smoothstep(-0.25, 0.25, a) * smoothstep(1.45, 1.0, a) * self.in_face(P)
 		col = mix(col, C["band"], 0.68 * stripe)
-		# Dome and beak are bare. The bone of the dome comes out of the hide without a hard border: brown and grained where the
-		# skin ends, paler towards the crown.
+		# Dome and beak are bare. The bone of the dome comes out of the hide without a hard border: a touch of
+		# the hide's brown where the skin ends, then one clean colour with hardly a change of tone.
 		dome, beak = self.horn(P)
 		grain = self.once("grain", P, lambda: fbm(np.stack([P[:, 0] * 2.6, a * 0.7, b * 1.6], 1), 1.6, 3, 9) - 0.5)
 		fibre = self.once("fibre", P, lambda: fbm(np.stack([P[:, 0] * 7, a * 1.1, b * 4.5], 1), 1.5, 2, 11) - 0.5)
 		cloud = self.once("tint", P, lambda: fbm(P, 1.5, 2, 4) - 0.5)
 		shine = smoothstep(0.55, 1.0, N @ unit(self.UP + 0.25 * self.FWD))
 		root = 0.5 * (C.get("face", C["hide"]) + C["back"])
-		bone = mix(np.tile(C["dome"], (len(P), 1)), root, 0.75 * smoothstep(0.52, 0.2, b + 0.16 * np.maximum(a - 0.6, 0) + 0.35 * grain + 0.25 * cloud))
-		bone = bone * (0.95 + 0.1 * shine + 0.85 * grain + 0.45 * cloud + 0.4 * fibre)[:, None]
+		bone = mix(np.tile(C["dome"], (len(P), 1)), root, 0.4 * smoothstep(0.42, 0.2, b + 0.16 * np.maximum(a - 0.6, 0) + 0.08 * cloud))
+		bone = bone * (0.97 + 0.06 * shine + 0.1 * grain + 0.08 * cloud + 0.1 * fibre)[:, None]
 		col = mix(col, bone, dome)
 		bill = mix(np.tile(C["beak"], (len(P), 1)), C["beak"] * 1.4, smoothstep(1.57, 1.72, a)) * (1 + 0.3 * grain)[:, None]
 		return mix(col, bill, beak)

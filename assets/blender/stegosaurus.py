@@ -60,17 +60,17 @@ SKULL = [
 	(0.75, 0.238, -0.345, 0.22, 2.6),
 	(1.1, 0.168, -0.295, 0.178, 2.5),
 	(1.3, 0.11, -0.28, 0.147, 2.4),
-	(1.44, 0.045, -0.275, 0.122, 2.3),
-	(1.54, -0.035, -0.27, 0.092, 2.2),
-	(1.605, -0.115, -0.265, 0.064, 2.0),
-	(1.64, -0.175, -0.26, 0.034, 2.0),
+	(1.42, 0.055, -0.262, 0.122, 2.3),
+	(1.51, -0.015, -0.24, 0.092, 2.1),
+	(1.575, -0.085, -0.222, 0.062, 2.0),
+	(1.61, -0.145, -0.205, 0.03, 2.0),
 ]
 
 
 class Stegosaurus(Kentrosaurus):
 	SPECIES = "Stegosaurus"
 	VARIANTS = ["Olive", "Rust", "Sandy", "Slate"]
-	SPINE = [(-9.6, 4.42, 0.15, 0.14, 0.15), (-8.4, 4.38, 0.26, 0.26, 0.28), (-6.8, 4.42, 0.4, 0.46, 0.5), (-5.0, 4.64, 0.64, 0.74, 0.86),
+	SPINE = [(-9.65, 4.42, 0.08, 0.08, 0.08), (-8.4, 4.38, 0.26, 0.26, 0.28), (-6.8, 4.42, 0.4, 0.46, 0.5), (-5.0, 4.64, 0.64, 0.74, 0.86),
 		(-3.5, 5.0, 0.95, 1.08, 1.34), (-2.0, 5.27, 1.3, 1.45, 2.08), (-0.4, 5.12, 1.54, 1.45, 2.7), (1.2, 4.6, 1.44, 1.27, 2.38),
 		(2.6, 4.02, 1.05, 0.98, 1.42), (3.7, 3.76, 0.7, 0.7, 0.82), (4.7, 3.82, 0.49, 0.5, 0.56), (5.6, 4.0, 0.32, 0.33, 0.35), (6.3, 4.1, 0.22, 0.21, 0.22)]
 	TAIL_CUTS, FORE_CUTS = (4.3, 3.4, 2.5, 1.6, 0.8), (5.7, 6.9, 8.4, 10.0, 11.7)
@@ -80,14 +80,14 @@ class Stegosaurus(Kentrosaurus):
 	HIND = dict(x=0.98, top=(-1.9, 5.2), knee=(-1.6, 3.1), ankle=(-2.12, 1.2), ball=(-1.95, 0.36), ground=-1.75, toe=0.25, soft=(0.36, 0.26, 0.17, 0.14))
 	FRONT = dict(x=1.02, blade=(1.6, 4.3), top=(2.4, 2.95), joint=(1.95, 1.75), foot=(2.18, 0.5), ground=2.33, toe=0.16, soft=(0.36, 0.25, 0.16, 0.12))
 	HEAD_AT, TILT, HEAD_LONG = (6.22, 4.1), 8, 1.55
-	LIP = [(0.7, -0.06), (0.9, -0.085), (1.15, -0.105), (1.35, -0.14), (1.5, -0.195), (1.7, -0.27)]
+	LIP = [(0.7, -0.06), (0.9, -0.085), (1.15, -0.105), (1.35, -0.14), (1.48, -0.19), (1.55, -0.28), (1.7, -0.4)]
 	JAW_AT, MOUTH_INSET, MOUTH_DEPTH, GAPE = (0.2, -0.1), 0.17, (0.055, 0.055), 16
 	NOSTRILS = (0.135, 1.2, 0.03, 0.07, 0.035, -14)
 	VOXEL = 0.04
 	LO, HI = (-1.95, -9.9, -0.1), (1.95, 8.0, 7.2)
-	SIZE = ((3.2, 5.0), (17.2, 18.8), (9.3, 10.4))
+	SIZE = ((2.9, 3.7), (17.2, 18.8), (8.8, 9.7))
 	TOE, HEEL, SOLE = 0.62, -0.52, 0.8
-	EYE = dict(r=0.066, sink=0.5, origin=(0.02, 6.64, 4.17), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.03))
+	EYE = dict(r=0.066, sink=0.68, origin=(0.02, 6.64, 4.17), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.03))
 	HEAD_LOOK = (0, 0.2, -0.12, 2.0)
 	NECK = dict(at=(0, 5.0, 3.85), axis=(0, 1, 0.16), reach=1.9)
 	SCALE = 0.052
@@ -116,13 +116,13 @@ class Stegosaurus(Kentrosaurus):
 	# foot, plate, edge: the plates, from the skin to their rim.
 	HORN = dict(horn=rgb(172, 150, 114), root=rgb(112, 98, 76), tip=rgb(66, 56, 46), claw=rgb(92, 82, 68), beak=rgb(66, 60, 50), iris=rgb(196, 128, 48))
 	COATS = {
-		"Olive": dict(HORN, hide=rgb(130, 120, 78), back=rgb(94, 90, 56), belly=rgb(192, 176, 134), dark=rgb(42, 40, 30), band=rgb(56, 54, 36), lid=rgb(144, 138, 92),
+		"Olive": dict(HORN, hide=rgb(130, 120, 78), back=rgb(94, 90, 56), belly=rgb(192, 176, 134), dark=rgb(42, 40, 30), band=rgb(56, 54, 36), lid=rgb(118, 113, 73),
 			foot=rgb(66, 54, 36), plate=rgb(168, 84, 36), edge=rgb(206, 124, 58)),
-		"Rust": dict(HORN, hide=rgb(156, 86, 56), back=rgb(118, 58, 40), belly=rgb(210, 168, 126), dark=rgb(56, 28, 20), band=rgb(78, 38, 30), lid=rgb(172, 104, 70),
+		"Rust": dict(HORN, hide=rgb(156, 86, 56), back=rgb(118, 58, 40), belly=rgb(210, 168, 126), dark=rgb(56, 28, 20), band=rgb(78, 38, 30), lid=rgb(142, 80, 54),
 			foot=rgb(48, 36, 32), plate=rgb(70, 52, 46), edge=rgb(214, 190, 146), beak=rgb(60, 46, 42)),
-		"Sandy": dict(HORN, hide=rgb(184, 154, 106), back=rgb(150, 118, 76), belly=rgb(224, 204, 164), dark=rgb(74, 52, 34), band=rgb(118, 82, 52), lid=rgb(190, 160, 112),
+		"Sandy": dict(HORN, hide=rgb(184, 154, 106), back=rgb(150, 118, 76), belly=rgb(224, 204, 164), dark=rgb(74, 52, 34), band=rgb(118, 82, 52), lid=rgb(168, 136, 92),
 			foot=rgb(84, 50, 36), plate=rgb(132, 62, 44), edge=rgb(176, 98, 66), beak=rgb(84, 68, 52)),
-		"Slate": dict(HORN, hide=rgb(118, 120, 120), back=rgb(82, 86, 90), belly=rgb(182, 178, 166), dark=rgb(36, 38, 42), band=rgb(56, 60, 66), lid=rgb(134, 134, 130),
+		"Slate": dict(HORN, hide=rgb(118, 120, 120), back=rgb(82, 86, 90), belly=rgb(182, 178, 166), dark=rgb(36, 38, 42), band=rgb(56, 60, 66), lid=rgb(106, 108, 109),
 			foot=rgb(48, 54, 62), plate=rgb(92, 110, 126), edge=rgb(192, 142, 98), beak=rgb(52, 54, 58), claw=rgb(74, 74, 76)),
 	}
 
@@ -222,14 +222,15 @@ class Stegosaurus(Kentrosaurus):
 		self.toes("F", self.TOES_F, (0.175, 0.145), k=0.045, pad=(0.35, 0.36, 0.26))
 		at = [(self.hp(0, a, (top + low) / 2), w, (top - low) / 2, sq) for a, top, low, w, sq in SKULL]
 		self.add("skull", Trunk([(c[1], c[2], w, r, r, sq) for c, w, r, sq in at]), 0.12, self.head_w, "head")
-		self.head("brow", (0.208, 0.45, 0.205), (0.078, 0.26, 0.042), k=0.07, pair=True, rot=-7)
+		self.head_cone("hook", (0, 1.45, -0.09), (0, 1.56, -0.243), 0.09, 0.05, k=0.05)  # the beak bends down over the lower jaw
+		self.head("brow", (0.212, 0.44, 0.195), (0.08, 0.3, 0.045), k=0.1, pair=True, rot=-7)
 		self.head_cone("ridge", (0.225, 0.3, 0.0), (0.135, 1.05, 0.01), 0.062, 0.036, k=0.06, pair=True)  # under the eye to the nostril
 		self.head("cheek", (0.17, 0.62, -0.15), (0.085, 0.3, 0.09), k=0.06, pair=True, rot=-4)
 		self.head("jowl", (0.185, 0.14, -0.09), (0.105, 0.19, 0.19), k=0.07, pair=True)
 		for name, flat, root, d, t, long, r in self.armour():  # low collars of skin
 			if flat:
-				wide = unit(t - (t @ d) * d)
-				R = np.stack([np.cross(d, wide), wide, d], 1)
+				up = unit(d - (d @ t) * t)  # it lies flat along the back, though the plate leans
+				R = np.stack([np.cross(up, t), t, up], 1)
 				self.add("collar", ell(root, (0.1 + 0.13 * r, 0.6 * r, 0.07), R), 0.12 + 0.12 * r, self.collar_w(root), "torso")
 			else:
 				self.add("collar", cone(root - 0.12 * d, root + 0.06 * d, 1.3 * r, 1.08 * r), 0.8 * r, self.collar_w(root), "torso")
@@ -237,7 +238,9 @@ class Stegosaurus(Kentrosaurus):
 	def detail(self, P):
 		"""The legs, and most of all the feet, keep more triangles than the body."""
 		low = 1 - 0.3 * smoothstep(3.0, 2.2, P[:, 2]) - 0.25 * smoothstep(1.1, 0.6, P[:, 2])
-		tip = 1 - 0.6 * smoothstep(7.4, 7.6, P[:, 1])  # the rounding of the beak
+		tip = 1 - 0.88 * smoothstep(7.4, 7.65, P[:, 1])  # the rounding of the beak
+		c, h = self.head_ab(P)
+		tip *= 1 - 0.6 * smoothstep(0.32, 0.16, np.hypot(c - self.LIP[0][0] - 0.05, h - self.LIP[0][1]))  # the corner of the mouth
 		chest = 1 - 0.35 * smoothstep(0.75, 1.0, np.abs(P[:, 0])) * smoothstep(0.2, 0.8, P[:, 1])  # the outline from the front
 		return Dino.detail(self, P) * low * tip * chest * (1 - 0.5 * smoothstep(-7.8, -8.6, P[:, 1]))
 
