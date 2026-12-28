@@ -829,6 +829,61 @@ Animals.SPECIES = {
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)
+	Griffin = {
+		walkSpeed = 3.97,
+		runSpeed = 18.54,
+		fleeSpeed = 27.37,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 880, strength = 800 },
+		eyes = { left = Vector3.new(-0.427, 0.98, 0.253), right = Vector3.new(0.427, 0.98, 0.253), radius = 0.18404, restLeft = Vector3.new(-0.427, 0.44, -0.911), restRight = Vector3.new(0.427, 0.44, -0.911) },
+		neck = { centre = Vector3.new(0, -0.509, -0.836), axis = Vector3.new(0, 0.526, 0.851), radius = 1.079, noose = 1.070, wide = 0.70, restCentre = Vector3.new(0, -0.919, 0.335), restAxis = Vector3.new(0, 0.937, -0.349) },
+		clipIds = {},
+	},
+	Tsintaosaurus = {
+		walkSpeed = 2.73,
+		runSpeed = 7.97,
+		fleeSpeed = 12.67,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 832, strength = 820 },
+		eyes = { left = Vector3.new(-0.333, 0.872, 0.823), right = Vector3.new(0.333, 0.872, 0.823), radius = 0.143, restLeft = Vector3.new(-0.333, 0.579, -1.05), restRight = Vector3.new(0.333, 0.579, -1.05) },
+		neck = { centre = Vector3.new(0, -0.515, -1.541), axis = Vector3.new(0, 0.452, 0.892), radius = 0.720, noose = 0.694, restCentre = Vector3.new(0, -1.363, 0.884), restAxis = Vector3.new(0, 0.751, -0.661), base = { bone = "Neck", restCentre = Vector3.new(0.009, 0.233, -0.646), restAxis = Vector3.new(0.000, 0.516, -0.857), noose = 1.026, wide = 0.76, head = Vector3.new(0.008, 0.208, -1.472), headRadius = 1.212, land = 1.5 } },
+		clipIds = {},
+	},
+	Quetzalcoatlus = {
+		walkSpeed = 3.09,
+		runSpeed = 10.64,
+		fleeSpeed = 16.58,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 858, strength = 840 },
+		eyes = { left = Vector3.new(-0.445, 0.501, 0.825), right = Vector3.new(0.445, 0.501, 0.825), radius = 0.15, restLeft = Vector3.new(-0.445, 0.453, -0.852), restRight = Vector3.new(0.445, 0.453, -0.852) },
+		neck = { centre = Vector3.new(0, 0.217, -2.095), axis = Vector3.new(0, -0.198, 0.98), radius = 0.513, noose = 0.497, restCentre = Vector3.new(0, -1.912, 0.884), restAxis = Vector3.new(0, 0.944, -0.331), base = { bone = "Neck", restCentre = Vector3.new(-0.001, 1.010, -0.722), restAxis = Vector3.new(0.000, 0.872, -0.489), noose = 0.752, head = Vector3.new(0.000, -0.529, -1.911), headRadius = 1.674, land = 1.5 } },
+		clipIds = {},
+	},
+	Giganotosaurus = {
+		walkSpeed = 3.69,
+		runSpeed = 10.44,
+		fleeSpeed = 19.16,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 868, strength = 860 },
+		eyes = { left = Vector3.new(-0.607, 0.869, 0.569), right = Vector3.new(0.607, 0.869, 0.569), radius = 0.135, restLeft = Vector3.new(-0.607, 0.516, -0.902), restRight = Vector3.new(0.607, 0.516, -0.902) },
+		neck = { centre = Vector3.new(0, -1.007, -1.141), axis = Vector3.new(0, 0.679, 0.734), radius = 1.377, noose = 1.357, wide = 0.70, restCentre = Vector3.new(0, -1.078, 1.074), restAxis = Vector3.new(0, 0.692, -0.722) },
+		clipIds = {},
+	},
+	Brachiosaurus = {
+		walkSpeed = 2.03,
+		runSpeed = 5.89,
+		fleeSpeed = 9.28,
+		scale = 0.96, -- 17.7 studs tall: its head just clears the ground floor of the biggest barn (18)
+		yawOffset = 0,
+		stats = { speed = 825, strength = 885 },
+		eyes = { left = Vector3.new(-0.35, 1.217, 0.446), right = Vector3.new(0.35, 1.217, 0.446), radius = 0.098, restLeft = Vector3.new(-0.35, 0.327, -1.254), restRight = Vector3.new(0.35, 0.327, -1.254) },
+		neck = { centre = Vector3.new(0, -3.03, -5.05), axis = Vector3.new(0, 0.29, 0.957), radius = 0.923, noose = 0.923, wide = 0.80, restCentre = Vector3.new(0, -4.732, 3.505), restAxis = Vector3.new(0, 0.924, -0.382), base = { bone = "Neck2", restCentre = Vector3.new(0.000, 0.588, -0.203), restAxis = Vector3.new(0.000, 0.923, -0.384), noose = 1.119, wide = 0.81, head = Vector3.new(-0.001, -0.233, -1.616), headRadius = 0.597, land = 1.5 } },
+		clipIds = {},
+	},
 } :: { [string]: Species }
 
 -- The rooster race's fantasy birds (RaceChicken_Moss, ...) are imported like animals
@@ -885,7 +940,7 @@ Animals.ZONES = {
 	-- Zone 17, Lava Fields
 	{},
 	-- Zone 18, Golden City
-	{},
+	{ "Griffin", "Tsintaosaurus", "Quetzalcoatlus", "Giganotosaurus", "Brachiosaurus" },
 } :: { { string } }
 
 -- Variants with their own body have their own neck.

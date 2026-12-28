@@ -17,7 +17,7 @@ mouth 0.51 back and so just before the middle of the eye, bill 0.24 deep where t
     hackles, the hair of the tail) on top, which all loose feathers share. So these stay sharp close up.
   * plumes() paints the short feathers anywhere on the skin; behind the shoulders fewer and fewer of them lie on the fur.
 
-10.8 studs from the bill to the tuft, 7.5 tall. Coats: Gold, White, Bronze, RedGold.
+10.8 studs from the bill to the tuft, 7.5 tall. Coats: Tawny, White, Bronze, Russet.
 Clips (24 fps): Idle 72, Walk 32, Run 16 and Flee 13 (the lion's gallop, the wings a little lifted), Graze 96 (tears at food on the
 ground), Startle 42 (rears with open wings and screeches), Struggle 28 (rears, beats its wings), Exhausted 72, Squint 48.
 """
@@ -275,7 +275,7 @@ def flat(D, N):
 
 class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 	SPECIES = "Griffin"
-	VARIANTS = ["Gold", "White", "Bronze", "RedGold"]
+	VARIANTS = ["Tawny", "White", "Bronze", "Russet"]
 	K = 1.72
 	VOXEL = 0.03
 	TRIS = 4150  # the skin alone: eyes, bill, talons, wings, hackles and tufts come on top
@@ -1268,7 +1268,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 	COMMON = dict(cere=rgb(216, 176, 92), gape=rgb(222, 168, 62), bill=rgb(140, 143, 146), bill_tip=rgb(44, 43, 46), leg=rgb(222, 156, 44), talon=rgb(36, 32, 32), iris=rgb(196, 102, 22),
 		lidring=rgb(172, 138, 86), mouth=rgb(150, 70, 74), tongue=rgb(214, 122, 124))
 	COATS = {
-		"Gold": dict(COMMON, coat=rgb(222, 164, 84), back=rgb(190, 126, 56), pale=rgb(246, 220, 164), paw=rgb(236, 192, 124), tuft=rgb(112, 62, 30),
+		"Tawny": dict(COMMON, coat=rgb(222, 164, 84), back=rgb(190, 126, 56), pale=rgb(246, 220, 164), paw=rgb(236, 192, 124), tuft=rgb(112, 62, 30),
 			plume=rgb(160, 98, 44), plume_edge=rgb(230, 172, 88), trouser=rgb(188, 124, 58), hackle=rgb(214, 146, 52), hackle_tip=rgb(255, 216, 118), crown=rgb(168, 106, 50), lore=rgb(168, 146, 112), brow=rgb(240, 206, 140),
 			lesser=rgb(176, 110, 48), covert=rgb(150, 90, 40), covert_edge=rgb(240, 190, 100), second=rgb(112, 68, 36), flight=rgb(84, 52, 32), flight_tip=rgb(50, 33, 26)),
 		"White": dict(COMMON, coat=rgb(222, 202, 168), back=rgb(198, 172, 134), pale=rgb(242, 230, 206), paw=rgb(228, 210, 178), tuft=rgb(172, 130, 78),
@@ -1277,7 +1277,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		"Bronze": dict(COMMON, coat=rgb(126, 84, 52), back=rgb(88, 56, 38), pale=rgb(178, 130, 86), paw=rgb(142, 98, 62), tuft=rgb(42, 28, 24),
 			plume=rgb(80, 54, 40), plume_edge=rgb(150, 104, 64), trouser=rgb(98, 66, 44), hackle=rgb(150, 92, 44), hackle_tip=rgb(222, 158, 82), crown=rgb(86, 58, 42), lore=rgb(128, 116, 104), brow=rgb(180, 140, 94),
 			lesser=rgb(92, 62, 44), covert=rgb(74, 50, 38), covert_edge=rgb(166, 118, 72), second=rgb(56, 40, 34), flight=rgb(46, 34, 31), flight_tip=rgb(28, 23, 24)),
-		"RedGold": dict(COMMON, coat=rgb(200, 104, 52), back=rgb(158, 70, 36), pale=rgb(244, 196, 138), paw=rgb(214, 134, 78), tuft=rgb(90, 34, 24),
+		"Russet": dict(COMMON, coat=rgb(200, 104, 52), back=rgb(158, 70, 36), pale=rgb(244, 196, 138), paw=rgb(214, 134, 78), tuft=rgb(90, 34, 24),
 			plume=rgb(150, 60, 34), plume_edge=rgb(232, 148, 72), trouser=rgb(172, 80, 42), hackle=rgb(216, 122, 40), hackle_tip=rgb(255, 204, 104), crown=rgb(160, 72, 40), lore=rgb(172, 140, 116), brow=rgb(240, 186, 122),
 			lesser=rgb(170, 74, 38), covert=rgb(138, 54, 32), covert_edge=rgb(244, 172, 84), second=rgb(100, 40, 30), flight=rgb(74, 34, 28), flight_tip=rgb(46, 25, 24)),
 	}

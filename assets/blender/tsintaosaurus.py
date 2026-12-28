@@ -94,7 +94,7 @@ TOES_F = [(-20, 0.24), (0, 0.29), (20, 0.24)]
 
 class Tsintaosaurus(Dino):
 	SPECIES = "Tsintaosaurus"
-	VARIANTS = ["WhiteGold", "Rose", "Jade", "Brown"]
+	VARIANTS = ["Cream", "Rose", "Jade", "Brown"]
 	BIPED = False
 	SPINE = [(-9.5, 5.0, 0.06, 0.07, 0.07), (-7.6, 4.95, 0.18, 0.27, 0.27), (-5.6, 4.95, 0.36, 0.52, 0.57), (-3.8, 4.95, 0.6, 0.8, 0.98),
 		(-2.2, 5.0, 0.92, 1.05, 1.38), (-0.7, 4.98, 1.24, 1.22, 1.92), (0.9, 4.78, 1.4, 1.32, 2.14), (2.4, 4.58, 1.32, 1.38, 1.86),
@@ -143,7 +143,7 @@ class Tsintaosaurus(Dino):
 		struggle=dict(back=0.04, crouch=0.05, pitch=3, thrash=12, step=0.12, tail=7),
 		exhausted=dict(crouch=0.035, bow=0.02, pitch=-2, neck=-36, head=16, jaw=0.45, heave=0.035))
 	COATS = {
-		"WhiteGold": dict(style="bands", hide=rgb(212, 184, 138), back=rgb(196, 160, 104), belly=rgb(218, 200, 164), band=rgb(176, 122, 52), dark=rgb(120, 90, 58), soft=0.3, crest=rgb(196, 138, 56), mark=rgb(220, 200, 162),
+		"Cream": dict(style="bands", hide=rgb(212, 184, 138), back=rgb(196, 160, 104), belly=rgb(218, 200, 164), band=rgb(176, 122, 52), dark=rgb(120, 90, 58), soft=0.3, crest=rgb(196, 138, 56), mark=rgb(220, 200, 162),
 			beak=rgb(104, 82, 60), lid=rgb(206, 170, 116), iris=rgb(150, 92, 34), claw=rgb(112, 92, 70), emboss=0.3),
 		"Rose": dict(style="streaks", hide=rgb(202, 132, 106), back=rgb(152, 84, 68), belly=rgb(234, 200, 166), band=rgb(108, 52, 44), dark=rgb(66, 34, 30), crest=rgb(178, 74, 62), mark=rgb(232, 196, 170),
 			beak=rgb(80, 60, 58), lid=rgb(202, 146, 130), iris=rgb(176, 112, 44), claw=rgb(88, 68, 64), emboss=0.38),

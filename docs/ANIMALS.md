@@ -70,6 +70,11 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Griffin | `Griffin_Tawny`, `Griffin_White`, `Griffin_Bronze`, `Griffin_Russet` | `Griffin_<Clip>` |
+| Tsintaosaurus | `Tsintaosaurus_Cream`, `Tsintaosaurus_Rose`, `Tsintaosaurus_Jade`, `Tsintaosaurus_Brown` | `Tsintaosaurus_<Clip>` |
+| Quetzalcoatlus | `Quetzalcoatlus_Sand`, `Quetzalcoatlus_DarkGrey`, `Quetzalcoatlus_Rust`, `Quetzalcoatlus_TealCrest` | `Quetzalcoatlus_<Clip>` |
+| Giganotosaurus | `Giganotosaurus_Amber`, `Giganotosaurus_Black`, `Giganotosaurus_Jade`, `Giganotosaurus_Rust` | `Giganotosaurus_<Clip>` |
+| Brachiosaurus | `Brachiosaurus_Moss`, `Brachiosaurus_Sandy`, `Brachiosaurus_SlateBlue`, `Brachiosaurus_ClayRed` | `Brachiosaurus_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -213,6 +218,16 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+
+### The Golden City animals (World 2, zone 9)
+
+Griffin, tsintaosaurus, quetzalcoatlus, giganotosaurus and brachiosaurus: import the five files of those names from
+`assets/Animals/Combined/`, the five `_Diamond.glb` files and `Griffin_Gold.glb` from `assets/Animals/`, and
+`FarmPack_GoldWorld2Z9.glb` from `assets/Finishes/`.
+
+No colour may be called Gold: `<Species>_Gold.glb` is the gold body, and the tools leave such a file out of `Combined/`.
+The griffin's and the quetzalcoatlus's wings are folded and have bones of their own; neither ever flies.
+The brachiosaurus has `scale = 0.96`, 17.7 studs tall: indoors it needs the Royal Stables, the only barn with a ground floor of 18.
 
 ### The Mine Entrance animals (World 2, zone 1)
 

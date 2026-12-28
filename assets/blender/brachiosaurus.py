@@ -46,7 +46,7 @@ def amble(frames, duty, exc, lift, shift, drop, curl):
 
 class Brachiosaurus(Dino):
 	SPECIES = "Brachiosaurus"
-	VARIANTS = ["Moss", "SandyGold", "SlateBlue", "ClayRed"]
+	VARIANTS = ["Moss", "Sandy", "SlateBlue", "ClayRed"]
 	BIPED = False
 	SPINE = [(-15.0, 1.7, 0.07, 0.08, 0.08), (-12.2, 2.0, 0.17, 0.18, 0.18), (-10.4, 2.3, 0.29, 0.31, 0.31), (-8.7, 2.68, 0.44, 0.48, 0.48),
 		(-7.1, 3.18, 0.66, 0.68, 0.74), (-5.5, 3.72, 0.95, 0.94, 1.04), (-4.0, 4.12, 1.26, 1.18, 1.34), (-2.6, 4.4, 1.62, 1.42, 1.85),
@@ -109,7 +109,7 @@ class Brachiosaurus(Dino):
 	COATS = {
 		"Moss": dict(hide=rgb(124, 126, 78), back=rgb(74, 80, 46), belly=rgb(206, 196, 150), dark=rgb(38, 40, 28), rim=rgb(146, 146, 98), band=rgb(56, 60, 36),
 			lid=rgb(150, 150, 100), iris=rgb(168, 110, 42), claw=rgb(94, 84, 66)),
-		"SandyGold": dict(hide=rgb(190, 146, 84), back=rgb(150, 102, 54), belly=rgb(228, 206, 156), dark=rgb(70, 46, 28), rim=rgb(200, 162, 104), band=rgb(112, 68, 36),
+		"Sandy": dict(hide=rgb(190, 146, 84), back=rgb(150, 102, 54), belly=rgb(228, 206, 156), dark=rgb(70, 46, 28), rim=rgb(200, 162, 104), band=rgb(112, 68, 36),
 			lid=rgb(204, 162, 104), iris=rgb(150, 88, 34), claw=rgb(98, 78, 56)),
 		"SlateBlue": dict(hide=rgb(112, 124, 134), back=rgb(66, 78, 92), belly=rgb(204, 202, 190), dark=rgb(32, 38, 46), rim=rgb(136, 148, 156), band=rgb(48, 58, 72),
 			lid=rgb(142, 152, 160), iris=rgb(184, 126, 52), claw=rgb(76, 78, 82)),
@@ -420,7 +420,7 @@ class Brachiosaurus(Dino):
 		if C is self.COATS["Moss"]:  # broken dark bands over back, neck and tail
 			w = bands(u + 1.5 * wob + 0.4 * wild, 2.1, 0.4, 0.35) * smoothstep(-0.5, 0.45, h + 0.6 * wild + 0.5 * wob)
 			col = mix(col, C["band"], 0.62 * w * trunk * (1 - face))
-		elif C is self.COATS["SandyGold"]:  # large soft brown clouds from the back down the flanks
+		elif C is self.COATS["Sandy"]:  # large soft brown clouds from the back down the flanks
 			w = smoothstep(0.02, 0.17, big + 0.35 * wild) * smoothstep(-0.65, 0.1, h + 0.5 * wob)
 			col = mix(col, C["band"], 0.6 * w * np.maximum(trunk, 0.4) * (1 - face))
 			col = mix(col, C["band"], 0.45 * leg * smoothstep(1.5, 0.3, P[:, 2] + 0.9 * wob))

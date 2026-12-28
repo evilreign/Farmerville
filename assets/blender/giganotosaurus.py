@@ -53,7 +53,7 @@ def head_point(x, a, b):
 
 class Giganotosaurus(Dino):
 	SPECIES = "Giganotosaurus"
-	VARIANTS = ["GoldBrown", "BlackGold", "Jade", "Rust"]
+	VARIANTS = ["Amber", "Black", "Jade", "Rust"]
 	SPINE = [(-15.0, 6.0, 0.06, 0.06, 0.06), (-12.2, 6.12, 0.26, 0.29, 0.32), (-9.2, 6.2, 0.47, 0.52, 0.62), (-6.3, 6.27, 0.72, 0.76, 1.0),
 		(-3.8, 6.36, 1.02, 0.99, 1.45), (-1.8, 6.46, 1.27, 1.2, 1.9), (0.0, 6.52, 1.42, 1.34, 2.2), (1.8, 6.48, 1.54, 1.34, 2.58),
 		(3.5, 6.44, 1.48, 1.38, 2.62), (4.8, 6.62, 1.25, 1.38, 2.2), (5.75, 7.06, 1.05, 1.26, 1.72), (6.45, 7.64, 0.93, 1.06, 1.42),
@@ -107,8 +107,8 @@ class Giganotosaurus(Dino):
 		([(3.85, 4.75), (4.2, 4.62), (4.6, 4.75)], 0.03, 0.06, 1),  # elbow
 	]
 	COATS = {
-		"GoldBrown": dict(hide=rgb(176, 124, 60), back=rgb(74, 50, 30), belly=rgb(234, 200, 146), band=rgb(68, 45, 28), dark=rgb(40, 28, 18), lid=rgb(196, 152, 88), iris=rgb(214, 132, 36), claw=rgb(66, 54, 44)),
-		"BlackGold": dict(hide=rgb(58, 53, 48), back=rgb(30, 28, 28), belly=rgb(196, 148, 70), band=rgb(206, 148, 52), dark=rgb(18, 15, 14), lid=rgb(188, 140, 62), iris=rgb(232, 168, 48), claw=rgb(58, 52, 48), light=True),
+		"Amber": dict(hide=rgb(176, 124, 60), back=rgb(74, 50, 30), belly=rgb(234, 200, 146), band=rgb(68, 45, 28), dark=rgb(40, 28, 18), lid=rgb(196, 152, 88), iris=rgb(214, 132, 36), claw=rgb(66, 54, 44)),
+		"Black": dict(hide=rgb(58, 53, 48), back=rgb(30, 28, 28), belly=rgb(196, 148, 70), band=rgb(206, 148, 52), dark=rgb(18, 15, 14), lid=rgb(188, 140, 62), iris=rgb(232, 168, 48), claw=rgb(58, 52, 48), light=True),
 		"Jade": dict(hide=rgb(92, 134, 100), back=rgb(38, 66, 52), belly=rgb(206, 208, 164), band=rgb(32, 62, 50), dark=rgb(22, 36, 30), lid=rgb(136, 168, 124), iris=rgb(222, 160, 48), claw=rgb(62, 62, 54)),
 		"Rust": dict(hide=rgb(162, 82, 46), back=rgb(72, 36, 28), belly=rgb(222, 178, 134), band=rgb(66, 32, 26), dark=rgb(42, 22, 18), lid=rgb(188, 116, 74), iris=rgb(226, 160, 52), claw=rgb(58, 46, 42)),
 	}
