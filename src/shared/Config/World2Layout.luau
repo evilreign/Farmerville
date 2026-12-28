@@ -78,15 +78,17 @@ local function place(x: number, z: number, towardX: number, towardZ: number): CF
 end
 
 -- Ground level; LookVector is the front.
-World2Layout.ARRIVAL_CFRAME = place(0, 14, 0, -46)
-World2Layout.PORTAL_CFRAME = place(0, 30, 0, 0)
+World2Layout.ARRIVAL_CFRAME = place(0, 24, 0, -46)
+-- Beside the way from the tunnel to the first gate, square to it. It is dead until the player links it.
+World2Layout.PORTAL_CFRAME = place(19, 18, 0, 18)
 World2Layout.PORTAL_CLEAR_RADIUS = 12
 
--- Where the abandoned mine of World 1 comes out, inside Zone 1, and the portal there that is
--- dead until the player links it.
-World2Layout.LINK_ARRIVAL_CFRAME = place(0, World2Layout.BARRIER_Z - 24, 26, World2Layout.BARRIER_Z - 46)
-World2Layout.LINK_PORTAL_CFRAME = place(32, World2Layout.BARRIER_Z - 48, 0, World2Layout.BARRIER_Z - 40)
-World2Layout.LINK_CLEAR_RADIUS = 14
+-- The tunnel the player dug from World 1's abandoned mine, in the back wall of the hub
+-- (W2_MineEntryMouth): local z of its mouth, of the black at its end, and of how far in a
+-- player gets. Whoever comes by the mine starts inside it and walks out.
+World2Layout.ENTRY = { mouth = 40, dark = 76, last = 59, halfWidth = 6, clearRadius = 18 }
+World2Layout.ENTRY_ARRIVAL_CFRAME = place(0, 53, 0, -46)
+local ENTRY_ROOM, ENTRY_END = 10, 80 -- the level slot in the rock that the tunnel lies in
 
 export type Seller = { zone: number, x: number, z: number, cframe: CFrame }
 World2Layout.SELLER_CLEAR_RADIUS = 7
@@ -267,8 +269,13 @@ function World2Layout.ceilingHeight(x: number, z: number): number
 	return WALL_CEILING + (middle - WALL_CEILING) * math.sqrt(1 - t * t) + rough * math.clamp(inside / 12, 0, 1)
 end
 
+-- True in the slot in the rock behind the hub, where the way in from World 1 lies.
+function World2Layout.inEntry(x: number, z: number): boolean
+	return math.abs(x) <= ENTRY_ROOM and z > 0 and z <= ENTRY_END
+end
+
 -- Level on the floor, then a wall up into the ceiling, with a level slot behind each tunnel
--- mouth so that the animals walk on flat ground inside.
+-- mouth so that the animals walk on flat ground inside, and one for the way in from World 1.
 function World2Layout.groundHeight(x: number, z: number): number
 	local d = World2Layout.floorDistance(x, z)
 	if d <= 5 then
@@ -283,6 +290,9 @@ function World2Layout.groundHeight(x: number, z: number): number
 				h *= smoothstep(0, 9, away)
 			end
 		end
+	end
+	if z > 0 then
+		h *= smoothstep(0, 9, math.max(math.abs(x) - ENTRY_ROOM, z - ENTRY_END))
 	end
 	return h
 end
