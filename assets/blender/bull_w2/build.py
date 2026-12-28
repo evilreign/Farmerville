@@ -56,7 +56,7 @@ def load_packs(packs):
 def cards(folder, looks):
     os.makedirs(folder, exist_ok=True)
     BL.T.clear_scene()
-    BL.SA.setup_preview_scene((1280, 1000), 20)
+    BL.SA.setup_preview_scene((1000, 780), 12)
     models = load_packs([p for p, names in W2.PACKS.items() if set(names) & set(looks)])
     for look in looks:
         for name, parts in models.items():
