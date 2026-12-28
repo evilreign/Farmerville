@@ -4,7 +4,8 @@
 --   CrateSpin.order(ids, chosen, rng) -> { string }   every item once, the chosen one first
 --   CrateSpin.slot(offset, slots, out) -> x, y, front  where an item is on the wheel: offset 0 is
 --                                     the top, out goes from 0 (all in the crate) to 1
---   CrateSpin.distance(aspect, fov) -> number          from the camera to a crate to see it all
+--   CrateSpin.distance(aspect, fov, wide?, tall?) -> number   from the camera to a crate to see it
+--                                     all. wide, tall: how far others stand to each side and up or down
 --
 -- The wheel turns above the open crate and dips into it, so what comes up is always another
 -- item: they go round in one order, each once, until they start again. How it slows down is the
@@ -59,9 +60,10 @@ function CrateSpin.slot(offset: number, slots: number, out: number): (number, nu
 	return math.sin(angle) * radius, middle + math.cos(angle) * radius, math.clamp(1 - math.abs(offset), 0, 1) * out
 end
 
-function CrateSpin.distance(aspect: number, fov: number): number
-	local tall = math.tan(math.rad(fov) / 2)
-	return math.max((CrateSpin.TOP - CrateSpin.BOTTOM) / 2 / tall, CrateSpin.SIDE / (tall * aspect)) + 0.5
+function CrateSpin.distance(aspect: number, fov: number, wide: number?, tall: number?): number
+	local slope = math.tan(math.rad(fov) / 2)
+	local up = (CrateSpin.TOP - CrateSpin.BOTTOM) / 2 + (tall or 0)
+	return math.max(up / slope, (CrateSpin.SIDE + (wide or 0)) / (slope * aspect)) + 0.5
 end
 
 return CrateSpin
