@@ -108,6 +108,9 @@ local function world()
 		end },
 	} :: any
 	local modules = {
+		World2Layout = { contains = function(at)
+			return at.X > 9000
+		end },
 		State = { received = false, plotInfo = function()
 			return w.plot
 		end },
@@ -138,7 +141,10 @@ local function world()
 				return services[name]
 			end },
 			workspace = {
-				Raycast = function(_, from)
+				Raycast = function(_, from, way)
+					if way.Y > 0 and way.X < 0 and w.noWall then
+						return nil -- the rock on one side of the cave isn't there yet
+					end
 					return if w.loadedX[from.X] then {} else nil
 				end,
 				GetDescendants = function()
@@ -277,6 +283,31 @@ do
 	end)
 	pass(0.6)
 	check("a refused trip opens the screen at once", not w.shown())
+end
+do -- the cave of World 2
+	local w = joined()
+	w.noWall = true
+	local function trip()
+		task.spawn(function()
+			w.loading.travel("Going", nil, function()
+				w.root.Position = Vector3.new(10000, 5, 0)
+				w.loadedX[10000] = true
+				return { ok = true }
+			end, 2)
+		end)
+	end
+	trip()
+	pass(5)
+	check("cave: covered while rock is missing on one side", w.shown())
+	w.noWall = false
+	pass(0.8)
+	check("cave: and until it can be drawn", w.shown())
+	pass(3)
+	check("cave: then it opens", not w.shown())
+	w.root.Position, w.noWall = Vector3.new(0, 3, 0), true
+	trip()
+	pass(16)
+	check("cave: opens by itself when the rock never comes", not w.shown())
 end
 do -- My Farm and Market
 	local w = joined()

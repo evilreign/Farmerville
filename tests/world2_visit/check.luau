@@ -222,6 +222,66 @@ check("shut again with the perks off", here.CanCollide and late.CanCollide)
 local builder = fs.readFile("src/server/World/World2/init.luau")
 check("the builder uses that tag", string.find(builder, 'AddTag("W2_Barrier")', 1, true) ~= nil)
 
+-------------------------------------------------------------------------------
+-- The dark shell round the cave, which hides the sky while the rock comes in
+-------------------------------------------------------------------------------
+do
+	local beat: any
+	local place: any = roblox.Instance.new("Folder")
+	local camera = { CFrame = roblox.CFrame.new(0, 10, 0) }
+	services.RunService = { Heartbeat = { Connect = function(_, f)
+		beat = f
+	end } }
+	services.Lighting = {}
+	services.ReplicatedStorage.WaitForChild = function(self, name)
+		return self[name]
+	end
+	local env: any = {
+		script = node("", "src/client/World2Light"),
+		game = { GetService = function(_, name)
+			return services[name]
+		end },
+		workspace = setmetatable({}, { __index = function(_, key)
+			if key == "CurrentCamera" then
+				return camera
+			end
+			return function(_, name)
+				return place:FindFirstChild(name)
+			end
+		end }),
+		require = function()
+			return layout
+		end,
+		Instance = roblox.Instance,
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+	}
+	-- Lune's parts can't go into a stand-in for workspace, so they go into the folder.
+	local source = string.gsub(fs.readFile("src/client/World2Light.luau"), "Parent = workspace", "Parent = PLACE")
+	env.PLACE = place
+	luau.load(luau.compile(source), { debugName = "World2Light", environment = env })().start()
+	beat(1)
+	check("no shell on the farm", place:FindFirstChild("CaveShell") == nil)
+	camera.CFrame = roblox.CFrame.new(layout.toWorld(0, 10, 0))
+	beat(1)
+	local shell = place:FindFirstChild("CaveShell")
+	check("a shell at once in the cave, before the server's marks", shell ~= nil)
+	local solid, long, lo, hi = 0, 0, roblox.Vector3.one * math.huge, roblox.Vector3.one * -math.huge
+	for _, part in if shell then shell:GetChildren() else {} do
+		solid += if part.CanCollide or part.CanQuery then 1 else 0
+		long = math.max(long, part.Size.X, part.Size.Y, part.Size.Z)
+		lo, hi = lo:Min(layout.toLocal(part.CFrame.Position - part.Size / 2)), hi:Max(layout.toLocal(part.CFrame.Position + part.Size / 2))
+	end
+	check("nothing to bump into, and no part too long for Roblox", solid == 0 and long <= 2048, long)
+	local reach = layout.EDGE_WIDTH
+	check("it lies outside all the rock", lo.X < -layout.VALLEY_HALF_WIDTH - reach and hi.X > layout.VALLEY_HALF_WIDTH + reach and lo.Z < layout.VALLEY_END_Z - reach and hi.Z > layout.HUB_RADIUS + reach and hi.Y > 200, lo)
+	camera.CFrame = roblox.CFrame.new(0, 10, 0)
+	beat(1)
+	check("and it is gone outside", place:FindFirstChild("CaveShell") == nil)
+end
+
 print(if failed == 0 then "all good" else failed .. " failed")
 if failed > 0 then
 	require("@lune/process").exit(1)
