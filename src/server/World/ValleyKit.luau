@@ -226,6 +226,7 @@ end
 -- Invisible walls: nobody climbs out, and nobody walks into a tunnel. The
 -- animals coming out are moved by the server, so walls don't stop them.
 -------------------------------------------------------------------------------
+-- With an ENTRY in the layout, a bay in the hub's south wall lets players into that tunnel.
 function ValleyKit.boundary(Layout: any, parent: Instance)
 	local HEIGHT, OUT = 120, 1.5
 	local points: { Vector2 } = {}
@@ -236,7 +237,15 @@ function ValleyKit.boundary(Layout: any, parent: Instance)
 	local a0 = math.asin((half + 6) / (Layout.HUB_RADIUS + OUT))
 	for i = 0, 24 do
 		local a = a0 + (TAU - 2 * a0) * i / 24 -- from north-west round by the south
-		table.insert(points, Vector2.new(-math.sin(a), -math.cos(a)) * (Layout.HUB_RADIUS + OUT))
+		local entry = Layout.ENTRY
+		if entry and i == 12 then -- due south
+			local w = entry.halfWidth
+			for _, p in { { -w, entry.mouth }, { -w, entry.last }, { w, entry.last }, { w, entry.mouth } } do
+				table.insert(points, Vector2.new(p[1], p[2]))
+			end
+		else
+			table.insert(points, Vector2.new(-math.sin(a), -math.cos(a)) * (Layout.HUB_RADIUS + OUT))
+		end
 	end
 	table.insert(points, Vector2.new(half, Layout.BARRIER_Z))
 	local steps = math.ceil((Layout.BARRIER_Z - Layout.VALLEY_END_Z) / 13)

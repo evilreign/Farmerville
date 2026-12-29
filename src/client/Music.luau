@@ -1,7 +1,7 @@
 --!strict
 -- Background music, on each player's own machine: one tune for the farm world, one theme
 -- for World 1 in three arrangements, for its meadow, jungle and savannah. It is quiet
--- while a chase or training is on screen, which have sounds of their own.
+-- while a chase, training or the rocket's launch is on screen, which have sounds of their own.
 -- (The files: assets/audio/make_world_music.py.)
 --   Music.start(player)
 
@@ -109,7 +109,7 @@ function Music.start(player: Player)
 			if not Chase.isBusy() then
 				calmAt = os.clock()
 			end
-			if Training.isPlaying() or os.clock() - calmAt >= REAL then
+			if Training.isPlaying() or player:GetAttribute("InRocket") or os.clock() - calmAt >= REAL then
 				if now then
 					playing = nil
 					fade(now, 0, FADE_TO_QUIET)

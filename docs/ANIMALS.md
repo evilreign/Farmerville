@@ -137,11 +137,11 @@ plus any `Scene` or `Armature` models in Workspace.
 
 ### The rooster race's chickens
 
-The 17 `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
+The 35 `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
 (docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
-`assets/blender/race_chickens.py` makes them.
+`assets/blender/race_chickens.py` makes those of World 1 and `race_w2.py` the 18 of World 2.
 
 ### The jungle animals of Zone 6
 
@@ -208,7 +208,7 @@ barn. The elephant and giraffe walk with `steady_legs.py`.
 
 Dodo, Procoptodon (a giant kangaroo), Irish elk, Andrewsarchus and Megatherium (a giant ground sloth): import `Dodo.glb`,
 `Procoptodon.glb`, `IrishElk.glb`, `Andrewsarchus.glb` and `Megatherium.glb` from `assets/Animals/Combined/`, and their
-`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no items yet.
+`_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`.
 
 The elk's antlers are part of its `Head` bone. The chase close-up and the rope leave them out of its head
 (`ANTLERS` in `assets/animation/chase_faces.py` and `assets/blender/measure/base.py`), or they would frame and dodge eleven studs of antler.
@@ -217,7 +217,7 @@ The elk's antlers are part of its `Head` bone. The chase close-up and the rope l
 
 Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import the five files of those names from
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
-`assets/Finishes/`. They have no items yet. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
+`assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
 ### The animals of Glowcap Forest (World 2, zone 4)
 
@@ -670,10 +670,10 @@ puts them on. All colours of a species share a body, so they share one gold and 
 - **Diamond** is a body of its own, cut into flat facets, on exactly the same bones:
   `assets/Animals/<Species>_Diamond.glb`. Import it like any animal and run `sortImported()`. It has no
   clips and never counts as a colour (`Animals.list` leaves it out). The items are
-  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `4`: import them like the other packs
+  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
-  five packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`) and run
+  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2`) and run
   `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
   No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
   with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.

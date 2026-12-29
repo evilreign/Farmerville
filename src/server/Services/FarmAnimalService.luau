@@ -11,6 +11,7 @@
 -- Requests (docs/NETWORK_API.md):
 --   PlaceAnimal { uid, cframe, confirmed?, check? } -> { needsConfirm?, problem? }
 --   StoreAnimal { uid }
+--   PickUpAnimals { uid } -> { count }   uid: a fence; all the animals that only it keeps in
 --   LeashAnimal { uid, on }          on: it walks behind its owner; off: it goes back to its place
 --   RideAnimal { uid, on }           on: its owner gets on its back; off: gets off again
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
@@ -2429,6 +2430,20 @@ local function store(player: any, payload: any): any
 	return { ok = true }
 end
 
+-- "Pick up all": the animals that keep a fence from being stored go in the bag, also one of
+-- them that is on the leash.
+local function pickUpAnimals(player: any, payload: any): any
+	local uid = Net.check.string(payload.uid)
+	local held = uid and PlotService.heldBy(player, uid)
+	if not held then
+		return Net.fail("That isn't a fence on your farm.")
+	end
+	for _, one in held do
+		FarmAnimalService.toBag(player, one.rec)
+	end
+	return { ok = true, count = #held }
+end
+
 -- For trades and for selling. Anything else that has hold of an animal on a farm belongs in here too.
 function FarmAnimalService.keptBy(player: any, rec: any): string?
 	if not rec.placed then
@@ -2830,17 +2845,19 @@ local function penMoved(player: any, group: PenGroup.Group, motion: PenGroup.Mot
 	end
 end
 
--- Fences are about to be stored all at once: how many animals could get out, that can't now?
--- One that is out on the leash counts where it lives.
-local function wouldGetOut(player: any, before: FarmPens.Farm, after: FarmPens.Farm): number
-	local count = 0
+-- Fences are about to be stored: the animals that they may have to hold. One that is out on
+-- the leash counts where it lives.
+local function residents(player: any): { FarmPens.Resident }
+	local all = {}
 	for _, a in farms[player] or {} do
-		local p, _, up = homeOf(a)
-		if a.alive and not up and FarmPens.strengthAt(before, p.X, p.Y) >= a.tier and FarmPens.strengthAt(after, p.X, p.Y) < a.tier then
-			count += 1
+		if a.alive and not a.rec.placed.loose then
+			local p, _, up = homeOf(a)
+			if not up then
+				table.insert(all, { x = p.X, z = p.Y, tier = a.tier, rec = a.rec })
+			end
 		end
 	end
-	return count
+	return all
 end
 
 -- A place on the barn's ground floor for an animal, as near as can be. Nil when it
@@ -3060,7 +3077,7 @@ function FarmAnimalService.start()
 	folder = f :: Folder
 
 	table.insert(PlotService.penMovers, penMoved)
-	table.insert(PlotService.penWatchers, wouldGetOut)
+	table.insert(PlotService.penResidents, residents)
 	table.insert(PlotService.barnGrowers, barnGrows)
 	PlotService.LayoutChanged.Event:Connect(function(player)
 		layouts[player] = nil
@@ -3116,6 +3133,7 @@ function FarmAnimalService.start()
 	end)
 	Net.register("PlaceAnimal", place)
 	Net.register("StoreAnimal", store)
+	Net.register("PickUpAnimals", pickUpAnimals)
 	Net.register("LeashAnimal", leash)
 	Net.register("RideAnimal", rideAnimal)
 	Net.register("CollectGood", collect)

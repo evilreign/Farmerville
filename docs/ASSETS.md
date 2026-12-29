@@ -238,7 +238,7 @@ and `world1_packs.py` exports them, as for the meadow.
 ### The training grounds packs
 
 `assets/World1/W1Pack_Training.glb` (7 models of the race track) and `assets/World1/W1Pack_Bull.glb`
-(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls and `W1Pack_BullMore.glb` the second bull of each zone (9 models). `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
+(six bulls, their arch, the control box and the cowboy hat) are two more packs, and `W1Pack_BullWest.glb` has the three plain western bulls and `W1Pack_BullMore.glb` the second bull of each zone (9 models). World 2's eighteen are in `W1Pack_BullMine.glb`, `W1Pack_BullDeep.glb` and `W1Pack_BullCore.glb`, six in each. `W1Pack_BullRing.glb` (5 models) is the fence, chutes and stands
 round them; it doesn't need a bake, the server adds it when it starts. Each has one
 texture. Import them the same way, run `sortAssets()`, then `bake()` again so the world uses them.
 Until then plain shapes stand in. `assets/blender/training.py`, `bull.py` and `bull_ring.py` make
@@ -250,11 +250,12 @@ them. See [TRAINING.md](TRAINING.md).
 castle and galaxy, 27 models), `W1Pack_RaceC.glb` (cattle trail, main street and gold mine, 26
 models), `W1Pack_RaceD.glb` (orchard, railroad and bandit canyon, 26 models), `W1Pack_RaceE.glb` (temple, haunted
 hollow and pirate cove, 27 models) and `W1Pack_RaceF.glb` (clockwork city, cloud kingdom and diamond palace, 27 models) are what the rooster race looks like after each upgrade. Import them the same way and run `sortAssets()`. They don't need a bake: the game places them on the screen of
-the player who owns that course. The 17 roosters are in `assets/Animals` (see
+the player who owns that course. World 2's courses are `W1Pack_RaceG.glb` to `W1Pack_RaceL.glb` (three courses and 27 models each, in the order of their
+tiers), made by `race_w2.py`. The 35 roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the first three packs and `race_courses2.py` the others.
 `race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville (6 models), and
 `race_bridge_looks.py` makes `W1Pack_RaceBridgeA.glb` (36 models), `W1Pack_RaceBridgeB.glb` and `W1Pack_RaceBridgeC.glb`
-(42 each): what the bridges look like on each course, and the obstacles on them. Import all four together. The square
+(42 each), and `race_w2.py` makes `W1Pack_RaceBridgeD.glb` to `F` for World 2 (42 each): what the bridges look like on each course, and the obstacles on them. Import all seven together. The square
 `BridgeSkin` tiles in them carry the bridges' textures.
 
 ## Dusty's Training Gear
@@ -326,8 +327,8 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-Six files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
-45 models, a different one for each species:
+Nine files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+60 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
 |---|---|---|
@@ -337,6 +338,9 @@ Six files in `assets/Goods`, each with one texture. They are packs like the ones
 | `FarmPack_GoodsWild.glb` | 10, zones 4 to 9: feathers, eggs, slime, tooth, scale, venom | `animal_items_wild.py` |
 | `FarmPack_GoodsFur.glb` | 12, zones 4 to 9: fur and hair | `animal_items_fur.py` |
 | `FarmPack_GoodsMilk.glb` | 8, zones 4 to 9: milk | `animal_items_milk.py` |
+| `FarmPack_GoodsW2Z1.glb` | 5, World 2 zone 1 | `animal_items_w2z1.py` |
+| `FarmPack_GoodsW2Z2.glb` | 5, World 2 zone 2 | `animal_items_w2z2.py` |
+| `FarmPack_GoodsW2Z3.glb` | 5, World 2 zone 3 | `animal_items_w2z3.py` |
 
 They are the pictures in the inventory's Goods tab, and what a player holds.
 
@@ -351,7 +355,7 @@ Simple shapes stand in until then. The script is `assets/blender/prize_wheel.py`
 
 ## Diana's decorations
 
-One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb` with `FarmPack_SpiritTree.glb` and `FarmPack_Sundial.glb`, the `FarmPack_Lights` ones, `FarmPack_Crates.glb` (only crates) and the
+One file per crate in `assets/Decor/`: `FarmPack_Paths.glb`, `FarmPack_Garden.glb` with `FarmPack_SpiritTree.glb`, `FarmPack_Sundial.glb` and `FarmPack_Greenhouse.glb`, the `FarmPack_Lights` ones, `FarmPack_Crates.glb` (only crates) and the
 `FarmPack_Water` ones. They are packs like the ones above; the models are called `Item_<id in the catalog>`, and the crate
 itself is in there too.
 

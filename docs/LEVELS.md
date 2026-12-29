@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 13% more up to 30, 9% up to 100, 7.9% up to 175, 7.5% up to 250, 2.6% up to 350, 0.9% up to 1,300 and 0.6% after that, without end |
+| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 13% more up to 30, 9% up to 100, 7.9% up to 175, 7.5% up to 250, 2.6% up to 300, 9% up to 350, 6.3% up to 450, 4.8% up to 575, 4.5% up to 700, 3.6% up to 850, 0.9% up to 1,300 and 0.6% after that, without end |
 | Level limit | 50, then 100, 175, 250, 350, 450, 575, 700 and so on, one for each rebirth. The step grows by 25 every two rebirths (owner's request). Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -24,11 +24,11 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 
 ## How the numbers fit together
 
-The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
+The two minigames have 36 tiers each, two for every zone of World 1 and 18 for World 2: one free and 35 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 82%. Dusty's boots and lassos
 ([UPGRADES.md](UPGRADES.md)) multiply that by up to 240,000, in ten big steps: up to 1,000 in World 1, and five more after it. The minigame tiers
-are 17 smaller ones that come in between:
+are smaller ones that come in between (19 to 36 are in [TRAINING.md](TRAINING.md)):
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
 |---|---|---|---|---|---|
@@ -69,7 +69,6 @@ one of the two (`value` in Upgrades, `Levels.GROWTH`) and the other has to follo
 | 200 | 13, 6 | 2 | 4 | 7 | 121 |
 | 200 | 14, 6 | 1 | 2 | 3 | 47 |
 | 250 | 16, 6 | 3 | 6 | 11 | 136 |
-| 350 | 18, 6 | 3 | 7 | 12 | 142 |
 
 A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
 A race takes about 31 seconds against 37 on the first tier, and 22 against 28 on the last.
@@ -104,8 +103,10 @@ ride 37 and 28. With Auto on and the same skill in both, the same tier of race a
 6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
 about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
 
-Past 350 a level costs 0.9% more than the one before. A rebirth raises the limit by 100 and more, which makes its
-top levels cost at least 2.5 times as much, for 1.8 times the XP. The boots and lassos of tiers 7 to 11 make up for that.
+`Levels.WORLD2_TIERS` switches the dearer levels past 300 on, now that runs and bulls 19 to 36 are in the game.
+
+From 300 on, runs and bulls 19 to 36 and boots and lassos 7 to 11 make up for what the levels cost. Past 850 a level costs 0.9%
+more than the one before. A rebirth raises the limit by 100 and more, which makes its top levels cost at least 2.5 times as much, for 1.8 times the XP.
 
 Coins come from orders and selling ([ORDERS.md](ORDERS.md)). Prices are set so that one
 animal earns back the tickets to its zone in half a minute of plain selling in Zone 1, 8 minutes
@@ -128,10 +129,9 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 7 | 700 | World 2 zones 7 and 8 |
 | 8 | 850 | World 2 zone 9, so everything there is |
 
-In the simulation a normal player digs out the mine after about 5 hours. World 2 is planned with runs and bulls 19 to 36
-and dearer levels from 300 up, which come in one update: then a normal player first catches a World 2 Zone 9 animal after
-about 10.9 hours and has every animal of both worlds after 11.8 (casual: 6.6, 13.4 and 14.4). They have all boots and
-lassos after about 10.8 hours, so none are missing for World 2.
+World 2 should take twice as long as World 1 (owner's request). In the simulation a normal player digs out the mine after 5.1 hours, first
+catches a Zone 9 animal of World 2 after 16.5 and has every animal of both worlds after 17.3 (casual: 6.4, 19.8 and 20.9). The last run and bull
+come at about 17 hours, the last boots and lassos at 11.8, so none are missing for World 2.
 
 Older saves had fewer, bigger levels. The first time they load they move to the same share
 of a limit of 30, plus 30 for each rebirth (`Levels.clean`), so 10 of 10 becomes 30. If a level comes to need less XP

@@ -10,15 +10,17 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 
 ## The way in
 1. At the end of World 1's last zone stands an abandoned mine, buried in rocks, planks and soil. Digging it out takes two holds of the prompt: with a pickaxe, which needs Strength 300, each blow takes a rock or a plank (7 seconds), then with a shovel, which needs Speed 300, each scoop takes a heap of soil (5.5 seconds). The numbers are in `Worlds.MINE_NEEDS`, and the prompt says what is missing. The tools come out by themselves. Letting go keeps what is dug.
-2. Its lamp lights up, and holding the prompt again takes them to World 2's first zone, past the hub and the Mine Gate.
-3. A dead portal stands there. Holding its prompt links it, and from then on every world portal goes to World 2.
+2. Its lamp lights up, and holding the prompt again takes them into the tunnel they dug, behind World 2's hub (`W2_MineEntryMouth`). They walk out of it into the hub; behind them it goes on into the dark.
+3. The hub's portal stands to the right of the way out. It is dead: holding its prompt links it, and from then on every world portal goes to World 2. It is the only portal in World 2.
+
+The tunnel is 36 studs deep and looks endless: `world2_mineentry.py` paints it darker section by section and `buildEntry` makes its three sheets of black see-through. An invisible wall stops the player 19 studs in (`World2Layout.ENTRY.last`), before the sheets.
 
 Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine** on the admin panel's second page starts it over.
 
 | File | What |
 |---|---|
 | `src/shared/Config/Worlds.luau` | `UNLOCKS`, and each world's `unlock` and `unlockHint` (what a locked world says in the portal menu). Another world can be locked the same way |
-| `src/shared/Config/World1Layout.luau` `MINE`, `World2Layout.luau` `LINK_*` | Where the mine, the arrival and the portal are |
+| `src/shared/Config/World1Layout.luau` `MINE`, `World2Layout.luau` `ENTRY`, `ENTRY_ARRIVAL_CFRAME`, `PORTAL_CFRAME` | Where the mine, the tunnel, the arrival and the portal are |
 | `src/server/Services/MineService.luau` | The requests |
 | `src/shared/Models/DigTool.luau` | The pickaxe and shovel in the player's right hand (`HoldDigTool`), which everybody sees |
 | `assets/animation/dig_r15.py` | The two clips, `Dig_Pickaxe` and `Dig_Shovel` (`src/shared/Clips/Dig.luau`), and how the tools sit in the hand (`Config/DigPoses.luau`) |
@@ -43,7 +45,10 @@ Zones 4 to 9 have none yet: their rows in `Animals.ZONES` are empty until they d
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
-Before it opens to players: tickets and prices (`Worlds.luau`; everyone who may visit goes through the gates for free), items for its animals to give, and
+Every zone needs its own ticket, as in World 1: Tilly sells World 2's at each gate, from 6 million coins in Zone 1 to 1.5 billion in Zone 9 (`Worlds.luau`). A player can
+carry three for each world, and gets back what an unused one cost. A zone goes on sale with `open = true` there, once it has animals: until then it says "Coming soon" and its gate stays shut. Admins with their perks on walk in free.
+
+Before it opens to players: items for its animals to give, and
 music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/valleys/check.luau`
 
 ## Change a zone
@@ -59,10 +64,29 @@ music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/v
 - While a player is in the cave, `World2Light` puts a dark shell round it, so that rock that has not come in yet shows no sky. `Loading` keeps the screen covered until there is rock on every side.
 - Pictures of a gate: `world2_view.py --zone 6 --view border,borderback`.
 
+## The rocket to World 3
+It stands in a court beside the Palace of the Sun, 352 studs into Zone 9, under a shaft in the roof that golden doors keep shut.
+`Rocket.luau` places it and hangs what moves on Motor6Ds; `assets/blender/world2_rocket.py` and `world2_rocketshaft.py` make the
+models (`world2_packs.py --only Rocket` writes both packs). `Services/RocketService.luau` answers the hold at its hatch: "Coming soon"
+until World 3 is open in `Worlds.luau` and has a `World3Layout`, then it takes the player there. Until then an admin with their perks
+on can launch it all the same, and comes back to the hatch.
+
+The launch lasts 17 seconds: the player walks in, the hatch shuts, the engine warms up while the doors in the roof open on a stone
+shaft that ends in the dark, and the rocket flies up it. Everyone near sees it, and sees it come back down until second 30; only the
+passenger has the camera and a Skip button. Several players can launch at once: each client shows its own player's launch first.
+- `Shared/RocketTimes.luau` is the clock. The clips, the sounds and the show all go by it, so a change there means making those again.
+- `Rocket_Launch` and `Rocket_Doors` are ordinary clips (`Shared/Clips/Rocket.luau`, made by `assets/animation/rocket_rig.py`).
+- `client/RocketShow.luau` does the fire, smoke, light, sound and the walk; `client/RocketShots.luau` holds the camera's places.
+- `assets/audio/make_rocket_audio.py` makes the two sounds.
+- The rock inside the shaft is taken out in the bake (`FillCylinder` in `Rocket.luau`). The camera stops below the first of the
+  three see-through black discs in it, and well below the dark shell round the cave, whose roof is 230 studs up.
+Until the clips are uploaded (`tools/upload_clips_and_sounds.ps1`) they only play in Studio. Test: `tests/rocket`.
+Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
+
 ## The path
 `assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in), and so it does through the gates where the floor changes (3 to 4, 5 to 6, 6 to 7), with half of the sheet in each zone's path. If the pack isn't imported, the builder paints the old terrain path.
 
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 
 ## Into Studio
-Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal or the mine (`TravelService.mayVisit`), and the gates between the zones open for them (`client/World2Barriers`). The builder warns with the names of models that are missing and leaves them out.
+Import every `assets/World2/W2Pack_*.glb` into `ReplicatedStorage.Assets.World2`, then in the command bar run the same `sortAssets()` and `bake()` steps as for World 1 (`docs/ASSETS.md`). Until the world is open, only admins with their perks on can go in, through the portal or the mine (`TravelService.mayVisit`), and the gates between the zones open for them (`TicketService`). The builder warns with the names of models that are missing and leaves them out.

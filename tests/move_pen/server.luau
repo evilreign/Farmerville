@@ -351,19 +351,29 @@ local spur = rec("fence_t2", -60, -80, { len = 8 }) -- goes on from a corner of 
 local apart = rec("fence_t1", -40, -80, { len = 8 })
 farm(walls, { trough, spur, apart })
 local bag = table.clone(state.data.inventory)
-local animals = 0
-PlotService.penWatchers[1] = function(_, was, after)
-	return if FarmPens.at(was, -72, -72) and not FarmPens.at(after, -72, -72) then animals else 0
+local animals: { any } = {}
+PlotService.penResidents[1] = function()
+	return animals
 end
-count, animals = total(), 1
+local function cow(x: number, z: number, tier: number?): any
+	return { x = x, z = z, tier = tier or 1 }
+end
+count, animals = total(), { cow(-72, -72) }
 local function storeAll(fence: any, n: number?): any
 	return handlers.StoreFences(player, { uid = fence.uid, count = n })
 end
 result = storeAll(walls[1], 9)
-check("not with an animal in the pen", not result.ok and total() == count and string.find(result.error, "An animal lives in there", 1, true) == 1, result.error)
-animals = 3
+check("not with an animal in the pen", not result.ok and result.animals == 1 and total() == count and string.find(result.error, "An animal lives in there", 1, true) == 1, result.error)
+animals = { cow(-72, -72), cow(-70, -72), cow(-74, -74) }
 check("it says how many", string.find(storeAll(walls[1]).error, "3 animals", 1, true) == 1)
-animals = 0
+result = storeAll(spur, 1)
+check("what only hangs on the pen can go", result.ok and result.stored == 1, result.error)
+table.insert(state.data.items, spur)
+state.records[spur.uid], state.models[spur.uid], state.pens = spur, newModel(spur.id), nil
+state.data.inventory.fence_t2 = nil
+animals = {}
+result = handlers.StoreFences(player, { uid = walls[1].uid, check = true })
+check("asked first, it only says which", result.ok and #result.uids == 9 and result.kept == 0 and total() == count)
 check("not when the fences are others than the player saw", not storeAll(walls[1], 8).ok and total() == count)
 check("nor by something else than a fence", not storeAll(trough).ok and not handlers.StoreFences(player, {}).ok)
 result = storeAll(walls[1], 9)
@@ -377,6 +387,93 @@ local two = rec("fence_t1", LEFT - 4, 30, { len = 8 })
 farm({ one, two })
 result = storeAll(one)
 check("the barn doesn't tie fences together", result.ok and result.stored == 1 and state.records[two.uid] ~= nil, result.stored)
+
+-- The animals are still in a pen without those fences.
+local function held(): boolean
+	for _, one in animals do
+		if FarmPens.strengthAt(PlotService.pensOf(player), one.x, one.z) < one.tier then
+			return false
+		end
+	end
+	return true
+end
+-- Pens side by side, sharing the fences at x = -64.
+local function sideBySide(): ({ any }, { any })
+	local a, b = pen(-80, -80, 16, 16), {}
+	for _, item in pen(-64, -80, 16, 16) do
+		if item.x ~= -64 then
+			table.insert(b, item)
+		end
+	end
+	return a, b
+end
+local a, b = sideBySide()
+farm(a, b)
+animals = { cow(-72, -72) }
+result = storeAll(b[1])
+check("an empty pen beside theirs can go", result.ok and result.stored == 6 and held() and areaAt(-56, -72) == 0, result.error or result.stored)
+check("their own can't", storeAll(a[1]).animals == 1 and held())
+a, b = sideBySide()
+farm(a, b)
+local shared
+for _, item in a do
+	if item.x == -64 then
+		shared = item
+	end
+end
+result = storeAll(shared)
+check("a fence between two pens can go: they are one pen then", result.ok and result.stored == 2 and held() and areaAt(-56, -72) == areaAt(-72, -72), result.error or result.stored)
+
+-- A new pen round the old one, that uses two of its sides.
+local function around(id: string): ({ any }, { any })
+	local old, new = pen(-80, -80, 16, 16), {}
+	for _, item in pen(-80, -80, 48, 48) do
+		item.id = id
+		local isOld = (item.z == -80 and item.x < -64) or (item.x == -80 and item.z < -64)
+		if not isOld then
+			table.insert(new, item)
+		end
+	end
+	return old, new
+end
+local old, new = around("fence_t1")
+farm(old, new)
+local inner
+for _, item in old do
+	if item.x == -64 then
+		inner = item
+	end
+end
+result = storeAll(inner)
+check("the old pen can go when a new one stands round it", result.ok and result.stored == 4 and held() and areaAt(-72, -72) == areaAt(-40, -40), result.error or result.stored)
+-- The fences in the new pen are too weak for this one.
+old, new = around("fence_t1")
+for _, item in old do
+	item.id = "fence_t3"
+end
+farm(old, new)
+animals = { cow(-72, -72, 3) }
+for _, item in old do
+	if item.x == -64 then
+		inner = item
+	end
+end
+check("not when the new one is too weak", storeAll(inner).animals == 1 and held())
+-- A pen that stands loose in another one.
+old, new = pen(-64, -64, 16, 16), pen(-80, -80, 48, 48)
+farm(old, new)
+animals = { cow(-56, -56) }
+result = storeAll(old[1])
+check("a pen in a pen can go", result.ok and result.stored == 8 and held(), result.error)
+-- Two pens with animals: the one behind the fence is what matters.
+a, b = sideBySide()
+farm(a, b)
+animals = { cow(-72, -72), cow(-56, -72) }
+check("only the animals that this fence holds are in the way", #PlotService.heldBy(player, a[1].uid) == 1 and PlotService.heldBy(player, a[1].uid)[1] == animals[1])
+-- A pen that the barn closes.
+farm(yard)
+animals = { cow(LEFT - 8, LOW + 8), cow(0, 40) }
+check("a pen at the barn: the one outside is in the way, the one in the barn isn't", storeAll(yard[1]).animals == 1, storeAll(yard[1]).animals)
 
 if failed > 0 then
 	error(failed .. " failed")

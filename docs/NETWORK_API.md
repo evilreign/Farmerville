@@ -11,6 +11,7 @@ The server creates `ReplicatedStorage.Remotes` at startup with:
 | `AnimalClaimed` | RemoteEvent | server → client | `(AnimalRecord)` when a caught animal goes into the bag (at the Zone 1 barrier, or straight after a catch outside World 1); the client opens the naming screen |
 | `Celebration` | RemoteEvent | server → every client | `({ userId, kind: "speed" \| "strength" \| "rebirth", level, training? })` someone levelled up or was reborn; `training`: in a minigame |
 | `Trade` | RemoteEvent | server → client | `{ kind = "ask", userId, name, displayName, seconds }`, `{ kind = "askOver", userId }`, `{ kind = "view", view: Trading.View }` whenever the trade changes, `{ kind = "over", done, message, got? }` |
+| `RocketLaunch` | RemoteEvent | server → every client | `({ userId, trip })` someone goes aboard the rocket in World 2; `trip`: it takes them to World 3. Each client shows the launch itself (`client/RocketShow.luau`) |
 
 Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: string`
 (a short sentence safe to show to the player). Extra fields per action are listed below.
@@ -38,7 +39,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks
   adminPanel = boolean,                -- on that list, perks on or off: show the admin panel
-  tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS in total
+  tickets = { ["<world>_<zone>"] = count }, -- zone tickets, at most Worlds.MAX_TICKETS for each world
   ticketsPaid = { ["<world>_<zone>"] = { price } }, -- what they cost, without the free ones; the last is refunded first
   freeTicket = boolean, -- no coins, tickets or earning animal: Zone 1 is free (TicketService.isStuck)
   autoTickets = boolean, -- auto-buy at the zone gates
@@ -64,6 +65,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `Move` | `{ uid, cframe }` — `uid = "barn"` moves the barn, refused while `Progression.BARN_MOVES` is off | – |
 | `MovePen` | `{ uid, cframe }`: a fence of a closed pen, and where that fence goes | `moved`. The whole pen goes along (`Shared/PenGroup`): fences, what stands inside, its paths and its animals. All or nothing |
 | `Store` | `{ uid }` puts a placed item back in the inventory (not the barn) | – |
+| `StoreFences` | `{ uid, count?, check? }` puts a fence and all that hang together with it in the inventory, except those that still have to keep an animal in. Refused when `uid` itself has to, or when `count` isn't how many would go. With `check: true` nothing is stored | `stored`. With `check`: `uids` that would go, and `kept`, how many would stay. Refused for animals: `animals`, how many are in the way |
 | `SetGate` | `{ uid, gate: boolean }` makes a fence section a gate, or plain fence again. Refused when a closed pen would be left without a way in | – |
 | `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
 | `UpgradeBarn` | `{}` the same | – |
@@ -93,6 +95,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
 | `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |
+| `AdminListSaves` | `{}` admins only, your saves in order. `current` is the number of the one you play | `saves = { { used, coins, animals, rebirths, land } }, current` |
+| `AdminUseSave` | `{ slot, fresh? }` admins only. The save you play is kept as it is, and you leave and join again in save `slot` (1 to 5), a new farm if it is empty. `fresh = true` starts that one over; not for save 1. In Studio you have to join again yourself | – |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
 | `AnswerTrade` | `{ userId, yes }` | – |
 | `OfferTrade` | `{ kind: "animal" \| "good" \| "item" \| "coins", id, count }` how many of it you offer, 0 for none (for coins `id` is "coins"). Any change takes back both yeses | – |
@@ -180,10 +184,11 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 
 | action | payload | extra result fields |
 |---|---|---|
+| `SkipRocket` | `{}` the passenger of the rocket doesn't want to see the rest of the launch | – |
 | `UsePortal` | `{ worldId }` 0 is the farm world, where you arrive at the front of your own plot, or beside the portal without one. Only within 40 studs of a portal, and to a world the player has unlocked. Like the other two teleports it answers after the land there was sent (`TravelService.loadAhead`, up to 6 s); the client covers the screen meanwhile (`Client/Loading`) | – |
 | `HoldDigTool` | `{ tool? }` `"Pickaxe"` or `"Shovel"` into the player's hand at the abandoned mine, put away without one or after 12 seconds. The pickaxe takes Strength 300, the shovel Speed 300 | – |
 | `DigMine` | `{}` the abandoned mine at the end of World 1 is dug out. Within 40 studs of it, by the same two rules | – |
-| `EnterMine` | `{}` down the mine into World 2's first zone, once it is dug out | – |
+| `EnterMine` | `{}` down the mine into the tunnel behind World 2's hub, once it is dug out | – |
 | `LinkPortal` | `{ worldId }` links the dead portal the player stands at in that world, which unlocks the world for them | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `RefundTicket` | `{ worldId, zoneId }` gives back the unused ticket for that zone that was bought last | `coins`: what it cost, now back with the player. Fails for a free ticket |
@@ -200,7 +205,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 - The Player attribute `TripZone` is the deepest zone the player has used or still carries a ticket
   for, or 0 without a trip.
 - The Player attributes `TicketsZone1` to `TicketsZone9` are above 0 when the player may
-  walk into that World 1 zone now.
+  walk into that zone now. Both count on through the worlds: 10 is World 2's first.
 - A zone's tickets are on sale when `open` is true in `Worlds.luau` and a part tagged
   `W1_Barrier` with that number in its `Zone` attribute exists.
 - `TravelService.onTravel(fn)` runs `fn(player, fromWorldId, toWorldId)` just before a
@@ -226,6 +231,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 |---|---|---|
 | `PlaceAnimal` | `{ uid, cframe, confirmed?, check? }` an animal from the bag, on bought land. A closed fence around the spot must have enough free space. With `check: true` nothing is placed | `needsConfirm: true` (nothing placed yet) when the spot isn't fenced in, or its fence is too weak, and `confirmed` wasn't sent; `weak` is then the name of the fence that is too weak. With `check`: `problem`, a few words on why the animal can't stand there, or nil |
 | `StoreAnimal` | `{ uid }` puts a placed animal back in the bag (not a loose one) | – |
+| `PickUpAnimals` | `{ uid }` of a fence: puts all the animals that could get out without it back in the bag, one on the leash too | `count` |
 | `LeashAnimal` | `{ uid, on }` puts a placed animal on the leash, so it follows you around the farm world, or takes it off. One at a time: the one before goes home | – |
 | `RideAnimal` | `{ uid, on }` gets you on the back of a placed animal, or off. It has to be near, big enough and have room over its back. It counts as being on the leash. Can wait a few seconds for the animal to stand still | – |
 | `HopOn` | `{ rider }` sits you behind the player with that UserId on the animal they ride, if its back has room and they take passengers (RideService) | – |

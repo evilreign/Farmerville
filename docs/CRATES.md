@@ -27,7 +27,7 @@ inventory shows it under Landscape & Decor with Open and Hold. `CrateService` pu
 right trigger or the button over the hotbar opens it.
 
 `OpenCrate` rolls the item, takes the crate and gives the item in one step, so leaving halfway loses nothing. The rest is a show,
-`client/CrateShow.luau`, for the player and up to two more crates near them:
+`client/CrateShow.luau`, for the player and up to four crates of others near them:
 
 1. The crate drops in front of them (`CrateSpot` finds the ground and a free side), bounces, rattles and throws its lid open: the clip
    `Crate_Drop`. `Crate_Lid_Open` loops under it and keeps the lid open afterwards.
@@ -37,6 +37,12 @@ right trigger or the button over the hotbar opens it.
 
 The times and places are in `UI/CrateSpin.luau`; its LAND, AGAIN and OPEN are the markers of the clip, and `tests/crate_show/check.luau`
 compares them. The camera goes to a place from which all of it fits on the screen, and walking off takes it back.
+
+Up to six of a player's crates can be open at once (three on a slow phone). The next of the pile is in their arms as soon as the last one has
+landed, and "Open another" is there during the show. `CrateService` knows where everybody's crates stand (for `STANDS` seconds) and
+`CrateSpot` puts a new one on the nearest free ground beside them, 9 studs apart so that the wheels don't touch, closer only where there is no
+room. The camera takes in all that are near. `UI/CrateWords.luau` says at the bottom of the screen what came out: large for a single crate that you
+watch, a "You got:" line for each when several are open or you walked away. Check: `lune run tests/crate_several/check.luau`.
 
 The Path, Garden, Lights and Water Crates are in the packs of their decorations. The other four are in `FarmPack_Crates.glb`, from
 `assets/blender/crates.py`.
@@ -68,8 +74,9 @@ Until a pack is imported, `Models` builds the old version out of parts.
   neon, so it glows. Call upper leaves `Canopy` (nothing bumps into it).
 - `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
   `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.
-- The Bronze Sundial has a pack of its own, `FarmPack_Sundial.glb` from `garden_sundial.py`, so it can change without the rest of the garden. Its shape is
-  still in `garden.py`.
+- The Bronze Sundial and the Victorian Greenhouse have packs of their own, `FarmPack_Sundial.glb` from `garden_sundial.py` and `FarmPack_Greenhouse.glb` from
+  `garden_greenhouse.py`, so they can change without the rest of the garden. Their shapes are still in `garden.py`. `FarmPack_Garden.glb` holds the old, lower
+  greenhouse until it is baked again: after importing that pack, import the greenhouse's own one.
 
 - Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
   trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.

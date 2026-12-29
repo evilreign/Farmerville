@@ -221,7 +221,7 @@ local function buildTerrain()
 					if d < reach then
 						floors[idx] = Layout.groundHeight(x, z)
 						-- Deep in the rock there is no room between the floor and the ceiling.
-						roofs[idx] = if d > SOLID then floors[idx] else roofAt(x, z)
+						roofs[idx] = if d > SOLID and not Layout.inEntry(x, z) then floors[idx] else roofAt(x, z)
 						tops[idx] = rockTop(x, z)
 						local wall = wallMaterial(x, z)
 						floorMats[idx] = if d > 6 then wall else floorMaterial(x, z, paths)
@@ -387,7 +387,8 @@ local function buildPaths()
 	end
 end
 
--- Hangs one from the ceiling, its top a little way into the rock.
+-- Hangs one from the ceiling, its top a little way into the rock, or with its lowest point
+-- `bottom` studs above the floor.
 local HANG_INTO = 2.5
 local function hang(name: string, x: number, z: number, yaw: number, opts: Types.Options?): Model?
 	local template = new(name)
@@ -395,7 +396,8 @@ local function hang(name: string, x: number, z: number, yaw: number, opts: Types
 		return nil
 	end
 	local height = Assets.templateHeight(template) * (if opts and opts.scale then opts.scale else 1)
-	return spawnAt(template, "Hanging", Layout.toWorld(x, ceilingY(x, z) - height + HANG_INTO, z), yaw, opts)
+	local y = if opts and opts.bottom then groundY(x, z) + opts.bottom else ceilingY(x, z) - height + HANG_INTO
+	return spawnAt(template, "Hanging", Layout.toWorld(x, y, z), yaw, opts)
 end
 
 -- Yaw that turns an asset's front towards the local direction (dx, dz).
@@ -523,6 +525,7 @@ local function cliffLine(rng: Random, length: number, at: (number) -> (number, n
 	end
 end
 
+local ENTRY_ROCKS = 19 -- studs along the wall, each side of the way in, that W2_MineEntryMouth fills
 local function buildCliffs(rng: Random)
 	local length = Layout.BARRIER_Z - 14 - Layout.VALLEY_END_Z
 	for side = -1, 1, 2 do
@@ -561,14 +564,14 @@ local function buildCliffs(rng: Random)
 			return false
 		end)
 	end
-	-- Round the hub, leaving the barrier's side open.
+	-- Round the hub, leaving the barrier's side open. The way in from World 1 has rocks of its own.
 	local gap = 0.62 -- radians each side of north
 	cliffLine(rng, (TAU - gap * 2) * Layout.HUB_RADIUS, function(s)
 		local a = math.pi + gap + s / Layout.HUB_RADIUS -- 0 = south (+Z), pi = north
 		local x, z = math.sin(a), math.cos(a)
 		return x * Layout.HUB_RADIUS, z * Layout.HUB_RADIUS, -x, -z
-	end, function()
-		return false
+	end, function(s)
+		return math.abs(math.pi + gap + s / Layout.HUB_RADIUS - TAU) * Layout.HUB_RADIUS < ENTRY_ROCKS
 	end)
 end
 
@@ -613,8 +616,7 @@ local function buildGate(zone: Layout.Zone)
 		Parent = holder,
 	})
 	barrier:SetAttribute("Zone", zone.id)
-	-- Not World 1's tag: its tickets don't open these. They stay shut
-	-- for everyone but admins (client/World2Barriers), as World1Service has it on the server.
+	-- Opens for who has a ticket for the zone (client/World1, server World1Service).
 	barrier:AddTag("W2_Barrier")
 	for side = -1, 1, 2 do
 		local plate = Build.part({
@@ -639,9 +641,43 @@ end
 -------------------------------------------------------------------------------
 -- The hub: the yard above the mine
 -------------------------------------------------------------------------------
+-- The tunnel the player came through. Its rocks stop them; the walls inside don't (Layout.ENTRY
+-- and the boundary do that), so that nothing catches on them.
+local ENTRY_SHADES = { Shade1 = 0.6, Shade2 = 0.5, Shade3 = 0.4 } -- how much you see through them
+local function buildEntry()
+	local entry = Layout.ENTRY
+	take(0, entry.mouth, entry.clearRadius)
+	local model = put("W2_MineEntryMouth", "Hub", 0, (entry.mouth + entry.dark) / 2, facing(0, -1))
+	if not model then
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		if d.Name ~= "West" and d.Name ~= "East" then
+			Build.decor(d)
+		end
+		local clear = if d.Name == "Void" then 0 else ENTRY_SHADES[d.Name]
+		if clear then
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+			d.Material, d.Color, d.Transparency = M.Neon, Color3.new(), clear
+		end
+	end
+	local void = model:FindFirstChild("Void", true)
+	if void and void:IsA("BasePart") then
+		local off = Layout.toWorld(0, 0, entry.dark) - void.CFrame.Position
+		model:PivotTo(model:GetPivot() + Vector3.new(off.X, 0, off.Z))
+	end
+end
+
 local function buildHub(rng: Random)
-	take(0, 30, Layout.PORTAL_CLEAR_RADIUS)
-	take(0, 14, 8)
+	buildEntry()
+	local portal = Layout.toLocal(Layout.PORTAL_CFRAME.Position) -- built by Portal.luau
+	take(portal.X, portal.Z, Layout.PORTAL_CLEAR_RADIUS)
+	take(0, 24, 8)
 	take(0, -8, Layout.HUB_PAVED_RADIUS - 6)
 	take(0, -34, 14)
 	local function stand(name: string, x: number, z: number, r: number, yaw: number?)
@@ -649,13 +685,13 @@ local function buildHub(rng: Random)
 		take(x, z, r)
 	end
 	stand("W2_MineOfficeHouse", -29, 4, 12)
-	stand("W2_MineHeadFrame", 28, 6, 12)
+	stand("W2_MineHeadFrame", 31, -5, 12)
 	stand("W2_MineLanternPost", -13, -18, 2, 0)
 	stand("W2_MineLanternPost", 13, -18, 2, 0)
-	stand("W2_MineLanternPost", -15, 19, 2, math.pi)
-	stand("W2_MineLanternPost", 15, 19, 2, math.pi)
+	stand("W2_MineLanternPost", -13, 30, 2, math.pi)
+	stand("W2_MineLanternPost", 34, 16, 2)
 	stand("W2_MineToolRack", -22, -21, 5)
-	stand("W2_MineCrates", 30, -14, 5)
+	stand("W2_MineCrates", -21, 28, 5)
 	stand("W2_MineBarrels", -31, 20, 5)
 	for _ = 1, if next(SCENERY[1].small) then 26 else 0 do
 		local a, r = rng:NextNumber(0, TAU), rng:NextNumber(22, 42)
@@ -784,10 +820,6 @@ local function buildZone(zone: Layout.Zone, look: Types.Scenery, rng: Random)
 		end, spots, function(x, z)
 			if Layout.zoneDistance(x, z, zone.id) > -item.r or z > zone.top - 30 or z < zone.bottom + 30 then
 				return false
-			end
-			local link = Layout.toLocal(Layout.LINK_PORTAL_CFRAME.Position)
-			if (x - link.X) ^ 2 + (z - link.Z) ^ 2 < (item.r + Layout.LINK_CLEAR_RADIUS) ^ 2 then
-				return false -- the portal under it needs the headroom
 			end
 			return true
 		end)
