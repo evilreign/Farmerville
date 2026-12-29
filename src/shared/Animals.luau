@@ -878,8 +878,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 655, strength = 705 },
-		eyes = { left = Vector3.new(-0.271, 0.607, 0.203), right = Vector3.new(0.271, 0.607, 0.203), radius = 0.102, restLeft = Vector3.new(-0.271, 0.193, -0.61), restRight = Vector3.new(0.271, 0.193, -0.61) },
-		neck = { centre = Vector3.new(0, -1.079, -0.301), axis = Vector3.new(0, 0.964, 0.268), radius = 0.599, noose = 0.607, wide = 0.80, restCentre = Vector3.new(0, -0.283, 1.084), restAxis = Vector3.new(0, 0.252, -0.968) },
+		eyes = { left = Vector3.new(-0.286, 0.566, 0.186), right = Vector3.new(0.286, 0.566, 0.186), radius = 0.066, restLeft = Vector3.new(-0.286, 0.122, -0.583), restRight = Vector3.new(0.286, 0.122, -0.583) },
+		neck = { centre = Vector3.new(0, -1.063, -0.326), axis = Vector3.new(0, 0.964, 0.267), radius = 0.553, noose = 0.555, wide = 0.80, restCentre = Vector3.new(0, -0.205, 1.092), restAxis = Vector3.new(0, 0.158, -0.987) },
 		clipIds = {},
 	},
 	-- World 2, zone 8 (Lava Fields)
