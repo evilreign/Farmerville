@@ -3,7 +3,9 @@
 --   * Holding E at your own well brings out your bucket and fills it slowly.
 --     A better well (data.upgrades.well) gives more water at a time. A second
 --     prompt there opens the sign that sells it (client App.luau).
---   * Holding E at your own trough pours the bucket into it.
+--   * Holding E at your own trough pours the bucket into it. At another player's trough it
+--     does the same, through a prompt of its own (HelpPrompt), because its hold time goes by
+--     the helper's bucket: each helper's client sets that (client UI/WaterUI.luau).
 --   * A trough only works inside a closed fence (PlotService.penAt).
 --
 -- For animals:
@@ -33,17 +35,17 @@ local PlotService = require(script.Parent.PlotService)
 
 local WaterService = {}
 
--- Called with the player and the trough's uid after water was poured into it.
+-- Called with the trough's owner and its uid after water was poured into it.
 WaterService.fillHandlers = {} :: { (any, string) -> () }
 
 local SURFACE_COLOR = Color3.fromRGB(92, 170, 196)
 local REACH_SLACK = 4 -- extra studs allowed while a hold is running
-local MIN_HOLD = 0.25
 local HOLD_GRACE = 2 -- seconds past the ring filling up before a hold is dropped
 
 -- A hold in progress. At most one per player.
 type Hold = {
 	kind: "well" | "trough",
+	owner: any, -- whose well or trough it is
 	uid: string?,
 	prompt: ProximityPrompt,
 	elapsed: number,
@@ -176,31 +178,37 @@ end
 -------------------------------------------------------------------------------
 local startHold, finishHold
 
-local function ensurePrompt(player: any, parent: BasePart, reach: number, kind: "well" | "trough", uid: string?): ProximityPrompt
-	local existing = parent:FindFirstChild("WaterPrompt") :: ProximityPrompt?
+-- helps: the one for everyone else, to pour into this player's trough.
+local function ensurePrompt(player: any, parent: BasePart, reach: number, kind: "well" | "trough", uid: string?, helps: boolean?): ProximityPrompt
+	local name = if helps then "HelpPrompt" else "WaterPrompt"
+	local existing = parent:FindFirstChild(name) :: ProximityPrompt?
 	if existing then
 		return existing
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "WaterPrompt"
+	prompt.Name = name
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = reach
 	prompt:SetAttribute("OwnerUserId", player.UserId)
+	prompt:SetAttribute(Water.HELPS, helps)
 	prompt:AddTag(Water.PROMPT_TAG)
+	local function isFor(who: Player): boolean
+		return (who == player) ~= (helps == true)
+	end
 	prompt.PromptButtonHoldBegan:Connect(function(who)
-		if who == player then
-			startHold(player, kind, uid, prompt)
+		if isFor(who) then
+			startHold(who, player, kind, uid, prompt)
 		end
 	end)
 	prompt.PromptButtonHoldEnded:Connect(function(who)
-		if who == player then
-			finishHold(player, false)
+		if isFor(who) then
+			finishHold(who, false)
 		end
 	end)
 	prompt.Triggered:Connect(function(who)
-		if who == player then
-			finishHold(player, true)
+		if isFor(who) then
+			finishHold(who, true)
 		end
 	end)
 	prompt.Parent = parent
@@ -245,7 +253,7 @@ local function refreshPrompts(player: any)
 		local missing = bucket.capacity - data.bucket.water
 		prompt.ObjectText = wellInfo(data).name
 		prompt.ActionText = if missing > 0 then "Fill bucket" else "Bucket is full"
-		prompt.HoldDuration = math.max(missing / fillRate(data), MIN_HOLD)
+		prompt.HoldDuration = math.max(missing / fillRate(data), Water.MIN_HOLD)
 		refreshUpgradePrompt(player, spot, data)
 	end
 	for uid, rec in state.records do
@@ -253,12 +261,20 @@ local function refreshPrompts(player: any)
 		local model = state.models[uid]
 		local root = model and model.PrimaryPart
 		if info and root then
-			local prompt = ensurePrompt(player, root, info.size.X / 2 + Water.TROUGH_REACH, "trough", uid)
-			local amount = math.min(data.bucket.water, info.capacity - (rec.water or 0))
+			local reach = info.size.X / 2 + Water.TROUGH_REACH
+			if not root:FindFirstChild("HelpPrompt") then
+				-- Never changed here again: the rest is up to each helper's client.
+				local help = ensurePrompt(player, root, reach, "trough", uid, true)
+				help.ObjectText = player.DisplayName .. "'s trough"
+				help.ActionText = "Pour water"
+				help.HoldDuration = Water.pourSeconds(bucket, bucket.capacity, math.huge)
+			end
+			local prompt = ensurePrompt(player, root, reach, "trough", uid)
+			local room = info.capacity - (rec.water or 0)
 			prompt.ObjectText = info.name
 			prompt.ActionText = "Pour water"
-			prompt.HoldDuration = math.max(amount / bucket.pourRate, MIN_HOLD)
-			prompt.Enabled = amount > 0 and model:GetAttribute("TroughActive") == true
+			prompt.HoldDuration = Water.pourSeconds(bucket, data.bucket.water, room)
+			prompt.Enabled = data.bucket.water > 0 and room > 0 and model:GetAttribute("TroughActive") == true
 		end
 	end
 end
@@ -309,8 +325,8 @@ local function pump(player: any, hold: Hold, seconds: number)
 	if hold.kind == "well" then
 		bucket.water = math.min(info.capacity, bucket.water + fillRate(data) * seconds)
 	else
-		local rec, model, trough = troughOf(player, hold.uid :: string)
-		if not rec or not model or not trough or not penKeyOf(player, rec) then
+		local rec, model, trough = troughOf(hold.owner, hold.uid :: string)
+		if not rec or not model or not trough or not penKeyOf(hold.owner, rec) then
 			return
 		end
 		local water = rec.water or 0
@@ -321,6 +337,7 @@ local function pump(player: any, hold: Hold, seconds: number)
 		bucket.water -= amount
 		rec.water = water + amount
 		showWater(model, trough, rec.water)
+		PlayerData.markDirty(hold.owner)
 	end
 	showBucket(player, data)
 	PlayerData.markDirty(player)
@@ -336,13 +353,22 @@ local function withinReach(player: any, prompt: ProximityPrompt): boolean
 	return (root.Position - part.Position).Magnitude <= prompt.MaxActivationDistance + REACH_SLACK
 end
 
-function startHold(player: any, kind: "well" | "trough", uid: string?, prompt: ProximityPrompt)
+function startHold(player: any, owner: any, kind: "well" | "trough", uid: string?, prompt: ProximityPrompt)
 	local data = PlayerData.get(player)
 	if holds[player] or not data or not withinReach(player, prompt) then
 		return
 	end
+	local seconds = prompt.HoldDuration
+	if owner ~= player then
+		-- The prompt here doesn't know this helper's bucket.
+		local rec, _, info = troughOf(owner, uid :: string)
+		if not rec or not info then
+			return
+		end
+		seconds = Water.pourSeconds(bucketInfo(data), data.bucket.water, info.capacity - (rec.water or 0))
+	end
 	bringBucket(player, data, true)
-	holds[player] = { kind = kind, uid = uid, prompt = prompt, elapsed = 0, limit = prompt.HoldDuration + HOLD_GRACE }
+	holds[player] = { kind = kind, owner = owner, uid = uid, prompt = prompt, elapsed = 0, limit = seconds + HOLD_GRACE }
 end
 
 -- completed: the prompt's ring filled up, so top up what the last frames missed.
@@ -357,9 +383,12 @@ function finishHold(player: any, completed: boolean)
 	end
 	holds[player] = nil
 	refreshPrompts(player)
+	if hold.owner ~= player then
+		refreshPrompts(hold.owner) -- less room for their own bucket
+	end
 	if hold.uid then
 		for _, handler in WaterService.fillHandlers do
-			handler(player, hold.uid)
+			handler(hold.owner, hold.uid)
 		end
 	end
 end

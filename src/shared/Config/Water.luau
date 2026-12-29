@@ -142,6 +142,13 @@ end
 Water.WELL_REACH = 8 -- studs from the middle of the well
 Water.TROUGH_REACH = 6 -- studs beyond the end of a trough
 Water.PROMPT_TAG = "FV_WaterPrompt" -- prompts that only their OwnerUserId may see
+Water.HELPS = "Helps" -- attribute: a prompt with that tag that everyone but its OwnerUserId may see
+Water.MIN_HOLD = 0.25 -- seconds: the shortest hold
+
+-- How long to hold E at a trough: until the bucket is empty or the trough is full.
+function Water.pourSeconds(bucket: Bucket, inBucket: number, room: number): number
+	return math.max(math.min(inBucket, room) / bucket.pourRate, Water.MIN_HOLD)
+end
 Water.WELL_UPGRADE_PROMPT = "WellUpgradePrompt" -- the prompt at a well that opens its upgrade sign
 Water.BLOCKED_TAG = "FV_TroughBlocked" -- troughs that animals can't get to
 

@@ -1,6 +1,6 @@
 -- Water and feed on screen: the card of the trough you point at (TroughCard.luau), a pill with
--- what is left in the bucket or feed bag in hand, and hiding well and trough prompts that
--- belong to someone else.
+-- what is left in the bucket or feed bag in hand, and which well and trough
+-- prompts this player gets: all their own, and the one to help with at others' water troughs.
 --   WaterUI.start(localPlayer)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
@@ -34,6 +34,7 @@ local LINGER = 0.25 -- seconds the card stays when the pointer slips off the tro
 local LAYERS = 6 -- fences in front of a trough that the pointer looks past
 local TAP_SECONDS = 6
 local PAD_REACH = 40 -- studs, with a gamepad
+local HELP_INTERVAL = 0.25
 local PROMPT = Vector2.new(270, 84) -- pixels: about as big as Roblox draws a prompt with a long name
 
 local function amount(value: any, capacity: any, word: string): string
@@ -248,15 +249,61 @@ local function startHandPill(player: Player)
 	update()
 end
 
--- Wells and troughs only answer to their owner. The server never changes a
--- prompt's reach, so setting it to 0 here hides it for good.
-local function hideOthersPrompts(player: Player)
+-- A prompt to help with shows while there is water in this player's bucket and room in the
+-- trough, and its ring takes as long as that water needs. The server leaves all that alone.
+local function setHelp(player: Player, prompt: ProximityPrompt)
+	local model = prompt:FindFirstAncestorWhichIsA("Model")
+	local inBucket = tonumber(player:GetAttribute("BucketWater")) or 0
+	local room = if model then (tonumber(model:GetAttribute("WaterCapacity")) or 0) - (tonumber(model:GetAttribute("Water")) or 0) else 0
+	local shows = inBucket > 0 and room > 0 and (model :: Model):GetAttribute("TroughActive") == true
+	if shows then
+		prompt.HoldDuration = Water.pourSeconds(Water.BUCKETS[State.current.upgrades.bucket], inBucket, room)
+	end
+	prompt.Enabled = shows
+end
+
+-- Wells and food troughs only answer to their owner, and a water trough has one prompt for its
+-- owner and one for everyone else. The server never changes a prompt's reach, so setting it to
+-- 0 here hides it for good.
+local function sortPrompts(player: Player)
+	local helps: { [ProximityPrompt]: boolean } = {}
 	local function check(prompt: Instance)
-		if prompt:IsA("ProximityPrompt") and prompt:GetAttribute("OwnerUserId") ~= player.UserId then
+		if not prompt:IsA("ProximityPrompt") then
+			return
+		end
+		local mine, forHelpers = prompt:GetAttribute("OwnerUserId") == player.UserId, prompt:GetAttribute(Water.HELPS) == true
+		if mine == forHelpers then
 			prompt.MaxActivationDistance = 0
+		elseif forHelpers then
+			helps[prompt] = true
+			setHelp(player, prompt)
 		end
 	end
 	CollectionService:GetInstanceAddedSignal(Water.PROMPT_TAG):Connect(check)
+	CollectionService:GetInstanceRemovedSignal(Water.PROMPT_TAG):Connect(function(prompt)
+		helps[prompt] = nil
+	end)
+	-- Changing a prompt breaks off its hold, so nothing changes during one.
+	local held: ProximityPrompt? = nil
+	ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt)
+		held = prompt
+	end)
+	ProximityPromptService.PromptButtonHoldEnded:Connect(function()
+		held = nil
+	end)
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt)
+		since += dt
+		if since < HELP_INTERVAL then
+			return
+		end
+		since = 0
+		for prompt in helps do
+			if prompt ~= held then
+				setHelp(player, prompt)
+			end
+		end
+	end)
 	for _, prompt in CollectionService:GetTagged(Water.PROMPT_TAG) do
 		check(prompt)
 	end
@@ -265,7 +312,7 @@ end
 function WaterUI.start(player: Player)
 	startCard(player)
 	startHandPill(player)
-	hideOthersPrompts(player)
+	sortPrompts(player)
 end
 
 return WaterUI
