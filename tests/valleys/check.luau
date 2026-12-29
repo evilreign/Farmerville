@@ -291,12 +291,14 @@ end)
 local alex, guest = person(), person()
 players = { alex, guest }
 admins[alex] = true
+cave.open = true
 Service.start()
+cave.open = false
 local early = 0
 for _, s in spawned do
 	early += if Valleys.zoneAt(s.at) :: number > 9 then 1 else 0
 end
-check("World 1 has its animals at once, the closed World 2 none", #spawned == 81 and early == 0, #spawned)
+check("World 1 has its animals at once, World 2 none until somebody comes, also when it is open", #spawned == 81 and early == 0, #spawned)
 
 walk(alex, World2Layout, 14, -120)
 check("an admin walks into the closed World 2, on its own ticket", since() == "entered 10" and #tickets == 1 and tickets[1] == 10 and alex:GetAttribute("World1Zone") == 10)
