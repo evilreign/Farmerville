@@ -1057,7 +1057,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					sell("SellHeldGood", { key = key })
 				end
 			end)
-			local setAll, allApi = choice(column, 3, "wood", function()
+			local setAll, allApi = choice(column, 3, "woodOff", function()
 				if confirming then
 					sell("SellAllGoods", { confirmed = true })
 				else
@@ -1065,7 +1065,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					refresh()
 				end
 			end)
-			local setAnimals, animalsApi = choice(column, 4, "wood", function()
+			local setAnimals, animalsApi = choice(column, 4, "woodOff", function()
 				SellAnimals.open(anchor, function()
 					TradingUI.openMenu(anchor)
 				end)
@@ -1082,11 +1082,10 @@ function TradingUI.openMenu(anchor: BasePart?)
 				heldApi.button.Visible = not confirming
 				animalsApi.button.Visible = not confirming
 				animalsApi.setEnabled(animals > 0 and not sending)
-				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "You have no animals to sell")
+				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "No animals in your inventory")
 				ordersApi.setEnabled(not sending)
 				heldApi.setEnabled(key ~= nil and not sending)
 				allApi.setEnabled(count > 0 and not sending)
-				allApi.setStyle(if confirming then "woodOff" else "wood")
 				if confirming then
 					words.Text = if ready > 0
 						then string.format("Sure about that? You could fill %s with these, and orders pay a lot more.", plural(ready, "order"))

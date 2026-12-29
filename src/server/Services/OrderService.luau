@@ -353,15 +353,14 @@ local function sellAnimals(player: any, payload: any): any
 		local kept = FarmAnimalService.keptBy(player, rec)
 		if kept then
 			return Net.fail(kept)
+		elseif rec.placed then
+			return Net.fail(rec.name .. " is on your farm. Put it in your inventory first.")
 		end
 		local class = AnimalInfo.sizeClass(rec.size)
 		price += Orders.animalPrice(AnimalInfo.speciesOf(rec.variant), class and class.id, rec.finish)
 		table.insert(recs, rec)
 	end
 	for _, rec in recs do
-		if rec.placed then
-			FarmAnimalService.toBag(player, rec)
-		end
 		AnimalService.remove(player, rec.uid)
 	end
 	-- Not LevelService.earnCoins: the rebirth bonus would make catching animals to sell them pay.
