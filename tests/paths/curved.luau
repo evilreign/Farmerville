@@ -55,6 +55,15 @@ loaded["src/shared/Config/Catalog"] = {
 		return { id = id, category = "Paths", size = roblox.Vector3.new(size, 0.4, size) }
 	end,
 }
+-- The same paths, all of them curved or those that `which` says.
+local function curved(paths, which: ((number) -> boolean)?): { any }
+	local out = {}
+	for i, p in paths do
+		out[i] = table.clone(p)
+		out[i].curved = not which or which(i)
+	end
+	return out
+end
 local PathLayers = run("src/shared/PathLayers")
 local PathShape = run("src/shared/PathShape")
 local PathFaces = run("src/shared/PathFaces")
@@ -97,7 +106,7 @@ local function arch(id: string, turn: number, far: number, count: number, x: num
 end
 
 local WAY = { "xxx..", "..x..", "..xxx", "....x", "....x" }
-local scenes: { { name: string, paths: { any }, loose: boolean? } } = {
+local scenes: { { name: string, paths: { any }, loose: boolean?, which: ((number) -> boolean)? } } = {
 	{ name = "one tile", paths = map("land_path_gravel", { "x" }) },
 	{ name = "a path with bends", paths = map("land_path_gravel", WAY) },
 	{ name = "steps", paths = map("path_dirt", { "xx...", ".xx..", "..xx.", "...xx" }) },
@@ -116,6 +125,19 @@ local scenes: { { name: string, paths: { any }, loose: boolean? } } = {
 	{ name = "turned bit by bit", paths = arch("land_path_cobble", 15, 7, 9), loose = true },
 	{ name = "turned more", paths = arch("path_dirt", 30, 8, 5), loose = true },
 }
+
+-- Every scene again with every other tile curved, and with the first ones.
+for n = 1, #scenes do
+	local one = scenes[n]
+	if #one.paths > 1 then
+		table.insert(scenes, { name = one.name .. ", every other tile", paths = one.paths, loose = one.loose, which = function(i)
+			return i % 2 == 0
+		end })
+		table.insert(scenes, { name = one.name .. ", one tile", paths = one.paths, loose = one.loose, which = function(i)
+			return i == 3
+		end })
+	end
+end
 
 local function covers(faces, x: number, z: number): boolean
 	for _, face in faces do
@@ -188,7 +210,7 @@ for _, scene in scenes do
 	local paths = scene.paths
 	local lifts = PathLayers.lifts(paths)
 	local straight = PathShape.join(paths, lifts)
-	local round = PathShape.join(paths, lifts, nil, true)
+	local round = PathShape.join(curved(paths, scene.which), lifts)
 	local before, after = faces(paths, straight), faces(paths, round)
 	local x1, z1, x2, z2 = math.huge, math.huge, -math.huge, -math.huge
 	for _, p in paths do
@@ -319,6 +341,34 @@ for _, scene in film do
 	end
 end
 
+-- One tile of a path with two bends: only what is round it changes.
+do
+	local paths = map("land_path_gravel", WAY)
+	local lifts = PathLayers.lifts(paths)
+	local straight = faces(paths, PathShape.join(paths, lifts))
+	for i, p in paths do
+		local round = PathShape.join(curved(paths, function(n)
+			return n == i
+		end), lifts)
+		local all = faces(paths, round)
+		local far, own = 0, 0
+		for x = -8.1, 44, 0.71 do
+			for z = -8.1, 44, 0.71 do
+				if next(shows(paths, straight, x, z)) ~= next(shows(paths, all, x, z)) then
+					local away = math.max(math.abs(x - p.x), math.abs(z - p.z))
+					if away > 8.01 then
+						far += 1
+					else
+						own += 1
+					end
+				end
+			end
+		end
+		local corner = i == 1 or i == 3 or i == 5 or i == 7 or i == 9
+		check("only tile " .. i .. " is curved", far == 0 and (own > 0) == corner and (round[i].curved ~= nil) == corner, own)
+	end
+end
+
 -- A big farm.
 do
 	local seed = 5
@@ -346,7 +396,7 @@ do
 	local known = {}
 	local straight = PathShape.join(paths, lifts, known)
 	local t = os.clock()
-	local round = PathShape.join(paths, lifts, known, true)
+	local round = PathShape.join(curved(paths), lifts, known)
 	local took = (os.clock() - t) * 1000
 	t = os.clock()
 	PathShape.join(paths, lifts, known)

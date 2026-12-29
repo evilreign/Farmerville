@@ -6,9 +6,9 @@
 -- Only the outside of the whole shape gets an edge, and where two kinds meet a soft strip runs
 -- over the seam.
 --
---   PathShape.join(paths, lifts, known?, curved?)   what to draw for each path (see Shape). `known` is a
+--   PathShape.join(paths, lifts, known?)   what to draw for each path (see Shape). `known` is a
 --                                table that the caller keeps between calls: it makes them quick.
---                                `curved`: with round corners and bends (PathCurves)
+--                                Paths with `curved` get round corners and bends (PathCurves)
 --   PathShape.alone(size, id?)       what to draw for one path that touches nothing
 --   PathShape.triangles(face)      a face as right-angled triangles
 --
@@ -274,7 +274,7 @@ local function fillHoles(paths: { Record }, shapes: { [number]: Shape? })
 	end
 end
 
-function PathShape.join(paths: { Record }, lifts: { number }, known: Known?, curved: boolean?): { Shape? }
+function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { Shape? }
 	local count = #paths
 	local shown = {}
 	for i in paths do
@@ -486,6 +486,10 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?, cur
 				end
 			end
 		end
+	end
+	local curved = false
+	for _, i in shown do
+		curved = curved or (paths[i] :: any).curved == true
 	end
 	if curved then
 		PathCurves.round(paths, out :: any, first, kind, sizeOf)

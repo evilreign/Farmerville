@@ -346,7 +346,7 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 	ui:setPad(pad)
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
 	if string.find(s[1], "_paths$") then
-		State.current.curvedPaths = true
+		ui:setCurves(true)
 		fire(find(find(ui.gui, "Tabs"), "Path"), "Activated")
 	end
 	if s[1] == "phone_fence" or s[1] == "console_fence" then
@@ -369,8 +369,7 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 		screen:Destroy()
 	end
 	film[s[1]] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(ui.gui) }
-	if State.current.curvedPaths then
-		State.current.curvedPaths = false
+	if string.find(s[1], "_paths$") then
 		fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
 	end
 	local touch, placing = s[5], s[6] == "place"
