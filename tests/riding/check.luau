@@ -1005,11 +1005,11 @@ end
 
 print("-- legs ahead, on a slope")
 do
-	local flat, uphill = Riding.seat(Animals.build("Hippo_Grey", 8)), Riding.seat(Animals.build("Horse_Bay", 8))
+	local flat, uphill = Riding.seat(Animals.build("Hippo_Grey", 8)), Riding.seat(Animals.build("Giraffe_Tan", 8))
 	local _, none = Riding.pose(flat)
 	local _, up, k = Riding.pose(uphill)
 	check("a hippo's back is about level", math.abs(flat.slope) < 10, flat.slope)
-	check("a giant horse's goes up ahead: so do the legs", up == "Mount_Uphill" and k > 0.2 and k <= 1, `{up} {k}`)
+	check("a giant giraffe's goes up ahead: so do the legs", up == "Mount_Uphill" and k > 0.2 and k <= 1, `{up} {k}`)
 	check("  legs down its sides don't care", Riding.seat(Animals.build("Horse_Bay", 1)).slope == 0 and none ~= "Mount_Close")
 	-- Every passenger sits on its back as it is right there, not on a line between two measured places.
 	local worst, which = 0, ""
