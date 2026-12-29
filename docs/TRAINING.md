@@ -230,6 +230,7 @@ Everyone who isn't racing also sees a racer's rooster and the obstacles they mee
 the oval from the race's seed, for the three racers nearest the camera (one on a touch screen: `FULL`).
 They are up 170 studs ahead of the racer (`AHEAD`), past the finish line too when Auto is on (`RaceNext`).
 What the racer has passed stays up for another 80 studs (`BEHIND`), about three seconds, and for three seconds after the finish (`LINGER`).
+All of them fade in and out, for a second each (`FADE`).
 `RaceFollow.luau` works out what was hit and which corn was taken from how the character moves, so nothing is sent for it. The server puts the race's number,
 course and start time on the racer as Player attributes (`Race`, `RaceTier`, `RaceSeed`, `RaceNext`, `RaceRolling`, `RaceBegan`), and
 each screen works out how far the rooster is with `RoosterRace.roosterAt`. The start time is

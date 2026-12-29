@@ -51,6 +51,9 @@ local function make(class: string)
 		self.Pivot = cf
 	end
 	function t:AddTag() end
+	function t:GetDescendants()
+		return self.parts or {}
+	end
 	function t:Destroy()
 		alive[self] = nil
 	end
@@ -99,6 +102,9 @@ local stubs: { [string]: any } = {
 	["src/shared/Training/Models"] = { race = function(_, piece, at)
 		local model = make("Model")
 		model.Name, model.Pivot = piece, at
+		local part = make("Part")
+		part.LocalTransparencyModifier = 0
+		model.parts = { part }
 		return model
 	end },
 	["src/client/AnimalAnimator"] = { setOverride = function() end },
@@ -309,10 +315,17 @@ end
 local passed: { [any]: number } = {}
 local soonest = math.huge
 local known: { [any]: boolean } = {}
+local lastClear: { [any]: number } = {} -- how clear each obstacle was the frame before
+local popped = 0 -- obstacles that came or went at once
 local nearest = math.huge -- how close to a racer something appeared, once they had set off
 local function watch(racers: { any }, seconds: number, auto: boolean, from: number?): (number, number)
 	local most, tumbled = 0, 0
 	local down: { [any]: boolean } = {}
+	for t in lastClear do
+		if not alive[t] then
+			lastClear[t] = nil -- between two times of watching
+		end
+	end
 	local began = clock
 	while clock - began < seconds do
 		clock += 1 / 60
@@ -348,6 +361,23 @@ local function watch(racers: { any }, seconds: number, auto: boolean, from: numb
 				end
 			end
 		end
+		for t, was in lastClear do
+			if not alive[t] then
+				if was < 0.85 then -- what was taken fades quickly
+					popped += 1
+				end
+				lastClear[t] = nil
+			end
+		end
+		for t in alive do
+			if t.parts then
+				local is = t.parts[1].LocalTransparencyModifier
+				if math.abs(is - (lastClear[t] or 1)) > 0.09 then
+					popped += 1
+				end
+				lastClear[t] = is
+			end
+		end
 		local up = 0
 		for t in alive do
 			if t.ClassName == "Model" and t.Pivot and t.Name ~= "Model" and t.Name ~= "WatchedRooster" then
@@ -372,7 +402,7 @@ for _, tier in { 1, 9, 18 } do
 		local name = `course {tier}, {if careless > 0 then "careless" else "careful"}: `
 		check(name .. "races on Auto", racer.races >= 2, racer.races)
 		check(name .. "no arrows over them", count("BillboardGui") == 0)
-		check(name .. "obstacles show, but not many", most >= 12 and most <= 32, most)
+		check(name .. "obstacles show, but not many", most >= 12 and most <= 40, most)
 		if careless > 0 then
 			check(name .. "what they run into falls over", racer.hits > 3 and tumbled > 0 and tumbled <= racer.hits + 1, `{tumbled}, and they hit {racer.hits} things, puddles too`)
 		end
@@ -387,6 +417,11 @@ for _, tier in { 1, 9, 18 } do
 		check(name .. "what is up stays for three seconds after they stop", left > 0 and things() > 0, `{left}, then {things()}`)
 		clock += 0.2
 		frame(1 / 60)
+		check(name .. "and then fades", things() > 0)
+		for _ = 1, 62 do
+			clock += 1 / 60
+			frame(1 / 60)
+		end
 		check(name .. "nothing is left behind", things() == 0)
 	end
 end
@@ -409,6 +444,7 @@ do
 	local most = watch(many, 20, true)
 	check("with seven racers the obstacles stay few", most <= 96, most)
 	check("what they pass stays up for two seconds or more", soonest >= 2 and soonest < math.huge, soonest)
+	check("everything fades in and out", popped == 0, popped)
 	me.attributes.Race = 5
 	frame(1 / 60)
 	check("none of it while you race yourself", things() == 0 and count("Model", "WatchedRooster") == 0)
