@@ -27,7 +27,7 @@ Changelog.LIST = {
 			"Glowcap Grove, Amber Tusk and Eternal Sun fences for Exotic, Ancient and Divine animals.",
 			"World 1 now fits 7 farms, with clearer views and more scenery.",
 			"Curved paths! Press Curved when you build for round corners.",
-			"Wave and dance! Press C or the waving farmer by your coins.",
+			"Wave and dance! Press C or the Emotes button on the right.",
 			"Watch others race and ride bulls, with their arrows above them.",
 			"Your mount comes along to My Farm and Market, and riders no longer slide around.",
 			"Help your neighbors: pour your bucket into their water troughs.",
