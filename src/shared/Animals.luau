@@ -867,7 +867,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 462, strength = 483 },
 		eyes = { left = Vector3.new(-0.474, 1.115, 0.713), right = Vector3.new(0.474, 1.115, 0.713), radius = 0.145, restLeft = Vector3.new(-0.474, 0.574, -1.192), restRight = Vector3.new(0.474, 0.574, -1.192) },
-		neck = { centre = Vector3.new(0, -0.713, -0.983), axis = Vector3.new(0, 0.589, 0.808), radius = 0.960, noose = 1.057, restCentre = Vector3.new(0, -0.89, 0.825), restAxis = Vector3.new(0, 0.732, -0.682), base = { bone = "Neck", restCentre = Vector3.new(-0.000, 0.393, -0.719), restAxis = Vector3.new(0.000, 0.594, -0.804), noose = 1.051, wide = 0.83, head = Vector3.new(0.002, -0.091, -1.645), headRadius = 1.062, land = 1.2 } },
+		neck = { centre = Vector3.new(0, -0.713, -0.983), axis = Vector3.new(0, 0.589, 0.808), radius = 0.960, noose = 1.057, restCentre = Vector3.new(0, -0.89, 0.825), restAxis = Vector3.new(0, 0.732, -0.682), base = { bone = "Neck", restCentre = Vector3.new(-0.000, 0.393, -0.719), restAxis = Vector3.new(0.000, 0.551, -0.834), noose = 1.051, wide = 0.83, head = Vector3.new(0.002, -0.091, -1.645), headRadius = 1.062, land = 1.2 } },
 		clipIds = {},
 	},
 	Arthropleura = {
@@ -979,7 +979,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 592, strength = 616 },
 		eyes = { left = Vector3.new(-0.26, 0.983, 0.257), right = Vector3.new(0.26, 0.983, 0.257), radius = 0.098, restLeft = Vector3.new(-0.26, 0.338, -0.958), restRight = Vector3.new(0.26, 0.338, -0.958) },
-		neck = { centre = Vector3.new(0, -0.486, -0.39), axis = Vector3.new(0, 0.62, 0.785), radius = 1.594, noose = 1.235, restCentre = Vector3.new(0, -0.429, 0.452), restAxis = Vector3.new(0, 0.834, -0.552) },
+		neck = { centre = Vector3.new(0, -0.486, -0.39), axis = Vector3.new(0, 0.62, 0.785), radius = 1.594, noose = 1.418, across = true, wide = 0.80, restCentre = Vector3.new(0, -0.429, 0.452), restAxis = Vector3.new(0, 0.834, -0.552) },
 		clipIds = {},
 	},
 	WoollyMammoth = {
