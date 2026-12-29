@@ -81,7 +81,7 @@ def build_model(pack, name):
         for e in site.extras:
             for o in e():
                 parts[o.name.split(".")[0]] = o
-    if site:                                                 # things that dig into the ground end at the ground
+    if site and not getattr(site, "below", False):          # things that dig into the ground end at the ground
         for o in parts.values():
             for v in o.data.vertices:
                 v.co.z = max(v.co.z, 0.0)
