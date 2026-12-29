@@ -1393,6 +1393,9 @@ GROUND = {"Trail": ((196, 150, 98), (222, 186, 128)), "Town": ((146, 109, 76), (
           "Castle": ((150, 144, 156), (112, 104, 122)), "Space": ((74, 58, 128), (36, 28, 74))}
 
 
+BRIGHT = {"Ice", "Cloud", "Diamond"}
+
+
 def flat(name, rgb, glow=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -1434,7 +1437,7 @@ def preview(look):
             c.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(yaw, 4, "Z")
 
     SA.setup_preview_scene((1600, 900), 10 if WP.DRAFT else 28)
-    if look in ("Ice", "Cloud", "Diamond"):                 # snow in full sun is only white
+    if look in BRIGHT:                                      # snow in full sun is only white
         bpy.context.scene.view_settings.exposure -= 0.8
     for o in bpy.context.scene.objects:
         if o.type == "MESH" and max(o.dimensions) > 60 and not o.hide_render:

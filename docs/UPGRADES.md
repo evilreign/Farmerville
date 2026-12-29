@@ -119,7 +119,7 @@ and these have to move with it. Nothing bought with coins can be sold back.
 
 The first better well is meant to take a while: it is a goal for after the first hour, by the table above.
 
-- The bull and the rooster race have 17 coin upgrades each, two for every zone of World 1, bought at the minigame itself
+- The bull and the rooster race have 35 coin upgrades each, two for every zone of World 1 and 18 for World 2, bought at the minigame itself
   (docs/TRAINING.md).
 - Tiers are bought in order and never lost, not even by a rebirth.
 - Lassos and boots multiply with the rebirth bonus (docs/LEVELS.md).

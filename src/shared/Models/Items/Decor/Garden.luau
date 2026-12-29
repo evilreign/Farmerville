@@ -497,14 +497,16 @@ items.deco_sundial = function(model: Model, size: Vector3, rng: Random)
 end
 
 -------------------------------------------------------------------------------
--- Epic: Victorian Greenhouse (14 x 13 x 10)
+-- Epic: Victorian Greenhouse (14 x 13.5 x 10)
 -------------------------------------------------------------------------------
 items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 	local white = PAL.whiteIron
 	local brick = rgb(150, 84, 62)
 	local lime = rgb(214, 206, 188)
 	local fx, fz = 6.25, 4.25 -- frame lines
-	local plinthH, eaveY, ridgeY = 1.4, 7.0, 11.2
+	local plinthH, eaveY, ridgeY = 1.4, 8.9, 12.2
+	local doorX, doorY, railY = 2.25, 6.95, 5.4 -- half the doorway, the bar over it, the rail round the walls
+	local sideW, sideX = fx - doorX, (fx + doorX) / 2 -- the walls beside the door
 	local glassProps = { Transparency = 0.6, Reflectance = 0.08, CastShadow = false }
 	local glassCol = rgb(206, 228, 222)
 
@@ -516,8 +518,8 @@ items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 		{ V3(13, plinthH, 0.5), V3(0, 0, fz) },
 		{ V3(0.5, plinthH, 8), V3(-fx, 0, 0) },
 		{ V3(0.5, plinthH, 8), V3(fx, 0, 0) },
-		{ V3(4.95, plinthH, 0.5), V3(-3.775, 0, -fz) },
-		{ V3(4.95, plinthH, 0.5), V3(3.775, 0, -fz) },
+		{ V3(sideW, plinthH, 0.5), V3(-sideX, 0, -fz) },
+		{ V3(sideW, plinthH, 0.5), V3(sideX, 0, -fz) },
 	}
 	for _, w in walls do
 		box(model, w[1], CF(w[2] + V3(0, plinthH / 2, 0)), vary(brick, rng, 0.01, 0.04, 0.05), M.Brick)
@@ -530,10 +532,10 @@ items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 	box(model, V3(12.5, gh, 0.1), CF(0, gy, fz), glassCol, M.Glass, false, glassProps)
 	box(model, V3(0.1, gh, 8.5), CF(-fx, gy, 0), glassCol, M.Glass, false, glassProps)
 	box(model, V3(0.1, gh, 8.5), CF(fx, gy, 0), glassCol, M.Glass, false, glassProps)
-	box(model, V3(4.95, gh, 0.1), CF(-3.775, gy, -fz), glassCol, M.Glass, false, glassProps)
-	box(model, V3(4.95, gh, 0.1), CF(3.775, gy, -fz), glassCol, M.Glass, false, glassProps)
+	box(model, V3(sideW, gh, 0.1), CF(-sideX, gy, -fz), glassCol, M.Glass, false, glassProps)
+	box(model, V3(sideW, gh, 0.1), CF(sideX, gy, -fz), glassCol, M.Glass, false, glassProps)
 	-- stained glass over the door (Epic violet)
-	box(model, V3(2.6, eaveY - 4.7, 0.1), CF(0, (eaveY + 4.7) / 2, -fz), rgb(150, 110, 196), M.Glass, false, { Transparency = 0.4, Reflectance = 0.06 })
+	box(model, V3(2 * doorX, eaveY - doorY, 0.1), CF(0, (eaveY + doorY) / 2, -fz), rgb(150, 110, 196), M.Glass, false, { Transparency = 0.4, Reflectance = 0.06 })
 	-- white iron posts
 	local postH = eaveY - plinthH
 	local postY = plinthH + postH / 2
@@ -541,7 +543,7 @@ items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 		local x = -fx + i * (2 * fx / 6)
 		box(model, V3(0.22, postH, 0.22), CF(x, postY, fz), white, M.Metal, "nc")
 	end
-	for _, x in { -fx, -3.8, -1.3, 1.3, 3.8, fx } do
+	for _, x in { -fx, -4.2, -doorX, doorX, 4.2, fx } do
 		box(model, V3(0.22, postH, 0.22), CF(x, postY, -fz), white, M.Metal, "nc")
 	end
 	for _, sx in { -1, 1 } do
@@ -550,10 +552,13 @@ items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 		end
 	end
 	-- transoms
-	box(model, V3(12.5, 0.14, 0.16), CF(0, 4.6, fz), white, M.Metal, true)
-	box(model, V3(0.16, 0.14, 8.5), CF(-fx, 4.6, 0), white, M.Metal, true)
-	box(model, V3(0.16, 0.14, 8.5), CF(fx, 4.6, 0), white, M.Metal, true)
-	box(model, V3(12.5, 0.2, 0.2), CF(0, 4.6, -fz), white, M.Metal, true)
+	box(model, V3(12.5, 0.14, 0.16), CF(0, railY, fz), white, M.Metal, true)
+	box(model, V3(0.16, 0.14, 8.5), CF(-fx, railY, 0), white, M.Metal, true)
+	box(model, V3(0.16, 0.14, 8.5), CF(fx, railY, 0), white, M.Metal, true)
+	for _, sx in { -1, 1 } do
+		box(model, V3(sideW, 0.14, 0.16), CF(sx * sideX, railY, -fz), white, M.Metal, true)
+	end
+	box(model, V3(2 * doorX, 0.2, 0.2), CF(0, doorY, -fz), white, M.Metal, true)
 	-- top plates
 	box(model, V3(12.8, 0.25, 0.32), CF(0, eaveY, fz), white, M.Metal, "nc")
 	box(model, V3(12.8, 0.25, 0.32), CF(0, eaveY, -fz), white, M.Metal, "nc")
@@ -589,17 +594,17 @@ items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 	end
 	-- glazed doors, open inward
 	for _, s in { -1, 1 } do
-		local hinge = CF(s * 1.3, 0.25, -fz) * ANG(0, rad(s * 70), 0)
+		local hinge = CF(s * doorX, 0.25, -fz) * ANG(0, rad(s * 88), 0)
 		local function leaf(cf)
-			return hinge * CF(-s * 0.6, 0, 0) * cf
+			return hinge * CF(-s * 1.05, 0, 0) * cf
 		end
-		box(model, V3(1.2, 0.9, 0.08), leaf(CF(0, 0.45, 0)), white, M.Metal, "nc")
-		box(model, V3(1.2, 0.12, 0.08), leaf(CF(0, 4.2, 0)), white, M.Metal, true)
-		box(model, V3(0.1, 4.2, 0.08), leaf(CF(-s * 0.55, 2.1, 0)), white, M.Metal, true)
-		box(model, V3(1.0, 3.2, 0.05), leaf(CF(0, 2.5, 0)), glassCol, M.Glass, true, glassProps)
-		ball(model, 0.12, leaf(CF(-s * 0.45, 2.0, -0.08)), PAL.brass, M.Metal, true)
+		box(model, V3(2.1, 0.9, 0.08), leaf(CF(0, 0.45, 0)), white, M.Metal, "nc")
+		box(model, V3(2.1, 0.12, 0.08), leaf(CF(0, 6.4, 0)), white, M.Metal, true)
+		box(model, V3(0.1, 6.4, 0.08), leaf(CF(-s * 1.0, 3.2, 0)), white, M.Metal, true)
+		box(model, V3(1.9, 5.4, 0.05), leaf(CF(0, 3.6, 0)), glassCol, M.Glass, true, glassProps)
+		ball(model, 0.12, leaf(CF(-s * 0.9, 2.8, -0.08)), PAL.brass, M.Metal, true)
 	end
-	box(model, V3(2.8, 0.25, 0.7), CF(0, 0.125, -4.65), lime, M.Limestone)
+	box(model, V3(2 * doorX + 0.2, 0.25, 0.7), CF(0, 0.125, -4.65), lime, M.Limestone)
 	-- potting benches
 	box(model, V3(10, 0.15, 1.4), CF(0, 2.6, 3.3), vary(PAL.oak, rng), M.WoodPlanks)
 	box(model, V3(10, 0.1, 1.2), CF(0, 0.95, 3.3), vary(PAL.oak, rng), M.WoodPlanks, true)
@@ -630,9 +635,9 @@ items.deco_greenhouse = function(model: Model, size: Vector3, rng: Random)
 		ball(model, 1.1, V3(4.8 + math.cos(a) * 0.45, 1.9 + (i % 2) * 0.3, -2.8 + math.sin(a) * 0.45), vary(PAL.leafLight, rng), M.LeafyGrass, true)
 	end
 	-- hanging basket
-	rod(model, V3(1.5, ridgeY - 0.1, 0), V3(1.5, 8.6, 0), 0.05, PAL.iron, M.Metal, true)
-	ball(model, 0.9, V3(1.5, 8.2, 0), rgb(120, 88, 58), M.Fabric, true)
-	ball(model, 0.8, V3(1.5, 7.75, 0.1), vary(PAL.leaf, rng), M.LeafyGrass, true)
+	rod(model, V3(1.5, ridgeY - 0.1, 0), V3(1.5, 9.8, 0), 0.05, PAL.iron, M.Metal, true)
+	ball(model, 0.9, V3(1.5, 9.4, 0), rgb(120, 88, 58), M.Fabric, true)
+	ball(model, 0.8, V3(1.5, 8.95, 0.1), vary(PAL.leaf, rng), M.LeafyGrass, true)
 	-- copper watering can
 	local copper = rgb(184, 115, 51)
 	cyl(model, 0.7, 0.6, CF(-1.6, 0.55, -2.4), copper, M.Metal, true)

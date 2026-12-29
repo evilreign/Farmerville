@@ -362,15 +362,16 @@ end
 local Themes = load("src/shared/Training/RaceThemes")
 for tier, look in load("src/shared/Training/BullModels").LOOKS do
 	table.clear(aimed)
-	for _, kind in { "strength", "speed" } do
-		load("src/client/Training/Faces").portrait(playerGui, kind, tier, {}):Destroy()
-	end
-	local bull, bird = aimed[1], aimed[2]
-	check(
-		string.format("faces of tier %d", tier),
-		bull.spot ~= nil and bull.spot.Y > 4 and bull.spot.Z < -3.5 and bull.height > 3 and bull.height < 4.5 and bird.name == Themes[tier].chicken and bird.spot ~= nil and bird.spot.Z < 0 and bird.height < 1,
-		look.model .. ", " .. bird.name
-	)
+	load("src/client/Training/Faces").portrait(playerGui, "strength", tier, {}):Destroy()
+	local bull = aimed[1]
+	check(string.format("face of bull %d", tier), bull.spot ~= nil and bull.spot.Y > 4 and bull.spot.Z < -3.5 and bull.height > 3 and bull.height < 4.5, look.model)
+end
+-- (World 2's wear tall things on their heads, so theirs show more.)
+for tier, theme in Themes do
+	table.clear(aimed)
+	load("src/client/Training/Faces").portrait(playerGui, "speed", tier, {}):Destroy()
+	local bird = aimed[1]
+	check(string.format("face of rooster %d", tier), bird.name == theme.chicken and bird.spot ~= nil and bird.spot.Z < 0 and bird.height < 1.35, bird.name)
 end
 
 -- A computer.
