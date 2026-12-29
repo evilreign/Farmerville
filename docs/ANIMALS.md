@@ -75,6 +75,11 @@ species.
 | Glowcap Stag | `GlowcapStag_MossGreen`, `GlowcapStag_MoonWhite`, `GlowcapStag_DarkBrown`, `GlowcapStag_BlueGlow` | `GlowcapStag_<Clip>` |
 | Iguanodon | `Iguanodon_FernGreen`, `Iguanodon_Brown`, `Iguanodon_Grey`, `Iguanodon_DarkStriped` | `Iguanodon_<Clip>` |
 | Arthropleura | `Arthropleura_RustBrown`, `Arthropleura_BlackAndGold`, `Arthropleura_MossGreen`, `Arthropleura_DarkRed` | `Arthropleura_<Clip>` |
+| Leaellynasaura | `Leaellynasaura_Brown`, `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice` | `Leaellynasaura_<Clip>` |
+| Dire wolf | `DireWolf_Grey`, `DireWolf_Rust`, `DireWolf_Black`, `DireWolf_Cream` | `DireWolf_<Clip>` |
+| Woolly rhino | `WoollyRhino_Brown`, `WoollyRhino_Ginger`, `WoollyRhino_Sandy`, `WoollyRhino_Dark` | `WoollyRhino_<Clip>` |
+| Yeti | `Yeti_Snow`, `Yeti_Smoke`, `Yeti_Rust`, `Yeti_Ice` | `Yeti_<Clip>` |
+| Woolly mammoth | `WoollyMammoth_Brown`, `WoollyMammoth_Ginger`, `WoollyMammoth_Dark`, `WoollyMammoth_Blond` | `WoollyMammoth_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -228,13 +233,21 @@ having the diamond look redesigned. The microraptor is feathered, after recreati
 comes from a gloss map (`assets/textures/Arthropleura_Gloss.png`), which is inside its file. It has
 20 broad smooth plates instead of the real 28 to 32 knobbly ones: rows of small dark gaps and bumps upset people with trypophobia.
 
+### The Frozen Vault animals (World 2, zone 6)
+
+Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, and `FarmPack_GoldWorld2Z6.glb` from
+`assets/Finishes/`. Leave their `_Diamond.glb` files out for now: Alex is having the diamond look redesigned. They have no gold bodies: without
+their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
+`assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
+
 ### The Mine Entrance animals (World 2, zone 1)
 
 Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in the first four zones of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in zones 1 to 4 and 6 of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### See them move
@@ -652,6 +665,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # World 2, zone 4: microraptor, psittacosaurus, iguanodon (dino_common.py, w2z4_mesh.py), glowcap_stag (gem_common.py) and
 # arthropleura (zone8_common.py).
 /tmp/bvenv/bin/python assets/blender/iguanodon.py --preview
+# World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
+# their Blink, except the woolly rhino's: w2z6_blink.py
+/tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

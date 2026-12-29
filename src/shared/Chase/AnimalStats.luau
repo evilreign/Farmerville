@@ -698,6 +698,56 @@ AnimalStats.SPECIES = {
 	},
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
+	Leaellynasaura = {
+		cinematic = {
+			displayName = "Wild Leaellynasaura",
+			dustColor = Color3.fromRGB(206, 218, 230),
+			buck = 0.6,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Mostly tail, and quick with it",
+		},
+	},
+	DireWolf = {
+		cinematic = {
+			displayName = "Wild Dire Wolf",
+			dustColor = Color3.fromRGB(198, 212, 226),
+			buck = 0.85,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Winter runs with the pack",
+		},
+	},
+	WoollyRhino = {
+		cinematic = {
+			displayName = "Wild Woolly Rhino",
+			dustColor = Color3.fromRGB(202, 214, 226),
+			buck = 1.0,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "An ice age with a horn on it",
+		},
+	},
+	Yeti = {
+		cinematic = {
+			displayName = "Wild Yeti",
+			dustColor = Color3.fromRGB(212, 222, 234),
+			buck = 0.9,
+			weave = 0.35,
+			chaseSpeedScale = 1.0,
+			tagline = "Nobody will believe you",
+		},
+	},
+	WoollyMammoth = {
+		cinematic = {
+			displayName = "Wild Woolly Mammoth",
+			dustColor = Color3.fromRGB(204, 214, 224),
+			buck = 0.9,
+			weave = 0.15,
+			chaseSpeedScale = 1.0,
+			tagline = "The ice remembers its steps",
+		},
+	},
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)

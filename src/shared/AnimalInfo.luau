@@ -630,6 +630,46 @@ AnimalInfo.SPECIES = {
 	},
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
+	Leaellynasaura = {
+		space = 11,
+		maxWater = 55,
+		maxFood = 65,
+		waterPerHour = 17,
+		foodPerHour = 13,
+		growSeconds = 1125,
+	},
+	DireWolf = {
+		space = 20,
+		maxWater = 120,
+		maxFood = 140,
+		waterPerHour = 34,
+		foodPerHour = 30,
+		growSeconds = 1140,
+	},
+	WoollyRhino = {
+		space = 43,
+		maxWater = 180,
+		maxFood = 210,
+		waterPerHour = 50,
+		foodPerHour = 42,
+		growSeconds = 1155,
+	},
+	Yeti = {
+		space = 28,
+		maxWater = 150,
+		maxFood = 180,
+		waterPerHour = 42,
+		foodPerHour = 36,
+		growSeconds = 1170,
+	},
+	WoollyMammoth = {
+		space = 47,
+		maxWater = 225,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1185,
+	},
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)

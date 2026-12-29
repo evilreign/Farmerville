@@ -100,7 +100,7 @@ def measure(b, force=None):
     return dict(b=b,ch=ch,s=pick['s'],C=pick['C'],ax=pick['ax'],R=R,req=pick['req'],ref=ref,bone=bone,bonePos=bp,J=J,m=m,out=out)
 
 F={"Horse":("Horse_Bay",0.28),"Donkey":("Donkey_Grey",0.25),"Zebra":("Zebra_Brown",0.28),"Llama":("Llama_Black",0.32),"Giraffe":("Giraffe_Dark",0.25),"Gazelle":("Gazelle_Dama",0.4),"Emu":("Emu_Brown",0.2),"Ostrich":("Ostrich_Black",0.2),"Flamingo":("Flamingo_Pink",0.25),"Chicken":("Chicken_White",0.5),"Turkey":("Turkey_White",0.55),"Duck":("Duck_White",0.38),"Compsognathus":("Compsognathus_Chestnut",0.25),"Gallimimus":("Gallimimus_Brown",0.3),"Plateosaurus":("Plateosaurus_Olive",0.1),"Dodo":("Dodo_Grey",0.35),"IrishElk":("IrishElk_Chestnut",0.4),
-    "Microraptor":("Microraptor_NightBlue",0.25),"Psittacosaurus":("Psittacosaurus_MossBrown",0.3),"GlowcapStag":("GlowcapStag_MossGreen",0.4),"Iguanodon":("Iguanodon_FernGreen",0.3)}
+    "Microraptor":("Microraptor_NightBlue",0.25),"Psittacosaurus":("Psittacosaurus_MossBrown",0.3),"GlowcapStag":("GlowcapStag_MossGreen",0.4),"Iguanodon":("Iguanodon_FernGreen",0.3),"Leaellynasaura":("Leaellynasaura_Brown",0.25)}
 f=lambda a:", ".join(f"{x:.3f}" for x in a)
 LAND_ABOVE, OPEN = 1.5, 1.6
 ANTLERS={"IrishElk": 0.45, "GlowcapStag": 0.45}  # studs above the Head joint where they start: not part of the head's ball

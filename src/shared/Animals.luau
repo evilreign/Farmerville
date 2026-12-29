@@ -127,6 +127,7 @@ export type Species = {
 	--   Zone 1 (Mine Entrance)     270-306, strength 275-310  Skunk, RedFox, BighornSheep, Wolverine, Cougar
 	--   Zone 2 (Gem Tunnels)       308-352, strength 315-350  Dodo, Procoptodon, IrishElk, Andrewsarchus, Megatherium
 	--   Zone 3 (The Breakthrough)  350-402, strength 355-400  Compsognathus, Protoceratops, Gallimimus, Plateosaurus, Kentrosaurus
+	--   Zone 6 (Frozen Vault)      580-625, strength 574-630  Leaellynasaura, DireWolf, WoollyRhino, Yeti, WoollyMammoth
 	-- The weakest animal of a zone is always stronger than the strongest one of the zone before
 	-- (Alex; tests/zone_strength). So World 2's first zone starts above 270 (docs/CHASE.md).
 	stats: { speed: number, strength: number },
@@ -881,6 +882,61 @@ Animals.SPECIES = {
 	},
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
+	Leaellynasaura = {
+		walkSpeed = 2.55,
+		runSpeed = 7.87,
+		fleeSpeed = 12.74,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 608, strength = 574 },
+		eyes = { left = Vector3.new(-0.151, 0.453, 0.094), right = Vector3.new(0.151, 0.453, 0.094), radius = 0.077, restLeft = Vector3.new(-0.151, 0.051, -0.46), restRight = Vector3.new(0.151, 0.051, -0.46) },
+		neck = { centre = Vector3.new(0, -0.116, -0.304), axis = Vector3.new(0, 0.365, 0.931), radius = 0.212, noose = 0.234, restCentre = Vector3.new(0, -0.292, 0.144), restAxis = Vector3.new(0, 0.892, -0.451), base = { bone = "Neck", restCentre = Vector3.new(-0.010, 0.076, -0.187), restAxis = Vector3.new(0.000, 0.731, -0.682), noose = 0.266, head = Vector3.new(0.000, -0.020, -0.346), headRadius = 0.302, land = 0.8 } },
+		clipIds = {},
+	},
+	DireWolf = {
+		walkSpeed = 3.20,
+		runSpeed = 11.41,
+		fleeSpeed = 22.96,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 625, strength = 588 },
+		eyes = { left = Vector3.new(-0.252, 0.678, 0.074), right = Vector3.new(0.252, 0.678, 0.074), radius = 0.094116, restLeft = Vector3.new(-0.252, 0.074, -0.678), restRight = Vector3.new(0.252, 0.074, -0.678) },
+		neck = { centre = Vector3.new(0, -0.52, -0.534), axis = Vector3.new(0, 0.8, 0.6), radius = 0.919, noose = 0.947, wide = 0.80, restCentre = Vector3.new(0, -0.534, 0.52), restAxis = Vector3.new(0, 0.6, -0.8) },
+		clipIds = {},
+	},
+	WoollyRhino = {
+		walkSpeed = 2.43,
+		runSpeed = 9.29,
+		fleeSpeed = 18.46,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 585, strength = 602 },
+		eyes = { left = Vector3.new(-0.745, 1.966, -0.054), right = Vector3.new(0.745, 1.966, -0.054), radius = 0.135, restLeft = Vector3.new(-0.745, -1.253, -1.516), restRight = Vector3.new(0.745, -1.253, -1.516) },
+		neck = { centre = Vector3.new(0, 0.155, -0.986), axis = Vector3.new(0, 0.893, 0.449), radius = 2.018, noose = 1.756, wide = 0.70, restCentre = Vector3.new(0, -0.872, 0.484), restAxis = Vector3.new(0, -0.196, -0.981) },
+		clipIds = {},
+	},
+	Yeti = {
+		walkSpeed = 3.23,
+		runSpeed = 8.86,
+		fleeSpeed = 14.17,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 592, strength = 616 },
+		eyes = { left = Vector3.new(-0.26, 0.983, 0.257), right = Vector3.new(0.26, 0.983, 0.257), radius = 0.098, restLeft = Vector3.new(-0.26, 0.338, -0.958), restRight = Vector3.new(0.26, 0.338, -0.958) },
+		neck = { centre = Vector3.new(0, -0.486, -0.39), axis = Vector3.new(0, 0.62, 0.785), radius = 1.594, noose = 1.235, restCentre = Vector3.new(0, -0.429, 0.452), restAxis = Vector3.new(0, 0.834, -0.552) },
+		clipIds = {},
+	},
+	WoollyMammoth = {
+		walkSpeed = 2.22,
+		runSpeed = 7.19,
+		fleeSpeed = 11.17,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 580, strength = 630 },
+		eyes = { left = Vector3.new(-1.075, 1.616, 0.389), right = Vector3.new(1.075, 1.616, 0.389), radius = 0.19, restLeft = Vector3.new(-1.075, 0.586, -1.555), restRight = Vector3.new(1.075, 0.586, -1.555) },
+		neck = { centre = Vector3.new(0, -0.533, -0.113), axis = Vector3.new(0, 1, -0.001), radius = 2.634, noose = 3.068, wide = 0.50, restCentre = Vector3.new(0, -0.179, 0.515), restAxis = Vector3.new(0, 0.123, -0.992) },
+		clipIds = {},
+	},
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)
@@ -932,8 +988,7 @@ Animals.ZONES = {
 	{ "Microraptor", "Psittacosaurus", "GlowcapStag", "Iguanodon", "Arthropleura" }, -- Glowcap Forest
 	-- Zone 14, Crystal Caverns
 	{},
-	-- Zone 15, Frozen Vault
-	{},
+	{ "Leaellynasaura", "DireWolf", "WoollyRhino", "Yeti", "WoollyMammoth" }, -- Zone 15, Frozen Vault
 	-- Zone 16, Bone Canyon
 	{},
 	-- Zone 17, Lava Fields
