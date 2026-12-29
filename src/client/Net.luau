@@ -2,7 +2,7 @@
 --   Net.init()                      starts waiting for the remotes (non-blocking)
 --   Net.request(action, payload)    -> Result (never errors; { ok = false, error } on failure)
 --   Net.call(action, payload)       -> Result, and shows the error as a toast
---   Net.StateChanged / Net.Notify / Net.CrateOpened / Net.AnimalClaimed / Net.Celebration / Net.Trade / Net.RocketLaunch   Signals
+--   Net.StateChanged / Net.Notify / Net.CrateOpened / Net.AnimalClaimed / Net.Celebration / Net.Trade / Net.RocketLaunch / Net.Announcement   Signals
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Signal = require(script.Parent.Signal)
@@ -16,6 +16,7 @@ Net.AnimalClaimed = Signal.new()
 Net.Celebration = Signal.new()
 Net.Trade = Signal.new()
 Net.RocketLaunch = Signal.new()
+Net.Announcement = Signal.new()
 Net.Ready = Signal.new()
 
 local requestRemote: RemoteFunction? = nil
@@ -88,6 +89,16 @@ local function hook(remotes: Instance)
 			launch.OnClientEvent:Connect(function(info)
 				if type(info) == "table" then
 					Net.RocketLaunch:Fire(info)
+				end
+			end)
+		end
+	end)
+	task.spawn(function()
+		local announcement = (remotes:FindFirstChild("Announcement") or remotes:WaitForChild("Announcement", 60))
+		if announcement and announcement:IsA("RemoteEvent") then
+			announcement.OnClientEvent:Connect(function(info)
+				if type(info) == "table" then
+					Net.Announcement:Fire(info)
 				end
 			end)
 		end
