@@ -23,6 +23,7 @@ local Riding = require(script.Parent.Parent.Riding)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
+local DayCycle = require(Shared.DayCycle)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
 local Finishes = require(Shared.Config.Finishes)
@@ -333,7 +334,8 @@ function AnimalPanel.show(model: Model)
 		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
 		local water, food = attr(model, "Water"), attr(model, "Food")
-		local left = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food) - since
+		local growth = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food)
+		local left = DayCycle.growTime(growth, DayCycle.now() - since) - since
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		collectButton.Visible = Harvest.isReady(model)
 		local leashed = model:GetAttribute("Leashed") == true
