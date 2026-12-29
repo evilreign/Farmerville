@@ -23,6 +23,7 @@ export type Want =
 	| { kind: "travel" }
 	| { kind: "sell" }
 	| { kind: "train" }
+	| { kind: "upgrade", id: string } -- a line of Config/Upgrades.luau: at its game, or at Dusty's
 
 -- For placing. inBarn: whether a point in the world is inside the player's barn.
 export type Aim = { floor: Vector3?, touch: boolean, inBarn: (Vector3) -> boolean }
@@ -165,6 +166,11 @@ local function inWindow(want: Want?, win: any): Press?
 		if buy then
 			return buy
 		end
+	elseif kind == "upgrade" then
+		local buy = onCard(root, (want :: any).id, "Buy")
+		if buy and buy.Active then
+			return press(buy, "Press Buy")
+		end
 	elseif kind == "ticket" and name == "Tickets" then
 		return press(onCard(root, "Card1", "Buy"), "Press this")
 	elseif kind == "refund" and name == "Tickets" then
@@ -191,6 +197,10 @@ function Hands.next(want: Want?, aim: Aim): Press?
 	end
 	local signUp = screen("TrainingSignUp")
 	if signUp then
+		local upgrade = if want and want.kind == "upgrade" and (want.id == "race" or want.id == "bull") then find(signUp, "Upgrade") else nil
+		if upgrade and upgrade.Active then
+			return press(upgrade, "Press Upgrade")
+		end
 		return if want and want.kind == "train" then press(find(signUp, "Start"), "Press this") else press(find(signUp, "Close"), "Close this")
 	end
 	if Window.current then

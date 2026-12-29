@@ -232,6 +232,7 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		local row = tierRow("Next", after.name, o.tier + 1, 138)
 		parts.Next = row
 		local _, buy = C.button({
+			Name = "Upgrade", -- the tutorial points at it (Tutorial/Hands.luau)
 			text = string.format("Upgrade\n%s coins", Util.compact(after.cost)),
 			textSize = 16,
 			style = "gold",
