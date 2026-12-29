@@ -169,6 +169,7 @@ local function newGame()
 		goods = {},
 		animals = {},
 		freeTicket = false,
+		upgrades = { bucket = 1, well = 1, pasture = 1, lasso = 1, boots = 1, race = 1, bull = 1 },
 		levels = { speed = { level = 1, xp = 0, limit = 50 }, strength = { level = 1, xp = 0, limit = 50 } },
 		tutorial = Tutorial.at("race"), -- as after the question
 	}
@@ -294,7 +295,14 @@ local function putOut(g, animal)
 	animal.placed = { x = 0, z = 0 }
 	table.insert(g.farm, model(plot.center, { Variant = "Duck_Mallard", AnimalName = "Duck", Grow = 30 }))
 end
+local Upgrades = load("src/shared/Config/Upgrades")
 local function obey(g)
+	if g.note and g.note.choices then
+		g.offered = g.note.choices
+		g.note.onPick((g.offered[g.pick or 1] or g.offered[1]).id)
+		pass(0.5)
+		return
+	end
 	if g.note and g.note.button == "OK" then
 		table.insert(g.told, g.note.text)
 		g.note.onButton()
@@ -318,6 +326,13 @@ local function obey(g)
 			s.inventory[want.id] = nil
 			table.insert(g.items, model(plot.center, { ItemId = want.id, TroughActive = true, Water = 0, Feed = 0 }))
 		end
+	elseif want and want.kind == "upgrade" and g.at then
+		local line = Upgrades.BY_ID[want.id]
+		local price = line.tiers[s.upgrades[want.id] + 1].cost
+		assert(s.coins >= price, "can't pay for " .. want.id)
+		s.coins -= price
+		s.upgrades[want.id] += 1
+		g.upgraded = want.id .. " at " .. g.label
 	elseif g.at then
 		g.position = Vector3.new(g.at.X, 3, g.at.Z)
 		local function trough(key)
@@ -374,7 +389,7 @@ local function obey(g)
 			s.goods.duck_feather = (s.goods.duck_feather or 0) + 1
 		elseif g.label == "Hank" then
 			assert(want.kind == "sell")
-			s.goods.duck_feather, s.coins = nil, s.coins + (if g.poor and s.coins == 0 then 60 else 130)
+			s.goods.duck_feather, s.coins = nil, s.coins + (if g.poor and s.coins == 0 then 60 else 270)
 		elseif want and want.kind == "buy" then
 			local price = if string.find(want.id, "trough") then load("src/shared/Config/Water").TROUGHS[1].price else g.feedPrice
 			assert(s.coins >= price, "can't pay for " .. want.id)
@@ -419,14 +434,47 @@ do
 	g.start()
 	check("starts with why to race", g.note.text == "Race to get faster!" and #g.note.animals == 3 and g.at == nil, g.note.text)
 	obey(g)
-	check("then the race, far from it: the Market button", g.hint == "Market" and g.note.step == "1 of 11", g.note.text)
+	check("then the race, far from it: the Market button", g.hint == "Market" and g.note.step == "1 of 12", g.note.text)
 	local order = playThrough(g)
 	check("a new player gets through all of it in order", table.concat(order, " ") == everything, table.concat(order, " "))
 	check("ends with a last word, and animals to go for", g.note ~= nil and g.note.button == "Got it" and #g.note.animals == 3, g.note and g.note.text)
 	local told = table.concat(g.told, " / ")
-	check("why, before and after each minigame and the first catch", told == "Race to get faster! / You got faster! / Ride to get stronger! / You're stronger! Strength 2 / You caught a Duck! / Some animals are special!", told)
+	check("why, before and after each minigame and the first catch", told == "Race to get faster! / You got faster! / Ride to get stronger! / You're stronger! Strength 2 / You caught a Duck! / Some animals are special! / Special items multiply ANY order!", told)
+	check("the first sale is enough for the race and the bull, and nothing dearer shows", #g.offered == 2 and g.upgraded == "race at Rooster race", g.upgraded)
 	pass(30)
 	check("which goes away by itself", g.note == nil and g.at == nil and g.hint == nil)
+end
+do
+	-- The least that anything from Zone 1 sells for.
+	local least = math.huge
+	for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey" } do
+		least = math.min(least, load("src/shared/Config/Orders").SPECIES_PRICE[species])
+	end
+	check("any first sale pays for either", least >= Upgrades.BY_ID.race.tiers[2].cost and least >= Upgrades.BY_ID.bull.tiers[2].cost, least)
+	for i, want in { "race at Rooster race", "bull at Mechanical bull", "boots at Dusty", "lasso at Dusty" } do
+		local g = newGame()
+		g.state.tutorial = Tutorial.at("upgrade")
+		g.state.coins, g.pick = 1000, i
+		g.start()
+		obey(g)
+		check("picked: the way there, and a way back", g.note.choices == nil and g.note.button == "Pick another" and g.hint == "Market" and g.want.kind == "upgrade", g.note.text)
+		g.note.onButton()
+		pass(0.5)
+		check("which has all four again", #g.note.choices == 4)
+		for _ = 1, 4 do
+			obey(g)
+		end
+		pass(3)
+		check("buying it is the end of the step", g.upgraded == want and g.state.tutorial.step == "market", g.upgraded)
+	end
+	local g = newGame()
+	g.state.tutorial = Tutorial.at("upgrade")
+	g.state.coins = 1000
+	g.start()
+	obey(g)
+	g.state.upgrades.lasso = 2
+	pass(4)
+	check("so is buying another one than they picked", g.state.tutorial.step == "market")
 end
 do
 	local g = newGame()
@@ -457,7 +505,7 @@ do
 	g.state.tutorial = { step = "water" }
 	g.state.animals = { { uid = "a", variant = "Duck_Mallard", placed = { x = 0, z = 0 } } }
 	g.start()
-	check("goes on where they left", g.note.step == "6 of 11", g.note.text)
+	check("goes on where they left", g.note.step == "6 of 12", g.note.text)
 end
 do
 	local g = newGame()
@@ -475,7 +523,7 @@ do
 	g.ask = nil
 	answer(true)
 	pass(1)
-	check("yes: straight to the first step", g.state.tutorial.step == "race" and g.note.step == "1 of 11" and g.ask == nil)
+	check("yes: straight to the first step", g.state.tutorial.step == "race" and g.note.step == "1 of 12" and g.ask == nil)
 	check("and nobody is asked twice", not table.find(g.sent, "ask"))
 end
 do
@@ -488,7 +536,7 @@ do
 	check("no: the basics first", g.state.tutorial.step == "basics" and g.note.text == g.lesson)
 	g.lesson = nil
 	pass(1)
-	check("and then the first step", g.state.tutorial.step == "race" and g.note.step == "1 of 11")
+	check("and then the first step", g.state.tutorial.step == "race" and g.note.step == "1 of 12")
 end
 do
 	local g = newGame()
@@ -527,7 +575,7 @@ end
 do
 	local g = veteran()
 	obey(g)
-	check("a replay starts at the race, with nothing to skip it", g.note.step == "1 of 11" and g.note.button == nil)
+	check("a replay starts at the race, with nothing to skip it", g.note.step == "1 of 12" and g.note.button == nil)
 	pass(5)
 	check("and has to finish one", g.state.tutorial.step == "race")
 end
@@ -553,6 +601,16 @@ end
 goesThrough("troughs that stand outside the barn", function(g)
 	g.items[1].attributes.TroughActive, g.items[2].attributes.TroughActive = false, false
 end, everything)
+goesThrough("every upgrade there is: none to buy", function(g)
+	for id in g.state.upgrades do
+		g.state.upgrades[id] = #Upgrades.BY_ID[id].tiers
+	end
+end, (string.gsub(everything, "upgrade ", "")))
+goesThrough("upgrades that cost more than they have", function(g)
+	for _, id in { "race", "bull", "boots", "lasso" } do
+		g.state.upgrades[id] = 9
+	end
+end, (string.gsub(everything, "upgrade ", "")))
 goesThrough("animals in the bag", function(g)
 	g.state.animals[1].placed, g.farm = nil, {}
 end, everything)
@@ -597,10 +655,10 @@ end
 -- Every mix of having and lacking things
 do
 	-- Everything else has to point at something.
-	local NOTHING_TO_DO = { ["All farms are taken"] = true, ["You've met everyone!"] = true }
+	local NOTHING_TO_DO = { ["All farms are taken"] = true, ["You've met everyone!"] = true, ["You have every upgrade!"] = true }
 	local flags = { "inWorld1", "nearMarket", "nearFarm", "hasFarm", "inBarn", "hasTicket", "freeTicket", "building" }
 	local spots = {}
-	for _, name in { "race", "bull", "portal", "seller", "gate", "loose", "wild", "barn", "well", "hank", "stall", "water", "feed" } do
+	for _, name in { "race", "bull", "portal", "seller", "gate", "loose", "wild", "barn", "well", "hank", "stall", "water", "feed", "training" } do
 		spots[name] = Vector3.zero
 	end
 	local rng, looks, bad = 12345, 0, nil
@@ -609,8 +667,14 @@ do
 		return rng // 65536 % n
 	end
 	for _ = 1, 60000 do
-		local look: any = { at = spots, bucketWater = some(2) * 50, ticketPrice = 150, troughPrice = 500, inBag = some(2), feedPrice = 100, feedId = "food_common", waterTroughId = "trough_plastic", feedTroughId = "feedtrough_plastic", bagged = "a", counts = {} }
-		for _, key in { "speed", "strength", "zone", "animals", "placed", "water", "feed", "poured", "fed", "goods", "bags" } do
+		local look: any = { at = spots, bucketWater = some(2) * 50, ticketPrice = 150, troughPrice = 500, inBag = some(2), feedPrice = 100, feedId = "food_common", waterTroughId = "trough_plastic", feedTroughId = "feedtrough_plastic", bagged = "a", counts = {}, upgrades = {} }
+		for _, line in Steps.UPGRADES do
+			if some(2) == 1 then
+				table.insert(look.upgrades, { id = line.id, tier = 2, price = if line.spot == "training" then 170 else 100 })
+			end
+		end
+		look.picked = if some(2) == 1 then Steps.UPGRADES[some(4) + 1].id else nil
+		for _, key in { "speed", "strength", "zone", "animals", "placed", "water", "feed", "poured", "fed", "goods", "bags", "upgrades" } do
 			look.counts[key] = some(2)
 		end
 		look.counts.stalls, look.counts.coins = some(5), some(4) * 60
@@ -627,7 +691,7 @@ do
 		for _, step in Tutorial.STEPS do
 			looks += 1
 			local ok, view = pcall(Steps.view, step, look)
-			if not ok or #view.text < 8 or #view.text > 34 or #(view.detail or "") > 44 or not (view.at or view.button or NOTHING_TO_DO[view.text]) or (view.at and not view.label) then
+			if not ok or #view.text < 8 or #view.text > 34 or #(view.detail or "") > 44 or not (view.at or view.button or (view.choices and #view.choices > 0) or NOTHING_TO_DO[view.text]) or (view.at and not view.label) then
 				bad = bad or (step .. ": " .. (if ok then view.text else tostring(view)))
 			end
 		end
@@ -643,6 +707,11 @@ do
 	check("finished or skipped stays done", is(Tutorial.clean({ step = "done" }, false), "done", nil))
 	check("half way goes on from there", is(Tutorial.clean({ step = "sell" }, false), "sell", nil))
 	check("half way in a replay too", is(Tutorial.clean({ step = "sell", replay = true }, false), "sell", true))
+	for _, step in { "ask", "basics", "upgrade", "sell", "race", "done" } do
+		local stored = Tutorial.toSave({ step = step, replay = nil })
+		check("saved and read again: " .. step, is(Tutorial.clean(stored, false), step, nil), stored.step)
+	end
+	check("an older server goes on at the sale", Tutorial.toSave({ step = "upgrade" }).step == "sell")
 	check("an unknown step ends it", is(Tutorial.clean({ step = "gone" }, false), "done", nil))
 	check("no shop without a line about it", #Steps.STALLS == #load("src/shared/Config/Shops"))
 end

@@ -29,9 +29,13 @@ export type Counts = {
 	coins: number,
 	bags: number, -- of feed
 	stalls: number, -- visited on the walk round the market
+	upgrades: number, -- bought, of every line together
 }
 
 export type Trough = { at: Vector3, works: boolean }
+
+export type Upgrade = { id: string, tier: number, price: number }
+export type Choice = { id: string, tier: number, price: number, name: string, line: string }
 
 export type Look = {
 	counts: Counts,
@@ -48,6 +52,8 @@ export type Look = {
 	strengthMaxed: boolean,
 	waterFull: boolean, -- no trough that works has room for more
 	feedFull: boolean,
+	upgrades: { Upgrade }, -- the next tier of each of Steps.UPGRADES, but for those they have all of
+	picked: string?, -- the id of the one they chose
 	hasTicket: boolean, -- can walk into Zone 1
 	freeTicket: boolean,
 	bucketWater: number,
@@ -63,7 +69,7 @@ export type Look = {
 	ownsFeedTrough: string?,
 	harvest: { name: string, at: Vector3, ready: boolean, seconds: number }?,
 	stall: { id: string, name: string }?, -- the next one to visit
-	at: { [string]: Vector3? }, -- race, bull, portal, seller, gate, wild, barn, well, hank, stall, loose, and the shops "water" and "feed"
+	at: { [string]: Vector3? }, -- race, bull, portal, seller, gate, wild, barn, well, hank, stall, loose, and the shops "water", "feed" and "training"
 }
 
 export type View = {
@@ -73,6 +79,8 @@ export type View = {
 	label: string?, -- on the marker
 	button: string?, -- the button on the left to press: "Home", "Market" or "Inventory"
 	want: any?, -- what to do on the screens that open on the way (Hands.Want)
+	choices: { Choice }?, -- to pick one of, on the note itself
+	again: boolean?, -- they can go back to those
 }
 
 Steps.STALLS = { "training", "decor", "fences", "water", "feed" } -- once round, ending at the feed
@@ -83,6 +91,23 @@ local STALL_LINES = {
 	water = "Marina sells water troughs.",
 	feed = "Aemion sells animal food.",
 }
+
+-- What to spend the first coins on: lines of Config/Upgrades.luau, and where each is sold.
+Steps.UPGRADES = {
+	{ id = "race", name = "New rooster", line = "More Speed", text = "Walk to the rooster race", detail = "Buy your new rooster there.", spot = "race", label = "Rooster race" },
+	{ id = "bull", name = "New bull", line = "More Strength", text = "Walk to the bull", detail = "Buy your new bull there.", spot = "bull", label = "Mechanical bull" },
+	{ id = "boots", name = "New boots", line = "More Speed", text = "Walk to Dusty", detail = "Buy your new boots there.", spot = "training", label = "Dusty" },
+	{ id = "lasso", name = "New lasso", line = "More Strength", text = "Walk to Dusty", detail = "Buy your new lasso there.", spot = "training", label = "Dusty" },
+}
+
+-- What the cheapest one costs. nil: they have them all.
+local function cheapest(look: Look): number?
+	local least: number? = nil
+	for _, upgrade in look.upgrades do
+		least = math.min(least or math.huge, upgrade.price)
+	end
+	return least
+end
 
 local function toMarket(look: Look, text: string, detail: string?, spot: string, label: string, want: any?): View
 	if look.inWorld1 or not look.nearMarket then
@@ -212,14 +237,14 @@ function views.collect(look: Look): View
 	end
 	local harvest = look.harvest
 	if not harvest then
-		return { text = "Wait for your animal", detail = "It is making something for you.", at = look.at.barn, label = "Your barn" }
+		return { text = "Wait for your animal", detail = "It is making something for you to sell.", at = look.at.barn, label = "Your barn" }
 	end
 	if harvest.ready then
-		return { text = "Walk to your animal", detail = "It made something for you!", at = harvest.at, label = "Ready!" }
+		return { text = "Walk to your animal", detail = "Collect what it made, then sell it!", at = harvest.at, label = "Ready!" }
 	end
 	return {
 		text = string.format("Wait %d seconds", math.max(5, math.ceil(harvest.seconds / 5) * 5)),
-		detail = "Your animal is making something.",
+		detail = "Your animal is making something to sell.",
 		at = harvest.at,
 		label = harvest.name,
 	}
@@ -229,7 +254,32 @@ function views.sell(look: Look): View
 	if look.counts.goods < 1 then
 		return views.collect(look)
 	end
-	return toMarket(look, "Walk to Hank", "He gives you coins for your things.", "hank", "Hank", { kind = "sell" })
+	return toMarket(look, "Walk to Hank", "Sell your item. Coins buy upgrades!", "hank", "Hank", { kind = "sell" })
+end
+
+-- Only what they can pay for now is shown. The first sale is enough for the race and the bull.
+function views.upgrade(look: Look): View
+	local least = cheapest(look)
+	if not least then
+		return { text = "You have every upgrade!" }
+	elseif look.counts.coins < least then
+		return forCoins(look, "an upgrade", least)
+	end
+	local choices: { Choice } = {}
+	for _, line in Steps.UPGRADES do
+		for _, upgrade in look.upgrades do
+			if upgrade.id ~= line.id or upgrade.price > look.counts.coins then
+				continue
+			end
+			if look.picked == line.id then
+				local view = toMarket(look, line.text, line.detail, line.spot, line.label, { kind = "upgrade", id = line.id })
+				view.again = true
+				return view
+			end
+			table.insert(choices, { id = line.id, tier = upgrade.tier, price = upgrade.price, name = line.name, line = line.line })
+		end
+	end
+	return { text = "Pick an upgrade to buy!", detail = "You have coins now. Which one do you want?", choices = choices }
 end
 
 function views.market(look: Look): View
@@ -272,6 +322,7 @@ local GOALS: { [string]: { string } } = {
 	water = { "water", "poured" },
 	collect = { "goods", "coins" },
 	sell = { "coins" },
+	upgrade = { "upgrades" },
 	buy = { "bags", "feed" },
 	feed = { "feed", "fed" },
 }
@@ -301,6 +352,10 @@ local ANEW: { [string]: (Look) -> boolean } = {
 	end,
 	collect = always,
 	sell = always,
+	upgrade = function(look)
+		local least = cheapest(look)
+		return least ~= nil and look.counts.coins >= least
+	end,
 	buy = always,
 	feed = function(look)
 		return look.counts.bags > 0 and not look.feedFull

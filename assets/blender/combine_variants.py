@@ -112,16 +112,17 @@ class Writer:
 	def copy_material(self, js, binary, mi: int, name: str) -> int:
 		m = json.loads(json.dumps(js["materials"][mi]))
 		m["name"] = name
-		tex = m.get("pbrMetallicRoughness", {}).get("baseColorTexture")
-		if tex is not None:
-			t = js["textures"][tex["index"]]
-			img = js["images"][t["source"]]
-			if not self.js["samplers"]:
-				self.js["samplers"].append(js["samplers"][t.get("sampler", 0)] if js.get("samplers") else {})
-			self.js["images"].append({"bufferView": self.view(view_bytes(js, binary, img["bufferView"])),
-				"mimeType": img.get("mimeType", "image/png"), "name": name})
-			self.js["textures"].append({"sampler": 0, "source": len(self.js["images"]) - 1})
-			tex["index"] = len(self.js["textures"]) - 1
+		for slot, end in (("baseColorTexture", ""), ("metallicRoughnessTexture", "_Gloss")):
+			tex = m.get("pbrMetallicRoughness", {}).get(slot)
+			if tex is not None:
+				t = js["textures"][tex["index"]]
+				img = js["images"][t["source"]]
+				if not self.js["samplers"]:
+					self.js["samplers"].append(js["samplers"][t.get("sampler", 0)] if js.get("samplers") else {})
+				self.js["images"].append({"bufferView": self.view(view_bytes(js, binary, img["bufferView"])),
+					"mimeType": img.get("mimeType", "image/png"), "name": name + end})
+				self.js["textures"].append({"sampler": 0, "source": len(self.js["images"]) - 1})
+				tex["index"] = len(self.js["textures"]) - 1
 		self.js["materials"].append(m)
 		if "KHR_materials_specular" in json.dumps(m):
 			self.js.setdefault("extensionsUsed", ["KHR_materials_specular"])

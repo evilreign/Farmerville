@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "src", "shared", "Chase", "FaceFrames.luau")
 SKIP = ("RaceChicken_",)  # race chickens never get chased
 FACE_BONES = ("Head", "Jaw", "EarL", "EarR")  # ears (and the comb and horns, skinned to Head) count as face
-ANTLERS = {"IrishElk": 0.45}  # these don't: studs above the Head bone where they start. Eleven studs wide, they'd push the close-up far away
+ANTLERS = {"IrishElk": 0.45, "GlowcapStag": 0.45}  # these don't: studs above the Head bone where they start. Eleven studs wide, they'd push the close-up far away
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}

@@ -105,7 +105,8 @@ def arrow(s):
                 k.box((0.42, 0.08, 0.5), (x, q * (ARROW_Y + 0.38), ARROW_Z + z * 1.87), "gate_iron", 0.02)
 
 
-def words(s):
+def words(s, lines=(("NEW", 1.12, 0.3, "ps_ink", 1.42, True), ("ANIMALS", 1.4, -1.36, "ps_red", 1.42))):
+    """lines: (text, height, where it stands from the middle of the board, paint, middle in x, with flourishes)."""
     k = s("Letters")
     def line(text, height, z, key, middle, flourish=False):
         wide = sum(G.SHAPES[c]["w"] for c in text) * height
@@ -126,8 +127,8 @@ def words(s):
                 idx = k.mi(key)
                 for face in list(k.bm.faces)[start:]:
                     face.material_index = idx
-    line("NEW", 1.12, 0.3, "ps_ink", 1.42, True)
-    line("ANIMALS", 1.4, -1.36, "ps_red", 1.42)
+    for args in lines:
+        line(*args)
 
 
 def post(s, rng):

@@ -74,7 +74,7 @@ local camera = {
 	end,
 }
 local State = {
-	current = { levels = { speed = { level = 12, limit = 40, xp = 340, needed = 900 } }, rebirth = { ready = false } },
+	current = { levels = { speed = { level = 175, limit = 175, xp = 0, needed = 900 } }, rebirth = { ready = false } },
 	Changed = { Connect = function(_, f)
 		table.insert(changed, f)
 		return { Disconnect = function() end }
@@ -137,7 +137,12 @@ local env = {
 	task = { delay = function(_, f)
 		f()
 	end, spawn = function(f)
-		f()
+		local ok, err = coroutine.resume(coroutine.create(f)) -- up to its first wait
+		if not ok then
+			table.insert(problems, err)
+		end
+	end, wait = function()
+		coroutine.yield()
 	end, defer = function() end },
 	TweenInfo = { new = function() end },
 	warn = function(...)
@@ -167,6 +172,7 @@ end
 local C = load("src/client/UI/Components")
 local TrainingUI = load("src/client/Training/TrainingUI")
 local LevelBar = load("src/client/Training/LevelBar")
+local DockLayout = load("src/client/UI/DockLayout")
 local Input = load("src/client/Training/Input")
 
 local function dump(inst)
@@ -277,6 +283,24 @@ for _, s in SCREENS do
 	need(w >= 130, "LEVEL UP! is too small")
 	local function strip(wide: number, y0: number, y1: number): Box
 		return { x0 = viewport.X / 2 - wide * ui / 2, y0 = y0, x1 = viewport.X / 2 + wide * ui / 2, y1 = y1 }
+	end
+	-- Maxed out: "NO XP!" is on the screen, under the race's bar, and clear of what you press
+	-- and of the sign by the Rebirth button.
+	local nag = playerGui.TrainingLevel.Root.NoXp
+	local nk = nag:FindFirstChildOfClass("UIScale").Scale
+	local plate: Box = box(nag)
+	local half = (plate.x1 - plate.x0) / 2
+	plate = { x0 = plate.x0 + half * (1 - nk), x1 = plate.x1 - half * (1 - nk), y0 = plate.y0, y1 = plate.y0 + (plate.y1 - plate.y0) * nk }
+	need(nk >= 0.8, "NO XP! is too small")
+	need(nag.Visible, "NO XP! doesn't show")
+	need(plate.x0 >= 5 and plate.x1 <= viewport.X - 5 and plate.y0 >= 124 * ui, "NO XP! is off the screen or over the race's bar")
+	local wide, tall = viewport.X / ui, viewport.Y / ui
+	local signScale = DockLayout.rebirthSignScale(wide, tall) * 1.1 -- as it hops
+	local signRight = wide - DockLayout.RIGHT_CLEAR
+	local signTop = DockLayout.right(true, wide, tall, ui).rebirth - DockLayout.SIGN_HEIGHT * signScale / 2
+	need(plate.x1 <= (signRight - DockLayout.SIGN_WIDTH * signScale) * ui or plate.y1 <= signTop * ui, "NO XP! is over the sign")
+	for _, o in { pads[1], pads[2], pads[3], others[1], others[2], others[3] } do
+		need(plate.x1 <= o.x0 or o.x1 <= plate.x0 or plate.y1 <= o.y0, "NO XP! is over a button")
 	end
 	for what, o in { ["the race's bar"] = strip(560, 0, 124 * ui), ["TOO TALL! GO AROUND!"] = strip(600, viewport.Y * 0.3 - 24 * ui, viewport.Y * 0.3 + 24 * ui), Left = pads[1], Right = pads[2], Jump = pads[3] } do
 		need(words.x1 <= o.x0 or o.x1 <= words.x0 or words.y1 <= o.y0 or o.y1 <= words.y0, "LEVEL UP! is over " .. what)

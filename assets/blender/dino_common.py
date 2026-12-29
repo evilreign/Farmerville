@@ -1071,7 +1071,8 @@ class Dino(cat_legs.CatLegs, Zone9Animal):
 		return np.clip(col * (shade * (1 - 0.42 * smoothstep(0.12, 0.85, occ)))[:, None], 0, 1)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=self.PUPIL, ring=self.IRIS, slit=self.SLIT)
+		C = self.COATS[variant]
+		return dict(iris=C["iris"], pupil=self.PUPIL, ring=self.IRIS, slit=self.SLIT, **({"inner": C["inner"]} if "inner" in C else {}))
 
 	def paint_all(self, raster, variant):
 		"""The skin, then the lids in their own colour, the lining of the mouth and the pieces."""
