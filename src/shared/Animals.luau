@@ -640,7 +640,7 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 260, strength = 267 },
-		eyes = { left = Vector3.new(-0.3, 0.893, 0.219), right = Vector3.new(0.3, 0.893, 0.219), radius = 0.10074, restLeft = Vector3.new(-0.3, 0.26, -0.882), restRight = Vector3.new(0.3, 0.26, -0.882) },
+		eyes = { left = Vector3.new(-0.303, 0.888, 0.219), right = Vector3.new(0.303, 0.888, 0.219), radius = 0.12144, restLeft = Vector3.new(-0.303, 0.26, -0.877), restRight = Vector3.new(0.303, 0.26, -0.877) },
 		neck = { centre = Vector3.new(0, -0.474, -0.247), axis = Vector3.new(0, 0.889, 0.457), radius = 1.133, noose = 1.246, restCentre = Vector3.new(0, -0.269, 0.462), restAxis = Vector3.new(0, 0.498, -0.867) },
 		clipIds = {},
 	},

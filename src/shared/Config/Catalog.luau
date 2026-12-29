@@ -175,7 +175,7 @@ local decorations = {
 	{ "deco_topiary", "Topiary Spiral", "Garden", "Uncommon", 1100, Vector3.new(4, 9, 4), "A boxwood clipped into a spiral." },
 	{ "deco_rose_arch", "Rose Arbor Arch", "Garden", "Rare", 3000, Vector3.new(8, 11, 4), "A white arch climbing with roses." },
 	{ "deco_sundial", "Bronze Sundial", "Garden", "Rare", 2400, Vector3.new(4, 6, 4), "A bronze dial on a stone plinth." },
-	{ "deco_greenhouse", "Victorian Greenhouse", "Garden", "Epic", 9500, Vector3.new(14, 13, 10), "Glass panes, white iron and potted plants." },
+	{ "deco_greenhouse", "Victorian Greenhouse", "Garden", "Epic", 9500, Vector3.new(14, 13.5, 10), "Glass panes, white iron and potted plants." },
 	{ "deco_golden_maple", "Golden Maple", "Garden", "Legendary", 32000, Vector3.new(18, 22, 18), "A painted autumn tree in warm gold and amber." },
 	{ "deco_grand_oak", "Grand Old Oak", "Garden", "Mythic", 120000, Vector3.new(24, 30, 24), "A huge storybook oak that crowns any farm." },
 	{ "deco_spirit_tree", "Spirit Tree", "Garden", "Mythic", 130000, Vector3.new(16, 20, 16), "A face asleep in the bark. Light climbs its roots, its eyes open, and spirits and petals circle it." },

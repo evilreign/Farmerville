@@ -39,7 +39,7 @@ Levels.GROWTH = {
 -- Set this to true in the change that brings the first runs AND bulls past tier 18 (tests/rebirth_levels
 -- fails until then). Without those upgrades nobody could pay for these levels; with them, levels that
 -- stay cheap would rush players through World 2, which should take twice as long as World 1 (owner's request).
-Levels.WORLD2_TIERS = false
+Levels.WORLD2_TIERS = true
 for _, band in
 	if Levels.WORLD2_TIERS
 		then {

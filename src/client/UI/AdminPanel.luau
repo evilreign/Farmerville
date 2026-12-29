@@ -2,8 +2,10 @@
 -- to players the server lists as admins (src/server/Admins.luau); the server
 -- checks again on every action (src/server/Services/AdminService.luau).
 --   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
--- Pages 1 and 2 are here, the Spawn page in AdminSpawn and the Players page in AdminPlayers.
+-- Pages 1 and 2 are here, the Spawn page in AdminSpawn, the Players page in AdminPlayers
+-- and the Saves page in AdminSaves.
 local AdminPlayers = require(script.Parent.AdminPlayers)
+local AdminSaves = require(script.Parent.AdminSaves)
 local AreYouSure = require(script.Parent.AreYouSure)
 local AdminSpawn = require(script.Parent.AdminSpawn)
 local Theme = require(script.Parent.Theme)
@@ -61,7 +63,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	C.freeMouse(menu)
 	Theme.list(body, Enum.FillDirection.Vertical, GAP)
 	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 0, Visible = false, Parent = body })
-	Theme.list(header, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
+	Theme.list(header, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center)
 
 	-- As high as its page, or what the screen has room for: then the page scrolls.
 	local view = C.scroll({ Name = "Pages", Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2, Visible = false, ScrollBarImageColor3 = Theme.Colors.woodEdge, ScrollBarImageTransparency = 0, Parent = body })
@@ -116,8 +118,8 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 			text = tab,
 			style = "wood",
 			art = true,
-			textSize = 16,
-			Size = UDim2.fromOffset(width or 34, 28),
+			textSize = 14,
+			Size = UDim2.fromOffset(width or 26, 28),
 			LayoutOrder = number,
 			Parent = header,
 			onClick = function()
@@ -132,7 +134,8 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		return frame
 	end
 	local page1, page2 = newPage(1, "1"), newPage(2, "2")
-	local spawnPage, playersPage, animalList = newPage(3, "Spawn", 66), newPage(4, "Players", 78), newPage(5)
+	local spawnPage, playersPage, animalList = newPage(3, "Spawn", 54), newPage(4, "Players", 62), newPage(5)
+	local savesPage = newPage(6, "Saves", 54)
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -401,6 +404,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		showPage(if choosing then 5 else 3)
 	end)
 	onShow[4] = AdminPlayers.build(playersPage, visit, bring, fit)
+	onShow[6] = AdminSaves.build(savesPage, fit)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
