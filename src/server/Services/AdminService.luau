@@ -22,7 +22,6 @@
 --                         nor in a world that isn't open to them. An animal on their lasso, or one
 --                         they ride, goes home as with any teleport, and a ticket they lose their
 --                         trip on comes back
---   AdminAddCoins {}      +100,000 coins for you
 --   AdminSetCoins { coins, add? }  exactly that many coins for you, or with add that many more
 --   AdminGiveItem { kind, id, count }  that many of any item, unopened crate or animal product, or
 --                         any tier of your bucket, well, lasso or boots in place of the one you have
@@ -33,9 +32,6 @@
 --   AdminFillIndex {}     shows you an index with every animal caught at every size.
 --                         Both only last while your perks are on: your real index is
 --                         kept, still counts your catches, and is back with them off
---   AdminAddFences {}     +25 Starlight Crystal Fences in your inventory
---   AdminAddDecorations {}  one of every decoration and path in the
---                         CRATES_TO_TRY, the 1% finds too, in your inventory
 --   AdminMaxLand {}       your farm's land at its full size, for free
 --   AdminReplayTutorial {}  the tutorial from its first step again
 --   AdminBuryMine {}      the way into World 2 as for a new player: the mine is buried
@@ -73,7 +69,6 @@ local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local AnimalNav = require(ReplicatedStorage.Shared.AnimalNav)
 local Animals = require(ReplicatedStorage.Shared.Animals)
 local AdminGifts = require(ReplicatedStorage.Shared.Config.AdminGifts)
-local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local Sitting = require(ReplicatedStorage.Shared.Util.Sitting)
@@ -104,10 +99,6 @@ local AdminService = {}
 AdminService.SPAWN_COUNT = 100
 AdminService.MAX_SPAWNED = 300 -- at once, so repeated presses can't stall the server
 AdminService.MAX_EXACT = 10 -- of one animal at once
-AdminService.COINS = 100000
-AdminService.FENCE_ID = "fence_t6" -- Starlight Crystal Fence
-AdminService.FENCES = 25
-AdminService.CRATES_TO_TRY = { crate_path = true, crate_garden = true, crate_lighting = true, crate_water = true }
 
 local WATCH_INTERVAL = 0.5
 local GROUND_REACH = 14 -- studs below the character that count as standing or jumping
@@ -302,11 +293,6 @@ local function levelUp(player: any)
 	return { ok = true, speed = speed.level, strength = strength.level }
 end
 
-local function addCoins(player: any)
-	PlayerData.get(player).coins += AdminService.COINS
-	return { ok = true, coins = AdminService.COINS }
-end
-
 local function setCoins(player: any, payload: any)
 	local coins = Net.check.int(payload.coins, 0, AdminGifts.MAX_COINS)
 	if not coins or (payload.add ~= nil and type(payload.add) ~= "boolean") then
@@ -395,26 +381,6 @@ local function setPerks(player: any, payload: any)
 	end
 	TicketService.load(player) -- which zone barriers are open for them
 	return { ok = true }
-end
-
-local function addFences(player: any)
-	local inventory = PlayerData.get(player).inventory
-	inventory[AdminService.FENCE_ID] = (inventory[AdminService.FENCE_ID] or 0) + AdminService.FENCES
-	return { ok = true, count = AdminService.FENCES }
-end
-
-local function addDecorations(player: any)
-	local inventory = PlayerData.get(player).inventory
-	local count = 0
-	for _, crate in Catalog.CRATES do
-		if AdminService.CRATES_TO_TRY[crate.id] then
-			for _, odd in Catalog.crateOdds(crate) do
-				inventory[odd.item.id] = (inventory[odd.item.id] or 0) + 1
-				count += 1
-			end
-		end
-	end
-	return { ok = true, count = count }
 end
 
 local function maxLand(player: any)
@@ -752,7 +718,6 @@ function AdminService.start()
 	register("AdminVisit", visit)
 	register("AdminBring", bring)
 	register("AdminClearAnimals", clearAnimals)
-	register("AdminAddCoins", addCoins)
 	register("AdminSetCoins", setCoins)
 	register("AdminGiveItem", giveItem)
 	register("AdminLevelUp", levelUp)
@@ -762,8 +727,6 @@ function AdminService.start()
 	register("AdminSetBattles", setBattles)
 	register("AdminMatchStats", setMatchStats)
 	Net.register("AdminSetPerks", setPerks)
-	register("AdminAddFences", addFences)
-	register("AdminAddDecorations", addDecorations)
 	register("AdminMaxLand", maxLand)
 	register("AdminReplayTutorial", replayTutorial)
 	register("AdminBuryMine", buryMine)
