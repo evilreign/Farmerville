@@ -526,7 +526,7 @@ class DireWolf(RedFox):
 		return ob
 
 	# -- coat --
-	COMMON = dict(nose=rgb(44, 41, 44), lip=rgb(30, 25, 27), liner=rgb(22, 18, 19), iris=rgb(150, 100, 44))
+	COMMON = dict(nose=rgb(44, 41, 44), lip=rgb(30, 25, 27), liner=rgb(22, 18, 19), iris=rgb(162, 104, 40))
 	COATS = {
 		"Grey": dict(COMMON, coat=rgb(158, 149, 136), saddle=rgb(96, 92, 90), guard=rgb(40, 39, 42), flank=rgb(188, 178, 162), belly=rgb(214, 206, 192), neck=rgb(166, 152, 132), leg=rgb(190, 176, 155),
 			pale=rgb(240, 235, 225), crown=rgb(112, 105, 97), bridge=rgb(150, 126, 102), band=rgb(74, 70, 70), brow=rgb(214, 203, 185), ear=rgb(122, 104, 86), rim=rgb(66, 58, 54), inner=rgb(222, 212, 196), hollow=rgb(148, 128, 118), lid=rgb(116, 109, 102)),
@@ -609,7 +609,7 @@ class DireWolf(RedFox):
 		out, up = q @ e["s"] * np.sign(e["s"][0] * e["sx"]), q @ e["u"]
 		w = np.clip(np.abs(out) / 0.84, 0, 1.6)
 		up = up + 0.16 * smoothstep(-0.35, -0.9, out)
-		return out, up, np.maximum(up - 0.31 * (1 - w ** 2.2), -0.4 * (1 - w ** 2.2) - up)
+		return out, up, np.maximum(up - 0.36 * (1 - w ** 2.2), -0.42 * (1 - w ** 2.2) - up)
 
 	def paint_kit_ball(self, col, p, k, m, e, L):
 		"""An amber iris with a round pupil, half under the upper lid, in a black-rimmed almond. The skin goes on beyond it."""
@@ -620,19 +620,20 @@ class DireWolf(RedFox):
 		x, z = out - 0.02, up + 0.02
 		d = np.hypot(x, z)  # from the middle of the iris
 		iris = L["iris"] * (1.0 - 0.45 * smoothstep(0.05, 0.4, up) + 0.15 * smoothstep(-0.1, -0.4, up))[:, None]  # the lid's shadow above, light below
-		iris = iris * (1 + 0.04 * np.sin(17 * np.arctan2(z, x)) * smoothstep(0.2, 0.4, d))[:, None]  # fine rays
-		iris = mix(iris, iris * 0.4, smoothstep(0.4, 0.53, d))
+		iris = iris * (1 + 0.08 * np.sin(17 * np.arctan2(z, x)) * smoothstep(0.2, 0.4, d))[:, None]  # fine rays
+		iris = mix(iris, np.minimum(iris * 1.18 + 0.02, 1), smoothstep(0.38, 0.24, d))  # paler round the pupil, a dark ring at the edge
+		iris = mix(iris, iris * 0.32, smoothstep(0.38, 0.52, d))
 		c = mix(c, iris, smoothstep(0.55, 0.5, d))
-		c = mix(c, rgb(12, 10, 11), smoothstep(0.235, 0.195, d))
+		c = mix(c, rgb(12, 10, 11), smoothstep(0.215, 0.18, d))
 		c = mix(c, rgb(250, 250, 246), smoothstep(0.085, 0.055, np.hypot(x + 0.12, z - 0.17)))
 		c = mix(c, L["ball"] * 0.7, smoothstep(-0.08, -0.02, over))
 		around = np.nonzero((k == Z.BODY) & (_len(p - e["c"]) < 2.2 * e["r"]) & (_len(p - e["c"]) > e["r"]))[0]
-		skin = around[self.almond((p[around] - e["c"]) / e["r"], e)[2] > 0.34]  # clear of the black rim
-		far = np.nonzero(over > 0.12)[0]
+		skin = around[self.almond((p[around] - e["c"]) / e["r"], e)[2] > 0.26]  # clear of the black rim
+		far = np.nonzero(over > 0.08)[0]
 		for i in range(0, len(far), 256):
 			j = far[i:i + 256]
 			near = np.argpartition(_len((e["c"] + 1.05 * e["r"] * q[j])[:, None] - p[skin][None]), 24, 1)[:, :24]
-			c[j] = mix(c[j], col[skin[near]].mean(1), smoothstep(0.14, 0.26, over[j]))
+			c[j] = mix(c[j], col[skin[near]].mean(1), smoothstep(0.09, 0.19, over[j]))
 		col[m] = np.where((q @ e["f"] > 0)[:, None], c, L["ball"])
 
 	def paint_kit_lid(self, col, p, k, e, lid, edge, L):
@@ -689,7 +690,7 @@ class DireWolf(RedFox):
 			near = _len(G - c) < 2.6 * e["r"] / self.K / self.HEAD_S
 			over = np.where(near, self.almond((P * self.K - e["c"]) / e["r"], e)[2], 9)
 			col = mix(col, C["brow"], 0.4 * smoothstep(0.75, 0.4, over) * h)
-			col = mix(col, C["liner"], 0.96 * smoothstep(0.3, 0.18, over) * h)
+			col = mix(col, C["liner"], 0.96 * smoothstep(0.2, 0.1, over) * h)
 			for a, b, w in (((-0.05, 0.035, -0.022), (-0.08, 0.13, -0.08), 0.018), ((0.05, 0.01, 0.01), (0.135, -0.09, 0.04), 0.015)):
 				a, b = c + np.array(a) * (e["sx"], 1, 1), c + np.array(b) * (e["sx"], 1, 1)
 				t = seg_t(G, a, b)
@@ -762,6 +763,19 @@ class DireWolf(RedFox):
 		"""The skin, and round it a patch for every lock: the coat's colour where it grows, dark at the root, light or black at
 		the tip, with single hairs along it."""
 		img = super().paint_all(raster, variant)
+		# A sliver from behind lies across the picture of the eyeball: a dark scratch in the iris. Filled from beside it.
+		at = np.argwhere((raster[3] == Z.EYE) & raster[2])
+		near = lambda y, x: np.s_[max(y - 6, 0):y + 7, max(x - 6, 0):x + 7]
+		r = self.eyes["R"]["r"]
+		ball = (raster[3] == Z.EYE) & raster[2]
+		off = np.array([np.linalg.norm(raster[0][y, x] - np.median(raster[0][near(y, x)][ball[near(y, x)]], 0)) > 0.045 * r for y, x in at])
+		bad = np.zeros_like(ball)
+		bad[tuple(at[off].T)] = True
+		good, was = ball & ~bad, img.copy()
+		for y, x in at[off]:
+			if good[near(y, x)].any():
+				img[y, x] = np.median(was[near(y, x)][good[near(y, x)]], 0)
+		print(f"{variant}: {off.sum()} texels of the eyes mended", flush=True)
 		C, H, rng = self.COATS[variant], self.hair, np.random.default_rng(12)
 		n, cw, ch = H["n"], self.cw, self.ch
 		root, N, reg = H["p"][:, 0] / self.K, H["g"][:, 0], H["region"]

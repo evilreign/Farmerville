@@ -1,6 +1,8 @@
-"""finishes.py for pictures of the Frozen Vault animals: gold shown on the gold body, one-sided hair as in the game.
+"""finishes.py for the Frozen Vault animals: the leaellynasaura's fur, and pictures of gold on the gold body with one-sided
+hair, as in the game.
 
-    /tmp/bvenv/bin/python assets/blender/w2z6_finishes.py OUT.png DireWolf_Grey ...
+    /tmp/bvenv/bin/python assets/blender/w2z6_finishes.py OUT.png DireWolf_Grey ...    # pictures
+    /tmp/bvenv/bin/python assets/blender/w2z6_finishes.py bake Leaellynasaura_Brown     # bake, stone, goldbody as in finishes.py
 """
 import os
 import sys
@@ -9,6 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import finishes as F  # noqa: E402
 import fur_locks  # noqa: E402
 
+F.SLEEK["Leaellynasaura"] = 2  # its locks of hair are two triangles each
+F.SPOTTED.add("Leaellynasaura")
 old_load, old_bring = F.load, F.bring
 
 
@@ -27,4 +31,9 @@ def bring(name, finish):
 
 F.bring = bring
 if __name__ == "__main__":
-	F.preview(sys.argv[1], sys.argv[2:])
+	what, args = sys.argv[1], sys.argv[2:]
+	if what in ("bake", "stone", "goldbody"):
+		for a in args:
+			{"bake": F.bake_animal, "stone": F.export_stone, "goldbody": F.export_gold_body}[what](*a.split("="))
+	else:
+		F.preview(what, args)

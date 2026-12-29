@@ -834,8 +834,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 608, strength = 574 },
-		eyes = { left = Vector3.new(-0.125, 0.394, 0.071), right = Vector3.new(0.125, 0.394, 0.071), radius = 0.071, restLeft = Vector3.new(-0.125, -0.003, -0.401), restRight = Vector3.new(0.125, -0.003, -0.401) },
-		neck = { centre = Vector3.new(0, -0.142, -0.315), axis = Vector3.new(0, 0.385, 0.923), radius = 0.174, noose = 0.191, restCentre = Vector3.new(0, -0.284, 0.198), restAxis = Vector3.new(0, 0.837, -0.548), base = { bone = "Neck", restCentre = Vector3.new(-0.002, 0.093, -0.182), restAxis = Vector3.new(0.000, 0.691, -0.723), noose = 0.210, head = Vector3.new(-0.002, -0.114, -0.438), headRadius = 0.239, land = 1.5 } },
+		eyes = { left = Vector3.new(-0.151, 0.453, 0.094), right = Vector3.new(0.151, 0.453, 0.094), radius = 0.077, restLeft = Vector3.new(-0.151, 0.051, -0.46), restRight = Vector3.new(0.151, 0.051, -0.46) },
+		neck = { centre = Vector3.new(0, -0.116, -0.304), axis = Vector3.new(0, 0.365, 0.931), radius = 0.212, noose = 0.234, restCentre = Vector3.new(0, -0.292, 0.144), restAxis = Vector3.new(0, 0.892, -0.451), base = { bone = "Neck", restCentre = Vector3.new(-0.010, 0.076, -0.187), restAxis = Vector3.new(0.000, 0.731, -0.682), noose = 0.266, head = Vector3.new(0.000, -0.020, -0.346), headRadius = 0.302, land = 0.8 } },
 		clipIds = {},
 	},
 	DireWolf = {

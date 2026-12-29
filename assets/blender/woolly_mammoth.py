@@ -1035,7 +1035,7 @@ class WoollyMammoth(SteadyLegs, GemAnimal):
 		for e in self.eyes.values():  # the damp dark edge of the lids
 			mine = (np.sign(P[:, 0]) == e["sx"]) & (_len(P - e["c"]) < 3 * e["r"])
 			_, _, d, rho = self.eye_plane(P[mine], e)
-			col[mine] = mix(col[mine], C["crack"] * 0.7, 0.9 * smoothstep(1.32, 1.1, np.where(d > 0, rho, 9)))
+			col[mine] = mix(col[mine], C["crack"] * 0.7, 0.9 * smoothstep(1.24, 1.08, np.where(d > 0, rho, 9)))
 		for sx in (-1, 1):  # nostrils
 			r = _len((Q - np.array((sx * 0.11, TIP[0] + 0.33, TIP[1]))) / np.array((0.06, 0.2, 0.095)))
 			col = mix(col, C["crack"] * 0.45, on("trunk") * smoothstep(1.15, 0.75, r))
@@ -1135,7 +1135,7 @@ class WoollyMammoth(SteadyLegs, GemAnimal):
 
 	def eye_look(self, variant):
 		C = self.COATS[variant]
-		return dict(super().eye_look(variant), iris=C["iris"], pupil=22, lid_rgb=C["skin"] * 0.86)
+		return dict(super().eye_look(variant), iris=C["iris"] * 1.35, pupil=18, lid_rgb=C["skin"] * 0.86)
 
 	# -- clips --
 	def body(self, clip, t, f):

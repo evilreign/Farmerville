@@ -70,7 +70,7 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
-| Leaellynasaura | `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice`, `Leaellynasaura_Brown` | `Leaellynasaura_<Clip>` |
+| Leaellynasaura | `Leaellynasaura_Brown`, `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice` | `Leaellynasaura_<Clip>` |
 | Dire wolf | `DireWolf_Grey`, `DireWolf_Rust`, `DireWolf_Black`, `DireWolf_Cream` | `DireWolf_<Clip>` |
 | Woolly rhino | `WoollyRhino_Brown`, `WoollyRhino_Ginger`, `WoollyRhino_Sandy`, `WoollyRhino_Dark` | `WoollyRhino_<Clip>` |
 | Yeti | `Yeti_Snow`, `Yeti_Smoke`, `Yeti_Rust`, `Yeti_Ice` | `Yeti_<Clip>` |
@@ -222,9 +222,9 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 ### The Frozen Vault animals (World 2, zone 6)
 
 Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
-`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, their five `_Diamond.glb` bodies and four `_Gold.glb` bodies (the
-leaellynasaura has no fur, so it wears its gold on the ordinary body) from `assets/Animals/`, and `FarmPack_GoldWorld2Z6.glb` from `assets/Finishes/`.
-Pictures of their gold: `assets/blender/w2z6_finishes.py`.
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, their five `_Diamond.glb` and five `_Gold.glb`
+bodies from `assets/Animals/`, and `FarmPack_GoldWorld2Z6.glb` from `assets/Finishes/`.
+Pictures of their gold, and the leaellynasaura's gold and diamond: `assets/blender/w2z6_finishes.py`.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
