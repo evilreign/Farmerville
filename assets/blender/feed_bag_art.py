@@ -1,6 +1,6 @@
-"""The cloth of the six feed bags, painted flat: weave, stripes, stitched label, picture and names.
+"""The cloth of the nine feed bags, painted flat: weave, stripes, stitched label, picture and names.
 
-Used by feed_bags.py. To look at the six pictures on their own (needs numpy and Pillow):
+Used by feed_bags.py. To look at the pictures on their own (needs numpy and Pillow):
     python assets/blender/feed_bag_art.py /some/folder
 
 cloth(rarity) covers one side of a bag, CLOTH studs wide and high; the back wears the same picture.
@@ -38,6 +38,12 @@ STYLES = {
                       tape=(168, 44, 34), weave=0.026, rough=0.08, name=("GOLDEN", "HARVEST FEAST")),
     "Mythic": dict(cloth=(236, 58, 128), band=(255, 226, 120), ink=(126, 44, 176), dark=(92, 14, 78), thread=(255, 240, 180),
                    tape=(126, 44, 176), weave=0.026, rough=0.07, name=("STARFRUIT", "AMBROSIA")),
+    "Exotic": dict(cloth=(30, 172, 160), band=(212, 255, 226), ink=(16, 112, 116), dark=(10, 62, 74), thread=(226, 255, 236),
+                   tape=(86, 62, 104), weave=0.026, rough=0.08, name=("GLOWCAP", "FOREST MIX")),
+    "Ancient": dict(cloth=(238, 118, 36), band=(255, 240, 206), ink=(140, 66, 24), dark=(80, 40, 22), thread=(255, 240, 206),
+                    tape=(104, 62, 40), weave=0.03, rough=0.12, name=("AMBER", "FERN CRUNCH")),
+    "Divine": dict(cloth=(206, 34, 38), band=(255, 208, 84), ink=(160, 22, 34), dark=(84, 12, 26), thread=(255, 226, 130),
+                   tape=(250, 194, 66), weave=0.026, rough=0.07, name=("SUNFIRE", "ETERNAL FEAST")),
 }
 
 
@@ -267,7 +273,72 @@ def art_mythic(p, x, z, s):
         sparkle(p, x + a, z + b, r, c)
 
 
-ART = dict(Common=art_common, Uncommon=art_uncommon, Rare=art_rare, Epic=art_epic, Legendary=art_legendary, Mythic=art_mythic)
+def glow(p, x, z, r, color, k=150):
+    g = Pen((p.w, p.h), "L")
+    g.disc(x, z, r, k)
+    p.img.paste(Image.new("RGB", p.img.size, color), (0, 0), g.img.filter(ImageFilter.GaussianBlur(0.07 * PX)))
+
+
+def cap_shape(r, n=30):
+    """A mushroom's cap: a dome with a soft brim."""
+    return [(r * math.cos(math.pi * i / n), r * 0.82 * math.sin(math.pi * i / n) ** 0.8) for i in range(n + 1)] + [(-r * 0.86, -r * 0.13), (0, -r * 0.2), (r * 0.86, -r * 0.13)]
+
+
+def shroom(p, x, z, deg, r, d, cap=(34, 190, 172), hi=(150, 246, 220)):
+    p.poly(spin([(-0.2 * r, -1.25 * r), (0.2 * r, -1.25 * r), (0.15 * r, 0), (-0.15 * r, 0)], x, z, deg), (252, 240, 210), d, 0.012)
+    p.poly(spin(cap_shape(r), x, z, deg), cap, d, 0.013)
+    p.poly(spin([(-0.8 * r, -0.09 * r), (0, -0.15 * r), (0.8 * r, -0.09 * r), (0, 0.0)], x, z, deg), (190, 255, 232))
+    p.poly(spin(oval(r * 0.27, r * 0.1), *spin([(-0.36 * r, 0.52 * r)], x, z, deg)[0], deg - 34), hi)
+
+
+def art_exotic(p, x, z, s):
+    d = s["dark"]
+    glow(p, x, z + 0.02, 0.33, (150, 246, 214))
+    for a in (-1, 1):
+        leaf(p, x + a * 0.05, z - 0.25, a * 62, 0.4, 0.15, (112, 184, 86) if a < 0 else (84, 158, 76), d)
+    shroom(p, x + 0.21, z - 0.08, 14, 0.135, d, (150, 98, 206), (222, 184, 250))
+    shroom(p, x - 0.05, z + 0.04, -4, 0.245, d)
+
+
+def fern(p, x, z, deg, h, light_, mid, dark):
+    p.line(spin([(0, 0), (0, h * 0.86)], x, z, deg), 0.02, dark)
+    for i in range(5):
+        L = h * (0.36 - 0.05 * i)
+        for q in (-1, 1):
+            at = spin([(0, h * (0.2 + 0.15 * i))], x, z, deg)[0]
+            p.poly(spin(grain(L, L * 0.36), *at, deg + q * 58), light_ if q < 0 else mid, dark, 0.009)
+    p.poly(spin(grain(h * 0.22, h * 0.09), *spin([(0, h * 0.82)], x, z, deg)[0], deg), light_, dark, 0.009)
+
+
+def art_ancient(p, x, z, s):
+    d = s["dark"]
+    glow(p, x, z + 0.02, 0.32, (255, 214, 130))
+    for q in (-1, 1):
+        fern(p, x + q * 0.06, z - 0.21, q * 40, 0.53, (150, 184, 78), (112, 152, 62), d)
+    drop = [(0, 0.31), (0.075, 0.18), (0.15, 0.03), (0.165, -0.08), (0.12, -0.19), (0, -0.235), (-0.12, -0.19), (-0.165, -0.08), (-0.15, 0.03), (-0.075, 0.18)]
+    p.poly([(x + a, z + b) for a, b in drop], (246, 146, 36), d, 0.014)              # one big drop of amber
+    p.poly([(x + a * 0.72, z - 0.03 + b * 0.72) for a, b in drop], (255, 186, 70))
+    leaf(p, x + 0.01, z - 0.15, 14, 0.24, 0.095, (170, 92, 28), (130, 66, 22))       # with a leaf caught in it
+    p.poly(spin(oval(0.022, 0.07), x - 0.085, z + 0.045, 20), (255, 240, 196))
+
+
+def art_divine(p, x, z, s):
+    d = s["dark"]
+    z += 0.035                                                   # its lowest ray stays off the name
+    glow(p, x, z, 0.34, (255, 214, 110))
+    for i in range(12):
+        big = i % 2 == 0
+        r1, w = (0.305, 0.062) if big else (0.255, 0.04)
+        p.poly(spin([(-w, 0.15), (w, 0.15), (0, r1)], x, z, 30 * i), (250, 188, 48) if big else (240, 96, 40), d, 0.011)
+    p.disc(x, z, 0.195, (252, 196, 58), d, 0.013)
+    p.disc(x, z, 0.158, (255, 226, 122))
+    f = [(0, 0.15), (0.05, 0.07), (0.1, 0.0), (0.095, -0.075), (0.045, -0.125), (0, -0.135), (-0.045, -0.125), (-0.095, -0.075), (-0.085, 0.02), (-0.05, 0.0), (-0.035, 0.07)]
+    p.poly([(x + a, z + b) for a, b in f], (226, 52, 40), d, 0.011)                  # a flame in the sun
+    p.poly([(x + a * 0.5, z - 0.05 + b * 0.55) for a, b in f], (255, 170, 60))
+
+
+ART = dict(Common=art_common, Uncommon=art_uncommon, Rare=art_rare, Epic=art_epic, Legendary=art_legendary, Mythic=art_mythic,
+           Exotic=art_exotic, Ancient=art_ancient, Divine=art_divine)
 
 
 # ---------------------------------------------------------------------------
@@ -314,7 +385,7 @@ def band(p, name, z, s):
     if name == "Common":
         p.rect(-e, z - 0.045, e, z + 0.053, b)
         return
-    n = 14
+    n = 14 if name not in ("Exotic", "Ancient", "Divine") else 10
     for i in range(n):
         x = -p.w / 2 + p.w * (i + 0.5) / n
         if name == "Uncommon":
@@ -330,6 +401,16 @@ def band(p, name, z, s):
         elif name == "Legendary":
             for q in (-1, 0, 1):
                 p.poly(spin(grain(0.085, 0.036), x, z - 0.042, q * 42), b)
+        elif name == "Exotic":
+            p.poly([(x + a, z + c - 0.005) for a, c in cap_shape(0.062)], b)
+            p.rect(x - 0.012, z - 0.05, x + 0.012, z, b)
+        elif name == "Ancient":                                  # a zigzag of tusks
+            q = 1 if i % 2 else -1
+            p.poly([(x - 0.1, z - q * 0.045), (x - 0.06, z - q * 0.05), (x + 0.1, z + q * 0.05)], b)
+        elif name == "Divine":                                   # rising suns
+            p.poly([(x + 0.05 * math.cos(math.pi * k / 12), z - 0.045 + 0.05 * math.sin(math.pi * k / 12)) for k in range(13)], b)
+            for t in (-60, 0, 60):
+                p.poly(spin([(-0.013, 0.062), (0.013, 0.062), (0, 0.1)], x, z - 0.045, t), b)
         else:
             p.poly([(x + a, z + c) for a, c in star(0.056)], b)
             p.disc(x + p.w / n / 2, z, 0.014, b)
@@ -420,6 +501,20 @@ def cloth(name):
         for i in range(21):
             x = -CLOTH[0] / 2 + CLOTH[0] * i / 20
             ink.line([(x, 0.3), (x, 1.9)], 0.02, (134, 76, 202))
+    elif name == "Exotic":                                       # slow waves
+        for i in range(9):
+            z = 0.45 + i * 0.165
+            ink.line([(-CLOTH[0] / 2 + CLOTH[0] * k / 80, z + 0.035 * math.sin(2 * math.pi * 6 * k / 80 + math.pi * i)) for k in range(81)], 0.02, (44, 196, 178))
+    elif name == "Ancient":                                      # broad stripes with a tooth edge
+        for i in range(10):
+            x = -CLOTH[0] / 2 + CLOTH[0] * (i + 0.5) / 10
+            ink.poly([(x - 0.04, 0.36), (x + 0.04, 0.36), (x + 0.04, 1.79), (x - 0.04, 1.79)], (222, 98, 26))
+    elif name == "Divine":                                       # rays from behind the label
+        for i in range(24):
+            a = 2 * math.pi * (i + 0.5) / 24
+            ink.poly([(0, 1.1), (1.7 * math.cos(a - 0.05), 1.1 + 1.7 * math.sin(a - 0.05)), (1.7 * math.cos(a + 0.05), 1.1 + 1.7 * math.sin(a + 0.05))], (222, 58, 44))
+        for z0_, z1_ in ((-0.1, 0.2), (1.95, CLOTH[1] + 0.1)):
+            ink.rect(-CLOTH[0], z0_, CLOTH[0], z1_, s["cloth"])
     elif name == "Common":
         for x in (-0.9, 0.9):
             for q in (-0.06, 0, 0.06):

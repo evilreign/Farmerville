@@ -53,8 +53,8 @@ local function disc(gui: BillboardGui, color: Color3, order: number): Frame
 	return frame
 end
 
-local function foodDisc(gui: BillboardGui, variant: string): Frame
-	local bag = Feed.BAGS[Feed.feedTierOfSpecies(AnimalInfo.speciesOf(variant))]
+local function foodDisc(gui: BillboardGui, model: Model): Frame
+	local bag = Feed.BAGS[Feed.feedTierOfSpecies(AnimalInfo.speciesOf(model:GetAttribute("Variant") :: string), model:GetAttribute("OldFeed") == true)]
 	local frame = disc(gui, bag.colors[1], 1)
 	Viewport.create(frame, function()
 		return Models.build(bag.id)
@@ -124,7 +124,7 @@ local function update(model: Model)
 		shown[model] = bubbles
 	end
 	if hungry and not bubbles.food then
-		bubbles.food = foodDisc(bubbles.gui, model:GetAttribute("Variant") :: string)
+		bubbles.food = foodDisc(bubbles.gui, model)
 	end
 	if thirsty and not bubbles.water then
 		bubbles.water = waterDisc(bubbles.gui)

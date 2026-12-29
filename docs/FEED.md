@@ -1,6 +1,6 @@
 # Food
 
-Amieon Grain Food Company sells six food troughs and six kinds of animal feed. All numbers are in
+Amieon Grain Food Company sells six food troughs and nine kinds of animal feed. All numbers are in
 `src/shared/Config/Feed.luau`; the rules are in `src/server/Services/FeedService.luau`.
 
 ## Troughs
@@ -38,23 +38,28 @@ nearest "!" say why, and the card says what to do about it.
 | Rare | 40,000 | 250 | Zones 1–6 |
 | Epic | 280,000 | 350 | Zones 1–8 |
 | Legendary | 1,800,000 | 475 | Zones 1–10 |
-| Mythic | 6,700,000 | 650 | every zone, also the rarer ones |
+| Mythic | 6,700,000 | 650 | Zones 1–12 |
+| Exotic | 27,000,000 | 850 | Zones 1–14 |
+| Ancient | 110,000,000 | 1,100 | Zones 1–16 |
+| Divine | 430,000,000 | 1,400 | every zone |
 
-There is a new feed every two zones, up to Mythic from the second zone of World 2 on. While no open zone has an animal that needs a feed, its card
+Zones 10 to 18 are World 2's 1 to 9.
+
+There is a new feed every two zones. While no open zone has an animal that needs a feed, its card
 in the shop says so (`Feed.isNeeded`).
 
 Prices come from what the animals pay (`Feed.PAYOUTS_PER_BAG`). A bag costs 0.77 times what the first animal of its
 rarity pays for one item without an order: Frog 260, Emu 2,900, Flamingo 52,000, Iguana 360,000, Giraffe 2,350,000,
-Dodo 8,700,000. Change a payout (docs/ORDERS.md) and the feed follows.
+Dodo 8,700,000, Microraptor 35,000,000, Leaellynasaura 140,000,000, Fire Salamander 560,000,000. Change a payout (docs/ORDERS.md) and the feed follows.
 
-From Zone 3 up, the first animal of each rarity spends 0.4 to 1.3% of its earnings on feed, and no animal more than
+From Zone 3 up, the first animal of each rarity spends 0.3 to 1.3% of its earnings on feed, and no animal more than
 1.7%. In Zones 1 and 2 it is under 0.2%. In the simulation a player always has the coins for the first bag when they
-catch the first animal of a rarity.
+catch the first animal of a rarity (run for the feeds up to Mythic).
 
 The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). It goes on every two
-zones through World 2: Exotic (its zones 4 and 5), Ancient (6 and 7) and Divine (8 and 9). Those three have a fence of their
-own but no feed: they eat Mythic (`Feed.feedTierOfSpecies`). Animals that stood on a farm before those fences existed
-stay held by the Starlight one until they are picked up (`placed.oldFence`). Test: `tests/rarity_fences`. Water has no rarity.
+zones through World 2: Exotic (its zones 4 and 5), Ancient (6 and 7) and Divine (8 and 9). Animals that stood on a farm
+before those three had a fence and feed of their own stay held by the Starlight fence (`placed.oldFence`) and go on
+eating Mythic feed (`placed.oldFeed`, `Feed.feedTierOfSpecies`) until they are picked up. Test: `tests/rarity_fences`. Water has no rarity.
 
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.
@@ -101,8 +106,8 @@ From `assets/Feed`, sorted into `ReplicatedStorage.Assets.Feed`. Stand-ins built
 used until they are imported.
 
 - `FeedTrough_Plastic`, `_Wooden`, `_Aluminum`, `_Concrete`, `_Gilded`, `_Marble`
-- `FeedBag_Common` to `FeedBag_Mythic`, each with the parts `Bag`, `Trim`, `Top` (torn off) and `Feed`
-- `FeedPile_Common` to `FeedPile_Mythic`, the heap in a trough, with the parts `Square` and
+- `FeedBag_Common` to `FeedBag_Divine`, each with the parts `Bag`, `Trim`, `Top` (torn off) and `Feed`
+- `FeedPile_Common` to `FeedPile_Divine`, the heap in a trough, with the parts `Square` and
   `Round` (for the aluminum trough)
 
 ## Saves from before

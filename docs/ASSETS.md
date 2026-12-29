@@ -136,7 +136,7 @@ is needed. The game adds the water, so nothing in a bucket may cross its inside;
 
 ## Feed assets
 
-`assets/Feed` holds 18 files. `assets/blender/feed_bags.py` makes the bags and `feed.py` the rest: six food troughs (`FeedTrough_…`, the same
+`assets/Feed` holds 24 files. `assets/blender/feed_bags.py` makes the bags and `feed.py` the rest: six food troughs (`FeedTrough_…`, the same
 sizes and insides as the water troughs), a bag for each rarity (`FeedBag_…`) and the feed that fills a trough
 (`FeedPile_…`). Import them like the rest: scale 1, keep the names.
 

@@ -71,7 +71,7 @@ end
 
 -- "For animals up to Zone 5"
 local function feedZones(tier: number): string
-	local last = Feed.lastFedZone(tier)
+	local last = Feed.lastZone(tier)
 	if last == 1 then
 		return "For animals from Zone 1"
 	elseif last == #OpenZones.of(Animals.ZONES) then

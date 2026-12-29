@@ -1,4 +1,4 @@
--- The rarity goes up every two zones through both worlds, and each has its own fence. The real
+-- The rarity goes up every two zones through both worlds, and each has its own fence and feed. The real
 -- configs, FarmAnimalService and PlayerData on a pretend server (tests/leaving/server.luau).
 --   lune run tests/rarity_fences/check.luau
 local fs = require("@lune/fs")
@@ -30,7 +30,7 @@ for zone, list in Zones do
 		if Feed.tierOfSpecies(species) ~= tier or fence.stats.tier ~= tier or fence.rarity ~= Rarity.LIST[tier].name or Feed.rarityOfSpecies(species) ~= fence.rarity then
 			check(species, false, fence.name)
 		end
-		if Feed.feedTierOfSpecies(species) ~= math.min(tier, 6) then
+		if Feed.feedTierOfSpecies(species) ~= tier or Feed.feedTierOfSpecies(species, true) ~= math.min(tier, 6) then
 			check(species .. "'s feed", false, Feed.feedTierOfSpecies(species))
 		end
 	end
@@ -47,7 +47,30 @@ check("the others: or better", Catalog.fenceNeed("Microraptor") == "Glowcap Grov
 for _, fence in fences do
 	print("      " .. fence.name .. ": " .. fence.description)
 end
-check("the best feed is for everyone", Feed.lastFedZone(6) == Feed.lastZone(9))
+check("a feed for every rarity", #Feed.BAGS == #Rarity.LIST, #Feed.BAGS)
+for tier = 2, 9 do
+	local bag, before = Feed.BAGS[tier], Feed.BAGS[tier - 1]
+	check(string.format("%s: %d for %d", bag.name, bag.units, bag.price), bag.rarity == Rarity.LIST[tier].name and bag.price / bag.units > before.price / before.units and Catalog.get(bag.id).price == bag.price)
+end
+do
+	local AnimalInfo = server.run("src/shared/AnimalInfo")
+	local Orders = config("Orders")
+	-- What part of its item's price an animal eats while it grows.
+	local function share(species: string): number
+		local bag, info = Feed.BAGS[Feed.feedTierOfSpecies(species)], AnimalInfo.SPECIES[species]
+		return info.foodPerHour * info.growSeconds / 3600 * bag.price / bag.units / Orders.SPECIES_PRICE[species]
+	end
+	local most, least = 0, 1
+	for zone = 10, 18 do
+		for _, species in Zones[zone] do
+			most = math.max(most, share(species))
+		end
+		if zone % 2 == 1 then
+			least = math.min(least, share(Zones[zone][1]))
+		end
+	end
+	check(string.format("World 2's animals eat at most %.2f%% of what they give, the first of a rarity at least %.2f%%", most * 100, least * 100), most < 0.017 and least > 0.0025)
+end
 for _, crate in Catalog.CRATES do
 	local sum, new = 0, false
 	for _, odd in Catalog.crateOdds(crate) do
@@ -81,18 +104,19 @@ end
 
 print("-- on the farm")
 local OLD, PEN = 6, { x = 0, z = -30 }
--- A farm with one pen of this fence and three animals: from zone 9, 14 and 18.
-local function farm(tier: number, old: boolean): (any, (string) -> any, any)
+-- A farm with one pen of this fence and three animals: from zone 9, 14 and 18. `mix`: they are
+-- hungry, and that lies in a trough there.
+local function farm(tier: number, old: boolean, mix: { [string]: number }?): (any, (string) -> any, any)
 	local animals = {}
 	for i, variant in { "Lion", "Kosmoceratops", "Brachiosaurus" } do
-		table.insert(animals, { uid = variant, variant = variant .. "_x", size = 1, name = variant, water = 900, food = 900, grow = 10, placed = { x = PEN.x + 9 * i - 18, z = PEN.z, yaw = 0 } })
+		table.insert(animals, { uid = variant, variant = variant .. "_x", size = 1, name = variant, water = 900, food = if mix then 10 else 900, grow = 10, placed = { x = PEN.x + 9 * i - 18, z = PEN.z, yaw = 0 } })
 	end
 	local data = server.PlayerData.defaultData()
 	data.animals, data.landTier, data.barn = animals, 5, { x = 0, z = 20, yaw = 0 }
 	local save = server.PlayerData.serialize(data)
 	check("a save says that it knows the new fences", save.nineFences == true)
 	if old then
-		save.nineFences = nil
+		save.nineFences, save.nineFeeds = nil, nil
 	end
 	store = World.newStore()
 	store.saved.u_1 = serde.encode("json", save)
@@ -114,6 +138,23 @@ local function farm(tier: number, old: boolean): (any, (string) -> any, any)
 	now.PlotService.penAt = function(_, x, z)
 		return FarmPens.at(pens, x, z)
 	end
+	if mix then
+		local stateOf = now.PlotService.getPlotState
+		now.PlotService.getPlotState = function(id)
+			local plot = stateOf(id)
+			if plot then
+				plot.models = plot.models or {} -- the trough has none
+			end
+			return plot
+		end
+		local FeedService = now.run("src/server/Services/FeedService")
+		FeedService.troughs = function()
+			return { { uid = "t", x = PEN.x, z = PEN.z + 12, y = 0, yaw = 0, sizeX = 8, sizeZ = 3.5, sizeY = 2, feed = mix, capacity = 8000, penKey = FarmPens.at(pens, PEN.x, PEN.z).key } }
+		end
+		FeedService.eat = function(_, _, need, amount)
+			return Feed.take(mix, need, amount)
+		end
+	end
 	local player = now.join(1)
 	World.run(20)
 	return now, function(uid: string): any
@@ -134,12 +175,12 @@ check("20 minutes later nothing has left", weak("Brachiosaurus") == false and we
 now.leave(player)
 World.run(30)
 local saved = store.read("u_1")
-check("saved like that", saved.nineFences == true and saved.animals[3].placed.oldFence == true and saved.animals[1].placed.oldFence == nil)
+check("saved like that", saved.nineFences == true and saved.nineFeeds == true and saved.animals[3].placed.oldFence == true and saved.animals[3].placed.oldFeed == true and saved.animals[1].placed.oldFeed == nil and saved.animals[1].placed.oldFence == nil)
 local again = World.newServer(store)
 local me = again.join(1)
 World.run(20)
 local rec = again.PlayerData.get(me).animals[3]
-check("and read back", rec.placed.oldFence == true)
+check("and read back", rec.placed.oldFence == true and rec.placed.oldFeed == true)
 again.FarmAnimalService.toBag(me, rec)
 check("picked up, it goes by the new rule", rec.placed == nil)
 
@@ -152,6 +193,28 @@ _, weak = farm(7, false)
 check("Glowcap Grove holds zone 14, not zone 18", weak("Kosmoceratops") == false and weak("Brachiosaurus") == true)
 _, weak = farm(9, false)
 check("Eternal Sun holds them all", weak("Lion") == false and weak("Kosmoceratops") == false and weak("Brachiosaurus") == false)
+
+print("-- feed")
+-- Who has eaten after five minutes, by the first letters.
+local function fed(old: boolean, mix: { [string]: number }): string
+	local on, _, who = farm(9, old, mix)
+	World.run(300)
+	local out = {}
+	for _, one in on.PlayerData.get(who).animals do
+		if one.food > 30 then
+			table.insert(out, string.sub(one.uid, 1, 1))
+		end
+	end
+	return table.concat(out)
+end
+local got = fed(true, { food_mythic = 5000 })
+check("Mythic feed: all that stood there before eat it", got == "LKB", got)
+got = fed(false, { food_mythic = 5000 })
+check("of the new ones only the lion", got == "L", got)
+got = fed(false, { food_exotic = 5000 })
+check("Exotic feed: also zone 14, not zone 18", got == "LK", got)
+got = fed(false, { food_divine = 5000 })
+check("Divine feed: all of them", got == "LKB", got)
 
 check("no errors", #World.errors == 0, World.errors[1])
 assert(failed == 0, failed .. " failed")

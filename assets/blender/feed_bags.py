@@ -1,4 +1,4 @@
-"""The six bags of animal feed, Common to Mythic.
+"""The nine bags of animal feed, Common to Divine.
 
 Run (Blender 5.x as a Python module, with numpy and Pillow):
     python assets/blender/feed_bags.py                              # export, check, previews
@@ -156,6 +156,11 @@ B.PAINTS.update({
     "fruit": ("solid", dict(c0=(250, 176, 36), c1=(255, 222, 104), scale=1.0)),
     "fruit_in": ("solid", dict(c0=(255, 232, 140), c1=(255, 246, 196), scale=1.0)),
     "violet": ("solid", dict(c0=(112, 40, 164), c1=(166, 92, 218), scale=0.9)),
+    "glowcap": ("solid", dict(c0=(24, 160, 150), c1=(96, 236, 206), scale=0.9)),
+    "glowcap_in": ("solid", dict(c0=(206, 255, 228), c1=(240, 255, 244), scale=0.9)),
+    "bone": ("solid", dict(c0=(222, 200, 158), c1=(252, 242, 214), scale=0.9)),
+    "amber": ("solid", dict(c0=(238, 118, 22), c1=(255, 190, 74), scale=0.9)),
+    "ember": ("solid", dict(c0=(214, 40, 34), c1=(255, 112, 56), scale=0.9)),
 })
 for _n, _s in ART.STYLES.items():
     B.PAINTS["seam_" + _n] = ("solid", dict(c0=tuple(int(v * 0.72) for v in _s["cloth"]), c1=tuple(int(v * 0.95) for v in _s["cloth"]), scale=0.8))
@@ -166,7 +171,7 @@ for _n, _s in ART.STYLES.items():
     B.PAINTS["bed_" + _n] = ("feed", dict(colors=F.FEEDS[_n][0], piece=0.09))
     B.FINISH["bed_" + _n] = dict(ao_amt=0.5, ao_dist=0.12, edge_amt=0.0, top=0.0)
 for _k in [k for k in B.PAINTS if k.split("_")[0] in ("piece", "seam", "tab", "thread", "lining", "torn", "straw", "clover", "silver", "satin", "apple", "carrot",
-                                                      "stem", "tassel", "fruit", "violet")]:
+                                                      "stem", "tassel", "fruit", "violet", "glowcap", "bone", "amber", "ember")]:
     B.FINISH[_k] = dict(ao_dist=0.15, ao_amt=0.6, edge_amt=0.25, edge_r=0.012, top=0.1)
 B.FINISH["gold"] = dict(ao_dist=0.15, ao_amt=0.6, edge_amt=0.5, edge_r=0.012)
 
@@ -312,6 +317,31 @@ def charm(k, name):
         c = [(-0.068, -0.05), (-0.085, 0.045), (-0.04, 0.006), (0, 0.075), (0.04, 0.006), (0.085, 0.045), (0.068, -0.05)]
         k.loft([[M @ Vector((x, -h, z)) for x, z in c] for h in (0.03, 0.056)], "gold")
         disc(k, M @ Matrix.Translation((0, -0.05, -0.022)), [(0.018, 0.0), (0.014, 0.016), (0.0, 0.02)], 6, "sapphire")
+    elif name == "Exotic":                                       # a glowcap between two leaves
+        for s in (-1, 1):
+            grain(k, at(0, y - 0.03, NECK - 0.02, s * 74, 4), 0.27, 0.12, "clover", 7, 0.3)
+        M = at(0, y - 0.07, NECK - 0.02, 8)
+        k.lathe([(0.034, -0.15), (0.026, -0.06), (0.03, 0.0)], 10, "bone", M=M)
+        k.lathe([(0.03, -0.018), (0.118, 0.0)], 18, "glowcap_in", M=M)
+        k.lathe([(0.118, 0.0), (0.126, 0.018), (0.112, 0.066), (0.07, 0.108), (0.0, 0.122)], 18, "glowcap", M=M)
+    elif name == "Ancient":                                      # a drop of amber between two tusks
+        for s in (-1, 1):
+            pts = [(s * 0.02, y - 0.04, NECK - 0.13), (s * 0.12, y - 0.05, NECK - 0.13), (s * 0.19, y - 0.055, NECK - 0.05), (s * 0.2, y - 0.06, NECK + 0.05), (s * 0.165, y - 0.06, NECK + 0.13)]
+            for p, q, r in zip(pts, pts[1:], (0.036, 0.034, 0.028, 0.018)):
+                k.tube([p, q], r, "bone", sides=8)
+        M = at(0, y - 0.075, NECK - 0.13)
+        k.lathe([(0.0, 0.0), (0.066, 0.03), (0.086, 0.085), (0.066, 0.15), (0.028, 0.21), (0.0, 0.25)], 12, "amber", M=M @ Matrix.Diagonal((1, 0.6, 1, 1)))
+        k.lathe([(0.034, 0.2), (0.036, 0.25), (0.0, 0.262)], 9, "stem", M=M)
+    elif name == "Divine":                                       # a gold sun with a burning heart
+        for s in (-1, 1):
+            tassel(k, s * 0.3, y - 0.045, NECK - 0.07, "ember")
+        M = at(0, y - 0.05, NECK)
+        n = 48
+        for deep, r, h, key in ((0.6, 0.2, 0.026, "gold"),):
+            ring = [(r * (deep + (1 - deep) * abs(math.cos(6 * 2 * math.pi * i / n)) ** 1.5), 2 * math.pi * i / n) for i in range(n)]
+            k.loft([[M @ Vector((q * f * math.sin(t), -d, q * f * math.cos(t))) for q, t in ring] for f, d in ((1, 0), (1, h), (0.7, h + 0.012))], key)
+        disc(k, M, [(0.112, 0.03), (0.104, 0.052), (0.08, 0.056)], 24, "gold")
+        disc(k, M, [(0.086, 0.05), (0.07, 0.074), (0.036, 0.088), (0.0, 0.092)], 20, "ember")
     else:                                                        # violet satin with a slice of starfruit
         ribbon_bow(k, y, NECK, "violet", 0.29, 0.11)
         M = at(0, y - 0.075, NECK - 0.005, 8)
@@ -347,6 +377,8 @@ def trim(b, name, rag):
         flat_ribbon(k, NECK, 0.11, "violet")
         for q in (-1, 1):
             cord(k, NECK + q * 0.052, 0.01, "gold")
+    elif name in ("Exotic", "Ancient"):
+        cord(k, NECK, 0.034, *(("clover", "stem") if name == "Exotic" else ("bone", "stem")))
     else:
         cord(k, NECK, 0.034, "gold", "stem" if name == "Epic" else "tassel")
     charm(b.k("Charm"), name)
@@ -364,7 +396,7 @@ def feed_mouth(b, name):
     k.loft(rows, "bed_" + name, caps=False)
     k.bm.verts.ensure_lookup_table()
     k.bm.faces.new(list(k.bm.verts)[-len(rows[0]):])
-    L = {"Common": 0.1, "Uncommon": 0.15, "Rare": 0.1, "Epic": 0.1, "Legendary": 0.11, "Mythic": 0.11}[name]
+    L = {"Common": 0.1, "Uncommon": 0.15, "Rare": 0.1, "Epic": 0.1, "Legendary": 0.11, "Mythic": 0.11, "Exotic": 0.12, "Ancient": 0.12, "Divine": 0.11}[name]
     for i in range(26):
         x, y = ((i + 0.5) / 26 * 2 - 1) * 0.6, rng.uniform(-0.13, 0.13)
         key = "piece_%s_%d" % (name, rng.randrange(4))
@@ -376,7 +408,9 @@ def feed_mouth(b, name):
             k.tube([M @ Vector(p) for p in ((0, 0, -0.03), (0.015, 0, L / 2), (0, 0, L + 0.03))], 0.011, key, sides=4)
         elif name == "Mythic" and i % 4 == 0:
             soft_star(k, M @ Matrix.Translation((0, 0, L / 2)) @ Matrix.Rotation(math.pi / 2, 4, "Z"), 0.07, 0.025, key, 0.5, 10)
-        elif name in ("Epic", "Legendary") and i % 3 == 0:
+        elif name == "Exotic" and i % 3 == 0:                    # little mushroom caps
+            k.lathe([(0.0, 0.0), (0.05, 0.0), (0.045, 0.03), (0.0, 0.05)], 9, key, M=Matrix.Translation((x, y, top_(x, y))) @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, "Y"))
+        elif name in ("Epic", "Legendary", "Ancient") and i % 3 == 0:
             k.box((0.08, 0.07, 0.075), (0, 0, L / 2), key, 0.014, M=M)
         else:
             grain(k, M, L, L * 0.55, key, 5)
@@ -637,13 +671,14 @@ def preview_lineup(names, path, folder=None, res=(2400, 1150)):
     F.scene(res, 32)
     if folder:
         F.OUT_DIR, keep = folder, F.OUT_DIR
-    for i, r in enumerate(RARITIES):
-        x = (i - 2.5) * 2.15
+    for i, r in enumerate(names):
+        x = (i - (len(names) - 1) / 2) * 2.15
         F.show("FeedBag_" + r, Matrix.Translation((x, 1.9, 0)) @ Matrix.Rotation(0.0, 4, "Z"))
         F.show("FeedBag_" + r, Matrix.Translation((x, -1.2, 0)), hide=("Top",))
     if folder:
         F.OUT_DIR = keep
-    SA.render(path, (0, -15.2, 7.4), (0, 0.1, 1.0), 37)
+    away = 1.0 if len(names) <= 6 else len(names) / 6
+    SA.render(path, (0, -15.2 * away, 7.4 * away), (0, 0.1, 1.0), 37 if len(names) > 3 else 62)
 
 
 def preview_closeup(name, path):
