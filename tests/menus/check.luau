@@ -1702,8 +1702,12 @@ do
 		return playerGui
 	end
 	services.ProximityPromptService.PromptShown, services.ProximityPromptService.PromptHidden = signal("PromptShown"), signal("PromptHidden")
+	services.ProximityPromptService.PromptButtonHoldBegan, services.ProximityPromptService.PromptButtonHoldEnded = signal("HoldBegan"), signal("HoldEnded")
 	services.CollectionService.GetInstanceAddedSignal = function()
 		return signal("Tagged")
+	end
+	services.CollectionService.GetInstanceRemovedSignal = function()
+		return signal("Untagged")
 	end
 	camera.WorldToViewportPoint = function()
 		return Vector3.new(700, 300, 20)
@@ -1805,9 +1809,6 @@ do
 		part.Name, part.Position, part.Parent = "Root", Vector3.new(x * 10, 0, 0), blocked
 		blocked.PrimaryPart = part
 		blocked:AddTag(tag)
-	end
-	services.CollectionService.GetInstanceRemovedSignal = function()
-		return signal("Untagged")
 	end
 	services.CollectionService.GetTagged = function()
 		return { near, far }
