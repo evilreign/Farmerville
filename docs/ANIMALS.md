@@ -258,13 +258,12 @@ their fur and markings they can't be recognised. Their gold is a skin on the ord
 ### The animals of Bone Canyon (World 2, zone 7)
 
 Velociraptor, pachycephalosaurus, utahraptor and stegosaurus: import the four files of those names from
-`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. They have no diamond bodies yet
-(`HELD` in `src/shared/Config/Finishes.luau`). The zone's fifth animal, the pteranodon, comes later.
+`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. Import their `_Diamond.glb` bodies from `assets/Animals/` too. The zone's fifth animal, the pteranodon, comes later.
 
 ### The Lava Fields animals (World 2, zone 8)
 
 Fire salamander, Concavenator, Carnotaurus, Spinosaurus and T. rex: import the five files of those names from
-`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/` (built again with all five). No diamond bodies yet: Alex is having the diamond look redesigned. They have no items yet. The dinosaurs follow
+`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/` (built again with all five). Import their `_Diamond.glb` bodies from `assets/Animals/` too. They have no items yet. The dinosaurs follow
 `assets/blender/DINOSAUR_SKIN.md`. The salamander has wet, wrinkled skin with glowing cracks, without the real one's spots and pore rows; its
 normal, shine and glow maps are in `Combined/FireSalamander.glb` (`fire_finishes.py combine`, not `combine_variants.py`), and its gold comes from `fire_finishes.py` too.
 Studio leaves `EmissiveMaskContent` empty on import: `assets/textures/FireSalamander_glow.png` can be set there for a real glow (strength about 0.3).
@@ -292,7 +291,7 @@ hear of them: the index, the training goals and the feed cards leave them out (`
 ### The animals of Crystal Caverns (World 2, zone 5)
 
 Carbuncle, caihong, pulmonoscorpius, ankylosaurus and kosmoceratops: import the five files of those names from
-`assets/Animals/Combined/`, `Carbuncle_Gold.glb` from `assets/Animals/` (no diamonds for now, their look is being redesigned), and
+`assets/Animals/Combined/`, `Carbuncle_Gold.glb` from `assets/Animals/` and all five `_Diamond.glb` bodies from there, and
 `FarmPack_GoldWorld2Z5.glb` from `assets/Finishes/`. The caihong is feathered, after pictures Alex chose; the eyes of all
 five follow pictures of each animal (`gem_eyes.py`).
 The pulmonoscorpius is a hard shell in separate pieces with four pairs of legs; its rider sits ahead of the sting
