@@ -302,8 +302,23 @@ do
 	TicketService.brought(auto2, 12)
 	check("brought by an admin to its zone 3 for free", TicketService.trySpend(auto2, 2, 3) and autoData2.coins == 1e6)
 	check("which is no pass for World 1", not TicketService.trySpend(auto2, 1, 3))
-	caveOpen, cave.open = false, false
+
+	-- The whole way as somebody goes it who plays without admin perks: through all nine gates in one trip.
+	local top = { speed = { level = 900, xp = 0 }, strength = { level = 900, xp = 0 }, scale = 3 }
 	last.open = lastOpen
+	local deep, deepData = join({ coins = 2e10, tickets = {}, ticketsPaid = {}, autoTickets = true, levels = top, rebirths = 9, unlockedZone = 9 })
+	local through = true
+	for zone = 1, 9 do
+		through = through and Worlds.zone(2, zone).open and shown(deep)["2_" .. zone] and deep.attributes["TicketsZone" .. 9 + zone] == 1 and TicketService.trySpend(deep, 2, zone)
+	end
+	check("auto-buy takes them through all nine zones, for what the tickets cost", through and deepData.coins == 2e10 - Worlds.costTo(2, 9), deepData.coins)
+	check("which unlocks their items for orders", deepData.unlockedZone == 18 and deep.attributes.TripZone == 18)
+	TicketService.endTrip(deep)
+	check("back in the hub they pay again", deepData.coins == 2e10 - Worlds.costTo(2, 9) and deep.attributes.TicketsZone10 == 1 and TicketService.trySpend(deep, 2, 1) and deepData.coins == 2e10 - Worlds.costTo(2, 9) - cave.zones[1].price)
+	local weak, weakData = join({ coins = 2e10, tickets = {}, ticketsPaid = {}, autoTickets = true, levels = { speed = { level = 40, xp = 0 }, strength = { level = 40, xp = 0 }, scale = 3 }, rebirths = 8, unlockedZone = 9 })
+	check("too weak for it: auto-buy doesn't spend their coins unasked", not TicketService.trySpend(weak, 2, 1) and weakData.coins == 2e10)
+	check("  but they may say yes", handlers.AllowAutoTicket(weak, { worldId = 2, zoneId = 1 }).ok and TicketService.trySpend(weak, 2, 1))
+	caveOpen, cave.open = false, false
 end
 
 if failed > 0 then

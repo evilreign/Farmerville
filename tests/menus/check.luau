@@ -187,6 +187,7 @@ local function record(uid: string, variant: string, name: string, size: number, 
 end
 local State = {
 	current = {
+		unlocks = { mine = true, world2 = true },
 		coins = 125000,
 		isAdmin = true,
 		adminPanel = true,

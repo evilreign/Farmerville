@@ -293,7 +293,7 @@ local function open(x: number, y: number, taken: number, touch: boolean)
 	C.currentScale = scaleOf(x, y)
 	viewport = Vector2.new(x, y - taken)
 	camera.ViewportSize = Vector2.new(x, y)
-	return BuildUI.create({ snap = true, touch = touch, onSelectTool = hear("select"), onPickItem = hear("pick"), onSnap = hear("snap"), onExit = hear("exit"), onTurn = hear("turn"), onConfirm = hear("confirm"), onCancel = hear("cancel") })
+	return BuildUI.create({ snap = true, touch = touch, onSelectTool = hear("select"), onPickItem = hear("pick"), onSnap = hear("snap"), onCurves = hear("curves"), onExit = hear("exit"), onTurn = hear("turn"), onConfirm = hear("confirm"), onCancel = hear("cancel") })
 end
 
 local function dump(inst)
@@ -340,11 +340,15 @@ end
 
 local film = {}
 local first = "trough_wooden"
-for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" }, { "console", 1920, 1080, 58, false, "select" }, { "console_fence", 1920, 1080, 58, false, "select" }, { "console_placing", 1920, 1080, 58, false, "place" } } do
+for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" }, { "computer_paths", 1280, 720, 58, false, "select" }, { "phone_paths", 844, 390, 0, true, "select" }, { "console", 1920, 1080, 58, false, "select" }, { "console_fence", 1920, 1080, 58, false, "select" }, { "console_placing", 1920, 1080, 58, false, "place" } } do
 	local ui = open(s[2], s[3], s[4], s[5])
 	local pad = string.find(s[1], "^console") ~= nil
 	ui:setPad(pad)
 	ui:setMode(s[6], if s[6] == "place" then first else nil)
+	if string.find(s[1], "_paths$") then
+		State.current.curvedPaths = true
+		fire(find(find(ui.gui, "Tabs"), "Path"), "Activated")
+	end
 	if s[1] == "phone_fence" or s[1] == "console_fence" then
 		local list = {}
 		for i, a in { { "Move", "Move" }, { "Move all", "Move" }, { "Turn", "Turn" }, { "Store", "Store" }, { "Sure? 24", "Store" }, { "No gate", "Fence" } } do
@@ -365,6 +369,10 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 		screen:Destroy()
 	end
 	film[s[1]] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(ui.gui) }
+	if State.current.curvedPaths then
+		State.current.curvedPaths = false
+		fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
+	end
 	local touch, placing = s[5], s[6] == "place"
 	check(s[1] .. ": turn and place buttons", find(ui.gui, "TouchControls").Visible == (touch and placing))
 	check(s[1] .. ": one check mark", find(ui.gui, "Done").Visible == not (touch and placing))
@@ -396,6 +404,27 @@ for _, group in { "Fence", "Trough", "Path", "Garden", "Decor" } do
 	end
 	fire(find(find(ui.gui, "Tabs"), group), "Activated")
 	check("tab " .. group, count > 0 and shown() == count, shown())
+end
+-- The switch for round paths: with the paths, on a computer beside Snap, on a touch screen over the board.
+do
+	local function curves()
+		return find(ui.gui, "Curves")
+	end
+	check("no switch for round paths at the decorations", not curves().Visible)
+	for _, touch in { false, true } do
+		ui:setTouch(touch)
+		fire(find(find(ui.gui, "Tabs"), "Path"), "Activated")
+		heard = {}
+		fire(curves(), "Activated")
+		local slots, buttons = find(ui.gui, "Slots"), find(ui.gui, "Buttons")
+		check((if touch then "touch" else "computer") .. ": the switch is with the paths", curves().Visible and curves().Parent.Name == (if touch then "Keys" else "Buttons") and heard[1] == "curves" and -slots.Size.X.Offset >= buttons.Size.X.Offset)
+		fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
+		check("and not with everything", not curves().Visible)
+		ui:setMode("place", "path_dirt")
+		check("but while a path is placed", curves().Visible)
+		ui:setMode("select", nil)
+	end
+	ui:setTouch(false)
 end
 fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
 local slot = find(ui.gui, "Slot_" .. first)

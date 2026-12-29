@@ -492,7 +492,8 @@ function Placement.clientFolder(): Folder
 end
 
 -- Makes a model into a see-through, non-interactive preview with a Highlight.
-function Placement.makeGhost(model: Model): (Model, Highlight)
+-- shown: only to look at. It isn't see-through then and has nothing but an outline.
+function Placement.makeGhost(model: Model, shown: boolean?): (Model, Highlight)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = false
@@ -502,10 +503,10 @@ function Placement.makeGhost(model: Model): (Model, Highlight)
 			d.Anchored = true
 			if d.Name == "Root" then
 				d.Transparency = 1
-			elseif d.Transparency < 1 then
+			elseif d.Transparency < 1 and not shown then
 				d.Transparency = 0.4 + d.Transparency * 0.6
 			end
-		elseif d:IsA("Texture") and d.Transparency < 1 then
+		elseif d:IsA("Texture") and d.Transparency < 1 and not shown then
 			d.Transparency = 0.4 + d.Transparency * 0.6
 		elseif d:IsA("ParticleEmitter") or d:IsA("Sparkles") or d:IsA("Fire") or d:IsA("Smoke") then
 			d.Enabled = false
@@ -528,15 +529,15 @@ function Placement.makeGhost(model: Model): (Model, Highlight)
 	return model, highlight
 end
 
--- All of it turns red where it can't stand.
-function Placement.setGhostValid(highlight: Highlight?, valid: boolean)
+-- All of it turns red where it can't stand. shown: only its outline, as it is there to look at.
+function Placement.setGhostValid(highlight: Highlight?, valid: boolean, shown: boolean?)
 	if not highlight then
 		return
 	end
 	local color = if valid then Placement.VALID_COLOR else Placement.INVALID_COLOR
 	highlight.FillColor = color
 	highlight.OutlineColor = color
-	highlight.FillTransparency = if valid then VALID_FILL else INVALID_FILL
+	highlight.FillTransparency = if shown then 1 elseif valid then VALID_FILL else INVALID_FILL
 end
 
 -- Hides (locally) or restores a placed model while it is being moved.

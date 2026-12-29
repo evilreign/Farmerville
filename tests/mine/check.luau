@@ -143,9 +143,12 @@ end
 replicated.WaitForChild = replicated.FindFirstChild
 local OFF = 2 -- the floor is this much above the heights in the Layouts, as Studio builds it
 local layouts: { any } = {} -- where there is ground
+local cut: { any } = {} -- the holes in the ground
 local place = {
 	FindFirstChildOfClass = function()
-		return { WriteVoxels = function() end }
+		return { WriteVoxels = function() end, FillBlock = function(_, at, size, what)
+			table.insert(cut, { at = at, size = size, what = what })
+		end }
 	end,
 	Raycast = function(_, from, way)
 		for _, layout in layouts do
@@ -230,17 +233,61 @@ check(#mines == 1, "one mine is built")
 local mine = mines[1]
 check(mine:HasTag("W1_Mine"), "the players' own computers find it")
 local dark = Layout.toLocal(mine:FindFirstChild("Void").CFrame.Position)
-check(math.abs(dark.X - MINE.x) < 0.1 and math.abs(dark.Z - MINE.z) < 0.1, string.format("its doorway is where the Layout says (%.1f, %.1f)", dark.X, dark.Z))
-local lowest = bounds(partsOf(mine), CFrame.new())
-local floorY = Layout.toWorld(0, Layout.groundHeight(MINE.x, MINE.z) + OFF, 0).Y
-check(math.abs(lowest.Y - floorY) < 3, string.format("it stands on the ground (%.2f)", lowest.Y - floorY))
+check(math.abs(dark.X - MINE.x) < 0.1 and math.abs(dark.Z - (MINE.z - 38)) < 0.1, string.format("its tunnel goes 38 studs into the rock (%.1f, %.1f)", dark.X, dark.Z - MINE.z))
+local floorY = Layout.toWorld(0, Layout.groundHeight(MINE.x, MINE.z + 26) + OFF, 0).Y
+local body = mine:FindFirstChild("Body")
+check(math.abs(body.CFrame.Position.Y - body.Size.Y / 2 - floorY) < 0.3, string.format("it stands on the ground (%.2f)", body.CFrame.Position.Y - body.Size.Y / 2 - floorY))
+local clear = {}
+for i, name in { "Shade1", "Shade2", "Shade3", "Void" } do
+	local sheet = mine:FindFirstChild(name)
+	clear[i] = sheet.Transparency
+	check(sheet.Material == roblox.Enum.Material.Neon and sheet.Color == roblox.Color3.new() and not sheet.CanCollide, name .. " is black, and nobody bumps into it")
+	check(i == 1 or Layout.toLocal(sheet.CFrame.Position).Z < Layout.toLocal(mine:FindFirstChild(if i == 4 then "Shade3" else "Shade" .. i - 1).CFrame.Position).Z, name .. " hangs further in")
+end
+check(clear[1] > clear[2] and clear[2] > clear[3] and clear[3] > clear[4] and clear[4] == 0, "it fades to black")
+local open, front = true, -math.huge
+for deep = 2, 38 do -- the tunnel has its room in the hill, from its floor to over a head
+	local floor = floorY - 0.2 * math.max(0, deep - 3)
+	for _, up in { 0, 9 } do
+		local at, hole = Layout.toWorld(MINE.x, 0, MINE.z - deep), false
+		for _, c in cut do
+			local off = c.at:PointToObjectSpace(Vector3.new(at.X, floor + up, at.Z))
+			hole = hole or c.what == roblox.Enum.Material.Air and math.abs(off.X) + 8 <= c.size.X / 2 and math.abs(off.Y) <= c.size.Y / 2 and math.abs(off.Z) <= c.size.Z / 2 + 0.01
+			front = math.max(front, Layout.toLocal(c.at.Position).Z + c.size.Z / 2)
+		end
+		open = open and hole
+	end
+end
+check(open, "no ground stands in the tunnel")
+check(front < MINE.z, "and the valley's floor keeps whole")
+local stop = mine:FindFirstChild("MineStop")
+check(stop.CanCollide and Layout.toLocal(stop.CFrame.Position).Z < MINE.z and Layout.toLocal(stop.CFrame.Position).Z > MINE.z - 4, "nobody walks down past the doorway")
 local source = fs.readFile("src/client/AbandonedMine.luau")
 local all = true
 for _, part in partsOf(mine) do
-	all = all and (not string.match(part.Name, "^%a+%d$") or string.find(source, '"' .. part.Name .. '"', 1, true) ~= nil)
+	all = all and (not string.match(part.Name, "^%a+%d$") or string.match(part.Name, "^Shade") or string.match(part.Name, "^Ember") or string.find(source, '"' .. part.Name .. '"', 1, true) ~= nil)
 end
 check(all and mine:FindFirstChild("DigSpot") ~= nil and mine:FindFirstChild("DoorSpot") ~= nil, "the client knows every loose piece and the two spots")
 check(mine:FindFirstChild("Throat").CanCollide == false and mine:FindFirstChild("Spoil1").Transparency == 1, "nobody bumps into the tunnel, and the dug out soil isn't there yet")
+
+do -- a world that was baked with the mine as it was before
+	local World1 = load(node("src/server/World/World1"))
+	local holder = Instance.new("Folder")
+	valley.Parent = holder
+	check(World1.ensureMine(holder) == 0 and mine.Parent ~= nil, "a world with this mine keeps it")
+	local cliffs, was = mine.Parent, mine:GetPivot()
+	mine:FindFirstChild("Shade1").Name = "Old"
+	check(World1.ensureMine(holder) == 1 and mine.Parent == nil, "an older one goes")
+	local new
+	for _, m in cliffs:GetChildren() do
+		if m:HasTag("W1_Mine") then
+			check(new == nil, "for one new one")
+			new = m
+		end
+	end
+	check(new and (new:GetPivot().Position - was.Position).Magnitude < 0.01 and World1.ensureMine(holder) == 0, "in the same place, once")
+	mine = new
+end
 
 -- What stands in the way of the dig: from the doorway out to the trail.
 local from, to = Layout.toWorld(MINE.x - 7, 0, MINE.z + 12), Layout.toWorld(MINE.x + 7, 0, MINE.z + 44)
@@ -412,7 +459,8 @@ do
 	local function gone(): (number, number)
 		local rocks, earth = 0, 0
 		for _, part in partsOf(mine) do
-			if string.match(part.Name, "^%a+%d$") and part.CanCollide == false and string.sub(part.Name, 1, 5) ~= "Spoil" then
+			local kind = string.match(part.Name, "^(%a+)%d$")
+			if (kind == "Dirt" or kind == "Boulder" or kind == "Plank") and part.CanCollide == false then
 				if string.sub(part.Name, 1, 4) == "Dirt" then
 					earth += 1
 				else
@@ -593,7 +641,7 @@ end
 local cave = layouts[2]
 local world2 = Worlds.get(2)
 
-check(world2.open == false, "World 2 is still closed to players")
+world2.open = false -- first as it was before it opened
 local guest = person(false)
 local ok, why = ask(guest, "DigMine")
 check(not ok and not state(guest).mineOpen and next(saves[guest].unlocks) == nil, "until it opens nobody can dig: " .. why)
