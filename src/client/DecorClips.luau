@@ -35,9 +35,11 @@ local DecorClips = {}
 
 local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
-local RISE, SINK = 0.25, 0.45 -- seconds in which dragon scales show before they rise, and go again
+local RISE, SINK = 0.2, 0.45 -- seconds in which dragon scales show before they rise, and go again
 local WAVE_EVERY = 0.06 -- seconds between looks at the waves of dragon scale paths
-local OUT_OF_STEP = 0.3 -- seconds the clip of a tile may be off the wave of its path
+-- Seconds the clip of a tile may be off the wave of its path: while its scales are up, so that they never
+-- jump, and while nobody sees them.
+local OUT_OF_STEP, OUT_AT_REST = 0.3, 0.02
 -- How a Glow comes and goes. Gentle on purpose, for players who are sensitive to flashes: keep
 -- the Glow markers of a clip at least a second apart.
 local GLOW = { into = 0.18, hold = 0.12, out = 0.9 }
@@ -196,7 +198,15 @@ end
 -------------------------------------------------------------------------------
 -- In the world
 -------------------------------------------------------------------------------
-type Entry = { track: AnimationTrack?, speed: number, awake: AnimationTrack?, embers: { Attachment }?, up: boolean?, upUntil: number? }
+type Entry = {
+	track: AnimationTrack?,
+	clip: string?, -- the idle clip that `track` is
+	speed: number,
+	awake: AnimationTrack?,
+	embers: { Attachment }?,
+	up: { BasePart }?, -- the dragon scales and embers that show now
+	upUntil: number?,
+}
 local entries: { [Model]: Entry } = {}
 local started = false
 
@@ -221,14 +231,43 @@ local function steppedOn(model: Model): boolean
 end
 
 -- The scales of a dragon path come out of its picture, or go back into it.
-local function lift(model: Model, entry: Entry, up: boolean)
-	if up == (entry.up == true) then
+-- Flat scales look like the picture, so they can fade. The embers under them are a bright sheet: they
+-- only show while the scales over them hide them, or the whole square would flash orange.
+local function lift(model: Model, entry: Entry, up: boolean, atOnce: boolean?)
+	local shown = entry.up
+	if up == (shown ~= nil) then
 		return
 	end
-	entry.up = up
+	if shown then
+		entry.up = nil
+		for _, part in shown do
+			if part.Name == "Ember" or part.Name == "Glow" then
+				part.Transparency = 1
+			else
+				fade(part, SINK, { Transparency = 1 })
+			end
+		end
+		return
+	end
+	local parts: { BasePart } = {}
+	entry.up = parts
 	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") and part:GetAttribute(PathSurface.LIFTS) then
-			fade(part, if up then RISE else SINK, { Transparency = if up then 0 else 1 })
+		local what = part:GetAttribute(PathSurface.LIFTS)
+		if not (what and part:IsA("BasePart")) then
+			continue
+		end
+		table.insert(parts, part)
+		if what ~= "glow" then
+			-- A tween of no length also ends one that still runs.
+			fade(part, if atOnce then 0 else RISE, { Transparency = 0 })
+		elseif atOnce then
+			part.Transparency = 0
+		else
+			task.delay(RISE, function()
+				if entry.up == parts then
+					part.Transparency = 0
+				end
+			end)
 		end
 	end
 end
@@ -236,10 +275,19 @@ end
 local function look(model: Model, entry: Entry, eye: Vector3)
 	local distance = (model:GetPivot().Position - eye).Magnitude
 	local track = entry.track
+	local idle = model:GetAttribute("Idle")
+	if track and entry.clip ~= idle and not entry.up then
+		-- The path was laid on, and runs another way here now.
+		track:Stop(0)
+		track:Destroy()
+		track, entry.track = nil, nil
+	end
 	if not track then
 		if distance < NEAR then
-			track = DecorClips.play(model)
-			entry.track = track
+			local rig = rigOf(model)
+			-- A new clip that isn't uploaded yet: the one that the model has by itself.
+			track = DecorClips.play(model) or (if rig and rig.idle ~= idle then DecorClips.play(model, rig.idle) else nil)
+			entry.track, entry.clip = track, idle :: any
 			if track and track.Length > 0 and not (rigOf(model) or {}).hides then
 				track.TimePosition = rng:NextNumber() * track.Length -- not all in step
 			end
@@ -259,7 +307,7 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 	if type(run) == "number" and track.Length > 0 then
 		local want = PathMoves.clipTime(run, workspace:GetServerTimeNow()) % track.Length
 		local off = math.abs(want - track.TimePosition)
-		if math.min(off, track.Length - off) > OUT_OF_STEP then
+		if math.min(off, track.Length - off) > (if entry.up then OUT_OF_STEP else OUT_AT_REST) then
 			track.TimePosition = want
 		end
 	end
@@ -297,7 +345,8 @@ local function waves(now: number, passed: number)
 	for model, entry in entries do
 		if entry.track and type(model:GetAttribute(PathSurface.RUN)) == "number" then
 			local at = model:GetAttribute(PathSurface.RUN) :: number
-			lift(model, entry, entry.awake ~= nil or os.clock() < (entry.upUntil or 0) or PathMoves.isUp(at, now))
+			local stepped = entry.awake ~= nil or os.clock() < (entry.upUntil or 0)
+			lift(model, entry, stepped or (entry.track.Length > 0 and PathMoves.isUp(at, now)), stepped)
 			local embers = entry.embers
 			if not embers then
 				embers = {}

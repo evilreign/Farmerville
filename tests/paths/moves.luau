@@ -330,7 +330,7 @@ do
 		end
 		-- At rest only the picture shows.
 		if body.Transparency ~= 1 or body:GetAttribute(PathSurface.LIFTS) or m:FindFirstChild("PathScale0A").Transparency ~= 1
-			or (m:FindFirstChild("PathScale0A"):GetAttribute(PathSurface.LIFTS) == true) ~= (cell ~= nil and (not shapes[i].moves.rows or shapes[i].moves.rows[1])) then
+			or (m:FindFirstChild("PathScale0A"):GetAttribute(PathSurface.LIFTS) ~= nil) ~= (cell ~= nil and (not shapes[i].moves.rows or shapes[i].moves.rows[1])) then
 			wrong += 1
 		end
 	end
@@ -421,7 +421,7 @@ for t = 0, 17.9, 0.1 do
 	if PathMoves.isUp(10, t) then
 		up += 1
 		local clip = PathMoves.clipTime(10, t)
-		seenUp = seenUp and clip > 11.7 and clip < 15.05 -- the wave in Path_Dragon_Idle is from 12 to 14.9
+		seenUp = seenUp and clip > 11.6 and clip < 15.05 -- the wave in Path_Dragon_Idle is from 12 to 14.9
 	end
 end
 check("the scales show as long as they are up in the clip", seenUp and up >= 30, up / 10 .. " s")

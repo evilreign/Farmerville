@@ -25,12 +25,14 @@ local MORE = 0.005 -- blocks are this much bigger on each side, so that no line 
 local BAND = 0.75 -- width of the strip over a seam
 local BAND_REPEAT = 2
 local BAND_LIFT = 0.008
-local OURS = { Surface = true, Under = true, Edge = true, Seam = true, Disc = true }
+local OURS = { Surface = true, Under = true, Edge = true, Seam = true, Disc = true, Glow = true }
 local LOOK = "PathLook" -- attribute: how the path is drawn now
 local WAS = "PathShown" -- attribute of the parts of a moving path: how see-through they are
 local HOME = "PathHome" -- attribute of those parts and their joints: where they are in a model by itself
 PathSurface.RUN = "PathRun" -- attribute: how far along its path a tile or an ember is; false if it is covered
-PathSurface.LIFTS = "PathLifts" -- attribute of the parts that only show while a dragon's scales are up
+-- Attribute of the parts that only show while a dragon's scales are up: "scale", or "glow" for the embers
+-- under them, which would shine through scales that are still coming or going.
+PathSurface.LIFTS = "PathLifts"
 PathSurface.TAG = "FV_Path" -- the models of the paths on farms
 PathSurface.KIND = "PathKind"
 -- A part that moves over the picture is this much higher than in its model. A cog has a dark window under
@@ -38,6 +40,7 @@ PathSurface.KIND = "PathKind"
 local OVER = { PathFish = 0.09, PathFishB = 0.09, PathPadA = 0.12, PathPadB = 0.12, PathCogA = 0.11, PathCogB = 0.11, PathCogC = 0.11 }
 local RAISE = 0.1 -- a square of dragon scales: its embers lie over the picture
 local DISC = { color = rgb(80, 63, 71), radius = 1.41, top = 0.21 }
+local GLOW = { color = rgb(255, 112, 32), top = 0.115 } -- as the part Ember of the model (DecorRigs)
 
 -- The loose stuff of each path: its sides, its slope into the grass, and what lies over the seam to
 -- another kind, where the one with the lower number wins. `slope` is how far it runs out.
@@ -235,7 +238,10 @@ local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: 
 			shows = moves.rows[(tonumber(row) :: number) + 1]
 		end
 		if cell and not moves.shown then
-			part:SetAttribute(PathSurface.LIFTS, if shows and part.Name ~= "Body" then true else nil)
+			-- The model's own embers lie under all rows; without some of them they would cover the picture.
+			local glow = part.Name == "Ember"
+			local lifts = shows and part.Name ~= "Body" and not (glow and moves.rows)
+			part:SetAttribute(PathSurface.LIFTS, if not lifts then nil elseif glow then "glow" else "scale")
 			shows = false
 		else
 			part:SetAttribute(PathSurface.LIFTS, nil)
@@ -250,6 +256,25 @@ local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: 
 			part:SetAttribute(WAS, nil)
 			part.CanCollide, part.CanQuery = part.Name == "Body", part.Name == "Body"
 		end
+	end
+	local rows = moves.rows
+	if cell and rows then
+		local count = PathMoves.KINDS[SCALES].rows
+		local size = PathShape.sizeOf(SCALES)
+		local first, last = table.find(rows, true) or 1, 0
+		for n = 1, count do
+			last = if rows[n] then n else last
+		end
+		local depth = size / count
+		local glow = take(pool, "Part", "Glow")
+		glow.Size = Vector3.new(size - 0.06, 0.05, (last - first + 1) * depth)
+		glow.CFrame = at * CFrame.new(0, GLOW.top - 0.025, size / 2 - (first - 1 + last) / 2 * depth)
+		glow.Color = GLOW.color
+		glow.Material = Enum.Material.Neon
+		glow.Transparency = 1
+		glow.CanCollide, glow.CanQuery = false, false
+		glow:SetAttribute(PathSurface.LIFTS, "glow")
+		glow.Parent = model
 	end
 end
 
@@ -362,7 +387,11 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 	-- Which of its embers light up when.
 	local run = shape.run
 	if run then
-		model:SetAttribute(PathSurface.RUN, math.round(run.at * 100) / 100)
+		-- The clip goes by where its scales are, which can be a little beside the tile.
+		local cell = moves and moves.cell
+		local far = if cell then PathMoves.runAt(run, cell.x, cell.z, true) :: number else run.at
+		model:SetAttribute(PathSurface.RUN, math.round(far * 100) / 100)
+		model:SetAttribute("Idle", run.clip)
 		for _, spot in model:GetDescendants() do
 			if spot:IsA("Attachment") and string.match(spot.Name, "^Wave%d") then
 				local p = home:PointToObjectSpace(spot.WorldPosition)
