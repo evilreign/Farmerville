@@ -51,7 +51,7 @@ GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
 # No clusters of small spots, pits or bumps (see without_spots). SPOTTED get their spots painted over,
 # BUMPY (and SPOTTED) a much shallower engraving.
 SPOTTED = {"Carbuncle", "GlowcapStag", "DireWolf", "WoollyRhino", "Yeti", "WoollyMammoth", "Griffin", "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium", "Skunk", "RedFox", "BighornSheep", "Cougar", "Wolverine", "Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
-BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_BighornWool", "Good_DodoEgg", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+BUMPY = {"Good_FireSalamanderSkin", "Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_BighornWool", "Good_DodoEgg", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
 RIMMED = {"Lion"}  # skin is painted on their eyeballs, round a black-rimmed eye
 # Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
 # tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
