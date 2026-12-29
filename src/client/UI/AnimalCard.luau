@@ -1,6 +1,7 @@
 -- An owned animal in the inventory, and the details shown while hovering over it.
 --   AnimalCard.create(record, opts) -> Frame, api { set(record) }
 --     opts: group, Parent, onPlace(uid)?, onRename(record)?, onHover(record, card)?, onLeave(card)?
+--   AnimalCard.rarityColor(variant) -> Color3   what is behind its picture
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
 --   AnimalCard.badges(area, "Big", "Gold")   the size and finish in a picture's bottom left corner
 --   AnimalCard.finishBadge("Gold", opts) -> Frame   a shiny pill; opts are those of C.pill, and text
@@ -17,8 +18,10 @@ local Util = require(script.Parent.Parent.Util)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Catalog = require(Shared.Config.Catalog)
+local Feed = require(Shared.Config.Feed)
 local Finishes = require(Shared.Config.Finishes)
 local Orders = require(Shared.Config.Orders)
+local Rarity = require(Shared.Config.Rarity)
 local Animals = require(Shared.Animals)
 
 local AnimalCard = {}
@@ -31,6 +34,10 @@ AnimalCard.CLASS_COLORS = {
 } :: { [string]: { Color3 } }
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
+
+function AnimalCard.rarityColor(variant: string): Color3
+	return Rarity.get(Feed.rarityOfSpecies(AnimalInfo.speciesOf(variant))).color
+end
 
 -- A gleam runs across it, so that a gold badge can't pass for a Gigantic one.
 function AnimalCard.finishBadge(finishId: string, opts: { [string]: any }?): Frame
@@ -81,7 +88,7 @@ end
 function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: any })
 	local current = record
 	local finish = Finishes.get(record.finish)
-	local accent = if finish then finish.color else Colors.leaf
+	local rarity = AnimalCard.rarityColor(record.variant)
 	local holder, body = C.panel({
 		Name = "Animal_" .. record.uid,
 		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
@@ -92,7 +99,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	})
 	local border = body:FindFirstChildOfClass("UIStroke")
 	if border then
-		border.Color = accent
+		border.Color = if finish then finish.color else rarity
 		border.Thickness = 2.5
 		border.Transparency = 0
 	end
@@ -107,7 +114,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		Parent = body,
 	})
 	Theme.corner(area, Theme.Radius.medium)
-	Viewport.backdrop(area, accent)
+	Viewport.backdrop(area, rarity)
 	Viewport.create(area, function()
 		return Animals.build(record.variant, nil, record.finish)
 	end, { group = opts.group, ZIndex = 2, yaw = 55, pitch = 12 })

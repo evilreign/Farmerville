@@ -16,6 +16,7 @@
 --                             -- loose = it ran off the farm and has to be caught again; strayed = the
 --                             -- seconds it has been loose, gone for good at FarmAnimalService.STRAY_SECONDS; up = on the barn's loft
 --     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
+--     goodsAt = { [key] = os.time() }  -- when the last one of each was collected
 --     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau. Real catches only
 --     indexAdmin = the same?   -- the index an admin filled or cleared from the admin panel. It is
 --                              -- shown in place of theirs while their perks are on (AnimalService)
@@ -204,6 +205,7 @@ function PlayerData.defaultData()
 		feedOpen = {},
 		animals = {},
 		goods = {},
+		goodsAt = {},
 		index = {},
 		levels = Levels.fresh(),
 		rebirths = 0,
@@ -475,6 +477,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 		end
 	end
 	data.goods = Goods.clean(raw.goods)
+	data.goodsAt = Goods.cleanTimes(raw.goodsAt, data.goods)
 	data.index = AnimalIndex.clean(raw.index, data.animals)
 	if listedAdmin and raw.indexReal ~= true and type(raw.index) == "table" then
 		-- The admin buttons used to change the real index. Theirs is made again from the
@@ -745,6 +748,7 @@ function PlayerData.serialize(data: any)
 		nineFences = true, -- made since there are fences past Mythic
 		nineFeeds = true, -- and feeds
 		goods = table.clone(data.goods),
+		goodsAt = Goods.cleanTimes(data.goodsAt, data.goods), -- a trade takes goods without them
 		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
 		index = copyIndex(data.index),
 		indexAdmin = data.indexAdmin and copyIndex(data.indexAdmin) or nil,
