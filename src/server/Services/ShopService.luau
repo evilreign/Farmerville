@@ -94,13 +94,13 @@ Net.register("BuyItem", function(player, payload)
 	end
 	quantity = Net.check.int(quantity, 1, ShopService.MAX_QUANTITY)
 	if not quantity then
-		return Net.fail("Choose a quantity from 1 to " .. ShopService.MAX_QUANTITY .. ".")
+		return Net.fail("Pick a number from 1 to " .. ShopService.MAX_QUANTITY .. ".")
 	end
 	if item.price <= 0 then
 		return Net.fail("That item isn't for sale.")
 	end
 	if Catalog.isCrateItem(item) then
-		return Net.fail("Decorations only come out of Diana's crates.")
+		return Net.fail("Decorations only come in Diana's crates. Open one and see what you get!")
 	end
 	local data = PlayerData.get(player)
 	local cost = item.price * quantity
@@ -123,7 +123,7 @@ Net.register("BuyCrate", function(player, payload)
 	end
 	local data = PlayerData.get(player)
 	if not ShopService.stockFor(data).stock[crate.id] then
-		return Net.fail("That crate is sold out. Diana restocks every 10 minutes.")
+		return Net.fail("That crate is sold out! Diana gets new ones every 10 minutes.")
 	end
 	if data.coins < crate.price then
 		return Net.needCoins(crate.price - data.coins)
@@ -161,7 +161,7 @@ function ShopService.start()
 			for _, player in Players:GetPlayers() do
 				if PlayerData.get(player) then
 					Net.pushState(player)
-					Net.notify(player, "Diana's Decorations has restocked its crates!", "info")
+					Net.notify(player, "Diana has new crates! Come and take a look.", "info")
 				end
 			end
 		end

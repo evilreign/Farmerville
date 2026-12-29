@@ -8,7 +8,7 @@ local camera, INSET, UIS, GuiService, actions = F.camera, F.INSET, F.UIS, F.GuiS
 local ui, State, items, HALF, SIZES, load = F.ui, F.State, F.items, F.HALF, F.SIZES, F.load
 local pivotOf, build, buildFence, put = F.pivotOf, F.build, F.buildFence, F.put
 local frame, down, move, up, tap, drag, screen = F.frame, F.down, F.move, F.up, F.tap, F.drag, F.screen
-F.stubs["src/client/Util"] = setmetatable({ round1 = tostring }, { __index = F.stubs["src/client/Util"] })
+F.stubs["src/client/Util"] = setmetatable({ round1 = tostring, length = tostring }, { __index = F.stubs["src/client/Util"] })
 local BuildMode = load("src/client/Build/BuildMode")
 
 local failed = 0

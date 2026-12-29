@@ -15,9 +15,9 @@ Walk up to Hank and press **E**:
 
 ## Selling animals
 
-**Sell animals** opens the player's animals, those in the bag and those on the farm (`UI/SellAnimals.luau`). A click
+**Sell animals** opens the animals in the player's inventory (`UI/SellAnimals.luau`). A click
 puts an X on one, another click takes it off, and **Sell** in the corner sells all with an X after asking once. Animals
-on a walk, ridden or on the loose aren't there. An animal pays `ANIMAL_SHARE` (20%) of what one of its items sells
+on the farm aren't there, and the server refuses them: they go in the inventory first. An animal pays `ANIMAL_SHARE` (20%) of what one of its items sells
 for, with its size and gold or diamond counted (`Orders.animalPrice`), and no rebirth bonus. That is for making
 room, not for earning: keeping the animal gives a whole item every few minutes.
 

@@ -437,8 +437,8 @@ local function confirmFillAll(win: any, board: Frame, onDone: () -> ())
 		end)
 		heading.Text = string.format("Fill %s?", plural(#fills, "order"))
 		warning.Text = if #keys > 0
-			then "Warning: this uses your best special items (Big, Huge, Gigantic, Gold and Diamond) to get the highest payout. You'll hand in:"
-			else "This gets you the highest payout. It won't use any special items."
+			then "Careful, partner! This uses your best special items (Big, Huge, Gigantic, Gold and Diamond) to earn the most coins. You'll hand in:"
+			else "This earns you the most coins. It won't use any special items."
 		warning.TextColor3 = if #keys > 0 then Colors.woodBad else Colors.woodTextDim
 		limit.MaxSize = Vector2.new(620, if #keys > 0 then 440 else 210)
 		list.Visible = #keys > 0
@@ -1027,7 +1027,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					sell("SellHeldGood", { key = key })
 				end
 			end)
-			local setAll, allApi = choice(column, 3, "wood", function()
+			local setAll, allApi = choice(column, 3, "woodOff", function()
 				if confirming then
 					sell("SellAllGoods", { confirmed = true })
 				else
@@ -1035,7 +1035,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					refresh()
 				end
 			end)
-			local setAnimals, animalsApi = choice(column, 4, "wood", function()
+			local setAnimals, animalsApi = choice(column, 4, "woodOff", function()
 				SellAnimals.open(anchor, function()
 					TradingUI.openMenu(anchor)
 				end)
@@ -1052,20 +1052,19 @@ function TradingUI.openMenu(anchor: BasePart?)
 				heldApi.button.Visible = not confirming
 				animalsApi.button.Visible = not confirming
 				animalsApi.setEnabled(animals > 0 and not sending)
-				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "You have no animals to sell")
+				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "No animals in your inventory")
 				ordersApi.setEnabled(not sending)
 				heldApi.setEnabled(key ~= nil and not sending)
 				allApi.setEnabled(count > 0 and not sending)
-				allApi.setStyle(if confirming then "woodOff" else "wood")
 				if confirming then
 					words.Text = if ready > 0
-						then string.format("Sure about that? You could fill %s with these, and orders pay a lot more.", plural(ready, "order"))
-						else "Sure about that? Orders pay two to three times as much, if you can wait for the right one."
+						then string.format("You sure, partner? You could fill %s with these, and orders pay a lot more.", plural(ready, "order"))
+						else "You sure, partner? Orders pay two to three times as much, if you can wait for the right one."
 					setOrders("Not yet", "Keep my items")
 					setAll("Yes, sell it all", string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))))
 				else
-					words.Text = "Howdy! Orders pay best, but I'll buy anything your animals give."
-					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "2 to 3x payout")
+					words.Text = "Howdy, partner! Orders pay best, but I'll buy anything your animals make."
+					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "2 to 3 times the coins")
 					setHeld("Sell what's in my hand", if key then string.format("%s for %s coins", Goods.label(key), Util.commas(paid(Orders.price(key)))) else "Take an item from your inventory first")
 					setAll("Sell everything", if count > 0 then string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))) else "You have no items yet")
 				end

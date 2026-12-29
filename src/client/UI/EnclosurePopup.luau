@@ -571,11 +571,11 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 			paint(PEN_GREEN)
 		else
 			sign.setTitle("Open Fence", "wood")
-			local sectionCount = string.format("%d section%s joined so far. In build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s")
+			local sectionCount = string.format("%d piece%s joined so far. In build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s")
 			sign.setText(
 				sized(plain(fenceName), 19)
 					.. "\nNot a closed pen yet."
-					.. (if mine then " Connect the ends to enclose an area.\n" .. sized(sectionCount, 14, Colors.woodTextDim) else "")
+					.. (if mine then " Join the ends to close it.\n" .. sized(sectionCount, 14, Colors.woodTextDim) else "")
 			)
 			paint(FENCE_YELLOW)
 		end
