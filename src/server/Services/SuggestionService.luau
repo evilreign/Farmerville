@@ -41,16 +41,18 @@ local function store(): DataStore
 	return DataStoreService:GetDataStore(SuggestionService.STORE_NAME)
 end
 
--- Trims, and joins line breaks and runs of spaces. Nil if nothing is left or it is too long.
-function SuggestionService.cleanText(raw: any): string?
-	local text = Net.check.string(raw, Suggestions.MAX_LENGTH * 4) -- up to 4 bytes a character
+-- Trims, and joins line breaks and runs of spaces. Nil if nothing is left or it is longer than
+-- `most` characters (a note's, if left out).
+function SuggestionService.cleanText(raw: any, most: number?): string?
+	local max = most or Suggestions.MAX_LENGTH
+	local text = Net.check.string(raw, max * 4) -- up to 4 bytes a character
 	if not text or not utf8.len(text) then
 		return nil
 	end
 	text = string.gsub(text, "[%c%s]+", " ")
 	text = string.match(text, "^%s*(.-)%s*$") or ""
 	local length = utf8.len(text) or 0
-	if length == 0 or length > Suggestions.MAX_LENGTH then
+	if length == 0 or length > max then
 		return nil
 	end
 	return text

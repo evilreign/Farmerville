@@ -471,6 +471,11 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 
 - In a closed fence they wander slowly (`PEN_PACE`), turn round at the fence and
   never cross it.
+- They keep off paths (`Shared/PathGround.luau`, `wanderStep`): when a walk leads to one, half of
+  the time (`AVOID_CHANCE`) they turn away, else they cross at `CROSS_PACE` and only stop on the far
+  side. One that is on a path walks off at once. Food, water and gates always come first, and
+  where there is no way off (a pen that is all path) they live on it as on grass. Test:
+  `lune run tests/path_animals/check.luau`.
 - At 25% below full (`AnimalInfo.NEEDY_AT`) they walk to a trough in the same pen and drink:
   what leaves the trough is exactly what the animal gains.
 - One that is both hungry and thirsty picks what it needs most and sticks to it until it is

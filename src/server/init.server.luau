@@ -185,6 +185,7 @@ end
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
 RestartService.start()
+require(Services.AnnounceService).start()
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end

@@ -1,13 +1,14 @@
 -- How hard an animal above your stats is to catch (src/shared/Chase/Difficulty.luau).
 --   lune run tests/chase_edge/check.luau
--- 1. It gets harder with every step of the gap, in Speed and in Strength.
--- 2. At 35% above you in either, winning takes about 10 hauls a second or a reaction of about
---    0.28 s, the edge of human skill (Alex), however high your other stat is.
--- 3. Even matches are easy for anyone, and a new player can catch the first animals.
+-- 1. The reach, how many levels above you is nearly impossible, is what Alex asked for and grows without end.
+-- 2. It gets harder with every step of the gap, in Speed and in Strength.
+-- 3. A whole reach above you in either, winning takes over 11 hauls a second or a reaction under
+--    0.25 s, past what fast players do, however high your other stat is.
+-- 4. Even matches are easy for anyone, and a new player can catch the first animals.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
-local config = { OUTMATCHED_RATIO = 0.5, BRACE_BONUS = 0.75, BRACE_BONUS_MAX = 3 }
+local config = { OUTMATCHED = 2, BRACE_BONUS = 0.75, BRACE_BONUS_MAX = 3 }
 local source = string.gsub(fs.readFile("src/shared/Chase/Difficulty.luau"), "require%(script%.Parent%.Config%)", "CONFIG")
 local Difficulty = luau.load(source, { environment = { CONFIG = config } })()
 local configSource = fs.readFile("src/shared/Chase/Config.luau")
@@ -55,29 +56,48 @@ local function needed(chase: any): number
 	return math.huge
 end
 
-local function at(gap: number, stat: string, other: number): any
-	local low = 100 / (1 + gap)
-	return if stat == "strength" then Difficulty.compute(other, low, 100, 100) else Difficulty.compute(low, other, 100, 100)
+for _, want in { { 1, 5 }, { 25, 5 }, { 50, 10 }, { 100, 15 }, { 150, 20 }, { 300, 27.5 } } do
+	check("reach at level " .. want[1], math.abs(Difficulty.reach(want[1]) - want[2]) < 1e-6, Difficulty.reach(want[1]))
 end
+local grows = true
+for level = 1, 3000 do
+	local step = Difficulty.reach(level + 1) - Difficulty.reach(level)
+	grows = grows and step >= 0 and step <= 0.2 + 1e-6 and (level < 25 or step > 0)
+end
+check("the reach grows without a jump or an end", grows)
 
-for _, other in { 100, 150, 400 } do
-	local harder, smooth = true, true
-	local before = nil :: any
-	for step = 0, 40 do
-		local pull, speed = at(step / 100, "strength", other), at(step / 100, "speed", other)
-		if before then
-			harder = harder and pull.needRate >= before.pull.needRate and speed.braceWindow <= before.speed.braceWindow and speed.slip >= before.speed.slip
-			smooth = smooth and pull.needRate - before.pull.needRate < 0.8 and before.speed.braceWindow - speed.braceWindow < 0.05
-		end
-		before = { pull = pull, speed = speed }
+for _, level in { 10, 24, 49, 99, 149, 300, 600, 1200 } do
+	local reach = Difficulty.reach(level)
+	-- `part` of the reach above the player in one stat, with `spare` times the animal's level in the other.
+	local function at(part: number, stat: string, spare: number): any
+		local above = level + part * reach
+		return if stat == "strength"
+			then Difficulty.compute(level, level, level / spare, above)
+			else Difficulty.compute(level, level, above, level / spare)
 	end
-	check("harder with every step, other stat " .. other, harder)
-	check("no jump, other stat " .. other, smooth)
-	local hauls = needed(at(0.35, "strength", other))
-	check("35% stronger needs 9.5 to 10.5 hauls a second, other stat " .. other, hauls >= 9.5 and hauls <= 10.5, hauls)
-	local fast = at(0.35, "speed", other)
-	check("35% faster: 0.25 s to brace wins, 0.33 s doesn't, other stat " .. other, wins(fast, 10, 0.25) and not wins(fast, 8, 0.33), fast.braceWindow)
-	check("35%: the sign says nearly impossible, other stat " .. other, fast.label == "Brutal" and at(0.35, "strength", other).label == "Brutal")
+	for _, spare in { 1, 1.5, 4 } do
+		local where = string.format(", level %d, other stat %gx", level, spare)
+		local harder, smooth = true, true
+		local before = nil :: any
+		for step = 0, 40 do
+			local pull, speed = at(step / 40, "strength", spare), at(step / 40, "speed", spare)
+			if before then
+				harder = harder and pull.needRate >= before.pull.needRate and speed.braceWindow <= before.speed.braceWindow and speed.slip >= before.speed.slip
+				smooth = smooth and pull.needRate - before.pull.needRate < 0.8 and before.speed.braceWindow - speed.braceWindow < 0.05
+			end
+			before = { pull = pull, speed = speed }
+		end
+		check("harder with every step" .. where, harder)
+		check("no jump" .. where, smooth)
+		local strong, fast = at(1, "strength", spare), at(1, "speed", spare)
+		local hauls = needed(strong)
+		check("a whole reach stronger needs 11 to 12.5 hauls a second" .. where, hauls >= 11 and hauls <= 12.5, hauls)
+		check("a whole reach faster: 0.25 s to brace is too slow" .. where, not wins(fast, 10, 0.25), fast.braceWindow)
+		check("the sign says nearly impossible" .. where, fast.label == "Brutal" and strong.label == "Brutal")
+	end
+	check("it can be tried almost up to twice the reach, level " .. level, at(1.99, "strength", 1).possible and at(1.99, "speed", 1).possible)
+	local strong, fast = at(2.1, "strength", 1), at(2.1, "speed", 1)
+	check("and not above it, level " .. level, not strong.possible and strong.tooStrong and not strong.tooFast and not fast.possible and fast.tooFast)
 end
 check("an even match: 5 hauls a second and a slow reaction win", wins(Difficulty.compute(100, 100, 100, 100), 5, 0.6))
 local animals = fs.readFile("src/shared/Animals.luau")

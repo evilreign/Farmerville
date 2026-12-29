@@ -3,12 +3,13 @@
 -- checks again on every action (src/server/Services/AdminService.luau).
 --   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
 -- Pages 1 and 2 are here, the Spawn page in AdminSpawn, the Items page in AdminItems, the Players
--- page in AdminPlayers and the Saves page in AdminSaves.
+-- page in AdminPlayers, the Saves page in AdminSaves and the Talk page in AdminTalk.
 local AdminItems = require(script.Parent.AdminItems)
 local AdminPlayers = require(script.Parent.AdminPlayers)
 local AdminSaves = require(script.Parent.AdminSaves)
 local AreYouSure = require(script.Parent.AreYouSure)
 local AdminSpawn = require(script.Parent.AdminSpawn)
+local AdminTalk = require(script.Parent.AdminTalk)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
@@ -27,7 +28,7 @@ local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local AdminPanel = {}
 
-local WIDTH = 344 -- the tabs side by side
+local WIDTH = 390 -- the tabs side by side
 local ROW, GAP = 32, 4 -- how high a button is, and what is between two
 local TOP = 54 + C.PANEL_SIGN
 local HALF = UDim2.new(0.5, -4, 0, ROW)
@@ -139,6 +140,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	local spawnPage, playersPage, animalList = newPage(3, "Spawn", 54), newPage(4, "Players", 62), newPage(5)
 	local savesPage = newPage(6, "Saves", 50)
 	local itemsPage, itemList = newPage(7, "Items", 50), newPage(8)
+	local talkPage = newPage(9, "Talk", 42)
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -412,6 +414,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	end)
 	onShow[4] = AdminPlayers.build(playersPage, visit, bring, fit)
 	onShow[6] = AdminSaves.build(savesPage, fit)
+	AdminTalk.build(talkPage)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")
