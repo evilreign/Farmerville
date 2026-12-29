@@ -1,6 +1,6 @@
 --!strict
--- Fence sections and gates from the Blender meshes in FarmPack_Fences
--- (assets/blender/fences.py). FenceShapes says how big each mesh is and where it goes.
+-- Fence sections and gates from the Blender meshes in FarmPack_Fences and FarmPack_FencesW2
+-- (assets/blender/fences.py, fences_w2.py). FenceShapes says how big each mesh is and where it goes.
 --
 --   FenceMesh.build(model, tier, length, height, gate?) -> boolean
 --     Fills `model` with one straight section along local X, centred on the origin,
@@ -25,10 +25,11 @@ local OPEN_ANGLE = 95
 -- The second post of a section is a hair slimmer. Where two sections meet, their
 -- posts then never share a surface, which would flicker.
 local SLIM = 0.97
-local THICKNESS = { 0.5, 0.5, 1.1, 0.9, 0.95, 0.8 }
-local POST_WIDTH = { 0.7, 0.7, 1.1, 1.1, 1.1, 1.0 }
+local THICKNESS = { 0.5, 0.5, 1.1, 0.9, 0.95, 0.8, 0.9, 0.95, 0.95 }
+local POST_WIDTH = { 0.7, 0.7, 1.1, 1.1, 1.1, 1.0, 1.0, 1.1, 1.1 }
 
-local GLOW = { Glow = rgb(168, 120, 255), GlowCyan = rgb(110, 230, 255), GlowPink = rgb(255, 140, 220) }
+local GLOW = { Glow = rgb(168, 120, 255), GlowCyan = rgb(110, 230, 255), GlowPink = rgb(255, 140, 220), GlowTeal = rgb(70, 255, 214), GlowAmber = rgb(255, 150, 40), GlowFire = rgb(255, 92, 30) }
+local GLASS = { Crystal = rgb(206, 190, 255), GemAmber = rgb(255, 146, 40), GemRuby = rgb(255, 52, 44) }
 
 local function clearPicture(part: BasePart)
 	for _, child in part:GetChildren() do
@@ -60,10 +61,10 @@ local function put(parent: Instance, source: BasePart, box: { number }, x: numbe
 		part.Material = Enum.Material.Neon
 		part.Color = GLOW[kind]
 		part.CastShadow = false
-	elseif kind == "Crystal" then
+	elseif GLASS[kind] then
 		clearPicture(part)
 		part.Material = Enum.Material.Glass
-		part.Color = rgb(206, 190, 255)
+		part.Color = GLASS[kind]
 		part.Transparency = 0.3
 		part.Reflectance = 0.15
 		part.CastShadow = false

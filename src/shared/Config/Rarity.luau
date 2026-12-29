@@ -1,8 +1,9 @@
 --!strict
--- Rarity tiers used by decorations, fences, food and crates.
--- Order matters: index 1 is the most common.
+-- Rarity tiers used by animals, decorations, fences, food and crates.
+-- Order matters: index 1 is the most common. The last three are for World 2's animals and their
+-- fences only (Config/Feed.luau, ZONE_TIERS): no crate gives them, and the best feed is Mythic.
 
-export type RarityName = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic"
+export type RarityName = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Exotic" | "Ancient" | "Divine"
 
 export type RarityInfo = {
 	name: RarityName,
@@ -54,6 +55,27 @@ local list: { RarityInfo } = {
 		color = Color3.fromRGB(255, 84, 140),
 		darkColor = Color3.fromRGB(92, 20, 46),
 		crateWeight = 1,
+	},
+	{
+		name = "Exotic",
+		order = 7,
+		color = Color3.fromRGB(44, 214, 190),
+		darkColor = Color3.fromRGB(10, 70, 64),
+		crateWeight = 0,
+	},
+	{
+		name = "Ancient",
+		order = 8,
+		color = Color3.fromRGB(255, 128, 44),
+		darkColor = Color3.fromRGB(92, 42, 10),
+		crateWeight = 0,
+	},
+	{
+		name = "Divine",
+		order = 9,
+		color = Color3.fromRGB(240, 52, 44),
+		darkColor = Color3.fromRGB(92, 14, 14),
+		crateWeight = 0,
 	},
 }
 
