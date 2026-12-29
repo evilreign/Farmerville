@@ -66,7 +66,7 @@ function ItemCard.darkFor(item: Catalog.Item): Color3
 end
 
 local function footprint(item: Catalog.Item): string
-	return string.format("%s x %s", Util.round1(item.size.X), Util.round1(item.size.Z))
+	return Util.feet(item.size.X, item.size.Z)
 end
 
 -- "For animals up to Zone 5"
@@ -85,7 +85,7 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 	local lines = {}
 	if item.category == "Fence" then
 		table.insert(lines, string.format("Tier %d · up to %s", stats.tier or 1, stats.supportsRarity or item.rarity or "Common"))
-		table.insert(lines, string.format("%d-stud section · %s tall", Catalog.FENCE_SECTION_LENGTH, Util.round1(stats.height or item.size.Y)))
+		table.insert(lines, string.format("%s a piece · %s tall", Util.length(Catalog.FENCE_SECTION_LENGTH), Util.length(stats.height or item.size.Y)))
 		if not Feed.isNeeded(stats.tier or 1) then
 			table.insert(lines, "No animal needs it yet")
 		end

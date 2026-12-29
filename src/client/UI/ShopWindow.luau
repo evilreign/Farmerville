@@ -37,10 +37,10 @@ local CATEGORY_TITLES = {
 local UPGRADE_TABS = { water = "Wells & Buckets" } :: { [string]: string }
 
 local CATEGORY_TIPS = {
-	Fence = "Sold per 8-stud section. Join the ends into a closed pen and click any section to see its size in Sq Ft. A pen is only as strong as its weakest fence. Animals from later zones need stronger fences, and walk out of weak ones.",
-	Water = "Place a trough inside a closed fence, then fill it with your bucket from the well by your barn.",
-	FoodTrough = "Place a food trough inside a closed fence, then carry a bag of feed to it and hold E to pour. Bigger troughs need refilling less often.",
-	Food = "Animals from later zones need better feed. Each bag also feeds the animals from every zone before. Click an animal to see which one it eats.",
+	Fence = "Fences come in pieces, each " .. Util.length(Catalog.FENCE_SECTION_LENGTH) .. " long. Join the ends to close your pen, then click the fence to see how much room is inside. Animals from later zones need stronger fences. One weak piece, and they can walk right out!",
+	Water = "Put a trough inside a closed fence. Then fill your bucket at the well by your barn, and pour the water in!",
+	FoodTrough = "Put a food trough inside a closed fence. Then carry a bag of feed to it and hold E to pour. Bigger troughs stay full longer!",
+	Food = "Animals from later zones need better feed. Each bag feeds animals from all the earlier zones too! Click an animal to see what it eats.",
 }
 
 function ShopWindow.findShop(shopId: string): Shops.Shop?
@@ -487,7 +487,7 @@ local function cratesPage(win, page: Frame)
 	Theme.padding(header, 0, 14, 0, 14)
 	C.label({
 		Name = "Blurb",
-		Text = "Restocked every 10 minutes. Rarer crates come in less often.",
+		Text = "New crates every 10 minutes! Rare ones don't show up as often.",
 		FontFace = Fonts.bodyBold,
 		TextSize = 16,
 		TextColor3 = Colors.paperTop,
@@ -648,7 +648,7 @@ local function openComingSoon(shop: Shops.Shop)
 				Parent = card,
 			})
 			C.label({
-				Text = "This stall is being set up. In the meantime, visit Dusty's stall for better gear, and get your pens ready!",
+				Text = "This stall isn't ready yet. Go see Dusty for better gear, and get your pens ready!",
 				FontFace = Fonts.body,
 				TextSize = 17,
 				TextColor3 = Colors.woodTextDim,
@@ -671,7 +671,7 @@ local distanceWatch = 0
 function ShopWindow.open(shopId: string, anchor: Instance?)
 	local shop = ShopWindow.findShop(shopId)
 	if not shop then
-		Notifications.show("This stall isn't open.", "info")
+		Notifications.show("This stall isn't open yet. Come back soon!", "info")
 		return
 	end
 	if not shop.open then

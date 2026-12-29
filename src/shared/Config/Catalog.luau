@@ -59,15 +59,15 @@ Catalog.FENCE_SECTION_LENGTH = 8
 Catalog.OLD_BEST_FENCE = 6
 
 local fences = {
-	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals." },
-	{ "fence_t2", "Painted Picket Fence", "Uncommon", 100, 5, "Crisp white pickets with a cap rail. Holds Uncommon and Common animals." },
-	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 12000, 6, "Mortared fieldstone base with timber rails. Holds animals up to Rare." },
-	{ "fence_t4", "Wrought Iron Fence", "Epic", 100000, 7, "Forged iron bars with stone pillars. Holds animals up to Epic." },
-	{ "fence_t5", "Gilded Royal Fence", "Legendary", 1000000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals up to Legendary." },
-	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 10000000, 9, "Glowing crystal pylons joined by light. Holds animals up to Mythic." },
-	{ "fence_t7", "Glowcap Grove Fence", "Exotic", 40000000, 9, "Twisted roots under big glowing mushrooms. Holds animals up to Exotic." },
-	{ "fence_t8", "Amber Tusk Fence", "Ancient", 150000000, 10, "Mammoth tusks around blocks of glowing amber. Holds animals up to Ancient." },
-	{ "fence_t9", "Eternal Sun Fence", "Divine", 600000000, 10, "Obsidian and gold with a sun in every section. Holds any animal." },
+	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Simple, sturdy wooden rails. Holds Common animals." },
+	{ "fence_t2", "Painted Picket Fence", "Uncommon", 100, 5, "A cheerful white picket fence. Holds Common and Uncommon animals." },
+	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 12000, 6, "Big stones with strong wooden rails. Holds animals up to Rare." },
+	{ "fence_t4", "Wrought Iron Fence", "Epic", 100000, 7, "Tough iron bars between stone posts. Holds animals up to Epic." },
+	{ "fence_t5", "Gilded Royal Fence", "Legendary", 1000000, 8, "Marble posts and shiny gold. Fancy! Holds animals up to Legendary." },
+	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 10000000, 9, "Glowing crystals joined by beams of light. Holds animals up to Mythic." },
+	{ "fence_t7", "Glowcap Grove Fence", "Exotic", 40000000, 9, "Twisty roots under big glowing mushrooms. Holds animals up to Exotic." },
+	{ "fence_t8", "Amber Tusk Fence", "Ancient", 150000000, 10, "Mammoth tusks and big blocks of glowing amber. Holds animals up to Ancient." },
+	{ "fence_t9", "Eternal Sun Fence", "Divine", 600000000, 10, "Black stone and gold, with a sun in every piece. Holds any animal." },
 }
 
 -- " Zones 1 to 6.", for the zones that players can get to; "" for a fence whose animals aren't there yet.
@@ -140,7 +140,7 @@ local landscaping = {
 	-- Path Crate
 	{ "path_dirt", "Trodden Dirt Path", "Paths", "Common", 20, Vector3.new(8, 0.4, 8), "Packed earth that runs on from tile to tile." },
 	{ "land_path_gravel", "Gravel Path Tile", "Paths", "Common", 25, Vector3.new(8, 0.3, 8), "Crunchy crushed stone, raked flat." },
-	{ "land_path_cobble", "Cobblestone Path Tile", "Paths", "Common", 40, Vector3.new(8, 0.4, 8), "An 8x8 patch of rounded cobbles." },
+	{ "land_path_cobble", "Cobblestone Path Tile", "Paths", "Common", 40, Vector3.new(8, 0.4, 8), "A patch of smooth, round cobblestones." },
 	{ "land_gravel_yard", "Gravel Yard", "Paths", "Common", 300, Vector3.new(16, 0.3, 16), "A large gravel pad for work areas." },
 	{ "land_path_flagstone", "Flagstone Steps", "Paths", "Uncommon", 60, Vector3.new(8, 0.4, 8), "Irregular slate stepping stones in grass." },
 	{ "land_path_boardwalk", "Boardwalk Tile", "Paths", "Uncommon", 75, Vector3.new(8, 0.8, 8), "Weathered planks, level with the ground." },

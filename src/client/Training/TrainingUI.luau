@@ -434,7 +434,7 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 		update = function(you, rooster, left)
 			youToken.Position = UDim2.fromScale(math.clamp(you, 0, 1), 0.5)
 			roosterToken.Position = UDim2.fromScale(math.clamp(rooster, 0, 1), 0.5)
-			leftLabel.Text = string.format("%d studs to go", math.max(0, math.ceil(left / 10) * 10))
+			leftLabel.Text = string.format("%s to go", Util.length(math.max(0, math.ceil(left / 20) * 20)))
 			place.Text = if you >= rooster then "You're ahead!" else roosterName .. " is ahead"
 			place.TextColor3 = if you >= rooster then GREEN else Color3.fromRGB(255, 196, 180)
 		end,

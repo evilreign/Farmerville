@@ -10,6 +10,7 @@ local Context = require(script.Parent.Parent.Context)
 local C = require(script.Parent.Parent.UI.Components)
 local HintArrow = require(script.Parent.Parent.UI.HintArrow)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Util = require(script.Parent.Parent.Util)
 
 local Pointer = {}
 
@@ -72,7 +73,7 @@ local function step(dt: number)
 	local way = (target - root.Position) * Vector3.new(1, 0, 1)
 	local distance = way.Magnitude
 	local far = distance > NEAR
-	s.text.Text = if far then string.format("%s  ·  %d studs", label, math.round(distance / 5) * 5) else label
+	s.text.Text = if far then string.format("%s  ·  %s", label, Util.length(math.round(distance / 4) * 4)) else label
 	if not far then
 		s.arrow.Parent = nil
 		return
