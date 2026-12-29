@@ -451,6 +451,16 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	})
 	local root = frame({ Name = "Root", AnchorPoint = MID, Position = CENTER, Size = UDim2.fromScale(1, 1) }, gui)
 	local rootScale = uiScale(root)
+	-- Edge effects go here: right to the edges of the glass on a phone, notch
+	-- included. The buttons and words in `gui` keep clear of the notch.
+	local edgeGui: ScreenGui = new("ScreenGui", {
+		Name = "FV_ChaseEdges",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 59,
+	})
 	local promptLayer = frame({ Name = "Prompts", Size = UDim2.fromScale(1, 1), ZIndex = 10 }, root)
 	local fxLayer = frame({ Name = "Fx", Size = UDim2.fromScale(1, 1), ZIndex = 80 }, root)
 
@@ -483,6 +493,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 	end
 	table.insert(connections, Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera))
 	watchCamera()
+	edgeGui.Parent = playerGui
 	gui.Parent = playerGui
 
 	---------------------------------------------------------------- input mode
@@ -1243,7 +1254,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		local W, H = 900, 470
 
 		-- heat vignette: dark, sun-scorched edges that close in as you press
-		local heatLayer = frame({ Name = "Heat", Size = UDim2.fromScale(1, 1), ZIndex = 35 }, root)
+		local heatLayer = frame({ Name = "Heat", Size = UDim2.fromScale(1, 1), ZIndex = 35 }, edgeGui)
 		local edgeFade = Western.fades({ { 0, 0 }, { 0.5, 0.6 }, { 1, 1 } })
 		local edges: { { f: Frame, horiz: boolean } } = {}
 		for _, spec in {
@@ -1636,7 +1647,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			-- heat: edges thicken and glow
 			local heatK = math.clamp(0.15 + 0.85 * f + 0.2 * kick, 0, 1.2)
 			for _, e in edges do
-				local th = 50 + 190 * heatK
+				local th = (50 + 190 * heatK) * rootScale.Scale -- edgeGui has no scale of its own
 				e.f.Size = if e.horiz then UDim2.new(1, 0, 0, th) else UDim2.new(0, th, 1, 0)
 				e.f.BackgroundTransparency = 1 - math.clamp(0.25 + 0.5 * heatK, 0, 0.8)
 			end
@@ -2990,6 +3001,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 			cameraConn = nil
 		end
 		table.clear(updaters)
+		edgeGui:Destroy()
 		gui:Destroy()
 	end
 

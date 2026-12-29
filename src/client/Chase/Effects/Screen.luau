@@ -58,6 +58,9 @@ function Screen.new(parentGui: Instance?, camera: Camera): Screen
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ChaseCinematic"
 	gui.IgnoreGuiInset = true
+	-- IgnoreGuiInset alone still stops at a phone's notch, which left the vignette
+	-- and the bars short of the edges. None is also what camera.ViewportSize measures.
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = TUNING.displayOrder
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling

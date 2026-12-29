@@ -1507,7 +1507,15 @@ do
 	check("odds: and what they are of", sign ~= nil and find(sign, "What").Text == "for a Big Gold Llama (2.31x)", sign and find(sign, "What").Text)
 	ui:odds(nil)
 	check("odds: and gone before the poster", find(gui, "Odds") == nil and #problems == 0, problems[1])
+	-- What lies along the edges of the screen goes under a phone's notch too; the buttons don't.
+	local edges = playerGui:FindFirstChild("FV_ChaseEdges")
+	check("chase: the edge effects reach the edges of the glass", edges ~= nil and edges.ScreenInsets == roblox.Enum.ScreenInsets.None, edges and edges.ScreenInsets)
+	check("chase: under the buttons and words", edges ~= nil and edges.DisplayOrder < gui.DisplayOrder)
 	ui:destroy()
+	check("chase: and gone with it", playerGui:FindFirstChild("FV_ChaseEdges") == nil)
+	local film2d = load("src/client/Chase/Effects/Screen").new(playerGui, camera)
+	check("chase: so do the dark edges and the bars", film2d.gui.ScreenInsets == roblox.Enum.ScreenInsets.None, film2d.gui.ScreenInsets)
+	film2d.destroy()
 	services.Workspace = nil
 end
 local OddsSign = load("src/client/Chase/QteUI/OddsSign")
