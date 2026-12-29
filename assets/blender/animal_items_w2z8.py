@@ -33,6 +33,7 @@ smin, step, mix, cone_, oval_ = S.smin, S.step, S.mix, S.cone_, S.oval_
 col, turned, into, join, tube_, sculpt, touch, flat = S.col, S.turned, S.into, S.join, S.tube_, S.sculpt, S.touch, S.flat
 
 PAINTS = {
+    "w8_ember": sol((66, 26, 18), (104, 42, 24)),
     "w8_mouth": sol((44, 26, 26), (58, 36, 34)),
     "w8_tooth": sol((236, 220, 186), (255, 248, 226), 2),
     "w8_water": sol((46, 128, 168), (116, 196, 214), 1.2),
@@ -350,7 +351,7 @@ def fire_salamander_skin(k, rng):
         reg = region(P)
         rk = rock(P)
         q = mix(flat(P, black), warm, step(0.0, 0.8, N[:, 2]) * 0.7 * (0.6 + wob))
-        edge = np.abs(np.abs(x + 0.05 * wob) - 0.27) - 0.105
+        edge = np.abs(np.abs(x + 0.05 * wob) - 0.27) - 0.09 + 0.16 * wild
         away = np.min([tube_(P, t, np.full(len(t), 0.1)) for t in limbs], 0)
         stripe = step(0.02, -0.02, edge) * step(1.0, 0.9, y)
         core = step(-0.02, -0.08, edge)
@@ -359,6 +360,11 @@ def fire_salamander_skin(k, rng):
         rear = step(0.03, -0.01, along)
         q = mix(q, fire, np.maximum(np.maximum(stripe * (np.abs(x) < 0.5), band), rear))
         q = mix(q, glow, 0.85 * np.maximum(np.maximum(stripe * core, 0.6 * band), rear * step(0.0, -0.04, along)))
+        for y0, lean, far in ((-0.62, 0.35, 0.95), (-0.1, -0.3, 1.1), (0.42, 0.4, 0.95)):  # cracks of fire run down from the stripes
+            crack = np.abs(y - y0 - lean * (np.abs(x) - 0.3) - 0.35 * wild - 0.2 * wob)
+            there = step(0.24, 0.3, np.abs(x)) * step(far, far - 0.2, np.abs(x))
+            q = mix(q, fire, step(0.055, 0.03, crack) * there)
+            q = mix(q, glow, 0.7 * step(0.03, 0.01, crack) * there)
         q = mix(q, lining, step(-0.075, -0.045, reg) * 0.95)
         on = step(0.02, 0.04, rk) * step(0.03, 0.0, reg)
         c = c * (1 - on[:, None]) + q * on[:, None]
@@ -374,7 +380,7 @@ def fire_salamander_skin(k, rng):
     for s in (-1, 1):
         at = touch(whole, M @ Vector((s * 1.3, -1.2, 0.52)), M.to_3x3() @ Vector((-s, 0.05, -0.22)))
         out = out_of(whole, at)
-        D.eye(k, at - out * 0.045, out + Vector((0, -0.7, 0.1)), 0.135, lid=(92, 76, 76))
+        D.eye(k, at - out * 0.045, out + Vector((0, -0.7, 0.1)), 0.135, "w8_ember", lid=(58, 50, 54))
     side = [(0.55, 0.0), (0.8, -0.11), (1.1, -0.125), (1.4, -0.09)]
     pts = [Vector((s * 1.2, -a, b)) for s, row in ((-1, side), (1, side[::-1])) for a, b in row]
     pts[4:4] = [Vector((-0.42, -2.3, -0.05)), Vector((0, -2.4, -0.03)), Vector((0.42, -2.3, -0.05))]
