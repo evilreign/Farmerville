@@ -27,23 +27,23 @@ TAPE = 0.2                              # the sewn tape along the strip's top ed
 # cloth, band, ink (ribbon), dark (outlines), thread (stitches), tape; threads = how coarse the weave is.
 STYLES = {
     "Common": dict(cloth=(216, 172, 112), band=(244, 236, 214), ink=(122, 98, 72), dark=(74, 52, 36), thread=(250, 240, 214),
-                   tape=(236, 224, 196), weave=0.034, rough=0.22, name=("MEADOW", "GRAIN MIX")),
+                   tape=(236, 224, 196), weave=0.034, rough=0.22, name=("MEADOW'S", "GRAIN MIX")),
     "Uncommon": dict(cloth=(96, 168, 78), band=(246, 240, 190), ink=(44, 122, 54), dark=(24, 72, 36), thread=(252, 246, 206),
                      tape=(240, 226, 160), weave=0.032, rough=0.16, name=("MOSSY", "PALM HAY")),
     "Rare": dict(cloth=(44, 124, 208), band=(228, 242, 252), ink=(26, 88, 172), dark=(14, 44, 98), thread=(236, 246, 255),
-                 tape=(214, 230, 244), weave=0.03, rough=0.12, name=("LAGOON", "LILY PELLETS")),
+                 tape=(214, 230, 244), weave=0.03, rough=0.12, name=("LAGOON'S", "LILY PELLETS")),
     "Epic": dict(cloth=(122, 62, 190), band=(250, 198, 92), ink=(104, 42, 170), dark=(56, 18, 100), thread=(255, 220, 140),
-                 tape=(250, 204, 104), weave=0.028, rough=0.09, name=("BAOBAB", "HARVEST MEDLEY")),
+                 tape=(250, 204, 104), weave=0.028, rough=0.09, name=("BAOBAB'S", "HARVEST MEDLEY")),
     "Legendary": dict(cloth=(250, 180, 40), band=(168, 44, 34), ink=(168, 44, 34), dark=(98, 34, 20), thread=(255, 240, 190),
-                      tape=(168, 44, 34), weave=0.026, rough=0.08, name=("RED ROCK", "HARVEST FEAST")),
+                      tape=(168, 44, 34), weave=0.026, rough=0.08, name=("RED ROCK'S", "HARVEST FEAST")),
     "Mythic": dict(cloth=(236, 58, 128), band=(255, 226, 120), ink=(126, 44, 176), dark=(92, 14, 78), thread=(255, 240, 180),
-                   tape=(126, 44, 176), weave=0.026, rough=0.07, name=("GEM TUNNEL", "AMBROSIA")),
+                   tape=(126, 44, 176), weave=0.026, rough=0.07, name=("GEM TUNNEL'S", "AMBROSIA")),
     "Exotic": dict(cloth=(30, 172, 160), band=(212, 255, 226), ink=(16, 112, 116), dark=(10, 62, 74), thread=(226, 255, 236),
-                   tape=(86, 62, 104), weave=0.026, rough=0.08, name=("GLOWCAP", "FOREST MIX")),
+                   tape=(86, 62, 104), weave=0.026, rough=0.08, name=("GLOWCAP'S", "FOREST MIX")),
     "Ancient": dict(cloth=(238, 118, 36), band=(255, 240, 206), ink=(140, 66, 24), dark=(80, 40, 22), thread=(255, 240, 206),
-                    tape=(104, 62, 40), weave=0.03, rough=0.12, name=("AMBER", "FERN CRUNCH")),
+                    tape=(104, 62, 40), weave=0.03, rough=0.12, name=("AMBER'S", "FERN CRUNCH")),
     "Divine": dict(cloth=(206, 34, 38), band=(255, 208, 84), ink=(160, 22, 34), dark=(84, 12, 26), thread=(255, 226, 130),
-                   tape=(250, 194, 66), weave=0.026, rough=0.07, name=("SUNFIRE", "ETERNAL FEAST")),
+                   tape=(250, 194, 66), weave=0.026, rough=0.07, name=("SUNFIRE'S", "ETERNAL FEAST")),
 }
 
 
@@ -573,19 +573,22 @@ def cloth(name):
                  ((x0 + m, z0 + 0.09), (x0 + m, z1 - 0.09)), ((x1 - m, z0 + 0.09), (x1 - m, z1 - 0.09))):
         t = dict(s, thread=s["ink"])
         stitches(ink, hi, [a, b], t, w=0.017)
-    ART[name](ink, 0.0, 1.352, s)
+    # The name reads down the label with the rarity in it: RED ROCK'S / LEGENDARY / HARVEST FEAST.
+    ART[name](ink, 0.0, 1.362, s)
     big, small = s["name"]
-    ink.text(0, 0.972, big, 0.18, s["dark"], 1.08)
-    ink.text(0, 0.823, small, 0.145, s["dark"], 1.08)
+    ink.text(0, 0.997, big, 0.17, s["dark"], 1.08)
+    ink.text(0, 0.645, small, 0.15, s["dark"], 1.08)
+    up = 0.168
     for q in (-1, 1):                                            # ribbon with the rarity, wider than the label
-        ink.poly([(q * 0.6, 0.545), (q * 0.86, 0.545), (q * 0.795, 0.625), (q * 0.86, 0.705), (q * 0.6, 0.705)], mixc(s["ink"], s["dark"], 0.55))
-        paper.poly([(q * 0.6, 0.545), (q * 0.86, 0.545), (q * 0.795, 0.625), (q * 0.86, 0.705), (q * 0.6, 0.705)], 190)
-        ink.poly([(q * 0.735, 0.57), (q * 0.69, 0.545), (q * 0.69, 0.6)], s["dark"])
-    ink.rect(-0.735, 0.57, 0.735, 0.735, s["ink"], 0.012)
-    hi.rect(-0.735, 0.53, 0.735, 0.745, 0)
+        tail = [(q * 0.6, 0.545 + up), (q * 0.86, 0.545 + up), (q * 0.795, 0.625 + up), (q * 0.86, 0.705 + up), (q * 0.6, 0.705 + up)]
+        ink.poly(tail, mixc(s["ink"], s["dark"], 0.55))
+        paper.poly(tail, 190)
+        ink.poly([(q * 0.735, 0.57 + up), (q * 0.69, 0.545 + up), (q * 0.69, 0.6 + up)], s["dark"])
+    ink.rect(-0.735, 0.57 + up, 0.735, 0.735 + up, s["ink"], 0.012)
+    hi.rect(-0.735, 0.53 + up, 0.735, 0.745 + up, 0)
     for z in (0.583, 0.716):
-        ink.rect(-0.735, z, 0.735, z + 0.007, mixc(s["ink"], WHITE, 0.55))
-    ink.text(0, 0.6525, name.upper(), 0.135, WHITE, 1.2)
+        ink.rect(-0.735, z + up, 0.735, z + up + 0.007, mixc(s["ink"], WHITE, 0.55))
+    ink.text(0, 0.6525 + up, name.upper(), 0.135, WHITE, 1.2)
 
     pm = np.asarray(paper.img, np.float32) / 255
     raised = blur(pm, 0.006) * 0.012 + blur(np.asarray(hi.img, np.float32) / 255, 0.004) * 0.011
