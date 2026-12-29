@@ -1,7 +1,7 @@
 # Training grounds: the strength and speed minigames
 
 Both are in the farm world (`src/shared/Config/TrainingLayout.luau`). Walk up to a sign-up spot
-and press E. The card shows the course you own, what a flawless round pays you with your gear and rebirths, the next upgrade and its
+and press E. The card shows the course you own, the most a round can pay you with your gear and rebirths (on the bull, with a full hot streak), the next upgrade and its
 price, and the Auto button (red is off, green is on). XP is paid a little at a time,
 as each step of a round is passed.
 
@@ -16,7 +16,7 @@ the buck; one while the disc is still far up does nothing. Right above the loop 
 of the bull; ride a buck well and you pull yourself back up. Slide all the way and you are bucked off.
 Each step pays its XP as you finish it (up to 18% of a full ride), and holding on to the end pays a bit more (10%).
 A Good press is worth 90% of a Perfect one, and a fall still pays for the bucks you rode in the step it cut short. So a
-rider who is a little late, or falls now and then, levels up about as fast as a runner of the same skill (`GOOD`, `STEP_SHARE` and `FINISH_SHARE` in `src/shared/Training/BullRide.luau`).
+rider who is a little late, or falls now and then, still earns a fair part (`GOOD`, `STEP_SHARE` and `FINISH_SHARE` in `src/shared/Training/BullRide.luau`).
 
 Every buck you ride in a row makes the bull 5% faster and pays 5% more XP, up to 50% of both after ten. An early, wrong or
 missed press puts both back to normal. How far off a press may be stays the same in time, whatever the speed. With Auto on
@@ -100,7 +100,7 @@ published place (`tests/long_race/farm.json`). Update that file when a house or 
 
 Eighteen bulls and eighteen courses, two of each for every zone of World 1, and then eighteen of each for World 2 (below). The first is free, the others cost
 coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 2.2 to 2.6 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
-A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
+A bull gives 65% of the race of the same tier, and its hot streak makes up for that: for a good player Speed and Strength come in about equally fast (docs/LEVELS.md, "Pace, by the minute"), and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
 | Zone | Course | Coins | XP for a full race | Rooster | The course |
 |---|---|---|---|---|---|
@@ -125,15 +125,15 @@ A race takes less time than a ride, so it gives less: 87 to 91% of the bull of t
 
 | Zone | Bulls | Coins | XP for a full ride |
 |---|---|---|---|
-| 1 | Barrel Buck, Haystack Hank | free, 100 | 110, 280 |
-| 2 | Rusty Bucker, Tractor Toro | 600, 1,800 | 715, 1,800 |
-| 3 | Ranch Hereford, Prairie Bison | 5,000, 12,000 | 4,500, 11,000 |
-| 4 | Saloon Bronco, Carousel King | 30,000, 80,000 | 28,000, 73,000 |
-| 5 | Rodeo Champion, Cactus Jack | 200,000, 500,000 | 180,000, 450,000 |
-| 6 | Iron Longhorn, Frozen Fury | 1,500,000, 3,000,000 | 1,200,000, 3,000,000 |
-| 7 | Midnight Outlaw, Bone Rattler | 7,000,000, 14,000,000 | 7,500,000, 18,000,000 |
-| 8 | Molten Diablo, Emerald Dragon | 30,000,000, 70,000,000 | 40,000,000, 87,000,000 |
-| 9 | Thunder Titan, Cosmic Taurus | 200,000,000, 500,000,000 | 190,000,000, 420,000,000 |
+| 1 | Barrel Buck, Haystack Hank | free, 100 | 65, 165 |
+| 2 | Rusty Bucker, Tractor Toro | 600, 1,800 | 405, 1,050 |
+| 3 | Ranch Hereford, Prairie Bison | 5,000, 12,000 | 2,550, 6,400 |
+| 4 | Saloon Bronco, Carousel King | 30,000, 80,000 | 15,500, 40,000 |
+| 5 | Rodeo Champion, Cactus Jack | 200,000, 500,000 | 98,000, 250,000 |
+| 6 | Iron Longhorn, Frozen Fury | 1,500,000, 3,000,000 | 620,000, 1,550,000 |
+| 7 | Midnight Outlaw, Bone Rattler | 7,000,000, 14,000,000 | 3,900,000, 9,100,000 |
+| 8 | Molten Diablo, Emerald Dragon | 30,000,000, 70,000,000 | 20,000,000, 44,000,000 |
+| 9 | Thunder Titan, Cosmic Taurus | 200,000,000, 500,000,000 | 98,000,000, 215,000,000 |
 
 ### World 2
 
@@ -141,24 +141,24 @@ Bulls 19 to 36 take you through World 2. They play exactly like the last one of 
 
 | Bull | Coins | XP for a full ride | The look |
 |---|---|---|---|
-| 19 Minecart Maverick | 1 billion | 920 million | a runaway mine cart with lanterns |
-| 20 Drillhorn | 1.4 billion | 2 billion | a digging machine with drill horns and tracks |
-| 21 Geode Grinder | 2.1 billion | 4.5 billion | a geode split open, full of amethyst |
-| 22 Ruby Rampage | 3 billion | 9.8 billion | a great cut ruby set in gold |
-| 23 Amber Ancient | 4.4 billion | 22 billion | amber with ferns caught in it |
-| 24 Tricerabull | 6.4 billion | 48 billion | three horns and a painted frill |
-| 25 Glowcap Stomper | 9.3 billion | 105 billion | bark, moss and glowing mushrooms |
-| 26 Moonmoth | 13 billion | 230 billion | a moth with wings that beat |
-| 27 Prism Breaker | 20 billion | 510 billion | clear crystal that breaks light into a rainbow |
-| 28 Crystal Scorpion | 28 billion | 1.1 trillion | a crystal scorpion, its sting over the rider |
-| 29 Mammoth Mauler | 41 billion | 2.5 trillion | shaggy, with great curled tusks |
-| 30 Aurora Yak | 60 billion | 5.4 trillion | a midnight yak trailing northern lights |
-| 31 Canyon Colossus | 86 billion | 12 trillion | a golem of canyon stone, rune slabs floating round it |
-| 32 Tyrant Rex | 130 billion | 26 trillion | a tyrannosaur with horns |
-| 33 Phoenix Fury | 180 billion | 57 trillion | a bird of fire with beating wings |
-| 34 Core Crusher | 260 billion | 130 trillion | broken black armour round a blazing planet, inside turning rings |
-| 35 Golden Griffin | 380 billion | 280 trillion | gold wings, an eagle's beak and a lion's mane |
-| 36 The Inner Sun | 550 billion | 610 trillion | the sun of Agartha itself, turning behind the rider |
+| 19 Minecart Maverick | 1 billion | 475 million | a runaway mine cart with lanterns |
+| 20 Drillhorn | 1.4 billion | 1.05 billion | a digging machine with drill horns and tracks |
+| 21 Geode Grinder | 2.1 billion | 2.3 billion | a geode split open, full of amethyst |
+| 22 Ruby Rampage | 3 billion | 5 billion | a great cut ruby set in gold |
+| 23 Amber Ancient | 4.4 billion | 11 billion | amber with ferns caught in it |
+| 24 Tricerabull | 6.4 billion | 24 billion | three horns and a painted frill |
+| 25 Glowcap Stomper | 9.3 billion | 53 billion | bark, moss and glowing mushrooms |
+| 26 Moonmoth | 13 billion | 115 billion | a moth with wings that beat |
+| 27 Prism Breaker | 20 billion | 260 billion | clear crystal that breaks light into a rainbow |
+| 28 Crystal Scorpion | 28 billion | 570 billion | a crystal scorpion, its sting over the rider |
+| 29 Mammoth Mauler | 41 billion | 1.25 trillion | shaggy, with great curled tusks |
+| 30 Aurora Yak | 60 billion | 2.7 trillion | a midnight yak trailing northern lights |
+| 31 Canyon Colossus | 86 billion | 6 trillion | a golem of canyon stone, rune slabs floating round it |
+| 32 Tyrant Rex | 130 billion | 13.5 trillion | a tyrannosaur with horns |
+| 33 Phoenix Fury | 180 billion | 29 trillion | a bird of fire with beating wings |
+| 34 Core Crusher | 260 billion | 64 trillion | broken black armour round a blazing planet, inside turning rings |
+| 35 Golden Griffin | 380 billion | 145 trillion | gold wings, an eagle's beak and a lion's mane |
+| 36 The Inner Sun | 550 billion | 310 trillion | the sun of Agartha itself, turning behind the rider |
 
 Races 19 to 36 match them zone for zone. They are as long and as fast as the 18th, because the XP of a round rests on how long it takes; what lies on the course differs a little.
 
