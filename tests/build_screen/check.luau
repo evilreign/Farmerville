@@ -293,7 +293,7 @@ local function open(x: number, y: number, taken: number, touch: boolean)
 	C.currentScale = scaleOf(x, y)
 	viewport = Vector2.new(x, y - taken)
 	camera.ViewportSize = Vector2.new(x, y)
-	return BuildUI.create({ snap = true, touch = touch, onSelectTool = hear("select"), onPickItem = hear("pick"), onSnap = hear("snap"), onExit = hear("exit"), onTurn = hear("turn"), onConfirm = hear("confirm"), onCancel = hear("cancel") })
+	return BuildUI.create({ snap = true, touch = touch, onSelectTool = hear("select"), onPickItem = hear("pick"), onSnap = hear("snap"), onCurves = hear("curves"), onExit = hear("exit"), onTurn = hear("turn"), onConfirm = hear("confirm"), onCancel = hear("cancel") })
 end
 
 local function dump(inst)
@@ -396,6 +396,27 @@ for _, group in { "Fence", "Trough", "Path", "Garden", "Decor" } do
 	end
 	fire(find(find(ui.gui, "Tabs"), group), "Activated")
 	check("tab " .. group, count > 0 and shown() == count, shown())
+end
+-- The switch for round paths: with the paths, on a computer beside Snap, on a touch screen over the board.
+do
+	local function curves()
+		return find(ui.gui, "Curves")
+	end
+	check("no switch for round paths at the decorations", not curves().Visible)
+	for _, touch in { false, true } do
+		ui:setTouch(touch)
+		fire(find(find(ui.gui, "Tabs"), "Path"), "Activated")
+		heard = {}
+		fire(curves(), "Activated")
+		local slots, buttons = find(ui.gui, "Slots"), find(ui.gui, "Buttons")
+		check((if touch then "touch" else "computer") .. ": the switch is with the paths", curves().Visible and curves().Parent.Name == (if touch then "Keys" else "Buttons") and heard[1] == "curves" and -slots.Size.X.Offset >= buttons.Size.X.Offset)
+		fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
+		check("and not with everything", not curves().Visible)
+		ui:setMode("place", "path_dirt")
+		check("but while a path is placed", curves().Visible)
+		ui:setMode("select", nil)
+	end
+	ui:setTouch(false)
 end
 fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
 local slot = find(ui.gui, "Slot_" .. first)

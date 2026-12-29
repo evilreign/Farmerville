@@ -6,8 +6,9 @@
 -- Only the outside of the whole shape gets an edge, and where two kinds meet a soft strip runs
 -- over the seam.
 --
---   PathShape.join(paths, lifts, known?)   what to draw for each path (see Shape). `known` is a
---                                table that the caller keeps between calls: it makes them quick
+--   PathShape.join(paths, lifts, known?, curved?)   what to draw for each path (see Shape). `known` is a
+--                                table that the caller keeps between calls: it makes them quick.
+--                                `curved`: with round corners and bends (PathCurves)
 --   PathShape.alone(size, id?)       what to draw for one path that touches nothing
 --   PathShape.triangles(face)      a face as right-angled triangles
 --
@@ -15,6 +16,7 @@
 -- over each other would change places with the distance.
 
 local Catalog = require(script.Parent.Config.Catalog)
+local PathCurves = require(script.Parent.PathCurves)
 local PathFaces = require(script.Parent.PathFaces)
 local PathLayers = require(script.Parent.PathLayers)
 local PathMoves = require(script.Parent.PathMoves)
@@ -32,8 +34,9 @@ export type Line = { x1: number, z1: number, x2: number, z2: number, nx: number,
 export type Face = PathFaces.Face
 -- `faces`: the parts of the surface that show; nil if it is the whole square, uncut. `more`: over the
 -- little steps that turned paths leave, and over little holes between them.
+-- `curved`: which corners were rounded there, if any.
 -- `moves`: where the parts of a moving path are, and `run`: how far along its path it lies (PathMoves).
-export type Shape = { frame: Frame, lines: { Line }, faces: { Face }?, more: { Face }, moves: PathMoves.Moves?, run: PathMoves.Run? }
+export type Shape = { frame: Frame, lines: { Line }, faces: { Face }?, more: { Face }, moves: PathMoves.Moves?, run: PathMoves.Run?, curved: string? }
 export type Known = { [string]: { lines: { Line }, faces: { Face }? } | { group: { Shape } } }
 -- A triangle with its right angle at (x, z). Its sides from there go `along` the direction of `yaw`
 -- (its -Z) and `across` it (its -X).
@@ -271,7 +274,7 @@ local function fillHoles(paths: { Record }, shapes: { [number]: Shape? })
 	end
 end
 
-function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { Shape? }
+function PathShape.join(paths: { Record }, lifts: { number }, known: Known?, curved: boolean?): { Shape? }
 	local count = #paths
 	local shown = {}
 	for i in paths do
@@ -484,6 +487,9 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 			end
 		end
 	end
+	if curved then
+		PathCurves.round(paths, out :: any, first, kind, sizeOf)
+	end
 	-- One shape after the other: what of it can move, and which way its lights run.
 	local groups: { [number]: { number } } = {}
 	local order = {}
@@ -504,7 +510,7 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 			-- A gap that was filled can depend on a path further on.
 			local shape = out[i] :: Shape
 			local filled = shape.more[#shape.more]
-			names[n] = string.format("%s #%d %d %s", around[i], #shape.lines, #shape.more, if filled then string.format("%.2f %.2f", filled[1].x, filled[1].z) else "")
+			names[n] = string.format("%s #%d %d %s %s", around[i], #shape.lines, #shape.more, if filled then string.format("%.2f %.2f", filled[1].x, filled[1].z) else "", shape.curved or "")
 		end
 		local mark = "group " .. table.concat(names, "/")
 		local before: any = known and known[mark]

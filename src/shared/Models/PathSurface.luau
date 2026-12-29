@@ -11,6 +11,7 @@
 --   PathSurface.pieces(id, shape, rec)  the pieces of a path: blocks, and wedges on their sides
 
 local Shared = script.Parent.Parent
+local PathCurves = require(Shared.PathCurves)
 local PathPictures = require(Shared.Config.PathPictures) :: { [string]: any }
 local PathLayers = require(Shared.PathLayers)
 local PathMoves = require(Shared.PathMoves)
@@ -69,7 +70,7 @@ function PathSurface.moves(id: string): boolean
 	return MOVING[id] ~= nil
 end
 
--- A piece of the surface around (x, z). A wedge's right angle is at its +X and +Z.
+-- A piece of the surface around (x, z). A wedge's right angle is at its +X and -Z.
 export type Piece = { x: number, z: number, yaw: number, sx: number, sz: number, wedge: boolean }
 
 -- The picture on the top of a block runs along -X and -Z, from the corner at +X and +Z, and a texture
@@ -100,6 +101,12 @@ end
 function PathSurface.pieces(id: string, shape: PathShape.Shape, rec: { x: number, z: number, yaw: number }): { Piece }
 	local out: { Piece } = {}
 	local function add(face: PathShape.Face)
+		if shape.curved then
+			for _, p in PathCurves.pieces(face) do
+				table.insert(out, { x = p.x, z = p.z, yaw = p.yaw, sx = p.u, sz = p.v, wedge = p.wedge })
+			end
+			return
+		end
 		local whole = block(face)
 		if whole then
 			table.insert(out, whole)
@@ -272,8 +279,9 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 	for _, piece in PathSurface.pieces(id, shape, rec) do
 		surface(pool, id, home, piece, shape.frame)
 	end
-	if shape.faces and #shape.faces > 0 then
-		-- The colour of the path under its pieces, so that no grass shows between them.
+	-- The colour of the path under its pieces, so that no grass shows between them. Where a corner is round it
+	-- would stick out: those pieces go over each other instead.
+	if shape.faces and #shape.faces > 0 and not shape.curved then
 		local size = PathShape.sizeOf(id)
 		local ground = take(pool, "Part", "Under")
 		ground.Size = Vector3.new(size, DEEP, size)
@@ -284,7 +292,7 @@ local function draw(model: Model, id: string, shape: PathShape.Shape, rec: { x: 
 	end
 	for n, line in shape.lines do
 		local dx, dz = line.x2 - line.x1, line.z2 - line.z1
-		local length = math.sqrt(dx * dx + dz * dz)
+		local length = math.sqrt(dx * dx + dz * dz) + (if shape.curved then (if line.other then 0.12 else 0.06) else 0)
 		-- Its X runs along the line, its -Z away from the path.
 		local along = home * CFrame.new((line.x1 + line.x2) / 2, 0, (line.z1 + line.z2) / 2) * CFrame.Angles(0, math.atan2(-line.nx, -line.nz), 0)
 		if line.other then
@@ -324,7 +332,7 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 		local dx, dz = x - rec.x, z - rec.z
 		return string.format("%.3f,%.3f", dx * c - dz * s + 0, dx * s + dz * c + 0)
 	end
-	local words = { from(frame.x, frame.z), string.format("%.4f", (frame.yaw - rec.yaw) % (2 * math.pi)) }
+	local words = { if shape.curved then "curved" else "", from(frame.x, frame.z), string.format("%.4f", (frame.yaw - rec.yaw) % (2 * math.pi)) }
 	local moves = shape.moves
 	if moves then
 		local cell = moves.cell

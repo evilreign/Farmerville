@@ -3,7 +3,7 @@
 -- that matter right now; a touch screen has buttons to turn and place on the right.
 --   local ui = BuildUI.create(callbacks)
 --     callbacks: snap (on to start with?), touch, pad, onSelectTool, onPickItem(itemId),
---                onSnap, onExit, onTurn(1 or -1), onTurnHeld(1 or -1, input), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
+--                onSnap, onCurves (round paths on or off), onExit, onTurn(1 or -1), onTurnHeld(1 or -1, input), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
 --                (keepTabs: also the tabs of what has run out),
 --                onTab(id), onHelp (the "?" button)
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
@@ -382,6 +382,18 @@ function BuildUI:makeButtons()
 	local _, snapApi = BuildUI.tile({ Name = "Snap", icon = Icons.Magnet, emoji = "🧲", text = "Snap on", textSize = textSize, Size = size, LayoutOrder = 1, Parent = self.buttonsFrame, onClick = self.callbacks.onSnap })
 	self.snapApi = snapApi
 	self:setSnap(self.snap)
+	-- On a touch screen the board has no room for it: there it stands on top, where a computer has the keys.
+	if self.curves then
+		self.curves.button:Destroy()
+	end
+	local curves, curvesApi
+	if self.touch then
+		curves, curvesApi = C.button({ Name = "Curves", text = "Curved", style = "wood", font = Fonts.western, textSize = TOUCH_TEXT, Size = UDim2.fromOffset(TOUCH_WIDE, TAB.Y), radius = 12, Parent = self.keysFrame, onClick = self.callbacks.onCurves })
+	else
+		curves, curvesApi = BuildUI.tile({ Name = "Curves", icon = Icons.Path, emoji = "〰️", text = "Curved", Size = size, LayoutOrder = 0, Parent = self.buttonsFrame, onClick = self.callbacks.onCurves })
+	end
+	self.curves = { button = curves, api = curvesApi }
+	self:showCurves()
 	self.doneButton = BuildUI.tile({ Name = "Done", icon = Icons.Check, emoji = "✔", text = "Done", textSize = textSize, Size = size, LayoutOrder = 2, Parent = self.buttonsFrame, onClick = self.callbacks.onExit })
 	self:fitSlots()
 end
@@ -390,9 +402,21 @@ end
 function BuildUI:fitSlots()
 	local wide = if self.touch then TOUCH_WIDE else TILE.X
 	local room = if self.doneButton.Visible then wide * 2 + 8 else wide
+	if self.curves.button.Visible and not self.touch then
+		room += wide + 8
+	end
 	self.buttonsFrame.Size = UDim2.fromOffset(room, TILE.Y)
 	self.slotsFrame.Size = UDim2.new(1, -(BEAM * 2 + 2 + room + 16), 1, -BEAM * 2)
 	self.emptyLabel.Size = self.slotsFrame.Size - UDim2.fromOffset(20, 0)
+end
+
+-- The switch for round paths is there while it is about paths.
+function BuildUI:showCurves()
+	local _, practice = self:inventory()
+	local held = Catalog.get(self.itemId or "")
+	local holding = self.mode == "place" and held ~= nil and groupOf(held) == "Path"
+	self.curves.button.Visible = not practice and (chosenGroup == "Path" or holding)
+	self.curves.api.setStyle(if State.current.curvedPaths then "woodOn" else "wood")
 end
 
 function BuildUI:arrange()
@@ -538,6 +562,10 @@ function BuildUI:refreshSlots()
 		end
 	end
 	self.emptyLabel.Visible = #list == 0
+	if self.curves then -- not while the screen is being made
+		self:showCurves()
+		self:fitSlots()
+	end
 	self:paintSlots()
 end
 
@@ -568,6 +596,7 @@ function BuildUI:showControls()
 	self.touchControls.Visible = self.touch and holding
 	-- Its check mark would be the second one, next to the one that places.
 	self.doneButton.Visible = not self.touchControls.Visible
+	self:showCurves()
 	self:fitSlots()
 	for _, button in self.turnButtons do
 		button.Visible = self.mode ~= "fence"
@@ -579,7 +608,7 @@ function BuildUI:showControls()
 	end
 	self.keysShown = shown
 	for _, child in self.keysFrame:GetChildren() do
-		if child:IsA("GuiObject") then
+		if child:IsA("GuiObject") and child ~= self.curves.button then
 			child:Destroy()
 		end
 	end

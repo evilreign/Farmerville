@@ -317,6 +317,27 @@ for run = 1, 40 do
 		end
 	end
 end
+-- Curved mode: what is drawn changes and comes back, nothing on the farm moves.
+do
+	local function looks(): (string, number)
+		local out, curved = {}, 0
+		for uid, model in state.models do
+			local look = model:GetAttribute("PathLook")
+			if look then
+				table.insert(out, uid .. look .. string.format("%.4f", height(state, uid)))
+				curved += if string.sub(look, 1, 6) == "curved" then 1 else 0
+			end
+		end
+		table.sort(out)
+		return table.concat(out, "\n"), curved
+	end
+	local before, none = looks()
+	assert(not handlers.SetCurvedPaths(player, { on = 1 }).ok)
+	assert(handlers.SetCurvedPaths(player, { on = true }).ok)
+	local round, some = looks()
+	assert(handlers.SetCurvedPaths(player, { on = false }).ok)
+	check("curved mode on and off again", none == 0 and some > 0 and round ~= before and looks() == before, some .. " paths with a round corner")
+end
 check("building at random", #wrong == 0, if #wrong > 0 then #wrong .. " wrong, " .. wrong[1] else steps .. " steps")
 
 if failed > 0 then

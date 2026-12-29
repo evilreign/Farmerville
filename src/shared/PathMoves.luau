@@ -8,7 +8,8 @@
 --   Dragon scales come as a whole square (a "cell"). It lies over the picture where a full square of the
 --   shape is free, in line with it, and only shows while its scales are up: when the wave of the path
 --   comes by or somebody stands on it (client/DecorClips.luau). At rest there is only the picture, so
---   no line shows between two tiles. Where cells overlap, each row of scales is only in one of them.
+--   no line shows between two tiles. Where cells overlap, each row of scales is only in one of them. At
+--   the round end of a curved path only the rows that are all on it rise.
 --
 -- It also works out how far along the path every dragon tile is, from one end to the other, so
 -- that its embers light up in order (Run). Every player sees the same: it goes by the server's clock.
@@ -28,7 +29,7 @@ local PathMoves = {}
 type Record = PathLayers.Record
 type Frame = { x: number, z: number, yaw: number }
 type Face = PathFaces.Face
-type Shape = { frame: Frame, faces: { Face }?, more: { Face }, moves: Moves?, run: Run?, [string]: any }
+type Shape = { frame: Frame, faces: { Face }?, more: { Face }, moves: Moves?, run: Run?, curved: string?, [string]: any }
 
 -- `cell`: where the whole model stands. `rows`: which rows of it show, from the back; nil = all.
 -- `shown`: the cell is there all the time, without the picture.
@@ -204,17 +205,17 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 		local wx, wz = outOf(frame, x, z + HALF - (n - 0.5) * depth)
 		return PathFaces.square(wx, wz, frame.yaw, SIZE, depth)
 	end
-	local function try(i: number, at: Place): boolean
+	local function try(i: number, at: Place, part: boolean?): boolean
 		local wx, wz = outOf(frame, at.x, at.z)
 		local face = PathFaces.square(wx, wz, frame.yaw, SIZE, SIZE)
-		if not covered(face, cover) then
+		if not part and not covered(face, cover) then
 			return false
 		end
 		local rows: { boolean }? = nil
-		if rest(face, takenMap) < SIZE * SIZE - ENOUGH then
+		if part or rest(face, takenMap) < SIZE * SIZE - ENOUGH then
 			local free, any = {}, false
 			for n = 1, kind.rows do
-				free[n] = rest(rowFace(at.x, at.z, n), rowsTaken) > SIZE * SIZE / kind.rows - ENOUGH
+				free[n] = rest(rowFace(at.x, at.z, n), rowsTaken) > SIZE * SIZE / kind.rows - ENOUGH and (not part or covered(rowFace(at.x, at.z, n), cover))
 				any = any or free[n]
 			end
 			if not any then
@@ -253,7 +254,8 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 				break
 			end
 		end
-		if not found then
+		local home = (shapes[i] :: Shape).curved and places(x, z, 0, 0, kind.stepX, kind.stepZ, 1)[1]
+		if not found and not (home and try(i, home, true)) then
 			(shapes[i] :: Shape).moves = { cell = nil, rows = nil, spots = {} }
 		end
 	end
