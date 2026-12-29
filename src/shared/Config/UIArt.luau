@@ -88,16 +88,52 @@ local UIArt = {
 		Ticket = { id = "77603646898319", size = ICON },
 		PortalIcon = { id = "94029321917121", size = ICON },
 	} :: { [string]: Picture },
-	-- The farm on the loading screen (assets/blender/loading_farm.py, assets/UI/Loading)
+	-- The loading screens (assets/blender/loading_farm.py, portal_menu.py --loading, assets/UI/Loading).
+	-- Roblox makes a picture over 1024 smaller, so the sharp ones are in pieces, row by row from
+	-- the top left. A set shows once each piece has an id, over the plain picture.
 	Loading = {
-		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) }, -- Roblox made it half as large
-		-- The same picture at its full size, in quarters: top left, top right, bottom left, bottom right
-		Farm_1 = { id = "75752117882750", size = Vector2.new(1024, 576) },
+		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) },
+		Farm_1 = { id = "75752117882750", size = Vector2.new(1024, 576) }, -- 2 x 2, for screens up to 1400 wide
 		Farm_2 = { id = "84966424036985", size = Vector2.new(1024, 576) },
 		Farm_3 = { id = "135046149640904", size = Vector2.new(1024, 576) },
 		Farm_4 = { id = "80523108351804", size = Vector2.new(1024, 576) },
+		Farm4K_1 = { id = "", size = Vector2.new(960, 720) }, -- 4 x 3, for larger ones: also sharper on a 1080p screen
+		Farm4K_2 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_3 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_4 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_5 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_6 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_7 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_8 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_9 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_10 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_11 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_12 = { id = "", size = Vector2.new(960, 720) },
 		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
 		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
+		Sign_1 = { id = "", size = Vector2.new(768, 320) }, -- left and right half, for large screens
+		Sign_2 = { id = "", size = Vector2.new(768, 320) },
+		Swirl_1 = { id = "", size = Vector2.new(1024, 1024) }, -- the portal's: the upper half of 4 x 4
+		Swirl_2 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_3 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_4 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_5 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_6 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_7 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_8 = { id = "", size = Vector2.new(1024, 1024) },
+		Rim = { id = "", size = Vector2.new(1024, 1024) }, -- its outer rim
+		World_0_1 = { id = "", size = Vector2.new(704, 704) }, -- World_<id>_: the look into a world, 2 x 2
+		World_0_2 = { id = "", size = Vector2.new(704, 704) },
+		World_0_3 = { id = "", size = Vector2.new(704, 704) },
+		World_0_4 = { id = "", size = Vector2.new(704, 704) },
+		World_1_1 = { id = "", size = Vector2.new(704, 704) },
+		World_1_2 = { id = "", size = Vector2.new(704, 704) },
+		World_1_3 = { id = "", size = Vector2.new(704, 704) },
+		World_1_4 = { id = "", size = Vector2.new(704, 704) },
+		World_2_1 = { id = "", size = Vector2.new(704, 704) },
+		World_2_2 = { id = "", size = Vector2.new(704, 704) },
+		World_2_3 = { id = "", size = Vector2.new(704, 704) },
+		World_2_4 = { id = "", size = Vector2.new(704, 704) },
 	} :: { [string]: Picture },
 }
 

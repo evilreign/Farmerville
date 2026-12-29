@@ -4,6 +4,7 @@ Run (Blender 5.x as a Python module):
     python assets/blender/portal_menu.py                       # everything -> assets/UI/Portal/*.png
     python assets/blender/portal_menu.py --only World_1,Lock   # some of them
     python assets/blender/portal_menu.py --fast                # few samples, for iteration
+    python assets/blender/portal_menu.py --loading             # the portal loading screen's -> assets/UI/Loading
 
   World_0 .. World_3   what you see through the portal: the farm world, World 1, and two
                        worlds nobody has been to yet (round, 512 x 512)
@@ -12,6 +13,12 @@ Run (Blender 5.x as a Python module):
   Swirl, SwirlRim      the portal's swirl, whole and only its outer rim (they turn in the game)
   Lock                 crossed chains and a padlock over a closed world
   Ticket, PortalIcon   small icons
+
+With --loading the same things, sharp on a 4K screen (src/shared/LoadingScreen.luau). Roblox makes a
+picture over 1024 smaller, so the large ones are in pieces, row by row from the top left:
+  World_0_1..4 (and 1, 2)   the look into a world, 1408 x 1408 in quarters. A new world: add it to LOADING
+  Swirl_1..8                the upper half of the swirl, 4096 across. The lower half is the same, upside down
+  Rim                       its outer rim, 1024
 
 The scenes are built out of the game's own models, so the menu shows the real thing.
 """
@@ -27,8 +34,9 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.dirname(HERE)
-OUT = os.path.join(ASSETS, "UI", "Portal")
 FAST = "--fast" in sys.argv
+SHARP = "--loading" in sys.argv
+OUT = os.path.join(ASSETS, "UI", "Loading" if SHARP else "Portal")
 ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
 
 
@@ -286,11 +294,22 @@ def radial(im, alpha):
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
+def pieces(im, across, down, name, count=None):
+    w, tall = im.width // across, im.height // down
+    for i in range(count or across * down):
+        x, y = i % across * w, i // across * tall
+        save(im.crop((x, y, x + w, y + tall)), name + str(i + 1))
+
+
 def save_scene(name):
+    if SHARP:
+        size = 1408
+        pieces(radial(render(name, (size, size)), lambda r: (1.0 - r) * size / 4), 2, 2, name + "_")
+        return
     save(radial(render(name, (512, 512)), lambda r: (1.0 - r) * 128), name)
 
 
-SCENE = (768, 768) if not FAST else (512, 512)
+SCENE = (512, 512) if FAST else (1408, 1408) if SHARP else (768, 768)
 
 
 # ---------------------------------------------------------------------------
@@ -395,7 +414,7 @@ JUNGLE, RUINS, LODGE = "World1/W1Pack_JungleTrees", "World1/W1Pack_Zone3", "Worl
 
 
 def disc(x, y, z, r, color, strength=1.0):
-    n = 64
+    n = 256
     verts = [(x + r * math.cos(a), y, z + r * math.sin(a)) for a in (i / n * math.tau for i in range(n))]
     return add("Disc", verts, [tuple(range(n))], flat("Disc" + color, color, strength), False)
 
@@ -531,6 +550,45 @@ def swirl(name, rim):
     else:
         im = radial(im, lambda r: (1 - r) * 128)
     save(im, name)
+
+
+def smooth_swirl():
+    """The same swirl in finer steps than the game's model, whose corners show at this size."""
+    r_out, n = 7.7, 720
+    y_of = {"SwirlBack": 0.08, "SwirlCore": 0.55}
+    for name, r in (("SwirlBack", r_out), ("SwirlCore", 0.95)):
+        disc(0, -y_of[name], 0, r, SWIRL_COLORS[name]).data.materials[0].name = name
+    # the numbers of `swirl` in portal.py: arms, from, to, sweep, width, thickness, phase
+    for name, arms, r0, r1, sweep, width, thick, phase in (
+        ("SwirlArms1", 8, 0.6, 7.65, 4.4, 1.75, 0.5, 0.0), ("SwirlArms2", 8, 0.8, 7.55, 4.3, 0.72, 0.8, 0.12), ("SwirlArms3", 6, 1.0, 7.0, 3.9, 0.22, 1.05, 0.2),
+    ):
+        verts, faces = [], []
+        for arm in range(arms):
+            first = len(verts)
+            for i in range(n + 1):
+                t = i / n
+                r = r0 * (r1 / r0) ** t
+                a = phase + math.tau * arm / arms + sweep * t
+                w = max(0.02, width * (0.25 + 0.75 * r / r1) * math.sin(math.pi * min(1.0, t * 0.93 + 0.07)) ** 0.7)
+                bulge = thick * (0.6 + 0.4 * math.sin(math.pi * t)) / 2
+                for rr, y in ((min(r + w, r_out), 0), (r, -bulge), (max(r - w, 0.05), 0)):
+                    verts.append((math.cos(a) * rr, y, math.sin(a) * rr))
+            for i in range(n):
+                p, q = first + 3 * i, first + 3 * i + 3
+                faces += [(p, p + 1, q + 1, q), (p + 1, p + 2, q + 2, q + 1)]
+        add(name, verts, faces, flat(name, SWIRL_COLORS[name]), False)
+    camera((0, -100, 0), (0, 0, 0), ortho=2 * r_out)
+
+
+def sharp_swirl():
+    size = 1024 if FAST else 4096
+    reset((size, size), 32, True)
+    bpy.context.scene.cycles.use_denoising = False  # flat colours: nothing to clean up
+    smooth_swirl()
+    im = render("Swirl4K", (size, size))
+    pieces(radial(im, lambda r: (1 - r) * size / 4), 4, 4, "Swirl_", 8)
+    im = im.resize((1024, 1024), Image.LANCZOS)
+    save(radial(im, lambda r: np.minimum(np.clip((r - 0.7) / 0.26, 0, 1) ** 1.6, (1 - r) * 256)), "Rim")
 
 
 # ---------------------------------------------------------------------------
@@ -694,8 +752,9 @@ ALL = {
     "Ticket": ticket,
     "PortalIcon": portal_icon,
 }
+LOADING = {"World_0": world_0, "World_1": world_1, "World_2": world_2, "Swirl": sharp_swirl}  # world 3 is closed
 
 if __name__ == "__main__":
-    for key, make in ALL.items():
+    for key, make in (LOADING if SHARP else ALL).items():
         if not ONLY or key in ONLY:
             make()

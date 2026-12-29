@@ -520,5 +520,8 @@ group of the same file. All eleven are needed: until then the portals are drawn 
 `python assets/blender/welcome_clouds.py`. Upload the three as images and put their numbers in the `Sky` group.
 Until then the sky is empty. `src/client/WelcomeClouds.luau` hangs them up; where and how big is at the top of it.
 
-The farm on the loading screen is in `assets/UI/Loading`, made with `python assets/blender/loading_farm.py`. Its seven
-ids go in the `Loading` group. Until then `src/shared/LoadingScreen.luau` shows a plain sky and grass behind the sign.
+The loading screens' pictures are in `assets/UI/Loading`, made with `python assets/blender/loading_farm.py` (the
+farm) and `python assets/blender/portal_menu.py --loading` (the portal's swirl and the look into each world). Their
+ids go in the `Loading` group. Roblox makes a picture over 1024 smaller, so what is sharp on a 4K screen is in
+pieces, put together by `src/shared/LoadingScreen.luau`. A set of pieces shows once each of them has an id; until then
+the smaller picture does. Phones (screens up to 1400 wide) never load the 4K farm.
