@@ -27,6 +27,7 @@ CORNERS, GOOD_CORNERS = 400, 170  # of the facets, over a whole animal or item: 
 CUT = [(0.0, (8, 24, 76)), (0.2, (34, 78, 164)), (0.4, (96, 146, 216)), (0.6, (166, 200, 238)), (0.8, (208, 226, 247)), (1.0, (255, 255, 255))]
 SHAVED = os.environ.get('SHAVED') != '0'  # without loose tufts and small feathers (SLEEK): each breaks a facet, and hundreds read as clustered marks
 F.SLEEK = {**F.SLEEK, "Leaellynasaura": 16}  # its gold keeps the fur, but in diamond that hides the facets
+KEPT = {"Griffin": (7, 14)}  # loose pieces of so many faces that stay on: its long flight feathers
 STRIPED = {"Zebra", "Tiger", "Skunk"}  # known by their stripes: those keep their own edges
 TONE, MARKS = 0.56, 0.42
 FIRE = ((255, 160, 210), (150, 250, 225), (180, 160, 255), (255, 230, 150))
@@ -97,6 +98,19 @@ def evened(x, ends, times):
         total = np.bincount(ends[:, 0], x[ends[:, 1]], len(x)) + np.bincount(ends[:, 1], x[ends[:, 0]], len(x))
         x = 0.5 * x + 0.5 * total / np.maximum(np.bincount(ends[:, 0], minlength=len(x)) + np.bincount(ends[:, 1], minlength=len(x)), 1)
     return x
+
+
+def tufts(species):
+    """finishes.py's tuft_faces, but for the pieces that this animal keeps."""
+    def of(co, tris, most):
+        gone = plain_tufts(co, tris, most)
+        for k in KEPT.get(species, ()):
+            gone &= ~(plain_tufts(co, tris, k) & ~plain_tufts(co, tris, k - 1))
+        return gone
+    return of
+
+
+plain_tufts = F.tuft_faces
 
 
 def bake(variant):
@@ -297,6 +311,7 @@ if __name__ == "__main__":
         goods(args[0], args[1:])
     else:
         for v in args:
+            F.tuft_faces = tufts(v.split("_")[0])
             if what == "bake":
                 bake(v)
             F.export_gold_body(v, "Diamond")
