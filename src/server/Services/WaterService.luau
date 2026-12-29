@@ -6,6 +6,7 @@
 --   * Holding E at your own trough pours the bucket into it. At another player's trough it
 --     does the same, through a prompt of its own (HelpPrompt), because its hold time goes by
 --     the helper's bucket: each helper's client sets that (client UI/WaterUI.luau).
+--   * With an empty bucket the same E at a trough only takes the bucket out.
 --   * A trough only works inside a closed fence (PlotService.penAt).
 --
 -- For animals:
@@ -50,6 +51,7 @@ type Hold = {
 	prompt: ProximityPrompt,
 	elapsed: number,
 	limit: number, -- gives up if the release never arrives
+	poured: boolean?, -- some water went into the trough
 }
 local holds: { [any]: Hold } = {}
 
@@ -272,9 +274,9 @@ local function refreshPrompts(player: any)
 			local prompt = ensurePrompt(player, root, reach, "trough", uid)
 			local room = info.capacity - (rec.water or 0)
 			prompt.ObjectText = info.name
-			prompt.ActionText = "Pour water"
+			prompt.ActionText = Water.pourText(data.bucket.water)
 			prompt.HoldDuration = Water.pourSeconds(bucket, data.bucket.water, room)
-			prompt.Enabled = data.bucket.water > 0 and room > 0 and model:GetAttribute("TroughActive") == true
+			prompt.Enabled = room > 0 and model:GetAttribute("TroughActive") == true
 		end
 	end
 end
@@ -336,6 +338,7 @@ local function pump(player: any, hold: Hold, seconds: number)
 		end
 		bucket.water -= amount
 		rec.water = water + amount
+		hold.poured = true
 		showWater(model, trough, rec.water)
 		PlayerData.markDirty(hold.owner)
 	end
@@ -386,7 +389,7 @@ function finishHold(player: any, completed: boolean)
 	if hold.owner ~= player then
 		refreshPrompts(hold.owner) -- less room for their own bucket
 	end
-	if hold.uid then
+	if hold.uid and hold.poured then
 		for _, handler in WaterService.fillHandlers do
 			handler(hold.owner, hold.uid)
 		end

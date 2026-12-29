@@ -249,14 +249,15 @@ local function startHandPill(player: Player)
 	update()
 end
 
--- A prompt to help with shows while there is water in this player's bucket and room in the
--- trough, and its ring takes as long as that water needs. The server leaves all that alone.
+-- A prompt to help with shows while there is room in the trough, and its ring takes as long as
+-- the water in this player's bucket needs. An empty bucket only comes out. The server leaves all that alone.
 local function setHelp(player: Player, prompt: ProximityPrompt)
 	local model = prompt:FindFirstAncestorWhichIsA("Model")
 	local inBucket = tonumber(player:GetAttribute("BucketWater")) or 0
 	local room = if model then (tonumber(model:GetAttribute("WaterCapacity")) or 0) - (tonumber(model:GetAttribute("Water")) or 0) else 0
-	local shows = inBucket > 0 and room > 0 and (model :: Model):GetAttribute("TroughActive") == true
+	local shows = room > 0 and (model :: Model):GetAttribute("TroughActive") == true
 	if shows then
+		prompt.ActionText = Water.pourText(inBucket)
 		prompt.HoldDuration = Water.pourSeconds(Water.BUCKETS[State.current.upgrades.bucket], inBucket, room)
 	end
 	prompt.Enabled = shows

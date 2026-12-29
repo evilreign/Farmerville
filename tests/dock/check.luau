@@ -92,6 +92,34 @@ for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 10
 		failed += 1
 	end
 end
+-- The morning bonus's sign in the bottom right corner stays off the buttons on the right, the jump
+-- button, the numbered bar and the buttons above that, and its words fit on the screen.
+local function checkCorner(name: string, x: number, y: number, touch: boolean)
+	local ui = math.clamp(math.min(x / 1280, y / 760), 0.55, 1.25)
+	local width, height = x / ui, (y - 58) / ui
+	local at, r = Layout.corner(touch, width, height, ui), Layout.right(touch, width, height, ui)
+	local small = math.min(x, y) <= 500
+	local jumpWide, jumpHigh = if small then 95 else 170, if small then 90 else 210
+	local button = (if touch then Layout.BUTTON else Layout.COMPUTER_BUTTON) * r.scale
+	local left = width - at.right - Layout.CORNER_WIDTH
+	local clearOfBar = if touch then at.bottom * ui >= 80 else left * ui >= x / 2 + (9 * 66 - 6) / 2
+	-- the widest button above the bar is 250, and they end 110 above it
+	local clearOfMiddle = not touch or left >= width / 2 + 125 or at.bottom >= 74 / ui + 110
+	local ok = at.right >= Layout.EDGE + r.emotesIn + button + 8
+		and (not touch or at.right * ui >= jumpWide or at.bottom * ui >= jumpHigh)
+		and clearOfBar
+		and clearOfMiddle
+		and width - at.right - 330 - 28 >= 0
+	print(string.format("%s%s: the morning bonus %.0f px from the right, %.0f px up", if ok then "ok    " else "FAIL  ", name, at.right * ui, at.bottom * ui))
+	failed += if ok then 0 else 1
+end
+for _, s in SCREENS do
+	checkCorner(s[1], s[2], s[3], true)
+end
+checkCorner("small phone upright", 320, 568, true)
+for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 1024, 768 } } do
+	checkCorner(string.format("computer %d x %d", s[1], s[2]), s[1], s[2], false)
+end
 if failed > 0 then
 	error(failed .. " failed")
 end

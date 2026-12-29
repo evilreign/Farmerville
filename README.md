@@ -33,7 +33,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 
 ### Day and night
 
-A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for every player. `default.project.json` sets how the day looks, `src/client/DayNight.luau` how that changes at sunrise, sunset and night. Check: `lune run tests/day_cycle/check.luau`
+A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for every player. `default.project.json` sets how the day looks, `src/client/DayNight.luau` how that changes at sunrise, sunset and night. For the first minute after sunrise animals at home make their items twice as fast (`src/client/UI/MorningBonus.luau` shows it). Check: `lune run tests/day_cycle/check.luau`
 
 ### Controls
 
@@ -111,7 +111,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units. A closed pen holds twice the ground in it (`FarmPens.SPACE_MULTIPLIER`), like each floor of the barn (`BarnPen.SPACE_MULTIPLIER`): 24 x 24 studs is 72 Sq Ft.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, restocked by chance every 10 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (9 tiers), six water troughs with buckets and wells, Aemion Grain Food Company (six food troughs and nine kinds of animal feed) and Dusty's Training Gear.
 - **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells lassos and boots that make training faster, and Marina's sells buckets and wells next to the troughs. Land and barns come with rebirths, or for coins with `Progression.BY_REBIRTH = false`. The Rebirth button opens the rebirth menu.
-- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 12,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Other players' troughs work too, to help them out. Troughs hold 200 to 8,000 and only work inside a closed fence.
+- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 12,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in (an empty bucket only comes out). The bucket's slot in the bar shows how full it is. Other players' troughs work too, to help them out. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Divine, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Trading** (`docs/TRADING.md`): two players in a server swap animals, goods and items. Both see both offers and both accept.
