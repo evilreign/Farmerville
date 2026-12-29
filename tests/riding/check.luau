@@ -983,7 +983,7 @@ do
 		for me, who in { "the driver", "the first passenger", "the second passenger", "a bystander" } do
 			local worst, swing, count = watch(me, real)
 			check(`{who} sees everyone go with the back, hips stretched {real} times`, worst < 0.12 * swing, `{worst} of {swing} studs off`)
-			check("  without clips piling up", count <= 9 * 5 + 1, count)
+			check("  without clips piling up", count <= 3 * (8 + 9) + 1, count) -- those sent and our own, for three, and the bag
 		end
 	end
 end
