@@ -168,7 +168,13 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		return label, scale
 	end
 	local hot, hotScale = beside("HotStreak", -1, 18)
+	hot.RichText = true
 	local extra, extraScale = beside("ExtraXp", 1, 22)
+	local flame = Art.icon(hot, UIArt.Ride.Flame, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -26), Size = UDim2.fromOffset(104, 104), ZIndex = -1 })
+	if flame then
+		-- Larger, at the left end of the grip bar, with the count in the flame.
+		hot.Position, hot.Size = UDim2.new(0.5, -272, 0, 52), UDim2.fromOffset(150, 64)
+	end
 	local shownStreak = 0
 
 	-- Everything that falls and what it falls into, right above the level bar.
@@ -406,9 +412,9 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			local isHot = count >= BullRide.HOT
 			local color = if bonus >= BullRide.MOST then HOTTEST else HOT
 			hot.Visible, extra.Visible = isHot, bonus > 0
-			hot.Text = string.format("HOT STREAK\nx%d", count)
+			hot.Text = string.format(if flame then "<font size=\"32\">x%d</font>\nHOT STREAK" else "HOT STREAK\nx%d", count)
 			extra.Text = string.format("+%d%% XP", math.round(bonus * 100))
-			hot.TextColor3 = color
+			hot.TextColor3 = if flame then Colors.white else color -- to stand out from the flame
 			extra.TextColor3 = if isHot then color else Colors.white
 			edge.Color = if isHot then color else Colors.white
 			-- Both jump with every buck.
