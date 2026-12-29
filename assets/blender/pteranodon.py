@@ -25,7 +25,7 @@ ARM = dict(blade=(0.28, -0.5, 2.92), top=(0.5, -0.1, 2.82), elbow=(1.12, 0.02, 2
 WING = [(1.88, 0.78, 0.16, 0.065, 0.02), (2.04, 0.34, 1.02, 0.1, 0.1), (2.17, -0.16, 2.0, 0.1, 0.42), (2.27, -0.7, 3.0, 0.094, 0.98),
 	(2.31, -1.2, 3.98, 0.082, 1.16), (2.26, -1.64, 4.9, 0.062, 0.86), (2.13, -1.96, 5.7, 0.042, 0.44), (1.96, -2.1, 6.36, 0.014, 0.02)]
 WING_LEAN = 0.5  # how far the furled skin leans in towards the body
-FLANK = (0.55, -0.76, 2.4)  # where the skin between arm and flank begins
+FLANK = (0.4, -1.45, 2.1)  # where the skin between arm and flank begins
 WINGS = ("wing", "sail")  # the finger with its furled skin, the skin between arm and flank
 FOLD = 0.4  # share of that line where the finger's second bone takes over
 PLEATS, PLEAT = 2, 0.022
@@ -33,13 +33,13 @@ FINGERS = [(48, 0.27), (88, 0.31), (128, 0.27)]  # (degrees outwards, length)
 TOES = [(-27, 0.4), (-9, 0.46), (9, 0.46), (27, 0.4)]
 
 # The skull, along the mouth: (a, b of the middle line, half width, height over it, depth under it, squareness)
-UPPER = [(-0.12, -0.02, 0.1, 0.18, 0.2), (0.15, -0.03, 0.19, 0.31, 0.3), (0.42, -0.08, 0.205, 0.32, 0.31), (0.85, -0.17, 0.168, 0.24, 0.22),
-	(1.3, -0.24, 0.135, 0.2, 0.15), (2.0, -0.28, 0.1, 0.15, 0.1), (2.7, -0.285, 0.066, 0.1, 0.06), (3.2, -0.284, 0.044, 0.058, 0.036), (3.44, -0.282, 0.03, 0.034, 0.03), (3.52, -0.28, 0.02, 0.022, 0.022)]
-LOWER = [(0.12, -0.38, 0.13, 0.1, 0.19), (0.6, -0.41, 0.168, 0.1, 0.26), (1.0, -0.43, 0.145, 0.1, 0.25), (1.4, -0.43, 0.115, 0.1, 0.22),
-	(2.0, -0.405, 0.082, 0.07, 0.15), (2.7, -0.355, 0.054, 0.042, 0.088), (3.1, -0.33, 0.042, 0.034, 0.058), (3.38, -0.322, 0.03, 0.026, 0.038), (3.47, -0.316, 0.02, 0.02, 0.024)]
+UPPER = [(-0.12, -0.02, 0.1, 0.18, 0.2), (0.15, -0.03, 0.19, 0.31, 0.3), (0.42, -0.08, 0.205, 0.32, 0.31), (0.85, -0.17, 0.168, 0.235, 0.22),
+	(1.3, -0.24, 0.13, 0.185, 0.15), (2.0, -0.28, 0.09, 0.125, 0.095), (2.7, -0.285, 0.056, 0.08, 0.052), (3.2, -0.28, 0.032, 0.04, 0.028), (3.46, -0.27, 0.012, 0.012, 0.012)]
+LOWER = [(0.12, -0.38, 0.13, 0.1, 0.19), (0.6, -0.41, 0.165, 0.1, 0.25), (1.0, -0.43, 0.14, 0.1, 0.23), (1.4, -0.425, 0.108, 0.095, 0.18),
+	(2.0, -0.4, 0.073, 0.065, 0.11), (2.7, -0.35, 0.044, 0.036, 0.055), (3.1, -0.322, 0.028, 0.026, 0.032), (3.28, -0.309, 0.018, 0.016, 0.018), (3.46, -0.294, 0.012, 0.01, 0.01)]
 CREST = [(-1.98, 1.2, 0.02, 0.03, 0.03), (-1.72, 1.06, 0.035, 0.075, 0.08), (-1.32, 0.84, 0.05, 0.14, 0.145), (-0.88, 0.62, 0.064, 0.205, 0.21),
 	(-0.42, 0.4, 0.084, 0.265, 0.27), (0.0, 0.19, 0.115, 0.28, 0.26), (0.45, -0.02, 0.1, 0.2, 0.17)]
-BEAK_END, BEAK_CUT = 3.52, 1.2  # studs before the head where the beak ends, and how much of it has even rings
+BEAK_END, BEAK_CUT = 3.46, 1.2  # studs before the head where the beak ends, and how much of it has even rings
 CREST_CUT = 3.4  # the place along it, in stations, where its own rings begin
 
 
@@ -81,8 +81,8 @@ class Pteranodon(Dino):
 	# Knee to ankle is one straight shin; the hock bone is its lower half.
 	HIND = dict(x=0.37, top=(-1.6, 2.12), knee=(-1.0, 1.42), ankle=(-1.382, 0.725), ball=(-1.67, 0.2), ground=-1.3, toe=0.3, soft=(0.2, 0.17, 0.2, 0.05))
 	FRONT = dict(x=0.95, blade=ARM["blade"][1:], top=ARM["top"][1:], joint=ARM["joint"][1:], foot=ARM["foot"][1:], ground=0.3, soft=(0.2, 0.17, 0.13, 0.05))
-	HEAD_AT, TILT, HEAD_LONG = (1.58, 4.14), 16, 3.5
-	LIP = [(0.68, -0.36), (1.2, -0.37), (2.0, -0.356), (2.7, -0.327), (3.6, -0.292)]
+	HEAD_AT, TILT, HEAD_LONG = (1.58, 4.14), 16, 3.46
+	LIP = [(0.68, -0.447), (3.45, -0.295)]  # dead straight from the tip to the corner: no smile
 	JAW_AT, MOUTH_DEPTH, MOUTH_INSET, CHEEK = (0.3, -0.34), (0.07, 0.06), 0.8, 0.16
 	GAPE = 17
 	NOSTRILS = (0.14, 1.2, -0.13, 0.085, 0.019, -14)
@@ -92,7 +92,7 @@ class Pteranodon(Dino):
 	SCALE = 0.029
 	WRINKLES = 0.9
 	EMBOSS = 0.3
-	TRIS = 4020
+	TRIS = 3960
 	EYE_SEGS, LID_SEGS = 15, 12
 	TOE, HEEL, SOLE = 0.75, -0.12, 0.5
 	LID = dict(open=53, low=-53, close=47, low_close=41, angry=0)
@@ -520,7 +520,25 @@ class Pteranodon(Dino):
 		return paint_eyes(self, super().paint_all(raster, variant), raster, iris, iris * 1.12, iris * (0.5, 0.5, 0.36), shadow=0.3)
 
 	def cut_mouth(self, V, F):
-		return fit_lining(self, *super().cut_mouth(V, F))
+		# A point of the skin moves to the corner of the mouth on each cheek, so that the cut begins right where the line ends.
+		V, corner = [np.array(v, float) for v in V], self.LIP[0][0] + 0.004
+		for sx in (-1, 1):
+			x = np.linspace(0.02, 0.5, 400)
+			line = np.stack([self.hp(sx * v, corner, float(self.lip(np.array([corner]))[0])) for v in x])
+			at = line[np.nonzero(self.sdf(line) < 0)[0][-1]]
+			i = int(np.argmin(_len(np.array(V) - at)))
+			print(f"mouth: corner moved by {np.linalg.norm(V[i] - at):.3f}")
+			V[i] = at
+		V, F, skin = fit_lining(self, *super().cut_mouth(V, F))
+		# The lip line reaches further back on one cheek than on the other: the two halves of the back wall meet here.
+		n = len(self.rim)
+		up, low = skin + 4 * n, skin + 9 * n
+		ends = self.head_ab(self.rim[[0, -1]])[0]
+		if abs(ends[0] - ends[1]) < 0.01:
+			return V, F, skin
+		q = (up, up + n - 1, low + n - 1, low)
+		side = np.cross(V[q[2]] - V[q[0]], V[q[3]] - V[q[1]])[0]
+		return V, F + [q if (side > 0) == (ends[1] < ends[0]) else q[::-1]], skin
 
 	def detail(self, P):
 		"""Face, crest, hands and feet keep more of their triangles."""
@@ -746,6 +764,9 @@ class Pteranodon(Dino):
 		region[body] = self.regions(rest[body])
 		hard = np.array([k >= PIECE and names[k - PIECE] != "tongue" for k in self.kind])
 		hard[hard] = self.sdf(rest[hard]) > 0.04  # not the roots, which sit in the skin
+		for k, n in enumerate(names):
+			if n.startswith("web"):  # nor the edge where the sail grows out of the flank, which may dip into it
+				hard[np.nonzero(self.kind == PIECE + k)[0][self.web_mesh(1)[2][:, 0] == 0]] = False
 		beak = np.isin(region, ["head", "jaw"]) & (np.abs(self.head_ab(rest)[0] - 0.2) > 0.8) & (self.head_ab(rest)[0] < BEAK_END - 0.12)  # and the crest, but not the points that meet at its tip
 		own = beak | (region == "foot") & (rest[:, 2] < 0.42) & (rest[:, 2] > 0.1)
 		idx = np.nonzero(hard | own)[0]
