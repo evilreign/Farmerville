@@ -1,7 +1,8 @@
 """Pictures of World 2 as the game builds it.
 
     lune run tests/world2/check.luau /tmp/w2.json          # first: where everything stands
-    python assets/blender/world2_view.py --zone 1 [--view start,middle,back,side,hub] [--draft] [--out dir]
+    python assets/blender/world2_view.py --zone 1 [--view start,middle,back,side,hub] [--draft] [--out dir] [--far 760, studs of cave to draw] [--width 1920]
+    ... --view "one=[[4,6,26],[0,6,150],24];two=..."      # cameras of your own, as in VIEWS
 
 Reads the models from assets/World2 (or --packs dir) and the rock from the game's own layout. Light as in the cave: an even light
 without sun shadows, the zone's haze, and a warm or coloured light at every glowing part.
@@ -112,20 +113,90 @@ def rock(data, lo, hi):
         bpy.context.scene.collection.objects.link(o)
 
 
+def blocks(data, path, lo, hi):
+    """The rock between two local z as Roblox draws it from its blocks of 4 studs: a full block reaches 2 studs past its own edge
+    (measured in Studio), which the heights in the layout don't show. So this is where to see rock that comes through a model."""
+    import numpy as np
+    r = data["rock"]
+    raw = np.fromfile(path, np.uint8).reshape(*r["size"], 2)
+    k0, k1 = (int(min(max((z - r["low"][2]) // 4, 0), r["size"][2])) for z in (lo - 8, hi + 8))
+    full, kind = raw[:, :, k0:k1, 0].astype(np.float32) / 255, raw[:, :, k0:k1, 1]
+    solid = full > 0.02
+    corner = np.array((r["low"][0], r["low"][1], r["low"][2] + k0 * 4), np.float32) + 2
+    n = tuple(s - 1 for s in full.shape)
+    total, count = np.zeros((*n, 3), np.float32), np.zeros(n, np.float32)
+    cut = lambda a, o: a[tuple(slice(o[d], o[d] + n[d]) for d in range(3))]
+    for axis in range(3):                                    # one point in every cube of 8 blocks: the middle of where its edges leave the rock
+        for u in (0, 1):
+            for v in (0, 1):
+                o = np.zeros(3, int)
+                o[(axis + 1) % 3], o[(axis + 2) % 3] = u, v
+                e = o.copy()
+                e[axis] = 1
+                a, b = cut(solid, o), cut(solid, e)
+                t = np.where(a, cut(full, o), 1 - cut(full, e))
+                edge = a != b
+                for d in range(3):
+                    total[..., d] += edge * (t if d == axis else o[d])
+                count += edge
+    used = count > 0
+    index = np.full(n, -1)
+    index[used] = np.arange(used.sum())
+    p = (np.argwhere(used) + total[used] / count[used][:, None]) * 4 + corner
+    faces = []
+    for axis in range(3):
+        u, v = (axis + 1) % 3, (axis + 2) % 3
+        a = np.take(solid, range(full.shape[axis] - 1), axis)
+        b = np.take(solid, range(1, full.shape[axis]), axis)
+        for flip, where in ((False, a & ~b), (True, b & ~a)):
+            c = np.argwhere(where)
+            c = c[(c[:, u] > 0) & (c[:, v] > 0) & (c[:, u] < n[u]) & (c[:, v] < n[v])]
+            quad = []
+            for du, dv in ((1, 1), (0, 1), (0, 0), (1, 0)):
+                q = c.copy()
+                q[:, u] -= du
+                q[:, v] -= dv
+                quad.append(index[tuple(q.T)])
+            faces.append(np.stack(quad[::-1] if flip else quad, 1))
+    # Each point has the colour of the rock it lies on.
+    colors = np.array([(0.5, 0.5, 0.5)] + [c or (0.5, 0.5, 0.5) for _, c in r["materials"]])
+    shade, weight = np.zeros((len(p), 3)), np.zeros(len(p))
+    for o in np.ndindex(2, 2, 2):
+        s = cut(solid, o)[used]
+        shade += colors[cut(kind, o)[used]] * s[:, None]
+        weight += s
+    me = bpy.data.meshes.new("Rock")
+    me.from_pydata(np.stack((p[:, 0], -p[:, 2], p[:, 1]), 1).tolist(), [], np.concatenate(faces).tolist())
+    me.materials.append(painted("rock"))
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    attribute = me.attributes.new("rock", "FLOAT_COLOR", "POINT")
+    attribute.data.foreach_set("color", [v for c in shade / weight[:, None] for v in SA.srgb(tuple(255 * c))])
+    o = bpy.data.objects.new("Rock", me)
+    bpy.context.scene.collection.objects.link(o)
+    o.visible_shadow = o.visible_diffuse = False
+
+
 def main():
     data = json.load(open(arg("--data") or "/tmp/w2.json"))
     out = arg("--out") or SA.PREV
-    names = (arg("--view") or "start,middle,back,side").split(",")
+    names = (arg("--view") or "start,middle,back,side").split(";" if "=" in (arg("--view") or "") else ",")
     T.clear_scene()
-    SA.setup_preview_scene((960, 540) if DRAFT else (1920, 1080), 16 if DRAFT else 24)
+    wide = int(arg("--width") or (960 if DRAFT else 1920))
+    SA.setup_preview_scene((wide, wide * 9 // 16), 16 if DRAFT else 24)
     sc = bpy.context.scene
     sc.render.threads_mode = "AUTO"
     sc.cycles.max_bounces, sc.cycles.diffuse_bounces = 3, 1
     for o in list(sc.objects):
         bpy.data.objects.remove(o)
-    lo, hi = TOP - 760, TOP + (140 if ZONE == 1 else 300)
+    lo, hi = TOP - int(arg("--far") or 760), TOP + (140 if ZONE == 1 else 300)
     models = {}
+    near = {p["name"] for p in data["placed"] if lo <= p["at"][2] <= hi}
     for f in sorted(glob.glob(os.path.join(arg("--packs") or os.path.join(SA.ROOT, "World2"), "*.glb"))):
+        with open(f, "rb") as pack:                          # only the packs that have something in the picture
+            pack.seek(12)
+            js = json.loads(pack.read(4 + int.from_bytes(pack.read(4), "little"))[4:])
+        if not near & {n["name"].split("__")[0] for n in js["nodes"]}:
+            continue
         bpy.ops.import_scene.gltf(filepath=f)
     for o in list(sc.objects):
         if "__" in o.name:
@@ -164,8 +235,12 @@ def main():
                 lamp.location = o.matrix_world @ c
                 sc.collection.objects.link(lamp)
             o.visible_shadow = False
-    rock(data, lo, hi)
-    for name in ("Floor", "Ceiling"):
+    blocks_file = (arg("--data") or "/tmp/w2.json").replace(".json", ".rock")
+    if os.path.exists(blocks_file):
+        blocks(data, blocks_file, lo, hi)
+    else:
+        rock(data, lo, hi)
+    for name in ("Floor", "Ceiling") if "Floor" in bpy.data.objects else ():
         bpy.data.objects[name].visible_shadow = bpy.data.objects[name].visible_diffuse = False   # or they keep the ambient light out
     sun = bpy.data.lights.new("Sun", "SUN")
     sun.energy, sun.use_shadow, sun.color = 3.0, False, tuple(look["tint"])
@@ -189,7 +264,8 @@ def main():
         sc.collection.objects.link(o)
     os.makedirs(out, exist_ok=True)
     for name in names:
-        eye, aim, lens = VIEWS[name]
+        eye, aim, lens = VIEWS[name] if name in VIEWS else json.loads(name.split("=", 1)[1])
+        name = name.split("=")[0]
         spot = [at(trail(TOP - s) + x, h, TOP - s) for x, h, s in (eye, aim)]
         path = os.path.join(out, "world2_zone%d_%s.png" % (ZONE, name))
         SA.render(path, spot[0], spot[1], lens)
