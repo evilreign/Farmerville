@@ -45,15 +45,15 @@
 --     there already, it goes into the barn if it can, unless it was put there anyway.
 --   * One that is both hungry and thirsty picks one, the one it needs most, and
 --     sticks to it until it is full or gives up. Only then it looks at the other.
---   * Nobody waits for its turn at a trough. When there is no place left at the rim they stand
---     further back, all round it, and eat or drink there from the ground (furtherBack).
+--   * They only eat and drink right at a trough. When every place at the rim is taken, the
+--     next ones wait a few seconds and then squeeze in between the others (PUSH_AFTER).
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
 --     land is loose: ChaseService takes it over, and its owner has to win the
 --     chase again. It then goes back in the bag. One that is loose for STRAY_SECONDS
 --     is gone for good. The time stands still while it is chased or its owner is not in
 --     the game, and starts over when it runs off again (strayOn).
 --   * They keep out of each other's way (Shared/AnimalHerd.luau), and stand side
---     by side at a trough. When it is full, the next one waits its turn.
+--     by side at a trough.
 --   * On the leash (LeashService) one animal at a time follows its owner anywhere
 --     in the farm world, until they teleport or respawn. `placed` stays its place on the farm all along, and its
 --     space there stays taken, so whatever happens it is saved at home.
@@ -115,12 +115,10 @@ FarmAnimalService.DRY_NOTICE_EVERY = 300 -- seconds between two messages about a
 FarmAnimalService.WAIT_SECONDS = 0.6 -- between two looks at whether others are out of the way
 FarmAnimalService.WAIT_TRIES = 5
 FarmAnimalService.FED_SECONDS = 60 -- after a meal or a drink it doesn't graze for this long: that looks as if it were still eating
-FarmAnimalService.BACK_REACH = 30 -- studs from a trough: as far back as they still eat and drink when it is full round it
-FarmAnimalService.CLOSE = 8 -- studs from it: one that stands this close then stays where it is
-FarmAnimalService.QUEUE_RETRY = 3 -- seconds before one that was still waiting tries again
+FarmAnimalService.QUEUE_RETRY = 2 -- seconds before one that was still waiting tries again
 FarmAnimalService.SQUEEZE = { 1, 0.7, 0.45, 0.2, 0.1 } -- the share of its body that needs room on the way to a trough, see usable()
 FarmAnimalService.SQUEEZE_AFTER = 2 -- times it found no way, though there is a place at the trough with room for all of it
-FarmAnimalService.PUSH_AFTER = 60 -- seconds of others being in the way, before it goes to a trough right through them
+FarmAnimalService.PUSH_AFTER = 5 -- seconds of others being in the way, before it goes to a trough right through them
 FarmAnimalService.PATIENCE = 4 -- after this many times it gives up its place, in case it can't get there
 -- The barn and the pens joined to it: animals spread over them by floor space (visitTo).
 FarmAnimalService.VISIT_CHANCE = 0.24 -- of its walks go through a gate, times the share of all that floor on the other side
@@ -1269,6 +1267,24 @@ local function othersAround(a: Animal, p: Vector2, trough: any): { AnimalHerd.Ot
 	return AnimalHerd.near(a.model, (Vector2.new(trough.x, trough.z) - p).Magnitude + trough.sizeX + trough.sizeZ + a.side + a.spine)
 end
 
+-- The third of these places that are furthest from the animals at the trough.
+local function roomiest(a: Animal, p: Vector2, trough: any, stands: { Stand }): { Stand }
+	local others = AnimalHerd.near(a.model, (Vector2.new(trough.x, trough.z) - p).Magnitude + trough.sizeX + trough.sizeZ)
+	local room: { [Stand]: number } = {}
+	for _, stand in stands do
+		local spot, least = worldFlat(a, stand.spot), math.huge
+		for _, o in others do
+			least = math.min(least, ((if o.claim then o.claim.p else o.from + o.dir * o.travel) - spot).Magnitude)
+		end
+		room[stand] = least
+	end
+	local sorted = table.clone(stands)
+	table.sort(sorted, function(q, r)
+		return room[q] > room[r]
+	end)
+	return table.move(sorted, 1, math.ceil(#sorted / 3), 1, {})
+end
+
 -- What is in the way between an animal and a trough, and round it.
 local function wallsTo(a: Animal, p: Vector2, trough: any): { PenWalk.Wall }
 	local reach = (Vector2.new(trough.x, trough.z) - p).Magnitude + trough.sizeX / 2 + (a.side + a.spine) * 2 + 10
@@ -1324,63 +1340,12 @@ local function usable(a: Animal, p: Vector2, pen: any, trough: any, share: numbe
 	return out
 end
 
--- What stands between a point and a trough: nothing, when it is in the same room or pen.
-local function openTo(a: Animal, q: Vector2, trough: any): boolean
-	local to = Vector2.new(trough.x, trough.z) - q
-	local far = to.Magnitude
-	if far < 1e-3 then
-		return true
-	end
-	local here = barnOf(a.plot)
-	local barnWalls = if here and not a.up then BarnPen.shell(here.at, here.tier, {}) else {}
-	return PenWalk.firstHit(layoutOf(a.player, a.plot).fences, q, to / far) >= far and PenWalk.firstHit(barnWalls, q, to / far) >= far
-end
-
--- The places all round a trough behind those at its rim, the nearest to it first: for a
--- herd that is too big for the trough. Remembered like the ones at the rim (as share 0).
-local RING_PLACES = 16
-local function furtherBack(a: Animal, p: Vector2, pen: any, trough: any): { Stand }
-	local places = a.places
-	local known = places[trough.uid]
-	if not known then
-		known = {}
-		places[trough.uid] = known
-	end
-	if known[0] then
-		return known[0]
-	end
-	local centre = Vector2.new(trough.x, trough.z)
-	local c, s = math.cos(trough.yaw), math.sin(trough.yaw)
-	local walls = wallsTo(a, p, trough)
-	local side = tightSide(a)
-	local out: { Stand } = {}
-	local step = math.max(3, side * 1.5)
-	for ring = 1, math.floor(FarmAnimalService.BACK_REACH / step) do
-		breathe()
-		for k = 0, RING_PLACES - 1 do
-			-- Every other ring looks through the gaps of the one before.
-			local angle = (k + ring % 2 / 2) / RING_PLACES * 2 * math.pi
-			local ux, uz = math.cos(angle), math.sin(angle)
-			local rim = math.min(trough.sizeX / 2 / math.max(math.abs(ux), 1e-6), trough.sizeZ / 2 / math.max(math.abs(uz), 1e-6))
-			local away = Vector2.new(c * ux + s * uz, -s * ux + c * uz)
-			local spot = centre + away * (rim + ring * step + a.side + a.spine)
-			local heading = math.atan2(-away.Y, -away.X)
-			local there = PlotService.penAt(a.player, spot.X, spot.Y)
-			if there and there.key == pen.key and PenWalk.bodyDistance(walls, spot, heading, a.spine, side) >= side and openTo(a, spot, trough) then
-				table.insert(out, { spot = spot, heading = heading, nudge = 0, straight = true })
-			end
-		end
-	end
-	known[0] = out
-	return out
-end
-
 local QUICK_NODES = 600 -- a short search for a way round the other animals
 
 -- One of these places at a trough that it can reach and nobody has, and the way there. Without
--- a way, the third result says whether it is only the others that are in it. `most`: looks
--- no further than that many free ones.
-local function wayToStand(a: Animal, p: Vector2, trough: any, share: number, stands: { Stand }, most: number): ({ Vector2 }?, Stand?, boolean)
+-- a way, the third result says whether it is only the others that are in it. One that
+-- pushes takes the place with the most room, whoever is there.
+local function wayToStand(a: Animal, p: Vector2, trough: any, share: number, stands: { Stand }): ({ Vector2 }?, Stand?, boolean)
 	local centre = Vector2.new(trough.x, trough.z)
 	local reach = a.side + a.spine
 	local _, yaw = positionOf(a)
@@ -1400,7 +1365,7 @@ local function wayToStand(a: Animal, p: Vector2, trough: any, share: number, sta
 
 	local free: { [boolean]: { Stand } } = { [true] = {}, [false] = {} } -- straight on, or not
 	local kept = false -- others have a place it could use
-	for i, stand in stands do
+	for i, stand in if pushes(a) then roomiest(a, p, trough, stands) else stands do
 		if i % 16 == 0 then
 			breathe()
 		end
@@ -1408,10 +1373,6 @@ local function wayToStand(a: Animal, p: Vector2, trough: any, share: number, sta
 			kept = true
 		else
 			table.insert(free[stand.straight], stand)
-			most -= 1
-			if most <= 0 then
-				break
-			end
 		end
 	end
 
@@ -1460,9 +1421,9 @@ local function wayToStand(a: Animal, p: Vector2, trough: any, share: number, sta
 end
 
 -- The same, but looks again when another one was just quicker.
-local function wayToTrough(a: Animal, p: Vector2, trough: any, share: number, stands: { Stand }, most: number): ({ Vector2 }?, Stand?, boolean)
+local function wayToTrough(a: Animal, p: Vector2, trough: any, share: number, stands: { Stand }): ({ Vector2 }?, Stand?, boolean)
 	for _ = 1, 4 do
-		local route, stand, kept = wayToStand(a, p, trough, share, stands, most)
+		local route, stand, kept = wayToStand(a, p, trough, share, stands)
 		if route or not stand or not a.alive or a.interrupted then
 			return route, stand, kept
 		end
@@ -1602,38 +1563,9 @@ local function takeFrom(a: Animal, trough: any, need: Need, ground: boolean)
 	end
 end
 
--- Is it close enough to one of these, within `studs`, to eat or drink from where it stands?
-local function inReach(a: Animal, troughs: { any }, studs: number): any
-	local p = positionOf(a)
-	for _, t in troughs do
-		if (Vector2.new(t.x, t.z) - p).Magnitude <= studs + a.side + a.spine + t.sizeX / 2 and openTo(a, p, t) then
-			return t
-		end
-	end
-	return nil
-end
-
--- Turns to it, if there is room for that.
-local function faceTrough(a: Animal, trough: any)
-	local p, yaw = positionOf(a)
-	local d = Vector2.new(trough.x, trough.z) - p
-	local heading = math.atan2(d.Y, d.X)
-	local off = math.abs((-yaw - math.pi / 2 - heading + math.pi) % (2 * math.pi) - math.pi)
-	local walls = wallsTo(a, p, trough)
-	local others = AnimalHerd.near(a.model, a.side + a.spine)
-	if
-		off > 0.3
-		and PenWalk.turnClear(walls, p, -yaw - math.pi / 2, heading, 0.2, 1, a.spine, tightSide(a), Animals.turnRate(a.rec.size))
-		and not AnimalHerd.taken(a.model, others, worldFlat(a, p), worldHeading(a, heading))
-	then
-		swing(a, heading)
-	end
-end
-
 -- Goes to the nearest trough in the same pen that has what it needs, and drinks
 -- or eats until full. "wait" when others were in the way and it should try again
 -- soon, "none" when there is nothing for it or no way to it.
-local FEW = 6 -- free places further back that it looks for a way to
 local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" | "wait" | "none"
 	local troughs = troughsFor(a, p, pen, need)
 	if #troughs == 0 then
@@ -1659,27 +1591,13 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 		end
 		local kept
 		trough = try.trough
-		route, stand, kept = wayToTrough(a, p, trough, try.share, usable(a, p, pen, trough, try.share), math.huge)
+		route, stand, kept = wayToTrough(a, p, trough, try.share, usable(a, p, pen, trough, try.share))
 		if not a.alive or a.interrupted then
 			return "wait"
 		end
 		waiting = waiting or kept
 		if route then
 			break
-		end
-	end
-	if not route and waiting then
-		-- The others have every place at the rim: behind them.
-		local close = if AnimalHerd.crowded(a.model, AnimalHerd.near(a.model, a.side + a.spine)) then nil else inReach(a, troughs, FarmAnimalService.CLOSE)
-		for _, t in if close then {} else troughs do
-			trough = t
-			route, stand = wayToTrough(a, p, t, 1, furtherBack(a, p, pen, t), FEW)
-			if not a.alive or a.interrupted then
-				return "wait"
-			end
-			if route then
-				break
-			end
 		end
 	end
 	if route and stand then
@@ -1695,7 +1613,7 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 		-- Too short to reach over the rim (a duck, a chicken, a frog...): it stays
 		-- where it stands and eats spilled feed, or drinks from a puddle, on the
 		-- ground at the trough's foot, so its Graze aims at something.
-		local ground = stand.nudge == 0 or (trough.sizeY ~= nil and GroundSpill.short(a.model, trough.sizeY))
+		local ground = trough.sizeY ~= nil and GroundSpill.short(a.model, trough.sizeY)
 		local nudge = if ground then 0 else stand.nudge
 		if arrived and nudge > 0 then
 			arrived = walk(a, (positionOf(a)) + direction(stand.heading) * nudge, "Walk", math.min(speed, 1))
@@ -1714,17 +1632,7 @@ local function visitTrough(a: Animal, p: Vector2, pen: any, need: Need): "done" 
 		waiting = true
 	end
 	if waiting then
-		-- No room anywhere, or too much of a crowd on the way: from where it stands.
-		local near = inReach(a, troughs, FarmAnimalService.BACK_REACH)
-		a.patience = 0
-		if not near then
-			return "wait" -- too far: it walks about a little and tries again from there
-		end
-		AnimalHerd.unclaim(a.model)
-		faceTrough(a, near)
-		takeFrom(a, near, need, true)
-		a.leaving = true
-		return "done"
+		return "wait"
 	end
 	-- It may only have stood awkwardly. Once it keeps failing, look at the troughs again.
 	a.noWay += 1
