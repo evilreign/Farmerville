@@ -293,6 +293,7 @@ local TREE_WANT: { [string]: { string }? } = {
 	autumn = { "Autumn" },
 	blossom = { "Blossom", "Cherry" },
 	birch = { "Birch" },
+	high = { "Broadleaf_Tall" }, -- a slim one with its crown high up
 	landmark = { "Oak_Large", "Large" },
 	young = { "Young" },
 }
@@ -345,12 +346,14 @@ end
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
-Nature.MAX_TREES = 200
+Nature.MAX_TREES = 220
 -- Each tree reserves a disc of TREE_SPACING x its canopy radius; two trees
 -- stay at least the sum of their discs apart (about one canopy diameter).
 local TREE_SPACING = 0.9
 -- Trees reserved for the outer ring round the village edge and hills.
 Nature.OUTER_TREES = 84
+-- Slim trees round the market, besides the six big ones.
+Nature.MARKET_TREES = 22
 -- Share of extra scenery spread evenly over the meadow by the scatter pass
 -- (0.5 = half as much again as the hand-placed passes).
 Nature.EXTRA_SHARE = 0.5
@@ -389,29 +392,40 @@ function Nature.build(parent: Instance?): Folder
 	local treeSites: { { x: number, z: number, R: number, H: number } } = {}
 
 	-- Tries to grow a tree at (x, z).
-	local function tryTree(rng: Random, x: number, z: number, kind: string, H: number): boolean
+	local function tryTree(rng: Random, x: number, z: number, kind: string, H: number, slim: boolean?): boolean
 		if not haveTrees or treeCount >= Nature.MAX_TREES then
 			return false
 		end
 		local R = canopyRadius(kind, H)
 		-- Never between the farms, on a house's spot, or in front of the chicken run's gate or its arrow.
 		if
-			WorldLayout.inFarmView(x, z)
+			(WorldLayout.inFarmView(x, z) and not slim)
 			or WorldLayout.onGapSpot(x, z, R * 0.7)
 			or WorldLayout.hidesArrow(x, z, R + 3)
 		then
 			return false
 		end
 		local trunkClear = if kind == "landmark" then 10 elseif kind == "young" then 4 else 6
-		if not clear(x, z, trunkClear) then
+		if slim then
+			-- Round the market they may stand right beside the bulls, the portal and the trading post.
+			if WorldLayout.distanceToMarket(x, z) < 7 or WorldLayout.distanceToPath(x, z, 60) < trunkClear
+				or TrainingLayout.nearArena(x, z) or nearSpawn(x, z, 20) or WorldLayout.inPlotKeepOut(x, z, R) then
+				return false
+			end
+			for k = 0, 7 do -- the crown too keeps off the arena
+				if TrainingLayout.nearArena(x + cos(k * TAU / 8) * R * 0.7, z + sin(k * TAU / 8) * R * 0.7) then
+					return false
+				end
+			end
+		elseif not clear(x, z, trunkClear) then
 			return false
 		end
 		-- Keep canopies off plot land (and its margin) and the market.
-		if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or WorldLayout.inMarketKeepOut(x, z, R * 0.6) then
+		if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or (not slim and WorldLayout.inMarketKeepOut(x, z, R * 0.6)) then
 			return false
 		end
 		-- Spread out: neighbouring canopies may only just touch.
-		if not occFree(x, z, R * TREE_SPACING) then
+		if not occFree(x, z, R * (if slim then 0.65 else TREE_SPACING)) then
 			return false
 		end
 		if kind == "autumn" and not hasAutumn then
@@ -566,6 +580,21 @@ function Nature.build(parent: Instance?): Folder
 			local H = rng:NextNumber(26, 32)
 			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(10, 20)
 			if tryTree(rng, sin(a) * rr, cos(a) * rr, if hasBlossom then "blossom" else "green", H) then
+				placed += 1
+			end
+		end
+		-- And more in the gaps round it. The farms look across the market, so these are the slim
+		-- kinds, tall enough that you see between the trunks and under the crowns.
+		placed = 0
+		for i = 0, 239 do
+			if placed >= Nature.MARKET_TREES then
+				break
+			end
+			local a = a0 + i * 2.399963 + rng:NextNumber(-0.05, 0.05)
+			local kind = if i % 3 == 0 then "high" else "birch"
+			local H = if kind == "high" then rng:NextNumber(37, 41) else rng:NextNumber(31, 36)
+			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(5, 52)
+			if tryTree(rng, sin(a) * rr, cos(a) * rr, kind, H, true) then
 				placed += 1
 			end
 		end

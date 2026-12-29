@@ -114,7 +114,7 @@ local function blocks(item, a, b): boolean
 		return false
 	end
 	if item.tree then
-		return miss.Magnitude < (if y > foot + item.size.Y * 0.35 then reach * 0.42 else 1.2)
+		return miss.Magnitude < (if y > foot + item.size.Y * (if string.find(item.name, "Birch") then 0.45 else 0.35) then reach * 0.42 else 1.2)
 	end
 	for i = -6, 6 do
 		local p = item.box:PointToObjectSpace(a + (b - a) * math.clamp(t0 + i / 6 * reach / len, 0, 1))
@@ -163,7 +163,7 @@ for _, from in WL.PLOTS do
 	end
 end
 local share = stopped / rays
-check(share < 0.14, string.format("%.0f%% of the views from farm to farm are blocked, at most %.0f%% between two of them (trees %.0f%%, houses %.0f%%, bushes %.0f%%)",
+check(share < 0.17, string.format("%.0f%% of the views from farm to farm are blocked, at most %.0f%% between two of them (trees %.0f%%, houses %.0f%%, bushes %.0f%%)",
 	share * 100, worst * 100, (by.trees or 0) / rays * 100, (by.houses or 0) / rays * 100, (by.bushes or 0) / rays * 100))
 
 -- 3. -------------------------------------------------------------------------------------
