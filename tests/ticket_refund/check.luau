@@ -269,18 +269,23 @@ do
 	local strong = { speed = { level = 340, xp = 0 }, strength = { level = 340, xp = 0 }, scale = 3 }
 	local start = { coins = 1e8, tickets = { ["1_1"] = 1, ["1_2"] = 2 }, ticketsPaid = {}, autoTickets = false, levels = strong, rebirths = 4, unlockedZone = 9 }
 
+	-- One zone still waits for its animals, however many have theirs by now.
+	local last = Worlds.zone(2, 9)
+	local lastOpen = last.open
+	last.open = false
+
 	local boss, player, data = join(start), join(start)
 	admins[boss] = true
 	check("closed: not for sale", not buy2(player, 1).ok and data.coins == 1e8 and shown(player)["2_1"] == false and player.attributes.TicketsZone10 == 0)
-	check("closed: an admin sees the counter as players will, and may go in", shown(boss)["2_1"] and shown(boss)["2_3"] and not shown(boss)["2_4"] and boss.attributes.TicketsZone10 > 0)
+	check("closed: an admin sees the counter as players will, and may go in", shown(boss)["2_1"] and shown(boss)["2_3"] and not shown(boss)["2_9"] and boss.attributes.TicketsZone10 > 0)
 	caveOpen, cave.open = true, true
 	local each = true
-	for zone = 1, 3 do
+	for zone = 1, 4 do
 		local cost = Worlds.zone(2, zone).price
 		each = each and buy2(player, zone).ok and data.coins == 1e8 - cost and refund2(player, zone).coins == cost and data.coins == 1e8 and not refund2(player, zone).ok
 	end
 	check("each gives back what it cost, and World 1's tickets don't fill the pocket", each and data.tickets["1_2"] == 2)
-	check("a zone without animals isn't for sale", not buy2(player, 4).ok and shown(player)["2_4"] == false and data.coins == 1e8)
+	check("a zone without animals isn't for sale", not buy2(player, 9).ok and shown(player)["2_9"] == false and data.coins == 1e8)
 	check("too hard for them: asks first", buy2(player, 3, true).needsConfirm and buy2(player, 1, true).ok)
 	check("World 1's ticket doesn't open World 2's zone 2", not TicketService.trySpend(player, 2, 2) and data.tickets["1_2"] == 2 and data.tickets["2_1"] == 1)
 	check("World 2's ticket opens its zone 1, and not World 1's", player.attributes.TicketsZone10 == 1 and TicketService.trySpend(player, 2, 1) and data.tickets["2_1"] == nil and data.tickets["1_1"] == 1 and player.attributes.TripZone == 10)
@@ -298,6 +303,7 @@ do
 	check("brought by an admin to its zone 3 for free", TicketService.trySpend(auto2, 2, 3) and autoData2.coins == 1e6)
 	check("which is no pass for World 1", not TicketService.trySpend(auto2, 1, 3))
 	caveOpen, cave.open = false, false
+	last.open = lastOpen
 end
 
 if failed > 0 then
