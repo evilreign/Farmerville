@@ -464,7 +464,7 @@ for name in Animals.SPECIES do
 end
 for name, one in Seats do
 	local species = Animals.speciesOf(name)
-	if not Animals.SPECIES[species] or #one.fits ~= 3 or one.fits[1] > one.fits[2] or one.fits[2] > one.fits[3] or not (one.bob.Idle and one.bob.Walk and one.bob.Run and one.bob.Flee) or one.height <= 0 then
+	if not Animals.SPECIES[species] or #one.fits ~= 4 or one.fits[1] > one.fits[2] or one.fits[2] > one.fits[3] or one.fits[3] > one.fits[4] or not (one.bob.Idle and one.bob.Walk and one.bob.Run and one.bob.Flee) or one.height <= 0 then
 		check(name .. "'s seat", false)
 	end
 end
@@ -540,21 +540,28 @@ local function pose(variant: string, size: number): (string, string?, number)
 	return Riding.pose(Riding.seat(Animals.build(variant, size)))
 end
 check("a goat: legs close to it", pose("Goat_White", 1) == "Mount_Close", pose("Goat_White", 1))
-check("a hippo is too wide to straddle", pose("Hippo_Grey", 1) == "Mount_Front", pose("Hippo_Grey", 1))
+Riding.WIDE = false
+check("a rhino, before Mount_Wide is uploaded: legs ahead", pose("Rhino_Gray", 1) == "Mount_Front" and pose("Horse_Bay", 1.5) == "Mount_Broad", pose("Rhino_Gray", 1))
+Riding.WIDE = true
+do
+	local one, other, k = pose("Rhino_Gray", 1)
+	check("  and with it: round its sides", one == "Mount_Broad" and other == "Mount_Wide" and k > 0.9, `{one} {other} {k}`)
+end
+check("an elephant is too wide to straddle", pose("Elephant_Gray", 1) == "Mount_Front", pose("Elephant_Gray", 1))
 check("so is a giant horse", pose("Horse_Bay", 8) == "Mount_Front", pose("Horse_Bay", 8))
 do
 	-- Growing, the legs only ever go further out, without a jump until they go ahead.
-	local place = { Mount_Close = 0, Mount_Round = 1, Mount_Broad = 2, Mount_Front = 3 }
+	local place = { Mount_Close = 0, Mount_Round = 1, Mount_Broad = 2, Mount_Wide = 3, Mount_Front = 4 }
 	local before, wrong = 0, nil
-	for size = 0.3, 3, 0.01 do
+	for size = 0.3, 5, 0.01 do
 		local one, other, k = pose("Horse_Bay", size)
 		local now = place[one] + (if other and one ~= "Mount_Front" then k else 0)
-		if now < before - 1e-6 or (now ~= 3 and now > before + 0.2) or (other and one ~= "Mount_Front" and place[other] ~= place[one] + 1) then
+		if now < before - 1e-6 or (now ~= 4 and now > before + 0.2) or (other and one ~= "Mount_Front" and place[other] ~= place[one] + 1) then
 			wrong = wrong or size
 		end
 		before = now
 	end
-	check("the bigger, the further out", wrong == nil and before == 3, wrong)
+	check("the bigger, the further out", wrong == nil and before == 4, wrong)
 end
 
 -- Roblox plays a move of the hips `real` times as large as the clip has it. Whatever the
@@ -702,7 +709,7 @@ end
 do
 	local wrong, seats = nil, 0
 	for name, clip in server.run("src/shared/Clips/Mount").clips do
-		if name == "Mount_Close" or name == "Mount_Round" or name == "Mount_Broad" or name == "Mount_Front" or name == "Mount_Uphill" or name == "Mount_Downhill" then
+		if name == "Mount_Close" or name == "Mount_Round" or name == "Mount_Broad" or name == "Mount_Wide" or name == "Mount_Front" or name == "Mount_Uphill" or name == "Mount_Downhill" then
 			seats += 1
 			for _, key in clip.keys do
 				local hips = key.poses.LowerTorso
@@ -712,7 +719,7 @@ do
 			end
 		end
 	end
-	check("the six seats leave the hips where they are", seats == 6 and wrong == nil, wrong or seats)
+	check("the seven seats leave the hips where they are", seats == 7 and wrong == nil, wrong or seats)
 end
 
 print("-- a passenger's own client puts them beside it")
