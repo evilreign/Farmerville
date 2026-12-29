@@ -12,8 +12,8 @@
 -- exist in ReplicatedStorage.Assets: Stalls/Stall_<Shop> (title written on
 -- its "Sign" part, and the shop's real wares put on its shelves by
 -- StallGoods.luau), NPCs/NPC_<Shop> (static figures; an invisible
--- HumanoidRootPart carries the shop prompt), Props/Market_Fountain_Stone (its
--- "Water" part is made to look like water) and Props/Prop_* (benches, carts,
+-- HumanoidRootPart carries the shop prompt), Props/Market_Fountain_Grand
+-- (Fountain.luau) and Props/Prop_* (benches, carts,
 -- crates, barrels, sacks, baskets, planters, notice board, bunting poles, a
 -- market sign), scattered round the stalls and the plaza edge. Assets import
 -- facing +Z and are turned so their fronts face the market centre.
@@ -22,7 +22,7 @@
 --
 -- Layout (top view, +X east, +Z south, origin = market centre):
 --   * Everything lives inside WorldLayout.MARKET_INNER_RADIUS (58).
---   * Fountain at the centre (rim radius 8..11.5), flagstones round it,
+--   * Fountain at the centre (steps out to radius 12.4), flagstones round it,
 --     benches at r 17.5.
 --   * Five stalls on a ring of radius 34, each facing the centre. Stall k sits
 --     at angle 36 - (k - 1) * 72 degrees, where angle = atan2(x, z) (0 = south,
@@ -56,6 +56,7 @@ local Assets = require(Shared.Util.Assets)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Shops = require(Shared.Config.Shops)
 local StallGoods = require(script.Parent.StallGoods)
+local Fountain = require(script.Parent.Fountain)
 
 local Market = {}
 
@@ -580,7 +581,6 @@ end
 -- teal with reflectance read as a dark disc from most angles.)
 local WATER_LOOK = { Material = M.Glass, Color = rgb(150, 214, 220), Transparency = 0.35, Reflectance = 0.04 }
 Market.WATER_LOOK = WATER_LOOK
-Market.FOUNTAIN_TAG = "FV_Fountain" -- the clients animate its water
 
 -------------------------------------------------------------------------------
 -- Stalls. Local frame: origin on the ground at the stall centre, -Z (the
@@ -1720,18 +1720,7 @@ function Market.build(parent: Instance?): Folder
 		floorModel.Parent = paving
 	end
 
-	-- Fountain: the carved stone fountain made in Blender (assets/blender/market.py,
-	-- P_fountain). Its water is animated on the clients (client/Fountain.luau).
-	-- The old marble part build is gone (owner's request).
-	local fountainT = propTemplate("Market_Fountain_Stone")
-	if fountainT then
-		-- Front towards the entrance arch (south, +Z).
-		local f = spawnAsset(fountainT, CFrame.lookAt(CENTER, CENTER + Vector3.new(0, 0, 1)), D, "Fountain", 21)
-		Market.styleFountainWater(f)
-		f:AddTag(Market.FOUNTAIN_TAG)
-	else
-		warn("[Farmerville] Market_Fountain_Stone isn't imported: import assets/Props/Market_Fountain_Stone.glb, then bake again (docs/ASSETS.md).")
-	end
+	Fountain.place(D) -- the centrepiece
 
 	local stallFromAsset: { [number]: boolean } = {}
 	for _, shop in Shops do
