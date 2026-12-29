@@ -150,6 +150,8 @@ local landscaping = {
 	{ "path_brook", "Koi Brook Path", "Paths", "Epic", 1200, Vector3.new(8, 0.4, 8), "Stepping stones in a brook where koi swim." },
 	{ "path_cogs", "Golden Clockwork Path", "Paths", "Legendary", 5000, Vector3.new(8, 0.4, 8), "Golden bricks round turning cogs that race when you step on them." },
 	{ "path_dragon", "Dragon Scale Path", "Paths", "Mythic", 15000, Vector3.new(8, 0.4, 8), "Dragon scales over glowing embers. They rise and flare under your feet." },
+	-- Fossilized Vault: a crate that isn't there yet (HELD_BACK)
+	{ "land_dino_stones", "Dino Footprint Stepping Stones", "Fossils", "Legendary", 40000, Vector3.new(8, 0.6, 8), "Dinosaur footprints in stone. They slowly melt and harden again with the prints of another dinosaur." },
 	-- Garden Crate
 	{ "land_hedge", "Boxwood Hedge", "Garden", "Common", 120, Vector3.new(8, 4, 3), "A neatly clipped low hedge." },
 	{ "land_stone_wall", "Dry Stone Wall", "Garden", "Common", 260, Vector3.new(8, 4, 2.5), "Stacked fieldstone, decorative only." },
@@ -312,7 +314,7 @@ Catalog.CRATES_BY_ID = cratesById
 
 -- Finished but not given out: no crate rolls or shows them, and the chances of the rest fill up
 -- the 100%. Take an item out of this list to put it in its crates.
-Catalog.HELD_BACK = {} :: { [string]: boolean }
+Catalog.HELD_BACK = { land_dino_stones = true } :: { [string]: boolean }
 
 -- Items that are no longer in the game, with the coins each one is worth. PlayerData takes them
 -- out of a save when it loads and pays for them, rounded up to whole coins in all.

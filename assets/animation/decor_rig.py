@@ -31,7 +31,8 @@ LINEAR, SMOOTH, HOLD = (0, 0), (5, 2), (1, 0)      # Enum.PoseEasingStyle, PoseE
 SPEED_UP, SLOW_DOWN = (5, 0), (5, 1)
 
 # item: seat = (part, where the top of its board is, from where the part turns): somebody can sit there. idle clip, joints {part: what it hangs from}, welds {part: the joint it goes with}, hides = parts that are gone until a
-# marker shows them, shines = {part: (asleep, lit)}, how strongly its picture shines. While somebody stands on the item: step = how much faster its clip runs, awake = the clip that takes over.
+# marker shows them, shines = {part: (asleep, lit)}, how strongly its picture shines, heats = {part: dict(cold, hot, up, down, tint, color)}: how strongly it glows and in how many seconds (Heat <part>, Cool <part>),
+# clock = True: it goes by the clock, so that all of them are in step. While somebody stands on the item: step = how much faster its clip runs, awake = the clip that takes over.
 CRATE = dict(idle="Crate_Idle", joints={"CrateBody": TOP, "CrateLid": "CrateBody"}, welds={"CrateGlow": "CrateBody"})
 RIGS = {}
 SINK = {}                                          # {item: studs its model reaches into the ground}
@@ -181,9 +182,13 @@ def main():
     w("--   awake   the clip that plays while somebody stands on it")
     w("--   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)")
     w("--   shines  parts whose picture shines (EmissiveStrength): { asleep, lit by the marker Light <part> }")
+    w("--   heats   parts that slowly glow (EmissiveStrength from cold to hot in `up` seconds, back in `down`), in the colour `tint`, and are")
+    w("--           coloured with `color` when hot: the markers Heat <part> and Cool <part>")
+    w("--   clock   the idle clip goes by the server's clock: all of them are in step")
     w("--   seat    { part, the top of its board from where the part turns }: players can sit there")
+    w("export type Heat = { cold: number, hot: number, up: number, down: number, tint: Color3, color: Color3 }")
     w("export type Rig = {")
-    for f in ("height: number", "sink: number?", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?", "shines: { [string]: { number } }?", "seat: { any }?"):
+    for f in ("height: number", "sink: number?", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?", "shines: { [string]: { number } }?", "heats: { [string]: Heat }?", "clock: boolean?", "seat: { any }?"):
         w("\t%s," % f)
     w("}")
     w("")
@@ -211,6 +216,14 @@ def main():
             if "shines" in rig:
                 assert all(n in parts for n in rig["shines"]), (item, rig["shines"])
                 w("\t\tshines = { %s }," % ", ".join("%s = { %s, %s }" % (n, num(a), num(b)) for n, (a, b) in rig["shines"].items()))
+            if "heats" in rig:
+                assert all(n in parts for n in rig["heats"]), (item, rig["heats"])
+                w("\t\theats = {")
+                for n, h in rig["heats"].items():
+                    w("\t\t\t%s = { %s, tint = Color3.new(%s), color = Color3.new(%s) }," % (n, ", ".join("%s = %s" % (k, num(h[k])) for k in ("cold", "hot", "up", "down")), ", ".join(map(num, h["tint"])), ", ".join(map(num, h["color"]))))
+                w("\t\t},")
+            if rig.get("clock"):
+                w("\t\tclock = true,")
             if "seat" in rig:
                 assert rig["seat"][0] in rig["joints"], (item, rig["seat"])
                 w('\t\tseat = { "%s", Vector3.new(%s) },' % (rig["seat"][0], ", ".join(num(v) for v in rig["seat"][1])))

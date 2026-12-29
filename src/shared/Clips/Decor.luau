@@ -189,6 +189,8 @@ return {
 		WellCrank = "HumanoidRootPart",
 		WellBucket = "HumanoidRootPart",
 		WellCoin = "HumanoidRootPart",
+		LavaL = "HumanoidRootPart",
+		LavaR = "HumanoidRootPart",
 		FlyC = "HumanoidRootPart",
 		FlyCL = "FlyC",
 		FlyCR = "FlyC",
@@ -396,6 +398,460 @@ return {
 				{ t = 3, markers = {  }, poses = {
 					CrateBody = { 0.5, 0, 0.6, 0, 0, 0, 5, 2, 1 },
 					CrateLid = { 105, 0, 0, 0, 0, 0, 5, 2, 1 },
+				} },
+			},
+		},
+		Dino_Stones_Idle = {
+			loop = true,
+			priority = 0,
+			keys = {
+				{ t = 0, markers = {  }, poses = {
+					LavaL = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = { "Heat StoneLongneckL", "Heat StoneRexL" }, poses = {
+				} },
+				{ t = 6.1, markers = { "Heat LavaL" }, poses = {
+				} },
+				{ t = 6.7, markers = { "Heat StoneLongneckR", "Heat StoneRexR" }, poses = {
+				} },
+				{ t = 6.8, markers = { "Heat LavaR" }, poses = {
+				} },
+				{ t = 7.6, markers = {  }, poses = {
+					LavaL = { 0, -60.8, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.3, markers = {  }, poses = {
+					LavaR = { 0, 66.4, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.333, markers = {  }, poses = {
+					LavaL = { 0, -66.667, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 9.033, markers = {  }, poses = {
+					LavaR = { 0, 72.267, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 9.067, markers = {  }, poses = {
+					LavaL = { 0, -72.533, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 9.767, markers = {  }, poses = {
+					LavaR = { 0, 78.133, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 9.8, markers = {  }, poses = {
+					LavaL = { 0, -78.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 10.5, markers = {  }, poses = {
+					LavaR = { 0, 84, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 10.533, markers = {  }, poses = {
+					LavaL = { 0, -84.267, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 11.233, markers = {  }, poses = {
+					LavaR = { 0, 89.867, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 11.267, markers = {  }, poses = {
+					LavaL = { 0, -90.133, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 11.967, markers = {  }, poses = {
+					LavaR = { 0, 95.733, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					LavaL = { 0, -96, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 12.5, markers = { "Hide StoneRexL", "Show StoneLongneckL" }, poses = {
+				} },
+				{ t = 12.7, markers = {  }, poses = {
+					LavaR = { 0, 101.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 13, markers = { "Cool LavaL" }, poses = {
+					LavaL = { 0, -104, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 13.2, markers = { "Hide StoneRexR", "Show StoneLongneckR" }, poses = {
+				} },
+				{ t = 13.7, markers = { "Cool LavaR" }, poses = {
+					LavaL = { 0, -109.6, 0, 0, 0.409, 0, 0, 0, 1 },
+					LavaR = { 0, 109.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 14.4, markers = {  }, poses = {
+					LavaL = { 0, -115.2, 0, 0, 0.327, 0, 0, 0, 1 },
+					LavaR = { 0, 115.2, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 14.6, markers = { "Cool StoneLongneckL", "Cool StoneRexL" }, poses = {
+				} },
+				{ t = 15.1, markers = {  }, poses = {
+					LavaL = { 0, -120.8, 0, 0, 0.221, 0, 0, 0, 1 },
+					LavaR = { 0, 120.8, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 15.3, markers = { "Cool StoneLongneckR", "Cool StoneRexR" }, poses = {
+				} },
+				{ t = 15.8, markers = {  }, poses = {
+					LavaL = { 0, -126.4, 0, 0, 0.115, 0, 0, 0, 1 },
+					LavaR = { 0, 126.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					LavaL = { 0, -132, 0, 0, 0.033, 0, 0, 0, 1 },
+					LavaR = { 0, 132, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 17.2, markers = {  }, poses = {
+					LavaL = { 0, -137.6, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 137.6, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 17.9, markers = {  }, poses = {
+					LavaR = { 0, 143.2, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 24, markers = { "Heat StoneDuckbillL", "Heat StoneLongneckL" }, poses = {
+				} },
+				{ t = 24.1, markers = { "Heat LavaL" }, poses = {
+				} },
+				{ t = 24.7, markers = { "Heat StoneDuckbillR", "Heat StoneLongneckR" }, poses = {
+				} },
+				{ t = 24.8, markers = { "Heat LavaR" }, poses = {
+				} },
+				{ t = 25.6, markers = {  }, poses = {
+					LavaL = { 0, -204.8, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 26.3, markers = {  }, poses = {
+					LavaR = { 0, 210.4, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 26.333, markers = {  }, poses = {
+					LavaL = { 0, -210.667, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 27.033, markers = {  }, poses = {
+					LavaR = { 0, 216.267, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 27.067, markers = {  }, poses = {
+					LavaL = { 0, -216.533, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 27.767, markers = {  }, poses = {
+					LavaR = { 0, 222.133, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 27.8, markers = {  }, poses = {
+					LavaL = { 0, -222.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 28.5, markers = {  }, poses = {
+					LavaR = { 0, 228, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 28.533, markers = {  }, poses = {
+					LavaL = { 0, -228.267, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 29.233, markers = {  }, poses = {
+					LavaR = { 0, 233.867, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 29.267, markers = {  }, poses = {
+					LavaL = { 0, -234.133, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 29.967, markers = {  }, poses = {
+					LavaR = { 0, 239.733, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 30, markers = {  }, poses = {
+					LavaL = { 0, -240, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 30.5, markers = { "Hide StoneLongneckL", "Show StoneDuckbillL" }, poses = {
+				} },
+				{ t = 30.7, markers = {  }, poses = {
+					LavaR = { 0, 245.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 31, markers = { "Cool LavaL" }, poses = {
+					LavaL = { 0, -248, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 31.2, markers = { "Hide StoneLongneckR", "Show StoneDuckbillR" }, poses = {
+				} },
+				{ t = 31.7, markers = { "Cool LavaR" }, poses = {
+					LavaL = { 0, -253.6, 0, 0, 0.409, 0, 0, 0, 1 },
+					LavaR = { 0, 253.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 32.4, markers = {  }, poses = {
+					LavaL = { 0, -259.2, 0, 0, 0.327, 0, 0, 0, 1 },
+					LavaR = { 0, 259.2, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 32.6, markers = { "Cool StoneDuckbillL", "Cool StoneLongneckL" }, poses = {
+				} },
+				{ t = 33.1, markers = {  }, poses = {
+					LavaL = { 0, -264.8, 0, 0, 0.221, 0, 0, 0, 1 },
+					LavaR = { 0, 264.8, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 33.3, markers = { "Cool StoneDuckbillR", "Cool StoneLongneckR" }, poses = {
+				} },
+				{ t = 33.8, markers = {  }, poses = {
+					LavaL = { 0, -270.4, 0, 0, 0.115, 0, 0, 0, 1 },
+					LavaR = { 0, 270.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 34.5, markers = {  }, poses = {
+					LavaL = { 0, -276, 0, 0, 0.033, 0, 0, 0, 1 },
+					LavaR = { 0, 276, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 35.2, markers = {  }, poses = {
+					LavaL = { 0, -281.6, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 281.6, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 35.9, markers = {  }, poses = {
+					LavaR = { 0, 287.2, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 42, markers = { "Heat StoneAnkyL", "Heat StoneDuckbillL" }, poses = {
+				} },
+				{ t = 42.1, markers = { "Heat LavaL" }, poses = {
+				} },
+				{ t = 42.7, markers = { "Heat StoneAnkyR", "Heat StoneDuckbillR" }, poses = {
+				} },
+				{ t = 42.8, markers = { "Heat LavaR" }, poses = {
+				} },
+				{ t = 43.6, markers = {  }, poses = {
+					LavaL = { 0, -348.8, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 44.3, markers = {  }, poses = {
+					LavaR = { 0, 354.4, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 44.333, markers = {  }, poses = {
+					LavaL = { 0, -354.667, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 45.033, markers = {  }, poses = {
+					LavaR = { 0, 360.267, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 45.067, markers = {  }, poses = {
+					LavaL = { 0, -360.533, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 45.767, markers = {  }, poses = {
+					LavaR = { 0, 366.133, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 45.8, markers = {  }, poses = {
+					LavaL = { 0, -366.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 46.5, markers = {  }, poses = {
+					LavaR = { 0, 372, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 46.533, markers = {  }, poses = {
+					LavaL = { 0, -372.267, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 47.233, markers = {  }, poses = {
+					LavaR = { 0, 377.867, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 47.267, markers = {  }, poses = {
+					LavaL = { 0, -378.133, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 47.967, markers = {  }, poses = {
+					LavaR = { 0, 383.733, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 48, markers = {  }, poses = {
+					LavaL = { 0, -384, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 48.5, markers = { "Hide StoneDuckbillL", "Show StoneAnkyL" }, poses = {
+				} },
+				{ t = 48.7, markers = {  }, poses = {
+					LavaR = { 0, 389.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 49, markers = { "Cool LavaL" }, poses = {
+					LavaL = { 0, -392, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 49.2, markers = { "Hide StoneDuckbillR", "Show StoneAnkyR" }, poses = {
+				} },
+				{ t = 49.7, markers = { "Cool LavaR" }, poses = {
+					LavaL = { 0, -397.6, 0, 0, 0.409, 0, 0, 0, 1 },
+					LavaR = { 0, 397.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 50.4, markers = {  }, poses = {
+					LavaL = { 0, -403.2, 0, 0, 0.327, 0, 0, 0, 1 },
+					LavaR = { 0, 403.2, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 50.6, markers = { "Cool StoneAnkyL", "Cool StoneDuckbillL" }, poses = {
+				} },
+				{ t = 51.1, markers = {  }, poses = {
+					LavaL = { 0, -408.8, 0, 0, 0.221, 0, 0, 0, 1 },
+					LavaR = { 0, 408.8, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 51.3, markers = { "Cool StoneAnkyR", "Cool StoneDuckbillR" }, poses = {
+				} },
+				{ t = 51.8, markers = {  }, poses = {
+					LavaL = { 0, -414.4, 0, 0, 0.115, 0, 0, 0, 1 },
+					LavaR = { 0, 414.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 52.5, markers = {  }, poses = {
+					LavaL = { 0, -420, 0, 0, 0.033, 0, 0, 0, 1 },
+					LavaR = { 0, 420, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 53.2, markers = {  }, poses = {
+					LavaL = { 0, -425.6, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 425.6, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 53.9, markers = {  }, poses = {
+					LavaR = { 0, 431.2, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 60, markers = { "Heat StoneAnkyL", "Heat StoneRaptorL" }, poses = {
+				} },
+				{ t = 60.1, markers = { "Heat LavaL" }, poses = {
+				} },
+				{ t = 60.7, markers = { "Heat StoneAnkyR", "Heat StoneRaptorR" }, poses = {
+				} },
+				{ t = 60.8, markers = { "Heat LavaR" }, poses = {
+				} },
+				{ t = 61.6, markers = {  }, poses = {
+					LavaL = { 0, -492.8, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 62.3, markers = {  }, poses = {
+					LavaR = { 0, 498.4, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 62.333, markers = {  }, poses = {
+					LavaL = { 0, -498.667, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 63.033, markers = {  }, poses = {
+					LavaR = { 0, 504.267, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 63.067, markers = {  }, poses = {
+					LavaL = { 0, -504.533, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 63.767, markers = {  }, poses = {
+					LavaR = { 0, 510.133, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 63.8, markers = {  }, poses = {
+					LavaL = { 0, -510.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 64.5, markers = {  }, poses = {
+					LavaR = { 0, 516, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 64.533, markers = {  }, poses = {
+					LavaL = { 0, -516.267, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 65.233, markers = {  }, poses = {
+					LavaR = { 0, 521.867, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 65.267, markers = {  }, poses = {
+					LavaL = { 0, -522.133, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 65.967, markers = {  }, poses = {
+					LavaR = { 0, 527.733, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 66, markers = {  }, poses = {
+					LavaL = { 0, -528, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 66.5, markers = { "Hide StoneAnkyL", "Show StoneRaptorL" }, poses = {
+				} },
+				{ t = 66.7, markers = {  }, poses = {
+					LavaR = { 0, 533.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 67, markers = { "Cool LavaL" }, poses = {
+					LavaL = { 0, -536, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 67.2, markers = { "Hide StoneAnkyR", "Show StoneRaptorR" }, poses = {
+				} },
+				{ t = 67.7, markers = { "Cool LavaR" }, poses = {
+					LavaL = { 0, -541.6, 0, 0, 0.409, 0, 0, 0, 1 },
+					LavaR = { 0, 541.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 68.4, markers = {  }, poses = {
+					LavaL = { 0, -547.2, 0, 0, 0.327, 0, 0, 0, 1 },
+					LavaR = { 0, 547.2, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 68.6, markers = { "Cool StoneAnkyL", "Cool StoneRaptorL" }, poses = {
+				} },
+				{ t = 69.1, markers = {  }, poses = {
+					LavaL = { 0, -552.8, 0, 0, 0.221, 0, 0, 0, 1 },
+					LavaR = { 0, 552.8, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 69.3, markers = { "Cool StoneAnkyR", "Cool StoneRaptorR" }, poses = {
+				} },
+				{ t = 69.8, markers = {  }, poses = {
+					LavaL = { 0, -558.4, 0, 0, 0.115, 0, 0, 0, 1 },
+					LavaR = { 0, 558.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 70.5, markers = {  }, poses = {
+					LavaL = { 0, -564, 0, 0, 0.033, 0, 0, 0, 1 },
+					LavaR = { 0, 564, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 71.2, markers = {  }, poses = {
+					LavaL = { 0, -569.6, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 569.6, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 71.9, markers = {  }, poses = {
+					LavaR = { 0, 575.2, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 78, markers = { "Heat StoneRaptorL", "Heat StoneRexL" }, poses = {
+				} },
+				{ t = 78.1, markers = { "Heat LavaL" }, poses = {
+				} },
+				{ t = 78.7, markers = { "Heat StoneRaptorR", "Heat StoneRexR" }, poses = {
+				} },
+				{ t = 78.8, markers = { "Heat LavaR" }, poses = {
+				} },
+				{ t = 79.6, markers = {  }, poses = {
+					LavaL = { 0, -636.8, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 80.3, markers = {  }, poses = {
+					LavaR = { 0, 642.4, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 80.333, markers = {  }, poses = {
+					LavaL = { 0, -642.667, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 81.033, markers = {  }, poses = {
+					LavaR = { 0, 648.267, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 81.067, markers = {  }, poses = {
+					LavaL = { 0, -648.533, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 81.767, markers = {  }, poses = {
+					LavaR = { 0, 654.133, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 81.8, markers = {  }, poses = {
+					LavaL = { 0, -654.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 82.5, markers = {  }, poses = {
+					LavaR = { 0, 660, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 82.533, markers = {  }, poses = {
+					LavaL = { 0, -660.267, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 83.233, markers = {  }, poses = {
+					LavaR = { 0, 665.867, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 83.267, markers = {  }, poses = {
+					LavaL = { 0, -666.133, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 83.967, markers = {  }, poses = {
+					LavaR = { 0, 671.733, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 84, markers = {  }, poses = {
+					LavaL = { 0, -672, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 84.5, markers = { "Hide StoneRaptorL", "Show StoneRexL" }, poses = {
+				} },
+				{ t = 84.7, markers = {  }, poses = {
+					LavaR = { 0, 677.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 85, markers = { "Cool LavaL" }, poses = {
+					LavaL = { 0, -680, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 85.2, markers = { "Hide StoneRaptorR", "Show StoneRexR" }, poses = {
+				} },
+				{ t = 85.7, markers = { "Cool LavaR" }, poses = {
+					LavaL = { 0, -685.6, 0, 0, 0.409, 0, 0, 0, 1 },
+					LavaR = { 0, 685.6, 0, 0, 0.442, 0, 0, 0, 1 },
+				} },
+				{ t = 86.4, markers = {  }, poses = {
+					LavaL = { 0, -691.2, 0, 0, 0.327, 0, 0, 0, 1 },
+					LavaR = { 0, 691.2, 0, 0, 0.409, 0, 0, 0, 1 },
+				} },
+				{ t = 86.6, markers = { "Cool StoneRaptorL", "Cool StoneRexL" }, poses = {
+				} },
+				{ t = 87.1, markers = {  }, poses = {
+					LavaL = { 0, -696.8, 0, 0, 0.221, 0, 0, 0, 1 },
+					LavaR = { 0, 696.8, 0, 0, 0.327, 0, 0, 0, 1 },
+				} },
+				{ t = 87.3, markers = { "Cool StoneRaptorR", "Cool StoneRexR" }, poses = {
+				} },
+				{ t = 87.8, markers = {  }, poses = {
+					LavaL = { 0, -702.4, 0, 0, 0.115, 0, 0, 0, 1 },
+					LavaR = { 0, 702.4, 0, 0, 0.221, 0, 0, 0, 1 },
+				} },
+				{ t = 88.5, markers = {  }, poses = {
+					LavaL = { 0, -708, 0, 0, 0.033, 0, 0, 0, 1 },
+					LavaR = { 0, 708, 0, 0, 0.115, 0, 0, 0, 1 },
+				} },
+				{ t = 89.2, markers = {  }, poses = {
+					LavaL = { 0, -713.6, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 713.6, 0, 0, 0.033, 0, 0, 0, 1 },
+				} },
+				{ t = 89.9, markers = {  }, poses = {
+					LavaR = { 0, 719.2, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 90, markers = {  }, poses = {
+					LavaL = { 0, -720, 0, 0, 0, 0, 0, 0, 1 },
+					LavaR = { 0, 720, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 			},
 		},

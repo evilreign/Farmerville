@@ -141,6 +141,19 @@ Alex chose the pink one (`ember`). The lavender one (`willow`) and the pale one 
 `LOOKS`, their finished trunks and pictures in the project's files under `crates/spirit-tree/stored`. Copy a folder's files to `/tmp/spirit` and run
 `spirit_pack.py --look willow` to have it as a pack; the lights in `DecorFx/SpiritTree.luau` and the light, petal and texture names are shared.
 
+## The Dino Footprint Stepping Stones
+
+For the Fossilized Vault, a crate that isn't there yet: the item is in `Catalog.HELD_BACK`, so only admins can give it. It has a pack of its own,
+`FarmPack_DinoStones.glb`, from `python assets/blender/dino_stones.py --export` (`--clip OUT.mp4` pictures the whole loop). It is not one of the joined paths.
+
+Every footprint is a pair of stones of its own, all with the same outline and rim. The clip `Dino_Stones_Idle` raises a sheet of lava inside the rim; while it
+hides the stone, `Show` and `Hide` change that for the next one, and the new print comes out of the sinking lava. The times are in
+`assets/animation/decor_dino_stones.py`. The glow can't be in a clip: the markers `Heat <part>` and `Cool <part>` let `DecorClips` fade the part's
+`EmissiveStrength` and `Color` (`heats` in the rig). `clock` in the rig keeps all stones in step by the server's clock.
+
+After an import all twelve parts need `assets/textures/dino_stones_shine.png` as the `EmissiveMaskContent` of their SurfaceAppearance, which Studio leaves
+empty. The code sets the strength and the tint. Check: `lune run tests/dino_stones/check.luau`.
+
 ## Making it move
 
 - A moving piece is a part of its own, called like its joint, and `Pack.joints` says where it turns, in Blender's x, y, z. Names are shared by all

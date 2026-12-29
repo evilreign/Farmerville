@@ -12,6 +12,7 @@
 --   ClipBuilder.names() -> { string }
 --   ClipBuilder.info(name) -> { loop, priority, length }?
 --   ClipBuilder.markers(name) -> { string }   (each name once)
+--   ClipBuilder.marks(name) -> { { t: number, name: string } }   (all of them, in order)
 
 local AnimationData = require(script.Parent:WaitForChild("AnimationData"))
 
@@ -79,6 +80,16 @@ function ClipBuilder.markers(name: string): { string }
 			if not table.find(out, marker) then
 				table.insert(out, marker)
 			end
+		end
+	end
+	return out
+end
+
+function ClipBuilder.marks(name: string): { { t: number, name: string } }
+	local out = {}
+	for _, key in (if clips[name] then clips[name].keys else {}) do
+		for _, marker in key.markers do
+			table.insert(out, { t = key.t, name = marker })
 		end
 	end
 	return out

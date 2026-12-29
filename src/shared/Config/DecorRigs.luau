@@ -10,7 +10,11 @@
 --   awake   the clip that plays while somebody stands on it
 --   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)
 --   shines  parts whose picture shines (EmissiveStrength): { asleep, lit by the marker Light <part> }
+--   heats   parts that slowly glow (EmissiveStrength from cold to hot in `up` seconds, back in `down`), in the colour `tint`, and are
+--           coloured with `color` when hot: the markers Heat <part> and Cool <part>
+--   clock   the idle clip goes by the server's clock: all of them are in step
 --   seat    { part, the top of its board from where the part turns }: players can sit there
+export type Heat = { cold: number, hot: number, up: number, down: number, tint: Color3, color: Color3 }
 export type Rig = {
 	height: number,
 	sink: number?,
@@ -22,6 +26,8 @@ export type Rig = {
 	awake: string?,
 	hides: { string }?,
 	shines: { [string]: { number } }?,
+	heats: { [string]: Heat }?,
+	clock: boolean?,
 	seat: { any }?,
 }
 
@@ -496,6 +502,31 @@ return {
 			{ "WellCrank", "HumanoidRootPart", Vector3.new(0, 5.75, 0) },
 			{ "WellBucket", "HumanoidRootPart", Vector3.new(0, 5.5, 0) },
 			{ "WellCoin", "HumanoidRootPart", Vector3.new(-0.3, 1.3, -0.9) },
+		},
+	},
+	land_dino_stones = {
+		height = 0.77,
+		sink = 0.2,
+		idle = "Dino_Stones_Idle",
+		hides = { "StoneLongneckL", "StoneLongneckR", "StoneDuckbillL", "StoneDuckbillR", "StoneAnkyL", "StoneAnkyR", "StoneRaptorL", "StoneRaptorR" },
+		heats = {
+			StoneRexL = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneRexR = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneLongneckL = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneLongneckR = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneDuckbillL = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneDuckbillR = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneAnkyL = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneAnkyR = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneRaptorL = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			StoneRaptorR = { cold = 0, hot = 11, up = 5.4, down = 6, tint = Color3.new(1, 0.56, 0.19), color = Color3.new(1, 0.74, 0.55) },
+			LavaL = { cold = 0.17, hot = 0.7, up = 1.5, down = 4.2, tint = Color3.new(1, 1, 1), color = Color3.new(1, 1, 1) },
+			LavaR = { cold = 0.17, hot = 0.7, up = 1.5, down = 4.2, tint = Color3.new(1, 1, 1), color = Color3.new(1, 1, 1) },
+		},
+		clock = true,
+		joints = {
+			{ "LavaL", "HumanoidRootPart", Vector3.new(1.743, 0.08, -1.984) },
+			{ "LavaR", "HumanoidRootPart", Vector3.new(-1.757, 0.08, 1.976) },
 		},
 	},
 	land_flower_bed = {

@@ -157,6 +157,14 @@ function DecorRig.build(model: Model, template: Instance, id: string)
 		if part then
 			part:SetAttribute("Lit", part.Transparency)
 			part.Transparency = 1
+			part.CanCollide = false
+		end
+	end
+	-- An import glows as strongly as its picture says until it is told otherwise.
+	for name, heat in if rig and rig.heats then rig.heats else {} do
+		local look = parts[name] and parts[name]:FindFirstChildOfClass("SurfaceAppearance")
+		if look then
+			look.EmissiveTint, look.EmissiveStrength = heat.tint, heat.cold
 		end
 	end
 	DecorFx.apply(id, parts)
