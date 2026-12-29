@@ -9,7 +9,8 @@
 -- It also keeps the bulls alive when nobody rides (looking about, steaming), and
 -- when somebody else does, makes the bull buck under them: the server puts the
 -- ride's seed and start time on the station part, and the same rules
--- (Shared/Training/BullRide) say when it bucks. How fast it goes is there too (RidePace).
+-- (Shared/Training/BullRide) say when it bucks. How fast it goes is there too (RidePace),
+-- and how each buck went (RideMarks), which shows with the rider's arrows over them (WatchArrows).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -26,6 +27,7 @@ local Layout = require(Shared.Config.TrainingLayout)
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
 local BullRig = require(script.Parent.BullRig)
 local Session = require(script.Parent.Session)
+local WatchArrows = require(script.Parent.WatchArrows)
 
 local BullLook = {}
 
@@ -36,7 +38,7 @@ local SNORT_EVERY = NumberRange.new(5, 11)
 local player = Players.LocalPlayer
 local rng = Random.new()
 
-type Guest = { userId: number, began: number, seed: number, show: BullRig.Show, character: Model?, mounted: BullRig.Mounted?, fell: boolean, nextLook: number }
+type Guest = { userId: number, began: number, seed: number, show: BullRig.Show, character: Model?, mounted: BullRig.Mounted?, arrows: WatchArrows.Ride?, fell: boolean, nextLook: number }
 
 local rigs: { BullRig.Rig } = {}
 local guests: { [number]: Guest } = {}
@@ -70,9 +72,19 @@ end
 -------------------------------------------------------------------------------
 -- Somebody else riding
 -------------------------------------------------------------------------------
+local function dropArrows(guest: Guest)
+	if guest.arrows then
+		guest.arrows.destroy()
+		guest.arrows = nil
+	end
+end
+
 local function drop(index: number)
 	local guest = guests[index]
 	guests[index] = nil
+	if guest then
+		dropArrows(guest)
+	end
 	if guest and guest.mounted then
 		guest.mounted.release()
 	end
@@ -116,7 +128,7 @@ local function follow(index: number, rig: BullRig.Rig)
 		if type(seed) ~= "number" or type(tier) ~= "number" or not BullRide.TIERS[tier] then
 			return
 		end
-		local new: Guest = { userId = userId, began = began, seed = seed, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, fell = false, nextLook = 0 }
+		local new: Guest = { userId = userId, began = began, seed = seed, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, arrows = nil, fell = false, nextLook = 0 }
 		guest = new
 		guests[index] = new
 	end
@@ -138,6 +150,7 @@ local function follow(index: number, rig: BullRig.Rig)
 		guest.nextLook = os.clock() + 0.1
 		if hasFallen(character) then
 			guest.fell = true
+			dropArrows(guest)
 			rig:heat(0)
 			rig:stop("Bull_Ride", 0.6)
 			return
@@ -147,8 +160,23 @@ local function follow(index: number, rig: BullRig.Rig)
 	local pace = tonumber((part :: BasePart):GetAttribute("RidePace")) or 1
 	guest.show.sim.pace = pace
 	rig:heat(pace - 1)
-	rig:follow(guest.show, (now - began - Config.COUNTDOWN) / Config.TICK * pace)
+	local pos = (now - began - Config.COUNTDOWN) / Config.TICK * pace
+	rig:follow(guest.show, pos)
 	root.CFrame = rig:saddle(character)
+
+	-- Not while you ride yourself: you have your own to look at.
+	local camera = Workspace.CurrentCamera
+	if mine or not camera or (camera.CFrame.Position - rig.pad.Position).Magnitude > WatchArrows.SEE then
+		dropArrows(guest)
+		return
+	end
+	local arrows = guest.arrows
+	if not arrows then
+		arrows = WatchArrows.ride(rig.pad)
+		guest.arrows = arrows
+	end
+	local marks = (part :: BasePart):GetAttribute("RideMarks")
+	;(arrows :: WatchArrows.Ride).show(guest.show.sim, pos, if type(marks) == "string" then marks else "")
 end
 
 -------------------------------------------------------------------------------

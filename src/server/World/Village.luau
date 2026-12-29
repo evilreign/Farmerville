@@ -1762,6 +1762,90 @@ end
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
+-- Where a path's signpost goes when there is no room for it where the path meets the lane:
+-- beside the path, the first free spot on the way out.
+local function signSpotFurtherOut(line: Line, free: (number, number) -> boolean): Vector3?
+	for back = 8, 46, 2 do
+		local c, d = lineAt(line, line.len - back), lineDir(line, line.len - back)
+		local n = leftOf(d)
+		for _, side in { 1, -1 } do
+			local off = side * (line.width / 2 + 2.4)
+			local x, z = c.X + n.X * off, c.Y + n.Z * off
+			if WL.distanceToPath(x, z, 60) > 1.2 and clearAt(x, z, 1.2, nil) and not WL.hidesArrow(x, z, 9.5) and free(x, z) then
+				return gp(x, z)
+			end
+		end
+	end
+	return nil
+end
+
+-- Puts up the signposts at the market that are missing in a world that was baked without them.
+-- What stands there now is left where it is.
+function Village.ensureSignposts(world: Instance?): number
+	local root = world or Workspace:FindFirstChild("World")
+	local village = root and root:FindFirstChild("Village")
+	local signs, plants = village and village:FindFirstChild("Signposts"), village and village:FindFirstChild("Plants")
+	if not (root and signs and plants) then
+		return 0
+	end
+	resolveTerrain()
+	local count = 0
+	for i, path in WL.PATHS do
+		local line = makeLine(path.points, path.width, false, path.plot, i)
+		local e = line.pts[#line.pts]
+		local here = false
+		for _, sign in signs:GetChildren() do
+			if sign.Name == "Signpost" and sign:IsA("Model") then
+				-- Each belongs to the path it stands beside.
+				local at = sign:GetPivot().Position
+				local own, near = nil, 50
+				for _, other in WL.PATHS do
+					local last = other.points[#other.points]
+					local d = (V2(at.X, at.Z) - last).Magnitude
+					if d < near then
+						own, near = other, d
+					end
+				end
+				here = here or own == path
+			end
+		end
+		if here then
+			continue
+		end
+		local around = {}
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Root" then
+				local p, size = d.CFrame.Position, d.Size
+				-- Not crowns overhead, nor what lies flat on the ground.
+				if (V2(p.X, p.Z) - e).Magnitude < 70 + size.Magnitude / 2 and size.Y > 0.5 and size.Magnitude < 60
+					and p.Y - size.Y / 2 < ground(p.X, p.Z) + 8 and p.Y + size.Y / 2 > ground(p.X, p.Z) + 0.5 then
+					table.insert(around, d)
+				end
+			end
+		end
+		local at = signSpotFurtherOut(line, function(x, z)
+			for _, d in around do
+				local q = d.CFrame:PointToObjectSpace(V3(x, d.CFrame.Position.Y, z))
+				local dx, dz = max(abs(q.X) - d.Size.X / 2, 0), max(abs(q.Z) - d.Size.Z / 2, 0)
+				if dx * dx + dz * dz < 1.6 * 1.6 then
+					return false
+				end
+			end
+			return true
+		end)
+		if at then
+			F.signs, F.plants = signs, plants
+			local up = lineAt(line, line.len - 30)
+			signpost(at, { { dir = V3(-e.X, 0, -e.Y), text = "Market" }, { dir = V3(up.X - e.X, 0, up.Y - e.Y), text = "Plot " .. path.plot } }, Random.new(SEED + 3 + i))
+			count += 1
+		end
+	end
+	if count > 0 then
+		print(string.format("[Farmerville] Put up %d missing signposts at the market", count))
+	end
+	return count
+end
+
 function Village.build(parent: Instance?): Folder
 	local root = Build.folder("Village", nil)
 	resolveTerrain()
@@ -1964,6 +2048,14 @@ function Village.build(parent: Instance?): Folder
 					end
 					if placedSign and placedLamp then
 						break
+					end
+				end
+				if not placedSign then
+					local at = signSpotFurtherOut(line, function(x, z)
+						return occFree(x, z, 1.6)
+					end)
+					if at then
+						signpost(at, arrows, rng)
 					end
 				end
 			end

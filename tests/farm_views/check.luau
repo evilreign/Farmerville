@@ -186,6 +186,38 @@ check(houses == 13, houses .. " houses")
 check(onFarm > 5 and onPath > 3 and onCourse > Training.RAIL_OFFSET + 3, string.format("they are %.1f studs from a farm, %.1f from a path and %.1f from the middle of the race's course", onFarm, onPath, onCourse))
 local scenes = world.Village:GetAttribute("Scenes")
 check(scenes >= 36, scenes .. " little scenes between the market and the farms")
+-- Every path has a signpost at the market, and one that is missing from a baked world goes up.
+do
+	local Village = T.load(T.node("src/server/World/Village"))
+	local function posts()
+		local out = {}
+		for _, sign in world.Village.Signposts:GetChildren() do
+			if sign.Name == "Signpost" then
+				table.insert(out, sign)
+			end
+		end
+		return out
+	end
+	check(#posts() == WL.PLOT_COUNT, #posts() .. " signposts at the market, one for each farm")
+	check(Village.ensureSignposts(world) == 0, "none of them is missing")
+	for _, path in WL.PATHS do
+		local last, mine, near = path.points[#path.points], nil, math.huge
+		for _, sign in posts() do
+			local p = sign:GetPivot().Position
+			local d = (Vector3.new(p.X, 0, p.Z) - Vector3.new(last.X, 0, last.Y)).Magnitude
+			if d < near then
+				mine, near = sign, d
+			end
+		end
+		mine:Destroy()
+		local put = Village.ensureSignposts(world)
+		local at = nil
+		for _, sign in posts() do
+			at = if sign:GetPivot().Position ~= nil then sign:GetPivot().Position else at
+		end
+		check(put == 1 and #posts() == WL.PLOT_COUNT, string.format("farm %d's goes up again, %.0f studs from the lane's middle, at %.0f, %.0f", path.plot, (at * Vector3.new(1, 0, 1)).Magnitude, at.X, at.Z))
+	end
+end
 local spawn = WL.SPAWN_CFRAME.Position + Vector3.new(0, 6, 0)
 for _, sign in WL.CHICKEN_RUN_SIGNS do
 	local at, near = Vector3.new(sign.x, 6, sign.z), math.huge

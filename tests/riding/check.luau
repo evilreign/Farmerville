@@ -765,6 +765,256 @@ do
 	check("standing on an edge with nothing under its middle", Client.isDown(nil, nil, 0, 0.3) and Client.isDown(1, nil, 0, 0.3))
 end
 
+print("-- other players on the animal, as each of them sees it")
+do
+	-- One client. Its animal is at its own point of its stride, and every few frames something comes
+	-- in for the clips the others play on their own client, where the animal is elsewhere in it.
+	-- Per frame: what came in, Roblox poses everyone, then our Heartbeat.
+	local Priority = roblox.Enum.AnimationPriority
+	local function watch(me: number, real: number): (number, number, number)
+		local model = Animals.build("Horse_Bay", 5)
+		model:SetAttribute("AnimalUid", "a1")
+		model:SetAttribute(Riding.RIDER, 1)
+		local folder = { FindFirstChild = nil, GetChildren = function()
+			return { model }
+		end }
+		model.Parent = folder
+		local STUDIO = { Mount_Rock = true, Mount_Roll = true }
+		local function track(on: { any }, id: string, priority: any): any
+			local one: any = { id = id, Animation = { AnimationId = "id:" .. id }, Length = 1, Speed = 1, TimePosition = 0, WeightCurrent = 0, WeightTarget = 0, Priority = priority }
+			function one:Play(_, weight)
+				self.WeightCurrent, self.WeightTarget, self.on = weight or 1, weight or 1, true
+			end
+			function one:AdjustWeight(weight)
+				self.WeightCurrent, self.WeightTarget = weight, weight
+			end
+			function one:AdjustSpeed(speed)
+				self.Speed = speed
+			end
+			function one:Stop()
+				self.on, self.WeightCurrent, self.WeightTarget = false, 0, 0
+			end
+			function one:Destroy() end
+			table.insert(on, one)
+			return one
+		end
+		local everyone, steps = {}, {}
+		for id = 1, 4 do -- the last one stands by
+			local on: { any } = {}
+			local animator = { GetPlayingAnimationTracks = function()
+				local playing = {}
+				for _, one in on do
+					if one.on then
+						table.insert(playing, one)
+					end
+				end
+				return playing
+			end }
+			local humanoid: any = { HipHeight = 7, on = on, StateChanged = { Connect = function() end } }
+			function humanoid.FindFirstChildOfClass()
+				return animator
+			end
+			function humanoid.SetStateEnabled() end
+			function humanoid.GetState() end
+			local root = { Position = Vector3.zero, Size = Vector3.one, AssemblyLinearVelocity = Vector3.zero, Parent = true, IsA = function()
+				return true
+			end }
+			local character = { hips = 0, Parent = true }
+			function character.FindFirstChildOfClass()
+				return humanoid
+			end
+			function character.FindFirstChild(_, name)
+				return if name == "HumanoidRootPart" then root else nil
+			end
+			local attributes = if id == 1 then { [Riding.RIDING] = "a1" } elseif id == 4 then {} else { [Riding.WITH] = 1, [Riding.PLACE] = id - 1 }
+			everyone[id] = { UserId = id, Character = character, on = on, Move = function() end, GetAttribute = function(_, name)
+				return (attributes :: any)[name]
+			end }
+		end
+		local stride = { Speed = 1, TimePosition = 0, Length = 0.6 }
+		local function connect(_, fn)
+			table.insert(steps, fn)
+			return { Disconnect = function() end }
+		end
+		local modules: any = {
+			Riding = Riding,
+			Animals = Animals,
+			AnimalAnimator = { playing = function()
+				return "Run", stride
+			end },
+			AnimationLibrary = {
+				contentId = function(name)
+					return "id:" .. name
+				end,
+				loadClip = function(humanoid, name)
+					local move = string.find(name, "Bob") or string.find(name, "Sway") or string.find(name, "Surge") or string.find(name, "Lift") or STUDIO[name] or STUDIO[string.gsub(name, "_Small", "")]
+					return track(humanoid.on, name, if move then Priority.Action2 else Priority.Action)
+				end,
+			},
+			Hips = { up = function(character)
+				return character.hips
+			end },
+			Flight = { setEnabled = function() end },
+			Net = {},
+			KeepWalking = { vector = function()
+				return Vector3.zero
+			end },
+		}
+		local function named(name: string): any
+			return setmetatable({ name = name }, { __index = function(self, key)
+				if key == "WaitForChild" then
+					return function(_, child)
+						return named(child)
+					end
+				elseif key == "Parent" then
+					return self
+				end
+				return named(key)
+			end })
+		end
+		local players = { LocalPlayer = everyone[me], PlayerRemoving = { Connect = connect }, GetPlayers = function()
+			return everyone
+		end, GetPlayerByUserId = function(_, id)
+			return everyone[id]
+		end }
+		local beat: any, look: any
+		local services: any = {
+			Players = players,
+			ReplicatedStorage = named("ReplicatedStorage"),
+			RunService = { Heartbeat = { Connect = function(_, fn)
+				beat = fn
+			end }, BindToRenderStep = function(_, _, _, fn)
+				look = fn
+			end },
+		}
+		local clock = 0
+		local One = luau.load(fs.readFile("src/client/Riding.luau"), {
+			debugName = "Riding",
+			environment = {
+				game = { GetService = function(_, name)
+					return services[name]
+				end },
+				workspace = { CurrentCamera = { CFrame = model:GetPivot() }, FindFirstChild = function()
+					return folder
+				end, Raycast = function() end },
+				RaycastParams = { new = function()
+					return {}
+				end },
+				script = named("script"),
+				Enum = roblox.Enum,
+				Vector3 = Vector3,
+				CFrame = CFrame,
+				Instance = { new = function()
+					return { Destroy = function() end }
+				end },
+				task = { delay = function() end },
+				os = { clock = function()
+					return clock
+				end },
+				require = function(module)
+					return modules[module.name]
+				end,
+			},
+		})()
+		-- What the others send of themselves.
+		local sent: { [number]: { any } } = {}
+		for id = 1, 3 do
+			if id ~= me then
+				sent[id] = {}
+				track(everyone[id].on, "Mount_Broad", Priority.Action):Play(0, 1)
+				for i, move in Riding.MOVES do
+					sent[id][i] = track(everyone[id].on, move.clip .. "_Small", Priority.Action2)
+					sent[id][i]:Play(0, 0.0001)
+				end
+				track(everyone[id].on, "Mount_Lift_Small", Priority.Action2):Play(0, 0.0001)
+			end
+		end
+		if me ~= 1 then
+			everyone[1].bag = track(everyone[1].on, "Feed_Hold", Priority.Action3)
+			everyone[1].bag:Play(0, 1)
+		end
+		One.start(everyone[me], function()
+			return false
+		end)
+		-- As Roblox mixes them: by priority, and what is left over goes to the ones below.
+		local function hips(on: { any }): number
+			local left, sum = 1, 0
+			for _, level in { Priority.Action4, Priority.Action3, Priority.Action2, Priority.Action } do
+				local weight, high = 0, 0
+				for _, one in on do
+					if one.on and one.Priority == level and one.id ~= "Feed_Hold" and one.WeightCurrent >= 0.001 then
+						local size = if string.find(one.id, "_Small") then 4 else 20
+						local y = if string.find(one.id, "Bob") then size * math.sin(2 * math.pi * one.TimePosition) elseif string.find(one.id, "Lift") then size else 0
+						weight += one.WeightCurrent
+						high += one.WeightCurrent * y
+					end
+				end
+				sum += left * high / math.max(1, weight)
+				left *= 1 - math.min(1, weight)
+			end
+			return sum
+		end
+		local worst, swing, dt = 0, 0, 1 / 60
+		for frame = 1, 600 do
+			clock += dt
+			stride.Speed = 1 + 0.3 * math.sin(frame / 40) -- it never runs at quite the same speed
+			stride.TimePosition = (stride.TimePosition + stride.Speed * dt) % stride.Length
+			if frame % 7 == 0 then
+				for id, tracks in sent do
+					local place = id - 1
+					local seat = if place == 0 then Riding.seat(model) else Riding.guestSeat(model, place)
+					local moves = One.moves(seat, "Run", stride.Speed, stride.TimePosition + 0.2, 0.6, 1, Riding.SMALL)
+					for i, one in tracks do
+						one:AdjustWeight(One.playable(moves[i].weight))
+						one:AdjustSpeed(moves[i].speed)
+						one.TimePosition = moves[i].at
+					end
+				end
+			end
+			for id, player in everyone do
+				for _, one in player.on do
+					one.TimePosition = (one.TimePosition + one.Speed * dt) % 1
+				end
+				player.Character.hips = hips(player.on) * real
+				local place = id - 1
+				if place == 3 then
+					continue
+				end
+				local seat = if place == 0 then Riding.seat(model) else Riding.guestSeat(model, place)
+				local back = seat.bob.Run
+				local goal = back.up
+				for i = 1, 2 do
+					local wave = back.waves[i]
+					goal += wave[2] * math.sin(2 * math.pi * (wave[1] * stride.TimePosition / 0.6 + wave[3]))
+				end
+				if frame > 200 then
+					worst = math.max(worst, math.abs(player.Character.hips - goal * seat.scale))
+					swing = math.max(swing, math.abs(goal * seat.scale))
+				end
+			end
+			look(dt)
+			beat(dt)
+		end
+		local count = 0
+		for _, player in everyone do
+			for _, one in player.on do
+				count += if one.on then 1 else 0
+			end
+		end
+		if me ~= 1 then
+			check("  a feed bag in the driver's hands stays over the seat", everyone[1].bag.Priority == Priority.Action4)
+		end
+		return worst, swing, count
+	end
+	for _, real in { 1, 3.5 } do
+		for me, who in { "the driver", "the first passenger", "the second passenger", "a bystander" } do
+			local worst, swing, count = watch(me, real)
+			check(`{who} sees everyone go with the back, hips stretched {real} times`, worst < 0.12 * swing, `{worst} of {swing} studs off`)
+			check("  without clips piling up", count <= 3 * (8 + 9) + 1, count) -- those sent and our own, for three, and the bag
+		end
+	end
+end
+
 print("-- clips that never loaded")
 do
 	local modules = Riding :: any -- everything Client requires is this table here
