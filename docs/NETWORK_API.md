@@ -32,6 +32,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   hotbar = { ["1"] = ref, ... },       -- what the player keeps in the numbered bar's slots (Config/Hotbar.luau)
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
+  goodsAt = { [key] = number },         -- os.time() when the last one of each was collected (missing = before this was kept)
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
   trainingBoost = { speed, strength }, -- what gear and rebirths multiply training XP by, together
   orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown?, shown2?, slots }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size or finish bonus; shown and shown2 are the ids of the goods being advertised, slots how many can be at once (1 or 2)
@@ -270,7 +271,7 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
-| `SellAnimals` | `{ uids, confirmed = true }` your own animals, in the bag or at home on the farm; not one on the leash, ridden or on the loose, and not during a trade. All or nothing, and they are gone for good | `paid, count`: `Orders.animalPrice`, without the rebirth bonus |
+| `SellAnimals` | `{ uids, confirmed = true }` your own animals, in the inventory; not one that is placed on the farm, and not during a trade. All or nothing, and they are gone for good | `paid, count`: `Orders.animalPrice`, without the rebirth bonus |
 
 ## Training minigames (docs/TRAINING.md)
 

@@ -234,4 +234,17 @@ function Goods.clean(raw: any): { [string]: number }
 	return out
 end
 
+-- A clean copy of when the last one of each was collected, for the goods they have.
+function Goods.cleanTimes(raw: any, goods: { [string]: number }): { [string]: number }
+	local out = {}
+	if type(raw) == "table" then
+		for key, time in raw do
+			if goods[key] and type(time) == "number" and time > 0 and time < math.huge then
+				out[key] = time
+			end
+		end
+	end
+	return out
+end
+
 return Goods

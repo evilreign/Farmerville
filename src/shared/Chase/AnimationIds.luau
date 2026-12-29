@@ -115,7 +115,7 @@ return {
 	Mount_Close = 127636295502950,
 	Mount_Round = 83168192450206,
 	Mount_Broad = 126721475066036,
-	Mount_Wide = 0,
+	Mount_Wide = 137162910120839,
 	Mount_Front = 100051090228094,
 	Mount_Uphill = 85142257530792,
 	Mount_Downhill = 138746220775361,

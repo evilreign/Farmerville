@@ -288,7 +288,7 @@ check("none of that left one out", animal("a2"):GetAttribute("Leashed") == nil a
 
 print("-- gates")
 local function gate(x: number, y: number, z: number): any
-	local base = { Name = "GateBase", Position = Vector3.new(1000 + x, y, z), IsA = function()
+	local base = { Name = "GateBase", Position = Vector3.new(1000 + x, y, z), CFrame = CFrame.new(1000 + x, y, z), IsA = function()
 		return true
 	end }
 	local one: any = setmetatable({ Name = "BarnGate", isGate = true }, { __index = getmetatable(player).__index })

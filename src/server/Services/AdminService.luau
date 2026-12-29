@@ -332,6 +332,9 @@ local function giveItem(player: any, payload: any)
 	else
 		local pile = if kind == "item" then data.inventory elseif kind == "crate" then data.crates else data.goods
 		pile[id] = (pile[id] or 0) + count
+		if kind == "good" then
+			data.goodsAt[id] = os.time()
+		end
 	end
 	return { ok = true, name = name, count = count }
 end

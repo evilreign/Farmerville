@@ -14,6 +14,7 @@ local Notifications = require(script.Parent.Notifications)
 local Parts = require(script.Parent.AdminParts)
 local Viewport = require(script.Parent.Viewport)
 local Net = require(script.Parent.Parent.Net)
+local Util = require(script.Parent.Parent.Util)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
@@ -173,7 +174,7 @@ function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 			if result.ok then
 				local many = if result.count > 1 then result.count .. " x " else ""
 				local short = if result.count < asked then string.format(" There was only room for %d.", result.count) else ""
-				Notifications.show(string.format("%s%s (%s), %d studs away.%s", many, result.label, AnimalInfo.sizeText(result.size), result.distance, short), "success")
+				Notifications.show(string.format("%s%s (%s), %s away.%s", many, result.label, AnimalInfo.sizeText(result.size), Util.length(result.distance), short), "success")
 			end
 		end,
 	})

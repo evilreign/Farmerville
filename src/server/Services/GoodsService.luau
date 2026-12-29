@@ -43,6 +43,7 @@ function GoodsService.add(player: any, key: string, n: number): boolean
 		return false
 	end
 	data.goods[key] = (data.goods[key] or 0) + n
+	data.goodsAt[key] = os.time()
 	PlayerData.markDirty(player)
 	return true
 end
@@ -80,6 +81,9 @@ function GoodsService.take(player: any, key: string, n: number): boolean
 		return false
 	end
 	data.goods[key] = if left > 0 then left else nil
+	if left == 0 then
+		data.goodsAt[key] = nil
+	end
 	PlayerData.markDirty(player)
 	if left == 0 then
 		local tool = findTool(player)
@@ -129,6 +133,7 @@ function GoodsService.start()
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.goods = if data then data.goods else {}
+		state.goodsAt = if data then data.goodsAt else {}
 	end)
 end
 

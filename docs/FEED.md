@@ -31,19 +31,20 @@ nearest "!" say why, and the card says what to do about it.
 
 ## Feed
 
-| Bag | Price | Holds | Feeds animals from |
-|---|---|---|---|
-| Common | 200 | 100 | Zones 1–2 |
-| Uncommon | 2,200 | 175 | Zones 1–4 |
-| Rare | 40,000 | 250 | Zones 1–6 |
-| Epic | 280,000 | 350 | Zones 1–8 |
-| Legendary | 1,800,000 | 475 | Zones 1–10 |
-| Mythic | 6,700,000 | 650 | Zones 1–12 |
-| Exotic | 27,000,000 | 850 | Zones 1–14 |
-| Ancient | 110,000,000 | 1,100 | Zones 1–16 |
-| Divine | 430,000,000 | 1,400 | every zone |
+| Bag | Rarity | Price | Holds | Feeds animals from |
+|---|---|---|---|---|
+| Meadow Grain Mix | Common | 200 | 100 | Zones 1–2 |
+| Mossy Palm Hay | Uncommon | 2,200 | 175 | Zones 1–4 |
+| Lagoon Lily Pellets | Rare | 40,000 | 250 | Zones 1–6 |
+| Baobab Harvest Medley | Epic | 280,000 | 350 | Zones 1–8 |
+| Red Rock Harvest Feast | Legendary | 1,800,000 | 475 | Zones 1–10 |
+| Gem Tunnel Ambrosia | Mythic | 6,700,000 | 650 | Zones 1–12 |
+| Glowcap Forest Mix | Exotic | 27,000,000 | 850 | Zones 1–14 |
+| Amber Fern Crunch | Ancient | 110,000,000 | 1,100 | Zones 1–16 |
+| Sunfire Eternal Feast | Divine | 430,000,000 | 1,400 | every zone |
 
-Zones 10 to 18 are World 2's 1 to 9.
+Zones 10 to 18 are World 2's 1 to 9. Each bag is named after a zone whose animals it is for. The name is also printed on
+its label, so a new name needs new art (`STYLES` in `assets/blender/feed_bag_art.py`).
 
 There is a new feed every two zones. While no open zone has an animal that needs a feed, its card
 in the shop says so (`Feed.isNeeded`).

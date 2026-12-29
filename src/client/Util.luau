@@ -87,6 +87,12 @@ function Util.sqFt(units: number): string
 	return (if units >= 1000 then Util.commas(units) else Util.round1(units)) .. " Sq Ft"
 end
 
+-- How the game shows any length, height or distance: "2 Ft", from studs. Players never see studs
+-- (tests/wording/check.luau).
+function Util.length(studs: number): string
+	return Util.round1(studs / 4) .. " Ft"
+end
+
 -- "16 x 12 Ft" from sizes in studs.
 function Util.feet(width: number, depth: number): string
 	return string.format("%s x %s Ft", Util.round1(width / 4), Util.round1(depth / 4))

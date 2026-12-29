@@ -198,6 +198,7 @@ local State = {
 		crates = { crate_water = 1, crate_grand = 12 },
 		inventory = { trough_wooden = 2, feedtrough_wooden = 1, food_common = 12, fence_t2 = 40 },
 		goods = { cow_milk = 6, ["cow_milk:Big"] = 1 },
+		goodsAt = {},
 		index = { Cow_Holstein = { Normal = 5, Big = 1 }, Frog_Green = { Normal = 5 }, Frog_Tree = { Normal = 1 }, Duck_Mallard = { Normal = 3 }, Duck_White = { Normal = 2 }, Llama_White = { Normal = 1, Gold = 1 } },
 		animals = { record("a", "Cow_Holstein", "Holstein Cow", 1.2), record("b", "Llama_White", "Sir Fluffington the Third", 2.1, "Gold"), record("c", "Frog_Tree", "Hoppy", 6), record("d", "Duck_Mallard", "Mallard Duck", 1) },
 	},
@@ -214,7 +215,7 @@ local riding: any = nil
 local answers = {
 	RenameAnimal = { ok = true, name = "Daisy" },
 	PlaceAnimal = { ok = true, needsConfirm = true },
-	SellAnimals = { ok = true, paid = 1580, count = 3 },
+	SellAnimals = { ok = true, paid = 1114, count = 3 },
 	ReadSuggestions = {
 		ok = true,
 		page = 1,
@@ -793,6 +794,41 @@ fire(find(playerGui.FV_Windows, "Tab_Food & Water"), "Activated")
 look("inventory_items", PC, { "FV_Windows" })
 fire(find(playerGui.FV_Windows, "Tab_Goods"), "Activated")
 look("inventory_goods", PC, { "FV_Windows" })
+do
+	local before = { State.current.goods, State.current.goodsAt }
+	State.current.goods = { cow_milk = 6, ["cow_milk:Big"] = 1, chicken_egg = 40, lion_hair = 2, ["chicken_egg:Gold"] = 1, trex_tooth = 1 }
+	State.current.goodsAt = { chicken_egg = 90, cow_milk = 80 }
+	send("State")
+	local function first(): string
+		local best, at = "", math.huge
+		for _, d in find(playerGui.FV_Windows, "Grid"):GetChildren() do
+			if string.find(d.Name, "^Good_") and d.LayoutOrder < at then
+				best, at = d.Name, d.LayoutOrder
+			end
+		end
+		return best
+	end
+	check("goods: the dearest first", first() == "Good_trex_tooth", first())
+	for _, way in { { "newest", "Good_chicken_egg" }, { "name", "Good_chicken_egg:Gold" }, { "rarity", "Good_trex_tooth" }, { "price", "Good_trex_tooth" } } do
+		fire(find(playerGui.FV_Windows, "Sort_" .. way[1]), "Activated")
+		check("goods: sort by " .. way[1], first() == way[2], first())
+	end
+	for name, screen in { inventory_goods_sort = PC, inventory_goods_sort_phone = PHONE, inventory_goods_sort_small_phone = SMALL, inventory_goods_sort_upright_phone = UPRIGHT, inventory_goods_sort_tiny_phone = TINY } do
+		windows(name, screen, Inventory.open)
+	end
+	check("goods: the buttons are there", find(playerGui.FV_Windows, "Sort").Visible)
+	fire(find(playerGui.FV_Windows, "Tab_Animals"), "Activated")
+	check("animals: no sort buttons", not find(playerGui.FV_Windows, "Sort").Visible)
+	State.current.goods, State.current.goodsAt = before[1], before[2]
+
+	-- What is behind an animal's picture is the color of its rarity, gold ones too.
+	local Rarity, AnimalCard = load("src/shared/Config/Rarity"), load("src/client/UI/AnimalCard")
+	check("animals: colors by rarity", AnimalCard.rarityColor("Frog_Green") == Rarity.get("Common").color and AnimalCard.rarityColor("Lion_Golden") == Rarity.get("Legendary").color)
+	local herd = State.current.animals
+	State.current.animals = { record("r1", "Cow_Holstein", "Holstein Cow", 1), record("r2", "Llama_White", "Llama", 1), record("r3", "Frog_Tree", "Hoppy", 1, "Gold"), record("r4", "Lion_Golden", "Leo", 1), record("r5", "TRex_Green", "Rex", 1) }
+	windows("inventory_animals_rarity", PC, Inventory.open)
+	State.current.animals = herd
+end
 closed("inventory")
 for name, screen in { inventory_crates = PC, inventory_crates_phone = PHONE, inventory_crates_small_phone = SMALL, inventory_crates_upright_phone = UPRIGHT } do
 	on(screen)
@@ -835,6 +871,8 @@ for name, screen in { orders = PC, orders_phone = PHONE, orders_small_phone = SM
 		end
 	end
 	check(name .. ": long names shrink", names > 0, names)
+	local board = find(playerGui.FV_Windows, "Board")
+	check(name .. ": one board for every world", find(board, "Title").Text == "Orders" and board:FindFirstChild("Worlds") == nil)
 	local first, last = find(playerGui.FV_Windows, "Order1"), find(playerGui.FV_Windows, "Order10")
 	local much, little = find(first, "Amount").Text, find(last, "Amount").Text
 	check(name .. ": prices", string.match(much, "^%d+%.?%d*M$") ~= nil and string.match(find(first, "More").Text, "^%+%d+%.?%d*M more") ~= nil and little == "999,999", much .. " and " .. little)
@@ -903,26 +941,26 @@ do
 		local function card(i: number)
 			return find(root, "Animal_s" .. i)
 		end
-		check(name .. ": every animal but the one on the loose", card(1) ~= nil and card(6) ~= nil and card(7) == nil)
+		check(name .. ": only the animals in the inventory", card(1) == nil and card(2) ~= nil and card(6) ~= nil and card(7) == nil)
 		check(name .. ": nothing to sell yet", not find(root, "Sell").Active)
-		for _, i in { 6, 1, 2, 6, 3 } do -- 6 twice: off again
+		for _, i in { 6, 4, 2, 6, 3 } do -- 6 twice: off again
 			fire(find(card(i), "Pick"), "Activated")
 		end
-		check(name .. ": an X on the chosen ones", find(card(1), "Cross").Visible and find(card(2), "Cross").Visible and not find(card(6), "Cross").Visible)
+		check(name .. ": an X on the chosen ones", find(card(4), "Cross").Visible and find(card(2), "Cross").Visible and not find(card(6), "Cross").Visible)
 		look(name .. "_chosen", screen, { "FV_Windows" })
 		table.clear(asked)
 		fire(find(root, "Sell"), "Activated")
 		look(name .. "_question", screen, { "FV_Windows" })
-		check(name .. ": asks first", #asked == 0 and string.find(find(root, "Warning").Text, "1,580 coins", 1, true) ~= nil, find(root, "Warning").Text)
+		check(name .. ": asks first", #asked == 0 and string.find(find(root, "Warning").Text, "1,114 coins", 1, true) ~= nil, find(root, "Warning").Text)
 		fire(find(root, "Keep"), "Activated")
-		check(name .. ": keeping them sells nothing", #asked == 0 and find(root, "Question") == nil and find(card(1), "Cross").Visible)
+		check(name .. ": keeping them sells nothing", #asked == 0 and find(root, "Question") == nil and find(card(4), "Cross").Visible)
 		fire(find(root, "Sell"), "Activated")
 		fire(find(root, "SellYes"), "Activated")
 		table.sort(lastArgs.uids)
-		check(name .. ": sells those", asked[1] == "SellAnimals" and lastArgs.confirmed == true and table.concat(lastArgs.uids, " ") == "s1 s2 s3", table.concat(lastArgs.uids, " "))
-		State.current.animals = { herd[4], herd[5], herd[6] }
+		check(name .. ": sells those", asked[1] == "SellAnimals" and lastArgs.confirmed == true and table.concat(lastArgs.uids, " ") == "s2 s3 s4", table.concat(lastArgs.uids, " "))
+		State.current.animals = { herd[1], herd[5], herd[6] }
 		send("State")
-		check(name .. ": they are gone", card(1) == nil and card(4) ~= nil and not find(root, "Sell").Active)
+		check(name .. ": they are gone", card(4) == nil and card(5) ~= nil and not find(root, "Sell").Active)
 		fire(find(root, "Back"), "Activated")
 		check(name .. ": back to Hank", find(root, "Choice1") ~= nil)
 		closed(name)

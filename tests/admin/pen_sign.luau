@@ -135,9 +135,9 @@ end
 check("no sign on someone else's fence", click(theirs, false) == nil)
 local theirText = click(theirs, true)
 check("one for an admin", theirText ~= nil and string.find(theirText, "Not a closed pen yet", 1, true) ~= nil)
-check("without how to build it", theirText ~= nil and not string.find(theirText, "Connect the ends", 1, true))
+check("without how to build it", theirText ~= nil and not string.find(theirText, "Join the ends", 1, true))
 local myText = click(mine, false)
-check("your own still says how", myText ~= nil and string.find(myText, "Connect the ends", 1, true) ~= nil)
+check("your own still says how", myText ~= nil and string.find(myText, "Join the ends", 1, true) ~= nil)
 check("no errors", #F.problems == 0, table.concat(F.problems, "; "))
 if failed > 0 then
 	error(failed .. " failed")
