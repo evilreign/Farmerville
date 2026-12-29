@@ -246,13 +246,23 @@ Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaell
 their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
 `assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
 
+### The Lava Fields animals (World 2, zone 8)
+
+Fire salamander, Concavenator and Carnotaurus: import `FireSalamander.glb`, `Concavenator.glb` and `Carnotaurus.glb` from
+`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/`. The Spinosaurus and the T. rex follow once Alex has
+approved them. No diamond bodies yet: Alex is having the diamond look redesigned. They have no items yet. The dinosaurs follow
+`assets/blender/DINOSAUR_SKIN.md`. The salamander has wet, wrinkled skin with glowing cracks, without the real one's spots and pore rows; its
+normal, shine and glow maps are in `Combined/FireSalamander.glb` (`fire_finishes.py combine`, not `combine_variants.py`), and its gold comes from `fire_finishes.py` too.
+Studio leaves `EmissiveMaskContent` empty on import: `assets/textures/FireSalamander_glow.png` can be set there for a real glow (strength about 0.3).
+On the Concavenator people sit in front of the hump, and passengers find no room.
+
 ### The Mine Entrance animals (World 2, zone 1)
 
 Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in zones 1 to 6 of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in zones 1 to 6 and 8 of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### The animals of Crystal Caverns (World 2, zone 5)
@@ -685,6 +695,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
 # their Blink, except the woolly rhino's: w2z6_blink.py
 /tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
+# World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus (w2z8_common.py on dino_common.py).
+# FAST=1 with --draft for a quick look; w2z8_sheets.py makes the labelled picture of each.
+/tmp/bvenv/bin/python assets/blender/carnotaurus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
