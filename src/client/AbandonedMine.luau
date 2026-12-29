@@ -307,7 +307,7 @@ local function enter()
 		if State.current.unlocks[world.unlock :: string] then
 			Notifications.show("Welcome to " .. world.name .. "!", "success")
 		else
-			Notifications.show("There's an old portal down here. Link it, and you can come back any time.", "info")
+			Notifications.show("You dug all the way through! Link the old portal just outside, and you can come back any time.", "info")
 		end
 	end)
 end

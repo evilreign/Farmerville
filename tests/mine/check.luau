@@ -643,8 +643,10 @@ for _, perks in { false, true } do
 	saves[who].levels = { speed = { level = 1 }, strength = { level = 1 } } -- a rebirth
 	check(ask(who, "EnterMine") and Travel.worldOf(who) == 2, "and in")
 	local at = who.body.CFrame.Position
-	check(cave.zoneAt(at) == 1 and math.abs(at.Y - cave.ORIGIN.Y - OFF - 3) < 1.5, string.format("on the floor of World 2's first zone (%.1f)", at.Y - cave.ORIGIN.Y))
-	local reach = (at - Travel.spots(2).link.Position).Magnitude
+	check(cave.zoneAt(at) == 0 and math.abs(at.Y - cave.ORIGIN.Y - OFF - 3) < 1.5, string.format("on the floor of World 2's hub (%.1f)", at.Y - cave.ORIGIN.Y))
+	local inside = cave.toLocal(at).Z
+	check(inside > cave.ENTRY.mouth + 4 and inside < cave.ENTRY.last - 4 and who.body.CFrame.LookVector.Z < -0.99, "in the tunnel, facing out")
+	local reach = (at - Travel.spots(2).portal.Position).Magnitude
 	check(reach > 12 and reach < 60, string.format("%.0f studs from the portal", reach))
 	if not perks then
 		check(state(who).worlds["2"] == false, "being there isn't enough")
@@ -653,7 +655,7 @@ for _, perks in { false, true } do
 		ok, why = ask(who, "LinkPortal", { worldId = 2 })
 		check(not ok, "from where they come in: " .. why)
 	end
-	who.body.CFrame = Travel.spots(2).link * CFrame.new(0, 3, -6)
+	who.body.CFrame = Travel.spots(2).portal * CFrame.new(0, 3, -6)
 	for _, wrong in { 0, 1, 3, 2.5, "2" } do
 		check(not ask(who, "LinkPortal", { worldId = wrong }), "nothing to link for world " .. tostring(wrong))
 	end

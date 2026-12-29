@@ -22,8 +22,6 @@ local TIPPLE = { x = 47, along = 209 }
 
 local function build(kit: Types.Kit, zone)
 	local layout = kit.layout
-	local link = layout.toLocal(layout.LINK_PORTAL_CFRAME.Position) -- built by Portal.luau
-	kit.take(link.X, link.Z, layout.LINK_CLEAR_RADIUS)
 	local function yawAt(z: number): number
 		return kit.facing(layout.trailX(z + 4) - layout.trailX(z - 4), 8)
 	end

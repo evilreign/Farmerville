@@ -1,6 +1,6 @@
 --!strict
--- A world's portal that a player has to link before it works, such as the one in World 2's first
--- zone (server/World/Portal.luau, attribute Link). Until then it stands dead on their screen: grey
+-- A world's portal that a player has to link before it works, such as the one in World 2's hub
+-- (server/World/Portal.luau, attribute Link). Until then it stands dead on their screen: grey
 -- runes, no swirl, no light. Holding its prompt wakes it, and from then on every world portal
 -- goes there. The server keeps who has linked it (MineService).
 --   LinkPortal.start()

@@ -18,9 +18,14 @@ Each step pays its XP as you finish it (up to 18% of a full ride), and holding o
 A Good press is worth 90% of a Perfect one, and a fall still pays for the bucks you rode in the step it cut short. So a
 rider who is a little late, or falls now and then, levels up about as fast as a runner of the same skill (`GOOD`, `STEP_SHARE` and `FINISH_SHARE` in `src/shared/Training/BullRide.luau`).
 
+Every buck you ride in a row makes the bull 5% faster and pays 5% more XP, up to 50% of both after ten. An early, wrong or
+missed press puts both back to normal. How far off a press may be stays the same in time, whatever the speed. With Auto on
+the streak goes on from ride to ride. From three in a row the screen says HOT STREAK, the grip bar's edge turns orange and flames come off
+the bull, which everybody sees. The numbers are `FASTER`, `MOST` and `HOT` in `BullRide.luau`. The stars on the result card don't count the extra.
+
 Every upgrade is a new bull. The first ones are plain ranch and rodeo bulls (a barrel, a straw bale, a tractor, a
 bison), then they get stranger, up to a dragon and a bull made of stars. World 2's are stranger still: some beat their wings, and some have crystals, slabs or rings turning round them (clips `Bull_Wings` and `Bull_Orbit`, on joints of their own). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
-the same ride from the seed and start time on the station part.
+the same ride from the seed, start time and speed (`RideSeed`, `RideBegan`, `RidePace`) on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
 who turned on Reduced Motion. The bull gives a small moo on every buck (one of four, never the same twice running), a long one when it throws you,
@@ -75,9 +80,9 @@ racer's screen only, like the track.
 - `assets/blender/race_bridges.py` reads those numbers, the course and the paths, and bakes one model for each bridge,
   bent to the course and turned to its path. After a change to any of them, run it, copy the lines it prints into
   `Bridges.LIST` and import the pack again. Until it is imported, plain boards stand in.
-- A bridge has one shape and 18 looks. Its materials are a texture for each tier, which `Models.bridge` puts on; on its
+- A bridge has one shape and 36 looks. Its materials are a texture for each tier, which `Models.bridge` puts on; on its
   piers and between them (not on phones) are the tier's own `BridgeTop` and `BridgeLine`. `race_bridge_looks.py` makes
-  all of it, as `W1Pack_RaceBridgeA` to `C`. Run it after every run of `race_bridges.py`, which lays out the textures anew.
+  all of it, as `W1Pack_RaceBridgeA` to `C`, and `race_w2.py` the same for World 2's, as `D` to `F` (first `skin`, then `bridge`). Run both after every run of `race_bridges.py`, which lays out the textures anew.
 - The track and the obstacles behind the racer are taken down, except towards the finish: there the camera turns round
   and looks back as far as it looked ahead (`kept` in RaceGame).
 - A ramp bends and a puddle doesn't. `LongCourse.resting` lays flat things as low as they can lie with no board showing
@@ -93,7 +98,7 @@ published place (`tests/long_race/farm.json`). Update that file when a house or 
 
 ## Upgrades
 
-Eighteen bulls and eighteen courses, two of each for every zone of World 1, and then World 2's bulls (below). The first is free, the others cost
+Eighteen bulls and eighteen courses, two of each for every zone of World 1, and then eighteen of each for World 2 (below). The first is free, the others cost
 coins and are kept by a rebirth. They are bought in order, and priced so that a zone's two come around the time a player gets there. Each one pays 2.2 to 2.6 times the XP of the one before. Dusty's boots and lassos multiply it, and matter as much (docs/LEVELS.md).
 A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other. Prices and XP of both are the `race` and `bull` lines in `src/shared/Config/Upgrades.luau`.
 
@@ -155,6 +160,29 @@ Bulls 19 to 36 take you through World 2. They play exactly like the last one of 
 | 35 Golden Griffin | 380 billion | 280 trillion | gold wings, an eagle's beak and a lion's mane |
 | 36 The Inner Sun | 550 billion | 610 trillion | the sun of Agartha itself, turning behind the rider |
 
+Races 19 to 36 match them zone for zone. They are as long and as fast as the 18th, because the XP of a round rests on how long it takes; what lies on the course differs a little.
+
+| Race | Coins | XP for a full race | The course |
+|---|---|---|---|
+| 19 Drillbeak's Drillworks | 1 billion | 730 million | tunnel borers, hazard stripes, a rolling drill drum |
+| 20 Batwick's Echo Cavern | 1.4 billion | 1.6 billion | bats asleep on the arch, stalactites, a moonlit pool |
+| 21 Geodine's Geode Grotto | 2.1 billion | 3.5 billion | halved geodes with giant crystals, agate fences |
+| 22 Magnus's Lodestone Loop | 3 billion | 7.7 billion | an arch that is one giant magnet, floating iron |
+| 23 Triceracluck's Lost Valley | 4.4 billion | 17 billion | two long-necked dinosaurs hold the sign, eggs and ferns |
+| 24 Ugg's Stone Age Village | 6.4 billion | 37 billion | mammoth tusks, hide huts, cave paintings |
+| 25 Luna's Moonmoth Grove | 9.3 billion | 82 billion | glowing mushrooms, moon-moths, lantern flowers |
+| 26 Snapcluck's Hungry Garden | 13 billion | 180 billion | you run through the jaws of a giant flytrap |
+| 27 Maestro Chime's Singing Crystals | 20 billion | 400 billion | an organ of crystal pipes, bells, a fence of sheet music |
+| 28 Krakenpeck's Sunless Sea | 28 billion | 880 billion | a kraken over the arch, giant shells, a rolling pearl |
+| 29 Ragnar's Viking Vault | 41 billion | 1.9 trillion | dragon longships in the ice, rune stones, shields |
+| 30 Aurora's Palace of Lights | 60 billion | 4.2 trillion | towers of ice wound in northern lights, an ice swan |
+| 31 Tyrannocluck's Bone Canyon | 86 billion | 9.3 trillion | the skull and ribs of a giant, a fossil dig |
+| 32 Pharaoh Cluckhamun's Tomb | 130 billion | 21 trillion | a winged sun over the gate, chicken-headed sphinxes, a scarab wheel |
+| 33 Forgewing's Titan Forge | 180 billion | 45 trillion | two colossal hammers, pouring crucibles, a fence of swords |
+| 34 Ember's Firebird Nest | 260 billion | 99 trillion | an arch of burning wings, a golden egg in its nest |
+| 35 Vimana's Skyships of Agartha | 380 billion | 220 trillion | temples that fly on rings of light, a rolling gyroscope |
+| 36 Solarius's Inner Sun | 550 billion | 480 trillion | guardians hold up the sun of Agartha, golden domes and trees |
+
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When
 you upgrade, the change runs round the track from the start line while the camera flies over. Names,
@@ -206,7 +234,7 @@ corrected when the racer's steps come in late, so the rooster keeps its real dis
 The rules are in `src/shared/Training` (`Games.luau` lists them), in fixed steps of 1/30 s from a seed
 the server picks. The client sends which step each button was pressed on, a few times a second
 (`TrainStep`, sent by `Link.luau`). The server plays the same round from that and pays for the part
-of it (`share`, 0 to 1) that has been passed since the last time. It refuses steps that arrive sooner
+of it (`share`, 0 to 1, and up to 1.5 on the bull with a streak) that has been passed since the last time. It refuses steps that arrive sooner
 than they could be played. This stops made-up scores. It can't tell a person from a program that
 presses the buttons well.
 
@@ -243,9 +271,10 @@ the start of the round on by as long as the pause was, so the check above stays 
 | the faces on the sign-up card | `src/client/Training/Faces.luau`: the model close up, with how each is framed |
 | race clips | `assets/animation/training_r15.py` writes `src/shared/Clips/Training.luau` |
 | models | `assets/blender/training.py` writes `assets/World1/W1Pack_Training.glb` |
-| the other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
+| World 1's other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
+| World 2's 18 courses, bridges and chickens | `assets/blender/race_w2.py`, with a file for each in `race_w2/` (its README has the rules), writes `W1Pack_RaceG.glb` to `L`, `W1Pack_RaceBridgeD.glb` to `F` and their `RaceChicken_*.glb` |
 | the bridges | `assets/blender/race_bridges.py` writes `W1Pack_RaceBridges.glb`, `race_bridge_looks.py` writes `W1Pack_RaceBridgeA.glb` to `C` |
-| the other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
+| World 1's other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way
 (docs/CHASE.md). Until they are published, a live game plays without them. Until the model pack is

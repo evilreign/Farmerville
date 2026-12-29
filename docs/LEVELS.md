@@ -24,11 +24,11 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 
 ## How the numbers fit together
 
-The two minigames have 18 tiers each, two for every zone of World 1: one free and 17 bought with coins
+The two minigames have 36 tiers each, two for every zone of World 1 and 18 for World 2: one free and 35 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
 XP of a flawless round. An average race earns about 83% of it and an average ride 82%. Dusty's boots and lassos
 ([UPGRADES.md](UPGRADES.md)) multiply that by up to 240,000, in ten big steps: up to 1,000 in World 1, and five more after it. The minigame tiers
-are 17 smaller ones that come in between:
+are smaller ones that come in between (19 to 36 are in [TRAINING.md](TRAINING.md)):
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
 |---|---|---|---|---|---|
@@ -103,7 +103,11 @@ ride 37 and 28. With Auto on and the same skill in both, the same tier of race a
 6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
 about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
 
-The dearer levels past 300 are off until runs and bulls 19 to 36 are in the game (`Levels.WORLD2_TIERS`). Until then a level past 300 costs 2.6% more than the one before up to 350, and 0.9% after that.
+That is without the bull's hot streak (docs/TRAINING.md), which came later and puts the bull ahead of the race. A streak pays up to 50% more
+XP and also makes rides shorter. With Auto on, a simulated rider who hits 70% of the bucks gets 1.2 times the XP a minute
+from before, one who hits 85% 1.5 times, 95% 1.9 times, and one who never misses 2.25 times.
+
+`Levels.WORLD2_TIERS` switches the dearer levels past 300 on, now that runs and bulls 19 to 36 are in the game.
 
 From 300 on, runs and bulls 19 to 36 and boots and lassos 7 to 11 make up for what the levels cost. Past 850 a level costs 0.9%
 more than the one before. A rebirth raises the limit by 100 and more, which makes its top levels cost at least 2.5 times as much, for 1.8 times the XP.

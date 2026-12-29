@@ -425,6 +425,21 @@ def bolt():
     slab(pts, gold(), 0, 34, 9)
 
 
+def flame():
+    """The bull ride's hot streak: three tongues, each a lighter one in front of the last."""
+    def tongue(k, y):
+        right = [(0, -112), (46, -104), (78, -72), (88, -28), (74, 14), (62, 44), (52, 16), (40, 2), (38, 44), (20, 82), (-14, 116)]
+        left = [(-12, 78), (-30, 48), (-48, 22), (-60, 50), (-78, 10), (-88, -30), (-76, -74), (-44, -104)]
+        return [(x * k, y + (v + 112) * k) for x, v in right + left]
+    def smooth(pts):
+        return soften(soften(pts, 40), 6)
+    outer = smooth(tongue(1.0, -112))
+    outline(outer)
+    slab(outer, material("flame_red", "E2401C", 0.4, coat=0.4), 0, 34, 9)
+    slab(smooth(tongue(0.7, -102)), material("flame_orange", "FF8A1E", 0.4, coat=0.4), 26, 26, 8)
+    slab(smooth(tongue(0.42, -92)), material("flame_yellow", "FFD84A", 0.4, coat=0.4), 46, 22, 7)
+
+
 def coins():
     def coin(x, y, z, r):
         slab(circle(x, y, r), gold_deep(), z, 24, 8)
@@ -925,6 +940,7 @@ PIECES = {
     # The bull ride (Ride in UIArt.luau)
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
     **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
+    "Ride/Flame": (256, 256, flame),
 
     "Star": (256, 256, prize_star),
     "StarEmpty": (256, 256, lambda: prize_star(False)),

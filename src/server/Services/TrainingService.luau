@@ -55,13 +55,14 @@ type Round = {
 	pausedAt: number?,
 	pauses: number, -- so far
 	next: { token: number, seed: number },
+	told: { pace: number, began: number }?, -- a ride: what watchers were told last
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
 	levelsGained: number,
 }
 
 local RESULT_SECONDS = 4 -- how long the result shows before the level-up animation may play
-local LATE_CHANGE = 0.1 -- seconds a race may be off before watchers are told
+local LATE_CHANGE = 0.1 -- seconds a race or ride may be off before watchers are told
 -- A little more than a tip stays up by itself (client Tutorial/Tips), and more than there are tips.
 local PAUSE_LIMIT, MAX_PAUSES = 70, 10
 local LESSONS = { speed = "race", strength = "bull" } -- the tutorial's steps for them
@@ -127,9 +128,19 @@ local function tellRace(player: Player, round: Round)
 	player:SetAttribute("RaceBegan", workspace:GetServerTimeNow() + round.began + round.late - os.clock())
 end
 
--- The same for everyone who sees a bull being ridden (client Training/BullLook).
+-- The same for everyone who sees a bull being ridden (client Training/BullLook): how fast it goes
+-- now, and when it would have begun to be where it is, had it gone that fast all along.
 local function tellRide(round: Round)
-	round.station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + round.began - os.clock() - Config.COUNTDOWN)
+	local sim = round.sim
+	local pace = 1 + sim:bonus()
+	local began = round.began + (sim.tick - sim.pos / pace) * Config.TICK
+	local told = round.told
+	if told and told.pace == pace and math.abs(told.began - began) <= LATE_CHANGE then
+		return
+	end
+	round.told = { pace = pace, began = began }
+	round.station:SetAttribute("RidePace", pace)
+	round.station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
 end
 
 -- `began` is when its first step is due, by os.clock().
@@ -145,6 +156,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		ends = os.clock() + Config.ROUND_LIMIT,
 		pausedAt = nil,
 		pauses = 0,
+		told = nil,
 		next = ticket(this.seed),
 		paid = 0,
 		total = 0,
@@ -257,6 +269,9 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 			i += 2
 		end
 		sim:step(input)
+	end
+	if round.kind == "strength" and not sim.done then
+		tellRide(round) -- a streak or a mistake has changed its speed
 	end
 	return true
 end

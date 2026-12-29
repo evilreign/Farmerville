@@ -74,8 +74,9 @@ Until a pack is imported, `Models` builds the old version out of parts.
   neon, so it glows. Call upper leaves `Canopy` (nothing bumps into it).
 - `python assets/blender/garden.py --draft --only deco_gnome` makes one model quickly and pictures it from both sides in
   `/tmp/decor_draft/look_deco_gnome.png`. Without options it bakes everything, checks the file and renders the previews.
-- The Bronze Sundial has a pack of its own, `FarmPack_Sundial.glb` from `garden_sundial.py`, so it can change without the rest of the garden. Its shape is
-  still in `garden.py`.
+- The Bronze Sundial and the Victorian Greenhouse have packs of their own, `FarmPack_Sundial.glb` from `garden_sundial.py` and `FarmPack_Greenhouse.glb` from
+  `garden_greenhouse.py`, so they can change without the rest of the garden. Their shapes are still in `garden.py`. `FarmPack_Garden.glb` holds the old, lower
+  greenhouse until it is baked again: after importing that pack, import the greenhouse's own one.
 
 - Parts that need more than paint can bring their own pictures: `Pack(ready={item: {part: function}})`. `woods.py` sculpts the
   trunks of the maple and the pine this way and `sculpt.py` bakes the sculpture onto a light mesh. It needs scikit-image and scipy.

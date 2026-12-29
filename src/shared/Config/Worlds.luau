@@ -38,7 +38,7 @@ local Worlds = {}
 -- What a player has opened for themselves, saved as `unlocks` (server/Services/PlayerData).
 Worlds.UNLOCKS = {
 	mine = true, -- dug out the abandoned mine at the end of World 1 (World1Layout.MINE)
-	world2 = true, -- linked the portal in World 2's first zone (World2Layout.LINK_PORTAL_CFRAME)
+	world2 = true, -- linked the portal in World 2's hub (World2Layout.PORTAL_CFRAME)
 }
 
 -- What each tool takes to dig out the mine with. An admin with their perks on needs neither.
