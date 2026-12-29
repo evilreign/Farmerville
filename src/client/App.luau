@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: 1 to 9 the numbered bar, with the hammer (build mode) in 1 at first, B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U rebirth menu, P shop, T trade, J animal index, N what's new, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
+--       U rebirth menu, P shop, T trade, J animal index, N what's new, C emotes, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
 --       X get off the animal you ride.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -53,6 +53,7 @@ local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local RebirthMenu = require(script.Parent.UI.RebirthMenu)
 local ShopMenu = require(script.Parent.UI.ShopMenu)
 local ChangelogMenu = require(script.Parent.UI.ChangelogMenu)
+local EmoteMenu = require(script.Parent.UI.EmoteMenu)
 local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
@@ -81,6 +82,7 @@ local LinkPortal = require(script.Parent.LinkPortal)
 local World2Light = require(script.Parent.World2Light)
 local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
+local Emotes = require(script.Parent.Emotes)
 local Music = require(script.Parent.Music)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 local ChangelogGuide = require(script.Parent.ChangelogGuide)
@@ -358,6 +360,16 @@ function App.start(player: Player?)
 	RestartNotice.start(localPlayer)
 	Window.init()
 
+	local function toggleEmotes()
+		if Training.isPlaying() or Chase.isBusy() then
+			return
+		end
+		if BuildMode.active then
+			BuildMode.exit()
+		end
+		EmoteMenu.toggle()
+	end
+
 	local function toggleTrade()
 		if Training.isPlaying() or Chase.isBusy() then
 			return
@@ -415,6 +427,7 @@ function App.start(player: Player?)
 			end
 			ChangelogMenu.toggle()
 		end,
+		onEmotes = toggleEmotes,
 		onTrade = toggleTrade,
 		onDevCoins = devCoins,
 	})
@@ -590,6 +603,8 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			ChangelogMenu.toggle()
+		elseif key == Enum.KeyCode.C then
+			toggleEmotes()
 		end
 		-- I (inventory) is below; F (flight) and V (fast flight) are handled by Flight
 	end)
@@ -656,6 +671,10 @@ function App.start(player: Player?)
 		AnimalPlacer.stop()
 	end)
 	PlayerCard.start(localPlayer, mayInspect, closeLooks)
+	Emotes.start(localPlayer, mayInspect)
+	EmoteMenu.start(function()
+		return mayInspect() and not NamingScreen.isOpen()
+	end)
 	Animator.start()
 	DecorClips.start()
 	RocketShow.start(localPlayer)

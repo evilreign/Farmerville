@@ -132,4 +132,9 @@ return {
 	Mount_Roll_Small = 130993409041269,
 	Rocket_Launch = 115913226170382,
 	Rocket_Doors = 116286222697607,
+	Emote_Wave = 0,
+	Emote_SideStep = 0,
+	Emote_Chicken = 0,
+	Emote_Hoedown = 0,
+	Emote_Disco = 0,
 } :: { [string]: number }
