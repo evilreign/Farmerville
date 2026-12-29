@@ -1,6 +1,7 @@
 """The diamond look: a skin for the ordinary body, so an animal keeps its own shape, face and feathers.
 
-    python3 assets/blender/diamond.py bake Horse_Bay ...              maps in build/finishes/<Variant>_Diamond_*.png
+    python3 assets/blender/diamond.py bake Horse_Bay ...              writes assets/Animals/Horse_Diamond.glb
+    python3 assets/blender/diamond.py export Horse_Bay ...            the same from the maps already in build/finishes
 
 The facets don't come from the body's own triangles or its picture. A smooth shell round the whole animal is
 divided into even triangles, small on thin parts and large on wide ones, and every texel takes the facet it is
@@ -103,6 +104,11 @@ def bake(variant):
     rgb = F.image_of(obj)
     if SHAVED and F.body_of(variant) in F.SLEEK:
         F.shave(obj, F.SLEEK[F.body_of(variant)])
+    if F.body_of(variant) in F.SOFT:
+        fixed = {g.index for g in obj.vertex_groups if F.fixed_bone(g.name)}
+        free = np.array([1 - min(1, sum(g.weight for g in v.groups if g.group in fixed)) for v in obj.data.vertices])
+        soft, _ = F.soften(np.array([v.co[:] for v in obj.data.vertices]), np.array([q.vertices[:] for q in obj.data.polygons]), free)
+        obj.data.vertices.foreach_set("co", soft.ravel()); obj.data.update()
     n = 1024
     if rgb.shape[0] != n:
         rgb = ndimage.zoom(rgb, (n / rgb.shape[0], n / rgb.shape[1], 1), order=1)
@@ -219,4 +225,6 @@ def material(variant):
 
 if __name__ == "__main__":
     for v in sys.argv[2:]:
-        bake(v)
+        if sys.argv[1] == "bake":
+            bake(v)
+        F.export_gold_body(v, "Diamond")

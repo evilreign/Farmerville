@@ -326,8 +326,8 @@ def shave(obj, most):
     bm.to_mesh(me); bm.free()
 
 
-def export_gold_body(variant):
-    """Writes assets/Animals/<body>_Gold.glb: the ordinary file with its gold skin and without tufts."""
+def export_gold_body(variant, finish="Gold"):
+    """Writes assets/Animals/<body>_<finish>.glb: the ordinary file with its gold (or diamond: diamond.py) skin and without tufts."""
     body = body_of(variant)
     raw = open(os.path.join(ANIMALS, variant + ".glb"), "rb").read()
     size = struct.unpack("<I", raw[12:16])[0]
@@ -346,7 +346,7 @@ def export_gold_body(variant):
         fixed = np.array([fixed_bone(g["nodes"][i]["name"]) for i in g["skins"][0]["joints"]])
         at = prim["attributes"]; w = read(at["WEIGHTS_0"]); w = w / w.sum(1, keepdims=True)
         softer[at["POSITION"]], softer[at["NORMAL"]] = soften(read(at["POSITION"]), tris, 1 - (w * fixed[read(at["JOINTS_0"])]).sum(1))
-    kept = tris[~tuft_faces(read(prim["attributes"]["POSITION"]), tris, SLEEK[body])]
+    kept = tris[~tuft_faces(read(prim["attributes"]["POSITION"]), tris, SLEEK.get(body, 0))]
     used, tight = np.unique(kept, return_inverse=True)
     blob, views, accs = bytearray(), [], []
     def view(data, target=None):
@@ -369,9 +369,9 @@ def export_gold_body(variant):
         turn_bones(g)
         inverse = inverse * np.tile(np.array([-1, 1, -1, 1], np.float32), 4)
     skin["inverseBindMatrices"] = accessor(skin["inverseBindMatrices"], inverse)
-    name = body + "_Gold"
+    name = body + "_" + finish
     maps = (("", "color"), ("_normal", "normal"), ("_mr", "mr"))
-    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Gold_{k}.png"), 512 if k == "mr" else None))} for n, k in maps]
+    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_{finish}_{k}.png"), 512 if k == "mr" else None))} for n, k in maps]
     g["textures"] = [{"source": i, "sampler": 0} for i in range(3)]
     g["materials"] = [{"name": name, "normalTexture": {"index": 1}, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}]
     g["meshes"][0]["primitives"] = [new]
