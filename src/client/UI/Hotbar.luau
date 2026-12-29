@@ -213,8 +213,7 @@ local function drawPicture(ref: string): Frame
 		end
 	elseif kind == "animal" then
 		local rec = animalOf(id)
-		local finish = rec and Finishes.get(rec.finish)
-		accent = if finish then finish.color else Theme.Colors.leaf
+		accent = if rec then AnimalCard.rarityColor(rec.variant) else Theme.Colors.leaf
 		yaw, pitch = 55, 12
 		build = rec and function()
 			return Animals.build(rec.variant, nil, rec.finish)

@@ -44,6 +44,7 @@ export type PlayerState = {
 	crateShop: { endsAt: number, stock: { [string]: number } }, -- how many of each crate are left for you
 	animals: { AnimalInfo.AnimalRecord }, -- every owned animal, placed or in the bag
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
+	goodsAt: { [string]: number }, -- when the last one of each was collected
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
 	hotbar: Hotbar.Slots, -- what the numbered bar's slots are for
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
@@ -116,6 +117,7 @@ State.current = {
 	crateShop = { endsAt = 0, stock = {} },
 	animals = {},
 	goods = {},
+	goodsAt = {},
 	index = {},
 	hotbar = {},
 	tickets = {},
@@ -163,6 +165,7 @@ local function sanitize(raw: any): PlayerState
 		},
 		animals = if type(s.animals) == "table" then s.animals else {},
 		goods = if type(s.goods) == "table" then s.goods else {},
+		goodsAt = if type(s.goodsAt) == "table" then s.goodsAt else {},
 		index = if type(s.index) == "table" then s.index else {},
 		hotbar = Hotbar.clean(s.hotbar),
 		tickets = if type(s.tickets) == "table" then s.tickets else {},

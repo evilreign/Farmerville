@@ -15,6 +15,7 @@ local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
 local CrateCard = require(script.Parent.CrateCard)
 local GoodsCard = require(script.Parent.GoodsCard)
+local GoodsSort = require(script.Parent.GoodsSort)
 local Hotbar = require(script.Parent.Hotbar)
 local ItemDrag = require(script.Parent.ItemDrag)
 local NamingScreen = require(script.Parent.NamingScreen)
@@ -26,7 +27,6 @@ local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
-local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Rarity = require(Shared.Config.Rarity)
 local AnimalInfo = require(Shared.AnimalInfo)
@@ -101,6 +101,7 @@ local TAB_HOVER = Color3.fromRGB(220, 174, 124)
 local TAB_SELECTED = Color3.fromRGB(255, 212, 104)
 local TITLE_EDGE = Color3.fromRGB(44, 26, 12)
 
+local SORT_HEIGHT = 40
 local INSET = 42 -- from the window's edge to its contents, clear of the leather rim
 local TITLE_HEIGHT = 50
 local TAB_HEIGHT = 122
@@ -162,34 +163,10 @@ function Inventory.baggedAnimals()
 	return out
 end
 
--- What the animals gave: the order of the list, gold and diamond first, then the biggest size.
-function Inventory.ownedGoods(): { { key: string, count: number } }
-	local out = {}
-	for key, count in State.current.goods do
-		if Goods.parse(key) and (tonumber(count) or 0) > 0 then
-			table.insert(out, { key = key, count = count })
-		end
-	end
-	local function rank(key: string): number
-		local good, class, finish = Goods.parse(key)
-		local size = #AnimalInfo.SIZE_CLASSES + 1
-		for i, info in AnimalInfo.SIZE_CLASSES do
-			if info.id == class then
-				size = i
-			end
-		end
-		local special = #Finishes.LIST + 1 -- rarest first there
-		for i, info in Finishes.LIST do
-			if info.id == finish then
-				special = i
-			end
-		end
-		return (good :: any).order * 100 + special * 10 + size
-	end
-	table.sort(out, function(a, b)
-		return rank(a.key) < rank(b.key)
-	end)
-	return out
+-- What the animals gave, in the order chosen with the Goods tab's sort buttons.
+local goodsOrder = GoodsSort.WAYS[1].id -- kept while they play, like the tab
+function Inventory.ownedGoods(): { GoodsSort.Entry }
+	return GoodsSort.sorted(State.current.goods, State.current.goodsAt, goodsOrder)
 end
 
 -- The items standing side by side, as one model for a tab icon.
@@ -660,6 +637,23 @@ function Inventory.open()
 				end
 			end
 
+			-- Beside the title, across from the search. An upright phone has no room there, but
+			-- has some over the cards.
+			local sort = GoodsSort.buttons(if win.narrow then content else panel, goodsOrder, function(way)
+				goodsOrder = way
+				scroll.CanvasPosition = Vector2.zero
+				tooltip.hide()
+				refresh()
+			end)
+			if win.narrow then
+				sort.Size = UDim2.new(1, 0, 0, SORT_HEIGHT)
+			else
+				sort.AnchorPoint = Vector2.new(1, 0)
+				sort.Position = UDim2.new(1, -INSET - 58, 0, INSET - 6)
+				sort.Size = UDim2.new(0.5, -INSET - 58 - 108, 0, SORT_HEIGHT) -- from the title in the middle to the close button
+				sort.ZIndex = 4
+			end
+
 			searchBar(win, panel, function(text)
 				if text ~= query then
 					query = text
@@ -671,6 +665,10 @@ function Inventory.open()
 				current = tab
 				lastTab = tab
 				tooltip.hide()
+				sort.Visible = tab.goods == true
+				local over = if win.narrow and tab.goods then SORT_HEIGHT + 4 else 0
+				scroll.Position = UDim2.fromOffset(0, over)
+				scroll.Size = UDim2.new(1, 0, 1, -over)
 				refresh()
 			end)
 			select(current)
