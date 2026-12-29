@@ -214,7 +214,7 @@ local riding: any = nil
 local answers = {
 	RenameAnimal = { ok = true, name = "Daisy" },
 	PlaceAnimal = { ok = true, needsConfirm = true },
-	SellAnimals = { ok = true, paid = 1580, count = 3 },
+	SellAnimals = { ok = true, paid = 1114, count = 3 },
 	ReadSuggestions = {
 		ok = true,
 		page = 1,
@@ -859,26 +859,26 @@ do
 		local function card(i: number)
 			return find(root, "Animal_s" .. i)
 		end
-		check(name .. ": every animal but the one on the loose", card(1) ~= nil and card(6) ~= nil and card(7) == nil)
+		check(name .. ": only the animals in the inventory", card(1) == nil and card(2) ~= nil and card(6) ~= nil and card(7) == nil)
 		check(name .. ": nothing to sell yet", not find(root, "Sell").Active)
-		for _, i in { 6, 1, 2, 6, 3 } do -- 6 twice: off again
+		for _, i in { 6, 4, 2, 6, 3 } do -- 6 twice: off again
 			fire(find(card(i), "Pick"), "Activated")
 		end
-		check(name .. ": an X on the chosen ones", find(card(1), "Cross").Visible and find(card(2), "Cross").Visible and not find(card(6), "Cross").Visible)
+		check(name .. ": an X on the chosen ones", find(card(4), "Cross").Visible and find(card(2), "Cross").Visible and not find(card(6), "Cross").Visible)
 		look(name .. "_chosen", screen, { "FV_Windows" })
 		table.clear(asked)
 		fire(find(root, "Sell"), "Activated")
 		look(name .. "_question", screen, { "FV_Windows" })
-		check(name .. ": asks first", #asked == 0 and string.find(find(root, "Warning").Text, "1,580 coins", 1, true) ~= nil, find(root, "Warning").Text)
+		check(name .. ": asks first", #asked == 0 and string.find(find(root, "Warning").Text, "1,114 coins", 1, true) ~= nil, find(root, "Warning").Text)
 		fire(find(root, "Keep"), "Activated")
-		check(name .. ": keeping them sells nothing", #asked == 0 and find(root, "Question") == nil and find(card(1), "Cross").Visible)
+		check(name .. ": keeping them sells nothing", #asked == 0 and find(root, "Question") == nil and find(card(4), "Cross").Visible)
 		fire(find(root, "Sell"), "Activated")
 		fire(find(root, "SellYes"), "Activated")
 		table.sort(lastArgs.uids)
-		check(name .. ": sells those", asked[1] == "SellAnimals" and lastArgs.confirmed == true and table.concat(lastArgs.uids, " ") == "s1 s2 s3", table.concat(lastArgs.uids, " "))
-		State.current.animals = { herd[4], herd[5], herd[6] }
+		check(name .. ": sells those", asked[1] == "SellAnimals" and lastArgs.confirmed == true and table.concat(lastArgs.uids, " ") == "s2 s3 s4", table.concat(lastArgs.uids, " "))
+		State.current.animals = { herd[1], herd[5], herd[6] }
 		send("State")
-		check(name .. ": they are gone", card(1) == nil and card(4) ~= nil and not find(root, "Sell").Active)
+		check(name .. ": they are gone", card(4) == nil and card(5) ~= nil and not find(root, "Sell").Active)
 		fire(find(root, "Back"), "Activated")
 		check(name .. ": back to Hank", find(root, "Choice1") ~= nil)
 		closed(name)
