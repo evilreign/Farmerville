@@ -50,9 +50,30 @@ check("midnight is all night", night == 1 and glow == 0)
 night, glow = DayCycle.sky(18)
 check("sunset glows", glow > 0.8 and night > 0.3 and night < 1, glow)
 
+print("-- the morning bonus")
+check("one minute from sunrise, twice as fast", DayCycle.pace(0) == 2 and DayCycle.pace(59.9) == 2 and DayCycle.pace(60) == 1 and DayCycle.pace(899) == 1 and DayCycle.morningLeft(12) == 48)
+check("nothing left to grow takes no time", DayCycle.growTime(0, 0) == 0 and DayCycle.growTime(-5, 0) == 0)
+check("all in the morning", near(DayCycle.growTime(80, 0), 40))
+check("partly in the morning", near(DayCycle.growTime(180, 0), 120))
+check("into the next morning", near(DayCycle.growTime(180, 800), 140))
+check("as long as growing second by second", (function()
+	for _, start in { 0, 30, 59, 60, 500, 880 } do
+		local grown, seconds = 0, 0
+		while grown < 1410 do
+			grown += DayCycle.pace(start + seconds)
+			seconds += 1
+		end
+		if math.abs(seconds - DayCycle.growTime(1410, start)) > 1 then
+			return false
+		end
+	end
+	return true
+end)())
+
 print("-- on the screen")
 local rgb = roblox.Color3.fromRGB
 local air = { Density = 0.28, Color = rgb(206, 222, 238), Decay = rgb(176, 190, 214), Glare = 0.15, Haze = 1.35 }
+local sky: any = { SunAngularSize = 12, MoonAngularSize = 9 }
 local color = { TintColor = rgb(255, 250, 240) }
 local lighting: any = {
 	Brightness = 2.6,
@@ -63,6 +84,9 @@ local lighting: any = {
 }
 function lighting.FindFirstChild(_, name)
 	return ({ Atmosphere = air, ColorCorrection = color } :: any)[name]
+end
+function lighting.FindFirstChildOfClass()
+	return sky
 end
 local lamp: any = { Brightness = 1.4, attributes = { NightBrightness = 0.6 } }
 function lamp.IsA()
@@ -78,7 +102,7 @@ local cave = { on = false, left = nil :: any }
 local beat: any
 local services: any = {
 	Lighting = lighting,
-	ReplicatedStorage = { WaitForChild = function()
+	ReplicatedStorage = { Shared = { Config = { UIArt = "UIArt" } }, WaitForChild = function()
 		return { WaitForChild = function()
 			return "DayCycle"
 		end }
@@ -97,6 +121,7 @@ local services: any = {
 }
 local modules: any = {
 	DayCycle = DayCycle,
+	UIArt = { Sky = { Sun = { id = "11" }, Moon = { id = "" } } },
 	PhoneMode = { level = function()
 		return 0
 	end },
@@ -125,6 +150,8 @@ luau.load(fs.readFile("src/client/DayNight.luau"), {
 		end,
 	},
 })().start()
+
+check("a picture that is uploaded hangs in the sky, one that is not leaves Roblox's own", sky.SunTextureId == "rbxassetid://11" and sky.MoonTextureId == nil and sky.MoonAngularSize == 9)
 
 local function at(seconds: number)
 	serverTime = 1e9 - 1e9 % DayCycle.LENGTH + seconds

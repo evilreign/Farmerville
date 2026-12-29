@@ -33,7 +33,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 
 ### Day and night
 
-A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for every player. `default.project.json` sets how the day looks, `src/client/DayNight.luau` how that changes at sunrise, sunset and night. Check: `lune run tests/day_cycle/check.luau`
+A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for every player. `default.project.json` sets how the day looks, `src/client/DayNight.luau` how that changes at sunrise, sunset and night. For the first minute after sunrise animals at home make their items twice as fast (`src/client/UI/MorningBonus.luau` shows it). Check: `lune run tests/day_cycle/check.luau`
 
 ### Controls
 

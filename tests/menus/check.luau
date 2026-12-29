@@ -390,7 +390,9 @@ local env = {
 	game = setmetatable({ GetService = function(_, name)
 		return services[name] or {}
 	end }, {}),
-	workspace = { CurrentCamera = camera, GetPropertyChangedSignal = camera.GetPropertyChangedSignal, FindFirstChild = function() end, Raycast = function() end },
+	workspace = { CurrentCamera = camera, GetPropertyChangedSignal = camera.GetPropertyChangedSignal, FindFirstChild = function() end, Raycast = function() end, GetServerTimeNow = function()
+		return serverTime
+	end },
 	RaycastParams = { new = function()
 		return {}
 	end },
@@ -584,7 +586,10 @@ local function look(name: string, screen, guis: { string })
 		local root = playerGui[gui].Root
 		why = why or pale(root) or stretched(root) or cutOff(root)
 		local tree = dump(root)
-		tree.full = playerGui[gui].IgnoreGuiInset
+		local known, full = pcall(function() -- newer versions of Lune don't know its default
+			return playerGui[gui].IgnoreGuiInset
+		end)
+		tree.full = known and full
 		table.insert(roots, tree)
 	end
 	check(name, why == nil, why)
@@ -1650,6 +1655,7 @@ do
 		local opened = 0
 		loaded["src/client/UI/Hud"] = nil
 		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
+		handlers.Heartbeat = nil
 		load("src/client/UI/Hud").init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
@@ -1668,11 +1674,65 @@ do
 		look(name .. "_gamepad", screen, { "FV_Hud" })
 		lastInput = Enum.UserInputType.MouseMovement
 		send("input/LastInputTypeChanged", lastInput)
+		-- The morning bonus: a sign in the corner for a minute, and its words on pointing or a tap.
+		loaded["src/client/UI/MorningBonus"], loaded["src/client/UI/AnimalPanel"] = nil, nil
+		local free = true
+		load("src/client/UI/MorningBonus").start(function()
+			return free
+		end)
+		local sign, words = find(playerGui.FV_MorningBonus, "MorningBonus"), find(playerGui.FV_MorningWords, "MorningWords")
+		check(name .. ": its words lie over the rest", playerGui.FV_MorningWords.DisplayOrder > 50)
+		check(name .. ": no morning bonus by day", not sign.Visible and not words.Visible)
+		local before = serverTime
+		serverTime = 900 * 2 + 8
+		send("Heartbeat", 1)
+		check(name .. ": the morning bonus counts down", sign.Visible and not words.Visible and find(sign, "Time").Text == "0:52", find(sign, "Time").Text)
+		if screen == PC then
+			fire(sign, "MouseEnter")
+			check(name .. ": pointing at it says what it does", words.Visible)
+		else
+			lastInput = Enum.UserInputType.Touch
+			fire(sign, "MouseEnter")
+			fire(sign, "Activated")
+			check(name .. ": a tap says what it does", words.Visible)
+		end
+		look(name .. "_morning", screen, { "FV_Hud", "FV_MorningBonus", "FV_MorningWords" })
+		if screen == PC then
+			fire(sign, "MouseLeave")
+		else
+			send("Heartbeat", 7)
+			lastInput = Enum.UserInputType.MouseMovement
+		end
+		check(name .. ": and the words go away again", sign.Visible and not words.Visible)
+		free = false
+		send("Heartbeat", 1)
+		check(name .. ": not while something else needs the corner", not sign.Visible)
+		free = true
+		send("Heartbeat", 1)
+		if screen == PC then
+			local Panel = load("src/client/UI/AnimalPanel")
+			Panel.show(cow)
+			local panel = find(playerGui, "AnimalPanel")
+			check("an animal's panel stands above it", panel.Position.Y.Offset <= -72, panel.Position.Y.Offset)
+			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_MorningBonus", "FV_AnimalPanel" })
+			serverTime = 900 * 2 + 61
+			send("Heartbeat", 1)
+			check("and comes down when it is gone", panel.Position.Y.Offset == -16, panel.Position.Y.Offset)
+			Panel.hide()
+		end
+		serverTime = 900 * 2 + 61
+		send("Heartbeat", 1)
+		check(name .. ": after a minute it is gone", not sign.Visible)
+		serverTime = before
+		playerGui.FV_MorningBonus:Destroy()
+		playerGui.FV_MorningWords:Destroy()
+		loaded["src/client/UI/AnimalPanel"] = AnimalPanel -- the one that the rest here uses
 		Menu.open()
 		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
 		Window.close()
 	end
 	playerGui.FV_Hud:Destroy()
+	handlers.Heartbeat = nil
 	stubs["src/client/UI/Hud"] = keep
 	on(PC)
 end
