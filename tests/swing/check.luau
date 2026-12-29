@@ -138,6 +138,28 @@ local a, b, c = player(), player(), player()
 busy[a], rides[b], guest[c] = true, {}, true
 check("not during a minigame, riding, or behind a rider", not sits(a) and not sits(b) and not sits(c))
 
+-- Its gold light: the real settings, on pretend instances
+local fx = run("src/shared/Models/DecorFx/Garden.luau", {
+	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange, ColorSequence = roblox.ColorSequence,
+}).deco_golden_maple
+local lamps, wrong = 0, nil
+for _, one in fx do
+	for _, class in { "PointLight", "ParticleEmitter" } do
+		if one[class] then
+			lamps += if class == "PointLight" then 1 else 0
+			local inst: any = roblox.Instance.new(class :: any)
+			for name, value in one[class] do
+				local fine2, why = pcall(function()
+					inst[name] = value
+				end)
+				wrong = wrong or (if fine2 then nil else name .. ": " .. tostring(why))
+			end
+		end
+	end
+	wrong = wrong or (if one.on == "Body" then nil else "on " .. tostring(one.on))
+end
+check("the gold light has only real settings, and two lamps at most", wrong == nil and lamps == 2, wrong)
+
 if failed > 0 then
 	error(failed .. " failed")
 end
