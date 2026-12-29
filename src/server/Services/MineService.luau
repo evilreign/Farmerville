@@ -1,5 +1,5 @@
 -- MineService: the way into World 2. A player digs out the abandoned mine at the end of World 1
--- (World1Layout.MINE), goes down it into World 2's first zone, and links the dead portal there.
+-- (World1Layout.MINE), comes out of the tunnel behind World 2's hub, and links the dead portal there.
 -- From then on every world portal takes them to World 2. Both steps are saved for each player
 -- (PlayerData `unlocks`), and what is dug out is only gone on their own screen
 -- (client/AbandonedMine.luau, client/LinkPortal.luau).
@@ -129,7 +129,7 @@ Net.register("EnterMine", function(player)
 		return Net.fail("The way in is still buried.")
 	end
 	local spots = TravelService.spots(MineService.WORLD)
-	local ok, message = TravelService.travel(player, MineService.WORLD, spots and spots.linkArrival)
+	local ok, message = TravelService.travel(player, MineService.WORLD, spots and spots.entry)
 	if not ok then
 		return Net.fail(message :: string)
 	end
@@ -140,13 +140,13 @@ Net.register("LinkPortal", function(player, payload)
 	local worldId = Net.check.int(payload.worldId, 0, 100)
 	local world = worldId and Worlds.get(worldId)
 	local spots = worldId and TravelService.spots(worldId)
-	if not (world and world.unlock and spots and spots.link) then
+	if not (world and world.unlock and spots) then
 		return Net.fail("There is nothing to link there.")
 	elseif not PlayerData.isLoaded(player) then
 		return Net.fail("Your farm is still loading.")
 	elseif not TravelService.mayVisit(player, world.id) then
 		return Net.fail(world.name .. " isn't open yet.")
-	elseif not near(player, spots.link.Position) then
+	elseif not near(player, spots.portal.Position) then
 		return Net.fail("Walk up to the portal first.")
 	end
 	PlayerData.get(player).unlocks[world.unlock] = true

@@ -16,10 +16,9 @@
 --                            stands in). "Gate" is the invisible part with the
 --                            ProximityPrompt "PortalPrompt". Sub-models Swirl1..3
 --                            and Orbit1..2 are tagged FV_Spin (client Animator).
---   LinkPortal_<worldId>     a second portal, at LINK_PORTAL_CFRAME in the world's layout.
---                            The same, with the attribute Link: the unlock (Worlds.UNLOCKS)
---                            a player gets by linking it. Until then the client shows it
---                            dead (client/LinkPortal.luau)
+--                            In a world that has to be opened first it has the attribute
+--                            Link: the unlock (Worlds.UNLOCKS) a player gets by linking it.
+--                            Until then the client shows it dead (client/LinkPortal.luau)
 --   TicketBooth_<worldId>_<zone>    the booth
 --   TicketSeller_<worldId>_<zone>   Tilly, attributes WorldId and Zone; prompt
 --                            "TicketPrompt" on HumanoidRootPart
@@ -149,7 +148,7 @@ local HERE = "You are in "
 
 local function buildPortal(worldId: number, cf: CFrame, parent: Instance, link: string?): Model
 	local model = Booth.spawnAsset("Portal", "Portal_Arch", cf, "Stone", "Crystals") or partArch(cf)
-	model.Name = (if link then "LinkPortal_" else "Portal_") .. worldId
+	model.Name = "Portal_" .. worldId
 	model:SetAttribute("Link", link)
 	model:SetAttribute("FV_Object", true)
 	model:SetAttribute("WorldId", worldId)
@@ -350,24 +349,28 @@ local function buildSellers(worldId: number, parent: Instance)
 end
 
 local function buildArch(worldId: number, parent: Instance)
-	local spots = TravelService.spots(worldId)
+	local world, spots = Worlds.get(worldId), TravelService.spots(worldId)
 	if spots then
-		buildPortal(worldId, Booth.onGround(spots.portal, 6), parent)
+		buildPortal(worldId, Booth.onGround(spots.portal, 6), parent, world and world.unlock)
 	end
 end
 
-local function buildLink(worldId: number, parent: Instance)
+-- A portal from an older bake that isn't what buildArch makes now: World 2 had one in the middle of
+-- its hub that always worked, and one to link in its first zone.
+local function isOld(portal: Model): boolean
+	local worldId = portal:GetAttribute("WorldId")
 	local world, spots = Worlds.get(worldId), TravelService.spots(worldId)
-	if world and world.unlock and spots and spots.link and not parent:FindFirstChild("LinkPortal_" .. worldId) then
-		buildPortal(worldId, Booth.onGround(spots.link, 6), parent, world.unlock)
+	if not (world and world.unlock and spots) then
+		return false
 	end
+	local off = portal:GetPivot().Position - spots.portal.Position
+	return portal:GetAttribute("Link") ~= world.unlock or Vector3.new(off.X, 0, off.Z).Magnitude > 6
 end
 
 function Portal.build(world: Instance): Folder
 	local folder = Build.folder("Portal", world)
 	for _, info in Worlds.LIST do
 		buildArch(info.id, folder)
-		buildLink(info.id, folder)
 		buildSellers(info.id, folder)
 	end
 	return folder
@@ -400,9 +403,11 @@ function Portal.ensure()
 	local have: { [number]: boolean } = {}
 	for _, portal in CollectionService:GetTagged(Portal.TAG) do
 		if portal:IsDescendantOf(Workspace) then
-			if not portal:GetAttribute("Link") then
-				have[portal:GetAttribute("WorldId") :: number] = true
+			if portal:IsA("Model") and isOld(portal) then
+				portal:Destroy()
+				continue
 			end
+			have[portal:GetAttribute("WorldId") :: number] = true
 			renameSign(portal)
 		end
 	end
@@ -416,7 +421,6 @@ function Portal.ensure()
 			if not have[info.id] then
 				buildArch(info.id, folder)
 			end
-			buildLink(info.id, folder)
 			buildSellers(info.id, folder)
 		end
 	end

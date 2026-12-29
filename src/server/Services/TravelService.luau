@@ -43,9 +43,8 @@ local TravelService = {}
 TravelService.PORTAL_REACH = 40 -- studs from the portal a trip can start
 TravelService.STREAM_TIMEOUT = 6 -- longest wait for the destination to stream in
 
--- link: a second portal, which players link to unlock the world; linkArrival: where they come
--- in before they have.
-export type Spots = { arrival: CFrame, portal: CFrame, link: CFrame?, linkArrival: CFrame? }
+-- entry: where players come in who don't come by portal (World 2: out of the mine).
+export type Spots = { arrival: CFrame, portal: CFrame, entry: CFrame? }
 
 -- Where a world's portal and arrival spot are (nil: no such world yet).
 function TravelService.spots(worldId: number): Spots?
@@ -55,7 +54,7 @@ function TravelService.spots(worldId: number): Spots?
 	local module = Config:FindFirstChild("World" .. worldId .. "Layout")
 	if module then
 		local layout = require(module) :: any
-		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME, link = layout.LINK_PORTAL_CFRAME, linkArrival = layout.LINK_ARRIVAL_CFRAME }
+		return { arrival = layout.ARRIVAL_CFRAME, portal = layout.PORTAL_CFRAME, entry = layout.ENTRY_ARRIVAL_CFRAME }
 	end
 	return nil
 end
@@ -236,10 +235,7 @@ Net.register("UsePortal", function(player, payload)
 	end
 	local _, root = rootOf(player)
 	local spots = TravelService.spots(here) :: Spots
-	local function near(portal: CFrame?): boolean
-		return root ~= nil and portal ~= nil and (root.CFrame.Position - portal.Position).Magnitude <= TravelService.PORTAL_REACH
-	end
-	if not near(spots.portal) and not near(spots.link) then
+	if not root or (root.CFrame.Position - spots.portal.Position).Magnitude > TravelService.PORTAL_REACH then
 		return Net.fail("Walk up to the portal first.")
 	end
 	local world = Worlds.get(worldId)
