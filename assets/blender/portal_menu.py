@@ -6,8 +6,8 @@ Run (Blender 5.x as a Python module):
     python assets/blender/portal_menu.py --fast                # few samples, for iteration
     python assets/blender/portal_menu.py --loading             # the portal loading screen's -> assets/UI/Loading
 
-  World_0 .. World_3   what you see through the portal: the farm world, World 1, and two
-                       worlds nobody has been to yet (round, 512 x 512)
+  World_0 .. World_3   what you see through the portal: the farm world, World 1, World 2,
+                       and a world nobody has been to yet (round, 512 x 512)
   Arch, ArchOff        the game's own stone portal from the front, awake and asleep. The
                        hole is see-through; its place is printed, for HOLE in PortalMenu.luau
   Swirl, SwirlRim      the portal's swirl, whole and only its outer rim (they turn in the game)
@@ -420,16 +420,90 @@ def disc(x, y, z, r, color, strength=1.0):
 
 
 def world_2():
-    def extra():
-        disc(18, 235, 82, 30, "ffc46b")
-        disc(18, 234, 82, 23, "fff0b8")
+    """World 2 in one look: glowcaps on the left, crystals and lava on the right, and the
+    golden city shining at the far end of the cave."""
+    reset(SCENE, 96, False)
+    sky("ffc47a", "2a1c55", 0.0)
+    nt = bpy.context.scene.world.node_tree
+    ramp = next(n for n in nt.nodes if n.type == "VALTORGB").color_ramp
+    ramp.elements[0].position = 0.4
+    for at, color in ((0.58, "b0688f"), (0.76, "4b3280")):
+        ramp.elements.new(at).color = srgb(color)
+    light = next(n for n in nt.nodes if n.type == "BACKGROUND" and not n.inputs[0].is_linked)
+    light.inputs[0].default_value, light.inputs[1].default_value = srgb("b9b4ff"), 0.75
+    sun("ffe6c4", 2.6, (50, 0, -32), 10)
 
-    unknown("World_2", "ffd08a", "d8552a", [
-        ("f0a05a", [(ROCKS, "W1_RedCliff_A", (-70, 200), 2.2, 0, 0), (LODGE, "W1_RockArch", (56, 205), 1.7, 0, 2)]),
-        ("cf6f3c", [(LODGE, "W1_RedSpire", (-26, 120), 2.0, 0, 0), (LODGE, "W1_BalancedRed", (52, 118), 2.3, 0, 2), (LODGE, "W1_RedSpire", (-62, 125), 1.5, 90, 0)]),
-        ("8f3f2a", [(DRY, "W1_Tree_Candelabra", (30, 55), 1.35, 0, 0), (DRY, "W1_Tree_DeadThorn", (-34, 52), 1.3, 0, 0)]),
-        ("4d1d1c", [("World1/W1_Wagon", "", (11, 10), 1.5, 90, 0.5), (DRY, "W1_Bush_Aloe", (-20, 8), 1.3, 0, 1), (DRY, "W1_Bush_Spear", (28, 6), 1.2, 0, 1)]),
-    ], extra)
+    def trail(y):
+        return 6 * math.sin(y * 0.04 + 0.4)
+
+    def h(x, y):
+        return 14 * max(0, (abs(x) - 26) / 60) ** 1.4 * max(0, min(1, (y - 5) / 40)) + 1.2 * noise.noise(Vector((x * 0.03, y * 0.03, 8)))
+
+    ground("3fae9c", "4a7fae", h, "d8bd92", trail, 3.8)
+
+    def put(pack, item, x, y, size, turn=0, sink=0.5):
+        place("World2/W2Pack_" + pack, item, (x, y), size, turn, h(x, y) - sink)
+
+    def glow(x, y, z, color, power, size=4):
+        lamp = bpy.data.lights.new("Glow", "POINT")
+        lamp.color, lamp.energy, lamp.shadow_soft_size = srgb(color)[:3], power, size
+        ob = bpy.data.objects.new("Glow", lamp)
+        ob.location = (x, y, z)
+        bpy.context.scene.collection.objects.link(ob)
+
+    # the cave: a rough vault, with rock and crystals hanging from it
+    def roof(x, y):
+        return 88 * math.sqrt(max(0.0, 1 - (x / 112) ** 2)) + 5 * noise.noise(Vector((x * 0.05, y * 0.05, 1)))
+
+    rows, ring = 46, 56
+    verts = []
+    for j in range(rows + 1):
+        y = 20 + j * 5.2
+        close = math.sqrt(max(0.0, 1 - max(0, (y - 190) / 69) ** 2))  # shut at the far end
+        for i in range(ring + 1):
+            a = math.pi * i / ring
+            x, z = 112 * math.cos(a) * close, 88 * math.sin(a) * close
+            k = 1 + 0.09 * noise.noise(Vector((x * 0.045, y * 0.045, z * 0.045))) + 0.05 * noise.noise(Vector((x * 0.13, y * 0.13, z * 0.13)))
+            verts.append((x * k, y, z * k - 2))
+    n = ring + 1
+    faces = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(rows) for i in range(ring)]
+    vault = add("Vault", verts, faces, material("Rock", "6b56a0", 0.95), False)
+    vault.visible_shadow = vault.visible_diffuse = False  # the light comes in from everywhere
+    for x, y, size in ((-52, 128, 1.1), (-27, 150, 1.5), (-8, 112, 0.9), (16, 140, 1.3), (38, 124, 1.2), (58, 150, 1.4), (4, 170, 1.2)):
+        place("World2/W2Pack_Zone5Spires", "W2_CrystalHangRock", (x, y), size, 40 * x, roof(x, y) - 14 * size)
+
+    # the golden city
+    put("Zone9Palace", "W2_GoldSunPalaceGate", -1, 178, 0.82)
+    put("Zone9Towers", "W2_GoldTower", -34, 160, 0.72)
+    put("Zone9Towers", "W2_GoldTower", 33, 162, 0.72)
+    glow(0, 130, 30, "ffcf7a", 90000, 12)
+    # the glowcap forest
+    put("Zone4Great", "W2_GlowGreatCap", -48, 92, 0.85)
+    put("Zone4Caps", "W2_GlowCap_B", -25, 58, 0.62)
+    put("Zone4Caps", "W2_GlowCap_D", -34, 40, 0.7, 20)
+    put("Zone4Caps", "W2_GlowCapYoung", -19, 14, 0.9)
+    put("Zone4", "W2_GlowTrailCaps", -21, 3, 0.9)
+    glow(-28, 34, 14, "6ff0ff", 9000)
+    # the crystals, and the lava behind them
+    put("Zone8Falls", "W2_LavaFalls", 58, 118, 0.8, -14)
+    put("Zone5Spires", "W2_CrystalSpireViolet", 41, 74, 0.72)
+    put("Zone5Spires", "W2_CrystalSpireRose", 29, 46, 0.55)
+    put("Zone5Spires", "W2_CrystalSpireCyan", 23, 72, 0.5)
+    put("Zone5", "W2_CrystalRock_B", 24, 10, 0.55, 20)
+    glow(28, 30, 12, "e58bff", 9000)
+    glow(48, 98, 20, "ff8a3c", 30000)
+    glow(0, 120, 62, "a58bff", 28000, 10)
+    # who lives there
+    animal("WoollyMammoth_Ginger", (-14, 46), 1.7, 32, h(-14, 46))
+    animal("TRex_Red", (17, 42), 2.2, -34, h(17, 42))
+    animal("GlowcapStag_MoonWhite", (-13.5, -3), 1.6, 42, h(-13.5, -3))
+    animal("Kosmoceratops_Teal", (13, -5), 1.4, -42, h(13, -5))
+    animal("Dodo_White", (-1.5, -15), 1.5, 20, h(-1.5, -15))
+    off = lambda x, y: abs(x - trail(y)) > 5 and all(math.hypot(x - a, y - b) > 6 for a, b in ((-13.5, -5), (13, -7)))  # noqa: E731
+    scatter("World2/W2Pack_Zone4", ["W2_GlowFernTuft", "W2_GlowSmallCaps"], 16, (-24, 0, -17, 6), off, 0.8, 9, h)
+    scatter("World2/W2Pack_Zone5", ["W2_CrystalGrass", "W2_CrystalShards"], 14, (0, 24, -17, 6), off, 1.0, 5, h)
+    camera((0, -50, 12), (0, 30, 14), 36)
+    save_scene("World_2")
 
 
 def world_3():
