@@ -511,7 +511,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean, fine: boolean?)
 	local status = if self.barnInWay
 		then string.format("  <font color=\"%s\">the barn is in the way</font>", HEX_BAD)
 		elseif not valid then string.format("  <font color=\"%s\">outside your land</font>", HEX_BAD) elseif not enough then string.format("  <font color=\"%s\">need more</font>", HEX_BAD) else ""
-	self.setLabel(string.format("%s studs  ·  %d section%s  ·  own %d%s", Util.round1(length), n, if n == 1 then "" else "s", owned, status))
+	self.setLabel(string.format("%s  ·  %d piece%s  ·  own %d%s", Util.length(length), n, if n == 1 then "" else "s", owned, status))
 end
 
 function FenceTool:click()
@@ -545,7 +545,7 @@ function FenceTool:click()
 	local owned = self.ctx.count(self.itemId)
 	if owned < self.sections then
 		local item = Catalog.get(self.itemId)
-		notify(string.format("You need %d sections of %s but have %d. Buy more at Fenwick's Fencing.", self.sections, if item then item.name else "fence", owned), "error")
+		notify(string.format("You need %d pieces of %s, but you only have %d. Get more from Fenwick!", self.sections, if item then item.name else "fence", owned), "error")
 		return
 	end
 	self.busy = true

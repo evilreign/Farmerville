@@ -321,7 +321,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 				local result = Net.call("AdminSpawnSized", { class = class, finish = if finish > 1 then finishes[finish] else nil })
 				api.setBusy(false)
 				if result.ok then
-					Notifications.show(string.format("%s (%s), %d studs away", result.label, AnimalInfo.sizeText(result.size), result.distance), "success")
+					Notifications.show(string.format("%s (%s), %s away", result.label, AnimalInfo.sizeText(result.size), Util.length(result.distance)), "success")
 				end
 			end,
 		})
