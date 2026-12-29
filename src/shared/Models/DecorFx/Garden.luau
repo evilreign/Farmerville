@@ -22,13 +22,21 @@ local HAZE = {
 	LockedToPart = true,
 }
 
+-- A little denser at the top, where fewer of them lie over each other.
+local TOP_HAZE = table.clone(HAZE)
+TOP_HAZE.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.76), NumberSequenceKeypoint.new(1, 1) })
+
 local maple: { { [string]: any } } = {
 	-- One lamp over the crown for the leaves, one under it for the boughs, the swing and the ground. No shadows.
-	{ name = "GoldAbove", on = "Body", at = CROWN + Vector3.new(0, 12, 0), PointLight = { Color = rgb(255, 204, 96), Range = 20, Brightness = 0.8 } },
+	{ name = "GoldAbove", on = "Body", at = CROWN + Vector3.new(0, 12, 0), PointLight = { Color = rgb(255, 204, 96), Range = 22, Brightness = 1.4 } },
 	{ name = "GoldBelow", on = "Body", at = CROWN - Vector3.new(0, 7, 0), PointLight = { Color = rgb(255, 196, 92), Range = 17, Brightness = 0.9 } },
-	{ name = "GoldHaze", on = "Body", at = CROWN + Vector3.new(0, 7, 0), ParticleEmitter = HAZE },
+	{ name = "GoldHaze", on = "Body", at = CROWN + Vector3.new(0, 9, 0), ParticleEmitter = TOP_HAZE },
 }
-for i = 0, 5 do -- and round the crown, just inside its edge
+for i = 0, 4 do -- round the top, up where the crown narrows
+	local a = (i + 0.5) / 5 * math.pi * 2
+	table.insert(maple, { name = "GoldHaze", on = "Body", at = CROWN + Vector3.new(math.cos(a) * 6, 6.5, math.sin(a) * 6), ParticleEmitter = TOP_HAZE } :: any)
+end
+for i = 0, 5 do -- and round its widest part, just inside the edge
 	local a = i / 6 * math.pi * 2
 	table.insert(maple, { name = "GoldHaze", on = "Body", at = CROWN + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8), ParticleEmitter = HAZE } :: any)
 end
