@@ -53,6 +53,7 @@ GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
 # BUMPY (and SPOTTED) a much shallower engraving.
 SPOTTED = {"Carbuncle", "GlowcapStag", "DireWolf", "WoollyRhino", "Yeti", "WoollyMammoth", "Griffin", "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium", "Skunk", "RedFox", "BighornSheep", "Cougar", "Wolverine", "Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
 BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_BighornWool", "Good_DodoEgg", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+RIMMED = {"Lion"}  # skin is painted on their eyeballs, round a black-rimmed eye
 # Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
 # tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
 SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16, "Crocodile": 8, "Sheep": 0,
@@ -182,10 +183,19 @@ def eye_spots(new, species):
     return radius, [np.array([head.x + x * forward, head.y - z * forward, head.z + y], np.float32) for x, y, z in eyes]
 
 
-def near_eyes(p, mask, paint, eyes, radius):
-    """1 on the eyes. At their rim only what isn't coloured like the skin beside it."""
+def near_eyes(p, mask, paint, eyes, radius, rimmed=False):
+    """1 on the eyes. At their rim only what isn't coloured like the skin beside it. rimmed: only the black and the
+    strong colour of the eye itself, not the pale fur round it or the lashes hidden in the brow."""
     keep = np.zeros(p.shape[:2], np.float32)
     for e in eyes:
+        if rimmed:
+            d = np.linalg.norm(p - e, axis=-1) / radius
+            high = np.abs(p[..., 2] - e[2]) / radius
+            black = np.clip((78 - paint @ np.array([0.3, 0.59, 0.11], np.float32)) / 24, 0, 1)
+            strong = np.clip((1 - paint.min(-1) / np.maximum(paint.max(-1), 1) - 0.6) / 0.08, 0, 1)
+            eye = np.maximum(np.maximum(black, strong), np.clip((0.4 - d) / 0.1, 0, 1))
+            keep = np.maximum(keep, eye * np.clip((1.05 - d) / 0.06, 0, 1) * np.clip((0.62 - high) / 0.06, 0, 1))
+            continue
         d = np.linalg.norm(p - e, axis=-1) / radius
         beside = mask & (d > 1.3) & (d < 1.9)
         skin = np.median(paint[beside], 0) if beside.any() else np.array([128, 128, 128])
@@ -632,7 +642,7 @@ def bake_animal(variant, stones=True):
         dark = geo[4] & (rgb.sum(-1) < 110)
         eyes = [geo[0][dark & (np.linalg.norm(geo[0] - e, axis=-1) < radius * 2.2)].mean(0) for e in eyes]
         print("  hog eyes", eyes, flush=True)
-    keep = near_eyes(geo[0], geo[4], rgb, eyes, radius)
+    keep = near_eyes(geo[0], geo[4], rgb, eyes, radius, variant.split("_")[0] in RIMMED)
     species = variant.split("_")[0]
     painted = rgb
     if species in PLAIN:

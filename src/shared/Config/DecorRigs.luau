@@ -217,13 +217,13 @@ return {
 		},
 	},
 	deco_greenhouse = {
-		height = 12.8,
+		height = 13.36,
 		plain = { Glass = Color3.fromRGB(206, 236, 238), GlassL = Color3.fromRGB(206, 236, 238), GlassR = Color3.fromRGB(206, 236, 238) },
 		idle = "Garden_Greenhouse_Idle",
 		joints = {
-			{ "VentL", "HumanoidRootPart", Vector3.new(3.2, 11.02, 0.07) },
-			{ "VentR", "HumanoidRootPart", Vector3.new(-3.2, 11.02, 0.31) },
-			{ "GreenBasket", "HumanoidRootPart", Vector3.new(0, 10.6, 0.19) },
+			{ "VentL", "HumanoidRootPart", Vector3.new(3.2, 12.12, 0.114) },
+			{ "VentR", "HumanoidRootPart", Vector3.new(-3.2, 12.12, 0.354) },
+			{ "GreenBasket", "HumanoidRootPart", Vector3.new(0, 11.7, 0.234) },
 		},
 		welds = { { "GlassL", "VentL" }, { "GlassR", "VentR" } },
 	},

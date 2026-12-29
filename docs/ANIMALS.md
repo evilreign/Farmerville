@@ -137,11 +137,11 @@ plus any `Scene` or `Armature` models in Workspace.
 
 ### The rooster race's chickens
 
-The 17 `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
+The 35 `RaceChicken_*.glb` files in `assets/Animals/` are the other roosters of the rooster race
 (docs/TRAINING.md). Import and sort them like the others. They use the chicken's rig and play the
 `Chicken_*` clips, so they have no clips of their own. `Animals.RACERS` keeps them out of the wild
 and out of `Animals.list()`. Until they are imported a white chicken runs instead.
-`assets/blender/race_chickens.py` makes them.
+`assets/blender/race_chickens.py` makes those of World 1 and `race_w2.py` the 18 of World 2.
 
 ### The jungle animals of Zone 6
 
