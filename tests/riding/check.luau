@@ -887,7 +887,12 @@ do
 				look = fn
 			end },
 		}
-		local clock = 0
+		local clock, made, faced = 0, {}, nil
+		everyone[me].GetAttributeChangedSignal = function()
+			return { Connect = function(_, fn)
+				faced = fn
+			end }
+		end
 		local One = luau.load(fs.readFile("src/client/Riding.luau"), {
 			debugName = "Riding",
 			environment = {
@@ -904,8 +909,9 @@ do
 				Enum = roblox.Enum,
 				Vector3 = Vector3,
 				CFrame = CFrame,
-				Instance = { new = function()
-					return { Destroy = function() end }
+				Instance = { new = function(class)
+					made[class] = { Destroy = function() end }
+					return made[class]
 				end },
 				task = { delay = function() end },
 				os = { clock = function()
@@ -1003,6 +1009,16 @@ do
 		end
 		if me ~= 1 then
 			check("  a feed bag in the driver's hands stays over the seat", everyone[1].bag.Priority == Priority.Action4)
+		end
+		if me == 1 then
+			local before = everyone[me].GetAttribute
+			everyone[me].GetAttribute = function(self, name)
+				return if name == Riding.FACING then roblox.Vector2.new(2, clock) else before(self, name)
+			end
+			faced()
+			look(dt)
+			local ahead = made.AlignOrientation.CFrame.LookVector
+			check("  moved by the server, the animal keeps the way it was put", near(math.atan2(-ahead.X, -ahead.Z), 2), ahead)
 		end
 		return worst, swing, count
 	end
