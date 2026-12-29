@@ -25,14 +25,14 @@ Changelog.LIST = {
 		lines = {
 			"The sun sets after 10 minutes, and the moon is out for 5.",
 			"Early bird! Items come 2x as fast in the first minute of the day.",
+			"A grand new fountain stands in the middle of the market.",
 			"New settings: volume, less motion, shadows and lower graphics.",
 			"Visit World 1 again through the mine at the start of World 2.",
 			"Animals a little above your level are easier to catch.",
 			"Bull rides move less, and you can see other riders' hot streaks.",
-			"Click an animal to see how soon you can harvest.",
-			"The bar at the bottom shows how full your bucket is.",
+			"See how full your bucket is, and how soon an animal is ready.",
 			"Take an advertised item out again at Hank's order board.",
-			"Dragon paths light up together, and feed bags name their rarity.",
+			"Dragon paths light up together, and loading screens are sharper.",
 		},
 	},
 	{
