@@ -1,7 +1,8 @@
 -- The tutorial's note at the top of the screen: which step it is and what to do, in a few
 -- large words. A gold rim beats round it, and it pops when there is something new to do.
---   TutorialCard.show({ step?, text, detail?, picture?, animals?, button?, onButton?, onClose?, right? })
---       step: "3 of 11"; picture: a name from KeyPictures; animals: for AnimalRow, in its place;
+--   TutorialCard.show({ step?, text, detail?, picture?, animals?, choices?, onPick?, button?, onButton?, onClose?, right? })
+--       step: "3 of 12"; picture: a name from KeyPictures; animals: for AnimalRow, in its place;
+--       choices: for PickRow, in its place too; onPick(id): one of them was pressed;
 --       onClose: it has an X; right: how far right it may go, in the units of C.screen
 --   TutorialCard.bounds() -> { left, right, bottom }?   of the note, in pixels
 --   TutorialCard.hide()
@@ -21,6 +22,7 @@ local DockLayout = require(script.Parent.DockLayout)
 local KeyPictures = require(script.Parent.KeyPictures)
 local LevelBars = require(script.Parent.LevelBars)
 local Notifications = require(script.Parent.Notifications)
+local PickRow = require(script.Parent.PickRow)
 
 local TutorialCard = {}
 
@@ -35,34 +37,43 @@ local GAP = 12 -- from the note to the messages under it
 local TIP_TOP, TIP_WIDTH = 130, 760
 local SHORT, SHORT_TOP = 750, 14 -- lower than this is short
 
-export type Note = { step: string?, text: string, detail: string?, picture: string?, animals: { AnimalRow.Entry }?, button: string?, onButton: (() -> ())?, onClose: (() -> ())?, right: number? }
+export type Note = { step: string?, text: string, detail: string?, picture: string?, animals: { AnimalRow.Entry }?, choices: { PickRow.Choice }?, onPick: ((id: string) -> ())?, button: string?, onButton: (() -> ())?, onClose: (() -> ())?, right: number? }
 
 type Card = { gui: ScreenGui, note: Frame, close: GuiObject, tag: GuiObject, scale: UIScale, step: TextLabel, text: TextLabel, detail: TextLabel, picture: Frame, buttonFrame: GuiObject, button: any }
 local card: Card? = nil
 local pressed: () -> () = function() end
 local closed: () -> () = function() end
+local picked: (id: string) -> () = function() end
 local limit: number? = nil
-local hasAnimals = false
+local hasRow = false -- of animals or choices
 local said = "" -- the last thing to do, without its numbers: those count down
 
 local drawn: string? = nil -- the picture that is on it
 local clearPicture: () -> () = function() end
 
-local function setPicture(c: Card, name: string?, animals: { AnimalRow.Entry }?)
+local function setPicture(c: Card, name: string?, animals: { AnimalRow.Entry }?, choices: { PickRow.Choice }?)
 	local key = name
 	if animals then
 		key = "animals"
 		for _, animal in animals do
 			key = string.format("%s %s %s", key :: string, animal.species, animal.line)
 		end
+	elseif choices then
+		key = "choices"
+		for _, choice in choices do
+			key = string.format("%s %s %d", key :: string, choice.id, choice.tier)
+		end
 	end
 	if drawn == key then
 		return
 	end
 	clearPicture()
-	c.picture.Size = UDim2.new(1, 0, 0, if animals then AnimalRow.HEIGHT else KeyPictures.HEIGHT)
+	c.picture.Size = UDim2.new(1, 0, 0, if animals then AnimalRow.HEIGHT elseif choices then PickRow.HEIGHT else KeyPictures.HEIGHT)
 	clearPicture = if animals
 		then AnimalRow.draw(animals, c.picture)
+		elseif choices then PickRow.draw(choices, function(id)
+			picked(id)
+		end, c.picture)
 		elseif name then KeyPictures.draw(name, c.picture)
 		else function() end
 	drawn = key
@@ -144,8 +155,8 @@ end
 
 local function arrange(c: Card)
 	local size = c.gui.AbsoluteSize / C.currentScale
-	-- With animals it reaches down to Rebirth and Shop on a phone held upright: beside them, then.
-	local right = if hasAnimals then math.min(limit or math.huge, size.X - DockLayout.RIGHT_CLEAR) else limit
+	-- With a row of pictures it reaches down to Rebirth and Shop on a phone held upright: beside them, then.
+	local right = if hasRow then math.min(limit or math.huge, size.X - DockLayout.RIGHT_CLEAR) else limit
 	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT, right)
 	c.note.Position = UDim2.fromOffset(place.middle, place.top)
 	c.note.Size = UDim2.fromOffset(place.width, 0)
@@ -161,7 +172,8 @@ function TutorialCard.show(note: Note)
 	pressed = note.onButton or function() end
 	closed = note.onClose or function() end
 	limit = note.right
-	hasAnimals = note.animals ~= nil
+	picked = note.onPick or function() end
+	hasRow = note.animals ~= nil or note.choices ~= nil
 	c.close.Visible = note.onClose ~= nil
 	c.step.Size = UDim2.new(1, if note.onClose then -CLOSE - 4 else 0, 1, 0)
 	c.gui.Enabled = true
@@ -175,7 +187,7 @@ function TutorialCard.show(note: Note)
 	c.text.Text = note.text
 	c.detail.Visible = note.detail ~= nil
 	c.detail.Text = note.detail or ""
-	setPicture(c, note.picture, note.animals)
+	setPicture(c, note.picture, note.animals, note.choices)
 	c.buttonFrame.Visible = note.button ~= nil
 	if note.button then
 		c.button.setText(note.button)

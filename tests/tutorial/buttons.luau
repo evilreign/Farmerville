@@ -18,7 +18,8 @@ local WRITTEN = {
 	["src/client/UI/PortalMenu.luau"] = { 'name = "WorldPortal"', 'Name = "Go"', '"Travel"' },
 	["src/client/UI/TradingUI.luau"] = { 'Name = "Choice" .. order', "choice(column, 3," },
 	["src/client/UI/Window.luau"] = { "name = def.name", "holder = holder" },
-	["src/client/Training/TrainingUI.luau"] = { 'card("TrainingSignUp"', 'card("TrainingResult"', 'Name = "Start"', 'Name = "Done"' },
+	["src/client/Training/TrainingUI.luau"] = { 'card("TrainingSignUp"', 'card("TrainingResult"', 'Name = "Start"', 'Name = "Done"', 'Name = "Upgrade"' },
+	["src/client/UI/UpgradeUI.luau"] = { "card(parent, line.id, order, count)", 'Name = "Buy"' },
 	["src/client/UI/Hud.luau"] = { 'hudButton(stack, "Home"', 'hudButton(stack, "Market"', 'hudButton(stack, "Inventory"' },
 }
 
