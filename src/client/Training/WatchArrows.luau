@@ -1,13 +1,11 @@
 --!strict
--- The arrows over other players while they train, for everyone who watches.
+-- The arrows over other players while they ride a bull, for everyone who watches.
 --
---   WatchArrows.race(root) -> race     over a runner (RaceWatch)
---       race.press(button)             the arrow of a button of RoosterRace pops up, then fades
 --   WatchArrows.ride(pad) -> ride      over a bull (BullLook)
 --       ride.show(sim, pos, marks)     every frame: the arrows to come drop towards the rider, and
 --                                      each one bursts as its buck lands. Under them a star for
 --                                      every buck they rode and an X for every one they missed
---   both have destroy()
+--       ride.destroy()
 --
 -- The pictures are the discs of the ride's own screen (Ride in Shared/Config/UIArt.luau).
 -- They are as large as things in the world, so they shrink with distance.
@@ -19,7 +17,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UIArt = require(Shared.Config.UIArt)
 local BullRide = require(Shared.Training.BullRide)
-local RoosterRace = require(Shared.Training.RoosterRace)
 
 local Art = require(script.Parent.Parent.UI.Art)
 local C = require(script.Parent.Parent.UI.Components)
@@ -29,12 +26,7 @@ local WatchArrows = {}
 
 WatchArrows.SEE = 130 -- studs from the camera
 
-local RACE_DISCS = { [RoosterRace.LEFT] = "DiscLeft", [RoosterRace.RIGHT] = "DiscRight", [RoosterRace.JUMP] = "DiscUp" }
 local RIDE_DISCS = { [BullRide.LEFT] = "DiscLeft", [BullRide.RIGHT] = "DiscRight", [BullRide.UP] = "DiscUp", [BullRide.DOWN] = "DiscDown" }
-
--- Over a runner, in studs.
-local RACE_SIZE, RACE_UP = 3.2, 5.6
-local STAYS, FADES = 0.35, 0.25 -- seconds
 
 -- Over a bull, in studs: the board, and how high its middle is above the mat.
 local RIDE_SIZE, RIDE_UP = Vector2.new(5, 8.5), 14.6
@@ -63,37 +55,6 @@ local function disc(parent: Instance, name: string, size: number): ImageLabel?
 		Size = UDim2.fromScale(size, size),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	})
-end
-
-export type Race = { root: BasePart, press: (button: number) -> (), destroy: () -> () }
-
-function WatchArrows.race(root: BasePart): Race
-	local gui = board("FV_WatchRace", root, UDim2.fromScale(RACE_SIZE, RACE_SIZE))
-	gui.StudsOffsetWorldSpace = Vector3.new(0, RACE_UP, 0)
-	local shown: ImageLabel? = nil
-	return {
-		root = root,
-		press = function(button)
-			if shown then
-				shown:Destroy()
-			end
-			local label = disc(gui, RACE_DISCS[button], 0.5)
-			shown = label
-			if not label then
-				return
-			end
-			Theme.tween(label, 0.12, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
-			task.delay(STAYS, function()
-				if shown == label then
-					Theme.tween(label, FADES, { ImageTransparency = 1 })
-				end
-			end)
-		end,
-		destroy = function()
-			shown = nil
-			gui:Destroy()
-		end,
-	}
 end
 
 export type Ride = { show: (sim: BullRide.Sim, pos: number, marks: string) -> (), destroy: () -> () }

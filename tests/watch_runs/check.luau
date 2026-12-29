@@ -2,8 +2,8 @@
 --   lune run tests/watch_runs/check.luau
 -- 1. A place on the oval and how far along it is are each other's opposite.
 -- 2. From the character's place alone, as it reaches another screen (20 times a second, late, and
---    smoothed), a watcher gets the arrows of the buttons that were pressed, and what was hit.
--- 3. That also goes on over the line on Auto, and for somebody who starts to watch halfway.
+--    smoothed), a watcher sees what was hit. No arrows show over a racer.
+-- 3. What they pass stays up for a while, also over the line on Auto and after the finish.
 -- 4. The obstacles of a few racers show, and nothing is left behind afterwards.
 -- 5. Over a bull, each arrow is the button to press and bursts as the buck lands.
 local fs = require("@lune/fs")
@@ -85,7 +85,6 @@ local services: { [string]: any } = {
 	end } },
 	UserInputService = { TouchEnabled = false },
 }
-local popped = {}
 local stubs: { [string]: any } = {
 	["src/shared/AnimalNav"] = { ground = function()
 		return 2
@@ -110,9 +109,6 @@ local stubs: { [string]: any } = {
 		label.picture, label.Parent = picture, parent
 		for key, value in props do
 			label[key] = value
-		end
-		if parent.Name == "FV_WatchRace" then
-			table.insert(popped, picture)
 		end
 		return label
 	end },
@@ -221,9 +217,9 @@ local function newRacer(tier: number, careless: number, seed: number)
 	local character, root = make("Model"), make("Part")
 	racer.Character, character.HumanoidRootPart = character, root
 	local sim = RoosterRace.new(seed, tier)
-	local self = { player = racer, root = root, sim = sim, pressed = {}, hits = 0, corn = 0, races = 1, decided = {}, trail = {}, wait = 0 }
+	local self = { player = racer, root = root, sim = sim, hits = 0, corn = 0, races = 1, decided = {}, trail = {}, wait = 0 }
 	local function tell(token: number, rolling: boolean, began: number)
-		racer.attributes = { Race = token, RaceTier = tier, RaceSeed = self.sim.seed, RaceRolling = rolling, RaceBegan = began }
+		racer.attributes = { Race = token, RaceTier = tier, RaceSeed = self.sim.seed, RaceNext = self.sim.seed + 1, RaceRolling = rolling, RaceBegan = began }
 	end
 	tell(1, false, clock + COUNTDOWN)
 	self.began = clock + COUNTDOWN
@@ -268,9 +264,6 @@ local function newRacer(tier: number, careless: number, seed: number)
 		end
 		while self.sim.tick * Config.TICK < clock - self.began and not self.sim.done do
 			local press = decide()
-			if press then
-				table.insert(self.pressed, press)
-			end
 			self.sim:step(press)
 			for _, event in self.sim.events do
 				if event.kind == "corn" then
@@ -307,8 +300,15 @@ local function newRacer(tier: number, careless: number, seed: number)
 end
 
 
-local NAMES = { [UIArt.Ride.DiscLeft] = RoosterRace.LEFT, [UIArt.Ride.DiscRight] = RoosterRace.RIGHT, [UIArt.Ride.DiscUp] = RoosterRace.JUMP }
 -- Counts what falls over and what is taken, by looking at the models.
+local function things(): number
+	return count("Model", "Hurdle") + count("Model", "Bale") + count("Model", "Mud") + count("Model", "Boost") + count("Model", "Roller")
+end
+-- Also how soon after they are passed the first of them goes: `soonest`, in seconds.
+local passed: { [any]: number } = {}
+local soonest = math.huge
+local known: { [any]: boolean } = {}
+local nearest = math.huge -- how close to a racer something appeared, once they had set off
 local function watch(racers: { any }, seconds: number, auto: boolean, from: number?): (number, number)
 	local most, tumbled = 0, 0
 	local down: { [any]: boolean } = {}
@@ -322,80 +322,82 @@ local function watch(racers: { any }, seconds: number, auto: boolean, from: numb
 		if not from or clock - began >= from then
 			frame(1 / 60)
 		end
-		local things = 0
+		for t, at in passed do
+			if not alive[t] then
+				soonest = math.min(soonest, clock - at)
+				passed[t] = nil
+			end
+		end
+		if #racers == 1 then
+			local racer = racers[1]
+			local running = clock - racer.began > 1 or racer.races > 1
+			local here = Layout.trackDistance(racer.root.Position.X, racer.root.Position.Z)
+			for t in alive do
+				if (t.Name == "Hurdle" or t.Name == "Bale" or t.Name == "Mud") and t.Pivot and not known[t] then
+					known[t] = true
+					if running and not from then
+						nearest = math.min(nearest, (Layout.trackDistance(t.Pivot.Position.X, t.Pivot.Position.Z) - here) % Layout.TRACK_LENGTH)
+					end
+				end
+			end
+			local at = racers[1].root.Position
+			for t in alive do
+				if (t.Name == "Hurdle" or t.Name == "Bale" or t.Name == "Mud") and not passed[t] and t.Pivot and (t.Pivot.Position - at).Magnitude < 4 then
+					passed[t] = clock
+				end
+			end
+		end
+		local up = 0
 		for t in alive do
 			if t.ClassName == "Model" and t.Pivot and t.Name ~= "Model" and t.Name ~= "WatchedRooster" then
-				things += 1
+				up += 1
 				if not down[t] and t.Pivot.UpVector.Y < 0.9 and t.Name ~= "Roller" then
 					down[t] = true
 					tumbled += 1
 				end
 			end
 		end
-		most = math.max(most, things)
+		most = math.max(most, up)
 	end
 	return most, tumbled
 end
-local function alike(a: { number }, b: { number }): (number, number)
-	-- The longest run of presses in the same order in both.
-	local row = table.create(#b + 1, 0)
-	for i = 1, #a do
-		local corner = 0
-		for j = 1, #b do
-			local up = row[j + 1]
-			row[j + 1] = if a[i] == b[j] then corner + 1 else math.max(up, row[j])
-			corner = up
-		end
-	end
-	return row[#b + 1], math.max(#a, #b)
-end
-
 -- 2, 3 and 4 --------------------------------------------------------------------
 fakeWorkspace.CurrentCamera.CFrame = CFrame.new(Layout.TRACK_CFRAME.Position + Vector3.new(0, 20, 0))
 for _, tier in { 1, 9, 18 } do
 	for _, careless in { 0, 0.3 } do
-		table.clear(popped)
 		local racer = newRacer(tier, careless, 40 + tier)
 		everyone = { me, racer.player }
 		local most, tumbled = watch({ racer }, COUNTDOWN + 60, true)
-		local seen = {}
-		for _, picture in popped do
-			table.insert(seen, NAMES[picture])
-		end
-		local same, of = alike(racer.pressed, seen)
 		local name = `course {tier}, {if careless > 0 then "careless" else "careful"}: `
 		check(name .. "races on Auto", racer.races >= 2, racer.races)
-		check(name .. "the arrows are what was pressed", of > 10 and same >= of * 0.95, `{same} of {of}`)
-		check(name .. "obstacles show, but not many", most >= 4 and most <= 16, most)
+		check(name .. "no arrows over them", count("BillboardGui") == 0)
+		check(name .. "obstacles show, but not many", most >= 12 and most <= 32, most)
 		if careless > 0 then
 			check(name .. "what they run into falls over", racer.hits > 3 and tumbled > 0 and tumbled <= racer.hits + 1, `{tumbled}, and they hit {racer.hits} things, puddles too`)
 		end
 		everyone = { me }
-		racer.player.attributes = {}
-		frame(1 / 60)
 		-- (RaceWatch forgets who left when PlayerRemoving fires, and who stopped at their next frame.)
 		everyone = { me, racer.player }
+		racer.player.attributes = {}
 		frame(1 / 60)
-		check(name .. "nothing is left behind", count("BillboardGui") == 0 and count("Model", "Hurdle") + count("Model", "Bale") + count("Model", "Mud") + count("Model", "Boost") == 0)
+		local left = things()
+		clock += 2.9
+		frame(1 / 60)
+		check(name .. "what is up stays for three seconds after they stop", left > 0 and things() > 0, `{left}, then {things()}`)
+		clock += 0.2
+		frame(1 / 60)
+		check(name .. "nothing is left behind", things() == 0)
 	end
 end
 do
 	local racer = newRacer(5, 0, 77)
 	everyone = { me, racer.player }
-	table.clear(popped)
-	local before = 0
+	check("obstacles are up long before a racer gets there, also over the line", nearest > 150 and nearest < math.huge, nearest)
+	-- Somebody comes halfway.
 	watch({ racer }, COUNTDOWN + 12, true, 1000)
-	before = #racer.pressed
-	table.clear(popped)
+	watch({ racer }, 0.1, true)
+	check("somebody who comes halfway sees the obstacles", things() > 3, things())
 	watch({ racer }, 10, true)
-	local after = {}
-	table.move(racer.pressed, before + 1, #racer.pressed, 1, after)
-	local seen = {}
-	for _, picture in popped do
-		table.insert(seen, NAMES[picture])
-	end
-	local same, of = alike(after, seen)
-	check("somebody who comes halfway sees the right arrows", of > 4 and same >= of - 1, `{same} of {of}`)
 	local many = { racer }
 	everyone = { me, racer.player }
 	for i = 1, 6 do
@@ -404,10 +406,11 @@ do
 		table.insert(everyone, other.player)
 	end
 	local most = watch(many, 20, true)
-	check("with seven racers the obstacles stay few", most <= 48, most)
+	check("with seven racers the obstacles stay few", most <= 96, most)
+	check("what they pass stays up for two seconds or more", soonest >= 2 and soonest < math.huge, soonest)
 	me.attributes.Race = 5
 	frame(1 / 60)
-	check("none of it while you race yourself", count("BillboardGui") == 0 and count("Model", "WatchedRooster") == 0)
+	check("none of it while you race yourself", things() == 0 and count("Model", "WatchedRooster") == 0)
 	me.attributes = {}
 end
 

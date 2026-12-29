@@ -9,7 +9,7 @@
 --
 -- Requests:
 --   TrainBegin  { kind, station }        -> { token, seed, tier, next }
---   TrainStep   { token, tick, inputs }  -> pay
+--   TrainStep   { token, tick, inputs, auto }  -> pay
 --   TrainResult { token, tick, inputs }  -> pay + { result, stars, total, levelsGained }
 --                 with again = true (auto) the next round is already on, and the
 --                 reply has the `next` of that one
@@ -99,6 +99,7 @@ local function stop(player: Player, busyFor: number)
 		round.station:SetAttribute("RidePaused", nil)
 	else
 		player:SetAttribute("Race", nil)
+		player:SetAttribute("RaceNext", nil)
 		player:SetAttribute("RacePaused", nil)
 	end
 	local function free()
@@ -194,6 +195,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		lastSeed[player] = this.seed
 		player:SetAttribute("RaceTier", tier)
 		player:SetAttribute("RaceSeed", this.seed)
+		player:SetAttribute("RaceNext", if again then round.next.seed else nil)
 		player:SetAttribute("RaceRolling", again) -- it carries on from the last one (auto)
 		tellRace(player, round)
 		player:SetAttribute("Race", this.token) -- last: a new number is a new race
@@ -322,6 +324,13 @@ local function step(player: Player, payload: any): any
 	if not advance(player, round, payload.tick, payload.inputs) then
 		stop(player, 0)
 		return Net.fail("That round couldn't be followed, so it stopped here.")
+	end
+	if round.kind == "speed" then
+		-- Watchers put up the next course before this race is over (client Training/RaceWatch).
+		local following = if payload.auto == true then round.next.seed else nil
+		if player:GetAttribute("RaceNext") ~= following then
+			player:SetAttribute("RaceNext", following)
+		end
 	end
 	return pay(player, round)
 end
