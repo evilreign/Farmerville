@@ -1,8 +1,8 @@
 """finishes.py and combine_variants.py for the fire salamander: its lava keeps burning in the gold and in the diamond.
 
     python assets/blender/fire_finishes.py combine                             Combined/FireSalamander.glb, with normal, shine and glow
-    python assets/blender/fire_finishes.py bake FireSalamander_Ember           gold and diamond into build/finishes
-    python assets/blender/fire_finishes.py stone FireSalamander_Ember=FireSalamander   assets/Animals/FireSalamander_Diamond.glb
+    python assets/blender/fire_finishes.py gold FireSalamander_Ember           into build/finishes
+    python assets/blender/fire_finishes.py diamond FireSalamander_Ember        assets/Animals/FireSalamander_Diamond.glb
     python assets/blender/fire_finishes.py goldpack NAME FireSalamander_Ember=FireSalamander TRex_Black=TRex ...   assets/Finishes/NAME.glb
     python assets/blender/fire_finishes.py preview OUT.png FireSalamander_Ember
 
@@ -48,10 +48,10 @@ def eye_spots(new, species):
 	return FireSalamander.EYE["r"], [np.array(rig.matrix_world @ rig.data.bones[n].head_local, np.float32) for n in ("LidL", "LidR")]
 
 
-def near_eyes(p, mask, paint, eyes, radius):
+def near_eyes(p, mask, paint, eyes, radius, rimmed=False):
 	"""The whole eyeball: finishes.py goes by the colour, and these dark eyes are too much like the dark skin."""
 	if not now:
-		return old["near_eyes"](p, mask, paint, eyes, radius)
+		return old["near_eyes"](p, mask, paint, eyes, radius, rimmed)
 	d = np.min([np.linalg.norm(p - e, axis=-1) for e in eyes], 0) / radius
 	return np.clip((1.05 - d) / 0.03, 0, 1).astype(np.float32) * mask
 
@@ -182,6 +182,28 @@ for f in (image_of, gold, diamond, save, material, export_stone, bake_animal, ey
 	setattr(F, f.__name__, f)
 
 
+def bake_diamond(variant):
+	"""diamond.py's look, with the lava burning in the stone. Writes assets/Animals/<body>_Diamond.glb."""
+	import diamond as D
+	colour_name[0] = variant.split("_")[-1]
+
+	def lit(name, finish, rgb, mask, keep, colour, tangent, metal, rough):
+		size = colour.shape[0] / now["fire"].shape[0]
+		big = {k: ndimage.zoom(now[k], (size, size) + (1,) * (now[k].ndim - 2), order=1) for k in ("fire", "glow", "paint", "raw")}
+		fire, glow = big["fire"], big["glow"]
+		light = np.clip(glow / 0.3, 0, 1)[..., None] * (1 - fire[..., None])
+		colour = colour * (1 - 0.8 * light) + np.array([224, 52, 8]) * 0.8 * light  # the stone is lit from the lava
+		colour = colour * (1 - fire[..., None]) + big["paint"] * fire[..., None]
+		now["stone"], now["raw stone"] = (fire, glow), big["raw"]
+		save(name, finish, rgb, mask, keep, colour, tangent, metal * (1 - fire), rough * (1 - fire) + 0.6 * fire)
+	F.save = lit
+	D.bake(variant)
+	F.save = save
+	body = F.body_of(variant)
+	F.export_gold_body(variant, "Diamond")
+	add_maps(os.path.join(F.ANIMALS, body + "_Diamond.glb"), None, None, Image.open(glow_path(variant, "Diamond")))
+
+
 class Writer(CV.Writer):
 	"""combine_variants.py's, but every picture of a material comes along, and one that is the same in all colours only once."""
 
@@ -209,6 +231,9 @@ if __name__ == "__main__":
 	elif what in ("bake", "gold"):
 		for a in args:
 			F.bake_animal(a, stones=what == "bake")
+	elif what == "diamond":
+		for a in args:
+			bake_diamond(a)
 	elif what == "stone":
 		for a in args:
 			F.export_stone(*(a.split("=") if "=" in a else (a, a.split("_")[0])))

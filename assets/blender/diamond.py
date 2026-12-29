@@ -26,6 +26,7 @@ from scipy.spatial import cKDTree  # noqa: E402
 CORNERS, GOOD_CORNERS = 400, 170  # of the facets, over a whole animal or item: about twice as many facets
 CUT = [(0.0, (8, 24, 76)), (0.2, (34, 78, 164)), (0.4, (96, 146, 216)), (0.6, (166, 200, 238)), (0.8, (208, 226, 247)), (1.0, (255, 255, 255))]
 SHAVED = os.environ.get('SHAVED') != '0'  # without loose tufts and small feathers (SLEEK): each breaks a facet, and hundreds read as clustered marks
+F.SLEEK = {**F.SLEEK, "Leaellynasaura": 16}  # its gold keeps the fur, but in diamond that hides the facets
 STRIPED = {"Zebra", "Tiger", "Skunk"}  # known by their stripes: those keep their own edges
 TONE, MARKS = 0.56, 0.42
 FIRE = ((255, 160, 210), (150, 250, 225), (180, 160, 255), (255, 230, 150))
