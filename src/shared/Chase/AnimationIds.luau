@@ -96,6 +96,8 @@ return {
 	Bull_Snort = 133926748599758,
 	Bull_Spin = 73594470050376,
 	Bull_Change = 128733000743094,
+	Bull_Wings = 111717930835986,
+	Bull_Orbit = 125238999289959,
 	Truck_Wheels = 102067861275930,
 	Truck_WheelsBack = 107697835154429,
 	Truck_Steer = 74044823955699,
@@ -128,4 +130,6 @@ return {
 	Mount_Surge_Small = 97111828851085,
 	Mount_Rock_Small = 127372717708292,
 	Mount_Roll_Small = 130993409041269,
+	Rocket_Launch = 115913226170382,
+	Rocket_Doors = 116286222697607,
 } :: { [string]: number }
