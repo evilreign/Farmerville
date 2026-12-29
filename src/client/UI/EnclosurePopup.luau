@@ -7,7 +7,8 @@
 --   EnclosurePopup.showWell(wellModel, screenPosition?, mine)   mine: the player's own
 --   EnclosurePopup.hide()
 -- Space shows only on your own farm (owner's request): show and showBarn do nothing on
--- someone else's, and the server doesn't answer for one.
+-- someone else's, and the server doesn't answer for one. Only an admin with their perks
+-- on sees the sign on anyone's fence, just to look (owner's request).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -526,7 +527,8 @@ end
 
 function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 	local uid = fence:GetAttribute("Uid")
-	if type(uid) ~= "string" or not isMine(fence) then
+	local mine = isMine(fence)
+	if type(uid) ~= "string" or not (mine or State.current.isAdmin) then
 		return
 	end
 	local item = Catalog.get(tostring(fence:GetAttribute("ItemId") or ""))
@@ -570,7 +572,11 @@ function EnclosurePopup.show(fence: Model, screenPosition: Vector2?)
 		else
 			sign.setTitle("Open Fence", "wood")
 			local sectionCount = string.format("%d section%s joined so far. In build mode, fence ends snap together when you get close.", #sections, if #sections == 1 then "" else "s")
-			sign.setText(sized(plain(fenceName), 19) .. "\nNot a closed pen yet. Connect the ends to enclose an area.\n" .. sized(sectionCount, 14, Colors.woodTextDim))
+			sign.setText(
+				sized(plain(fenceName), 19)
+					.. "\nNot a closed pen yet."
+					.. (if mine then " Connect the ends to enclose an area.\n" .. sized(sectionCount, 14, Colors.woodTextDim) else "")
+			)
 			paint(FENCE_YELLOW)
 		end
 	end)
