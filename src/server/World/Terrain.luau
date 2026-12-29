@@ -1,5 +1,5 @@
 --!native
--- Meadow terrain for the Farmerville starting world (round 3: small 6-plot map).
+-- Meadow terrain for the Farmerville starting world (round 3: small 7-plot map).
 --
 -- Layout comes from Shared.Config.WorldLayout:
 --   * Inside VILLAGE_RADIUS (680) the meadow is level at Y = 0 with very gentle

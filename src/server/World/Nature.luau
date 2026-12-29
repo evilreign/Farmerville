@@ -5,11 +5,13 @@
 -- ReplicatedStorage.Assets. If a category has not been imported, nothing is
 -- placed for it: there is no fallback geometry (no spheres, ever).
 --
--- Layout (well spaced trees, about 90-130 in all):
---   * a few landmark oaks at open focal spots near the market and between farms
---   * small loose groves of 2-3 trees in the countryside between plots
---   * single trees along the winding paths, blossom trees
---     on the market approaches, young trees near some plot corners
+-- Layout (well spaced trees, about 110-150 in all):
+--   * no trees and only low bushes on the open land between the market and the
+--     farms, so that the farms can see each other (WorldLayout.inFarmView)
+--   * a few landmark oaks and small loose groves of 2-3 trees behind the gaps
+--     between the farms
+--   * blossom trees on the market approaches, young trees at some back corners
+--     of the plots
 --   * an outer ring of woodland round the village edge (inside the boundary)
 --     and up on the ring of hills just beyond it, so every side is framed
 --   * trees keep apart: each reserves 0.9 x its canopy radius, so canopies
@@ -39,6 +41,7 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WorldLayout = require(Shared.Config.WorldLayout)
+local TrainingLayout = require(Shared.Config.TrainingLayout)
 
 local Terrain: any = nil
 do
@@ -71,7 +74,7 @@ local MARKET_OUTER = WorldLayout.MARKET_OUTER_RADIUS
 local CLAIM_HALF = WorldLayout.PLOT_MAX_SIZE / 2
 local MEADOW_RADIUS = min(VILLAGE_RADIUS, BOUNDARY_RADIUS - 30)
 -- Outer ring of trees (village edge and the hill crests beyond the boundary).
-local OUTER_INNER_RADIUS = VILLAGE_RADIUS - 110 -- 570
+local OUTER_INNER_RADIUS = WorldLayout.VIEW_TO
 local OUTER_MAX_RADIUS = WorldLayout.WORLD_HALF - 40 -- 880
 
 -- Sizes (studs tall) from the art brief.
@@ -137,9 +140,9 @@ local function clear(x: number, z: number, m: number): boolean
 	if (WorldLayout.distanceToPlot(x, z)) < m then
 		return false
 	end
-	-- Plot claims (+ margin and front approach) and the market (+ margin)
-	-- are kept completely free of nature.
-	if WorldLayout.inKeepOut(x, z, 0) then
+	-- Plot claims (+ margin and front approach), the market (+ margin), the
+	-- houses' spots and the chicken run are kept completely free of nature.
+	if WorldLayout.inKeepOut(x, z, 0) or WorldLayout.onGapSpot(x, z, 0) or TrainingLayout.nearArena(x, z) then
 		return false
 	end
 	return not nearSpawn(x, z, 14 + m)
@@ -290,6 +293,7 @@ local TREE_WANT: { [string]: { string }? } = {
 	autumn = { "Autumn" },
 	blossom = { "Blossom", "Cherry" },
 	birch = { "Birch" },
+	high = { "Broadleaf_Tall" }, -- a slim one with its crown high up
 	landmark = { "Oak_Large", "Large" },
 	young = { "Young" },
 }
@@ -342,12 +346,14 @@ end
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
-Nature.MAX_TREES = 200
+Nature.MAX_TREES = 220
 -- Each tree reserves a disc of TREE_SPACING x its canopy radius; two trees
 -- stay at least the sum of their discs apart (about one canopy diameter).
 local TREE_SPACING = 0.9
 -- Trees reserved for the outer ring round the village edge and hills.
-Nature.OUTER_TREES = 48
+Nature.OUTER_TREES = 84
+-- Slim trees round the market, besides the six big ones.
+Nature.MARKET_TREES = 22
 -- Share of extra scenery spread evenly over the meadow by the scatter pass
 -- (0.5 = half as much again as the hand-placed passes).
 Nature.EXTRA_SHARE = 0.5
@@ -386,21 +392,40 @@ function Nature.build(parent: Instance?): Folder
 	local treeSites: { { x: number, z: number, R: number, H: number } } = {}
 
 	-- Tries to grow a tree at (x, z).
-	local function tryTree(rng: Random, x: number, z: number, kind: string, H: number): boolean
+	local function tryTree(rng: Random, x: number, z: number, kind: string, H: number, slim: boolean?): boolean
 		if not haveTrees or treeCount >= Nature.MAX_TREES then
 			return false
 		end
 		local R = canopyRadius(kind, H)
+		-- Never between the farms, on a house's spot, or in front of the chicken run's gate or its arrow.
+		if
+			(WorldLayout.inFarmView(x, z) and not slim)
+			or WorldLayout.onGapSpot(x, z, R * 0.7)
+			or WorldLayout.hidesArrow(x, z, R + 3)
+		then
+			return false
+		end
 		local trunkClear = if kind == "landmark" then 10 elseif kind == "young" then 4 else 6
-		if not clear(x, z, trunkClear) then
+		if slim then
+			-- Round the market they may stand right beside the bulls, the portal and the trading post.
+			if WorldLayout.distanceToMarket(x, z) < 7 or WorldLayout.distanceToPath(x, z, 60) < trunkClear
+				or TrainingLayout.nearArena(x, z) or nearSpawn(x, z, 20) or WorldLayout.inPlotKeepOut(x, z, R) then
+				return false
+			end
+			for k = 0, 7 do -- the crown too keeps off the arena
+				if TrainingLayout.nearArena(x + cos(k * TAU / 8) * R * 0.7, z + sin(k * TAU / 8) * R * 0.7) then
+					return false
+				end
+			end
+		elseif not clear(x, z, trunkClear) then
 			return false
 		end
 		-- Keep canopies off plot land (and its margin) and the market.
-		if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or WorldLayout.inMarketKeepOut(x, z, R * 0.6) then
+		if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or (not slim and WorldLayout.inMarketKeepOut(x, z, R * 0.6)) then
 			return false
 		end
 		-- Spread out: neighbouring canopies may only just touch.
-		if not occFree(x, z, R * TREE_SPACING) then
+		if not occFree(x, z, R * (if slim then 0.65 else TREE_SPACING)) then
 			return false
 		end
 		if kind == "autumn" and not hasAutumn then
@@ -451,31 +476,17 @@ function Nature.build(parent: Instance?): Folder
 	end)
 
 	---------------------------------------------------------------------------
-	-- 1. Landmark oaks: two near the market approaches, two between farms.
+	-- 1. Landmark oaks behind the gaps between the farms.
 	---------------------------------------------------------------------------
 	if haveTrees then
 		local rng = Random.new(SEED + 1)
-		local placed = 0
-		local a0 = rng:NextNumber(0, TAU)
-		for i = 0, 47 do
-			if placed >= 2 then
-				break
-			end
-			local a = a0 + i * TAU / 48 * 11
-			local H = rng:NextNumber(SIZES.landmark[1], SIZES.landmark[2])
-			local R = canopyRadius("landmark", H)
-			local rr = MARKET_OUTER + R * 0.8 + rng:NextNumber(14, 30)
-			if clear(sin(a) * rr, cos(a) * rr, R * 0.6) and tryTree(rng, sin(a) * rr, cos(a) * rr, "landmark", H) then
-				placed += 1
-			end
-		end
 		local focal = 0
 		for _ = 1, 600 do
-			if focal >= 2 then
+			if focal >= 4 then
 				break
 			end
 			local a = rng:NextNumber(0, TAU)
-			local r = rng:NextNumber(220, 520)
+			local r = rng:NextNumber(WorldLayout.VIEW_TO + 20, MEADOW_RADIUS)
 			local x, z = sin(a) * r, cos(a) * r
 			local H = rng:NextNumber(SIZES.landmark[1], SIZES.landmark[2])
 			if clear(x, z, 34) and tryTree(rng, x, z, "landmark", H) then
@@ -485,7 +496,7 @@ function Nature.build(parent: Instance?): Folder
 	end
 
 	---------------------------------------------------------------------------
-	-- 2. Small groves in the countryside between neighbouring plots.
+	-- 2. Small groves behind the houses in the gaps between neighbouring plots.
 	---------------------------------------------------------------------------
 	local groveCentres: { Vector2 } = {}
 	section = "groves"
@@ -494,38 +505,19 @@ function Nature.build(parent: Instance?): Folder
 		local n = #plotsByAngle
 		for i = 1, n do
 			local a, b = plotsByAngle[i], plotsByAngle[i % n + 1]
-			local mid = (a.center + b.center) / 2
+			local way = (a.center.Unit + b.center.Unit).Unit
+			local mid = way * (WorldLayout.VIEW_TO + 40)
 			local found: Vector2? = nil
 			for _ = 1, 160 do
 				local x = mid.X + rng:NextNumber(-70, 70)
 				local z = mid.Z + rng:NextNumber(-70, 70)
-				if clear(x, z, 24) then
+				if not WorldLayout.inFarmView(x, z) and clear(x, z, 24) then
 					found = V2(x, z)
 					break
 				end
 			end
 			if found then
 				table.insert(groveCentres, found)
-			end
-		end
-		-- One extra grove inward of every other plot pair, nearer the market.
-		for i = 1, n, 2 do
-			local a, b = plotsByAngle[i], plotsByAngle[i % n + 1]
-			local mid = (a.center + b.center) / 2 * 0.62
-			for _ = 1, 120 do
-				local x = mid.X + rng:NextNumber(-50, 50)
-				local z = mid.Z + rng:NextNumber(-50, 50)
-				local far = true
-				for _, c in groveCentres do
-					if (c - V2(x, z)).Magnitude < 110 then
-						far = false
-						break
-					end
-				end
-				if far and clear(x, z, 22) then
-					table.insert(groveCentres, V2(x, z))
-					break
-				end
 			end
 		end
 		-- One autumn grove as an accent; the rest are mixed.
@@ -551,13 +543,13 @@ function Nature.build(parent: Instance?): Folder
 	end
 
 	---------------------------------------------------------------------------
-	-- 6. Young trees by some plot corners, outside the claim.
+	-- 6. Young trees by some plots' back corners, outside the claim.
 	---------------------------------------------------------------------------
 	section = "plotCorners"
 	if haveTrees then
 		local rng = Random.new(SEED + 6)
 		for _, plot in WorldLayout.PLOTS do
-			local corners = { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }
+			local corners = { { 1, 1 }, { -1, 1 } }
 			rng:Shuffle(corners)
 			local got = 0
 			for _, cn in corners do
@@ -573,26 +565,6 @@ function Nature.build(parent: Instance?): Folder
 		end
 	end
 	---------------------------------------------------------------------------
-	-- 3. Single trees along the winding paths (irregular, open gaps between).
-	---------------------------------------------------------------------------
-	section = "paths"
-	if haveTrees then
-		local rng = Random.new(SEED + 3)
-		for _, p in WorldLayout.PATHS do
-			walkPolyline(p.points, rng, 60, 95, function(pos: Vector2, dir: Vector2)
-				if rng:NextNumber() < 0.25 then
-					return -- an open gap
-				end
-				local perp = V2(-dir.Y, dir.X)
-				local s = if rng:NextNumber() < 0.5 then 1 else -1
-				local off = p.width / 2 + rng:NextNumber(9, 15)
-				local q = pos + perp * (s * off) + dir * rng:NextNumber(-5, 5)
-				tryTree(rng, q.X, q.Y, pickKind(rng, q.X, q.Y), normalHeight(rng))
-			end)
-		end
-	end
-
-	---------------------------------------------------------------------------
 	-- 4. Blossom trees on the market approaches (between the paths).
 	---------------------------------------------------------------------------
 	section = "market"
@@ -604,10 +576,25 @@ function Nature.build(parent: Instance?): Folder
 			if placed >= 6 then
 				break
 			end
-			local a = a0 + i * TAU / 30 + rng:NextNumber(-0.05, 0.05)
+			local a = a0 + i * 11 * TAU / 30 + rng:NextNumber(-0.05, 0.05)
 			local H = rng:NextNumber(26, 32)
 			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(10, 20)
 			if tryTree(rng, sin(a) * rr, cos(a) * rr, if hasBlossom then "blossom" else "green", H) then
+				placed += 1
+			end
+		end
+		-- And more in the gaps round it. The farms look across the market, so these are the slim
+		-- kinds, tall enough that you see between the trunks and under the crowns.
+		placed = 0
+		for i = 0, 239 do
+			if placed >= Nature.MARKET_TREES then
+				break
+			end
+			local a = a0 + i * 2.399963 + rng:NextNumber(-0.05, 0.05)
+			local kind = if i % 3 == 0 then "high" else "birch"
+			local H = if kind == "high" then rng:NextNumber(37, 41) else rng:NextNumber(31, 36)
+			local rr = MARKET_OUTER + WorldLayout.MARKET_KEEP_OUT + rng:NextNumber(5, 52)
+			if tryTree(rng, sin(a) * rr, cos(a) * rr, kind, H, true) then
 				placed += 1
 			end
 		end
@@ -631,7 +618,7 @@ function Nature.build(parent: Instance?): Folder
 			if WorldLayout.inPlotKeepOut(x, z, R * 0.7) or WorldLayout.inMarketKeepOut(x, z, R) then
 				return false
 			end
-			if WorldLayout.distanceToPath(x, z, 60) < 8 then
+			if WorldLayout.onGapSpot(x, z, R * 0.7) or WorldLayout.distanceToPath(x, z, 60) < 8 then
 				return false
 			end
 			if nearSpawn(x, z, 30) then
@@ -690,7 +677,13 @@ function Nature.build(parent: Instance?): Folder
 			local got = 0
 			local slots = want * 2
 			local a0 = rng:NextNumber(0, TAU)
-			for i = 0, slots - 1 do
+			-- In a shuffled order: only some of the slots are used, and they should be on every side.
+			local order = {}
+			for i = 1, slots do
+				order[i] = i
+			end
+			rng:Shuffle(order)
+			for _, i in order do
 				if got >= want then
 					break
 				end
@@ -727,6 +720,9 @@ function Nature.build(parent: Instance?): Folder
 			return false
 		end
 		local H = h or rng:NextNumber(SIZES.bush[1], SIZES.bush[2])
+		if WorldLayout.inFarmView(x, z) then
+			H = 3 + (H - 3) * (WorldLayout.VIEW_LOW - 3) / (SIZES.bush[2] - 3)
+		end
 		local r = H * 0.6
 		if not clear(x, z, margin or 1.5) or not gridFree(smallOcc, x, z, r * 0.7) then
 			return false

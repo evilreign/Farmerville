@@ -6,9 +6,11 @@
 -- at Y = 0 (the meadow may roll gently elsewhere). +X is east, +Z is south.
 --
 -- Layout: a small farmers market in the middle, ringed by a market lane.
--- Six farm plots sit in one loose ring around the market, each turned to face
--- it, with at least ~100 studs of countryside between neighbouring claims. Winding dirt paths (PathNetwork.luau, generated
--- by a clearance-weighted router) lead from each plot's front gate to the
+-- Seven farm plots sit in one loose ring around the market, each turned to face
+-- it, with at least ~80 studs of countryside between neighbouring claims. The land
+-- between the farms stays low and open, so that every farm can see the others:
+-- trees and tall houses stand behind them (inFarmView, GAP_SPOTS). Winding dirt paths
+-- (PathNetwork.luau, made by tools/farm_paths.py) lead from each plot's front gate to the
 -- market. There is no water anywhere on the map: open meadow fills the
 -- countryside between the market and the farms.
 
@@ -110,15 +112,16 @@ export type PlotInfo = {
 	front: Vector3, -- point on the claim edge in the middle of the front side
 }
 
--- Hand-picked organic positions (verified: min gap between claims ~100 studs,
--- market clear radius ~316, farthest claim corner ~617 from the centre). turn = degrees of jitter away from facing the market.
+-- Hand-picked organic positions (tests/farm_views: min gap between claims ~80 studs,
+-- farthest claim corner ~650 from the centre). After a change run tools/farm_paths.py. turn = degrees of jitter away from facing the market.
 local PLOT_SPOTS = {
-	{ x = -192, z = -408, turn = 4 },
-	{ x = -467, z = -51, turn = 0 },
-	{ x = -252, z = 392, turn = 5 },
-	{ x = 177, z = 414, turn = -11 },
-	{ x = 449, z = 39, turn = 7 },
-	{ x = 280, z = -360, turn = -2 },
+	{ x = -379, z = -329, turn = 3 },
+	{ x = -494, z = 74, turn = -2 },
+	{ x = -236, z = 444, turn = 4 },
+	{ x = 213, z = 446, turn = -4 },
+	{ x = 489, z = 113, turn = 3 },
+	{ x = 387, z = -308, turn = -2 },
+	{ x = 9, z = -505, turn = 2 },
 }
 
 local plots: { PlotInfo } = {}
@@ -137,6 +140,59 @@ for id, spot in PLOT_SPOTS do
 end
 WorldLayout.PLOTS = plots
 WorldLayout.PLOT_COUNT = #plots
+
+---------------------------------------------------------------------------
+-- What the farms see of each other. Between the market and the backs of the farms
+-- nothing tall is placed: no trees, only low bushes and low village things.
+---------------------------------------------------------------------------
+WorldLayout.VIEW_FROM = 106 -- studs from the middle: nearer than this things are in front of the market anyway
+WorldLayout.VIEW_TO = 585 -- further out than this they are behind every line from farm to farm
+WorldLayout.VIEW_LOW = 4.5 -- studs: the tallest a bush in there may be
+
+function WorldLayout.inFarmView(x: number, z: number): boolean
+	local r = math.sqrt(x * x + z * z)
+	return r > WorldLayout.VIEW_FROM and r < WorldLayout.VIEW_TO
+end
+
+-- Where the tall houses stand: behind the open land between each two neighbouring farms,
+-- one spot a gap, in order round the market. Trees keep off them.
+export type GapSpot = { x: number, z: number, radius: number }
+WorldLayout.GAP_SPOTS = {} :: { GapSpot }
+do
+	local round = table.clone(plots)
+	table.sort(round, function(a, b)
+		return math.atan2(a.center.X, a.center.Z) < math.atan2(b.center.X, b.center.Z)
+	end)
+	for i, plot in round do
+		local way = (plot.center.Unit + round[i % #round + 1].center.Unit).Unit
+		table.insert(WorldLayout.GAP_SPOTS, { x = way.X * 612, z = way.Z * 612, radius = 32 })
+	end
+end
+
+-- True if something of radius r at (x, z) would stand on one of those spots.
+function WorldLayout.onGapSpot(x: number, z: number, r: number): boolean
+	for _, spot in WorldLayout.GAP_SPOTS do
+		local dx, dz, reach = x - spot.x, z - spot.z, r + spot.radius
+		if dx * dx + dz * dz < reach * reach then
+			return true
+		end
+	end
+	return false
+end
+
+-- True if it would stand between the spawn and the arrow to the chicken run.
+function WorldLayout.hidesArrow(x: number, z: number, r: number): boolean
+	local from = WorldLayout.SPAWN_CFRAME.Position
+	for _, sign in WorldLayout.CHICKEN_RUN_SIGNS do
+		local dx, dz = sign.x - from.X, sign.z - from.Z
+		local t = math.clamp(((x - from.X) * dx + (z - from.Z) * dz) / (dx * dx + dz * dz), 0, 1)
+		local mx, mz = x - from.X - dx * t, z - from.Z - dz * t
+		if mx * mx + mz * mz < r * r then
+			return true
+		end
+	end
+	return false
+end
 
 ---------------------------------------------------------------------------
 -- Paths (Vector2 polylines in XZ). PATHS[i] = { plot = id, points = {...}, width }

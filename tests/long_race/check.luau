@@ -762,10 +762,17 @@ do
 	local tight, fewest, rows, counted, count, tops = math.huge, math.huge, 0, 0, 0, 0
 	local latest, lone, own = math.huge, 0, { hurdle = 0, bale = 0, roller = 0 } :: { [string]: number }
 	local hung = true
+	-- A half has as many as it has farms' paths: three or four.
+	local halves = { 0, 0 }
+	for _, bridge in Bridges.LIST do
+		halves[if bridge.s < L then 1 else 2] += 1
+	end
+	local due = 0
 	for tier = 1, #Rules.TIERS do
 		local T = Rules.TIERS[tier]
 		for seed = 1, 200 do
 			local from = Rules.half(seed) * L
+			due += halves[Rules.half(seed) + 1]
 			local last, lastRow = nil, 0
 			local n, swinging = 0, 0
 			for _, o in Rules.course(seed, tier) do
@@ -790,7 +797,7 @@ do
 					n += 1
 				end
 			end
-			lone += if T.rollers > 0 and swinging ~= 1 then 1 else 0
+			lone += if T.rollers > 0 and (swinging < 1 or swinging > halves[Rules.half(seed) + 1] - 2) then 1 else 0
 			fewest = math.min(fewest, n)
 			count += 1
 			if tier <= 18 then -- those of World 2 all have the wide gaps of the 18th, so they would pull the average down
@@ -801,8 +808,8 @@ do
 	end
 	check("rows are as far apart as ever", tight >= 0.899, tight)
 	check("every row by a bridge is in sight for more than a second", latest > 1, string.format("%.2f seconds", latest))
-	check("a row on top of each bridge, of its own kinds", tops == 3 * count and own.hurdle + own.bale + own.roller == tops, string.format("%d to jump, %d to go round, %d swinging", own.hurdle, own.bale, own.roller))
-	check("something swings once a race, and only from a bridge", hung and lone == 0)
+	check("a row on top of each bridge, of its own kinds", tops == due and own.hurdle + own.bale + own.roller == tops, string.format("%d to jump, %d to go round, %d swinging", own.hurdle, own.bale, own.roller))
+	check("something swings in every race, twice at most, and only from a bridge", hung and lone == 0)
 	check("as many rows as ever", fewest >= 20 and rows / counted > 24.5, string.format("%.1f on average, at least %d", rows / counted, fewest))
 	local far, quick = 0, 0
 	for tier, T in Rules.TIERS do
