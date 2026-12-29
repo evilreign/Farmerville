@@ -37,6 +37,8 @@ layer_lathe = S.layer_lathe
 smin, step, mix, cone_, oval_ = Z.smin, Z.smoothstep, Z.mix, Z.sd_roundcone, Z.sd_ellipsoid
 
 PAINTS = {
+    "w4_plume": S.hair((34, 48, 98), (74, 102, 180)), "w4_plume_d": S.hair((22, 28, 54), (52, 68, 120)),
+    "w4_black": sol((14, 12, 16), (30, 28, 34)),
     "w4_line": sol((40, 32, 32), (56, 44, 42)),
     "w4_dark": sol((24, 20, 24), (36, 30, 34)),
     "w4_claw": sol((46, 42, 44), (76, 70, 72)),
@@ -137,8 +139,8 @@ def reptile_eyes(k, face, spot, r, ahead, iris, lid, sink=0.03, top=(0, 0, 1)):
 
 def microraptor_egg(k, rng):
     """The little climber has come down on top of the egg, and spreads itself over it like a cloak."""
-    hide, back, band = col(66, 90, 142), col(34, 43, 76), col(128, 172, 218)
-    mask, cheek, bare = col(26, 31, 54), col(188, 206, 224), col(66, 72, 90)
+    hide, back, band = col(48, 60, 106), col(28, 34, 60), col(66, 90, 156)
+    mask, cheek, bare = col(24, 27, 44), col(84, 92, 116), col(58, 60, 74)
     h, wide, foot = 1.8, 0.9, 0.08
     A.egg(k, h, "w4_micro_egg", Matrix.Translation((0, 0, foot)) @ Matrix.Diagonal((wide, wide, 1, 1)), 32, 22)
     k.lathe([(0, 0), (0.64, 0), (0.7, 0.03), (0.72, 0.09), (0.69, 0.16), (0.61, 0.22), (0.5, 0.25), (0, 0.25)], 32, "w4_moss")
@@ -154,7 +156,7 @@ def microraptor_egg(k, rng):
         jaw = cone_(H * np.array((0.9, 1, 1)), (0, 0.05, -0.11), (0, -0.58, -0.125), 0.13, 0.055)
         return join(0.03, join(0.1, skull, snout), jaw)
     trunk = curve([(0, -0.46, 2.18), (0, -0.4, 1.98), (0, -0.1, 1.98), (0, 0.24, 1.94), (0.03, 0.5, 1.84), (0.12, 0.72, 1.86)], 4)
-    tail = curve([(0.05, 0.56, 1.84), (0.22, 0.8, 1.98), (0.46, 1.02, 2.32), (0.7, 1.22, 2.74)], 4)
+    tail = curve([(0.05, 0.56, 1.84), (0.22, 0.8, 1.98), (0.46, 1.0, 2.26), (0.68, 1.14, 2.56)], 4)
     limbs = []
     for s in (-1, 1):
         a = lambda q: -90 + s * q
@@ -193,9 +195,27 @@ def microraptor_egg(k, rng):
         bar = z - 0.045 - 0.16 * (y + 0.13)
         f = mix(f, mask, 0.9 * step(0.07, 0.035, np.abs(bar)) * step(-0.42, -0.25, y) * step(0.3, 0.1, y))
         return mix(c, f, step(0.07, 0.01, face(H)))
-    sculpt(k, bird, (-1.25, -1.35, 0.1), (1.25, 1.75, 2.85), 0.04, paint, 0.32, lambda P: 0.85 * step(0.08, 0.0, face(loc(P))))
+    sculpt(k, bird, (-1.25, -1.35, 0.1), (1.25, 1.75, 2.85), 0.04, paint, 0.26, lambda P: 0.85 * step(0.08, 0.0, face(loc(P))))
+    # its four wings: long feathers from the arms and the legs, combed back round the egg
+    for s in (-1, 1):
+        a = lambda q: -90 + s * q
+        for (t0, t1), (q0, q1), n, dt, dq, w in (((0.84, 0.52), (62, 50), 7, 0.3, 24, 0.12), ((0.76, 0.36), (92, 88), 8, 0.26, 40, 0.13)):
+            for i in range(n):
+                f = i / (n - 1)
+                t, q = t0 + (t1 - t0) * f, q0 + (q1 - q0) * f
+                ends = [on(max(t - dt * v * (1 - 0.35 * f), 0.05), a(q + dq * v), (0.2 if q0 < 80 else 0.33) + 0.06 * math.sin(math.pi * v) - (0.08 if q0 < 80 else 0.15) * v) for v in (0, 0.25, 0.5, 0.75, 1)]
+                nrm = Vector((ends[2].x, ends[2].y, 0.15)).normalized()
+                F.blade(k, ends, w, nrm, "w4_plume_d" if i % 2 else "w4_plume", 0.2, ((0, 0.5), (0.3, 0.95), (0.6, 1.0), (0.85, 0.7), (1, 0.1)))
+    n = len(tail) - 1  # and the tail, feathered on both sides
+    for i in range(3, n + 1, 1):
+        d = (tail[min(i + 1, n)] - tail[i - 1]).normalized()
+        o = d.cross(Vector((0, 0, 1)).cross(d).normalized()).normalized()
+        side = d.cross(o)
+        for s in (-1, 1):
+            e = d * 0.36 + side * s * 0.2
+            F.blade(k, [tail[i] + e * v - o * 0.03 * v for v in (0, 0.3, 0.65, 1)], 0.085, o, "w4_plume_d" if i % 2 else "w4_plume", 0.2)
     with placed(k, head):
-        reptile_eyes(k, face, (-0.13, 0.05), 0.115, 0.55, "z3_amber", (112, 132, 168))
+        reptile_eyes(k, face, (-0.13, 0.05), 0.115, 0.55, "z3_amber", (62, 72, 108))
         for s in (-1, 1):
             line(k, [touch(face, (s * 0.6, y, z), (-s, 0, 0), 0.0) for y, z in ((-0.05, -0.12), (-0.2, -0.095), (-0.4, -0.1), (-0.58, -0.115), (-0.68, -0.115))], 0.016, "w4_dark")
             p = touch(face, (s * 0.3, -0.62, -0.035), (-s, 0.1, 0))
@@ -482,7 +502,8 @@ def iguanodon_egg(k, rng):
 
 def arthropleura_skin(k, rng):
     """The long empty skin, rolled up like a sleeping bag and strapped. The end with the face on it stays out."""
-    coat, pale, deep, under = (196, 102, 56), (232, 166, 106), (130, 62, 36), (220, 168, 118)
+    coat, pale, deep, under = (116, 68, 68), (222, 122, 66), (56, 34, 42), (150, 104, 74)
+    shine, limb = (226, 206, 214), (204, 112, 52)
     c0, R, gap = Vector((0, 0.2, 0.92)), 0.8, 0.2
     D.ready(k)
 
@@ -511,20 +532,22 @@ def arthropleura_skin(k, rng):
     m, rings, paint = len(cols), [], []
     n, s = 0, 0.02
     while n < 13:
-        pitch, w = min(0.36 + 0.05 * n, 0.56), min(0.6 + 0.14 * n, 0.92)
-        for f in (0.0, 0.2, 0.5, 0.8, 0.94, 1.0):
+        pitch, w = min(0.38 + 0.05 * n, 0.56), min(0.76 + 0.17 * n, 1.09)
+        for f in (0.0, 0.25, 0.42, 0.6, 0.92, 1.0):
             top, low = [], []
             for u in cols:
                 a = abs(u)
                 t = max(0.0, (a - 0.5) / 0.5)
-                p, _, out = at(s + pitch * f + 0.14 * t ** 1.5)
-                high = 0.075 * f ** 1.5 - 0.02 * (f == 1.0) - 0.03 * min(a, 0.5) / 0.5 - 0.15 * (0.35 * t + 0.65 * t * t) - 0.03 * math.exp(-((a - 0.5) / 0.09) ** 2)
+                p, _, out = at(s + pitch * f + 0.18 * t ** 2)
+                high = 0.11 * f ** 1.5 - 0.02 * (f == 1.0) - 0.03 * min(a, 0.5) / 0.5 - (0.15 if s < 1.1 else 0.07) * (0.35 * t + 0.65 * t * t) - 0.03 * math.exp(-((a - 0.5) / 0.09) ** 2)
                 p = p + Vector((u * w * (1 - 0.1 * abs(2 * f - 1) ** 3), 0, 0))
                 top.append(p + out * high)
                 low.append(p + out * (min(high, 0.0) - 0.05 - 0.02 * (1 - a)))
-                q = D.mix(coat, deep, 0.6 * D.step(0.5, 0.0, f))
-                q = D.mix(q, pale, 0.6 * D.step(0.55, 1.0, a))
-                paint.append(D.mix(q, pale, 0.5 * D.step(0.7, 1.0, f)))
+                q = D.mix(coat, deep, 0.9 * D.step(0.4, 0.0, f))
+                q = D.mix(q, pale, 0.7 * D.step(0.6, 1.0, a))
+                q = D.mix(q, pale, 0.95 * D.step(0.7, 0.95, f))
+                gleam = max(0.0, 1 - abs(f - 0.42) / 0.17) * (1.0 if 0.25 < a < 0.75 else 0.5)
+                paint.append(D.mix(q, shine, 0.95 * gleam))  # polished like armour
             rings.append(top + low[::-1])
             paint += [under] * m
         s += pitch
@@ -537,7 +560,7 @@ def arthropleura_skin(k, rng):
         q = 82 + (360 * 3.55 - 82) * i / 60
         g, r = math.radians(q), R - gap * q / 360 - 0.075
         o = Vector((0, -math.cos(g), math.sin(g)))
-        wide = 1.0 + 0.015 * math.sin(g * 1.5)
+        wide = 1.14 + 0.015 * math.sin(g * 1.5)
         rings.append([c0 + o * (r + h) + Vector((u, 0, 0)) for u, h in ((-wide, -0.03), (wide, -0.03), (wide + 0.02, 0.0), (wide, 0.03), (-wide, 0.03), (-wide - 0.02, 0.0))])
     for j, v in enumerate(k.loft(rings, "z3_hide")):
         D.draw(k, v, D.mix(under, pale, 0.5) if j % 6 in (2, 5) else under)
@@ -547,34 +570,41 @@ def arthropleura_skin(k, rng):
         for e in (-1, 1):
             q = curve([(e * x, y, 1.56), (e * (x + 0.26), y - 0.06, 1.56), (e * (x + 0.42), y - 0.12, 1.5 - 0.2 * L), (e * (x + 0.46), y - 0.18, 1.5 - 0.42 * L)], 4)
             vs = D.tube(k, q, [float(v) for v in spread((0.1, 0.095, 0.085, 0.065, 0.035), len(q))], 10)
-            D.tint(k, vs, lambda p: D.mix(coat, deep, D.step(1.5, 1.15, p.z)))
+            D.tint(k, vs, lambda p: D.mix(limb, deep, D.step(1.42, 1.2, p.z)))
     # the head: a small rounded shield, eyes on short stalks, bent feelers
     head = Matrix.Translation((0, -0.92, 1.6)) @ turned(0, 4) @ Matrix.Scale(1.08, 4)
     loc, sc = into(head)
 
     def face(H):
         m = np.stack([np.abs(H[:, 0]), H[:, 1], H[:, 2]], 1)
-        shield = oval_(H, (0, -0.06, 0.0), (0.46, 0.38, 0.24))
+        shield = oval_(H, (0, -0.04, 0.02), (0.56, 0.4, 0.21))
         chin = oval_(H, (0, -0.16, -0.14), (0.3, 0.28, 0.17))
-        stalk = cone_(m, (0.28, -0.1, 0.03), (0.42, -0.16, 0.07), 0.13, 0.14)
+        stalk = cone_(m, (0.3, -0.1, 0.04), (0.47, -0.17, 0.09), 0.13, 0.15)
         return join(0.07, shield, chin, stalk)
 
     def paint(P, N):
         H = loc(P)
-        c = mix(flat(P, np.array(coat) / 255), np.array(deep) / 255, 0.5 * step(0.12, 0.3, H[:, 2]))
-        return mix(c, np.array(pale) / 255, step(0.0, -0.14, H[:, 2]))
-    sculpt(k, lambda P: face(loc(P)) * sc, (-0.75, -1.75, 1.15), (0.75, -0.55, 2.2), 0.04, paint, 0.55, lambda P: 0.6 * step(-0.1, -0.2, loc(P)[:, 1]))
+        c = mix(flat(P, np.array(deep) / 255), np.array(coat) / 255, step(0.0, 0.2, H[:, 2]))
+        c = mix(c, np.array(pale) / 255, 0.8 * step(-0.02, -0.07, H[:, 2]) * step(-0.17, -0.1, H[:, 2]))
+        gleam = np.exp(-((H[:, 1] + 0.16 + 0.5 * H[:, 0] ** 2) / 0.05) ** 2) * step(0.1, 0.17, H[:, 2]) * step(0.3, 0.2, np.abs(H[:, 0]))
+        return mix(c, np.array(shine) / 255, 0.75 * gleam)
+    sculpt(k, lambda P: face(loc(P)) * sc, (-0.95, -1.75, 1.15), (0.95, -0.4, 2.2), 0.04, paint, 0.47, lambda P: 0.6 * step(-0.1, -0.2, loc(P)[:, 1]))
     with placed(k, head):
         for e in (-1, 1):
             out = Vector((e * 0.8, -0.6, 0.12)).normalized()
-            p = touch(face, Vector((e * 0.42, -0.16, 0.07)) + out * 0.5, -out)
-            D.eye(k, p - out * 0.02, out, 0.125, "z3_amber", lid=(70, 46, 40))
-            q = curve([(e * 0.15, -0.36, 0.0), (e * 0.26, -0.6, -0.01), (e * 0.52, -0.74, 0.06), (e * 0.78, -0.74, 0.3), (e * 0.9, -0.66, 0.68)], 4)
+            p = touch(face, Vector((e * 0.47, -0.17, 0.09)) + out * 0.5, -out)
+            D.eye(k, p - out * 0.02, out, 0.135, "w4_black", lid=(74, 44, 48))
+            q = curve([(e * 0.15, -0.36, 0.0), (e * 0.2, -0.58, 0.04), (e * 0.29, -0.76, 0.22), (e * 0.42, -0.86, 0.5), (e * 0.64, -0.88, 0.8)], 4)
             vs = D.tube(k, q, [float(v) for v in spread((0.055, 0.05, 0.045, 0.04, 0.034, 0.014), len(q))], 9)
             t, _ = along(np.array([tuple(v.co) for v in vs]), q)
             for v, u in zip(vs, t):
-                D.draw(k, v, D.mix(deep, pale, float(u)))
-        line(k, [touch(face, (x, -1.0, -0.12 + 0.35 * x * x), (0, 1, 0), 0.0) for x in (-0.2, -0.1, 0, 0.1, 0.2)], 0.016)
+                D.draw(k, v, D.mix(limb, deep, D.step(0.55, 0.9, 0.5 + 0.5 * math.cos(float(u) * TAU * 4))))
+            # the great jaws: broad at the root, hooked towards each other, sharp and black at the tip
+            q = curve([(e * 0.2, -0.24, -0.17), (e * 0.36, -0.46, -0.2), (e * 0.31, -0.72, -0.21), (e * 0.07, -0.86, -0.19)], 5)
+            vs = D.tube(k, q, [float(v) for v in spread((0.1, 0.115, 0.095, 0.06, 0.012), len(q))], 10)
+            t, _ = along(np.array([tuple(v.co) for v in vs]), q)
+            for v, u in zip(vs, t):
+                D.draw(k, v, D.mix(limb, (30, 22, 28), D.step(0.3, 0.6, float(u))))
     # two straps with a buckle each; in front they pass under the neck
     for x in (-0.56, 0.56):
         def far(q):
