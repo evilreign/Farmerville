@@ -189,7 +189,7 @@ function views.place(look: Look): View
 		return views.catch(look)
 	end
 	if look.inBag < 1 then
-		return { text = "Walk to your animal", detail = "It ran away. Catch it again!", at = look.at.loose or look.at.barn, label = "Your animal" }
+		return { text = "Walk to your animal", detail = "It ran away. Catch it before it's gone!", at = look.at.loose or look.at.barn, label = "Your animal" }
 	end
 	local want = { kind = "animal", id = look.bagged }
 	return goHome(look, want) or intoBarn(look, "animal", want)

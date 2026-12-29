@@ -209,6 +209,11 @@ def skin(name, obj, n, rgb, geo, keep, clean, corners=CORNERS):
     apart = np.where(mark < usual, (mark - usual) / max(usual, 0.3), (mark - usual).clip(0, 0.3))
     if name.startswith("Skunk"):  # mostly black: its white stripes are the light stone, or they would not show
         apart = (mark - np.percentile(mark, 92)).clip(-1, 0) * 0.65
+    if name in F.STRIPED:  # its stripes are the light stone and its skin the dark one, with a quieter cut, or neither would show
+        stripe, black = (up(q) for q in F.striped(rgb, p[..., 2], mask))
+        apart = 0.75 * stripe - 0.75 * black
+        fits, calm = fits * 0.45, calm * (0.35 + 0.65 * (1 - np.maximum(stripe, black)))
+        normal = F.unit(cut * fits + true * (1 - fits))
     tone = TONE + 0.05 * (true @ light) + MARKS * apart + 0.07 * own + 0.17 * piece * fits[:, 0] * calm
     # Light bent inside a stone runs from bright to dark across each piece.
     run = rng.uniform(-1, 1, (len(tris), 3))[face, part]

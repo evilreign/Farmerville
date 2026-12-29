@@ -1,7 +1,8 @@
 -- Puts an animal from the bag onto your farm: a see-through preview follows
--- the cursor, a bar says whether the spot is fenced in, and a spot that isn't, or
--- whose fence is too weak, asks first, because the animal can run away. The server also looks at the spot
--- as you aim, so the bar says beforehand when the animal doesn't fit there.
+-- the cursor and flashes softly green or red (SpotGlow), a bar says whether the
+-- spot is fenced in, and a spot that isn't, or whose fence is too weak, asks first,
+-- because the animal can run away. The server also looks at the spot as you aim, so
+-- the bar says beforehand when the animal doesn't fit there.
 --   AnimalPlacer.start(uid)   uid of an AnimalRecord that is in the bag
 --   AnimalPlacer.stop()
 --   AnimalPlacer.active       boolean
@@ -27,6 +28,7 @@ local PadAim = require(script.Parent.PadAim)
 local BuildLayout = require(script.Parent.BuildLayout)
 local BuildUI = require(script.Parent.BuildUI)
 local Prompts = require(script.Parent.Prompts)
+local SpotGlow = require(script.Parent.SpotGlow)
 local State = require(script.Parent.Parent.State)
 local Net = require(script.Parent.Parent.Net)
 local Maid = require(script.Parent.Parent.Maid)
@@ -136,6 +138,7 @@ local send: (confirmed: boolean, weak: boolean?) -> ()
 
 -- "No fence here!" with the choice to go ahead. `weak`: the name of the fence that is
 -- there, when it can't hold this animal.
+-- The 10 minutes in its texts are FarmAnimalService.STRAY_SECONDS.
 local function warnUnsafe(weak: string?)
 	local s = session
 	local maid = Maid.new()
@@ -176,12 +179,12 @@ local function warnUnsafe(weak: string?)
 	Theme.list(body, Enum.FillDirection.Vertical, 14)
 	C.label({
 		Text = if weak then string.format(
-			"A %s can't hold %s. It can walk out and run away, and then you'll have to win the chase again to get it back. It needs a %s.",
+			"A %s can't hold %s. It can walk out and run away. Catch it within 10 minutes, or it's gone for good. It needs a %s.",
 			weak,
 			s.record.name,
 			Catalog.fenceNeed(AnimalInfo.speciesOf(s.record.variant))
 		) else string.format(
-			"Animals can run away if they're not enclosed, so you could lose %s! If it leaves your land, you'll have to win the chase again to get it back.",
+			"Animals can run away if they're not enclosed, so you could lose %s! If it leaves your land, catch it within 10 minutes, or it's gone for good.",
 			s.record.name
 		),
 		FontFace = Fonts.bodyBold,
@@ -427,11 +430,7 @@ local function update()
 	end
 	-- The last answer stays up while the next one is on its way.
 	local problem: string? = if s.valid then s.problem else "Outside your land"
-	Placement.setGhostValid(s.highlight, safe and not problem)
-	if not problem and not safe then
-		s.highlight.FillColor = Colors.gold
-		s.highlight.OutlineColor = Colors.gold
-	end
+	s.glow.step(s.cf, if problem then Placement.INVALID_COLOR elseif safe then Placement.VALID_COLOR else Colors.gold, now)
 	s.status.Text = if problem then problem elseif indoors and loft then "Up in the barn's loft" elseif indoors then "In the barn" elseif weak then "Too weak: needs " .. Catalog.fenceFor(AnimalInfo.speciesOf(s.record.variant)).name elseif fenced then "Fenced in" else "Not fenced in: it can run away!"
 	s.status.TextColor3 = if safe and not problem then Colors.woodGood else Colors.woodBad
 end
@@ -460,13 +459,16 @@ function AnimalPlacer.start(uid: string)
 	local ghost, highlight = Placement.makeGhost(model)
 	local maid = Maid.new()
 	maid:give(ghost)
+	local size = Placement.modelSize(ghost)
+	local glow = SpotGlow.new(highlight, size)
+	maid:give(glow.destroy)
 	local s = {
 		maid = maid,
 		record = record,
 		plotCF = plotCF,
 		groundY = Placement.groundY(State.plotModel(), plotCF),
 		ghost = ghost,
-		highlight = highlight,
+		glow = glow,
 		yaw = 0,
 		cf = nil,
 		valid = false,
@@ -480,7 +482,7 @@ function AnimalPlacer.start(uid: string)
 		pad = PadAim.isOn(),
 		touch = isTouch(UserInputService.TouchEnabled and not UserInputService.MouseEnabled),
 		at = nil, -- where a finger has dragged it, as a part of the viewport's size. nil: the middle
-		size = Placement.modelSize(ghost),
+		size = size,
 		turnedAt = -1,
 		turn = nil,
 	} :: any

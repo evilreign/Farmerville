@@ -330,6 +330,28 @@ finish = aim(tool, LEFT - 0.5, start.Z)
 check("a fence in the barn ends at the inside of its wall", near(finish, INNER, start.Z) and tool.runValid, finish)
 tool:destroy()
 
+-- At the border a fence stands just inside it, so a pen can be as wide as the land.
+for _, fine in { false, true } do
+	local by = if fine then "a finger or the middle of the screen" else "a mouse"
+	local built, edge = barn, HALF - 0.6
+	barn = nil
+	local fence = newTool()
+	local function to(x, z)
+		fence:update(Vector3.new(x, 0, z), false, fine)
+		return fence.finish
+	end
+	check(`with {by}: nothing pulls 4 studs further in`, near(to(HALF - 4, 0), HALF - 4, 0), fence.finish)
+	check(`a corner goes to the inside of the border`, near(to(-HALF - 0.3, -HALF + 0.3), -edge, -edge) and fence.cursorValid, fence.finish)
+	fence:click()
+	check("the next corner too, and the fence is allowed", near(to(HALF - 0.2, -HALF + 0.2), edge, -edge) and fence.runValid, fence.finish)
+	fence:click()
+	check("and along the other side", math.abs(to(HALF - 0.2, 0).X - edge) < 0.02 and fence.runValid, fence.finish)
+	to(HALF + 6, 0)
+	check("and well outside is still outside", not fence.runValid, fence.finish)
+	fence:destroy()
+	barn = built
+end
+
 -- On a phone the white ball follows the view closely; with a mouse it keeps the big grid.
 do
 	local built = barn
