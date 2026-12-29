@@ -8,8 +8,12 @@
 -- the buck lands. Get it right and you pull yourself back up; get it wrong, or miss it,
 -- and you slide further off the side. All the way off and the ride is over.
 --
--- The bucks come from the seed and tier only, never from what is pressed, so that
--- other players' screens can show the same ride (client/Training/BullLook).
+-- Every buck you ride in a row makes the bull faster and pays more XP, up to MOST; a
+-- mistake puts both back. On Auto the streak goes on into the next ride.
+--
+-- Where the bucks are on the way of a ride comes from the seed and tier only, never from
+-- what is pressed. Only how fast the ride goes along it (`pace`) does. So other players'
+-- screens can show the same ride once they know its pace (client/Training/BullLook).
 
 local BullRide = {}
 BullRide.__index = BullRide
@@ -32,6 +36,10 @@ BullRide.EARLY = 8 -- a press this many ticks before it would count is too soon,
 BullRide.FALL = 1.65 -- how long a disc falls, in gaps between bucks: about two are in sight
 BullRide.PERFECT = 2 -- ticks either side
 BullRide.SLIDE = 0.55 -- how fast you slide or climb, in whole slips a second
+BullRide.FASTER = 0.05 -- each buck ridden in a row adds this much speed, and as much XP...
+BullRide.MOST = 0.5 -- ...up to this much
+BullRide.HOT = 3 -- bucks in a row that make a hot streak, which shows
+local EASE = 0.025 -- how much the pace can change in a tick, so that the discs don't lurch
 
 local GAIN_PERFECT, GAIN_GOOD = 0.22, 0.13 -- how much a well-ridden buck puts you back up
 -- Of the full XP: five steps, and finishing. A step that a fall cuts short pays for its bucks so far.
@@ -88,12 +96,13 @@ BullRide.TIERS = {
 } :: { Tier }
 
 export type Buck = {
-	tick: number, -- when it lands
-	lead: number, -- ticks before that from which a press is for this buck
+	tick: number, -- when it lands, in ticks at normal speed (`pos`)
+	gap: number, -- how long after the one before, the same way
 	way: number, -- the way the bull bucks: LEFT, RIGHT, UP or DOWN
 	press: number, -- the button that holds you on, always the opposite
 	step: number,
 	quality: number?, -- once judged: 1 perfect, a bit less for good (GOOD), 0 missed
+	bonus: number?, -- once judged: the extra XP it earns, 0 to MOST
 }
 export type Event = { kind: "perfect" | "good" | "early" | "wrong" | "missed" | "step" | "fall" | "win", buck: Buck?, step: number? }
 
@@ -101,8 +110,11 @@ export type Sim = typeof(setmetatable(
 	{} :: {
 		tier: Tier,
 		bucks: { Buck },
-		stepEnds: { number }, -- the tick each step is over; the bull spins then
-		tick: number,
+		stepEnds: { number }, -- the `pos` at which each step is over; the bull spins then
+		tick: number, -- real ones, of Config.TICK
+		pos: number, -- how far along the ride is: ticks, had it all been at normal speed
+		pace: number, -- how much further each tick takes it: 1 is normal speed
+		streak: number, -- bucks ridden in a row, those of the rides before on Auto included
 		at: number, -- the next buck to judge
 		stepsDone: number,
 		slip: number, -- 0 well seated, 1 off
@@ -110,7 +122,8 @@ export type Sim = typeof(setmetatable(
 		held: number, -- bucks ridden
 		perfects: number,
 		quality: number, -- sum of all judged
-		share: number,
+		base: number, -- share of the full XP earned, without the streak's extra: 0 to 1
+		share: number, -- the same with it: up to 1 + MOST
 		done: boolean,
 		won: boolean,
 		events: { Event }, -- what happened on this step
@@ -141,7 +154,7 @@ function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Si
 				repeats = 0
 			end
 			last = way
-			table.insert(bucks, { tick = tick, lead = math.min(tier.good + BullRide.EARLY, gap - tier.good - 1), way = way, press = OPPOSITE[way], step = step })
+			table.insert(bucks, { tick = tick, gap = gap, way = way, press = OPPOSITE[way], step = step })
 		end
 		tick += tier.good + 5
 		table.insert(stepEnds, tick)
@@ -152,6 +165,9 @@ function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Si
 		bucks = bucks,
 		stepEnds = stepEnds,
 		tick = 0,
+		pos = 0,
+		pace = 1,
+		streak = 0,
 		at = 1,
 		stepsDone = 0,
 		slip = 0,
@@ -159,6 +175,7 @@ function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Si
 		held = 0,
 		perfects = 0,
 		quality = 0,
+		base = 0,
 		share = 0,
 		done = false,
 		won = false,
@@ -166,9 +183,29 @@ function BullRide.new(seed: number, tierIndex: number, straightOn: boolean?): Si
 	}, BullRide) :: any
 end
 
--- The next ride with Auto on: back in the saddle, and the bull never stops.
-function BullRide.carryOn(_before: Sim, seed: number, tierIndex: number): Sim
-	return BullRide.new(seed, tierIndex, true)
+-- The next ride with Auto on: back in the saddle, and the bull never stops, or slows down.
+function BullRide.carryOn(before: Sim, seed: number, tierIndex: number): Sim
+	local sim = BullRide.new(seed, tierIndex, true)
+	sim.streak, sim.pace = before.streak, before.pace
+	if before.won then
+		sim.pos = before.pos - before.stepEnds[BullRide.STEPS] -- the last tick went a little past the end
+	end
+	return sim
+end
+
+-- The extra speed and XP that the streak is worth now, 0 to MOST.
+function BullRide.bonus(self: Sim): number
+	return math.min(BullRide.MOST, self.streak * BullRide.FASTER)
+end
+
+-- Real ticks until a buck lands, at the speed of now.
+function BullRide.left(self: Sim, buck: Buck): number
+	return math.round((buck.tick - self.pos) / self.pace)
+end
+
+-- Ticks before it lands from which a press is for this buck, and not the one before.
+function BullRide.lead(self: Sim, buck: Buck): number
+	return math.min(self.tier.good + BullRide.EARLY, math.floor(buck.gap / self.pace) - self.tier.good - 1)
 end
 
 local function tell(self: Sim, event: Event)
@@ -179,13 +216,16 @@ local function judge(self: Sim, buck: Buck, kind: any, quality: number)
 	buck.quality = quality
 	self.at += 1
 	self.quality += quality
+	buck.bonus = if quality > 0 then BullRide.bonus(self) else 0
 	if quality > 0 then
 		self.held += 1
+		self.streak += 1
 		self.slipTo = math.max(0, self.slipTo - (if quality >= 1 then GAIN_PERFECT else GAIN_GOOD))
 		if quality >= 1 then
 			self.perfects += 1
 		end
 	else
+		self.streak = 0
 		self.slipTo = math.min(1, self.slipTo + self.tier.slip)
 	end
 	tell(self, { kind = kind, buck = buck })
@@ -198,11 +238,14 @@ function BullRide.step(self: Sim, input: number?)
 		return
 	end
 	self.tick += 1
+	local pace = 1 + BullRide.bonus(self)
+	self.pace = if math.abs(pace - self.pace) <= EASE then pace else self.pace + math.sign(pace - self.pace) * EASE
+	self.pos += self.pace
 
 	local buck = self.bucks[self.at]
 	if buck then
-		local off = self.tick - buck.tick
-		if input and input >= 1 and input <= 4 and off >= -buck.lead then
+		local off = -BullRide.left(self, buck)
+		if input and input >= 1 and input <= 4 and off >= -BullRide.lead(self, buck) then
 			if off < -self.tier.good then
 				judge(self, buck, "early", 0)
 			elseif input ~= buck.press then
@@ -223,22 +266,34 @@ function BullRide.step(self: Sim, input: number?)
 		self.slip = 1
 		self.done = true
 		for i = self.stepsDone * BullRide.BUCKS + 1, self.at - 1 do
-			self.share += STEP_SHARE / BullRide.BUCKS * (self.bucks[i].quality or 0)
+			local buck = self.bucks[i]
+			local part = STEP_SHARE / BullRide.BUCKS * (buck.quality or 0)
+			self.base += part
+			self.share += part * (1 + (buck.bonus or 0))
 		end
 		tell(self, { kind = "fall" })
 		return
 	end
 
-	if self.tick >= self.stepEnds[self.stepsDone + 1] then
+	if self.pos >= self.stepEnds[self.stepsDone + 1] then
 		self.stepsDone += 1
-		local sum = 0
+		local sum, bonus = 0, 0
 		for i = (self.stepsDone - 1) * BullRide.BUCKS + 1, self.stepsDone * BullRide.BUCKS do
 			sum += self.bucks[i].quality or 0
+			bonus += self.bucks[i].bonus or 0
 		end
-		self.share += STEP_SHARE * earned(sum / BullRide.BUCKS)
+		local part = STEP_SHARE * earned(sum / BullRide.BUCKS)
+		self.base += part
+		self.share += part * (1 + bonus / BullRide.BUCKS)
 		tell(self, { kind = "step", step = self.stepsDone })
 		if self.stepsDone >= BullRide.STEPS then
-			self.share = math.min(1, self.share + FINISH_SHARE * earned(self.quality / #self.bucks))
+			local all = 0
+			for _, each in self.bucks do
+				all += each.bonus or 0
+			end
+			local finish = FINISH_SHARE * earned(self.quality / #self.bucks)
+			self.base = math.min(1, self.base + finish)
+			self.share = math.min(1 + BullRide.MOST, self.share + finish * (1 + all / #self.bucks))
 			self.done = true
 			self.won = true
 			tell(self, { kind = "win" })
@@ -249,7 +304,7 @@ end
 function BullRide.result(self: Sim): { won: boolean, share: number, ticks: number, detail: { [string]: number } }
 	return {
 		won = self.won,
-		share = self.share,
+		share = self.base, -- the stars are for how well it was ridden
 		ticks = self.tick,
 		detail = { held = self.held, bucks = #self.bucks, perfects = self.perfects, steps = self.stepsDone },
 	}

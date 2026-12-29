@@ -170,18 +170,6 @@ class Cougar(Lion):
 			c[j] = mix(c[j], col[skin[near]].mean(1), smoothstep(0.08, 0.2, over[j]))
 		col[m] = np.where((q @ e["f"] > 0)[:, None], c, L["ball"])
 
-	def lid_colour(self, near, far):
-		return mix(near, far, 0.3) * 0.96  # the skin's own colour: a shut lid is part of the face
-
-	def paint_kit_lid(self, col, p, k, e, lid, edge, L):
-		"""With the coat's fine hair on it, combed outwards."""
-		c = super().paint_kit_lid(col, p, k, e, lid, edge, L)
-		c = mix(c, np.median(c, 0) * 0.62, 0.9 * smoothstep(self.kit["lash"] + 1, 1, np.where(edge < -40, edge + 360, edge)))  # a soft lash line: it shows on the brow as the lid comes out
-		q = p[lid] / self.K
-		way = np.tile(e["s"] * np.sign(e["s"][0] * e["sx"]) + 0.5 * e["u"], (len(q), 1))
-		n = unit(q - e["c"] / self.K) if len(q) == 1 else (q - e["c"] / self.K) / _len(q - e["c"] / self.K)[:, None]
-		return c * (1 + 0.13 * Z.fur_strands(q, n, way, 0.012, 0.09, 9))[:, None]
-
 	# -- anatomy --
 	def tail(self):
 		x = np.linspace(0, len(TAIL) - 1, 33)

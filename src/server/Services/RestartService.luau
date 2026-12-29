@@ -4,6 +4,9 @@
 --   RestartService.isStopover() / runStopover()   first of all on every server, see below
 --   RestartService.start()                        on a normal server
 --   RestartService.ask(everywhere) -> Result      AdminService, after checking that it is an admin
+--   RestartService.rejoin(player, message)        AdminService: one player leaves and comes straight
+--                                                 back, for another of their saves. `message` is what
+--                                                 they read if they have to join again by themselves
 --
 -- How it goes: everyone sees a countdown (the Workspace attribute RestartsAt), their screen is
 -- covered (the Player attribute MovingOn), their farms are saved, and all of them together go to
@@ -188,6 +191,16 @@ local function onJoin(player: Player)
 		end
 	elseif closed then
 		reopen({})
+	end
+end
+
+function RestartService.rejoin(player: Player, message: string)
+	if not RunService:IsStudio() then
+		player:SetAttribute("MovingOn", true)
+		toStopover({ player }, 1)
+	end
+	if player.Parent == Players then
+		player:Kick(message)
 	end
 end
 

@@ -1,30 +1,31 @@
 --!strict
 -- PortalSign.luau
--- The wooden arrows that say NEW ANIMALS and point at the world portal.
--- Where they stand is WorldLayout.PORTAL_SIGNS.
+-- The wooden arrows: those that say NEW ANIMALS and point at the world portal, and the one
+-- that says CHICKEN RUN and points at the start of the race track. Where they stand is
+-- WorldLayout.PORTAL_SIGNS and WorldLayout.CHICKEN_RUN_SIGNS.
 --
 --   PortalSign.ensure(world?): number   puts up the ones that aren't there yet and takes down the ones
 --                                       that are no longer on the list, returns how many it changed
---   PortalSign.ready(): boolean         is the model imported?
 --
--- The model is Prop_PortalSign in assets/Props/FarmPack_PortalSign.glb, made by
--- assets/blender/portal_sign.py. Until it is imported there are no signs.
+-- The models are Prop_PortalSign in assets/Props/FarmPack_PortalSign.glb, made by
+-- assets/blender/portal_sign.py, and Prop_ChickenRunSign in FarmPack_ChickenRunSign.glb, by
+-- chicken_run_sign.py. Until one is imported there are no signs of its kind.
 --
--- They go in World.Village.Signposts as PortalSign_<name>. It works on the world as it
+-- They go in World.Village.Signposts as PortalSign_<name> and ChickenRunSign_<name>. It works on the world as it
 -- stands, like PlotSign: no new bake is needed, and a sign that was moved by hand is left
--- alone. Delete one in Studio and it is put back, aimed at the portal from its first spot.
+-- alone. Delete one in Studio and it is put back, aimed from its first spot.
 
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Assets = require(Shared.Util.Assets)
+local TrainingLayout = require(Shared.Config.TrainingLayout)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Booth = require(script.Parent.Booth)
 
 local PortalSign = {}
 
-local ASSET = "Prop_PortalSign"
 local SINK = 0.08 -- the stones go this far into the grass, which is never quite flat
 
 -- The little portal glows like the big one (World/Portal.luau).
@@ -35,10 +36,6 @@ local GLOW = {
 }
 local EYES = { Eyes = Color3.fromRGB(255, 253, 248), Pupils = Color3.fromRGB(38, 28, 34) } -- these have no picture either
 local SPIN = { SwirlArms1 = 26, SwirlArms2 = 40 } -- degrees per second
-
-function PortalSign.ready(): boolean
-	return Assets.get("Props", ASSET) ~= nil
-end
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -53,9 +50,23 @@ local function portalAt(world: Instance): Vector3
 	return WorldLayout.PORTAL_CFRAME.Position
 end
 
--- A sign with its post on `at`, its arrow pointing at `target`.
-function PortalSign.spawn(at: Vector3, target: Vector3, parent: Instance?): Model
-	local model = Assets.spawn(Assets.get("Props", ASSET) :: Instance, CFrame.new(at), nil, nil)
+type Kind = { asset: string, prefix: string, what: string, spots: { { name: string, x: number, z: number } }, target: (world: Instance) -> Vector3 }
+local KINDS: { Kind } = {
+	{ asset = "Prop_PortalSign", prefix = "PortalSign_", what = "the portal", spots = WorldLayout.PORTAL_SIGNS, target = portalAt },
+	{
+		asset = "Prop_ChickenRunSign",
+		prefix = "ChickenRunSign_",
+		what = "the chicken run",
+		spots = WorldLayout.CHICKEN_RUN_SIGNS,
+		target = function()
+			return TrainingLayout.RACE_SIGN_UP.Position
+		end,
+	},
+}
+
+-- A sign with its post on `at`, its arrow pointing at `target`. asset: which one, the portal's if left out.
+function PortalSign.spawn(at: Vector3, target: Vector3, parent: Instance?, asset: string?): Model
+	local model = Assets.spawn(Assets.get("Props", asset or "Prop_PortalSign") :: Instance, CFrame.new(at), nil, nil)
 	local post = model:FindFirstChild("Post", true) :: BasePart
 	local arrow = model:FindFirstChild("Arrow", true) :: BasePart
 	model.PrimaryPart = post
@@ -88,12 +99,12 @@ function PortalSign.spawn(at: Vector3, target: Vector3, parent: Instance?): Mode
 		end
 	end
 
-	local back = model:FindFirstChild("SwirlBack", true) :: BasePart
+	local back = model:FindFirstChild("SwirlBack", true) :: BasePart? -- only the portal's sign has one
 	local way = want.Unit
-	local core = CFrame.fromMatrix(back.CFrame.Position, way, Vector3.yAxis, way:Cross(Vector3.yAxis))
 	for name, speed in SPIN do
 		local arms = model:FindFirstChild(name, true)
-		if arms then
+		if back and arms then
+			local core = CFrame.fromMatrix(back.CFrame.Position, way, Vector3.yAxis, way:Cross(Vector3.yAxis))
 			local sub = Instance.new("Model") -- turned by client/Animator
 			sub.Name = name
 			sub.WorldPivot = core
@@ -110,6 +121,40 @@ function PortalSign.spawn(at: Vector3, target: Vector3, parent: Instance?): Mode
 	return model
 end
 
+local function ensureKind(kind: Kind, root: Instance, signs: Instance): number
+	local listed = {}
+	for _, spot in kind.spots do
+		listed[kind.prefix .. spot.name] = true
+	end
+	local gone = 0
+	for _, sign in signs:GetChildren() do
+		if sign:GetAttribute("AssetName") == kind.asset and string.match(sign.Name, "^" .. kind.prefix) and not listed[sign.Name] then
+			sign:Destroy()
+			gone += 1
+		end
+	end
+	if gone > 0 then
+		print(string.format("[Farmerville] Took down %d signs to %s", gone, kind.what))
+	end
+	if not Assets.get("Props", kind.asset) then
+		return gone
+	end
+	local target = kind.target(root)
+	local count = 0
+	for _, spot in kind.spots do
+		local name = kind.prefix .. spot.name
+		if not signs:FindFirstChild(name) then
+			local ground = Booth.onGround(CFrame.new(spot.x, WorldLayout.GROUND_Y, spot.z), 1.4)
+			PortalSign.spawn(ground.Position, target, signs, kind.asset).Name = name
+			count += 1
+		end
+	end
+	if count > 0 then
+		print(string.format("[Farmerville] Put up %d signs to %s", count, kind.what))
+	end
+	return count + gone
+end
+
 function PortalSign.ensure(world: Instance?): number
 	local root = world or Workspace:FindFirstChild("World")
 	local village = root and root:FindFirstChild("Village")
@@ -117,37 +162,11 @@ function PortalSign.ensure(world: Instance?): number
 	if not (root and signs) then
 		return 0
 	end
-	local listed = {}
-	for _, spot in WorldLayout.PORTAL_SIGNS do
-		listed["PortalSign_" .. spot.name] = true
+	local changed = 0
+	for _, kind in KINDS do
+		changed += ensureKind(kind, root, signs)
 	end
-	local gone = 0
-	for _, sign in signs:GetChildren() do
-		if sign:GetAttribute("AssetName") == ASSET and string.match(sign.Name, "^PortalSign_") and not listed[sign.Name] then
-			sign:Destroy()
-			gone += 1
-		end
-	end
-	if gone > 0 then
-		print(string.format("[Farmerville] Took down %d signs to the portal", gone))
-	end
-	if not PortalSign.ready() then
-		return gone
-	end
-	local target = portalAt(root)
-	local count = 0
-	for _, spot in WorldLayout.PORTAL_SIGNS do
-		local name = "PortalSign_" .. spot.name
-		if not signs:FindFirstChild(name) then
-			local ground = Booth.onGround(CFrame.new(spot.x, WorldLayout.GROUND_Y, spot.z), 1.4)
-			PortalSign.spawn(ground.Position, target, signs).Name = name
-			count += 1
-		end
-	end
-	if count > 0 then
-		print(string.format("[Farmerville] Put up %d signs to the portal", count))
-	end
-	return count + gone
+	return changed
 end
 
 return PortalSign

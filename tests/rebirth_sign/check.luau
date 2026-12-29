@@ -113,7 +113,7 @@ end
 ---------------------------------------------------------------------------
 local listeners = {}
 local State = {
-	current = { landTier = 1, barnTier = 1, rebirth = { count = 0, ready = false } },
+	current = { landTier = 1, barnTier = 1, rebirth = { count = 0, ready = false }, levels = { speed = { level = 1, limit = 50 }, strength = { level = 1, limit = 50 } } },
 	Changed = { Connect = function(_, f)
 		table.insert(listeners, f)
 	end },
@@ -187,6 +187,9 @@ local stubs = {
 	["src/client/Training/Controller"] = {
 		isPlaying = function()
 			return training.playing
+		end,
+		training = function()
+			return if training.playing then "speed" else nil
 		end,
 		isActive = function()
 			return training.playing or training.card
@@ -317,6 +320,47 @@ check("no mark after the rebirth", not alert)
 
 begin()
 setReady(true)
+setReady(false)
+finish()
+pass(1)
+setReady(true)
+pass(5)
+begin()
+pass(1)
+check("after \"Later\" the sign is back in the next round", sign() ~= nil and names() == "")
+finish()
+pass(5)
+check("and goes with it, without the full screen again", not sign() and names() == "", names())
+setReady(false)
+
+local function title(): string
+	return sign():FindFirstChild("Title", true).Text
+end
+begin()
+State.current.levels.speed.level = 50
+setReady(false)
+check("only this stat maxed out: the sign says to train the other", sign() ~= nil and title() == "Speed is maxed!", sign() and title())
+clock.spawn(fire, sign():FindFirstChild("Go", true), "Activated")
+pass(3)
+player:SetAttribute("InMinigame", false)
+check("its button leaves the round, and opens nothing", training.left == 1 and not sign() and names() == "", names())
+begin()
+pass(1)
+State.current.levels.strength.level = 50
+setReady(true)
+check("both maxed out: the same sign turns to rebirth", title() == "Time to rebirth!", title())
+finish()
+pass(1)
+State.current.levels.speed.level, State.current.levels.strength.level = 1, 50
+setReady(false)
+begin()
+pass(1)
+check("the other one maxed out: no sign", not sign())
+finish()
+pass(1)
+
+begin()
+setReady(true)
 clock.spawn(fire, sign():FindFirstChild("Go", true), "Activated")
 pass(3)
 player:SetAttribute("InMinigame", false)
@@ -399,6 +443,9 @@ for _, s in { { "computer", 1280, 720, 58 }, { "phone", 844, 390, 0 }, { "phone_
 	local shown = Sign.show(function() end)
 	film[s[1]] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(sign()) }
 	shown.hide()
+	local train = Sign.show(function() end, "strength")
+	film[s[1] .. "_train"] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(sign()) }
+	train.hide()
 
 	table.clear(opened)
 	Ready.open()

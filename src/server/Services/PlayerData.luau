@@ -56,6 +56,12 @@
 -- wait for nobody. Around a publish they run beside these. So a save without one is loaded
 -- at once, and one that such a server writes just after that is newer: checkOlder.
 --
+-- Several saves for one admin (AdminService, the Saves page): the key above always holds the one
+-- they play, and `slot` in it says which one that is (1 when there is none). The others are parked
+-- in DataStore "FarmervilleSaves_v1": "u_<UserId>_s<slot>" is a whole save, and "u_<UserId>_saves" =
+-- { active, saves = { ["<slot>"] = Summary } } lists them. `active` only counts for a save without
+-- `slot`, which a server from before this feature wrote. useSave changes to another one: see there.
+--
 -- Profiles are keyed by the player object, so the logic works with any
 -- table that has UserId and Name (used by the offline tests).
 
@@ -88,6 +94,8 @@ local AdminList = require(script.Parent.AdminList)
 local PlayerData = {}
 
 PlayerData.STORE_NAME = "FarmervillePlayers_v1"
+PlayerData.SAVES_STORE_NAME = "FarmervilleSaves_v1"
+PlayerData.SAVES = 5 -- how many an admin has. The first is their real farm and can't be started over
 PlayerData.SCHEMA_VERSION = 1
 -- Raise it when AnimalInfo.SIZE_CLASSES starts a class lower: owned animals that move
 -- up a class then count there in the index too. 3 = Big over 1.75x, Huge over 3.5x, Gigantic over 5.5x.
@@ -122,12 +130,16 @@ type Profile = {
 	loadedSave: number, -- the savedAt of what was loaded
 	releasing: boolean, -- they left: the last save is on its way
 	leftAt: number?, -- os.time() then
+	slot: number?, -- which of their saves this is, nil = not written down yet
+	moving: boolean?, -- useSave is changing to another one
+	replacement: any, -- that other one. From then on it is what gets saved, and `data` no longer counts
 }
 
 local profiles: { [any]: Profile } = {}
 local loading = 0 -- players
 local closing = false -- the server is shutting down
 local store: any = nil
+local savesStore: any = nil
 local storeUnavailable = false
 local warnedUnavailable = false
 
@@ -170,6 +182,10 @@ end
 
 local function finite(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function cleanSlot(slot: any): number?
+	return if finite(slot) and slot % 1 == 0 and slot >= 1 and slot <= PlayerData.SAVES then slot else nil
 end
 
 function PlayerData.defaultData()
@@ -598,6 +614,9 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 				task.wait(failures * 1.5)
 			end
 		end
+		if loaded and type(raw) == "table" then
+			profile.slot = cleanSlot(raw.slot)
+		end
 		if not loaded or (type(raw) == "table" and raw.fresh) then
 			raw = nil
 		end
@@ -650,10 +669,10 @@ function PlayerData.keepsSaves(): boolean
 	return getStore() ~= nil and not storeUnavailable
 end
 
--- True from the moment they leave.
+-- True from the moment they leave, or go to another of their saves.
 function PlayerData.isLeaving(player: any): boolean
 	local p = profiles[player]
-	return p == nil or p.releasing or closing
+	return p == nil or p.releasing or p.moving == true or closing
 end
 
 -- A plain copy of the data as stored.
@@ -726,25 +745,15 @@ function PlayerData.serialize(data: any)
 	}
 end
 
--- Saves a player's data as it is now, after a save that is still going. `final` is the last
--- one: it tries for longer, and lets the next server have them.
-function PlayerData.save(player: any, final: boolean?): boolean
-	local p = profiles[player]
-	while p and p.saving do
-		task.wait(0.1)
-		p = profiles[player]
-	end
-	local ds = if p and p.canSave and not storeUnavailable then getStore() else nil
-	if not p or not ds then
-		return false
-	end
-	p.saving = true
+-- One save, with its retries. The caller holds p.saving. `taken`: another server has them now.
+local function write(player: any, p: Profile, ds: any, final: boolean?): (boolean, boolean)
 	local key = keyFor(player.UserId)
 	local ok, err, taken = false, nil, false
 	local waits = if final then FINAL_WAITS else SAVE_WAITS
 	for attempt = 1, #waits + 1 do
 		p.dirty = false -- what changes from here on is for the next save
-		local snapshot: any = PlayerData.serialize(p.data)
+		local snapshot: any = if p.replacement then table.clone(p.replacement) else PlayerData.serialize(p.data)
+		snapshot.slot = p.slot
 		snapshot.session = { id = p.session, open = not final }
 		ok, err = pcall(function()
 			ds:UpdateAsync(key, function(old)
@@ -759,23 +768,202 @@ function PlayerData.save(player: any, final: boolean?): boolean
 		p.dirty = true
 		warn(string.format("[PlayerData] save attempt %d for %s failed: %s", attempt, key, tostring(err)))
 		if isAccessError(err) then
-			warnUnavailable(err)
 			break
 		end
 		if waits[attempt] then
 			task.wait(waits[attempt])
 		end
 	end
-	p.saving = false
-	if taken then
-		sendAway(player, p)
-		warn("[PlayerData] another server has " .. key .. " now, so this one no longer saves it")
-		return false
-	end
-	if ok then
+	if ok and not taken then
 		p.lastSave = os.clock()
 	end
+	return ok and not taken, taken
+end
+
+local function takenOver(player: any, p: Profile)
+	sendAway(player, p)
+	warn("[PlayerData] another server has " .. keyFor(player.UserId) .. " now, so this one no longer saves it")
+end
+
+-- Saves a player's data as it is now, after a save that is still going. `final` is the last
+-- one: it tries for longer, and lets the next server have them.
+function PlayerData.save(player: any, final: boolean?): boolean
+	local p = profiles[player]
+	while p and p.saving do
+		task.wait(0.1)
+		p = profiles[player]
+	end
+	local ds = if p and p.canSave and not storeUnavailable then getStore() else nil
+	if not p or not ds then
+		return false
+	end
+	p.saving = true
+	local ok, taken = write(player, p, ds, final)
+	p.saving = false
+	if taken then
+		takenOver(player, p)
+	end
 	return ok
+end
+
+-------------------------------------------------------------------------------
+-- An admin's other saves
+-------------------------------------------------------------------------------
+export type Summary = { coins: number, animals: number, rebirths: number, land: number }
+
+local function summary(data: any): Summary
+	return { coins = data.coins, animals = #data.animals, rebirths = data.rebirths, land = data.landTier }
+end
+
+local function savesKey(player: any): string
+	return keyFor(player.UserId) .. "_saves"
+end
+
+-- UpdateAsync with retries. An error after the last one.
+local function change(key: string, fn: (any) -> any)
+	for attempt = 1, #SAVE_WAITS + 1 do
+		local ok, err = pcall(function()
+			savesStore = savesStore or DataStoreService:GetDataStore(PlayerData.SAVES_STORE_NAME)
+			savesStore:UpdateAsync(key, fn)
+		end)
+		if ok then
+			return
+		end
+		warn(string.format("[PlayerData] %s attempt %d failed: %s", key, attempt, tostring(err)))
+		if not SAVE_WAITS[attempt] then
+			error("the data store doesn't answer", 0)
+		end
+		task.wait(SAVE_WAITS[attempt])
+	end
+end
+
+-- Not with GetAsync, which can answer with what was there a few seconds ago.
+local function readNow(key: string): any
+	local found: any = nil
+	change(key, function(old)
+		found = old
+		return nil -- changes nothing
+	end)
+	return found
+end
+
+-- What is parked, and which one they play. An error when the data store doesn't answer.
+local function readSaves(player: any, p: Profile): ({ [string]: any }, number)
+	local list = readNow(savesKey(player))
+	list = if type(list) == "table" then list else {}
+	return if type(list.saves) == "table" then list.saves else {}, p.slot or cleanSlot(list.active) or 1
+end
+
+-- All of their saves in order, `used = false` for one that hasn't been started, and the number of
+-- the one they play. Nil when the data store doesn't answer.
+function PlayerData.listSaves(player: any): ({ any }?, number?)
+	local p = profiles[player]
+	if not p or not p.canSave then
+		return nil, nil
+	end
+	local ok, parked, current = pcall(readSaves, player, p)
+	if not ok then
+		return nil, nil
+	end
+	local out = {}
+	for slot = 1, PlayerData.SAVES do
+		local info = if slot == current then summary(p.data) else parked[tostring(slot)]
+		local one: any = if type(info) == "table" then table.clone(info) else {}
+		one.used = type(info) == "table"
+		out[slot] = one
+	end
+	return out, current
+end
+
+-- The steps of useSave. Whatever stops it before the last one, the save they play is still the
+-- one under their own key, so nothing is lost. Returns why it stopped, and whether another
+-- server has them.
+local function changeTo(player: any, p: Profile, ds: any, slot: number, fresh: boolean): (string?, boolean?)
+	local parked, current = readSaves(player, p)
+	if slot == current and not fresh then
+		return "You're already playing that save."
+	end
+	-- 1. The new one.
+	local target: any = nil
+	if not fresh and parked[tostring(slot)] then
+		target = readNow(keyFor(player.UserId) .. "_s" .. slot)
+		if type(target) ~= "table" then
+			return "That save couldn't be read, so nothing was changed."
+		end
+		target.savedAt = os.time() -- no time has passed there
+	else
+		target = PlayerData.serialize(PlayerData.defaultData())
+		target.fresh = true -- load() makes a new player of it
+	end
+	-- 2. The one they play says which one it is, before `active` below says something else.
+	p.slot = current
+	local ok, taken = write(player, p, ds)
+	if not ok then
+		return "Your farm couldn't be saved, so nothing was changed. Please try again.", taken
+	end
+	-- 3. From here on what happens on this server no longer counts, so nothing gets lost in between.
+	if next(p.data.trades) then
+		return "Your last trade is still being finished. Try again in a moment."
+	end
+	local now, info = PlayerData.serialize(p.data), summary(p.data)
+	p.replacement = target
+	if slot ~= current then
+		change(keyFor(player.UserId) .. "_s" .. current, function()
+			return now
+		end)
+	end
+	change(savesKey(player), function(old)
+		local list = if type(old) == "table" then old else {}
+		list.saves = if type(list.saves) == "table" then list.saves else {}
+		if slot ~= current then
+			list.saves[tostring(current)] = info
+		end
+		list.active = slot
+		return list
+	end)
+	-- 4. This one write makes the change.
+	p.slot = slot
+	ok, taken = write(player, p, ds)
+	if not ok then
+		p.slot = current
+		return "The other save couldn't be opened, so nothing was changed. Please try again.", taken
+	end
+	return nil
+end
+
+-- Parks the save they play and puts save `slot` in its place, as it was left; a new farm if there
+-- is none yet, or if `fresh`. They have to join again after it: this server still shows the old
+-- one, and saves nothing more of it. Returns why not, or nil when it is done.
+function PlayerData.useSave(player: any, slot: number, fresh: boolean): string?
+	local p = profiles[player]
+	local ds = if p and p.canSave and not storeUnavailable then getStore() else nil
+	if not p or not ds then
+		return "Your farm isn't being saved right now, so you can't change saves."
+	elseif cleanSlot(slot) ~= slot or (slot == 1 and fresh) then
+		return "Save 1 is your main farm and can't be started over."
+	elseif p.moving or p.releasing then
+		return "You're already on your way."
+	end
+	p.moving = true
+	while p.saving do
+		task.wait(0.1)
+	end
+	p.saving = true
+	local ok, why, taken = pcall(changeTo, player, p, ds, slot, fresh)
+	if not ok then
+		warn("[PlayerData] changing saves failed: " .. tostring(why))
+		why, taken = "The data store doesn't answer, so nothing was changed. Please try again.", false
+	end
+	if why then
+		p.replacement = nil
+		p.moving = nil
+		p.dirty = true
+	end
+	p.saving = false
+	if taken then
+		takenOver(player, p)
+	end
+	return why
 end
 
 -- After loading failed: it may have been written after all that this visit is going on, and
@@ -870,6 +1058,7 @@ function PlayerData._reset()
 	loading = 0
 	closing = false
 	store = nil
+	savesStore = nil
 	storeUnavailable = false
 	warnedUnavailable = false
 end

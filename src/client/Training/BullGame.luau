@@ -99,7 +99,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	end
 
 	local lesson = Lesson.new("bull", session, link, hud.root, nil, rig.model)
-	local missedAt: number? = nil -- the tick of the first miss, until its tip has come
+	local missedAt: number? = nil -- the `pos` of the first miss, until its tip has come
 
 	local show = BullRig.newShow(sim)
 	local clock, behind = 0, 0
@@ -107,7 +107,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	local over = 0
 	local hanging = 0 -- how far down the side they still are after a fall on Auto
 	local auto = false -- the next ride has taken over from this one
-	local rolled = 0 -- ticks of the rides before this one
+	local rolled = 0 -- how long, at normal speed, were the rides before this one
 	local coming: BullRide.Sim? = nil -- on Auto, the ride after this one: its discs are on their way before it starts
 	local comingSeed: number? = nil
 	local kick = 0 -- camera shake, dying away
@@ -175,12 +175,13 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	rig:stop("Bull_Change", 0.2)
 	hud.grip(0)
 	hud.steps(0)
+	hud.streak(0, 0)
 
 	local function teach()
 		local buck = sim.bucks[sim.at]
-		if buck and buck.tick - sim.tick <= DISC_TIP and buck.tick - sim.tick > buck.lead then
+		if buck and sim:left(buck) <= DISC_TIP and sim:left(buck) > sim:lead(buck) then
 			lesson.offer("disc", buck.press)
-		elseif missedAt and sim.tick >= missedAt + sim.tier.good + GRIP_TIP then
+		elseif missedAt and sim.pos >= missedAt + sim.tier.good + GRIP_TIP then
 			lesson.offer("grip")
 			missedAt = nil
 		end
@@ -219,12 +220,14 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 				end
 				if auto then
 					auto = false
-					rig:follow(show, sim.tick) -- the steam after its last step
-					rolled += sim.tick
+					rig:follow(show, sim.pos) -- the steam after its last step
+					rolled += sim.stepEnds[BullRide.STEPS]
 					sim = link.sim
 					show = BullRig.newShow(sim)
 					hud.steps(0)
 				end
+				hud.streak(sim.streak, sim:bonus())
+				rig:heat(sim:bonus())
 			end
 			if not sim.done and not lesson.paused then
 				teach()
@@ -232,9 +235,9 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		end
 
 		-- The bull, and the rider on it ----------------------------------------
-		local tick = sim.tick + (if sim.done then 0 else behind / Config.TICK)
+		local pos = sim.pos + (if sim.done then 0 else behind / Config.TICK * sim.pace)
 		if clock >= Config.COUNTDOWN and not fellFrom then
-			rig:follow(show, tick, whip, shaken)
+			rig:follow(show, pos, whip, shaken)
 		end
 		if fellFrom then
 			local t = math.min(over / FALL_SECONDS, 1)
@@ -268,7 +271,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 				comingSeed = seed
 				coming = if seed then BullRide.carryOn(sim, seed, tier) else nil
 			end
-			hud.scroll(tick, sim.bucks, if coming then coming.bucks else nil, sim.stepEnds[BullRide.STEPS], rolled + tick)
+			hud.scroll(pos, sim.pace, sim.bucks, if coming then coming.bucks else nil, sim.stepEnds[BullRide.STEPS], rolled + pos)
 		end
 		hud.grip(sim.slip)
 
