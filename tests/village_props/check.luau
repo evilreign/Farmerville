@@ -488,6 +488,35 @@ end
 check(PortalSign.ensure(world) == 2 and #signs:GetChildren() == others and kept.Parent == signs and (getPivot(kept).Position - moved).Magnitude < 0.01,
 	"signs that are off the list come down, and nothing else changes")
 
+-- The arrow to the chicken run, from the same module.
+for name, parts in readGlb("assets/Props/FarmPack_ChickenRunSign.glb") do
+	template(props, name, parts)
+end
+check(PortalSign.ensure(world) == #Layout.CHICKEN_RUN_SIGNS and #signs:GetChildren() == others + #Layout.CHICKEN_RUN_SIGNS, "the sign to the chicken run goes up once its model is there, and the portal's stay")
+for _, spot in Layout.CHICKEN_RUN_SIGNS do
+	local s = signs:FindFirstChild("ChickenRunSign_" .. spot.name)
+	local here = s:FindFirstChild("Post", true).CFrame.Position * Vector3.new(1, 0, 1)
+	local way = ((s:FindFirstChild("Arrow", true).CFrame.Position - here) * Vector3.new(1, 0, 1)).Unit
+	local to = Training.RACE_SIGN_UP.Position * Vector3.new(1, 0, 1) - here
+	local course, solid = math.huge, 0
+	for reach = -6, 8, 2 do
+		local p = here + way * reach
+		local _, off = Course.nearest(p.X, p.Z)
+		course = math.min(course, math.abs(off))
+	end
+	for _, p in partsOf(s) do
+		solid += if p.CanCollide then 1 else 0
+	end
+	local path = Layout.distanceToPath(here.X, here.Z)
+	-- The trading post's counter stays in view of whoever walks up to it.
+	local booth = Layout.TRADING_POST_CFRAME:PointToObjectSpace(here)
+	local aside = math.deg(math.atan2(math.abs(booth.X), -booth.Z))
+	check((s:FindFirstChild("Post", true).CFrame.Position * Vector3.new(1, 0, 1) - Vector3.new(spot.x, 0, spot.z)).Magnitude < 0.01 and way:Dot(to.Unit) > 0.999
+		and path > 2 and course > Training.RAIL_OFFSET + 4 and aside > 40 and booth.Magnitude > Layout.TRADING_POST_RADIUS + 1.5 and solid == 1,
+		string.format("%s points at the chicken run, %.1f from a path, %.1f from the course's middle, %d degrees aside of the trading post's front", spot.name, path, course, aside))
+end
+check(PortalSign.ensure(world) == 0, "a second time puts up no more of either")
+
 if process.args[1] then
 	fs.writeFile(process.args[1], serde.encode("json", pictures))
 end
