@@ -736,6 +736,22 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 49,
 		growSeconds = 1650,
 	},
+	Spinosaurus = {
+		space = 50,
+		maxWater = 250,
+		maxFood = 270,
+		waterPerHour = 66,
+		foodPerHour = 52,
+		growSeconds = 1680,
+	},
+	TRex = {
+		space = 52,
+		maxWater = 240,
+		maxFood = 290,
+		waterPerHour = 62,
+		foodPerHour = 56,
+		growSeconds = 1710,
+	},
 	-- World 2, zone 9 (Golden City)
 	Griffin = {
 		space = 30,
@@ -817,6 +833,7 @@ AnimalInfo.SPECIES_NAMES = {
 	WoollyRhino = "Woolly Rhino",
 	WoollyMammoth = "Woolly Mammoth",
 	FireSalamander = "Fire Salamander",
+	TRex = "T. Rex",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
