@@ -1,6 +1,6 @@
 # Food
 
-Amieon Grain Food Company sells six food troughs and nine kinds of animal feed. All numbers are in
+Aemion Grain Food Company sells six food troughs and nine kinds of animal feed. All numbers are in
 `src/shared/Config/Feed.luau`; the rules are in `src/server/Services/FeedService.luau`.
 
 ## Troughs
