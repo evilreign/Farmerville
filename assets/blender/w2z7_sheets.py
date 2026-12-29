@@ -4,7 +4,7 @@
     /tmp/bvenv/bin/python assets/blender/w2z7_sheets.py overview [samples]     after the five sheets: their tiles and a line-up
 
 Written to /mnt/project-files/world2-animals/bone-canyon (or OUT_FOLDER). Tiles are kept in /tmp/w2z7_sheets, so one can be
-made again without the rest; 99 as tile number only puts the sheet together. Gold and diamond need `w2z7_finishes.py bake`.
+made again without the rest; 99 as tile number only puts the sheet together. Gold needs `w2z7_finishes.py bake`.
 """
 
 from __future__ import annotations
@@ -35,10 +35,10 @@ HAND = ("Hand", ("LegFR_Hoof",), (1, 0.45, 0.1))
 # File name, name on the sheet, what it was, the four colours (first: the usual one), and
 # two close-ups: label, what to frame (bones, or a function of the points), and where to look from.
 ANIMALS = {
-	"Velociraptor": ("velociraptor", "Velociraptor", "small, quick hunter", "Tan Rust Slate Olive", FOOT, HAND),
-	"Utahraptor": ("utahraptor", "Utahraptor", "the biggest raptor", "Red Sand Brown Grey", FOOT, HAND),
-	"Pachycephalosaurus": ("pachycephalosaurus", "Pachycephalosaurus", "plant-eater with a domed skull", "Blue Clay Moss Sandy", FOOT, HAND),
-	"Stegosaurus": ("stegosaurus", "Stegosaurus", "plant-eater with plates and tail spikes", "Olive Rust Sandy Slate",
+	"Velociraptor": ("velociraptor", "Velociraptor", "small, quick hunter", "Tan Olive Slate Rust", FOOT, HAND),
+	"Utahraptor": ("utahraptor", "Utahraptor", "the biggest raptor", "Brown Sand Red Grey", FOOT, HAND),
+	"Pachycephalosaurus": ("pachycephalosaurus", "Pachycephalosaurus", "plant-eater with a domed skull", "Sandy Blue Clay Moss", FOOT, HAND),
+	"Stegosaurus": ("stegosaurus", "Stegosaurus", "plant-eater with plates and tail spikes", "Olive Slate Sandy Rust",
 		("Plates", "plates", (1, 0.45, 0.3)), ("Tail spikes", "tail", (1, -0.1, 0.5))),
 	"Pteranodon": ("pteranodon", "Pteranodon", "flying reptile, on the ground", "Red Blue Yellow Black",
 		("Folded wing", ("LegFR_Lower", "WingR1", "WingR2"), (1, -0.25, 0.12)), ("Hand", ("LegFR_Hoof",), (1, 0.6, 0.25))),
@@ -251,7 +251,7 @@ def draw_tiles(name, samples, only):
 			stride(arm, clip_of(name, clip))
 			fit((1, 0.2, 0.12))
 			Z.render(tile(i))
-	for i, finish in ((14, "Gold"), (15, "Diamond")):
+	for i, finish in ((14, "Gold"), (15, "Gold")):  # no diamond while its look is being redesigned
 		if i in only:
 			F.clear()
 			F.stage(W, H, samples)
@@ -263,7 +263,14 @@ def draw_tiles(name, samples, only):
 			turn = Matrix.Rotation(math.pi / 2 - math.atan2(head[1] - hips[1], head[0] - hips[0]), 4, "Z")
 			for r in roots:
 				r.matrix_world = turn @ r.matrix_world
-			fit(THREE)
+			if i == 15:
+				bpy.context.view_layer.update()
+				co = points()
+				front, high = co[:, 1].max(), co[co[:, 1] > co[:, 1].max() - 0.12 * np.ptp(co[:, 1])]
+				size = 0.17 * np.ptp(co[:, 1])
+				fit((1, 0.5, 0.15), 0.8, co[(co[:, 1] > front - size) & (co[:, 2] > high[:, 2].min() - 0.05)])
+			else:
+				fit(THREE)
 			Z.render(tile(i))
 	for k, colour in enumerate(colours):
 		if 16 + k in only:
@@ -298,7 +305,7 @@ def put(sheet, d, path, label, column, row):
 def compose(name):
 	file, title, what, colours, one, two = ANIMALS[name]
 	labels = ["Side", "Front", "Back, three-quarter", "Next to a player", "Face, side", "Face, three-quarter", "Face, front", "Skin close-up",
-		"Mouth open", "Squint", one[0], two[0], "Walking", "Running", "Gold", "Diamond"]
+		"Mouth open", "Squint", one[0], two[0], "Walking", "Running", "Gold", "Gold, face"]
 	labels += [f"Colour {i + 1}: {COLOUR_NAMES.get((name, c), c)}" for i, c in enumerate(colours.split())]
 	sheet, d = page(4, 5, title, f"{what[0].upper()}{what[1:]}. World 2, Bone Canyon")
 	for i, label in enumerate(labels):

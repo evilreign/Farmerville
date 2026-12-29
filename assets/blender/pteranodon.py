@@ -14,6 +14,7 @@ Modelled 7 studs from the beak to the wing tips, 6 high at the crest, 2.35 at th
 
 from dino_common import *
 from dino_common import _len
+from dino_eyes import paint_eyes
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -89,7 +90,9 @@ class Pteranodon(Dino):
 	TRIS = 5060
 	EYE_SEGS, LID_SEGS = 15, 12
 	TOE, HEEL, SOLE = 0.75, -0.12, 0.5
-	EYE = dict(r=0.088, sink=0.5, origin=(0.02, 0.8, 4.55), aim=(1, 0.0, 0.1), gaze=(0.93, 0.36, 0.03))
+	LID = dict(open=53, low=-53, close=47, low_close=41, angry=0)
+	IRIS, PUPIL, SLIT = 58, 19, 1.0  # a sea bird's eye: big, pale and round, with a small pupil
+	EYE = dict(r=0.098, sink=0.5, origin=(0.02, 0.8, 4.55), aim=(1, 0.0, 0.1), gaze=(0.93, 0.36, 0.03))
 	HEAD_LOOK = (0, 0.55, 0.05, 3.6)
 	SNOUT_Y, SNOUT_MAX = 3.2, 0.12
 	START_AIR = 0
@@ -113,16 +116,16 @@ class Pteranodon(Dino):
 		([(-1.1, 3.05), (-1.08, 2.75), (-1.02, 2.4)], 0.028, 0.045, 1),  # behind the shoulder
 		([(-1.2, 2.55), (-1.28, 2.42), (-1.36, 2.28)], 0.022, 0.04, -1),  # in front of the thigh
 	]
-	HORN = dict(iris=rgb(214, 148, 44), claw=rgb(66, 52, 44), beak=rgb(222, 194, 146), tip=rgb(66, 50, 42))
+	HORN = dict(iris=rgb(216, 186, 92), claw=rgb(66, 52, 44), beak=rgb(222, 194, 146), tip=rgb(66, 50, 42))
 	COATS = {
 		"Red": dict(HORN, rim=rgb(120, 62, 40), hide=rgb(146, 98, 64), back=rgb(98, 60, 40), belly=rgb(228, 206, 168), wing=rgb(120, 76, 52), crest=rgb(176, 36, 26), crest2=rgb(238, 160, 74), edge=rgb(74, 22, 22),
 			dark=rgb(46, 28, 22), lid=rgb(180, 122, 84)),
 		"Blue": dict(HORN, rim=rgb(86, 98, 120), hide=rgb(134, 136, 142), back=rgb(86, 90, 100), belly=rgb(216, 214, 206), wing=rgb(102, 106, 116), crest=rgb(32, 92, 176), crest2=rgb(122, 200, 214), edge=rgb(20, 36, 84),
-			dark=rgb(36, 38, 46), lid=rgb(160, 164, 172), iris=rgb(222, 160, 50), claw=rgb(58, 58, 64), beak=rgb(208, 200, 180), tip=rgb(54, 56, 66)),
+			dark=rgb(36, 38, 46), lid=rgb(160, 164, 172), iris=rgb(196, 206, 134), claw=rgb(58, 58, 64), beak=rgb(208, 200, 180), tip=rgb(54, 56, 66)),
 		"Yellow": dict(HORN, rim=rgb(166, 118, 60), hide=rgb(182, 146, 98), back=rgb(138, 102, 62), belly=rgb(236, 220, 184), wing=rgb(154, 116, 74), crest=rgb(236, 176, 34), crest2=rgb(250, 226, 130), edge=rgb(122, 66, 22),
-			dark=rgb(62, 42, 26), lid=rgb(206, 168, 112), iris=rgb(196, 92, 34)),
+			dark=rgb(62, 42, 26), lid=rgb(206, 168, 112), iris=rgb(218, 196, 88)),
 		"Black": dict(HORN, rim=rgb(96, 94, 96), hide=rgb(58, 56, 58), back=rgb(34, 33, 37), belly=rgb(232, 228, 218), wing=rgb(46, 45, 49), crest=rgb(30, 29, 33), crest2=rgb(236, 232, 222), edge=rgb(22, 21, 24),
-			dark=rgb(18, 17, 20), lid=rgb(150, 146, 142), iris=rgb(206, 60, 34), claw=rgb(40, 38, 40), beak=rgb(226, 206, 166), tip=rgb(40, 36, 36)),
+			dark=rgb(18, 17, 20), lid=rgb(150, 146, 142), iris=rgb(204, 210, 150), claw=rgb(40, 38, 40), beak=rgb(226, 206, 166), tip=rgb(40, 36, 36)),
 	}
 
 	# -- skeleton --
@@ -407,7 +410,8 @@ class Pteranodon(Dino):
 
 	def paint_all(self, raster, variant):
 		self.variant = variant  # the wings are painted like the skin next to them
-		return super().paint_all(raster, variant)
+		iris = self.COATS[variant]["iris"]
+		return paint_eyes(self, super().paint_all(raster, variant), raster, iris, iris * 1.12, iris * (0.5, 0.5, 0.36), shadow=0.3)
 
 	def detail(self, P):
 		"""Face, crest, hands and feet keep more of their triangles."""

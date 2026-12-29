@@ -41,7 +41,8 @@ Finishes.LIST = {
 -- nobody has an entry they can't complete. One a player already owns keeps its finish.
 Finishes.HELD = {
 	Gold = {}, -- { Rabbit = true } holds back gold rabbits
-	Diamond = {},
+	-- Bone Canyon: no diamond bodies yet, the look of diamond animals is being redesigned.
+	Diamond = { Velociraptor = true, Pteranodon = true, Pachycephalosaurus = true, Utahraptor = true, Stegosaurus = true },
 } :: { [string]: { [string]: boolean } }
 
 local byId: { [string]: Finish } = {}

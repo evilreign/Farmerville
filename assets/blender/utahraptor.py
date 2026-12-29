@@ -2,11 +2,12 @@
 
     /tmp/bvenv/bin/python assets/blender/utahraptor.py --preview     # options in zone6_common.py and dino_common.py
 
-The giant among the raptors, built like a bear: a big, deep, blunt head under heavy brows, a thick S of a neck, a barrel of
-a chest, massive thighs over short thick shins, strong arms with the palms turned to each other and three hooked claws a
-hand, and a stiff tail as long as the rest of it. It walks on its third and fourth toes; the second is held up off the
-ground and carries the huge sickle claw.
-15 studs long, 4.3 at the hip joint, 5.1 at the back, 6.8 at the crown.
+The giant among the raptors, after the pictures the owner chose: a coat of short feathers over body, neck and thighs, a
+fringe of broad feathers along the forearms and down both sides of the tail, and bare skin on snout, hands, shins and feet.
+A long, low, wedge-shaped head on a thick neck, a round yellow or orange eye, a barrel of a chest, massive thighs, three
+hooked claws a hand and a stiff tail as long as the rest of it. It walks on its third and fourth toes; the second is held
+up off the ground and carries the huge sickle claw.
+16 studs long with its feathers, 4.3 at the hip joint, 5.1 at the back, 6.9 at the crown.
 
 Clips (24 fps): Idle 72, Walk 30, Run 18, Graze 96 (tears at something on the ground), Startle 33, Flee 14, Struggle 24,
 Exhausted 72, Squint 48.
@@ -21,6 +22,8 @@ import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dino_eyes import paint_eyes  # noqa: E402
+from zone4_common import strokes  # noqa: E402
 from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Z, _len, bands, cone, const_w, defaultdict, ell, fbm, main, math, mix, rgb, rot_x, sd_roundbox, seg_t, smooth_path, smoothstep, tube, two_legs, unit)  # noqa: E402
 
 # The right hand, palm inwards: the fingers lie one below the other, the thumb on top.
@@ -37,34 +40,36 @@ SICKLE = [(0.52, 0.64), (0.53, 0.84), (0.61, 1.01), (0.75, 1.12), (0.91, 1.14), 
 
 class Utahraptor(Dino):
 	SPECIES = "Utahraptor"
-	VARIANTS = ["Red", "Sand", "Brown", "Grey"]
-	SIZE = ((2.2, 3.4), (14.5, 15.6), (6.5, 7.1))
+	VARIANTS = ["Brown", "Sand", "Red", "Grey"]
+	SIZE = ((2.2, 3.4), (15.4, 16.6), (6.5, 7.1))
 	# tail tip, tail, hips (5), belly, chest (7), neck, skull
-	SPINE = [(-9.0, 4.5, 0.05, 0.05, 0.05), (-7.2, 4.56, 0.17, 0.18, 0.2), (-5.3, 4.58, 0.29, 0.31, 0.34), (-3.5, 4.56, 0.46, 0.46, 0.56),
+	SPINE = [(-9.0, 4.12, 0.05, 0.05, 0.05), (-7.2, 4.42, 0.19, 0.2, 0.22), (-5.3, 4.56, 0.33, 0.35, 0.4), (-3.5, 4.56, 0.46, 0.46, 0.56),
 		(-2.0, 4.5, 0.7, 0.6, 0.95), (-0.5, 4.44, 1.03, 0.84, 1.32), (0.9, 4.42, 1.24, 0.86, 1.58), (2.1, 4.55, 1.2, 0.78, 1.62),
-		(2.95, 4.98, 0.92, 0.68, 1.24), (3.45, 5.5, 0.7, 0.6, 0.84), (3.8, 5.98, 0.57, 0.52, 0.64), (4.2, 6.28, 0.46, 0.42, 0.5), (4.6, 6.26, 0.34, 0.32, 0.38)]
+		(2.95, 4.98, 0.98, 0.74, 1.3), (3.45, 5.48, 0.8, 0.7, 0.96), (3.8, 5.94, 0.68, 0.6, 0.78), (4.2, 6.25, 0.54, 0.46, 0.6), (4.6, 6.24, 0.38, 0.32, 0.42)]
 	TAIL_CUTS = (4.5, 3.6, 2.7, 1.8, 0.9)
 	FORE_CUTS = (5.6, 6.8, 8.0, 9.0, 10.0, 11.0)
 	RIBS = (5.7, 7.7)
 	HIND = dict(x=0.8, top=(0.0, 4.3), knee=(0.95, 2.85), ankle=(-0.42, 1.32), ball=(0.12, 0.28), ground=0.5, toe=0.4, soft=(0.28, 0.2, 0.12, 0.08))
 	ARM = dict(top=(0.92, 2.6, 4.2), joint=(1.12, 2.02, 3.2), foot=tuple(WRIST), tip=tuple(WRIST + 0.7 * HAND), soft=0.12)
-	HEAD_AT, TILT, HEAD_LONG = (4.05, 6.42), 9.0, 2.0
-	LIP = [(0.76, -0.31), (0.95, -0.265), (1.3, -0.23), (1.7, -0.24), (2.1, -0.28)]
+	HEAD_AT, TILT, HEAD_LONG = (4.05, 6.42), 9.0, 2.3
+	LIP = [(0.7, -0.32), (0.95, -0.285), (1.35, -0.25), (1.8, -0.26), (2.3, -0.3)]
 	JAW_AT = (0.18, -0.28)
 	MOUTH_DEPTH, MOUTH_INSET = (0.13, 0.15), 0.2
 	GAPE = 24
 	MEAL = 0.08
-	NOSTRILS = (0.19, 1.7, 0.12, 0.1, 0.045, -12)
+	NOSTRILS = (0.16, 1.98, 0.03, 0.08, 0.04, -14)
 	EYE_UV = (4.4, 3.2)
-	EYE = dict(r=0.11, sink=0.78, origin=(0.02, 4.05 + 0.988 * 0.55 + 0.156 * 0.13, 6.42 - 0.156 * 0.55 + 0.988 * 0.13), aim=(1, 0.12, 0.06), gaze=(0.9, 0.42, 0.02))
+	LID = dict(open=40, low=-50, close=34, low_close=38, angry=17)
+	IRIS, PUPIL, SLIT = 60, 22, 1.0  # a bird of prey's: round, yellow to orange, with a small pupil
+	EYE = dict(r=0.128, sink=0.72, origin=(0.02, 4.05 + 0.988 * 0.55 + 0.156 * 0.13, 6.42 - 0.156 * 0.55 + 0.988 * 0.13), aim=(1, 0.12, 0.06), gaze=(0.9, 0.42, 0.02))
 	HEAD_LOOK = (0, 0.32, -0.12, 2.5)
 	NECK = dict(at=(0, 3.4, 5.4), axis=(0, 0.6, 0.8), reach=1.3)
 	VOXEL = 0.044
-	LO, HI = (-1.9, -9.3, -0.1), (1.9, 6.5, 7.1)
+	LO, HI = (-1.9, -9.3, -0.1), (1.9, 6.8, 7.2)
 	TOE, HEEL, SOLE = 0.85, -0.3, 0.95
 	SNOUT_Y, SNOUT_MAX = 5.0, 0.2
 	SCALE = 0.041
-	TRIS = 5150
+	TRIS = 4080
 	GAIT = two_legs(4.3, walk=(30, 0.64, 0.62, 0.08), run=(18, 0.4, 0.74, 0.12), flee=(14, 0.33, 0.84, 0.15), track=0.05)
 	M = dict(look=18, tail=3.5,
 		walk=dict(bob=0.022, roll=3, yaw=4.5, sway=0.03, neck=-6, pump=2.5, tail=4),
@@ -74,11 +79,16 @@ class Utahraptor(Dino):
 		startle=dict(jump=0.12, crouch=0.09, pitch=9, neck=12, jaw=0.95),
 		struggle=dict(back=0.08, crouch=0.1, pitch=10, thrash=21, step=0.15, tail=8),
 		exhausted=dict(neck=-28, head=10))
+	# bare: snout, foot: hands, shins and feet, wing: the two colours of the long feathers
 	COATS = {
-		"Red": dict(hide=rgb(164, 88, 54), back=rgb(118, 58, 38), belly=rgb(214, 178, 138), band=rgb(58, 32, 26), dark=rgb(44, 25, 20), rim=rgb(118, 58, 38), lid=rgb(152, 96, 64), iris=rgb(226, 160, 44), claw=rgb(46, 38, 34)),
-		"Sand": dict(hide=rgb(188, 154, 106), back=rgb(150, 112, 70), belly=rgb(224, 206, 170), band=rgb(108, 72, 46), dark=rgb(64, 44, 32), rim=rgb(150, 112, 70), lid=rgb(178, 142, 100), iris=rgb(214, 146, 40), claw=rgb(62, 50, 42)),
-		"Brown": dict(hide=rgb(134, 98, 68), back=rgb(62, 44, 33), belly=rgb(188, 160, 124), band=rgb(48, 34, 27), dark=rgb(34, 25, 20), rim=rgb(62, 44, 33), lid=rgb(138, 104, 74), iris=rgb(228, 172, 52), claw=rgb(44, 38, 34)),
-		"Grey": dict(hide=rgb(124, 122, 118), back=rgb(42, 42, 45), belly=rgb(184, 178, 168), band=rgb(36, 36, 40), dark=rgb(26, 26, 29), rim=rgb(42, 42, 45), lid=rgb(124, 120, 114), iris=rgb(230, 178, 50), claw=rgb(38, 37, 38)),
+		"Brown": dict(hide=rgb(142, 100, 68), back=rgb(100, 70, 50), belly=rgb(222, 206, 162), band=rgb(54, 44, 38), dark=rgb(38, 30, 28), rim=rgb(112, 92, 72), lid=rgb(98, 92, 84), iris=rgb(238, 178, 26),
+			claw=rgb(150, 148, 146), bare=rgb(94, 98, 103), foot=rgb(92, 97, 103), wing=(rgb(62, 48, 42), rgb(216, 198, 158))),
+		"Sand": dict(hide=rgb(196, 156, 92), back=rgb(172, 128, 70), belly=rgb(216, 206, 186), band=rgb(46, 42, 40), dark=rgb(34, 30, 28), rim=rgb(60, 52, 46), lid=rgb(72, 60, 50), iris=rgb(226, 118, 34),
+			claw=rgb(150, 122, 92), bare=rgb(182, 154, 112), foot=rgb(74, 56, 46), wing=(rgb(60, 48, 42), rgb(148, 114, 80))),
+		"Red": dict(hide=rgb(180, 122, 88), back=rgb(142, 84, 60), belly=rgb(206, 180, 150), band=rgb(94, 52, 40), dark=rgb(44, 30, 26), rim=rgb(110, 92, 80), lid=rgb(112, 92, 80), iris=rgb(222, 150, 40),
+			claw=rgb(50, 42, 40), bare=rgb(142, 136, 126), foot=rgb(112, 98, 88), wing=(rgb(98, 54, 40), rgb(196, 150, 110))),
+		"Grey": dict(hide=rgb(128, 126, 122), back=rgb(66, 66, 70), belly=rgb(196, 190, 178), band=rgb(38, 38, 43), dark=rgb(26, 26, 29), rim=rgb(48, 48, 52), lid=rgb(74, 72, 72), iris=rgb(236, 190, 52),
+			claw=rgb(38, 37, 38), bare=rgb(76, 76, 80), foot=rgb(62, 62, 66), wing=(rgb(44, 44, 50), rgb(186, 182, 172))),
 	}
 
 	# -- anatomy --
@@ -151,36 +161,93 @@ class Utahraptor(Dino):
 			self.add(name, tube([self.hp(sx * x, a, b) for x, a, b in pts], rad), k, self.head_w, region)
 
 	def skull(self):
-		self.head("cranium", (0, 0.36, 0.03), (0.35, 0.56, 0.37), 0.2)
-		# The snout: high all the way, flat-sided, cut off square in front.
-		self.head_cone("snout", (0, 0.72, 0.04), (0, 1.5, 0.04), 0.34, 0.31, 0.14, squash=(0.74, 1.0))
-		self.head_box("muzzle", (0, 1.6, 0.02), (0.215, 0.37, 0.3), 0.205, 0.1)
-		self.head("nose", (0, 1.62, 0.3), (0.12, 0.24, 0.07), 0.08)
+		"""Low and long: a wedge that sinks in one line from the crown to a blunt, rounded tip."""
+		self.head("cranium", (0, 0.32, 0.03), (0.41, 0.6, 0.42), 0.24)
+		self.head_cone("snout", (0, 0.72, 0.03), (0, 1.75, -0.04), 0.37, 0.28, 0.14, squash=(0.74, 1.0))
+		self.head_box("muzzle", (0, 1.86, -0.04), (0.2, 0.35, 0.255), 0.19, 0.12)
 		# One ridge from the temple over the eye and down the edge of the snout.
-		self.head_tube("brow", [(0.16, -0.22, 0.02), (0.26, 0.2, 0.22), (0.292, 0.58, 0.28), (0.23, 0.92, 0.295), (0.16, 1.3, 0.27), (0.11, 1.6, 0.2)],
-			(0.1, 0.1, 0.09, 0.075, 0.058, 0.05), 0.12)
+		self.head_tube("brow", [(0.18, -0.22, 0.04), (0.29, 0.2, 0.25), (0.345, 0.58, 0.305), (0.265, 0.95, 0.275), (0.17, 1.4, 0.18), (0.115, 1.8, 0.09)],
+			(0.1, 0.1, 0.092, 0.075, 0.058, 0.05), 0.12)
 		# The cheekbone under the eye, and the upper jaw running out of it.
-		self.head_tube("cheek", [(0.27, 0.1, -0.1), (0.3, 0.45, -0.16), (0.235, 0.85, -0.18), (0.165, 1.25, -0.15), (0.12, 1.75, -0.15)], (0.12, 0.12, 0.11, 0.095, 0.08), 0.08)
-		self.head("jawmuscle", (0.27, 0.24, -0.33), (0.18, 0.3, 0.3), 0.1, pair=True, rot=-14)
+		self.head_tube("cheek", [(0.28, 0.1, -0.1), (0.31, 0.45, -0.16), (0.24, 0.9, -0.19), (0.17, 1.4, -0.17), (0.125, 2.0, -0.18)], (0.13, 0.13, 0.11, 0.095, 0.08), 0.08)
+		self.head("jawmuscle", (0.27, 0.22, -0.34), (0.22, 0.36, 0.34), 0.14, pair=True, rot=-14)
 		# The lower jaw: deep under the cheek, tapering to a firm chin.
-		self.head_tube("ramus", [(0.17, 0.2, -0.4), (0.175, 0.52, -0.475), (0.15, 0.92, -0.465), (0.108, 1.35, -0.415), (0.08, 1.7, -0.4)], (0.16, 0.19, 0.175, 0.148, 0.135), 0.08, "jaw")
-		self.head("chin", (0, 1.7, -0.4), (0.2, 0.27, 0.16), 0.08, "jaw")
+		self.head_tube("ramus", [(0.18, 0.2, -0.42), (0.18, 0.52, -0.5), (0.155, 0.97, -0.485), (0.11, 1.5, -0.43), (0.08, 1.95, -0.415)], (0.17, 0.2, 0.17, 0.14, 0.12), 0.08, "jaw")
+		self.head("chin", (0, 1.9, -0.42), (0.19, 0.28, 0.16), 0.08, "jaw")
 
 	def sdf(self, P):
 		"""The hollow of the skull's big window between eye and nostril, shallow under the skin."""
 		d = super().sdf(P)
 		m = np.nonzero(np.abs(d) < 0.25)[0]
 		a, b = self.head_ab(P[m])
-		d[m] += 0.03 * smoothstep(1.0, 0.1, np.hypot((a - 1.02) / 0.32, (b - 0.09) / 0.17)) * smoothstep(0.05, 0.15, np.abs(P[m, 0]))
+		d[m] += 0.03 * smoothstep(1.0, 0.1, np.hypot((a - 1.12) / 0.38, (b - 0.05) / 0.15)) * smoothstep(0.05, 0.15, np.abs(P[m, 0]))
 		return d
 
+	# -- feathers --
+	def feather(self, name, root, way, face, long, wide, bone, sag=0.25, tone=1.0, bars=True):
+		"""A broad, flat feather from root along way, its flat side towards face, sinking a little and ending in a point."""
+		way = unit(way)
+		face = unit(np.asarray(face, float) - (np.asarray(face, float) @ way) * way)
+		pts = [root + way * long * t - np.array([0, 0, sag * long * t * t]) for t in (0.0, 0.35, 0.78, 1.0)]
+		across = np.cross(way, face)
+
+		def paint(P, N, C):
+			t = seg_t(P, pts[0], pts[-1])
+			off = np.abs((P - pts[0]) @ across) / wide
+			dark, pale = C["wing"]
+			c = np.tile(dark if bars else C["back"], (len(P), 1)) * tone
+			if bars:  # one wide pale band, and the dark tip
+				c = mix(c, pale, 0.9 * smoothstep(0.42, 0.5, t + 0.1 * off) * smoothstep(0.82, 0.74, t + 0.1 * off))
+			barb = strokes(P, N, np.tile(way, (len(P), 1)) + 0.7 * across * np.sign((P - pts[0]) @ across)[:, None], 0.2, 0.025)
+			c = c * (1 + 0.16 * barb + 0.1 * smoothstep(0.0, 0.9, N[:, 2]))[:, None]
+			return mix(c, c * 0.62, 0.8 * smoothstep(0.14, 0.05, off))  # the shaft
+		self.spike(name, pts, (0.4 * wide, wide, 0.86 * wide), bone, paint, 4, flat=(face, 0.2), uv=0.6)
+
+	def skin_at(self, p, sink=0.05):
+		"""The nearest point of the skin, a little under it, and the way out."""
+		p = np.asarray(p, float)
+		for _ in range(12):
+			g = np.array([(self.sdf((p + e)[None]) - self.sdf((p - e)[None]))[0] for e in 1e-3 * np.eye(3)]) / 2e-3
+			p = p - self.sdf(p[None])[0] * unit(g)
+		return p - sink * unit(g), unit(g)
+
+	def bone_at(self, p):
+		"""The bones that carry the trunk at p."""
+		w = {n: float(v[0]) for n, v in self.axis_w(np.asarray(p, float)[None]).items() if v[0] > 0.02}
+		return {n: v / sum(w.values()) for n, v in w.items()}
+
+	def plumage(self):
+		el = np.array(self.ARM["joint"], float)
+		for s, sx in SIDES.items():
+			m = np.array([sx, 1, 1])
+			# The wing: long feathers along the outer edge of forearm and hand, short ones over their roots.
+			for i in range(8):
+				t = i / 7
+				p = el + (WRIST + 0.12 * HAND - el) * t + np.array([0.1, 0, -0.1])
+				way = unit(np.array([0.3 - 0.12 * t, -0.95 + 0.75 * t, -0.62 - 0.35 * t]))
+				self.feather(f"wing{s}{i}", p * m, way * m, np.array([1.0, 0.1, 0.25]) * m, 0.78 + 0.4 * math.sin(math.pi * (0.2 + 0.62 * t)), 0.17, f"LegF{s}_Lower", 0.12, 1.0 - 0.1 * (i % 2))
+			for i in range(5):
+				t = (i + 0.5) / 5
+				p = el + (WRIST - el) * t + np.array([0.17, 0, -0.03])
+				way = unit(np.array([0.34 - 0.1 * t, -0.95 + 0.6 * t, -0.6 - 0.2 * t]))
+				self.feather(f"covert{s}{i}", p * m, way * m, np.array([1.0, 0.1, 0.25]) * m, 0.58, 0.15, f"LegF{s}_Lower", 0.1, 1.05, bars=False)
+			# The tail's fringe: broad feathers down each side, longer towards the end.
+			for i in range(11):
+				t = i / 10
+				y = -4.0 - 4.6 * t
+				k = np.interp(y, [q[0] for q in self.SPINE], [q[1] for q in self.SPINE])
+				p, _ = self.skin_at((sx * 0.6, y, k - 0.03))
+				self.feather(f"tail{s}{i}", p, (sx * (0.44 - 0.2 * t), -1.0, -0.12), (0, 0.1, 1), 1.0 + 0.4 * t, 0.2, self.bone_at(p), 0.08, 1.0 - 0.1 * (i % 2))
+		self.feather("tailend", np.array([0, -8.75, 4.17]), (0, -1, -0.16), (0, 0.1, 1), 1.2, 0.17, "Tail5", 0.08)
+
 	def extras(self):
-		"""Strong, bent back, few and well apart; the front ones of the lower jaw lean forward."""
+		self.plumage()
+		# Teeth: strong, bent back, few and well apart; the front ones of the lower jaw lean forward.
 		size = lambda q: 0.1 + 0.05 * math.sin(math.pi * min(1.0, 1.25 * q))
 		self.teeth(True, [0.26, 0.39, 0.52, 0.65, 0.77, 0.89], size, 0.034, inset=0.07, lean=0.45, n=5)
 		self.teeth(False, [0.33, 0.46, 0.59, 0.71], 0.105, 0.03, inset=0.06, lean=0.4, n=5)
 		self.teeth(False, [0.8, 0.91], 0.1, 0.029, inset=0.06, lean=-0.35, n=5)
-		self.tongue(0.85, 1.6, 0.12)
+		self.tongue(0.85, 1.85, 0.11)
 
 	def body_mesh(self):
 		"""Thinning out folds a few triangles over on arms and feet. There the points are smoothed and put back on the surface;
@@ -240,9 +307,9 @@ class Utahraptor(Dino):
 		hand = smoothstep(1.2, 0.8, _len(P - (WRIST + 0.4 * HAND) * m))
 		elbow = smoothstep(0.75, 0.45, _len(P - np.array(self.ARM["joint"]) * m))
 		foot = np.maximum(smoothstep(1.1, 0.7, P[:, 2]), 0.45 * smoothstep(3.2, 2.7, P[:, 2]) * (P[:, 1] < 1.5))
-		crown = smoothstep(1.5, 1.2, _len(P - self.hp(0, 0.95, 0)))
+		crown = smoothstep(1.7, 1.4, _len(P - self.hp(0, 1.1, 0)))
 		a, b = self.head_ab(P)
-		edge = np.maximum(smoothstep(1.35, 1.6, a), smoothstep(0.1, 0.25, b) * smoothstep(0.14, 0.24, np.abs(P[:, 0]))) * (a > -0.1)  # tip of the snout, brow
+		edge = np.maximum(smoothstep(1.6, 1.85, a), smoothstep(0.1, 0.25, b) * smoothstep(0.14, 0.24, np.abs(P[:, 0]))) * (a > -0.1)  # tip of the snout, brow
 		return np.minimum(super().detail(P), 1 - 0.75 * crown) * (1 - 0.5 * edge) * (1 - 0.6 * np.maximum.reduce([hand, elbow, foot]))
 
 	# -- colours --
@@ -259,35 +326,66 @@ class Utahraptor(Dino):
 	def face(self, P):
 		"""0 on the neck, 1 on the head, without an edge between them."""
 		a, _ = self.head_ab(P)
-		return smoothstep(-0.25, 0.4, a) * smoothstep(1.75, 1.35, _len(P - self.hp(0, 1.2, -0.05)))
+		return smoothstep(-0.25, 0.4, a) * smoothstep(1.95, 1.55, _len(P - self.hp(0, 1.35, -0.05)))
+
+	def down_at(self, P, N, region):
+		"""(how feathered, the strands) at each point: bare on snout, hands, shins and feet, with a ragged edge."""
+		def f():
+			_, A, _ = self.lie(P, region)
+			limb = np.isin(region, ["leg", "foot", "arm"])
+			flow = np.where(limb[:, None], A + np.array([0, -0.45, -0.35]), -A + np.array([0, 0, -0.3]))
+			fine, lock = strokes(P, N, flow, 0.19, 0.026), strokes(P + 7.3, N, flow, 0.5, 0.075)
+			a, b = self.head_ab(P)
+			hand = seg_t(np.abs(P * (1, 0, 0)) + P * (0, 1, 1), np.array(self.ARM["joint"]), WRIST + 0.3 * HAND)
+			on = np.where(np.isin(region, ["head", "jaw"]), 0.62 - a - 0.25 * b, np.where(region == "arm", 0.5 * (0.8 - hand), np.where(np.isin(region, ["leg", "foot"]), 0.6 * (P[:, 2] - 1.95), 1.0)))
+			return smoothstep(-0.09, 0.09, on + 0.07 * lock + 0.04 * fine), fine, lock
+		return self.once("down", P, f)
+
+	def hide(self, P, N, region, C, col):
+		"""Scales where the skin is bare, elsewhere short feathers: fine strands over broad locks, dark between, pale at the tips."""
+		on, fine, lock = self.down_at(P, N, region)
+		cloud = self.once("cloud3", P, lambda: fbm(P, 1.4, 4, 21) - 0.5)
+		h = 0.55 * fine + 0.6 * lock
+		c = col * (1 + 0.3 * cloud + 0.26 * h)[:, None]
+		c = mix(c, C["dark"], 0.3 * smoothstep(-0.25, -0.95, h))
+		c = mix(c, np.minimum(c * 1.28 + 0.02, 1), 0.5 * smoothstep(0.4, 0.95, h))
+		return np.clip(mix(super().hide(P, N, region, C, col), c, on), 0, 1)
 
 	def pattern(self, P, N, region, C):
 		h, limb = self.heights(P, region)
 		wob = self.once("wob", P, lambda: fbm(P, 0.85, 3, 1) - 0.5)
 		wild = self.once("wild", P, lambda: fbm(P, 2.4, 3, 2) - 0.5)
+		on, fine, lock = self.down_at(P, N, region)
 		x, y, z = P.T
 		a, b = self.head_ab(P)
 		face = self.face(P)
+		h = h + 0.12 * lock  # the edges of all markings follow the feathers
 		inner = smoothstep(0.35, -0.8, N[:, 0] * np.sign(x))
 		col = np.tile(C["hide"], (len(P), 1))
 		col = mix(col, C["back"], smoothstep(-0.05, 0.85, h + 0.8 * wob + 0.4 * wild) * (1 - 0.6 * limb))
-		# Saddle bands: broad over the back, running out to a point down the flanks and the thigh.
-		lay = y + 0.35 * h + 0.9 * wob + 0.25 * wild
-		width = np.clip(0.62 * smoothstep(-0.75, 0.7, h + 0.5 * wild), 0.02, 1)
-		dark = bands(lay, 1.25, width, 0.22) * smoothstep(-0.55, 0.0, h) * smoothstep(4.3, 3.6, y) * smoothstep(0.55, 0.15, limb)
-		cloud = smoothstep(0.02, 0.2, self.once("cloud2", P, lambda: fbm(P, 0.6, 4, 9) - 0.5) + 0.18 * h) * smoothstep(-0.8, 0.0, h)
+		lay = y + 0.35 * h + 0.9 * wob + 0.25 * wild + 0.05 * lock
+		top = bands(lay, 1.3, np.clip(0.6 * smoothstep(0.1, 0.9, h + 0.5 * wild), 0.02, 1), 0.22) * smoothstep(0.05, 0.5, h)
+		broken = smoothstep(0.34, 0.5, self.once("cloud2", P, lambda: fbm(P * (1, 0.8, 1), 1.0, 3, 9)))
+		streak = bands(lay, 0.95, np.clip(0.55 * smoothstep(-0.8, 0.6, h + 0.6 * wild), 0.02, 1), 0.18) * smoothstep(-0.7, -0.1, h) * broken
 		plain = smoothstep(-0.15, 0.55, h + 0.6 * wob + 0.3 * wild) * (1 - limb)
-		k = dict(Red=dark, Sand=0.8 * cloud, Brown=0.45 * dark, Grey=0.9 * plain)[self.colour]
-		col = mix(col, C["band"], 0.85 * k * (1 - face))
-		low = smoothstep(-0.12, -0.78, h + 0.6 * wob + 0.25 * wild)
-		col = mix(col, C["belly"], 0.9 * low * (1 - limb) * (1 - 0.35 * face) + 0.55 * inner * limb * smoothstep(0.9, 1.8, z))
-		# The face: dark over nose and crown and through the eye, pale lips and throat.
-		mask = smoothstep(0.06, 0.26, b + 0.12 * wild) * face
-		eye = np.exp(-((b - 0.13) / 0.13) ** 2) * smoothstep(1.15, 0.7, a) * face
-		col = mix(col, C["band"], np.maximum(0.5 * mask, 0.6 * eye))
-		col = mix(col, C["band"], 0.6 * smoothstep(1.3, 0.2, z + 0.8 * wob) * np.isin(region, ["leg", "foot"]))
-		col = mix(col, C["band"], 0.55 * smoothstep(0.5, 1.1, seg_t(np.abs(P * (1, 0, 0)) + P * (0, 1, 1), np.array(self.ARM["joint"]), WRIST + 0.3 * HAND)) * (region == "arm"))
-		return col * (1 + 0.3 * wob + 0.24 * wild)[:, None]
+		k = dict(Brown=0.85 * top, Sand=0.95 * streak * (1 - 0.35 * limb), Red=0.5 * smoothstep(0.35, 0.95, h + 0.5 * wob), Grey=0.9 * plain)[self.colour]
+		col = mix(col, C["band"], 0.9 * k * (1 - face) * smoothstep(0.6, 0.3, limb * (self.colour != "Sand")))
+		low = smoothstep(-0.12, -0.78, h + 0.5 * wob + 0.25 * wild)
+		col = mix(col, C["belly"], 0.92 * low * (1 - limb) + 0.5 * inner * limb * smoothstep(1.8, 2.6, z))
+		# The face: a dark crown, the bare snout in its own colour, paler at the jaw, and a dark stroke before and behind the eye.
+		col = mix(col, C["band"], 0.7 * smoothstep(0.16, 0.36, b + 0.12 * wild) * face * on)
+		bare = (1 - on) * np.isin(region, ["head", "jaw"])
+		snout = mix(np.tile(C["bare"], (len(P), 1)), C["belly"], 0.45 * smoothstep(-0.12, -0.4, b + 0.1 * wild))
+		snout = mix(snout, C["band"], 0.35 * smoothstep(0.12, 0.3, b + 0.12 * wild))
+		col = mix(col, snout, bare)
+		line = 0.13 - 0.12 * np.maximum(a - 0.55, 0) - 0.3 * np.maximum(0.45 - a, 0)
+		col = mix(col, C["band"], 0.72 * smoothstep(0.1, 0.03, np.abs(b - line + 0.08 * wild)) * smoothstep(1.35, 0.8, a) * smoothstep(-0.1, 0.3, a) * face)
+		col = mix(col, C["foot"], (1 - on) * np.isin(region, ["leg", "foot", "arm"]))
+		return col * (1 + 0.26 * wob + 0.2 * wild)[:, None]
+
+	def paint_all(self, raster, variant):
+		iris = self.COATS[variant]["iris"]
+		return paint_eyes(self, super().paint_all(raster, variant), raster, iris, np.minimum(iris * 1.12, 1), iris * (0.72, 0.5, 0.4))
 
 	def paint(self, P, N, region, variant):
 		self.colour = variant
@@ -300,7 +398,7 @@ class Utahraptor(Dino):
 			A["Head"][1] += 6 * s(6) * max(0.0, s(3)) ** 2
 			for i, k in enumerate((0.4, 0.2, 0.05)):
 				A[f"Tail{i + 1}"][0] -= k * A["Hips"][0]
-			self.arms(A, fore=22, hand=10)  # folded up under the chest, clear of the ground
+			self.arms(A, fore=27, hand=17)  # folded up under the chest, clear of the ground
 		elif clip == "Struggle":  # the arms claw at the rope
 			for q, sx in SIDES.items():
 				A[f"LegF{q}_Upper"][0] += 12 * sx * s(1)
@@ -328,7 +426,9 @@ class Utahraptor(Dino):
 		hard[hard] = self.sdf(rest[hard]) > 0.05  # not the roots, which sit in the finger's own skin
 		elbow = np.array(self.ARM["joint"])
 		q = np.abs(rest * (1, 0, 0)) + rest * (0, 1, 1)
-		limb = (region == "arm") & (seg_t(q, elbow, WRIST) > 0.5) | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 1.5) & (rest[:, 2] > 0.1)
+		t = seg_t(q, elbow, WRIST)
+		near = _len(q - elbow - t[:, None] * (WRIST - elbow)) < 0.36  # not the shoulder above it, which is a part of the flank
+		limb = (region == "arm") & (t > 0.5) & near | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 1.5) & (rest[:, 2] > 0.1)
 		idx = np.nonzero(hard | limb)[0]
 		part = lambda i: names[self.kind[i] - PIECE] if self.kind[i] >= PIECE else str(region[i])
 
