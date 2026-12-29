@@ -6,7 +6,8 @@
 --
 -- Of several prompts on E, Roblox shows one by where the camera points. Beside a gate that is
 -- too often the other thing, so here the gate goes first, unless the other one is clearly
--- closer. The one that loses gets no reach, on this client only: the server never changes a
+-- closer. A gate that is open already (they open by themselves up close) is in nobody's way: the
+-- other one goes first. The one that loses gets no reach, on this client only: the server never changes a
 -- prompt's reach, but it does change Enabled.
 
 local CollectionService = game:GetService("CollectionService")
@@ -99,9 +100,14 @@ function GatePrompts.update(at: Vector3?)
 	local gate: number?, rival: number? = nil, nil
 	if at then
 		for _, model in CollectionService:GetTagged(BarnGate.TAG) do
-			gate = add(gates, gate, model:FindFirstChildWhichIsA("ProximityPrompt", true), at)
+			local prompt = model:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if model:GetAttribute("Open") then
+				add(gates, nil, prompt, at)
+			else
+				gate = add(gates, gate, prompt, at)
+			end
 		end
-		if gate then
+		if next(gates) then
 			for _, tag in { BarnGate.RIVAL_TAG, Water.PROMPT_TAG } do
 				for _, prompt in CollectionService:GetTagged(tag) do
 					rival = add(rivals, rival, prompt, at)
@@ -109,7 +115,11 @@ function GatePrompts.update(at: Vector3?)
 			end
 		end
 	end
-	before = GatePrompts.pick(gate, rival, before)
+	if gate then
+		before = GatePrompts.pick(gate, rival, before)
+	else
+		before = if rival and next(gates) and rival >= SURE then "rival" else nil
+	end
 	local losers: Found = if before == "gate" then rivals elseif before == "rival" then gates else {}
 	for prompt in quiet do
 		if not losers[prompt] then

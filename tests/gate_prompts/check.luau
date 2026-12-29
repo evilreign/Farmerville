@@ -60,6 +60,8 @@ local function prompt(tag: string, x: number, reach: number): any
 	tagged[tag] = tagged[tag] or {}
 	table.insert(tagged[tag], if tag == BarnGate.TAG then { FindFirstChildWhichIsA = function()
 		return one
+	end, GetAttribute = function()
+		return one.open
 	end } else one)
 	return one
 end
@@ -94,6 +96,12 @@ for i = 0, 200 do
 end
 check("no flicker between the two", changes <= 1, changes)
 
+at(2)
+check("a shut gate: the gate", shown() == "gate ", shown())
+gate.open = true
+at(2)
+check("  and when it is open: the animal", shown() == "cow", shown())
+gate.open = false
 at(2)
 cow:SetAttribute("FV_WasReach", 0) -- picked up in build mode while the gate had the button
 at(2)
