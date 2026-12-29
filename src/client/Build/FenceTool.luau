@@ -2,11 +2,13 @@
 -- sections of at most 8 studs (n = ceil(L / 8), each L / n long), exactly like
 -- the server does. Ends snap to existing fence ends within 2 studs, to the side of
 -- the barn (its walls close a pen like a fence does, see Shared/FarmPens) and to the grid; directions snap to 15 degree steps unless Shift is held.
+-- On a touch screen (`fine`) the end stays within a stud or so of where the player looks: the
+-- grid is finer, and a direction only snaps when the end is that close to it.
 --   local tool = FenceTool.new(ctx)
 --     ctx = { itemId, plotCF, groundY, landSize: () -> number, snapStep: () -> number,
 --             itemsFolder: () -> Instance?, barn: () -> Instance?, notify: (string, string) -> (),
 --             count: (itemId) -> number, call: (name, payload) -> { ok, ... }   -- Net.call }
---   tool:update(hitPosition?, freeAngle)   every frame
+--   tool:update(hitPosition?, freeAngle, fine?)   every frame
 --   tool:click()                           start / commit
 --   tool:endChain()                        stop chaining (Esc / right-click)
 --   tool:destroy()
@@ -36,6 +38,8 @@ local BARN_SNAP = 2.5
 local DEPTH = 1.2 -- of a fence
 local EDGE = 1.5 -- studs a moved section may stick out over the land and still be pulled in
 local ANGLE_STEP = 15
+local FINE_STEP = 1 -- studs, the largest grid on a touch screen
+local FINE_PULL = 1 -- studs an end may be pulled sideways to a snapped direction there
 local REBUILD_INTERVAL = 0.06
 
 local function flat(v: Vector3, y: number): Vector3
@@ -353,7 +357,7 @@ function FenceTool:buildPreview(n: number, len: number)
 	self.preview = model
 end
 
-function FenceTool:update(hit: Vector3?, freeAngle: boolean)
+function FenceTool:update(hit: Vector3?, freeAngle: boolean, fine: boolean?)
 	local ctx = self.ctx
 	local groundY: number = ctx.groundY
 	self:scanEnds()
@@ -372,21 +376,26 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean)
 		point = flat(snappedEnd, groundY)
 	else
 		local step = if freeAngle then 0.25 else ctx.snapStep()
+		if fine then
+			step = math.min(step, FINE_STEP)
+		end
 		point = Placement.snapPoint(raw, step, ctx.plotCF)
 		point = flat(point, groundY)
 		if self.start and not freeAngle then
 			-- angle snap relative to the plot axes
 			local rot = Placement.plotRotation(ctx.plotCF)
-			local rel = rot:VectorToObjectSpace(point - self.start)
+			local rel = rot:VectorToObjectSpace((if fine then raw else point) - self.start)
 			local length = Vector2.new(rel.X, rel.Z).Magnitude
 			if length > 0.01 then
 				local angle = math.atan2(rel.Z, rel.X)
 				local stepRad = math.rad(ANGLE_STEP)
-				angle = math.floor(angle / stepRad + 0.5) * stepRad
-				local s = math.max(step, 0.25)
-				length = math.max(s, math.floor(length / s + 0.5) * s)
-				local dir = rot:VectorToWorldSpace(Vector3.new(math.cos(angle), 0, math.sin(angle)))
-				point = flat(self.start + dir * length, groundY)
+				local snapped = math.floor(angle / stepRad + 0.5) * stepRad
+				if not fine or length * math.abs(math.sin(angle - snapped)) <= FINE_PULL then
+					local s = math.max(step, 0.25)
+					length = math.max(s, math.floor(length / s + 0.5) * s)
+					local dir = rot:VectorToWorldSpace(Vector3.new(math.cos(snapped), 0, math.sin(snapped)))
+					point = flat(self.start + dir * length, groundY)
+				end
 			end
 		end
 		-- Near the barn it ends on its wall, coming in at the same angle.
