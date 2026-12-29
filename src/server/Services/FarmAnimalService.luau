@@ -476,6 +476,20 @@ local function onLand(plot: any, p: Vector2): boolean
 	return math.abs(p.X) <= half and math.abs(p.Y) <= half
 end
 
+-- Whose land a point in the world is on, if anybody's.
+function FarmAnimalService.farmAt(at: Vector3): any
+	for player in farms do
+		local plot = plotOf(player)
+		if plot then
+			local p = plot.info.cframe:PointToObjectSpace(at)
+			if onLand(plot, Vector2.new(p.X, p.Z)) then
+				return player
+			end
+		end
+	end
+	return nil
+end
+
 -------------------------------------------------------------------------------
 -- Position and movement
 -------------------------------------------------------------------------------

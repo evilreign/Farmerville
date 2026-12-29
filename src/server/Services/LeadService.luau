@@ -220,7 +220,7 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 	end
 	local s = size or 1
 	local finish = if animal then Animals.finishOf(animal) else nil
-	local record = AnimalService.capture(player, variant, s, finish)
+	local record = AnimalService.capture(player, variant, s, finish, if animal then AnimalService.released[animal] else nil)
 	if record then
 		local name = AnimalStats.get(variant, finish).cinematic.displayName
 		name = AnimalInfo.withClass(name, s)

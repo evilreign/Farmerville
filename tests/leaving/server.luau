@@ -203,7 +203,7 @@ local configs: { [string]: boolean } = {}
 for _, file in fs.readDir("src/shared/Config") do
 	configs[file] = true
 end
-local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "LeashService", "RideService", "BarnGateService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
+local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "ReleaseService", "LeashService", "RideService", "BarnGateService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
 local ids = 0
 
 -- `swap`: other files to run in place of these, by path. `root`: the folder with the src of

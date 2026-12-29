@@ -1,6 +1,6 @@
 -- An owned animal in the inventory, and the details shown while hovering over it.
 --   AnimalCard.create(record, opts) -> Frame, api { set(record) }
---     opts: group, Parent, onPlace(uid)?, onRename(record)?, onHover(record, card)?, onLeave(card)?
+--     opts: group, Parent, onPlace(uid)?, onRename(record)?, onRelease(record)?, onHover(record, card)?, onLeave(card)?
 --   AnimalCard.rarityColor(variant) -> Color3   what is behind its picture
 --   AnimalCard.tooltip(parent) -> { show(record, card), hide(card?) }
 --   AnimalCard.badges(area, "Big", "Gold")   the size and finish in a picture's bottom left corner
@@ -12,6 +12,7 @@ local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Bubble = require(script.Parent.Bubble)
 local ItemCard = require(script.Parent.ItemCard)
+local AnimalPictureFit = require(script.Parent.AnimalPictureFit)
 local Viewport = require(script.Parent.Viewport)
 local Util = require(script.Parent.Parent.Util)
 
@@ -23,6 +24,7 @@ local Finishes = require(Shared.Config.Finishes)
 local Orders = require(Shared.Config.Orders)
 local Rarity = require(Shared.Config.Rarity)
 local Animals = require(Shared.Animals)
+local WildOdds = require(Shared.WildOdds)
 
 local AnimalCard = {}
 
@@ -88,10 +90,12 @@ end
 function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: any })
 	local current = record
 	local finish = Finishes.get(record.finish)
+	local species = AnimalInfo.speciesOf(record.variant)
 	local rarity = AnimalCard.rarityColor(record.variant)
+	local cardSize = if opts.onRelease then ItemCard.ANIMAL_CARD else ItemCard.INVENTORY_CARD
 	local holder, body = C.panel({
 		Name = "Animal_" .. record.uid,
-		Size = UDim2.fromOffset(ItemCard.INVENTORY_CARD.X, ItemCard.INVENTORY_CARD.Y),
+		Size = UDim2.fromOffset(cardSize.X, cardSize.Y),
 		style = "paper",
 		radius = 10,
 		shadowStrength = 0.7,
@@ -108,7 +112,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 
 	local area = C.frame({
 		Name = "PreviewArea",
-		Size = UDim2.new(1, 0, 0, if opts.onPlace or opts.onRename then 112 else 152),
+		Size = UDim2.new(1, 0, 0, 124),
 		LayoutOrder = 1,
 		ClipsDescendants = true,
 		Parent = body,
@@ -117,39 +121,42 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 	Viewport.backdrop(area, rarity)
 	Viewport.create(area, function()
 		return Animals.build(record.variant, nil, record.finish)
-	end, { group = opts.group, ZIndex = 2, yaw = 55, pitch = 12 })
-	C.woodPill(AnimalInfo.sizeText(record.size), {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -5, 0, 5),
-		ZIndex = 3,
-		textSize = 15,
-		Parent = area,
-	})
-	local class = AnimalInfo.sizeClass(record.size)
-	AnimalCard.badges(area, if class then class.id else nil, record.finish)
+	end, { group = opts.group, ZIndex = 2, yaw = 55, pitch = 12, zoom = AnimalPictureFit[species] or 1 })
+	C.rarityPill(Feed.rarityOfSpecies(species), { Position = UDim2.fromOffset(5, 5), ZIndex = 3, textSize = 14, Parent = area })
+	AnimalCard.badges(area, nil, record.finish)
 	local nameLabel = C.label({
 		Name = "AnimalName",
 		Text = record.name,
 		FontFace = Fonts.western,
 		TextColor3 = Colors.woodText,
-		TextSize = 15,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Size = UDim2.new(1, 0, 0, 38),
+		TextScaled = true, -- a long name shrinks
+		Size = UDim2.new(1, 0, 0, 20),
 		LayoutOrder = 2,
 		Parent = body,
 	})
-	C.label({
-		Name = "Kind",
-		Text = AnimalInfo.label(record.variant, nil, record.finish), -- the badge says how big
-		FontFace = Fonts.bodyBold,
-		TextSize = 14,
-		TextColor3 = Colors.woodTextDim,
-		Size = UDim2.new(1, 0, 0, 18),
-		LayoutOrder = 3,
-		Parent = body,
-	})
-	local actions = C.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 4, Parent = body })
+	local largest = Instance.new("UITextSizeConstraint")
+	largest.MaxTextSize = 16
+	largest.Parent = nameLabel
+	local class = AnimalInfo.sizeClass(record.size)
+	-- The odds count its rarity, size class and finish, like the sign in a chase (OddsSign).
+	for i, line in {
+		{ "Size", (if class then class.name .. ", " else "") .. AnimalInfo.sizeText(record.size) },
+		{ "Odds", WildOdds.text(WildOdds.chance(record.variant, record.size, record.finish)) },
+	} do
+		C.label({
+			Name = line[1],
+			Text = string.format("<font color=\"%s\">%s:</font> %s", Theme.hex(Colors.woodTextDim), line[1], line[2]),
+			RichText = true,
+			FontFace = Fonts.bodyBold,
+			TextSize = 15,
+			TextColor3 = Colors.woodText,
+			TextWrapped = false,
+			Size = UDim2.new(1, 0, 0, 18),
+			LayoutOrder = 2 + i,
+			Parent = body,
+		})
+	end
+	local actions = C.frame({ Name = "Actions", Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 5, Parent = body })
 	Theme.list(actions, Enum.FillDirection.Horizontal, 6)
 	local buttonSize = if opts.onPlace and opts.onRename then UDim2.new(0.5, -3, 1, 0) else UDim2.fromScale(1, 1)
 	if opts.onPlace then
@@ -181,6 +188,21 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 		})
 	end
 
+	if opts.onRelease then
+		C.button({
+			Name = "Release",
+			text = "Release",
+			style = "wood",
+			Size = UDim2.new(1, 0, 0, 30),
+			textSize = 16,
+			LayoutOrder = 6,
+			Parent = body,
+			onClick = function()
+				opts.onRelease(current)
+			end,
+		})
+	end
+
 	holder.MouseEnter:Connect(function()
 		if opts.onHover then
 			opts.onHover(current, holder)
@@ -202,7 +224,7 @@ function AnimalCard.create(record: AnimalInfo.AnimalRecord, opts: { [string]: an
 end
 
 -- Room to leave for the tooltip when choosing which side of the card it goes.
-local TOOLTIP_ROOM = Vector2.new(300, 185)
+local TOOLTIP_ROOM = Vector2.new(300, 208)
 
 -- Players choose animal names, so they can't be allowed to act as rich text.
 local function plain(text: string): string
@@ -252,6 +274,7 @@ function AnimalCard.tooltip(parent: Frame)
 		local finish = Finishes.get(record.finish)
 		bubble.setText(
 			string.format("<font size=\"19\">%s</font>", plain(record.name))
+				.. row("Kind", AnimalInfo.label(record.variant, nil, record.finish))
 				.. row("Size", AnimalInfo.sizeText(record.size) .. (if class then " (" .. class.name .. ")" else ""))
 				.. (if finish then row("Finish", string.format("%s (items worth up to %sx)", finish.name, tostring(Orders.timesOf(if class then class.id else nil, finish.id)))) else "")
 				.. row("Space needed", Util.sqFt(needs.space))

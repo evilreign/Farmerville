@@ -9,6 +9,8 @@
 --                                    claimed at the barrier (LeadService); anywhere else it goes
 --                                    into the player's bag at once.
 --   ChaseService.setLoose(model, centre, radius)  a player's runaway joins the wild ones
+--   ChaseService.letOut(cframe, variant, size, finish?)  exactly this animal, wild, at the free spot
+--                                    nearest to there, or nil (ReleaseService)
 --   ChaseService.remove(model)       takes a wild or loose animal out of the world
 --   ChaseService.spawnCrowd(centre, count)  admin panel: many wild animals around a point, in no
 --                                    zone, so they never count towards normal spawning
@@ -200,6 +202,8 @@ function ChaseService.hold(model: Model)
 	Animals.halt(model)
 end
 
+local removeWild: (Model) -> ()
+
 -- A wild animal at (or beside) `at`, wandering there. The first argument was
 -- the animal's zone and is no longer used.
 local function spawnWild(_zone: nil, at: CFrame, rng: Random, variantName: string?, size: number?, finish: string?): Model?
@@ -216,7 +220,18 @@ local function spawnWild(_zone: nil, at: CFrame, rng: Random, variantName: strin
 	return model
 end
 
-local function removeWild(model: Model)
+function ChaseService.letOut(at: CFrame, variant: string, size: number, finish: string?): Model?
+	local flat = Vector3.new(at.LookVector.X, 0, at.LookVector.Z)
+	local look = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zAxis
+	local model = spawnWild(nil, CFrame.lookAt(at.Position, at.Position + look), Random.new(), variant, size, finish)
+	if model and model:GetAttribute("Variant") ~= variant then
+		removeWild(model) -- its model isn't here, so another kind came instead
+		return nil
+	end
+	return model
+end
+
+function removeWild(model: Model)
 	local stop = wanderStops[model]
 	if stop then
 		stop()

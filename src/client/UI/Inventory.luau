@@ -13,12 +13,14 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local ItemCard = require(script.Parent.ItemCard)
 local AnimalCard = require(script.Parent.AnimalCard)
+local AreYouSure = require(script.Parent.AreYouSure)
 local CrateCard = require(script.Parent.CrateCard)
 local GoodsCard = require(script.Parent.GoodsCard)
 local GoodsSort = require(script.Parent.GoodsSort)
 local Hotbar = require(script.Parent.Hotbar)
 local ItemDrag = require(script.Parent.ItemDrag)
 local NamingScreen = require(script.Parent.NamingScreen)
+local Notifications = require(script.Parent.Notifications)
 local BagBackground = require(script.Parent.BagBackground)
 local Viewport = require(script.Parent.Viewport)
 local CrateShow = require(script.Parent.Parent.CrateShow)
@@ -414,6 +416,28 @@ local function unlessDragged(fn: (...any) -> ()): (...any) -> ()
 	end
 end
 
+-- Letting an animal go for good. Keeping it brings the inventory back; afterwards it stays
+-- closed, so that they see the animal standing there.
+local function askRelease(rec: AnimalInfo.AnimalRecord)
+	AreYouSure.ask({
+		name = "ReleaseAnimal",
+		subtitle = "Releasing " .. rec.name,
+		warning = string.format("Release this %s?", AnimalInfo.label(rec.variant, rec.size, rec.finish)),
+		detail = "It will stand where you are and no longer be yours. Anyone can catch it, and after 10 minutes it's gone.",
+		last = "You can't undo this!",
+		noText = "Keep it",
+		yesText = "Release",
+		noIsGreen = true,
+		yesIsRed = true,
+		no = Inventory.open,
+		yes = function()
+			if Net.call("ReleaseAnimal", { uid = rec.uid, confirmed = true }).ok then
+				Notifications.show(rec.name .. " is free now!", "success")
+			end
+		end,
+	})
+end
+
 function Inventory.open()
 	local foot, closed = Hotbar.openWith()
 	Window.open({
@@ -561,6 +585,7 @@ function Inventory.open()
 							onHover = tooltip.show,
 							onLeave = tooltip.hide,
 							onRename = unlessDragged(NamingScreen.rename),
+							onRelease = unlessDragged(askRelease),
 							onPlace = if animalPlaceHandler
 								then unlessDragged(function(uid)
 									win.close()
@@ -666,6 +691,8 @@ function Inventory.open()
 				lastTab = tab
 				tooltip.hide()
 				sort.Visible = tab.goods == true
+				local size = if tab.animals then ItemCard.ANIMAL_CARD else ItemCard.INVENTORY_CARD
+				layout.CellSize = UDim2.fromOffset(size.X, size.Y)
 				local over = if win.narrow and tab.goods then SORT_HEIGHT + 4 else 0
 				scroll.Position = UDim2.fromOffset(0, over)
 				scroll.Size = UDim2.new(1, 0, 1, -over)

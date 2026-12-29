@@ -31,6 +31,7 @@ local FOOD_ACCENT = Theme.Colors.gold
 local FOOD_DARK = Theme.shade(Theme.Colors.gold, -0.5)
 
 ItemCard.INVENTORY_CARD = Vector2.new(184, 252)
+ItemCard.ANIMAL_CARD = Vector2.new(184, 278) -- in the inventory, with its three buttons
 
 ItemCard.QUANTITIES = {
 	Fence = { 1, 10, 25 },

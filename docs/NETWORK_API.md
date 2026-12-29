@@ -271,6 +271,7 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
+| `ReleaseAnimal` | `{ uid, confirmed = true }` one of your animals in the bag becomes a wild one where you stand (`ReleaseService`); not during a trade or on somebody else's farm | – |
 | `SellAnimals` | `{ uids, confirmed = true }` your own animals, in the inventory; not one that is placed on the farm, and not during a trade. All or nothing, and they are gone for good | `paid, count`: `Orders.animalPrice`, without the rebirth bonus |
 
 ## Training minigames (docs/TRAINING.md)

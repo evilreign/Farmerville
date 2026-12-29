@@ -1,7 +1,9 @@
 -- AnimalService: the animals each player owns.
 --
 --   AnimalService.start()                          -- registers with Net
---   AnimalService.capture(player, variant, size, finish?)   -- adds a new animal, returns its record
+--   AnimalService.capture(player, variant, size, finish?, was?)   -- adds a new animal, returns its record.
+--                                                  -- was: its entry in AnimalService.released
+--   AnimalService.released[model]                  -- a wild animal that was somebody's (ReleaseService)
 --   AnimalService.find(player, uid)                -- one of the player's records, or nil
 --   AnimalService.remove(player, uid)              -- takes a record out and returns it (a trade)
 --   AnimalService.give(player, record)             -- puts one in their bag that was somebody else's.
@@ -48,8 +50,12 @@ local function newUid(player: any): string
 	end
 end
 
+-- by: the UserId of who let it go. The rest is as it was then.
+export type Released = { by: number, water: number, food: number, grow: number }
+AnimalService.released = setmetatable({}, { __mode = "k" }) :: { [any]: Released }
+
 -- Adds a freshly caught animal to the player's bag. Nil if their data isn't loaded.
-function AnimalService.capture(player: any, variant: string, size: number, finish: string?)
+function AnimalService.capture(player: any, variant: string, size: number, finish: string?, was: Released?)
 	local data = PlayerData.get(player)
 	if not data then
 		return nil
@@ -60,15 +66,17 @@ function AnimalService.capture(player: any, variant: string, size: number, finis
 		size = size,
 		finish = finish,
 		name = AnimalInfo.label(variant, nil, finish),
-		water = AnimalInfo.START_WATER,
-		food = AnimalInfo.START_FOOD,
-		grow = math.max(0, AnimalInfo.derive(variant, size).growSeconds - AnimalInfo.FIRST_HARVEST),
+		water = if was then was.water else AnimalInfo.START_WATER,
+		food = if was then was.food else AnimalInfo.START_FOOD,
+		grow = if was then was.grow else math.max(0, AnimalInfo.derive(variant, size).growSeconds - AnimalInfo.FIRST_HARVEST),
 		placed = nil,
 	}
 	table.insert(data.animals, rec)
-	AnimalIndex.record(data.index, variant, size, finish)
-	if data.indexAdmin then
-		AnimalIndex.record(data.indexAdmin, variant, size, finish)
+	if not was or was.by ~= player.UserId then -- your own back again is no new catch
+		AnimalIndex.record(data.index, variant, size, finish)
+		if data.indexAdmin then
+			AnimalIndex.record(data.indexAdmin, variant, size, finish)
+		end
 	end
 	PlayerData.markDirty(player)
 	Net.pushState(player)

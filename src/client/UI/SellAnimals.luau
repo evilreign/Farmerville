@@ -247,7 +247,7 @@ function SellAnimals.open(anchor: BasePart?, back: () -> ())
 				C.price(priceOf(rec), { textSize = 18, color = Colors.woodText, Parent = row })
 				local area = holder:FindFirstChild("PreviewArea", true) :: Frame
 				area.Size -= UDim2.fromOffset(0, less)
-				local cross = crossOver(holder, 86 - less / 2)
+				local cross = crossOver(holder, 72 - less / 2)
 				local button = C.make("TextButton", { Name = "Pick", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 12, Parent = holder })
 				button.Activated:Connect(function()
 					if not sending then

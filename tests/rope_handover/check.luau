@@ -158,7 +158,7 @@ do
 		AnimalInfo = { withClass = function(name) return name end },
 		AnimalNav = { ground = function() return 0 end },
 		AnimalStats = { get = function(variant) return { cinematic = { displayName = variant } } end },
-		AnimalService = { capture = function(_, variant, size) return { uid = "1", variant = variant, size = size } end },
+		AnimalService = { released = {}, capture = function(_, variant, size) return { uid = "1", variant = variant, size = size } end },
 		Net = {
 			register = function() end,
 			notify = function() end,

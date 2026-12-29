@@ -539,6 +539,11 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   good. Its owner is told when it runs off, a minute before the end, and after joining. The time
   stands still during a chase and while the owner is offline, and starts over when it runs off
   again. An animal on the leash or being ridden is never loose. Check: `lune run tests/stray/check.luau`
+- **Release** on its card in the inventory makes it a wild animal where its owner stands
+  (`ReleaseService`). Anyone can chase it, its old owner after a minute, and it is gone after 10
+  minutes. It keeps its food, water and growth. Check: `lune run tests/release_animal/check.luau`
+- How close each species' picture on that card can be is in `src/client/UI/AnimalPictureFit.luau`, made
+  by `tools/animal_picture_fit.py`. Run that again after adding or reshaping an animal.
 - With no water or no food left an animal grows its item at half speed
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water

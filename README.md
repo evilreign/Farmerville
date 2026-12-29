@@ -59,6 +59,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | In build mode: drag | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
+| Release, on an animal in the inventory | Lets it go for good, after a question. It stands where you are, anyone can catch it, and it is gone after 10 minutes. Not on somebody else's farm. Check: `lune run tests/release_animal/check.luau` |
 | Sort, in the inventory's Goods tab | Price (the dearest first, how it starts), Rarity, Name or Newest. Check: `lune run tests/goods_sort/check.luau` |
 | In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold stands where the middle of the screen points while you walk and look around, until the check button. The white ball of a new fence follows closely, in steps of one stud. A finger on it drags it to another place on the screen. Animals are placed the same way; a big one needs the space of its pen, and only room to stand for its middle (check: `lune run tests/gigantic/check.luau`). Check: `lune run tests/build_touch/check.luau` |
 | In build mode: **?** | The build lesson again, or the end of it (docs/TUTORIAL.md) |
