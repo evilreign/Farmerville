@@ -14,7 +14,7 @@ Modelled 7.3 studs from the beak to the tail, 6.4 high at the wing tips, 2.1 at 
 from dino_common import *
 from dino_common import _len
 from dino_eyes import paint_eyes
-from velociraptor import join_lips
+from velociraptor import fit_lining
 from mathutils import Quaternion
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -520,7 +520,7 @@ class Pteranodon(Dino):
 		return paint_eyes(self, super().paint_all(raster, variant), raster, iris, iris * 1.12, iris * (0.5, 0.5, 0.36), shadow=0.3)
 
 	def cut_mouth(self, V, F):
-		return join_lips(self, *super().cut_mouth(V, F))
+		return fit_lining(self, *super().cut_mouth(V, F))
 
 	def detail(self, P):
 		"""Face, crest, hands and feet keep more of their triangles."""
