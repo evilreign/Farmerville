@@ -6,7 +6,7 @@
 -- stat (Animals.SPECIES, Shared/Chase/Difficulty.luau).
 --
 -- The limit goes with the animals. At the first one, 50, a player can catch all of
--- Zone 2 and most of Zone 3, but not its Buffalo, and nothing in Zone 4. After
+-- Zone 2 and the Emu and Cow of Zone 3, and nothing in Zone 4. After
 -- that a rebirth is worth one or two zones, so there is always a new one to start on
 -- before the next rebirth (the table is in docs/LEVELS.md).
 

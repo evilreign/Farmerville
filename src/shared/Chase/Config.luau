@@ -6,12 +6,12 @@ local Config = {}
 
 -- Player stats (Player attributes "Speed" and "Strength", set by the server).
 -- A new player's stats. There is no maximum: they can grow as far as the
--- animals' stats do (Difficulty only looks at the ratios).
+-- animals' stats do.
 Config.PLAYER_DEFAULTS = { speed = 1, strength = 1 }
--- An animal whose speed or strength is more than 1 / OUTMATCHED_RATIO (2x)
--- times yours can't be chased at all. Between that and an even match the
--- chase gets steeply harder (Difficulty): almost impossible, not refused.
-Config.OUTMATCHED_RATIO = 0.5
+-- Difficulty.reach is how many levels above yours an animal is nearly impossible to
+-- catch. More than OUTMATCHED times that far above you in speed or strength, it can't be
+-- chased at all. Up to there the chase gets steeply harder, but isn't refused.
+Config.OUTMATCHED = 2
 
 -- Trigger: walking within this many studs of a wild animal's pivot (plus
 -- half its length) starts the chase.
