@@ -22,6 +22,7 @@ local Assets = require(Shared.Util.Assets)
 local Build = require(Shared.Util.Build)
 local BullModels = require(Shared.Training.BullModels)
 local BullRing = require(script.Parent.BullRing)
+local ChickenArena = require(script.Parent.ChickenArena)
 local Ground = require(Shared.Util.Ground)
 local Layout = require(Shared.Config.TrainingLayout)
 local LongCourse = require(Shared.Training.LongCourse)
@@ -211,6 +212,7 @@ function Training.build(world: Instance): Folder
 	local folder = Build.folder("Training", world)
 	buildYard(folder)
 	buildTrack(folder)
+	ChickenArena.ensure(world)
 	return folder
 end
 
@@ -274,6 +276,7 @@ function Training.ensure()
 		clearOldThings(world, yardAreas())
 		BullRing.build(folder)
 	end
+	ChickenArena.ensure(world)
 	Training.clearBlades()
 end
 

@@ -439,11 +439,24 @@ again. The script is `assets/blender/portal_sign.py`; `lune run tests/village_pr
 ## The sign to the chicken run
 
 One file, `assets/Props/FarmPack_ChickenRunSign.glb`, with one texture. It holds one model, `Prop_ChickenRunSign`: the same
-wooden arrow, saying CHICKEN RUN, with a running rooster and a checkered flag on top. `PortalSign.luau` puts up one to the left of the
-spawn, pointing at the start of the race track. Import it like the portal's sign (it prints "Put up 1 signs to the chicken run").
+wooden arrow, saying CHICKEN RUN, with a running rooster and a checkered flag on top. `PortalSign.luau` puts up one beside the market
+lane, west of the trading post, pointing at the start of the race track. Import it like the portal's sign (it prints "Put up 1 signs to the chicken run").
 
-Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, delete `ChickenRunSign_Spawn` too. The script is
+Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, give the spot a new name too, and the old sign is taken down. The script is
 `assets/blender/chicken_run_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
+
+## The arena round the chicken run
+
+One file, `assets/Props/FarmPack_ChickenArena.glb`, with two textures and eight models, `Prop_Arena...`: a gate like the farms' with a
+hanging CHICKEN RUN sign, a tower, the stands, the judges' box and the fence. `src/server/World/ChickenArena.luau` puts it up round the
+race track. Until it is imported there is none.
+
+1. **File > Import**, choose the file, keep the default settings and the names.
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props` and the arena goes up (it prints "Put up
+   the arena round the chicken run"). No new bake is needed. Save the place.
+
+Where each piece goes is `TrainingLayout.arena()`. After a change there, or a new import, delete `World.Training.ChickenArena` and run
+step 2 again. The script is `assets/blender/chicken_arena.py`; `lune run tests/village_props/check.luau` checks that it fits.
 
 ## Lasso rope
 
