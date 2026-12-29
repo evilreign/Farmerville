@@ -142,12 +142,12 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			kick = math.max(kick, 0.5)
 			missedAt = missedAt or (event.buck :: BullRide.Buck).tick
 			if sim.slipTo >= 0.7 then
-				TrainingUI.pop(hud.root, "HOLD ON!", BAD, 0.2, 0.45)
+				TrainingUI.pop(hud.root, "HOLD ON!", BAD, 0.24, 0.45)
 			end
 		elseif kind == "step" then
 			hud.steps(event.step or 0)
 			if not sim.done then
-				TrainingUI.pop(hud.root, string.format("Step %d of %d!", event.step or 0, BullRide.STEPS), GREAT, 0.2, 0.9)
+				TrainingUI.pop(hud.root, string.format("Step %d of %d!", event.step or 0, BullRide.STEPS), GREAT, 0.24, 0.9)
 			end
 		elseif auto then
 			if kind == "fall" then

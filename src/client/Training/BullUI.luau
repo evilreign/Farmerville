@@ -150,31 +150,20 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		pips[i] = pip
 	end
 
-	-- On either side of the steps: the hot streak, and the extra XP.
-	local function beside(name: string, side: number, size: number): (TextLabel, UIScale)
-		local label = shout({
-			Name = name,
-			Text = "",
-			TextSize = size,
-			TextWrapped = false,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, side * (steps * 20 + 84), 1, 26),
-			Size = UDim2.fromOffset(150, 44),
-			Visible = false,
-			Parent = top,
-		})
+	-- Left of the steps: how many bucks in a row, with a flame beside it once that is a hot streak.
+	-- It keeps clear of the steps and fits the narrowest phone. Right of them: the extra XP.
+	local function jumpy(label: TextLabel): UIScale
 		local scale = Instance.new("UIScale")
 		scale.Parent = label
-		return label, scale
+		return scale
 	end
-	local hot, hotScale = beside("HotStreak", -1, 18)
-	hot.RichText = true
-	local extra, extraScale = beside("ExtraXp", 1, 22)
-	local flame = Art.icon(hot, UIArt.Ride.Flame, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -26), Size = UDim2.fromOffset(104, 104), ZIndex = -1 })
-	if flame then
-		-- Larger, at the left end of the grip bar, with the count in the flame.
-		hot.Position, hot.Size = UDim2.new(0.5, -272, 0, 52), UDim2.fromOffset(150, 64)
-	end
+	local besides = steps * 20 + 8
+	local row = C.frame({ Name = "Streak", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, -besides, 1, 7), Size = UDim2.fromOffset(178, 62), Parent = top })
+	local flame = Art.icon(row, UIArt.Ride.Flame, { Name = "Flame", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(23, 30), Size = UDim2.fromOffset(56, 56), Visible = false })
+	local number = shout({ Name = "Count", Text = "0", TextSize = 42, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(112, 21), Size = UDim2.fromOffset(132, 40), ZIndex = 2, Parent = row })
+	local caption = shout({ Name = "Caption", Text = "IN A ROW", TextSize = 17, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(112, 51), Size = UDim2.fromOffset(132, 18), Parent = row })
+	local extra = shout({ Name = "ExtraXp", Text = "", TextSize = 22, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, besides + 76, 1, 26), Size = UDim2.fromOffset(150, 44), Visible = false, Parent = top })
+	local numberScale, extraScale = jumpy(number), jumpy(extra)
 	local shownStreak = 0
 
 	-- Everything that falls and what it falls into, right above the level bar.
@@ -411,16 +400,22 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			shownStreak = count
 			local isHot = count >= BullRide.HOT
 			local color = if bonus >= BullRide.MOST then HOTTEST else HOT
-			hot.Visible, extra.Visible = isHot, bonus > 0
-			hot.Text = string.format(if flame then "<font size=\"32\">x%d</font>\nHOT STREAK" else "HOT STREAK\nx%d", count)
+			number.Text = tostring(count)
+			caption.Text = if isHot then "HOT STREAK" else "IN A ROW"
+			caption.TextColor3 = if isHot then color else Colors.white
+			if flame then
+				flame.Visible = isHot
+			end
+			extra.Visible = bonus > 0
 			extra.Text = string.format("+%d%% XP", math.round(bonus * 100))
-			hot.TextColor3 = if flame then Colors.white else color -- to stand out from the flame
 			extra.TextColor3 = if isHot then color else Colors.white
 			edge.Color = if isHot then color else Colors.white
 			-- Both jump with every buck.
-			for _, scale in { hotScale, extraScale } do
-				scale.Scale = if count == BullRide.HOT then 1.5 else 1.2
-				Theme.tween(scale, 0.2, { Scale = 1 })
+			if count > 0 then
+				for _, scale in { numberScale, extraScale } do
+					scale.Scale = if count == BullRide.HOT then 1.5 else 1.25
+					Theme.tween(scale, 0.2, { Scale = 1 })
+				end
 			end
 		end,
 		destroy = function()

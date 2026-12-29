@@ -72,7 +72,7 @@ local UIArt = {
 		LoopDown = { id = "95270945534237", size = ICON },
 		LoopUp = { id = "113562782284313", size = ICON },
 		LoopRight = { id = "114574503088038", size = ICON },
-		Flame = { id = "115703136636659", size = ICON }, -- behind the count of a hot streak
+		Flame = { id = "115703136636659", size = ICON }, -- beside the count of a hot streak
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
