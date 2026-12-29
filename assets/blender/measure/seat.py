@@ -40,7 +40,7 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
     'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
-    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25,
+    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25, 'Pteranodon': 0,
     'Concavenator': 0.92,  # in front of the hump
     'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
@@ -54,6 +54,7 @@ SMALLEST = 0.1  # size to look at
 EDGE = 0.25  # the last place on its back, studs before its rump falls away
 LEGS_AHEAD = 2.4  # studs in front of a rider that their feet are in Mount_Front
 WIDEST = 2.2  # studs, half an animal that anybody can straddle
+CRESTED = {'Pteranodon'}  # its crest hangs over its back: not part of what a rider sits on or puts their legs over
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
 
 
@@ -110,6 +111,11 @@ class Animal:
         self.to[:3, 3] = [-s * (lo[0] + hi[0]) / 2, -lo[1], -s * (lo[2] + hi[2]) / 2]
         self.size = hi - lo
         self.rest = self.game(P)
+        self.backs = m['I']  # the triangles that can be its back
+        if self.species in CRESTED:
+            bone = np.array(m['jn'])[m['J'][np.arange(len(P)), m['W'].argmax(1)]]
+            crest = (bone == 'Head') & (self.rest[:, 2] > self.at('Head')[2] + 0.15)
+            self.backs = m['I'][~crest[m['I']].all(1)]
 
     def game(self, P):
         return P @ self.to[:3, :3].T + self.to[:3, 3]
@@ -148,7 +154,7 @@ class Animal:
         return first, step, [self.height(self.rest, first + i * step) for i in range(n + 1)]
 
     def top(self, P, x, z):
-        T = P[self.m['I']]
+        T = P[self.backs]
         a, b, c = T[:, 0], T[:, 1], T[:, 2]
         d = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2])
         d = np.where(abs(d) < 1e-12, np.nan, d)

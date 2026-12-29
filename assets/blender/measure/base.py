@@ -102,10 +102,12 @@ def measure(b, force=None):
 F={"Horse":("Horse_Bay",0.28),"Donkey":("Donkey_Grey",0.25),"Zebra":("Zebra_Brown",0.28),"Llama":("Llama_Black",0.32),"Giraffe":("Giraffe_Dark",0.25),"Gazelle":("Gazelle_Dama",0.4),"Emu":("Emu_Brown",0.2),"Ostrich":("Ostrich_Black",0.2),"Flamingo":("Flamingo_Pink",0.25),"Chicken":("Chicken_White",0.5),"Turkey":("Turkey_White",0.55),"Duck":("Duck_White",0.38),"Compsognathus":("Compsognathus_Chestnut",0.25),"Gallimimus":("Gallimimus_Brown",0.3),"Plateosaurus":("Plateosaurus_Olive",0.1),"Dodo":("Dodo_Grey",0.35),"IrishElk":("IrishElk_Chestnut",0.4),
     "Caihong":("Caihong_RainbowBlack",0.25),"Microraptor":("Microraptor_NightBlue",0.25),"Psittacosaurus":("Psittacosaurus_MossBrown",0.3),"GlowcapStag":("GlowcapStag_MossGreen",0.4),"Iguanodon":("Iguanodon_FernGreen",0.3),"Leaellynasaura":("Leaellynasaura_Brown",0.25),
     "Concavenator":("Concavenator_Orange",0.3),"Carnotaurus":("Carnotaurus_Red",0.3),"Spinosaurus":("Spinosaurus_Red",0.25),"TRex":("TRex_Black",0.2),
-    "Tsintaosaurus":("Tsintaosaurus_Cream",0.2),"Quetzalcoatlus":("Quetzalcoatlus_Sand",0.2),"Brachiosaurus":("Brachiosaurus_Moss",0.25)}
+    "Tsintaosaurus":("Tsintaosaurus_Cream",0.2),"Quetzalcoatlus":("Quetzalcoatlus_Sand",0.2),"Brachiosaurus":("Brachiosaurus_Moss",0.25),
+    "Velociraptor":("Velociraptor_Tan",0.3),"Pteranodon":("Pteranodon_Red",0.3)}
 f=lambda a:", ".join(f"{x:.3f}" for x in a)
 LAND_ABOVE, OPEN = 1.5, 1.6
 ANTLERS={"IrishElk": 0.45, "GlowcapStag": 0.45}  # studs above the Head joint where they start: not part of the head's ball
+SKULL={"Pteranodon": 0.9}  # studs from the Head joint its skull reaches: its crest and beak are longer than its neck, and not part of the ball either
 for sp,(b,s) in F.items():
     e=measure(b,s); m=e['m']; P=m['P']
     r=min((x for x in e['out'] if x),key=lambda x:abs(x['s']-s))
@@ -132,7 +134,7 @@ for sp,(b,s) in F.items():
     hj=np.array([n in ('Head','Jaw') for n in m['jn']])
     hw=(m['W']*hj[m['J']]).sum(1)
     hn=e['J'][-1]
-    H=P[(hw>0.6)&(P[:,1]-hn[1]<ANTLERS.get(sp,99))]
+    H=P[(hw>0.6)&(P[:,1]-hn[1]<ANTLERS.get(sp,99))&(np.linalg.norm(P-hn,axis=1)<SKULL.get(sp,99))]
     hc=H.mean(0); hr=np.percentile(np.linalg.norm(H-hc,axis=1),75)
     # landing check (rest pose): open loop centre = C + ax*noose*LAND_ABOVE, radius noose*OPEN; head verts in its disc band?
     hd=(hw>0.3)

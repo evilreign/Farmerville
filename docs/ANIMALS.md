@@ -70,6 +70,10 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Velociraptor | `Velociraptor_Tan`, `Velociraptor_Olive`, `Velociraptor_Slate`, `Velociraptor_Rust` | `Velociraptor_<Clip>` |
+| Pachycephalosaurus | `Pachycephalosaurus_Sandy`, `Pachycephalosaurus_Blue`, `Pachycephalosaurus_Clay`, `Pachycephalosaurus_Moss` | `Pachycephalosaurus_<Clip>` |
+| Utahraptor | `Utahraptor_Brown`, `Utahraptor_Sand`, `Utahraptor_Red`, `Utahraptor_Grey` | `Utahraptor_<Clip>` |
+| Stegosaurus | `Stegosaurus_Olive`, `Stegosaurus_Slate`, `Stegosaurus_Sandy`, `Stegosaurus_Rust` | `Stegosaurus_<Clip>` |
 | Carbuncle | `Carbuncle_Ruby`, `Carbuncle_Emerald`, `Carbuncle_Sapphire`, `Carbuncle_Amethyst` | `Carbuncle_<Clip>` |
 | Caihong | `Caihong_RainbowBlack`, `Caihong_Violet`, `Caihong_Teal`, `Caihong_Rose` | `Caihong_<Clip>` |
 | Pulmonoscorpius | `Pulmonoscorpius_Black`, `Pulmonoscorpius_Amber`, `Pulmonoscorpius_Violet`, `Pulmonoscorpius_Sandy` | `Pulmonoscorpius_<Clip>` |
@@ -250,6 +254,12 @@ Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaell
 `assets/Finishes/`. Leave their `_Diamond.glb` files out for now: Alex is having the diamond look redesigned. They have no gold bodies: without
 their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
 `assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
+
+### The animals of Bone Canyon (World 2, zone 7)
+
+Velociraptor, pachycephalosaurus, utahraptor and stegosaurus: import the four files of those names from
+`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. They have no diamond bodies yet
+(`HELD` in `src/shared/Config/Finishes.luau`). The zone's fifth animal, the pteranodon, comes later.
 
 ### The Lava Fields animals (World 2, zone 8)
 
@@ -712,6 +722,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
 # their Blink, except the woolly rhino's: w2z6_blink.py
 /tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
+# World 2, zone 7: velociraptor, pachycephalosaurus, utahraptor, stegosaurus (dino_common.py, dino_skin.py).
+/tmp/bvenv/bin/python assets/blender/utahraptor.py --preview
 # World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus, spinosaurus, trex (w2z8_common.py on dino_common.py).
 # FAST=1 with --draft for a quick look; w2z8_sheets.py makes the labelled picture of each.
 /tmp/bvenv/bin/python assets/blender/carnotaurus.py --preview
