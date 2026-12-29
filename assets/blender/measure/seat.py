@@ -42,9 +42,10 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
     'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25,
     'Concavenator': 0.92,  # in front of the hump
+    'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
-LAST = {'Concavenator': 0.84}  # the last place to sit, where the back goes on but not for people: a hump
+LAST = {'Spinosaurus': 0.87, 'Concavenator': 0.84}  # the last place to sit, where the back goes on but not for people: a sail, a hump
 REARS = {'Pulmonoscorpius': 1.1}  # nobody sits further back than this: the sting hangs there
 GAITS = ('Idle', 'Walk', 'Run', 'Flee')
 STILL = {'Meerkat': 'Graze'}  # in place of Idle (Shared/Riding.luau): it stands up on its hind legs

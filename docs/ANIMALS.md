@@ -253,13 +253,12 @@ their fur and markings they can't be recognised. Their gold is a skin on the ord
 
 ### The Lava Fields animals (World 2, zone 8)
 
-Fire salamander, Concavenator and Carnotaurus: import `FireSalamander.glb`, `Concavenator.glb` and `Carnotaurus.glb` from
-`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/`. The Spinosaurus and the T. rex follow once Alex has
-approved them. No diamond bodies yet: Alex is having the diamond look redesigned. They have no items yet. The dinosaurs follow
+Fire salamander, Concavenator, Carnotaurus, Spinosaurus and T. rex: import the five files of those names from
+`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/` (built again with all five). No diamond bodies yet: Alex is having the diamond look redesigned. They have no items yet. The dinosaurs follow
 `assets/blender/DINOSAUR_SKIN.md`. The salamander has wet, wrinkled skin with glowing cracks, without the real one's spots and pore rows; its
 normal, shine and glow maps are in `Combined/FireSalamander.glb` (`fire_finishes.py combine`, not `combine_variants.py`), and its gold comes from `fire_finishes.py` too.
 Studio leaves `EmissiveMaskContent` empty on import: `assets/textures/FireSalamander_glow.png` can be set there for a real glow (strength about 0.3).
-On the Concavenator people sit in front of the hump, and passengers find no room.
+On the Spinosaurus and the Concavenator people sit in front of the sail or hump, and passengers find no room.
 
 ### The Golden City animals (World 2, zone 9)
 
@@ -519,7 +518,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
-  is loose until its owner wins the chase again.
+  is loose until its owner wins the chase again. After 10 minutes (`STRAY_SECONDS`) it is gone for
+  good. Its owner is told when it runs off, a minute before the end, and after joining. The time
+  stands still during a chase and while the owner is offline, and starts over when it runs off
+  again. An animal on the leash or being ridden is never loose. Check: `lune run tests/stray/check.luau`
 - With no water or no food left an animal grows its item at half speed
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water
@@ -710,7 +712,7 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
 # their Blink, except the woolly rhino's: w2z6_blink.py
 /tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
-# World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus (w2z8_common.py on dino_common.py).
+# World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus, spinosaurus, trex (w2z8_common.py on dino_common.py).
 # FAST=1 with --draft for a quick look; w2z8_sheets.py makes the labelled picture of each.
 /tmp/bvenv/bin/python assets/blender/carnotaurus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file

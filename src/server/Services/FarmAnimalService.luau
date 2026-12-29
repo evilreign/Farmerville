@@ -17,10 +17,11 @@
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
---   placed = { x, z, yaw, loose?, up? }   plot-local; nil = in the bag; up = on the barn's loft
+--   placed = { x, z, yaw, loose?, strayed?, up? }   plot-local; nil = in the bag; up = on the barn's loft;
+--            strayed = the seconds it has been loose
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
---   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, Leashed,
+--   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, LooseLeft, Leashed,
 --   RiddenBy
 -- which is all the client's panel reads.
 --
@@ -44,7 +45,9 @@
 --     further back, all round it, and eat or drink there from the ground (furtherBack).
 --   * Not fenced in: they roam at normal speed. One that walks off the bought
 --     land is loose: ChaseService takes it over, and its owner has to win the
---     chase again. It then goes back in the bag.
+--     chase again. It then goes back in the bag. One that is loose for STRAY_SECONDS
+--     is gone for good. The time stands still while it is chased or its owner is not in
+--     the game, and starts over when it runs off again (strayOn).
 --   * They keep out of each other's way (Shared/AnimalHerd.luau), and stand side
 --     by side at a trough. When it is full, the next one waits its turn.
 --   * On the leash (LeashService) one animal at a time follows its owner anywhere
@@ -121,6 +124,8 @@ FarmAnimalService.VISITORS = 2 -- on their way through the gates of one farm at 
 FarmAnimalService.WALK_CHOICES = 3 -- ways it looks at for every walk in a pen, to take the one that ends furthest from the others
 FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
 FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
+FarmAnimalService.STRAY_SECONDS = 600 -- loose for this long: gone for good
+FarmAnimalService.STRAY_WARNING = 60 -- seconds before that, its owner is told once more
 FarmAnimalService.ESCAPE_RETRY = 10 -- seconds, when it finds no way through
 FarmAnimalService.INSIDE_TRIES = 4 -- to get into the barn from a pen that is too weak
 FarmAnimalService.GET_ON_SECONDS = 4 -- the longest wait for an animal to stand still for its rider
@@ -1930,10 +1935,18 @@ local function escape(a: Animal, p: Vector2): boolean
 	return true
 end
 
--- Off the land: from here on it is ChaseService's, until its owner catches it.
+-- The seconds left to catch a loose animal, for its owner's panel.
+local function showLeft(a: Animal)
+	a.model:SetAttribute("LooseLeft", math.ceil(math.max(0, FarmAnimalService.STRAY_SECONDS - (a.rec.placed.strayed or 0))))
+end
+
+-- Off the land: from here on it is ChaseService's, until its owner catches it or it is
+-- gone for good (strayOn).
 local function runOff(a: Animal, p: Vector2)
 	a.alive = false
 	a.rec.placed.loose = true
+	a.rec.placed.strayed = 0
+	showLeft(a)
 	setWeak(a, false)
 	a.model:SetAttribute("Loose", true)
 	a.model:SetAttribute("Penned", false)
@@ -1941,7 +1954,7 @@ local function runOff(a: Animal, p: Vector2)
 	local out = if p.Magnitude > 0.1 then p.Unit else Vector2.new(0, -1)
 	ChaseService.setLoose(a.model, worldPoint(a, p + out * 20), 18)
 	PlayerData.markDirty(a.player)
-	Net.notify(a.player, a.rec.name .. " ran off your farm! Chase it down to get it back.", "error")
+	Net.notify(a.player, string.format("%s ran off your farm! Catch it within %d minutes, or it's gone for good.", a.rec.name, FarmAnimalService.STRAY_SECONDS / 60), "error")
 end
 
 -- Will it go into the barn from the pen it is in, instead of walking out?
@@ -2715,6 +2728,50 @@ local function tellOut(player: any, a: Animal, need: Need)
 	end
 end
 
+-- `dt` more seconds of being loose. After STRAY_SECONDS it is gone for good, but never out
+-- of a chase.
+local function strayOn(player: any, a: Animal, dt: number)
+	if a.model:GetAttribute("ChasedBy") then
+		return
+	end
+	local rec = a.rec
+	local before = rec.placed.strayed or 0
+	local now = before + dt
+	rec.placed.strayed = now
+	showLeft(a)
+	local warnAt = FarmAnimalService.STRAY_SECONDS - FarmAnimalService.STRAY_WARNING
+	if now >= FarmAnimalService.STRAY_SECONDS then
+		takeIn(a)
+		AnimalService.remove(player, rec.uid)
+		Net.pushState(player)
+		Net.notify(player, rec.name .. " was on the loose for too long, and is gone for good.", "error")
+	elseif before < warnAt and now >= warnAt then
+		Net.notify(player, rec.name .. " is still on the loose! Catch it within a minute, or it's gone for good.", "error")
+	end
+end
+
+-- After joining: the ones that are still loose from last time.
+local function tellLoose(player: any)
+	local names: { string } = {}
+	local least = math.huge
+	for _, a in farms[player] or {} do
+		local placed = a.rec.placed
+		if placed and placed.loose then
+			table.insert(names, a.rec.name)
+			least = math.min(least, FarmAnimalService.STRAY_SECONDS - (placed.strayed or 0))
+		end
+	end
+	if #names > 0 then
+		local minutes = math.max(1, math.floor(least / 60))
+		local within = if minutes == 1 then "a minute" else minutes .. " minutes"
+		if #names == 1 then
+			Net.notify(player, string.format("%s is on the loose near your farm! Catch it within %s, or it's gone for good.", names[1], within), "error")
+		else
+			Net.notify(player, string.format("%d of your animals are on the loose near your farm! Catch them, or they're gone for good, the first in %s.", #names, within), "error")
+		end
+	end
+end
+
 local function clockLoop()
 	local last, sinceSync = os.clock(), 0
 	while true do
@@ -2730,7 +2787,13 @@ local function clockLoop()
 		for player, farm in farms do
 			local appetite = appetiteOf(player)
 			local troughs = {}
-			for _, a in farm do
+			for _, a in table.clone(farm) do
+				if a.rec.placed and a.rec.placed.loose then
+					strayOn(player, a, dt)
+					if farm[a.rec.uid] ~= a then
+						continue -- gone
+					end
+				end
 				if a.alive then
 					local growing = a.rec.grow < a.info.growSeconds
 					local had = { [WATER] = a.rec.water > 0, [FOOD] = a.rec.food > 0 }
@@ -3024,6 +3087,7 @@ function FarmAnimalService.load(player: any)
 				a.alive = false
 				a.model:SetAttribute("Loose", true)
 				a.model:SetAttribute("Penned", false)
+				showLeft(a)
 				local at = a.model:GetPivot()
 				local spot = AnimalHerd.freeSpot(a.model, Vector2.new(at.X, at.Z), 20, rng)
 				if spot then
@@ -3044,6 +3108,11 @@ function FarmAnimalService.load(player: any)
 	FarmAnimalService.checkTroughs(player)
 	-- Twice: once they can see their farm, and again before the first one goes.
 	local farm = farms[player]
+	task.delay(8, function()
+		if farms[player] == farm then
+			tellLoose(player)
+		end
+	end)
 	for _, after in { 8, 75 } do
 		task.delay(after, function()
 			if farms[player] == farm then

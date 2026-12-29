@@ -830,6 +830,26 @@ AnimalStats.SPECIES = {
 			tagline = "All horns, hardly any arms",
 		},
 	},
+	Spinosaurus = {
+		cinematic = {
+			displayName = "Wild Spinosaurus",
+			dustColor = Color3.fromRGB(126, 108, 98),
+			buck = 0.85,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "King of the lava river",
+		},
+	},
+	TRex = {
+		cinematic = {
+			displayName = "Wild T. Rex",
+			dustColor = Color3.fromRGB(124, 102, 90),
+			buck = 0.95,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "The boss of all dinosaurs",
+		},
+	},
 	-- World 2, zone 9 (Golden City)
 	Griffin = {
 		cinematic = {

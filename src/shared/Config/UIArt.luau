@@ -15,13 +15,13 @@ local UIArt = {
 		ButtonGold = { id = "84682503517808", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) },
 		ButtonWood = { id = "84182277035205", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) },
 		ButtonRed = { id = "92685629555194", size = Vector2.new(512, 160), slice = Rect.new(60, 60, 452, 100) }, -- the chase's LEAVE button
-		Ribbon = { id = "", size = Vector2.new(512, 112), slice = Rect.new(60, 40, 452, 72) }, -- "NEW" in the changelog
+		Ribbon = { id = "97908904140027", size = Vector2.new(512, 112), slice = Rect.new(60, 40, 452, 72) }, -- "NEW" in the changelog
 	} :: { [string]: Picture },
 	Icons = {
 		Rebirth = { id = "117132766321747", size = Vector2.new(512, 512) },
 		Shop = { id = "82741795083891", size = Vector2.new(512, 512) },
 		Trade = { id = "107795648508604", size = Vector2.new(512, 512) },
-		News = { id = "", size = Vector2.new(512, 512) }, -- the changelog
+		News = { id = "93813354347561", size = Vector2.new(512, 512) }, -- the changelog
 		Bolt = { id = "75749159393677", size = ICON },
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },
