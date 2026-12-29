@@ -1,6 +1,6 @@
 --!strict
 -- The training models: W1Pack_Training (assets/blender/training.py), and the race
--- courses in W1Pack_RaceA to F (race_courses.py, race_courses2.py). Until a pack is
+-- courses in W1Pack_RaceA to L (race_courses.py, race_courses2.py, race_w2.py). Until a pack is
 -- imported, simple part-built shapes of the same size stand in, so the minigames
 -- can be tried straight away.
 --
@@ -10,7 +10,7 @@
 --        a piece of that tier's course: Hurdle, Bale, Mud, Boost, Roller, Rail,
 --        Arch, DecorA or DecorB. nil if the look has no such piece. Of what is on bridges:
 --        BridgeTop, BridgeLine, BridgeBoards, BridgeGate, BridgeGantry or BridgeSwing
---        (W1Pack_RaceBridgeA to C, race_bridge_looks.py). nil until they are imported.
+--        (W1Pack_RaceBridgeA to F, race_bridge_looks.py, race_w2.py). nil until they are imported.
 --   Models.bridge(tier, name, cframe, parent?) -> Model?
 --        a bridge of W1Pack_RaceBridges (race_bridges.py) in that tier's materials, the
 --        middle of its box at cframe. nil until the pack is imported.

@@ -342,7 +342,7 @@ for _, kind in { "speed", "strength" } do
 			local wanted = 1 + #LESSONS[kind].ids
 			check(name .. "goes through to the end", r.broken == nil and r.reply ~= nil and r.reply.ok == true, r.broken or string.format("%.0f s", r.real))
 			check(name .. "the game stood still", r.stood and r.tips == wanted, r.tips .. " tips")
-			check(name .. "the server got the same round, and paid it all", r.reply ~= nil and r.reply.ok and r.reply.result.share == r.sim.share and math.abs(paid - Config.fullXp(kind, 1) * r.sim.share) < 0.01)
+			check(name .. "the server got the same round, and paid it all", r.reply ~= nil and r.reply.ok and r.reply.result.share == r.sim:result().share and math.abs(paid - Config.fullXp(kind, 1) * r.sim.share) < 0.01)
 			if kind == "speed" then
 				while not plain.done do
 					plain:step(nil)
@@ -521,6 +521,26 @@ do
 	pass(20)
 	ask("TrainPause", { token = b.token, tick = 60, on = false })
 	check("the same for a ride", at ~= nil and station.attributes.RidePaused == nil and math.abs(station.attributes.RideBegan - began - 20) < 0.01 and station.attributes.RideSeed == seed)
+	-- Three bucks ridden in a row: watchers are told that the bull goes faster, from where it is.
+	b = begin("strength")
+	check("watchers see a ride begin at normal speed", station.attributes.RidePace == 1)
+	began = station.attributes.RideBegan
+	local mine = Rules.strength.new(b.seed, b.tier)
+	local inputs = {}
+	while mine.streak < 3 do
+		local buck = mine.bucks[mine.at]
+		local input = if mine:left(buck) <= 1 then buck.press else nil
+		mine:step(input)
+		if input then
+			table.insert(inputs, mine.tick)
+			table.insert(inputs, input)
+		end
+	end
+	pass(3 + mine.tick / 30)
+	check("the server rides along", ask("TrainStep", { token = b.token, tick = mine.tick, inputs = inputs }).ok)
+	local pace = station.attributes.RidePace
+	local pos = (began + 3 + mine.tick / 30 - station.attributes.RideBegan - 3) * 30 * pace
+	check("watchers see it speed up, from where it is", math.abs(pace - 1.15) < 1e-9 and math.abs(pos - mine.pos) < 1.5, `{pace}, {pos} and {mine.pos}`)
 end
 
 print(if failed == 0 then "All good" else failed .. " failed")

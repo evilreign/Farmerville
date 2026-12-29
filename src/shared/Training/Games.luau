@@ -3,7 +3,8 @@
 -- them. A game is a module with:
 --   new(seed, tier) -> sim     sim:step(input: number?)  one step of Config.TICK
 --                              sim:result() -> Config.Result
---                              fields tick, done, won, share (0 to 1, only grows)
+--                              fields tick, done, won, share (of the full XP; only grows; 0 to 1,
+--                              on the bull up to 1.5 with a streak)
 --   carryOn(old, seed) -> sim   optional: the next round on auto, started from how the
 --                              last one ended (otherwise new(seed, tier))
 --   describe(result) -> title, line      for the result card
