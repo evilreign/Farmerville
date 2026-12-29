@@ -70,7 +70,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `UpgradeLand` | `{}` refused while land comes with rebirths (`Progression.BY_REBIRTH`) | – |
 | `UpgradeBarn` | `{}` the same | – |
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
-| `GetEnclosure` | `{ uid }` of any fence section on your own farm; refused for someone else's | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
+| `GetEnclosure` | `{ uid }` of any fence section on your own farm; refused for someone else's, except for admins with their perks on | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
 | `GetBarn` | `{}` your own barn | `tier: number, floorUnits: number` (space on each floor)`, yardUnits: number` (of the pens joined to the barn; above 0 it is all one space)`, groundUsed: number, loftUsed: number` |
 | `TeleportHome` | `{}` | – (moves the character to the front of its own plot). Refused during a chase, like `TeleportToShop` and `UsePortal` (`TravelService.blocked`) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
@@ -248,8 +248,8 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Finish` (`Gold`, `Diamond` or nil), `Water`, `Food`, `Grow` (seconds of
 growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose`, `Leashed`, `RiddenBy` (its rider's UserId; the player has `Riding`, the animal's uid), and `FoodNear` and
-`WaterNear` (true while it is low on food or water and can get to some). A loose animal also has the
-`FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
+`WaterNear` (true while it is low on food or water and can get to some). A loose animal also has
+`LooseLeft` (seconds until it is gone for good, every second) and the `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.
 
 The Player attribute `HeldGood` is the key of the good in the player's hand, or nil. Server code

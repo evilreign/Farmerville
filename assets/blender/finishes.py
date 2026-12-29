@@ -52,6 +52,7 @@ GOOD_FACETS, GOOD_PIXELS = 520, 512  # of an item
 # BUMPY (and SPOTTED) a much shallower engraving.
 SPOTTED = {"Carbuncle", "GlowcapStag", "DireWolf", "WoollyRhino", "Yeti", "WoollyMammoth", "Griffin", "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium", "Skunk", "RedFox", "BighornSheep", "Cougar", "Wolverine", "Cheetah", "Jaguar", "Hyena", "Anaconda", "Hippo", "Lion", "Gorilla", "Macaque", "Baboon", "Llama", "Crocodile", "Good_SheepWool", "Good_TurkeyFeather", "Good_CheetahFur", "Good_JaguarMilk", "Good_HyenaFur", "Good_AnacondaEgg", "Good_IguanaEgg"}
 BUMPY = {"Tiger", "Frog", "Armadillo", "Elephant", "Rhino", "KomodoDragon", "Iguana", "Meerkat", "Good_BighornWool", "Good_DodoEgg", "Good_ArmadilloMilk", "Good_Truffle", "Good_OstrichEgg"}
+STRIPED = {"Good_FireSalamanderSkin"}  # orange stripes on a black skin: bright polished gold on dark bronze (see stripes)
 RIMMED = {"Lion"}  # skin is painted on their eyeballs, round a black-rimmed eye
 # Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
 # tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
@@ -937,6 +938,31 @@ def export_gold_goods(out, packs):
     print("exported", path, len(objs), "items", os.path.getsize(path) // 1024, "KB", flush=True)
 
 
+def striped(rgb, up, mask):
+    """Where the orange stripes of a STRIPED item are and where its black skin is, from 0 to 1. up: how high
+    each texel lies, because the glowing ground under the item is orange too."""
+    size = rgb.shape[0] / 512
+    full = ndimage.gaussian_filter(spread_out(rgb, mask), (1.2 * size, 1.2 * size, 0))
+    ease = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
+    stripe = ease(42, 74, full[..., 1] - full[..., 2]) * ease(0.3, 0.5, up)
+    return stripe, ease(104, 78, full @ np.array([0.3, 0.59, 0.11], np.float32)) * (1 - stripe)
+
+
+def stripes(rgb, up, mask, colour, normal, metal, rough):
+    """Gold for an item that is known by its orange stripes: they shine, the black skin stays a dark, dull bronze.
+    Both are smooth, with one soft step between them."""
+    size = rgb.shape[0] / 512
+    stripe, skin = striped(rgb, up, mask)
+    fold = np.clip(colour[..., :1] / 255, 0.55, 1)
+    want = np.array((214, 128, 26), np.float32) * (1 - stripe - skin)[..., None] + np.array((255, 214, 104), np.float32) * stripe[..., None] + np.array((104, 52, 12), np.float32) * skin[..., None]
+    gy, gx = np.gradient(ndimage.gaussian_filter(stripe, 1.5 * size))
+    k = 1.6 * size
+    tangent = unit(np.stack([-gx * k, gy * k, np.ones_like(gx)], -1))
+    m = mask[..., None]
+    return (np.where(m, want * fold, colour).astype(np.float32), np.where(m, tangent, normal).astype(np.float32), metal,
+            np.where(mask, 0.3 - 0.12 * stripe + 0.22 * skin, rough).astype(np.float32))
+
+
 def bake_goods(pack):
     pack, _, some = pack.partition(":")  # FarmPack_Goods:Good_ChickenEgg cuts only that one
     clear()
@@ -966,7 +992,11 @@ def bake_goods(pack):
         if name in PLAIN or name in SPOTTED or name in BUMPY:
             eased[g[4]] = 0.4
     open_ = 1 - (1 - ndimage.zoom(folds(meshes, n // 4), 4, order=1)) * eased
-    save(pack, "Gold", painted, mask, keep, *gold(rgb, t, height, open_))
+    maps = gold(rgb, t, height, open_)
+    for name, (g, _) in geos.items():
+        if name.split("__")[0] in STRIPED:
+            maps = stripes(rgb, g[0][..., 2], g[4], *maps)
+    save(pack, "Gold", painted, mask, keep, *maps)
     del mask, keep
     stones = []
     for o in meshes:

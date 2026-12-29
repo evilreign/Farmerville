@@ -528,7 +528,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
-  is loose until its owner wins the chase again.
+  is loose until its owner wins the chase again. After 10 minutes (`STRAY_SECONDS`) it is gone for
+  good. Its owner is told when it runs off, a minute before the end, and after joining. The time
+  stands still during a chase and while the owner is offline, and starts over when it runs off
+  again. An animal on the leash or being ridden is never loose. Check: `lune run tests/stray/check.luau`
 - With no water or no food left an animal grows its item at half speed
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water
@@ -744,10 +747,10 @@ puts them on. All colours of a species share a body, so they share one gold and 
   animal and run `sortImported()`. It has no clips and never counts as a colour (`Animals.list` leaves it out).
   The facets are worked out in space, as even triangles round the whole animal, so they can't stretch and don't depend on
   the mesh or its UVs. Dark markings are deeper blue; `STRIPED` lists the animals whose stripes keep their own edges.
-  The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
+  The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `8`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
-  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2` to `4`) and run
+  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2` to `5`) and run
   `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
   No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
   with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.

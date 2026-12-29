@@ -695,8 +695,9 @@ end
 -- never matches the clock, so a new list gets made.
 export type Saved = { window: number, list: { Order }, shown: string? }
 
+-- Three of World 2's last items pay over 12 billion. Past 1e15 a number soon stops counting in ones.
 local function whole(n: any, min: number): boolean
-	return type(n) == "number" and n == n and n >= min and n < 1e9 and n % 1 == 0
+	return type(n) == "number" and n == n and n >= min and n < 1e15 and n % 1 == 0
 end
 
 function Orders.clean(raw: any): Saved
