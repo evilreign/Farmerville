@@ -38,9 +38,13 @@ ItemCard.QUANTITIES = {
 	Food = { 1, 5, 25 },
 }
 
+-- How tall the name on a shop card is. A feed's has its rarity in it, which takes two lines.
+local NAME, FOOD_NAME = 22, 42
+
 -- Size of a shop card. Only what is sold by the handful has a row of amounts.
 function ItemCard.shopCardSize(category: string): Vector2
-	return Vector2.new(232, if ItemCard.QUANTITIES[category] then 354 else 317)
+	local names = if category == "Food" then FOOD_NAME - NAME else 0
+	return Vector2.new(232, (if ItemCard.QUANTITIES[category] then 354 else 317) + names)
 end
 
 -- What an inventory card calls each category, where its name alone won't do.
@@ -216,9 +220,9 @@ function ItemCard.shop(item: Catalog.Item, opts: { [string]: any }): Frame
 		FontFace = Fonts.western,
 		TextSize = 17,
 		TextColor3 = Colors.woodText,
-		TextWrapped = false,
+		TextWrapped = item.category == "Food",
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, if item.category == "Food" then FOOD_NAME else NAME),
 		LayoutOrder = 2,
 		Parent = body,
 	})

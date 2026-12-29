@@ -50,7 +50,7 @@ end
 check("a feed for every rarity", #Feed.BAGS == #Rarity.LIST, #Feed.BAGS)
 for tier = 2, 9 do
 	local bag, before = Feed.BAGS[tier], Feed.BAGS[tier - 1]
-	check(string.format("%s: %d for %d", bag.name, bag.units, bag.price), bag.rarity == Rarity.LIST[tier].name and bag.price / bag.units > before.price / before.units and Catalog.get(bag.id).price == bag.price)
+	check(string.format("%s: %d for %d", bag.name, bag.units, bag.price), bag.rarity == Rarity.LIST[tier].name and string.find(bag.name, bag.rarity, 1, true) ~= nil and bag.price / bag.units > before.price / before.units and Catalog.get(bag.id).price == bag.price)
 end
 do
 	local AnimalInfo = server.run("src/shared/AnimalInfo")
