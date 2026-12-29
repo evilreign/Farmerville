@@ -1888,7 +1888,7 @@ do
 			for _, bag in load("src/shared/Config/Feed").BAGS do
 				local line = find(holder, "Feed_" .. bag.rarity)
 				local amount = string.match(tostring(case[2]:GetAttribute("FeedMix")), bag.rarity .. " (%d+)")
-				rows += if (line ~= nil) == (amount ~= nil) and (not line or (find(line, "FeedName").Text == bag.name and find(line, "Rarity").Text == bag.rarity and string.gsub(find(line, "Amount").Text, ",", "") == amount)) then 1 else 0
+				rows += if (line ~= nil) == (amount ~= nil) and (not line or (string.gsub(find(line, "FeedName").Text, "<[^>]*>", "") == bag.name and string.find(find(line, "FeedName").Text, ">" .. bag.rarity .. "<", 1, true) ~= nil and string.gsub(find(line, "Amount").Text, ",", "") == amount)) then 1 else 0
 			end
 			check(name .. ": each feed in it", rows == 9, rows)
 			gui:Destroy()
