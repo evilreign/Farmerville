@@ -297,6 +297,33 @@ function TrainingLayout.arena(): { ArenaPiece }
 	return out
 end
 
+-- The dirt path from the market lane through the gate to the gap in the track's fence, and how
+-- far it is from its middle. World/Training paints it, World/ChickenArena keeps it clear.
+TrainingLayout.ARENA_PATH_FROM = -112 -- z in the track's frame: a little into the lane, which stays paved
+TrainingLayout.ARENA_PATH_TO = -38
+TrainingLayout.ARENA_PATH_HALF = 6
+
+function TrainingLayout.arenaPathOffset(x: number, z: number): number
+	local p = TrainingLayout.TRACK_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))
+	if p.Z < TrainingLayout.ARENA_PATH_FROM or p.Z > TrainingLayout.ARENA_PATH_TO then
+		return math.huge
+	end
+	return math.abs(p.X - TrainingLayout.ARENA_GATE_X)
+end
+
+function TrainingLayout.onArenaPath(x: number, z: number): boolean
+	return TrainingLayout.arenaPathOffset(x, z) < TrainingLayout.ARENA_PATH_HALF
+end
+
+-- Inside the arena, or so close to it that tall grass would stick through or hide it.
+function TrainingLayout.nearArena(x: number, z: number): boolean
+	if TrainingLayout.trackOffset(x, z) < TrainingLayout.ARENA_OFFSET + 14 or TrainingLayout.arenaPathOffset(x, z) < TrainingLayout.ARENA_PATH_HALF + 8 then
+		return true
+	end
+	local p = TrainingLayout.TRACK_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))
+	return math.abs(p.X - TrainingLayout.ARENA_GATE_X) < TrainingLayout.ARENA_TOWER + 12 and math.abs(p.Z - TrainingLayout.ARENA_GATE_Z) < 16
+end
+
 -- The middle line as a closed polyline, so the terrain paints it like a path.
 TrainingLayout.TRACK_POINTS = {} :: { Vector2 }
 for i = 0, 96 do
