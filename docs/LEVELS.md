@@ -15,7 +15,9 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones, and up to the seventh more land and a bigger barn ([UPGRADES.md](UPGRADES.md)) |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
-XP stops at the limit; none is stored for later. A player who trains at the limit is told so: on the level bar and the
+XP stops at the limit; none is stored for later. A player who trains at the limit is told so: in red on the level bar,
+on a plate at the top every 20 seconds, on a sign by the Rebirth button (`src/client/RebirthGuide.luau`), which says to
+rebirth or to train the other stat first, on the
 minigame cards all the time, and in a message at most every five minutes for each stat (`tellMaxed` in LevelService). The limits were lower
 once. Players who rebirthed then keep their rebirths, levels and bonuses.
 

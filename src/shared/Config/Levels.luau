@@ -18,6 +18,8 @@ export type Saved = { speed: Entry, strength: Entry, scale: number }
 
 Levels.STATS = { "speed", "strength" } :: { Stat }
 Levels.NAMES = { speed = "Speed", strength = "Strength" } :: { [string]: string }
+Levels.TRAINED = { speed = "in the rooster race", strength = "on the bull" } :: { [string]: string } -- where
+Levels.OTHER = { speed = "strength", strength = "speed" } :: { [string]: Stat }
 
 Levels.FIRST_COST = 15 -- XP from level 1 to 2: a good first round, or two poor ones
 -- Each level costs this many times the one before, up to the level in `to`. That keeps step
@@ -149,6 +151,11 @@ function Levels.rebirthBlocker(saved: Saved, rebirths: number): string?
 		return nil
 	end
 	return string.format("Reach level %d in %s to rebirth.", needed, table.concat(missing, " and "))
+end
+
+-- What to do, for a player who has the other stat left to train.
+function Levels.trainFirst(stat: Stat, limit: number): string
+	return string.format("Train %s to %d %s, then rebirth!", Levels.NAMES[stat], limit, Levels.TRAINED[stat])
 end
 
 -- What a player who has reached the limit in `stat` should do, in a few words, or nil
