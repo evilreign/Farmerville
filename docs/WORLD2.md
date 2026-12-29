@@ -96,7 +96,7 @@ Until the clips are uploaded (`tools/upload_clips_and_sounds.ps1`) they only pla
 Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
 
 ## The floor and the path
-`assets/blender/world2_paths.py` makes one mesh per zone and one for the hub: `W2Pack_PathsMine.glb` (the hub and zones 1 to 4) and `W2Pack_Paths.glb` (5 to 9). The path is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. It fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the packs again.
+`assets/blender/world2_paths.py` makes one mesh per zone and one for the hub: `W2Pack_PathsMine.glb` (the hub and zones 1, 2 and 4), `W2Pack_PathsMine2.glb` (zone 3) and `W2Pack_Paths.glb` (5 to 9). Studio takes at most 20 MB in a file. The path is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. It fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the packs again.
 
 In the hub and zones 1 to 3 the floor is a mesh too, from wall to wall over the terrain, with a texture of 26 pixels a stud that repeats every 40 studs. The brown earth turns into green over 320 studs (`LONG_FADE`: from 80 studs before zone 3's gate to 240 behind it), and each 40 studs of that has a texture of its own.
 

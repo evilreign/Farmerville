@@ -1,4 +1,5 @@
-"""The worn paths of World 2: one mesh for each zone and one for the hub, exported as assets/World2/W2Pack_PathsMine.glb (the hub and zones 1 to 4) and W2Pack_Paths.glb.
+"""The worn paths of World 2: one mesh for each zone and one for the hub, exported as assets/World2/W2Pack_PathsMine.glb (the hub and zones 1, 2 and 4),
+W2Pack_PathsMine2.glb (zone 3) and W2Pack_Paths.glb (zones 5 to 9).
 
     python assets/blender/world2_paths.py             # writes the packs and assets/textures/w2_path_*.png
 
@@ -478,23 +479,28 @@ def main():
     mats = {name: paint(name) for name in sorted({f for fs in FLOORS.values() for _, f in fs})}
     models = {"W2_Path_%d" % z: zone_path(z, mats) for z in FLOORS}
     models["W2_Path_Hub"] = hub_path(mats)
-    mine = ["W2_Path_Hub", *("W2_Path_%d" % z for z in (1, 2, 3, 4))]      # what has the sharp floors, or fades into it
+    # What has the sharp floors, or fades into it, comes in two packs: Studio takes at most 20 MB in a file
+    mine, mine2 = ("W2_Path_Hub", "W2_Path_1", "W2_Path_2", "W2_Path_4"), ("W2_Path_3",)
     export("PathsMine", {n: models[n] for n in mine})
-    export("Paths", {n: m for n, m in models.items() if n not in mine})
+    export("PathsMine2", {n: models[n] for n in mine2})
+    export("Paths", {n: m for n, m in models.items() if n not in mine + mine2})
 
 
 def export(pack, models):
     bpy.ops.object.select_all(action="DESELECT")
     for i, name in enumerate(sorted(models)):
         for o in models[name]:
-            o.location.x = i * (GROUND_HALF * 2 + 6)
+            o.location.x = (i + (len(models) == 1)) * (GROUND_HALF * 2 + 6)      # one alone stands beside the middle: Assets.splitPacks turns it by that
             o.select_set(True)
         print(name, len(models[name]), "parts", sum(SA.tri_count(o) for o in models[name]), "tris")
     bpy.context.scene.name = "W2Pack_" + pack
     out = os.path.join(SA.ROOT, "World2", "W2Pack_%s.glb" % pack)
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_normals=True,
                               export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
-    print("PACK %s: %.1f MB" % (pack, os.path.getsize(out) / 1e6))
+    size = os.path.getsize(out) / 1e6
+    print("PACK %s: %.1f MB" % (pack, size))
+    if size > 20:
+        sys.exit("W2Pack_%s.glb is too big: Studio takes at most 20 MB in a file" % pack)
 
 
 if __name__ == "__main__":
