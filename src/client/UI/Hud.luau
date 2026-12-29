@@ -1,5 +1,5 @@
--- The always-on HUD: coins with the News button beside them, Speed and Strength levels (LevelBars), the button dock (Inventory /
--- Market / My Farm / Animal Index), Rebirth, Shop and Trade on the right side, a "Flying" indicator and Studio dev tools. All of it is
+-- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
+-- Market / My Farm / Animal Index), Rebirth, News, Shop and Trade on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
@@ -261,27 +261,6 @@ function Hud.init(handlers: { [string]: any })
 	LevelBars.star(coinRow, 3)
 	local setLevelsBeside = LevelBars.mount(topLeft, 2)
 
-	-- What's new. Beside the coins there is room for it on every screen; the dock is full on phones.
-	local news = C.button({
-		Name = "News",
-		text = "",
-		style = "wood",
-		radius = 14,
-		Size = UDim2.fromOffset(118, 56),
-		LayoutOrder = 4,
-		Parent = coinRow,
-		onClick = function()
-			if handlers.onNews then
-				handlers.onNews()
-			end
-		end,
-	})
-	C.icon(news, UIArt.Icons.News, "📰", 29, 46)
-	C.label({ Name = "Label", Text = "News", FontFace = Fonts.western, TextSize = 20, TextColor3 = Theme.ButtonText, TextWrapped = false, Position = UDim2.fromOffset(54, 0), Size = UDim2.new(1, -58, 1, 0), ZIndex = 2, Parent = news })
-	if not isTouch() then
-		C.keyHint("N", { Name = "KeyHint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -6), ZIndex = 3, Parent = news })
-	end
-
 	---------------------------------------------------------------------------
 	-- Dev button (Studio only)
 	---------------------------------------------------------------------------
@@ -292,7 +271,7 @@ function Hud.init(handlers: { [string]: any })
 		font = Fonts.western,
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 5,
+		LayoutOrder = 4,
 		Parent = coinRow,
 	})
 	devButton.Visible = false
@@ -371,7 +350,7 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth, Shop and Trade (the middle of the right side)
+	-- Rebirth, News, Shop and Trade (the middle of the right side)
 	---------------------------------------------------------------------------
 	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
 	local spots: { [string]: { frame: Frame, scale: UIScale } } = {}
@@ -388,6 +367,7 @@ function Hud.init(handlers: { [string]: any })
 		hudButton(spot, id, if picture.id ~= "" then picture else emoji, id, key, 1, onClick)
 	end
 	rightButton("rebirth", "Rebirth", UIArt.Icons.Rebirth, "🔄", "U", call("onRebirth"))
+	rightButton("news", "News", UIArt.Icons.News, "📰", "N", call("onNews"))
 	rightButton("shop", "Shop", UIArt.Icons.Shop, "🛒", "P", call("onShop"))
 	rightButton("trade", "Trade", UIArt.Icons.Trade, "🤝", "T", call("onTrade"))
 	local function arrangeRight()

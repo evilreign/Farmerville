@@ -1,9 +1,9 @@
 --!strict
--- Where the HUD's buttons go. The dock is on the left; Rebirth, Shop and Trade are on the
--- right. All sizes are in the HUD's own units (Components.screen).
+-- Where the HUD's buttons go. The dock is on the left; Rebirth, News, Shop and Trade are on
+-- the right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
---   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, shop, trade }
+--   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade }
 --   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
@@ -18,8 +18,8 @@ DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
 DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height, where there is room around it
-DockLayout.RIGHT_SCALE = 1.2 -- of Rebirth, Shop and Trade, at most
-DockLayout.EDGE = 16 -- from those three to the edge of the screen
+DockLayout.RIGHT_SCALE = 1.2 -- of the buttons on the right, at most
+DockLayout.EDGE = 16 -- from those to the edge of the screen
 -- What else belongs at the right edge stays this far from it, to the left of them.
 DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON * DockLayout.RIGHT_SCALE + 14
 DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
@@ -65,29 +65,33 @@ function DockLayout.rebirthSignScale(width: number, height: number): number
 	return math.clamp((width / 2 - DockLayout.RIGHT_CLEAR - middle) / DockLayout.SIGN_WIDTH, 0.7, 1)
 end
 
-export type Right = { scale: number, rebirth: number, shop: number, trade: number }
+export type Right = { scale: number, rebirth: number, news: number, shop: number, trade: number }
 
 local ADMIN_BOTTOM = 60 -- the Admin button in the corner, with some room
-local RIGHT_SMALLEST = 0.85
+local RIGHT_SMALLEST = 0.7
+local RIGHT_GAP = 6 -- between two of them on a screen that is short of room
 
--- The column on the right: its scale, and how far down the middle of each button is. On a
--- computer it goes down from Rebirth: the list of players is above. On a touch screen Shop is
--- above Rebirth, and all three stay between the Admin button and Roblox's jump button, which is
--- so many pixels large. ui: how many pixels one of the HUD's units is (Components.currentScale).
+-- The column on the right: its scale, and how far down the middle of each button is. News is
+-- always right above Shop. On a computer the column goes down from Rebirth: the list of players
+-- is above. On a touch screen Rebirth is under Shop, and all four stay between the Admin button
+-- and Roblox's jump button, which is so many pixels large. ui: how many pixels one of the HUD's
+-- units is (Components.currentScale).
 function DockLayout.right(touch: boolean, width: number, height: number, ui: number): Right
 	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
 	local scale, middle = DockLayout.RIGHT_SCALE, height * DockLayout.REBIRTH_AT
 	if not touch then
 		local step = button * scale + DockLayout.GAP
-		middle = math.min(middle, height - BOTTOM - button * scale / 2 - step * 2) -- a low window
-		return { scale = scale, rebirth = middle, shop = middle + step, trade = middle + step * 2 }
+		middle = math.min(middle, height - BOTTOM - button * scale / 2 - step * 3) -- a low window
+		return { scale = scale, rebirth = middle, news = middle + step, shop = middle + step * 2, trade = middle + step * 3 }
 	end
 	local jump = (if math.min(width, height) * ui <= 500 then 90 else 210) / ui
-	local bottom = height - jump
-	scale = math.clamp((bottom - ADMIN_BOTTOM - DockLayout.GAP * 2) / (button * 3), RIGHT_SMALLEST, scale)
-	local step = button * scale + DockLayout.GAP
-	middle = math.min(middle, bottom - button * scale / 2 - step)
-	return { scale = scale, rebirth = middle, shop = middle - step, trade = middle + step }
+	local room = height - jump - ADMIN_BOTTOM
+	scale = math.clamp((room - RIGHT_GAP * 3) / (button * 4), RIGHT_SMALLEST, scale)
+	local gap = math.clamp((room - button * scale * 4) / 3, 0, DockLayout.GAP)
+	local step, half = button * scale + gap, button * scale / 2
+	middle = math.max(middle + step / 4, ADMIN_BOTTOM + half + step * 2) -- a little lower: clear of the notes above, and of the bull ride below
+	middle = math.min(middle, height - jump - half - step)
+	return { scale = scale, rebirth = middle, news = middle - step * 2, shop = middle - step, trade = middle + step }
 end
 
 export type Note = { middle: number, top: number, width: number }

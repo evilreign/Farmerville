@@ -36,7 +36,7 @@ Changelog.LIST = {
 			"The chicken run has its own western arena, and an arrow sign shows the way there.",
 			"Diamond animals and items have a sparkling new look.",
 			"The tutorial now teaches selling and upgrades too.",
-			"This board! The News button by your coins opens it any time.",
+			"This board! The News button opens it any time.",
 		},
 	},
 	{
