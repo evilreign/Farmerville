@@ -35,7 +35,7 @@ B.PAINTS.update({
     "core_rock_warm": ("sunrock", dict(c0=(122, 92, 80), c1=(196, 156, 126), band=(108, 80, 74), g0=(206, 172, 132), g1=(232, 202, 160), moss=0.84)),
     "core_ember": ("sunrock", dict(c0=(92, 56, 54), c1=(176, 92, 66), band=(78, 48, 52), g0=(214, 122, 66), g1=(240, 160, 88), moss=1.9)),
     "core_dust": sol((176, 146, 116), (214, 184, 148), 0.5),
-    "core_throat": ("throat", dict(y0=-7.0, y1=-3.6, c0=(62, 48, 52), c1=(104, 82, 80))),
+    "core_throat": ("throat", dict(y0=-7.0, y1=-3.6, c0=(88, 60, 48), c1=(142, 106, 84))),
     # bone: smooth, warm ivory, no pores
     "core_bone": sol((214, 194, 160), (252, 240, 214), 0.45), "core_bone_dark": sol((172, 146, 116), (216, 190, 154), 0.45),
     # gold and pale stone
