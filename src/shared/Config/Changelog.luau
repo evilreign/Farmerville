@@ -5,7 +5,7 @@
 --            for them once. No new entry: no pop-up, for a version with only small fixes.
 --   date     the day it is published
 --   title    the biggest change, in a few words
---   lines    two to four big changes (up to ten when it also holds a skipped version), one short
+--   lines    two to five big changes (up to ten when it also holds a skipped version), one short
 --            sentence each, in words for players. Only what they can see: nothing for admins, and
 --            nothing from a world that is still closed.
 -- A version that was never published has no entry: what was in it goes with the next one.
@@ -18,6 +18,18 @@ local Changelog = {}
 Changelog.SHOWN = 10
 
 Changelog.LIST = {
+	{
+		version = 114,
+		date = "Dec 29",
+		title = "More boosts and easier paths",
+		lines = {
+			"Chicken races have twice as many boosts to grab.",
+			"Move all works for paths: move and turn a whole path at once.",
+			"Animals walk right up to the trough to eat and drink.",
+			"Golden Maples glow with a soft gold light.",
+			"Gates wait to open until you're closer.",
+		},
+	},
 	{
 		version = 113,
 		date = "Dec 29",
