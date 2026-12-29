@@ -126,11 +126,11 @@ layouts.water = function(add)
 	add({ kind = "item", id = "trough_wooden", at = Vector3.new(-6.3, 0, -5.5), box = Vector3.new(3.4, 2, 2), yaw = -10, solid = true, filled = true })
 end
 
--- The six feeds in the middle, the six troughs above and below.
+-- The nine feeds in the middle, the six troughs above and below.
 layouts.feed = function(add)
-	local across = { 5.3, 3.7, 2.1, -2.1, -3.7, -5.3 }
+	local across = { 5.4, 4.3, 3.2, 2.1, 0, -2.1, -3.2, -4.3, -5.4 }
 	for i, bag in Feed.BAGS do
-		add({ kind = "item", id = bag.id, at = shelf(2, across[i]), box = room(1.3) })
+		add({ kind = "item", id = bag.id, at = shelf(2, across[i]), box = room(1.02) })
 	end
 	for i, trough in Feed.TROUGHS do
 		local at = if i <= 2 then shelf(1, if i == 1 then 3.6 else -3.6) else shelf(3, 4.8 - (i - 3) * 3.2)

@@ -1666,7 +1666,7 @@ do
 		return model
 	end
 	local names = "Sir Fluffington the Third, Montgomery the Thunderer, Daisy and 12 more"
-	local everything = "Common 1200 · Uncommon 800 · Rare 400 · Epic 300 · Legendary 1200 · Mythic 650"
+	local everything = "Common 1200 · Uncommon 800 · Rare 400 · Epic 300 · Legendary 600 · Mythic 350 · Exotic 300 · Ancient 350 · Divine 250"
 	local cases = {
 		{ "water", trough("trough_wooden", { TroughActive = true, Water = 450 }), "Wooden Trough", "UNCOMMON", "450 / 600 water" },
 		{ "no_fence", trough("trough_plastic", { TroughActive = false, CantReach = "", Water = 0 }), "Plastic Trough", "COMMON", "Empty", "Needs a fence around it", "Close a fence" },
@@ -1698,7 +1698,7 @@ do
 				local amount = string.match(tostring(case[2]:GetAttribute("FeedMix")), bag.rarity .. " (%d+)")
 				rows += if (line ~= nil) == (amount ~= nil) and (not line or (find(line, "FeedName").Text == bag.name and find(line, "Rarity").Text == bag.rarity and string.gsub(find(line, "Amount").Text, ",", "") == amount)) then 1 else 0
 			end
-			check(name .. ": each feed in it", rows == 6, rows)
+			check(name .. ": each feed in it", rows == 9, rows)
 			gui:Destroy()
 		end
 	end

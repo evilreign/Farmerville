@@ -172,7 +172,7 @@ function AnimalPanel.show(model: Model)
 		Parent = header,
 	})
 
-	local feed = Feed.BAGS[Feed.feedTierOfSpecies(AnimalInfo.speciesOf(variant))]
+	local feed = Feed.BAGS[Feed.feedTierOfSpecies(AnimalInfo.speciesOf(variant), model:GetAttribute("OldFeed") == true)]
 	local feedText = feed.rarity .. " feed" .. (if feed.tier < #Feed.BAGS then " or better" else "")
 	local fenceText = Catalog.fenceNeed(AnimalInfo.speciesOf(variant))
 	local setFood = meter(body, "Hunger", Colors.gold, 2)

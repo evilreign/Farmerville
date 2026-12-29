@@ -17,11 +17,11 @@
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
---   placed = { x, z, yaw, loose?, strayed?, up?, oldFence? }   plot-local; nil = in the bag; up = on the barn's loft;
+--   placed = { x, z, yaw, loose?, strayed?, up?, oldFence?, oldFeed? }   plot-local; nil = in the bag; up = on the barn's loft;
 --            strayed = the seconds it has been loose
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
---   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, Loose, LooseLeft, Leashed,
+--   Water, Food, Grow (updated every SYNC_SECONDS), Penned, WeakFence, OldFeed, Loose, LooseLeft, Leashed,
 --   RiddenBy
 -- which is all the client's panel reads.
 --
@@ -2127,7 +2127,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		alive = true,
 		interrupted = false,
 		tier = tierOf(rec),
-		feedTier = Feed.feedTierOfSpecies(AnimalInfo.speciesOf(rec.variant)),
+		feedTier = Feed.feedTierOfSpecies(AnimalInfo.speciesOf(rec.variant), placed.oldFeed),
 		next = { water = 0, food = 0 },
 		backOut = 0,
 		goal = nil,
@@ -2148,6 +2148,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 	}
 	model:SetAttribute(AnimalHerd.LOFT, a.up)
 	model:SetAttribute("Variant", rec.variant)
+	model:SetAttribute("OldFeed", placed.oldFeed) -- it still eats Mythic (Feed.feedTierOfSpecies)
 	model:SetAttribute("AnimalUid", rec.uid)
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("OwnerName", tostring(player.Name))

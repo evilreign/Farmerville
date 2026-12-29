@@ -1,7 +1,7 @@
 --!strict
 -- Rarity tiers used by animals, decorations, fences, food and crates.
--- Order matters: index 1 is the most common. The last three are for World 2's animals and their
--- fences only (Config/Feed.luau, ZONE_TIERS): no crate gives them, and the best feed is Mythic.
+-- Order matters: index 1 is the most common. The last three are for World 2's animals, their
+-- fences and their feed only (Config/Feed.luau, ZONE_TIERS): no crate gives them.
 
 export type RarityName = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Exotic" | "Ancient" | "Divine"
 

@@ -50,7 +50,7 @@ end
 
 -- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
 -- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
--- Zones 10 to 18 are World 2's. The best feed is Mythic, and every animal past that eats it too.
+-- Zones 10 to 18 are World 2's.
 local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9 }
 local open = OpenZones.of(Animals.ZONES)
 local topTier = 1 -- the rarest animals that players can get to
@@ -95,7 +95,7 @@ end
 -- tier below. `units` is what one bag holds.
 export type Bag = {
 	id: string,
-	tier: number, -- the rarity's order: 1 Common .. 6 Mythic, the last one with a feed of its own
+	tier: number, -- the rarity's order: 1 Common .. 9 Divine
 	rarity: string,
 	name: string,
 	price: number,
@@ -114,6 +114,9 @@ local bags = {
 	{ "food_epic", "Gourmet Harvest Medley", 350, { rgb(238, 138, 48), rgb(198, 58, 66), rgb(232, 190, 104), rgb(140, 84, 196) }, "Apples, carrots and honeyed grains." },
 	{ "food_legendary", "Golden Harvest Feast", 475, { rgb(250, 190, 48), rgb(214, 142, 28), rgb(255, 220, 108), rgb(206, 70, 44) }, "Golden wheat and orchard fruit." },
 	{ "food_mythic", "Starfruit Ambrosia", 650, { rgb(255, 132, 172), rgb(226, 62, 126), rgb(255, 218, 104), rgb(150, 92, 226) }, "Shimmering fruit from beyond the meadow." },
+	{ "food_exotic", "Glowcap Forest Mix", 850, { rgb(54, 202, 184), rgb(22, 132, 134), rgb(250, 240, 212), rgb(104, 164, 78) }, "Glowing mushroom caps and forest leaves." },
+	{ "food_ancient", "Amber Fern Crunch", 1100, { rgb(246, 138, 40), rgb(176, 84, 28), rgb(255, 194, 92), rgb(110, 140, 62) }, "Crisp ferns in sweet amber sap." },
+	{ "food_divine", "Sunfire Eternal Feast", 1400, { rgb(244, 84, 44), rgb(190, 34, 36), rgb(255, 204, 72), rgb(255, 244, 206) }, "Grain ripened by a sun that never sets." },
 } :: { { any } }
 
 Feed.BAGS = {} :: { Bag }
@@ -141,9 +144,14 @@ function Feed.tierOfSpecies(species: string): number
 	return tierOf[species] or 1
 end
 
--- The plainest feed it eats: of its own rarity, or the best there is.
-function Feed.feedTierOfSpecies(species: string): number
-	return math.min(Feed.tierOfSpecies(species), #Feed.BAGS)
+-- The best feed before there were ones past Mythic.
+Feed.OLD_BEST = 6
+
+-- The plainest feed it eats: of its own rarity. `old`: it has stood on the farm since Mythic
+-- was the best there was (placed.oldFeed), so it still eats that, until it is picked up.
+function Feed.feedTierOfSpecies(species: string, old: boolean?): number
+	local tier = Feed.tierOfSpecies(species)
+	return if old then math.min(tier, Feed.OLD_BEST) else tier
 end
 
 -- The rarity of an animal, by name: "Common" .. "Divine".
@@ -156,7 +164,8 @@ function Feed.isNeeded(tier: number): boolean
 	return tier <= topTier
 end
 
--- The last zone whose animals are of this rarity or a plainer one. A fence of this tier holds them.
+-- The last zone whose animals are of this rarity or a plainer one. A fence of this tier holds them,
+-- and a bag of this tier feeds them.
 function Feed.lastZone(tier: number): number
 	local last = 1
 	for zone in open do
@@ -165,11 +174,6 @@ function Feed.lastZone(tier: number): number
 		end
 	end
 	return last
-end
-
--- The last zone whose animals a bag of this tier feeds. It feeds every zone before it too.
-function Feed.lastFedZone(tier: number): number
-	return Feed.lastZone(if tier >= #Feed.BAGS then #Rarity.LIST else tier)
 end
 
 Feed.TROUGH_REACH = Water.TROUGH_REACH
