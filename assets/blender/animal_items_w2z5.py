@@ -267,7 +267,7 @@ def shimmer(ramp, t):
     return mix(ramp[i], ramp[i + 1], step(0.15, 0.85, x - i))
 
 
-def caihong_scale(k, rng):
+def caihong_feather(k, rng):
     """One great rainbow feather in a gold frame, and the caihong that can't stop looking into it."""
     c = CAIHONG
     body = Matrix.Translation((0.32, 0.0, 0)) @ turned(74)
@@ -790,7 +790,7 @@ def kosmoceratops_horn(k, rng):
 
 MODELS = {
     "Good_KosmoceratopsHorn": kosmoceratops_horn,
-    "Good_CarbuncleFur": carbuncle_fur, "Good_CaihongScale": caihong_scale, "Good_PulmonoscorpiusShell": pulmonoscorpius_shell,
+    "Good_CarbuncleFur": carbuncle_fur, "Good_CaihongFeather": caihong_feather, "Good_PulmonoscorpiusShell": pulmonoscorpius_shell,
     "Good_AnkylosaurusEgg": ankylosaurus_egg,
 }
 MODELS = {name: F.fitted(make) for name, make in MODELS.items()}

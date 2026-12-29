@@ -134,7 +134,7 @@ add("iguanodon_egg", "Iguanodon Egg", "Iguanodon", "IguanodonEgg", "egg", rgb(10
 add("arthropleura_skin", "Arthropleura Shed Skin", "Arthropleura", "ArthropleuraSkin", "ball", rgb(116, 68, 68), "Sleeps one. Has far more legs than that.")
 -- World 2, zone 5
 add("carbuncle_fur", "Carbuncle Fur", "Carbuncle", "CarbuncleFur", "tuft", rgb(240, 210, 192), "The gem is not for sale. It checked.")
-add("caihong_scale", "Caihong Rainbow Scale", "Caihong", "CaihongScale", "ball", rgb(120, 72, 150), "It can't stop looking at itself.")
+add("caihong_feather", "Caihong Rainbow Feather", "Caihong", "CaihongFeather", "tuft", rgb(42, 112, 220), "It can't stop looking at itself.")
 add("pulmonoscorpius_shell", "Pulmonoscorpius Shell", "Pulmonoscorpius", "PulmonoscorpiusShell", "ball", rgb(76, 84, 106), "A safe place for gems. Mind the lid.")
 add("ankylosaurus_egg", "Ankylosaurus Egg", "Ankylosaurus", "AnkylosaurusEgg", "egg", rgb(200, 224, 216), "The best guarded egg in the caverns.")
 add("kosmoceratops_horn", "Kosmoceratops Horn Sheath", "Kosmoceratops", "KosmoceratopsHorn", "ball", rgb(206, 170, 120), "It only knows one tune, and it's loud.")
