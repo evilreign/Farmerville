@@ -41,7 +41,7 @@ Finishes.LIST = {
 -- nobody has an entry they can't complete. One a player already owns keeps its finish.
 Finishes.HELD = {
 	Gold = {}, -- { Rabbit = true } holds back gold rabbits
-	Diamond = { Pteranodon = true }, -- its diamond body is still to be made
+	Diamond = {},
 } :: { [string]: { [string]: boolean } }
 
 local byId: { [string]: Finish } = {}

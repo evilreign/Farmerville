@@ -15,6 +15,7 @@ local Animals = require(script.Parent.Animals)
 local AnimalNav = require(script.Parent.AnimalNav)
 local BarnGate = require(script.Parent.BarnGate)
 local AnimalSeats = require(script.Parent.Config.AnimalSeats)
+local AnimationIds = require(script.Parent.Chase.AnimationIds)
 local Hips = require(script.Parent.Util.Hips)
 
 local Riding = {}
@@ -53,9 +54,12 @@ Riding.STILL = { Meerkat = "Graze" } :: { [string]: string }
 Riding.LIFT = "Mount_Lift" -- holds them `bob` studs up
 
 -- From a narrow back to a broad one, in the order of a seat's `fits`; Mount_Front on any broader.
-local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad" }
-Riding.SEATS = { "Mount_Close", "Mount_Round", "Mount_Broad", "Mount_Front", "Mount_Uphill", "Mount_Downhill" }
+local STRADDLE = { "Mount_Close", "Mount_Round", "Mount_Broad", "Mount_Wide" }
+Riding.SEATS = { "Mount_Close", "Mount_Round", "Mount_Broad", "Mount_Wide", "Mount_Front", "Mount_Uphill", "Mount_Downhill" }
+local BROAD = 3
 local SQUEEZE = 1.1 -- this much bigger than Mount_Broad fits still does
+local SPREAD = 1.4 -- this much bigger, and the legs are all the way in Mount_Wide
+Riding.WIDE = AnimationIds.Mount_Wide > 0 -- until it is uploaded those animals take Mount_Front
 -- Where the back goes up or down ahead of them, Mount_Front mixes with these, made for so many degrees.
 local UPHILL, DOWNHILL = 60, -30
 local HEELS = { 1.3, 1.6, 1.9, 2.2 } -- studs ahead of the rider that their legs rest on
@@ -108,8 +112,13 @@ local function slopeAt(back: AnimalSeats.Back, z: number, scale: number): number
 	return math.clamp(steepest, DOWNHILL, UPHILL)
 end
 
+-- The biggest size with a leg down either side.
+local function straddled(fits: { number }): number
+	return math.max(fits[BROAD] * SQUEEZE, if Riding.WIDE then fits[#fits] else 0)
+end
+
 local function scaled(at: AnimalSeats.Place, from: AnimalSeats.Seat, scale: number): Seat
-	local lift = if scale > at.fits[#at.fits] * SQUEEZE then FRONT_LIFT else 0
+	local lift = if scale > straddled(at.fits) then FRONT_LIFT else 0
 	return {
 		height = at.height * scale,
 		lift = lift,
@@ -205,7 +214,8 @@ function Riding.pose(seat: Seat): (string, string?, number)
 		return "Mount_Front", if seat.slope > 0 then "Mount_Uphill" else "Mount_Downhill", steep
 	end
 	local before = 0
-	for i, fits in seat.fits do
+	for i = 1, BROAD do
+		local fits = seat.fits[i]
 		if seat.scale <= fits then
 			if i == 1 then
 				break
@@ -214,7 +224,13 @@ function Riding.pose(seat: Seat): (string, string?, number)
 		end
 		before = fits
 	end
-	return if before == 0 then STRADDLE[1] else STRADDLE[#STRADDLE], nil, 0
+	if before == 0 then
+		return STRADDLE[1], nil, 0
+	elseif not Riding.WIDE then
+		return STRADDLE[BROAD], nil, 0
+	end
+	local full = math.clamp(seat.fits[#seat.fits], before * SQUEEZE, before * SPREAD)
+	return STRADDLE[BROAD], STRADDLE[#STRADDLE], math.min(1, (seat.scale - before) / (full - before))
 end
 
 function Riding.canCarry(model: Model): boolean
