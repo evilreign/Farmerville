@@ -79,7 +79,7 @@ local function build(kit: Types.Kit, zone: { top: number, bottom: number })
 		local p = from + way * (i * step) + aside * (if i % 2 == 0 then 2.6 else -2.6)
 		local z = zone.top - p.Z
 		-- `along` grows towards -Z, so the way it walks is (way.X, -way.Z) in the zone
-		kit.put("W2_BreakFootprint", p.X, z, kit.facing(way.X, -way.Z), { flat = true })
+		kit.put("W2_BreakFootprint", p.X, z, kit.facing(way.X, -way.Z), { flat = true, sink = -0.13 }) -- on the floor of W2_Path_3
 	end
 
 	-- Plants with wide crowns may lean over each other and the walls, but not over the trail: `foot` is

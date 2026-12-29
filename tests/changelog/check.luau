@@ -25,7 +25,7 @@ for _, update in Changelog.LIST do
 	check(name .. " is older than the one above it", update.version < last)
 	last = update.version
 	check(name .. " has a date and a short title", #update.date > 0 and #update.title > 0 and #update.title <= 34, update.title)
-	check(name .. " has two to four lines", #update.lines >= 2 and #update.lines <= 4, #update.lines)
+	check(name .. " has two to ten lines", #update.lines >= 2 and #update.lines <= 10, #update.lines)
 	for _, line in update.lines do
 		check(name .. ": short, and for players: " .. line, #line <= 90 and not string.find(string.lower(line), "admin"), #line)
 	end

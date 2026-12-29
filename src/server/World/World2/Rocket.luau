@@ -15,8 +15,7 @@ local Rocket = {}
 Rocket.PROMPT_TAG = "FV_RocketPrompt"
 Rocket.RIG_TAG = "FV_RocketRig" -- on the rocket and on the shaft
 
--- The middle of the court, and where its stair comes down: towards the square and the street.
-local X, ALONG = -50, 352
+-- Where the stair of its court comes down: towards the square and the street.
 local FRONT_X, FRONT_Z = 0.45, 0.893
 -- From world2_rocket.py. The court isn't the same on all sides, and models are placed by their
 -- middle: this is how far that is from the middle of the dais (to the viewer's right, to the front).
@@ -25,8 +24,11 @@ local STAND = 2 -- the rocket's feet, above the floor
 local SILL = 10.5 -- its door, above the floor
 local SIGN = Vector3.new(-10.4, 4.9, 21.05)
 local SHAFT_BOTTOM = 70 -- above the floor
-local SHAFT_BORE = 13.6 -- radius of the hole in the rock: within the shaft's wall, which hides its edge
-local SHAFT_DEEP = 66 -- how far up it goes: just short of the black lid (SHADES in world2_rocketshaft.py)
+-- The hole in the rock. Terrain is made of blocks of 4 studs, so its edge comes out up to 5 studs
+-- further in than this radius: still behind the shaft's inner wall, and never past its outer one
+-- (INNER and OUTER in world2_rocketshaft.py). Upwards it goes past the black lid.
+local SHAFT_BORE = 18.2
+local SHAFT_DEEP = 72
 
 -- Where the moving parts turn, from the middle of the model on the ground (RIG in the two scripts).
 type Joint = { part: string, name: string, on: string?, at: CFrame }
@@ -119,8 +121,8 @@ local function rigShaft(shaft: Model)
 	end
 end
 
-function Rocket.build(kit: Types.Kit, zone: any)
-	local x, z = X, zone.top - ALONG
+function Rocket.build(kit: Types.Kit)
+	local x, z = kit.layout.SHAFT.x, kit.layout.SHAFT.z
 	local yaw = kit.facing(FRONT_X, FRONT_Z)
 	local floor = kit.groundY(x, z)
 	local middle = CFrame.new(kit.layout.toWorld(x, floor, z)) * CFrame.Angles(0, yaw, 0)
