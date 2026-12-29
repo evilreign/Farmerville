@@ -72,14 +72,15 @@ the tier they own. A race is half of it. The next race takes the other half, on 
   (`Session.standIn`) that plays the same clips; the real one is hidden from them, because the course passes the oval.
 - The server takes the grass blades off the ground under it (`Training.clearBlades`), the only change others can see.
 
-It crosses the dirt path of each farm on a bridge, three in every race, so that the paths stay open. They are on the
+It crosses the dirt path of each farm on a bridge, three or four in every race, so that the paths stay open. They are on the
 racer's screen only, like the track.
 
 - `src/shared/Training/Bridges.luau` says where they stand, how high and how long they are. `LongCourse.at` rises with
   them, so the racer, the rooster, the obstacles and the camera do too.
 - `assets/blender/race_bridges.py` reads those numbers, the course and the paths, and bakes one model for each bridge,
   bent to the course and turned to its path. After a change to any of them, run it, copy the lines it prints into
-  `Bridges.LIST` and import the pack again. Until it is imported, plain boards stand in.
+  `Bridges.LIST` and import the pack again. Until it is imported, plain boards stand in. When only a farm or a path has
+  moved, run `tools/farm_paths.py` and then `race_bridges.py --bend`: the textures stay, and only this one pack changes.
 - A bridge has one shape and 36 looks. Its materials are a texture for each tier, which `Models.bridge` puts on; on its
   piers and between them (not on phones) are the tier's own `BridgeTop` and `BridgeLine`. `race_bridge_looks.py` makes
   all of it, as `W1Pack_RaceBridgeA` to `C`, and `race_w2.py` the same for World 2's, as `D` to `F` (first `skin`, then `bridge`). Run both after every run of `race_bridges.py`, which lays out the textures anew.
@@ -89,7 +90,7 @@ racer's screen only, like the track.
   through or level with them, which flickers. Use it for anything flat on the course.
 - Every bridge has one row of obstacles on top, and these are only met on bridges: boards that have sprung up (a hurdle
   in all but looks), a toll gate (a bale) and, from tier 4, the tier's roller swinging from a gantry. A race has each of
-  the three once. The test checks that every row by a bridge is in sight for over a second before you reach it.
+  the three once, and one of them twice if it has four bridges. The test checks that every row by a bridge is in sight for over a second before you reach it.
 - Which bridges a race has follows from its half of the way round, and that from its seed: the server's seeds take
   turns at being even and odd (`TrainingService`).
 

@@ -86,7 +86,7 @@ function RaceCourse.new(tier: number, parent: Instance, start: number, ground: n
 		line.CFrame = at * CFrame.new(0, 0.11, 0)
 	end
 
-	-- The bridges stay up the whole race: there are six.
+	-- The bridges stay up the whole race: there is one for each farm.
 	for _, bridge in Bridges.LIST do
 		local at = LongCourse.at(bridge.s)
 		local base = at + Vector3.new(0, ground - at.Position.Y, 0)

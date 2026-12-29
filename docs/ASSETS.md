@@ -253,7 +253,7 @@ hollow and pirate cove, 27 models) and `W1Pack_RaceF.glb` (clockwork city, cloud
 the player who owns that course. World 2's courses are `W1Pack_RaceG.glb` to `W1Pack_RaceL.glb` (three courses and 27 models each, in the order of their
 tiers), made by `race_w2.py`. The 35 roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the first three packs and `race_courses2.py` the others.
-`race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville (6 models), and
+`race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville (7 models), and
 `race_bridge_looks.py` makes `W1Pack_RaceBridgeA.glb` (36 models), `W1Pack_RaceBridgeB.glb` and `W1Pack_RaceBridgeC.glb`
 (42 each), and `race_w2.py` makes `W1Pack_RaceBridgeD.glb` to `F` for World 2 (42 each): what the bridges look like on each course, and the obstacles on them. Import all seven together. The square
 `BridgeSkin` tiles in them carry the bridges' textures.
@@ -416,8 +416,8 @@ One file, `assets/Props/FarmPack_PlotGate.glb`, with one texture. It holds two m
 player's name and `FARM`). Until it is imported the old gates stay, with ordinary text on them.
 
 1. **File > Import**, choose the file, keep the default settings and the names.
-2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props`, the six gates in
-   the world are swapped where they stand (it prints "New gates for 6 farms"), and no new bake is needed. Save the place.
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props`, the gates in
+   the world are swapped where they stand (it prints "New gates for 7 farms"), and no new bake is needed. Save the place.
 
 The script is `assets/blender/plot_gate.py`. The letters are drawn from the typeface Rye (SIL Open Font License) by
 `plot_gate_letters.py`. `lune run tests/plot_sign/check.luau` checks what the signs say, `tests/village_props` the swap.

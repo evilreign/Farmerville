@@ -51,7 +51,7 @@ local Worlds = require(Shared.Config.Worlds)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-27 r28 (World 2, the cave under the earth)"
+WorldBuilder.VERSION = "2026-12-29 r29 (seven farms, open views between them)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).

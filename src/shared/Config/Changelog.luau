@@ -18,6 +18,17 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 109,
+		date = "Dec 29",
+		title = "Room for 7 farms",
+		lines = {
+			"The world now fits 7 farms, with clearer views and more scenery.",
+			"Wave and dance! Press C or the waving farmer by your coins.",
+			"Help your neighbors: pour your bucket into their water troughs.",
+			"Animals flash green or red while you place them.",
+		},
+	},
+	{
 		version = 108,
 		date = "Dec 28",
 		title = "Room for gigantic animals",

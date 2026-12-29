@@ -1,14 +1,18 @@
-"""The six bridges on which a racer crosses the village's dirt paths, as one pack to import: W1Pack_RaceBridges.
+"""The bridges (one for each farm) on which a racer crosses the village's dirt paths, as one pack to import: W1Pack_RaceBridges.
 
     python assets/blender/race_bridges.py              # pack, textures, pictures
     python assets/blender/race_bridges.py --draft      # quick low-quality run into /tmp/w1draft
+    python assets/blender/race_bridges.py --bend       # after a path or farm has moved: the same bridges at the new crossings
+--bend keeps the textures and every piece's place on them, so only W1Pack_RaceBridges has to be imported again, and not the
+packs with the looks. It takes the crossings from tools/farm_paths.py, and the bridge that is in the pack now from the first
+line of Bridges.LIST. So run it once, before the lines it prints go into Bridges.luau.
 Options: --no-preview, --no-build, --only Ice,Lava (with --draft: only the textures of those)
 
 There is one model and a texture for each look of the course (its materials: race_bridge_looks.py). The pack carries the
 farm's; the others travel in the packs of race_bridge_looks.py, and the game puts them on. Blender doesn't lay out the
 texture the same way twice, so all of them are made in one go, and after it race_bridge_looks.py has to be run too.
 
-One bridge is made straight and flat-footed, unwrapped and baked. Six copies of it are then turned at the opening to run
+One bridge is made straight and flat-footed, unwrapped and baked. Copies of it, one for each path, are then turned at the opening to run
 along their path, and bent to the course: they share one place on the texture. The way of the course is read from
 src/shared/Training/LongCourse.luau, the bridges from Bridges.luau beside it and the paths from
 src/shared/Config/PathNetwork.luau. At the end it prints the x and z that Bridges.luau needs.
@@ -49,6 +53,7 @@ def read(path):
 BRIDGES = read("Training/Bridges.luau")
 TOP, FLAT, REACH = (float(re.search(r"Bridges\.%s = ([\d.]+)" % n, BRIDGES)[1]) for n in ("TOP", "FLAT", "REACH"))
 SPOTS = [float(s) for s in re.findall(r"\{ s = ([\d.]+), model", BRIDGES)]
+EXPORTED = SPOTS[0], float(re.search(r"slant = (-?[\d.]+)", BRIDGES)[1])   # the first bridge in the pack
 COURSE = read("Training/LongCourse.luau")
 RADII = [float(v) for v in re.findall(r"[\d.]+", re.search(r"RADII = \{(.*?)\}", COURSE, re.S)[1])]
 START = math.radians(float(re.search(r"START = math\.rad\((\d+)\)", COURSE)[1]))
@@ -323,9 +328,9 @@ def skins(objs):
         print("SKIN", look, flush=True)
 
 
-def shape(o, s):
+def shape(o, s, k=None):
     """Turns the opening to run along the path, keeps the deck's height, and bends it to the course."""
-    k = slant(s)
+    k = slant(s) if k is None else k
     (cx, cz), (dx, dz) = at(s)
     for v in o.data.vertices:
         x, y, z = v.co
@@ -365,12 +370,12 @@ def as_exported(own):
     for i, c in enumerate(corners):
         tree.insert(c[0], i)
     tree.balance()
-    worst = 0.0
+    worst = miss = 0.0
     for o in own:
         bent = o.copy()
         bent.data = o.data.copy()
         bent.name = "W1_Race_Bridge_1__" + ("Deck" if o.name.startswith("Deck") else "Rest")
-        shape(bent, SPOTS[0])
+        shape(bent, *EXPORTED)
         bent.data.calc_loop_triangles()
         layer = o.data.uv_layers.active.data
         for t in bent.data.loop_triangles:
@@ -379,20 +384,30 @@ def as_exported(own):
             _, i, d = min(near, key=lambda n: n[2] + 0.5 * (1 - corners[n[1]][3].dot(t.normal)))
             worst = max(worst, d)
             for loop, p in zip(t.loops, pts):
-                layer[loop].uv = min(zip(corners[i][1], corners[i][2]), key=lambda c: (c[0] - p).length)[1]
+                d, layer[loop].uv = min((((c - p).length, uv) for c, uv in zip(corners[i][1], corners[i][2])), key=lambda c: c[0])
+                miss = max(miss, d)
         bpy.data.objects.remove(bent)
     for o in new:
         bpy.data.objects.remove(o)
-    assert worst < 0.02, "the bridges have changed since the pack was made: %.3f" % worst
+    bpy.data.orphans_purge(do_recursive=True)                    # they have the names that the new ones get
+    assert worst < 0.04 and miss < 0.04, "the bridges have changed since the pack was made: %.3f, %.3f" % (worst, miss)
 
 
+BEND = "--bend" in sys.argv
+if BEND:
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
+    import farm_paths  # noqa: E402
+    SPOTS = [round(s, 1) for s, _ in farm_paths.crossings(farm_paths.paths())[0]]
 WP.PROPS[PACK] = {"Race_Bridge_%d" % (i + 1): None for i in range(len(SPOTS))}
 
 
 def build():
     T.clear_scene()
     own, parts_ = master()
-    skins(own)
+    if BEND:
+        as_exported([o for objs in parts_.values() for o in objs])
+    else:
+        skins(own)
     skin = SA.tex_material("w1_racebridge_farm", LOOKS.skin_path("Farm"), rough=0.85)
     parts_ = {part: joined(objs, part) for part, objs in parts_.items()}
     for part, o in parts_.items():

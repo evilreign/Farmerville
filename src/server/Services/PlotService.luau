@@ -1,4 +1,4 @@
--- PlotService: the farm plots (WorldLayout.PLOTS, 6 of them), their visuals, ownership and every build
+-- PlotService: the farm plots (WorldLayout.PLOTS, 7 of them), their visuals, ownership and every build
 -- action (place, fence, move, store, upgrades, enclosure queries).
 -- Contract: docs/NETWORK_API.md ("Plots in the workspace" and Actions).
 --
