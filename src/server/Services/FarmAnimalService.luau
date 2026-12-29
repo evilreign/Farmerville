@@ -82,6 +82,7 @@ local Water = require(Shared.Config.Water)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Worlds = require(Shared.Config.Worlds)
 
+local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
@@ -2227,7 +2228,8 @@ local function spaceUsed(player: any, key: string, up: boolean?, but: any?): num
 	return used
 end
 
--- What the sign on a fence shows: the pen's space and how much of it is used.
+-- What the sign on a fence shows: the pen's space and how much of it is used. An admin
+-- with their perks on may look at anyone's.
 local function getEnclosure(player: any, payload: any): any
 	local uid = Net.check.string(payload.uid)
 	if not uid then
@@ -2237,10 +2239,10 @@ local function getEnclosure(player: any, payload: any): any
 	if not result then
 		return Net.fail("That isn't a fence.")
 	end
-	if owner ~= player then
+	if not owner or (owner ~= player and not AdminList.isAdmin(player)) then
 		return Net.fail("You can only measure pens on your own farm.")
 	end
-	result.used = if key then spaceUsed(player, key) else 0
+	result.used = if key then spaceUsed(owner, key) else 0
 	return result
 end
 
