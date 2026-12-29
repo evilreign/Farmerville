@@ -1094,6 +1094,7 @@ PIECES = {
     "Planks": (1024, 512, planks),
     "Frame": (512, 512, frame),
     "Sign": (768, 160, sign),
+    "SignLarge": (768, 160, sign, 2),  # only for loading_farm.py, which cuts it in two
     "Paper": (512, 512, paper_card),
     "ButtonGold": (512, 160, lambda: button(gold(), gold_deep())),
     "ButtonWood": (512, 160, lambda: button(wood(), wood_edge())),

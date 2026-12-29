@@ -5,14 +5,17 @@ Run (Blender 5.x as a Python module):
     python assets/blender/loading_farm.py --only Farm      # some of them
     python assets/blender/loading_farm.py --fast           # small and rough, for iteration
 
-  Farm      the farm in the morning, seen through its gate (2048 x 1152). The windmill has no
-            blades here; where they go is printed, for BLADES in LoadingScreen.luau
-  Farm_1..4 the same in quarters of 1024 x 576, because Roblox makes a larger picture smaller
-  Blades    the windmill's blades (512 x 512), which turn in the game
+  Farm      the farm in the morning, seen through its gate (rendered at 3840 x 2160, saved at
+            1024 x 576: it is there first). The windmill has no blades here; where they go is
+            printed, for BLADES in LoadingScreen.luau
+  Farm_1..4, Farm4K_1..12   the same at 2048 x 1152 and at 3840 x 2160, for small and large
+            screens. In pieces, row by row, because Roblox makes a picture over 1024 smaller
+  Blades    the windmill's blades (1024 x 1024), which turn in the game
+  Sign_1, 2 the sign's left and right half (768 x 320 each), for large screens
   Chicken   a walking chicken, 8 pictures in 4 x 2 (1024 x 512)
 
-Screens cut the sides or the top and bottom off, so what matters stays within the middle 1536
-pixels across and 940 down, and the lane at the bottom is where the game puts its sign.
+Screens cut the sides or the top and bottom off, so what matters stays within the middle 75%
+of its width and 80% of its height, and the lane at the bottom is where the game puts its sign.
 Built out of the game's own models, but for the barn and the silo. The letters on the gate are
 in Rye (Open Font License, github.com/google/fonts/tree/main/ofl/rye): put Rye-Regular.ttf
 at /tmp/Rye.ttf, or give its place in RYE.
@@ -20,6 +23,7 @@ at /tmp/Rye.ttf, or give its place in RYE.
 import math
 import os
 import random
+import subprocess
 import sys
 
 import bpy
@@ -34,7 +38,7 @@ from portal_menu import add, animal, camera, flat, material, place, puff, render
 
 pm.OUT = os.path.join(pm.ASSETS, "UI", "Loading")
 RYE = os.environ.get("RYE", "/tmp/Rye.ttf")
-FULL = (2048, 1152)
+FULL = (3840, 2160)
 MILL = (31, 58)  # where the windmill stands
 
 
@@ -297,15 +301,17 @@ def farm():
     b = world_to_camera_view(sc, cam, hub + Vector((reach, 0, 0)))
     print("BLADES: middle (%.4f, %.4f), size %.4f of the width" % (a.x, 1 - a.y, 2 * (b.x - a.x)))
     whole = render("Farm", FULL if not pm.FAST else (1024, 576)).convert("RGB")
-    pm.save(whole, "Farm")
-    quarters(whole)
+    pm.save(whole.resize((1024, 576), Image.LANCZOS), "Farm")
+    pieces(whole.resize((2048, 1152), Image.LANCZOS), 2, 2, "Farm_")
+    pieces(whole.resize(FULL, Image.LANCZOS), 4, 3, "Farm4K_")
 
 
-def quarters(whole):
-    w, tall = whole.width // 2, whole.height // 2
-    for i in range(4):
-        x, y = i % 2 * w, i // 2 * tall
-        pm.save(whole.crop((x, y, x + w, y + tall)), "Farm_%d" % (i + 1))
+def pieces(whole, across, down, name):
+    """Cut up, row by row from the top left, because Roblox makes a picture over 1024 smaller."""
+    w, tall = whole.width // across, whole.height // down
+    for i in range(across * down):
+        x, y = i % across * w, i // across * tall
+        pm.save(whole.crop((x, y, x + w, y + tall)), name + str(i + 1))
 
 
 CAMERA = (0, -60, 11)
@@ -328,7 +334,7 @@ def mill_hub():
 
 
 def blades():
-    pm.reset((1024, 1024), 96, True)
+    pm.reset((2048, 2048), 96, True)
     pm.plain_light(0.9)
     sun("ffe2ad", 3.6, (50, 0, -40), 5)
     co = [v.co for _, me in mill_parts(True) for v in me.vertices]
@@ -339,7 +345,7 @@ def blades():
         ob.location = -c
         bpy.context.scene.collection.objects.link(ob)
     camera((0, -100, 0), (0, 0, 0), ortho=2 * reach)
-    pm.save(render("Blades", (512, 512)), "Blades")
+    pm.save(render("Blades", (1024, 1024)), "Blades")
 
 
 def chicken():
@@ -380,7 +386,13 @@ def chicken():
     pm.save(sheet, "Chicken")
 
 
-ALL = {"Farm": farm, "Blades": blades, "Chicken": chicken}
+def sign():
+    """The sign of ui_kit.py for large screens, in a left and a right half."""
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui_kit.py"), "/tmp/loading_sign", "SignLarge"], check=True)
+    pieces(Image.open("/tmp/loading_sign/SignLarge.png").convert("RGBA"), 2, 1, "Sign_")
+
+
+ALL = {"Farm": farm, "Blades": blades, "Chicken": chicken, "Sign": sign}
 
 if __name__ == "__main__":
     for key, make in ALL.items():
