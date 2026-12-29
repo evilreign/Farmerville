@@ -155,8 +155,8 @@ server (`WaterService`) moves the water while the owner holds E. Every trough al
   `CantReach`: the names of those animals, or "" outside any fence.
 - The Player carries `BucketWater` and `BucketCapacity` (0 until the bucket is out).
 - Prompts are tagged `FV_WaterPrompt` with `OwnerUserId`; the client hides
-  everyone else's, and its own `HelpPrompt`s. It also sets the hold time of a `HelpPrompt`, and
-  whether it shows, by the helper's bucket.
+  everyone else's, and its own `HelpPrompt`s. It also sets the hold time of a `HelpPrompt` by
+  the helper's bucket, and whether it shows. With an empty bucket a hold at a trough only takes the bucket out.
 - Server code takes water with `WaterService.troughs(player)` and
   `WaterService.drink(player, uid, amount)`.
 - Storing a trough throws away the water in it.
