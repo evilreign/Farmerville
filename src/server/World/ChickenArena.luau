@@ -5,7 +5,8 @@
 -- Shared/Config/TrainingLayout.arena().
 --
 --   ChickenArena.ensure(world?): number   puts it up in World.Training if it isn't there yet,
---                                         returns how many pieces it placed
+--                                         returns how many pieces it placed. Also takes the
+--                                         plants off the path to the gate
 --
 -- The models are assets/Props/FarmPack_ChickenArena.glb (assets/blender/chicken_arena.py).
 -- Until they are imported there is no arena. It works on the world as it stands: no new
@@ -90,10 +91,36 @@ local function clear(world: Instance, spots: { Vector3 })
 	end
 end
 
+-- Plants on the path to the gate, and trees beside it that hide the sign from the market.
+local TREE_ROOM = 14
+local function clearWay(world: Instance)
+	local nature = world:FindFirstChild("Nature")
+	local gone = 0
+	for _, folder in if nature then nature:GetChildren() else {} do
+		local room = if folder.Name == "Trees" then TREE_ROOM else Layout.ARENA_PATH_HALF + 2
+		for _, d in folder:GetChildren() do
+			if d:IsA("Model") or d:IsA("BasePart") then
+				local p = (d :: any):GetPivot().Position
+				if Layout.arenaPathOffset(p.X, p.Z) < room then
+					d:Destroy()
+					gone += 1
+				end
+			end
+		end
+	end
+	if gone > 0 then
+		print(string.format("[Farmerville] Took %d plants out of the way to the chicken run", gone))
+	end
+end
+
 function ChickenArena.ensure(world: Instance?): number
 	local root = world or Workspace:FindFirstChild("World")
 	local training = root and root:FindFirstChild("Training")
-	if not (root and training) or training:FindFirstChild(ChickenArena.NAME) or not ready() then
+	if not (root and training) or not ready() then
+		return 0
+	end
+	clearWay(root)
+	if training:FindFirstChild(ChickenArena.NAME) then
 		return 0
 	end
 	local pieces = Layout.arena()
