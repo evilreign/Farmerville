@@ -18,6 +18,11 @@
 --
 -- The pieces are Blender meshes (assets/blender/prize_wheel.py), with simple
 -- stand-ins until they are imported. Height 0 is the middle of the wheel's rim.
+--
+-- The wheel is small and hangs in the world, right in front of the camera, and not in a
+-- ViewportFrame: Roblox draws those less often than the world when a place is busy, and
+-- parts that move in one are dear (docs/ANIMALS.md). Only the words, the light behind it
+-- and the bits of paper are UI. "Units" below are those of the Blender file.
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -52,9 +57,11 @@ local POSTER_BOTTOM = -3.1
 local POSTER_OUT = 3.5
 local PICTURE_HEIGHT = -1.72 -- the middle of the space for the good
 
--- The camera leans in on the front poster as the wheel slows down.
-local WIDE, CLOSE = 21.5, 17.5 -- degrees, up and down
-local LOOK_WIDE, LOOK_CLOSE = -0.75, -1.45
+local SIZE = 0.24 -- studs in a unit. It then hangs about 3 studs from the camera, nearer than most walls
+local PIXELS = 60 -- a unit of the front poster on screen, before the UI's own scale
+local CLOSER = 1.23 -- it comes this much closer as it slows down
+local LOOK_WIDE, LOOK_CLOSE = -0.75, -1.2 -- the height in the middle of the stage
+local EYE_UP, EYE_BACK = 3.2, 20.5 -- how steeply you look down on it
 
 local LOADING = 2 -- seconds it waits for its pictures at most
 
@@ -68,22 +75,34 @@ local REGIONS = {
 	loss = NumberRange.new(1, 2.4),
 }
 
+-- Three of each take turns, so nothing has to be made or loaded in the middle of a spin.
+local voices: { [string]: { next: number, sounds: { Sound } } } = {}
 local function play(id: number, volume: number, speed: number, region: NumberRange?)
 	if id == 0 then
 		return -- not uploaded yet
 	end
-	local sound = Instance.new("Sound")
-	sound.Name = "PrizeWheel"
-	sound.SoundId = "rbxassetid://" .. id
+	local name = id .. "/" .. (if region then region.Min else 0)
+	local voice = voices[name]
+	if not voice then
+		voice = { next = 1, sounds = {} }
+		for i = 1, 3 do
+			local sound = Instance.new("Sound")
+			sound.Name = "PrizeWheel"
+			sound.SoundId = "rbxassetid://" .. id
+			if region then
+				sound.PlaybackRegionsEnabled = true
+				sound.PlaybackRegion = region
+			end
+			sound.Parent = SoundService
+			voice.sounds[i] = sound
+		end
+		voices[name] = voice
+	end
+	local sound = voice.sounds[voice.next]
+	voice.next = voice.next % 3 + 1
 	sound.Volume = volume
 	sound.PlaybackSpeed = speed
-	if region then
-		sound.PlaybackRegionsEnabled = true
-		sound.PlaybackRegion = region
-	end
-	sound.Parent = SoundService
 	sound:Play()
-	Debris:AddItem(sound, 5)
 end
 
 ---------------------------------------------------------------------------
@@ -153,12 +172,6 @@ local function pictureOf(key: string, wide: number): Model
 	return picture
 end
 
--- Turns about `pivot` from now on, whatever the mesh was imported with.
-local function hingeAt(model: Model, pivot: CFrame)
-	model.PrimaryPart = nil
-	model.WorldPivot = pivot
-end
-
 ---------------------------------------------------------------------------
 -- One wheel
 ---------------------------------------------------------------------------
@@ -207,11 +220,11 @@ local function celebrate(parent: Instance, color: Color3, count: number)
 	end
 end
 
--- Waits until everything in `view` has been downloaded, so nothing pops up later.
-local function loadPictures(view: Instance)
+-- Waits until everything in `model` has been downloaded, so nothing pops up later.
+local function loadPictures(model: Instance)
 	local done = false
 	task.spawn(function()
-		pcall(ContentProvider.PreloadAsync, ContentProvider, { view })
+		pcall(ContentProvider.PreloadAsync, ContentProvider, { model })
 		done = true
 	end)
 	local from = os.clock()
@@ -219,6 +232,12 @@ local function loadPictures(view: Instance)
 		task.wait()
 	end
 end
+
+type Piece = { at: CFrame } -- the wheel, its mount or a poster, and where it is now, in units
+type Moving = { piece: Piece, offset: CFrame } -- a part, and where it is on its piece
+
+local shown = 0
+local tidy: () -> () = function() end -- takes the last wheel away
 
 local function run(key: string, class: string?, finishId: string?, pace: PrizeSpin.Pace, rate: () -> number)
 	local good, size, gotFinish = Goods.parse(key)
@@ -230,36 +249,56 @@ local function run(key: string, class: string?, finishId: string?, pace: PrizeSp
 	local color = if class then AnimalCard.CLASS_COLORS[class][1] elseif finish then finish.color else CREAM
 	local gui, root = C.screen("FV_PrizeWheel", 29, true)
 	local stage = C.frame({ Name = "Stage", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, AWAY), Size = UDim2.fromOffset(WIDTH, HEIGHT) })
+	local model = Instance.new("Model")
+	model.Name = "FV_PrizeWheel"
+	local parts: { BasePart } = {}
+	local moving: { Moving } = {}
+	-- `hinge` is what it turns about.
+	local function add(piece: Model, hinge: CFrame): Piece
+		local own: Piece = { at = hinge }
+		for _, d in piece:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
+				local rest = d.CFrame
+				d.Size *= SIZE
+				table.insert(parts, d)
+				table.insert(moving, { piece = own, offset = hinge:Inverse() * rest })
+			elseif d:IsA("ParticleEmitter") then
+				d:Destroy() -- its sparks would hang in the air as you walk
+			end
+		end
+		piece.Parent = model
+		return own
+	end
+	local wheel, mount = add(wheelPiece(), CFrame.identity), add(mountPiece(), CFrame.identity)
+
 	-- A light behind the wheel, in the colour of the poster in front.
-	local glow = C.glow(stage, color, { Position = UDim2.fromScale(0.5, 0.58) })
+	local lamp = Build.part({ Name = "Lamp", Size = Vector3.new(0.05, 0.05, 0.05), Transparency = 1, decor = true, Parent = model })
+	local board = Instance.new("BillboardGui")
+	board.Name = "FV_PrizeGlow"
+	board.Adornee = lamp
+	board.LightInfluence = 0
+	board.ResetOnSpawn = false
+	board.Parent = gui.Parent
+	local glow = C.glow(board, color)
 	local rings = {}
 	for _, d in glow:GetChildren() do
 		if d:IsA("Frame") then
 			table.insert(rings, d)
 		end
 	end
-	local view = Instance.new("ViewportFrame")
-	view.Name = "Wheel"
-	view.BackgroundTransparency = 1
-	view.Size = UDim2.fromScale(1, 1)
-	view.ZIndex = 2
-	view.Ambient = Color3.fromRGB(168, 170, 178)
-	view.LightColor = Color3.fromRGB(255, 246, 228)
-	view.LightDirection = Vector3.new(0.45, -0.8, -0.7)
-	local camera = Instance.new("Camera")
-	local function lookIn(close: number)
-		camera.FieldOfView = WIDE + (CLOSE - WIDE) * close
-		camera.CFrame = CFrame.lookAt(Vector3.new(0, 3.2, 20.5), Vector3.new(0, LOOK_WIDE + (LOOK_CLOSE - LOOK_WIDE) * close, 0))
-	end
-	lookIn(0)
-	camera.Parent = view
-	view.CurrentCamera = camera
-
-	local wheel, mount = wheelPiece(), mountPiece()
-	hingeAt(wheel, CFrame.identity)
-	hingeAt(mount, CFrame.identity)
-	wheel.Parent = view
-	mount.Parent = view
+	-- And one in front, so that it is as bright in a barn or with the sun behind it.
+	local front = Build.part({ Name = "FrontLight", Size = Vector3.new(0.05, 0.05, 0.05), Transparency = 1, decor = true, Parent = model })
+	local shine = Instance.new("PointLight")
+	shine.Color = Color3.fromRGB(255, 246, 228)
+	shine.Brightness = 0.9
+	shine.Range = 6
+	shine.Shadows = false
+	shine.Parent = front
 
 	-- Round the wheel: big, plain, big, plain. Of a gold animal: gold, plain, gold,
 	-- plain. Of a big gold one: big gold, gold, big, plain.
@@ -282,30 +321,57 @@ local function run(key: string, class: string?, finishId: string?, pace: PrizeSp
 		end
 		return made[id]:Clone()
 	end
-	local posters: { Model } = {}
+	local posters: { Piece } = {}
 	for i = 0, POSTERS - 1 do
 		local poster = posterPiece(if isBig(i) then class else nil)
 		picture(isBig(i), isShiny(i)).Parent = poster
-		hingeAt(poster, HANG)
-		poster.Parent = view
-		posters[i] = poster
+		posters[i] = add(poster, HANG)
 	end
 
 	local spin = PrizeSpin.plan(pace)
-	local left, lean, leanSpeed, kick, pulse = spin.start, 0, 0, 0, 0
+	local left, lean, leanSpeed, kick, pulse, close = spin.start, 0, 0, 0, 0, 0
 	local function pose(dt: number, speed: number)
+		dt = math.min(dt, 0.05) -- the springs stay calm after a slow frame
 		-- The posters swing out as it turns, and rock when it stops.
 		leanSpeed += ((math.min(speed * 0.05, 0.5) - lean) * 90 - leanSpeed * 7) * dt
 		lean += leanSpeed * dt
 		kick *= math.exp(-16 * dt)
 		pulse *= math.exp(-7 * dt)
 		local angle = (chosen + left) * STEP
-		wheel:PivotTo(CFrame.Angles(0, -angle, 0))
-		mount:PivotTo(CFrame.new(0, kick, 0))
+		wheel.at = CFrame.Angles(0, -angle, 0)
+		mount.at = CFrame.new(0, kick, 0)
 		for i, poster in posters do
-			poster:PivotTo(CFrame.Angles(0, i * STEP - angle, 0) * HANG * CFrame.Angles(-lean, 0, 0))
+			poster.at = CFrame.Angles(0, i * STEP - angle, 0) * HANG * CFrame.Angles(-lean, 0, 0)
 		end
-		glow.Size = UDim2.fromScale(0.95 + 0.3 * pulse, 0.95 + 0.3 * pulse)
+	end
+	-- Puts it all in front of the camera, just before each picture is drawn: wherever the
+	-- camera goes, the wheel stays where the stage is on the screen.
+	local places: { CFrame } = table.create(#parts)
+	local function draw()
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local high, ui = camera.ViewportSize.Y, C.currentScale
+		local wide = math.tan(math.rad(camera.FieldOfView / 2))
+		-- The spot on the screen that many UI pixels from the top, `far` units away.
+		local function spot(down: number, far: number): CFrame
+			local up = (1 - 2 * down * ui / high) * wide
+			return camera.CFrame * CFrame.lookAt(Vector3.zero, Vector3.new(0, up, -1)) * CFrame.new(0, 0, -far * SIZE)
+		end
+		local top = stage.Position.Y.Offset
+		local away = POSTER_OUT + high / (2 * wide * PIXELS * ui * (1 + (CLOSER - 1) * close))
+		local look = LOOK_WIDE + (LOOK_CLOSE - LOOK_WIDE) * close
+		local middle = spot(top + HEIGHT / 2, away) * CFrame.Angles(math.atan((EYE_UP - look) / EYE_BACK), 0, 0) * CFrame.new(0, -look * SIZE, 0)
+		for i, m in moving do
+			local at = m.piece.at * m.offset
+			places[i] = middle * (at.Rotation + at.Position * SIZE)
+		end
+		workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+		lamp.CFrame = spot(top + HEIGHT * 0.58, away + 5)
+		front.CFrame = middle * CFrame.new(0, 2 * SIZE, 7 * SIZE)
+		local across = HEIGHT * ui * (0.95 + 0.3 * pulse)
+		board.Size = UDim2.fromOffset(across, across)
 	end
 	local function light(front: number)
 		local i = (chosen + front) % POSTERS
@@ -327,21 +393,34 @@ local function run(key: string, class: string?, finishId: string?, pace: PrizeSp
 		local colors = AnimalCard.CLASS_COLORS[class]
 		C.pill(string.upper(class) .. "?", colors[1], colors[2], { Name = "Question", textSize = 20, ZIndex = 3, LayoutOrder = 2, Parent = signs })
 	end
-	view.Parent = stage
-	loadPictures(view)
 	stage.Parent = root
+	draw()
+	model.Parent = workspace -- still above the screen
+	shown += 1
+	local step = "FV_PrizeWheel" .. shown -- the next one can come while this one leaves
+	local function clear()
+		RunService:UnbindFromRenderStep(step)
+		model:Destroy()
+		board:Destroy()
+	end
+	tidy = function()
+		clear()
+		gui:Destroy()
+	end
+	RunService:BindToRenderStep(step, Enum.RenderPriority.Last.Value, draw)
+	loadPictures(model)
 	Theme.tween(stage, 0.3, { Position = UDim2.fromScale(0.5, 0) }, Enum.EasingStyle.Back)
 
 	local t, passed, lastTick = 0, math.round(left), 0
 	local heard, beats = passed, 0
 	while t < spin.total do
-		local dt = math.min(RunService.RenderStepped:Wait(), 0.05)
+		local dt = math.min(RunService.RenderStepped:Wait(), 0.25)
 		local before = left
 		t = math.min(t + dt * rate(), spin.total)
 		local part
 		left, part = spin.at(t)
 		pose(dt, math.abs(before - left) * STEP / dt)
-		lookIn(smooth((t / pace.seconds - 0.4) / 0.6))
+		close = smooth((t / pace.seconds - 0.4) / 0.6)
 		if part == "hang" then
 			-- On the peg: it creaks to and fro, and the light can't make up its mind.
 			local beat = math.floor((t - pace.seconds) / 0.15)
@@ -393,25 +472,28 @@ local function run(key: string, class: string?, finishId: string?, pace: PrizeSp
 			})
 			note.ZIndex = 3
 		end
-		local front = posters[chosen]
+		local winner = posters[chosen]
 		local flash = 0
 		local hold = if won then 0.6 else 0.75
 		while flash < hold do
-			local dt = math.min(RunService.RenderStepped:Wait(), 0.05)
+			local dt = math.min(RunService.RenderStepped:Wait(), 0.25)
 			flash += dt * rate()
 			pose(dt, 0)
 			local f = math.min(flash / hold, 1)
-			lookIn(1 - smooth(f * 1.6))
+			close = 1 - smooth(f * 1.6)
 			if won then -- the poster leaps off the wheel at you
-				front:PivotTo(CFrame.new(0, 2.4 * f * f, POSTER_OUT + 6 * f * f) * CFrame.Angles(0, 0, 0.12 * math.sin(f * 18) * (1 - f)))
+				winner.at = CFrame.new(0, 1.2 * f * f, POSTER_OUT + 3.4 * f * f) * CFrame.Angles(0, 0, 0.12 * math.sin(f * 18) * (1 - f))
 			else -- it comes loose and drops
 				local fall = math.max(0, f - 0.25) / 0.75
-				front:PivotTo(CFrame.new(0.4 * fall, -5 * fall * fall, POSTER_OUT + 0.6 * fall) * CFrame.Angles(-lean, 0, -0.5 * fall))
+				winner.at = CFrame.new(0.4 * fall, -13 * fall * fall, POSTER_OUT + 0.6 * fall) * CFrame.Angles(-lean, 0, -0.5 * fall)
 			end
+		end
+		if not won then
+			winner.at = CFrame.new(0, -1000, 0) -- or it comes back into view as the wheel goes up
 		end
 		Theme.tween(stage, 0.3, { Position = UDim2.new(0.5, 0, 0, AWAY) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		-- The paper is still falling.
-		Debris:AddItem(stage, 0.35)
+		task.delay(0.35, clear)
 		Debris:AddItem(gui, if won then 1 else 0.35)
 	end)
 	task.wait(if won then 0.5 else 0.15)
@@ -436,10 +518,12 @@ function PrizeWheel.spin(key: string, class: string?, finish: string?)
 	end
 	waiting -= 1
 	turning = true
+	tidy = function() end
 	local pace = if waited or waiting > 0 then PrizeSpin.QUICK else PrizeSpin.pace(class, finish)
 	local ok, problem = pcall(run, key, class, finish, pace, rate)
 	if not ok then
 		warn("[PrizeWheel] " .. tostring(problem)) -- the good is the player's either way
+		tidy()
 	end
 	turning = false
 end
