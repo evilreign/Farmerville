@@ -403,6 +403,33 @@ do
 	one.Character:PivotTo(CFrame.new(5000, 3, 0))
 	World.run(1)
 	check("  the animal stays with its rider", (animal("a3"):GetPivot().Position - player.Character.root.Position).Magnitude < 60)
+
+	print("-- My Farm and Market")
+	check("both on again", hop(one).ok and off(two) ~= nil)
+	local mount, root = animal("a3"), player.Character.root
+	local spot = CFrame.new(300, 0, 44)
+	check("the rider travels with everybody on", server.RideService.travel(player, spot) and off(one) ~= nil and off(two) ~= nil and free("a3") ~= nil and mount:GetAttribute("Leashed") == true)
+	local at = root.CFrame.Position
+	check("  with room: right there", near(at.X, 300) and at.Z >= 44 and at.Z < 68 and at.Y > 3, at)
+	check("  their client turns along", near(player:GetAttribute(Riding.FACING).X, 0))
+	World.run(3)
+	check("  and the ride goes on", free("a3") ~= nil and off(one) ~= nil and mount:GetAttribute("Loose") == nil)
+	-- Stalls on everything nearer than 40 studs behind the spot.
+	server.workspace.Blockcast = function(_, from)
+		return if from.Z < 84 then {} else nil
+	end
+	server.RideService.travel(player, spot)
+	check("  no room: further back", near(root.CFrame.Z - at.Z, 40) and near(root.CFrame.X, 300), root.CFrame.Position)
+	server.workspace.Blockcast = function()
+		return {}
+	end
+	server.RideService.travel(player, spot)
+	check("  nowhere any room: where they'd go on foot", near(root.CFrame.Z, at.Z), root.CFrame.Position)
+	server.workspace.Blockcast = function() end
+	check("who doesn't ride goes on foot", not server.RideService.travel(one, spot))
+	server.RideService.hopOff(one, false)
+	check("  no errors", #World.errors == 0, World.errors[1])
+
 	server.leave(two)
 	check("a passenger leaves the game", animal("a3"):GetAttribute(Riding.GUESTS) == nil)
 	check("riding alone: the passenger gets off", hop(one).ok and send(player, "RideAlone", { alone = true }).ok and off(one) == nil, off(one))

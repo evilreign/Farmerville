@@ -565,7 +565,9 @@ in its own pen it stays where it stands.
 
 **Riding.** *Ride* in an animal's panel puts its owner on its back, anywhere in the farm world
 (`RideAnimal`). It is a walk on the leash with the owner on top, so all of the above holds: one at a
-time, its place at home stays taken, and a teleport or respawn takes them off and sends it home. The *Get
+time, its place at home stays taken, and a portal or respawn takes them off and sends it home. My Farm and Market
+bring the animal and its passengers along with the rider still on its back (`RideService.travel`): a big one lands
+further back on the open land where it has room. A passenger who presses one goes alone. The *Get
 off* button (X, B on a gamepad) puts them down beside it. In a pen on their own farm that is the end of the walk;
 anywhere else it follows on the leash. Riding gives no XP or coins, and training and chases ask to get off first.
 
@@ -581,7 +583,7 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
   (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
   the *Passengers* button over *Get off* turns them away. They get off with *Get off* or by jumping, and are put on the
-  ground beside the animal whenever the ride ends, also when the rider teleports or leaves.
+  ground beside the animal whenever the ride ends, also when the rider takes a portal or leaves.
 - Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
