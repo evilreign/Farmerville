@@ -63,8 +63,8 @@ local Shops: { Shop } = {
 	{
 		id = "feed",
 		stall = 4,
-		title = "Amieon Grain Food Company",
-		signText = "Amieon Grain\nFood Company",
+		title = "Aemion Grain Food Company",
+		signText = "Aemion Grain\nFood Company",
 		npcName = "Aemion",
 		tagline = "Hungry animals? I've got tasty feed, and troughs to put it in!",
 		open = true,
