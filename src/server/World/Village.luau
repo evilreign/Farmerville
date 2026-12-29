@@ -1856,6 +1856,11 @@ function Village.build(parent: Instance?): Folder
 		end
 	end
 
+	for _, list in { WL.PORTAL_SIGNS, WL.CHICKEN_RUN_SIGNS } do -- World/PortalSign puts these up later
+		for _, sign in list do
+			occAdd(sign.x, sign.z, 6)
+		end
+	end
 	-- 4. Junction signposts and lamps.
 	do
 		local rng = Random.new(SEED + 3)
@@ -2340,9 +2345,9 @@ function Village.build(parent: Instance?): Folder
 				plant("Bushes", at.Position, rng:NextNumber(3, 4), rng)
 			end)
 		end
-		local function rock(g: CFrame, x: number, z: number, h: number)
+		local function rock(g: CFrame, x: number, z: number, h: number, kind: string?)
 			put(g, x, z, h * 0.6, function(at)
-				plant("Rocks", at.Position, h, rng, nil, h * 0.18)
+				plant("Rocks", at.Position, h, rng, kind, h * 0.18)
 			end)
 		end
 		local function bale(g: CFrame, x: number, z: number)
@@ -2436,7 +2441,7 @@ function Village.build(parent: Instance?): Folder
 		-- Round the chicken run: along the backs of its stands, and its fence at the front.
 		local track = TrainingLayout.TRACK_CFRAME
 		do
-			local reach = TrainingLayout.TURN_RADIUS + TrainingLayout.ARENA_OFFSET + 18.5
+			local reach = TrainingLayout.TURN_RADIUS + TrainingLayout.ARENA_OFFSET + 19.5
 			local half = TrainingLayout.STRAIGHT / 2
 			local line = {}
 			for i = 0, 20 do -- from beside one tower, round the back, to beside the other
@@ -2455,8 +2460,8 @@ function Village.build(parent: Instance?): Folder
 				local g = CFrame.lookAt(gp(p.X, p.Z), gp(p.X, p.Z) + out)
 				local kind = i % 6
 				if kind == 0 or kind == 3 then
-					slimTree(g, 0, 0, rng:NextNumber(15, 18), if kind == 0 then "Broadleaf" else "Birch")
-					flowers(g, 0, -4, 6, 3)
+					slimTree(g, 0, -2.5, rng:NextNumber(15, 18), if kind == 0 then "Broadleaf_Tall" else "Birch")
+					flowers(g, 0, -6.5, 6, 3)
 				elseif kind == 1 then
 					bale(g, -2, 0)
 					bale(g, 2, 0.4)
@@ -2466,7 +2471,7 @@ function Village.build(parent: Instance?): Folder
 					bush(g, 2.8, -1)
 					flowers(g, 0, -4, 8, 3.5)
 				elseif kind == 4 then
-					rock(g, 0, 0, 3.6)
+					rock(g, 0, 0, 3.6, "Rock_A") -- not the wide flat ones, they reach the stands
 					bush(g, 4.5, -1)
 					flowers(g, -3, -3, 7, 3)
 				else
