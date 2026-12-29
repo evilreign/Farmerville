@@ -227,10 +227,11 @@ tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole 
 The ground colours of the savannah are the terrain materials Snow, Salt, Sand, Concrete and
 Sandstone, recoloured in `Atmosphere.luau`. Don't paint terrain with them anywhere else.
 
-A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one model in 22 parts, and the
+A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one model in 28 parts (`Shade1` to `Shade3` and `Void` are the dark its tunnel fades into; the game makes them black), and the
 `W1_MinePickaxe` and `W1_MineShovel` that players dig it out with. The
 `Boulder`, `Plank` and `Dirt` parts are what players dig away, `Spoil` is the soil that piles up beside it,
-and `Void` marks the doorway. After importing it, run `sortAssets()` and `bake()`.
+and `Void` marks the end of the tunnel. After importing it, run `sortAssets()`: a baked world gets the new mine
+and the hole in the hill behind it (`World1.ensureMine`). Save the place.
 
 `world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
 and `world1_packs.py` exports them, as for the meadow.
