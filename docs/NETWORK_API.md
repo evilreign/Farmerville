@@ -265,7 +265,8 @@ All of them are refused more than `Orders.REACH` studs from the trader. `paid` i
 | `FillOrder` | `{ window, index, items }` the board the player was shown, the place on it (1 to 10), and one goods key for each single item it asks for, in its order. Any size fits; the biggest raises the pay (`Orders.SIZES`), and gold and diamond ones their own share of it | `paid` |
 | `FillOrders` | `{ window, confirmed = true }` fills every order it can with the items that pay the most in total (`Orders.fillAll`), special ones included | `paid, count` |
 | `RefreshOrders` | `{}` anyone in `Admins.luau`, perks on or off: a new board for themselves right away | – |
-| `ShowGood` | `{ key }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
+| `ShowGood` | `{ key, slot? }` a good they own, in any size or finish; the next board asks for it 3 times or more. They keep it | – |
+| `HideGood` | `{ slot }` takes what is advertised in that place (1 or 2) out again | – |
 | `SellHeldGood` | `{ key }` must match the Player attribute `HeldGood`; sells one | `paid` |
 | `SellAllGoods` | `{ confirmed = true }` | `paid, count` |
 | `ReleaseAnimal` | `{ uid, confirmed = true }` one of your animals in the bag becomes a wild one where you stand (`ReleaseService`); not during a trade or on somebody else's farm | – |

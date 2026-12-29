@@ -53,7 +53,7 @@ local function piece(pattern: string): string
 	return assert(string.match(source, pattern), "not in OrderService: " .. pattern)
 end
 local service = luau.load(
-	"local OrderService = {}\n" .. piece("\nlocal function slotsOf%(.-\nend\n") .. piece("\nlocal function showGood%(.-\nend\n") .. piece("\nfunction OrderService.refreshAll%(.-\nend\n") .. "\nreturn { slots = slotsOf, show = showGood, refreshAll = OrderService.refreshAll }",
+	"local OrderService = {}\n" .. piece("\nlocal function slotsOf%(.-\nend\n") .. piece("\nlocal function showGood%(.-\nend\n") .. piece("\nlocal function hideGood%(.-\nend\n") .. piece("\nfunction OrderService.refreshAll%(.-\nend\n") .. "\nreturn { slots = slotsOf, show = showGood, hide = hideGood, refreshAll = OrderService.refreshAll }",
 	{
 		debugName = "advertise",
 		environment = {
@@ -137,6 +137,13 @@ end
 check("not the same in both", not service.show(nil, { key = "cow_milk", slot = 2 }).ok and not service.show(nil, { key = "duck_feather:Big", slot = 1 }).ok and data.orders.shown2 == "duck_feather")
 check("only what they have", not service.show(nil, { key = "rabbit_hair", slot = 2 }).ok and not service.show(nil, { key = "nonsense", slot = 2 }).ok)
 
+for _, slot in { 0, 3, "1" } :: { any } do
+	check("nothing to take out of place " .. tostring(slot), not service.hide(nil, { slot = slot }).ok)
+end
+check("the first one out, the second stays", service.hide(nil, { slot = 1 }).ok and data.orders.shown == nil and data.orders.shown2 == "duck_feather" and data.goods.cow_milk == 2)
+check("the second one out", service.hide(nil, { slot = 2 }).ok and data.orders.shown2 == nil and service.hide(nil, { slot = 2 }).ok)
+check("and back in", service.show(nil, { key = "cow_milk", slot = 1 }).ok and service.show(nil, { key = "duck_feather:Big", slot = 2 }).ok)
+
 local saved = Orders.clean(serde.decode("json", serde.encode("json", data.orders)))
 check("both are saved", saved.shown == "cow_milk" and saved.shown2 == "duck_feather" and table.concat(Orders.shownIn(saved), " ") == "cow_milk duck_feather")
 saved = Orders.clean({ shown = "cow_milk", shown2 = "cow_milk" })
@@ -155,7 +162,7 @@ service.refreshAll({ 1 })
 check("what they hear about one", told ~= nil and string.find(told, "3 new orders", 1, true) ~= nil and not string.find(told, "both", 1, true), told)
 
 near = false
-check("only at Hank's", not service.show(nil, { key = "cow_milk" }).ok)
+check("only at Hank's", not service.hide(nil, { slot = 1 }).ok and not service.show(nil, { key = "cow_milk" }).ok)
 
 print(if failed == 0 then "all good" else failed .. " failed")
 process.exit(if failed == 0 then 0 else 1)

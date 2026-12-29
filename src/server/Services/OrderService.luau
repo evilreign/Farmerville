@@ -14,6 +14,7 @@
 --   RefreshOrders {}              -> {}         admins only: a new board right away
 --   ShowGood { key, slot? }       -> {}         the next board asks for it a few times. slot 2 is
 --                                 for who has been in World 2 (slotsOf)
+--   HideGood { slot }             -> {}         takes what is advertised there out again
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
 --   SellAnimals { uids, confirmed = true } -> { paid, count }   gone for good (Orders.animalPrice);
@@ -307,6 +308,20 @@ local function showGood(player: any, payload: any): any
 	return { ok = true }
 end
 
+local function hideGood(player: any, payload: any): any
+	local data, refused = atTrader(player)
+	if not data then
+		return refused
+	end
+	local slot = Net.check.int(payload.slot, 1, 2)
+	if not slot then
+		return Net.fail("Nothing is advertised there.")
+	end
+	refresh(player, data)
+	data.orders[if slot == 2 then "shown2" else "shown"] = nil
+	return { ok = true }
+end
+
 local function sellHeld(player: any, payload: any): any
 	local data, refused = atTrader(player)
 	if not data then
@@ -437,6 +452,7 @@ function OrderService.start()
 	Net.register("FillOrders", fillOrders)
 	Net.register("RefreshOrders", refreshOrders)
 	Net.register("ShowGood", showGood)
+	Net.register("HideGood", hideGood)
 	Net.register("SellHeldGood", sellHeld)
 	Net.register("SellAllGoods", sellAll)
 	Net.register("SellAnimals", sellAnimals)
