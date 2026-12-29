@@ -430,6 +430,15 @@ Where they stand is `PORTAL_SIGNS` in `src/shared/Config/WorldLayout.luau`. Sign
 moving one there, or importing a changed model, delete the old ones (`PortalSign_...` in `World.Village.Signposts`) and run step 2
 again. The script is `assets/blender/portal_sign.py`; `lune run tests/village_props/check.luau` checks where they point.
 
+## The sign to the chicken run
+
+One file, `assets/Props/FarmPack_ChickenRunSign.glb`, with one texture. It holds one model, `Prop_ChickenRunSign`: the same
+wooden arrow, saying CHICKEN RUN, with a running rooster and a checkered flag on top. `PortalSign.luau` puts up one to the left of the
+spawn, pointing at the start of the race track. Import it like the portal's sign (it prints "Put up 1 signs to the chicken run").
+
+Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, delete `ChickenRunSign_Spawn` too. The script is
+`assets/blender/chicken_run_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
+
 ## Lasso rope
 
 `assets/Lasso` holds `Lasso_Rope` (1 stud of three-strand twisted rope that tiles

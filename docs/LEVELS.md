@@ -15,7 +15,9 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones, and up to the seventh more land and a bigger barn ([UPGRADES.md](UPGRADES.md)) |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
-XP stops at the limit; none is stored for later. A player who trains at the limit is told so: on the level bar and the
+XP stops at the limit; none is stored for later. A player who trains at the limit is told so: in red on the level bar,
+on a plate at the top every 20 seconds, on a sign by the Rebirth button (`src/client/RebirthGuide.luau`), which says to
+rebirth or to train the other stat first, on the
 minigame cards all the time, and in a message at most every five minutes for each stat (`tellMaxed` in LevelService). The limits were lower
 once. Players who rebirthed then keep their rebirths, levels and bonuses.
 
@@ -102,6 +104,10 @@ Compare XP a minute, not a round (owner's request): a race takes 31 seconds on t
 ride 37 and 28. With Auto on and the same skill in both, the same tier of race and bull give about the same XP a minute: within
 6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
 about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
+
+That is without the bull's hot streak (docs/TRAINING.md), which came later and puts the bull ahead of the race. A streak pays up to 50% more
+XP and also makes rides shorter. With Auto on, a simulated rider who hits 70% of the bucks gets 1.2 times the XP a minute
+from before, one who hits 85% 1.5 times, 95% 1.9 times, and one who never misses 2.25 times.
 
 `Levels.WORLD2_TIERS` switches the dearer levels past 300 on, now that runs and bulls 19 to 36 are in the game.
 

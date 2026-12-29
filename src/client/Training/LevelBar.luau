@@ -6,6 +6,9 @@
 --   local bar = LevelBar.new(kind, stage)
 --     stage.body()    the body you see yourself as now, or nil: the light of a level goes round it
 --     stage.cheer()   play the clip for a level up, if this is a moment for it
+-- Once the stat is maxed out no XP counts, so training on is a waste of time. The bar is then red
+-- and says what to do, and every NAG_EVERY seconds a red plate at the top says it in full.
+--
 --   bar.lower()     Auto and Leave are gone: to the bottom, to leave room for the result card
 --   bar.destroy()
 --
@@ -15,11 +18,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local C = require(script.Parent.Parent.UI.Components)
+local DockLayout = require(script.Parent.Parent.UI.DockLayout)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local LevelUp = require(script.Parent.Parent.LevelUp)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Training"):WaitForChild("Config"))
+
+local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Levels"))
 
 local BullUI = require(script.Parent.BullUI)
 local CardLayout = require(script.Parent.CardLayout)
@@ -37,6 +43,11 @@ local LOOKS = {
 local FILL_TIME = 0.35 -- seconds the bar takes to reach its new place
 local RUSH_TIME = 0.12 -- and to fill up when several levels came at once
 local WORDS_TIME = 1.8 -- seconds "LEVEL UP!" stays after the last level
+local NAG_EVERY = 20 -- seconds from one "NO XP!" to the next
+local NAG_TIME = 5 -- and how long each stays
+local NAG = Vector2.new(600, 72)
+local LOW = 640 -- a screen lower than this has the sign by the Rebirth button level with it
+local RED = Colors.coralDark
 
 local WORDS = Vector2.new(340, 104)
 local NARROW = 1000 -- a phone held upright has no room beside the player
@@ -93,7 +104,6 @@ function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 		wordsScale.Scale = full
 		standBar()
 	end
-	TrainingUI.fit(root, place)
 	Theme.corner(bar, 14)
 	local edge = Theme.stroke(bar, Colors.white, 3)
 	local fill = C.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, BackgroundColor3 = look.fill, Parent = bar })
@@ -103,6 +113,28 @@ function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 
 	outlined({ Text = "LEVEL UP!", TextSize = 52, TextColor3 = look.words, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 0, 58), Parent = words })
 	local newLevel = outlined({ Name = "NewLevel", Text = "", TextSize = 36, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 44), Parent = words })
+
+	-- "NO XP!", under the bar and the words at the top of either game.
+	local nag = C.frame({ Name = "NoXp", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(NAG.X, NAG.Y), BackgroundTransparency = 0.05, BackgroundColor3 = RED, Visible = false, Parent = root })
+	Theme.corner(nag, 16)
+	Theme.stroke(nag, Colors.white, 3)
+	local nagScale = Instance.new("UIScale")
+	nagScale.Parent = nag
+	local nagFull = 1 -- its scale here
+	TrainingUI.fit(root, function(corners, height, width)
+		place(corners, height, width)
+		nagFull = math.min(1, (width - 24) / NAG.X)
+		local middle = width / 2
+		if height < LOW and width > height then
+			nagFull = math.min(nagFull, 0.85)
+			local sign = width - DockLayout.RIGHT_CLEAR - DockLayout.SIGN_WIDTH * DockLayout.rebirthSignScale(width, height) * 1.1
+			middle = math.min(middle, sign - 8 - NAG.X / 2 * nagFull)
+		end
+		nag.Position = UDim2.fromOffset(middle, 128)
+		nagScale.Scale = nagFull
+	end)
+	outlined({ Name = "Title", Text = string.format("NO XP! %s is maxed out", look.name), TextSize = 30, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 36), Parent = nag })
+	local nagLine = outlined({ Name = "Line", Text = "", TextSize = 19, TextColor3 = Colors.goldBright, TextXAlignment = CENTER, Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 26), Parent = nag })
 
 	local function shareOf(info: any): number
 		return if info.level >= info.limit then 1 else math.clamp(info.xp / math.max(info.needed, 1), 0, 1)
@@ -123,11 +155,18 @@ function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 		return (State.current :: any).rebirth.ready
 	end
 
+	local function maxed(): boolean
+		return level == goal.level and goal.level >= goal.limit
+	end
+
+	-- What to do about being maxed out may change while you train: State.Changed ends up here.
 	local function label()
+		local wasted = maxed()
+		fill.BackgroundColor3 = if wasted then RED else look.fill
+		nagLine.Text = if canRebirth() then "You're wasting time here. Rebirth to go higher!" else Levels.trainFirst(Levels.OTHER[kind], goal.limit)
 		title.Text = string.format("%s %d", look.name, level)
 		if level == goal.level then
-			-- At the limit the bar says so for as long as you train: no XP counts any more.
-			count.Text = if goal.level >= goal.limit then (if canRebirth() then "Maxed out! Rebirth to go higher" else "Maxed out!") else Util.short(goal.xp) .. "/" .. Util.short(goal.needed) .. " XP"
+			count.Text = if goal.level >= goal.limit then (if canRebirth() then "NO XP! Rebirth to go higher" else string.format("NO XP! Get %s to %d", Levels.NAMES[Levels.OTHER[kind]], goal.limit)) else Util.short(goal.xp) .. "/" .. Util.short(goal.needed) .. " XP"
 		end
 	end
 
@@ -141,7 +180,7 @@ function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 		edge.Color = Colors.goldBright
 		fill.BackgroundColor3 = Colors.goldBright
 		Theme.tween(edge, 0.8, { Color = Colors.white })
-		Theme.tween(fill, 0.8, { BackgroundColor3 = look.fill })
+		Theme.tween(fill, 0.8, { BackgroundColor3 = if maxed() then RED else look.fill })
 		LevelUp.seen(kind, reached)
 		task.delay(WORDS_TIME, function()
 			if alive and this == shows then
@@ -191,9 +230,29 @@ function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 		end
 	end)
 
+	task.spawn(function()
+		local since = NAG_EVERY
+		while alive and not lowered do
+			local show = maxed() and not words.Visible -- after "LEVEL UP!", which can be in its place
+			if not show then
+				nag.Visible = false
+			elseif since >= NAG_EVERY then
+				since = 0
+				nag.Visible = true
+				nagScale.Scale = nagFull * 0.4
+				Theme.tween(nagScale, 0.3, { Scale = nagFull }, Enum.EasingStyle.Back)
+			elseif since >= NAG_TIME then
+				nag.Visible = false
+			end
+			task.wait(0.25)
+			since += 0.25
+		end
+	end)
+
 	return {
 		lower = function()
 			lowered = true
+			nag.Visible = false -- the result card says it
 			standBar()
 		end,
 		destroy = function()

@@ -247,9 +247,9 @@ function TrainingUI.signUp(kind: Config.Kind, o: SignUp): () -> ()
 		Text = if o.maxed then "Maxed out: no XP counts. " .. o.maxed else "",
 		FontFace = Fonts.bodyHeavy,
 		TextXAlignment = CENTER,
-		TextColor3 = Colors.woodBad,
+		TextColor3 = Colors.white,
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Colors.paperInset,
+		BackgroundColor3 = Colors.coralDeep,
 		Visible = o.maxed ~= nil,
 		Parent = body,
 	})
@@ -472,18 +472,19 @@ function TrainingUI.result(kind: Config.Kind, title: string, line: string, reply
 	end
 	parts.Stars = stars
 	words("Line", line, Colors.woodTextDim, Fonts.bodyBold)
-	words("Gain", if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned", Colors.woodGood, Fonts.western)
+	words("Gain", if reply.total > 0 then TrainingUI.gainText(reply.total) elseif reply.maxed then "Maxed out!" else "Nothing earned", if reply.total <= 0 and reply.maxed then Colors.woodBad else Colors.woodGood, Fonts.western)
 	words(
 		"Note",
-		if reply.levelsGained > 0
-			then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
+		if reply.levelsGained > 0 and reply.maxed
+			then "Maxed out! " .. tostring(reply.maxed)
+			elseif reply.levelsGained > 0 then string.format("You're now %s level %d.", if kind == "speed" then "Speed" else "Strength", reply.level)
 			elseif reply.maxed then "No XP counts. " .. tostring(reply.maxed)
 			else "",
 		Colors.woodText,
 		Fonts.bodyHeavy
 	)
-	parts.Again = C.button({ Name = "Again", text = "Go again", style = "gold", art = true, font = Fonts.western, Parent = body, onClick = onAgain })
-	parts.Done = C.button({ Name = "Done", text = "Done", style = "wood", art = true, font = Fonts.western, Parent = body, onClick = onClose })
+	parts.Again = C.button({ Name = "Again", text = "Go again", style = if reply.maxed then "wood" else "gold", art = true, font = Fonts.western, Parent = body, onClick = onAgain })
+	parts.Done = C.button({ Name = "Done", text = "Done", style = if reply.maxed then "gold" else "wood", art = true, font = Fonts.western, Parent = body, onClick = onClose })
 	board.put(parts, CardLayout.result)
 	return function()
 		board.gui:Destroy()

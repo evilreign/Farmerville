@@ -23,6 +23,10 @@
 --                         they ride, goes home as with any teleport, and a ticket they lose their
 --                         trip on comes back
 --   AdminAddCoins {}      +100,000 coins for you
+--   AdminSetCoins { coins, add? }  exactly that many coins for you, or with add that many more
+--   AdminGiveItem { kind, id, count }  that many of any item, unopened crate or animal product, or
+--                         any tier of your bucket, well, lasso or boots in place of the one you have
+--                         (Config/AdminGifts.luau)
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
 --   AdminClearIndex {}    shows you an empty animal index (your animals stay)
@@ -66,6 +70,7 @@ local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local AnimalNav = require(ReplicatedStorage.Shared.AnimalNav)
 local Animals = require(ReplicatedStorage.Shared.Animals)
+local AdminGifts = require(ReplicatedStorage.Shared.Config.AdminGifts)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
@@ -88,6 +93,7 @@ local TravelService = require(script.Parent.TravelService)
 local Valleys = require(ReplicatedStorage.Shared.Valleys)
 local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
 local TutorialService = require(script.Parent.TutorialService)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 local AdminService = {}
 
@@ -296,6 +302,37 @@ local function addCoins(player: any)
 	PlayerData.get(player).coins += AdminService.COINS
 	return { ok = true, coins = AdminService.COINS }
 end
+
+local function setCoins(player: any, payload: any)
+	local coins = Net.check.int(payload.coins, 0, AdminGifts.MAX_COINS)
+	if not coins or (payload.add ~= nil and type(payload.add) ~= "boolean") then
+		return Net.fail("Bad request.")
+	end
+	local data = PlayerData.get(player)
+	data.coins = if payload.add then math.min(data.coins + coins, math.max(data.coins, AdminGifts.MAX_COINS)) else coins
+	return { ok = true, coins = data.coins }
+end
+
+local function giveItem(player: any, payload: any)
+	local kind, id = Net.check.string(payload.kind), Net.check.string(payload.id)
+	local count = Net.check.int(payload.count, 1, AdminGifts.MAX_COUNT)
+	local name = kind and id and AdminGifts.label(kind, id)
+	if not kind or not id or not count or not name then
+		return Net.fail("Bad request.")
+	end
+	local data = PlayerData.get(player)
+	if kind == "gear" then
+		local line, tier = AdminGifts.gear(id)
+		UpgradeService.setTier(player, line :: any, tier)
+		count = 1
+	else
+		local pile = if kind == "item" then data.inventory elseif kind == "crate" then data.crates else data.goods
+		pile[id] = (pile[id] or 0) + count
+	end
+	return { ok = true, name = name, count = count }
+end
+
+AdminService._give = giveItem -- for tests
 
 local function readyAnimals(player: any)
 	return { ok = true, noStateChange = true, count = FarmAnimalService.readyAll(player) }
@@ -705,6 +742,8 @@ function AdminService.start()
 	register("AdminBring", bring)
 	register("AdminClearAnimals", clearAnimals)
 	register("AdminAddCoins", addCoins)
+	register("AdminSetCoins", setCoins)
+	register("AdminGiveItem", giveItem)
 	register("AdminLevelUp", levelUp)
 	register("AdminReadyAnimals", readyAnimals)
 	register("AdminClearIndex", clearIndex)

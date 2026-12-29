@@ -170,7 +170,12 @@ local env = {
 	task = { delay = function(_, f)
 		f()
 	end, spawn = function(f)
-		f()
+		local ok, err = coroutine.resume(coroutine.create(f)) -- up to its first wait
+		if not ok then
+			table.insert(problems, err)
+		end
+	end, wait = function()
+		coroutine.yield()
 	end, defer = function() end },
 	TweenInfo = { new = function() end },
 	warn = function(...)

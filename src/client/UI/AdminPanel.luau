@@ -2,8 +2,9 @@
 -- to players the server lists as admins (src/server/Admins.luau); the server
 -- checks again on every action (src/server/Services/AdminService.luau).
 --   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
--- Pages 1 and 2 are here, the Spawn page in AdminSpawn, the Players page in AdminPlayers
--- and the Saves page in AdminSaves.
+-- Pages 1 and 2 are here, the Spawn page in AdminSpawn, the Items page in AdminItems, the Players
+-- page in AdminPlayers and the Saves page in AdminSaves.
+local AdminItems = require(script.Parent.AdminItems)
 local AdminPlayers = require(script.Parent.AdminPlayers)
 local AdminSaves = require(script.Parent.AdminSaves)
 local AreYouSure = require(script.Parent.AreYouSure)
@@ -26,7 +27,7 @@ local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local AdminPanel = {}
 
-local WIDTH = 296
+local WIDTH = 344 -- the tabs side by side
 local ROW, GAP = 32, 4 -- how high a button is, and what is between two
 local TOP = 54 + C.PANEL_SIGN
 local HALF = UDim2.new(0.5, -4, 0, ROW)
@@ -35,6 +36,7 @@ local SMALLER = 14 -- text on a half button that has more of it
 -- switch. Then the frame under the page.
 local ABOVE = TOP + 39 + 28 + GAP + ROW + GAP
 local BELOW = C.PANEL_EDGE + 4
+local LIST_OF = { [5] = 3, [8] = 7 } -- a list to choose from -> the page it belongs to
 local started = false
 
 function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
@@ -94,7 +96,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		for i, frame in pages do
 			frame.Visible = State.current.isAdmin and i == number
 			if tabs[i] then
-				tabs[i].setStyle(if i == number or (i == 3 and number == 5) then "gold" else "wood")
+				tabs[i].setStyle(if i == number or i == LIST_OF[number] then "gold" else "wood")
 			end
 		end
 		fit()
@@ -135,7 +137,8 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	end
 	local page1, page2 = newPage(1, "1"), newPage(2, "2")
 	local spawnPage, playersPage, animalList = newPage(3, "Spawn", 54), newPage(4, "Players", 62), newPage(5)
-	local savesPage = newPage(6, "Saves", 54)
+	local savesPage = newPage(6, "Saves", 50)
+	local itemsPage, itemList = newPage(7, "Items", 50), newPage(8)
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -402,6 +405,10 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	onShow[3] = AdminSpawn.build(spawnPage, animalList, function(choosing)
 		view.CanvasPosition = Vector2.zero
 		showPage(if choosing then 5 else 3)
+	end)
+	onShow[7] = AdminItems.build(itemsPage, itemList, function(choosing)
+		view.CanvasPosition = Vector2.zero
+		showPage(if choosing then 8 else 7)
 	end)
 	onShow[4] = AdminPlayers.build(playersPage, visit, bring, fit)
 	onShow[6] = AdminSaves.build(savesPage, fit)

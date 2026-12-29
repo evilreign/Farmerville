@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
+local Parts = require(script.Parent.AdminParts)
 local Viewport = require(script.Parent.Viewport)
 local Net = require(script.Parent.Parent.Net)
 
@@ -24,7 +25,7 @@ local AdminSpawn = {}
 
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
-local ROW, GAP = 32, 8
+local ROW = Parts.ROW
 local PREVIEW = 104
 local GROUP = "adminSpawn"
 local FINISHES = { "Ordinary", "Gold", "Diamond" }
@@ -78,83 +79,13 @@ local function variantsOf(species: string): { string }
 	return names
 end
 
-local function textBox(parent: Instance, props: { [string]: any }): TextBox
-	props.ClearTextOnFocus = false
-	props.MultiLine = false
-	props.ClipsDescendants = true
-	props.FontFace = Fonts.bodyBold
-	props.TextSize = 18
-	props.TextColor3 = Colors.woodText
-	props.PlaceholderColor3 = Colors.woodTextDim
-	props.BackgroundColor3 = Colors.paperInset
-	props.BackgroundTransparency = 0
-	props.BorderSizePixel = 0
-	props.Parent = parent
-	local box = C.make("TextBox", props)
-	Theme.corner(box, 8)
-	Theme.stroke(box, Colors.woodEdge, 2, 0)
-	return box
-end
-
 function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): () -> ()
-	local order = 0
-	local function line(name: string, height: number): Frame
-		order += 1
-		return C.frame({ Name = name, Size = UDim2.new(1, 0, 0, height), LayoutOrder = order, Parent = page })
-	end
-	-- Buttons side by side, as wide as each other. Returns their apis.
-	local function choices(name: string, texts: { string }, onClick: (number) -> ()): { any }
-		local row = line(name, ROW)
-		Theme.list(row, Enum.FillDirection.Horizontal, GAP)
-		local apis = {}
-		for i, text in texts do
-			local _, api = C.button({
-				Name = text,
-				text = text,
-				style = "wood",
-				art = true,
-				textSize = 15,
-				Size = UDim2.new(1 / #texts, -GAP * (#texts - 1) / #texts, 0, ROW),
-				LayoutOrder = i,
-				Parent = row,
-				onClick = function()
-					onClick(i)
-				end,
-			})
-			apis[i] = api
-		end
-		return apis
-	end
-	-- What is in the middle between two small buttons.
-	local function between(name: string, left: string, right: string, onStep: (number) -> ()): (Frame, { any })
-		local row = line(name, ROW)
-		local apis = {}
-		for i, text in { left, right } do
-			local _, api = C.button({
-				Name = if i == 1 then "Less" else "More",
-				text = text,
-				style = "wood",
-				art = true,
-				textSize = 20,
-				AnchorPoint = Vector2.new(i - 1, 0),
-				Position = UDim2.fromScale(i - 1, 0),
-				Size = UDim2.fromOffset(38, ROW),
-				Parent = row,
-				onClick = function()
-					onStep(i * 2 - 3)
-				end,
-			})
-			apis[i] = api
-		end
-		return row, apis
-	end
-
 	local variants: { string } = {}
 	local at, finish, size, count = 1, 1, 1, 1
 	local shownModel: string? = nil -- in the preview
 	local refresh: () -> ()
 
-	local preview = line("PreviewArea", PREVIEW)
+	local preview = Parts.line(page, 1, "PreviewArea", PREVIEW)
 	preview.ClipsDescendants = true
 	Theme.corner(preview, Theme.Radius.medium)
 	Viewport.backdrop(preview, Colors.leaf)
@@ -172,7 +103,6 @@ function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 			turnTo(true)
 		end,
 	})
-	order = 2
 
 	-- The next look before or after this one. A gold or diamond animal has lost its colour, so
 	-- then only one with a body of its own, such as the Bull, looks any different.
@@ -185,22 +115,22 @@ function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 		end
 		return at
 	end
-	local lookRow, lookArrows = between("Look", "<", ">", function(by)
+	local lookRow, lookArrows = Parts.between(page, 3, "Look", "<", ">", function(by)
 		at = nextLook(by)
 		refresh()
 	end)
 	local lookName = C.label({ Name = "LookName", Text = "", FontFace = Fonts.bodyBold, TextScaled = true, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 42, 0.5, 0), Size = UDim2.new(1, -84, 0, 18), Parent = lookRow })
 
-	local finishes = choices("Finishes", FINISHES, function(i)
+	local _, finishes = Parts.choices(page, 4, "Finishes", FINISHES, function(i)
 		finish = i
 		refresh()
 	end)
 
-	local sizeRow = between("Size", "-", "+", function(by)
+	local sizeRow = Parts.between(page, 5, "Size", "-", "+", function(by)
 		size = math.clamp(size + by * STEP, 1, AnimalInfo.MAX_SPAWN_SIZE)
 		refresh()
 	end)
-	local box = textBox(sizeRow, { Name = "SizeBox", Text = "", PlaceholderText = string.format("1 to %d", AnimalInfo.MAX_SPAWN_SIZE), TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(46, 2), Size = UDim2.new(1, -92, 1, -4) })
+	local box = Parts.textBox(sizeRow, { Name = "SizeBox", Text = "", PlaceholderText = string.format("1 to %d", AnimalInfo.MAX_SPAWN_SIZE), TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(46, 2), Size = UDim2.new(1, -92, 1, -4) })
 	box.FocusLost:Connect(function()
 		size = AdminSpawn.readSize(box.Text) or size
 		refresh()
@@ -212,11 +142,11 @@ function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 	for i, one in COUNTS do
 		countTexts[i] = if one == 1 then "Just 1" else tostring(one)
 	end
-	local sizes = choices("Sizes", sizeTexts, function(i)
+	local _, sizes = Parts.choices(page, 6, "Sizes", sizeTexts, function(i)
 		size = SIZES[i]
 		refresh()
 	end)
-	local counts = choices("Counts", countTexts, function(i)
+	local _, counts = Parts.choices(page, 7, "Counts", countTexts, function(i)
 		count = COUNTS[i]
 		refresh()
 	end)
@@ -230,7 +160,7 @@ function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 		font = Fonts.western,
 		textSize = 19,
 		Size = UDim2.new(1, 0, 0, ROW + 6),
-		LayoutOrder = order + 1,
+		LayoutOrder = 8,
 		Parent = page,
 		onClick = function()
 			-- A click here can come before the box has let go of what was typed.
@@ -303,72 +233,20 @@ function AdminSpawn.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 	local listed = false
 	local function fillList()
 		listed = true
-		local top = C.frame({ Name = "Top", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 1, Parent = list })
-		C.button({
-			Name = "Back",
-			text = "<",
-			style = "wood",
-			art = true,
-			textSize = 20,
-			Size = UDim2.fromOffset(38, ROW),
-			Parent = top,
-			onClick = function()
-				turnTo(false)
-			end,
-		})
-		local search = textBox(top, { Name = "Search", Text = "", PlaceholderText = "Search...", TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(46, 2), Size = UDim2.new(1, -48, 1, -4) })
-		Theme.padding(search, 0, 10, 0, 10)
-		local none = C.label({ Name = "None", Text = "No animal with that name.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 2, Parent = list })
-		local groups: { { title: GuiObject, rows: { { button: GuiObject, words: string } } } } = {}
-		local place = 2
+		local groups: { Parts.Section } = {}
 		for _, section in sections() do
-			place += 1
-			local group = {
-				title = C.label({ Name = "Zone", Text = section.title, FontFace = Fonts.western, TextSize = 17, TextColor3 = Colors.woodText, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = place, Parent = list }),
-				rows = {},
-			}
+			local rows = {}
 			for _, species in section.species do
-				place += 1
 				-- "silver" finds the Red Fox too, by the names of its looks.
 				local words = { AnimalInfo.speciesName(species) }
 				for _, variant in variantsOf(species) do
 					table.insert(words, AnimalInfo.label(variant))
 				end
-				local button = C.button({
-					Name = "Pick_" .. species,
-					text = AnimalInfo.speciesName(species),
-					style = "wood",
-					art = true,
-					textSize = 16,
-					Size = UDim2.new(1, 0, 0, ROW),
-					LayoutOrder = place,
-					Parent = list,
-					onClick = function()
-						choose(species)
-						turnTo(false)
-					end,
-				})
-				table.insert(group.rows, { button = button, words = string.lower(table.concat(words, "\n")) })
+				table.insert(rows, { id = species, name = AnimalInfo.speciesName(species), words = table.concat(words, "\n") })
 			end
-			table.insert(groups, group)
+			table.insert(groups, { title = section.title, rows = rows })
 		end
-		search:GetPropertyChangedSignal("Text"):Connect(function()
-			local wanted = string.lower(string.match(search.Text, "^%s*(.-)%s*$") or "")
-			local any = false
-			for _, group in groups do
-				local some = false
-				for _, row in group.rows do
-					row.button.Visible = string.find(row.words, wanted, 1, true) ~= nil
-					some = some or row.button.Visible
-				end
-				group.title.Visible = some
-				any = any or some
-			end
-			none.Visible = not any
-			if list.Visible then
-				turnTo(true)
-			end
-		end)
+		Parts.picker(list, groups, "No animal with that name.", choose, turnTo)
 	end
 
 	return function()
