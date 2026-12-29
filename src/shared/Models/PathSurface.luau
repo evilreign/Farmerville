@@ -5,6 +5,7 @@
 --   PathSurface.moves(id)               does it have moving parts, from its own model?
 --   PathSurface.apply(model, id, shape, rec, at)  draws a path of the farm; does nothing if it is drawn
 --                                       like that already
+--   PathSurface.still(model)            only the picture, for a preview
 --   PathSurface.covered(model)          for one that lies all under others
 --   PathSurface.alone(model, id, size)  draws one that touches nothing, for the shop and previews
 --   PathSurface.texture(piece, id, frame)  how the picture lies on a piece: offsets and turn in degrees
@@ -197,7 +198,7 @@ end
 local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: CFrame)
 	local model = pool.model
 	local cell = moves.cell
-	local at = if cell then home * CFrame.new(cell.x, if moves.shown then 0 else RAISE, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
+	local at = if cell then home * CFrame.new(cell.x, if moves.shown then 0 else RAISE + (moves.over or 0), cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
 	local parts, joints = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") then
@@ -361,7 +362,7 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 	local moves = shape.moves
 	if moves then
 		local cell = moves.cell
-		table.insert(words, if cell then from(cell.x, cell.z) else "-")
+		table.insert(words, if cell then from(cell.x, cell.z) .. string.format(" %.4f %.3f", (cell.yaw - rec.yaw) % (2 * math.pi), moves.over or 0) else "-")
 		for n, row in moves.rows or {} do
 			table.insert(words, if row then tostring(n) else "")
 		end
@@ -407,6 +408,27 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 				spot:SetAttribute(PathSurface.RUN, if far then math.round(far * 100) / 100 else false)
 			end
 		end
+	end
+end
+
+-- For a preview: only the picture of dragon scales. Half see-through, the bright embers under the model
+-- would shine through it, and its clip would light it up under your feet.
+function PathSurface.still(model: Model)
+	if not model:FindFirstChild("PathScale0A") then
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and (d.Name == "Glow" or d.Name == "Ember" or d.Name == "Body" or string.match(d.Name, "^PathScale%d")) then
+			d.Transparency = 1
+		end
+	end
+	model:RemoveTag("FV_Clips")
+	local ember = model:FindFirstChild("Ember")
+	local at = ember and ember:GetAttribute(HOME)
+	if at and not model:FindFirstChild("Surface") then
+		-- By itself it was only the model (PathShape.alone).
+		local shape = PathShape.alone(PathShape.sizeOf(SCALES))
+		draw(model, SCALES, shape, { x = 0, z = 0, yaw = 0 }, (ember :: BasePart).CFrame * (at :: CFrame):Inverse())
 	end
 end
 

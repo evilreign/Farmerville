@@ -206,7 +206,7 @@ type Entry = {
 	embers: { Attachment }?,
 	up: { BasePart }?, -- the dragon scales and embers that show now
 	upUntil: number?,
-	wave: boolean?, -- is the wave of a dragon path at it?
+	quiet: boolean?, -- does the clip not count, as somebody stands on it?
 }
 local entries: { [Model]: Entry } = {}
 local started = false
@@ -282,7 +282,7 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 			local rig = rigOf(model)
 			-- A new clip that isn't uploaded yet: the one that the model has by itself.
 			track = DecorClips.play(model) or (if rig and rig.idle ~= idle then DecorClips.play(model, rig.idle) else nil)
-			entry.track, entry.clip, entry.wave = track, idle :: any, nil
+			entry.track, entry.clip, entry.quiet = track, idle :: any, nil
 			if track and track.Length > 0 and not (rigOf(model) or {}).hides then
 				track.TimePosition = rng:NextNumber() * track.Length -- not all in step
 			end
@@ -343,10 +343,11 @@ local function waves(now: number, passed: number)
 			local stepped = entry.awake ~= nil or os.clock() < (entry.upUntil or 0)
 			local wave = entry.track.Length > 0 and PathMoves.isUp(at, now)
 			-- Between two waves the clip breathes. Without that the scales are flat again when somebody
-			-- has stepped off and they go.
-			if wave ~= entry.wave then
-				entry.wave = wave
-				entry.track:AdjustWeight(if wave then 1 else 0, 0)
+			-- has stepped off and they go. Never 0, and only then: the wave needs the whole clip.
+			local quiet = stepped and not wave
+			if quiet ~= (entry.quiet == true) then
+				entry.quiet = quiet
+				entry.track:AdjustWeight(if quiet then 0.01 else 1, 0)
 			end
 			lift(model, entry, stepped or wave, stepped)
 			local embers = entry.embers
