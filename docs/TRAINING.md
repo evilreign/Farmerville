@@ -223,11 +223,19 @@ ride's discs are already on their way down before the last one ends. Other playe
 
 ## Watching a race
 
-Obstacles exist only on the racer's own screen. Their rooster is also shown to everyone who isn't racing
-(`src/client/Training/RaceWatch.luau`); a racer sees only their own. The server puts the race's number,
-course and start time on the racer as Player attributes (`Race`, `RaceTier`, `RaceRolling`, `RaceBegan`), and
+Everyone who isn't racing also sees a racer's rooster, the obstacles they meet and, over their head, an arrow for every
+button they press (`src/client/Training/RaceWatch.luau`); a racer sees only their own. The obstacles are the real ones, put on
+the oval from the race's seed, for the three racers nearest the camera (one on a touch screen: `FULL`).
+The buttons are not sent to anyone. `RaceFollow.luau` works them out from how the character moves: a step sideways is Left or
+Right, and leaving the ground is Jump. It also says what was hit and which corn was taken. The server puts the race's number,
+course and start time on the racer as Player attributes (`Race`, `RaceTier`, `RaceSeed`, `RaceRolling`, `RaceBegan`), and
 each screen works out how far the rooster is with `RoosterRace.roosterAt`. The start time is
 corrected when the racer's steps come in late, so the rooster keeps its real distance to them.
+
+Over a bull that somebody else rides, the arrows to come drop towards the rider and burst as each buck lands
+(`WatchArrows.luau`). They follow from the ride's seed and speed. The row under them has a star for a buck that was ridden and an X
+for a missed one. It comes from the server (`RideMarks` on the station) with the rider's steps, so up to two seconds later.
+You don't see these while you ride yourself. `lune run tests/watch_runs/check.luau` checks all of it.
 
 ## How a round is checked
 

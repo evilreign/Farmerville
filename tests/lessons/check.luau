@@ -505,6 +505,7 @@ end
 do
 	local b = begin("speed")
 	local began = racer.attributes.RaceBegan
+	check("watchers know the course", racer.attributes.RaceSeed == b.seed)
 	pass(4)
 	ask("TrainPause", { token = b.token, tick = 30, on = true })
 	local at = racer.attributes.RacePaused
@@ -540,6 +541,7 @@ do
 	check("the server rides along", ask("TrainStep", { token = b.token, tick = mine.tick, inputs = inputs }).ok)
 	local pace = station.attributes.RidePace
 	local pos = (began + 3 + mine.tick / 30 - station.attributes.RideBegan - 3) * 30 * pace
+	check("and which bucks were ridden", station.attributes.RideMarks == "111", station.attributes.RideMarks)
 	check("watchers see it speed up, from where it is", math.abs(pace - 1.15) < 1e-9 and math.abs(pos - mine.pos) < 1.5, `{pace}, {pos} and {mine.pos}`)
 end
 
