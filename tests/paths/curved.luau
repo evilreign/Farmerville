@@ -131,10 +131,10 @@ for n = 1, #scenes do
 	local one = scenes[n]
 	if #one.paths > 1 then
 		table.insert(scenes, { name = one.name .. ", every other tile", paths = one.paths, loose = one.loose, which = function(i)
-			return i % 2 == 0
+			return i % 2 == 1
 		end })
-		table.insert(scenes, { name = one.name .. ", one tile", paths = one.paths, loose = one.loose, which = function(i)
-			return i == 3
+		table.insert(scenes, { name = one.name .. ", two tiles", paths = one.paths, loose = one.loose, which = function(i)
+			return i == 3 or i == #one.paths - 3
 		end })
 	end
 end
