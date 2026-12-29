@@ -600,6 +600,9 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   out a track that weighs less than 0.001, and together they may not weigh over 1. `Riding.reach` picks the size. Roblox may stretch how far they move the hips by the rider's
   HipHeight / 2; `src/client/Riding.luau` measures that and makes up for it. The seats must not move the hips. All made by `assets/animation/mount_r15.py`. Until they are uploaded a live
   game uses the bull rider's `Ride_Sit`.
+  Every client plays these clips itself on the other riders and passengers it sees, over the ones Roblox sends along
+  (`OVER` in `src/client/Riding.luau`): the animal is at another point of its stride on every screen, so the clips
+  that come in flickered against it.
 - Check: `lune run tests/riding/check.luau`.
 
 Click one of your animals for its panel. It closes once you walk about 30 studs away,
