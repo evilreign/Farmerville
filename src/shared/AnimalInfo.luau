@@ -588,6 +588,46 @@ AnimalInfo.SPECIES = {
 		growSeconds = 960,
 	},
 	-- World 2, zone 4 (Glowcap Forest)
+	Microraptor = {
+		space = 14,
+		maxWater = 70,
+		maxFood = 80,
+		waterPerHour = 20,
+		foodPerHour = 16,
+		growSeconds = 975,
+	},
+	Psittacosaurus = {
+		space = 20,
+		maxWater = 110,
+		maxFood = 120,
+		waterPerHour = 31,
+		foodPerHour = 25,
+		growSeconds = 990,
+	},
+	GlowcapStag = {
+		space = 30,
+		maxWater = 150,
+		maxFood = 165,
+		waterPerHour = 41,
+		foodPerHour = 33,
+		growSeconds = 1005,
+	},
+	Iguanodon = {
+		space = 48,
+		maxWater = 230,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1020,
+	},
+	Arthropleura = {
+		space = 32,
+		maxWater = 150,
+		maxFood = 170,
+		waterPerHour = 41,
+		foodPerHour = 34,
+		growSeconds = 1035,
+	},
 	-- World 2, zone 5 (Crystal Caverns)
 	Carbuncle = {
 		space = 12,
@@ -630,6 +670,46 @@ AnimalInfo.SPECIES = {
 		growSeconds = 1110,
 	},
 	-- World 2, zone 6 (Frozen Vault)
+	Leaellynasaura = {
+		space = 11,
+		maxWater = 55,
+		maxFood = 65,
+		waterPerHour = 17,
+		foodPerHour = 13,
+		growSeconds = 1125,
+	},
+	DireWolf = {
+		space = 20,
+		maxWater = 120,
+		maxFood = 140,
+		waterPerHour = 34,
+		foodPerHour = 30,
+		growSeconds = 1140,
+	},
+	WoollyRhino = {
+		space = 43,
+		maxWater = 180,
+		maxFood = 210,
+		waterPerHour = 50,
+		foodPerHour = 42,
+		growSeconds = 1155,
+	},
+	Yeti = {
+		space = 28,
+		maxWater = 150,
+		maxFood = 180,
+		waterPerHour = 42,
+		foodPerHour = 36,
+		growSeconds = 1170,
+	},
+	WoollyMammoth = {
+		space = 47,
+		maxWater = 225,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1185,
+	},
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
 	-- World 2, zone 9 (Golden City)

@@ -75,6 +75,16 @@ species.
 | Pulmonoscorpius | `Pulmonoscorpius_Black`, `Pulmonoscorpius_Amber`, `Pulmonoscorpius_Violet`, `Pulmonoscorpius_Sandy` | `Pulmonoscorpius_<Clip>` |
 | Ankylosaurus | `Ankylosaurus_Brown`, `Ankylosaurus_Slate`, `Ankylosaurus_Moss`, `Ankylosaurus_RedRock` | `Ankylosaurus_<Clip>` |
 | Kosmoceratops | `Kosmoceratops_Violet`, `Kosmoceratops_Rose`, `Kosmoceratops_Teal`, `Kosmoceratops_Sandy` | `Kosmoceratops_<Clip>` |
+| Microraptor | `Microraptor_NightBlue`, `Microraptor_ForestGreen`, `Microraptor_Rust`, `Microraptor_PaleMoss` | `Microraptor_<Clip>` |
+| Psittacosaurus | `Psittacosaurus_MossBrown`, `Psittacosaurus_LeafGreen`, `Psittacosaurus_Ochre`, `Psittacosaurus_DuskyRed` | `Psittacosaurus_<Clip>` |
+| Glowcap Stag | `GlowcapStag_MossGreen`, `GlowcapStag_MoonWhite`, `GlowcapStag_DarkBrown`, `GlowcapStag_BlueGlow` | `GlowcapStag_<Clip>` |
+| Iguanodon | `Iguanodon_FernGreen`, `Iguanodon_Brown`, `Iguanodon_Grey`, `Iguanodon_DarkStriped` | `Iguanodon_<Clip>` |
+| Arthropleura | `Arthropleura_RustBrown`, `Arthropleura_BlackAndGold`, `Arthropleura_MossGreen`, `Arthropleura_DarkRed` | `Arthropleura_<Clip>` |
+| Leaellynasaura | `Leaellynasaura_Brown`, `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice` | `Leaellynasaura_<Clip>` |
+| Dire wolf | `DireWolf_Grey`, `DireWolf_Rust`, `DireWolf_Black`, `DireWolf_Cream` | `DireWolf_<Clip>` |
+| Woolly rhino | `WoollyRhino_Brown`, `WoollyRhino_Ginger`, `WoollyRhino_Sandy`, `WoollyRhino_Dark` | `WoollyRhino_<Clip>` |
+| Yeti | `Yeti_Snow`, `Yeti_Smoke`, `Yeti_Rust`, `Yeti_Ice` | `Yeti_<Clip>` |
+| Woolly mammoth | `WoollyMammoth_Brown`, `WoollyMammoth_Ginger`, `WoollyMammoth_Dark`, `WoollyMammoth_Blond` | `WoollyMammoth_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -219,20 +229,38 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
+### The animals of Glowcap Forest (World 2, zone 4)
+
+Microraptor, psittacosaurus, glowcap stag, iguanodon and arthropleura: import the five files of those names from
+`assets/Animals/Combined/`, `GlowcapStag_Gold.glb` from `assets/Animals/` and `FarmPack_GoldWorld2Z4.glb` from
+`assets/Finishes/`, then run `sortImported()` and `sortAssets()`. Leave their `_Diamond.glb` files out for now: Alex is
+having the diamond look redesigned. The microraptor is feathered, after recreations Alex chose. The arthropleura's shine
+comes from a gloss map (`assets/textures/Arthropleura_Gloss.png`), which is inside its file. It has
+20 broad smooth plates instead of the real 28 to 32 knobbly ones: rows of small dark gaps and bumps upset people with trypophobia.
+
+### The Frozen Vault animals (World 2, zone 6)
+
+Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, and `FarmPack_GoldWorld2Z6.glb` from
+`assets/Finishes/`. Leave their `_Diamond.glb` files out for now: Alex is having the diamond look redesigned. They have no gold bodies: without
+their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
+`assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
+
 ### The Mine Entrance animals (World 2, zone 1)
 
 Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox.glb`, `BighornSheep.glb`, `Wolverine.glb` and `Cougar.glb` from
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in zones 1 to 6 of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### The animals of Crystal Caverns (World 2, zone 5)
 
 Carbuncle, caihong, pulmonoscorpius, ankylosaurus and kosmoceratops: import the five files of those names from
-`assets/Animals/Combined/`, the five `_Diamond.glb` files and `Carbuncle_Gold.glb` from `assets/Animals/`, and
-`FarmPack_GoldWorld2Z5.glb` from `assets/Finishes/`. Their zone is closed until its map is built; an admin can spawn them.
+`assets/Animals/Combined/`, `Carbuncle_Gold.glb` from `assets/Animals/` (no diamonds for now, their look is being redesigned), and
+`FarmPack_GoldWorld2Z5.glb` from `assets/Finishes/`. The caihong is feathered, after pictures Alex chose; the eyes of all
+five follow pictures of each animal (`gem_eyes.py`).
 The pulmonoscorpius is a hard shell in separate pieces with four pairs of legs; its rider sits ahead of the sting
 (`REARS` in `measure/seat.py`), and its gold and diamond come from
 `pulmonoscorpius.py --diamond`.
@@ -651,6 +679,12 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
 # World 2, zone 5: carbuncle (red_fox.py), pulmonoscorpius (gem_common.py), caihong, ankylosaurus, kosmoceratops (dino_common.py).
 /tmp/bvenv/bin/python assets/blender/caihong.py --preview
+# World 2, zone 4: microraptor, psittacosaurus, iguanodon (dino_common.py, w2z4_mesh.py), glowcap_stag (gem_common.py) and
+# arthropleura (zone8_common.py).
+/tmp/bvenv/bin/python assets/blender/iguanodon.py --preview
+# World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
+# their Blink, except the woolly rhino's: w2z6_blink.py
+/tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself

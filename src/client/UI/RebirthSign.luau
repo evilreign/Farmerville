@@ -1,6 +1,8 @@
 --!strict
--- The "Time to rebirth!" sign that pops up while you train (RebirthGuide.luau).
---   local sign = RebirthSign.show(onGo)
+-- The sign that pops up while you train and no XP counts any more (RebirthGuide.luau). It says
+-- "Time to rebirth!", or with `other` that this stat is maxed out and to train that one. It
+-- gives a hop every few seconds.
+--   local sign = RebirthSign.show(onGo, other?)
 --   sign.hide()
 --
 -- It stands to the left of the Rebirth button: clear of the race's and the bull's buttons
@@ -9,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local Levels = require(Shared.Config.Levels)
 local UIArt = require(Shared.Config.UIArt)
 
 local Art = require(script.Parent.Art)
@@ -19,10 +22,11 @@ local Theme = require(script.Parent.Theme)
 local RebirthSign = {}
 
 local CENTER = Enum.TextXAlignment.Center
+local HOP_EVERY = 2.5 -- seconds
 
 export type Sign = { hide: () -> () }
 
-function RebirthSign.show(onGo: () -> ()): Sign
+function RebirthSign.show(onGo: () -> (), other: Levels.Stat?): Sign
 	local gui, root = C.screen("FV_RebirthSign", 47) -- over the training screens, under their result card
 	-- All of it takes the tap: on a phone the gold button alone is too small for a thumb.
 	local sign = C.make("TextButton", {
@@ -43,18 +47,18 @@ function RebirthSign.show(onGo: () -> ()): Sign
 	if not Art.back(wood, UIArt.Kit.Sign, 0.3) then
 		Theme.woodSign(wood, 14)
 	end
-	C.icon(C.frame({ Name = "Picture", Size = UDim2.new(0, 90, 1, 0), ZIndex = 2, Parent = sign }), UIArt.Icons.Rebirth, "🔄", 64, 60)
-	C.label({ Name = "Title", Text = "Time to rebirth!", FontFace = Theme.Fonts.western, TextSize = 19, TextColor3 = Theme.Colors.woodText, TextXAlignment = CENTER, TextWrapped = false, Position = UDim2.fromOffset(92, 13), Size = UDim2.new(1, -122, 0, 28), ZIndex = 2, Parent = sign })
+	C.icon(C.frame({ Name = "Picture", Size = UDim2.new(0, 90, 1, 0), ZIndex = 2, Parent = sign }), if other == "speed" then UIArt.Icons.Boot elseif other then UIArt.Icons.Dumbbell else UIArt.Icons.Rebirth, if other then "⚡" else "🔄", 64, 60)
+	C.label({ Name = "Title", Text = if other then Levels.NAMES[Levels.OTHER[other]] .. " is maxed!" else "Time to rebirth!", FontFace = Theme.Fonts.western, TextSize = 19, TextColor3 = Theme.Colors.woodText, TextXAlignment = CENTER, TextWrapped = false, Position = UDim2.fromOffset(92, 13), Size = UDim2.new(1, -122, 0, 28), ZIndex = 2, Parent = sign })
 	C.button({
 		Name = "Go",
-		text = "Let's go",
+		text = if other then "Train " .. Levels.NAMES[other] else "Let's go",
 		style = "gold",
 		art = true,
 		font = Theme.Fonts.western,
-		textSize = 19,
+		textSize = if other then 17 else 19,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 31, 0, 45),
-		Size = UDim2.fromOffset(150, 42),
+		Size = UDim2.fromOffset(if other then 158 else 150, 42),
 		ZIndex = 3,
 		Parent = sign,
 		onClick = onGo,
@@ -75,6 +79,18 @@ function RebirthSign.show(onGo: () -> ()): Sign
 	end)
 
 	local shown = true
+	task.spawn(function()
+		while shown do
+			task.wait(HOP_EVERY)
+			if shown then
+				Theme.tween(scale, 0.16, { Scale = fit() * 1.1 })
+				task.wait(0.16)
+			end
+			if shown then
+				Theme.tween(scale, 0.4, { Scale = fit() }, Enum.EasingStyle.Bounce)
+			end
+		end
+	end)
 	return {
 		hide = function()
 			if not shown then

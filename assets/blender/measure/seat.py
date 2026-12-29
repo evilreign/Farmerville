@@ -40,7 +40,7 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
     'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
-    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1,
+    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25,
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
 REARS = {'Pulmonoscorpius': 1.1}  # nobody sits further back than this: the sting hangs there
