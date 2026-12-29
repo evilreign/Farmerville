@@ -152,7 +152,7 @@ hides the stone, `Show` and `Hide` change that for the next one, and the new pri
 `EmissiveStrength` and `Color` (`heats` in the rig). `clock` in the rig keeps all stones in step by the server's clock.
 
 After an import all twelve parts need `assets/textures/dino_stones_shine.png` as the `EmissiveMaskContent` of their SurfaceAppearance, which Studio leaves
-empty. The code sets the strength and the tint. Check: `lune run tests/dino_stones/check.luau`.
+empty. `sortAssets` sets it (`GLOW_PICTURES` in `Util/Assets.luau`) and prints on how many parts. The code sets the strength and the tint. Check: `lune run tests/dino_stones/check.luau`.
 
 ## Making it move
 

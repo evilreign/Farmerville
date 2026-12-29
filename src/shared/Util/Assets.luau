@@ -454,6 +454,33 @@ function Assets.splitPacks(from: Instance?): number
 	return made
 end
 
+-- Where the pictures of these models glow: Studio's import leaves that empty, and like AlphaMode it can
+-- only be set in Studio, not while the game runs.
+local GLOW_PICTURES: { [string]: string } = {
+	Item_land_dino_stones = "108222066541603", -- assets/textures/dino_stones_shine.png
+}
+
+local function setGlow(model: Instance)
+	local picture = GLOW_PICTURES[model.Name]
+	if not picture then
+		return
+	end
+	local set = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("SurfaceAppearance") then
+			local ok, err = pcall(function()
+				(d :: any).EmissiveMaskContent = (Content :: any).fromUri("rbxassetid://" .. picture)
+			end)
+			if ok then
+				set += 1
+			else
+				warn("[Farmerville] Set EmissiveMaskContent of " .. d:GetFullName() .. " to " .. picture .. " by hand:", err)
+			end
+		end
+	end
+	print(string.format("[Farmerville] %s glows on %d parts", model.Name, set))
+end
+
 function Assets.sortImported(from: Instance?): number
 	local source = from or workspace
 	Assets.splitPacks(source)
@@ -527,6 +554,7 @@ function Assets.sortImported(from: Instance?): number
 							end
 						end
 					end
+					setGlow(child)
 					child.Parent = dest
 					moved += 1
 					break
