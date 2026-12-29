@@ -103,6 +103,10 @@ ride 37 and 28. With Auto on and the same skill in both, the same tier of race a
 6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
 about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
 
+That is without the bull's hot streak (docs/TRAINING.md), which came later and puts the bull ahead of the race. A streak pays up to 50% more
+XP and also makes rides shorter. With Auto on, a simulated rider who hits 70% of the bucks gets 1.2 times the XP a minute
+from before, one who hits 85% 1.5 times, 95% 1.9 times, and one who never misses 2.25 times.
+
 `Levels.WORLD2_TIERS` switches the dearer levels past 300 on, now that runs and bulls 19 to 36 are in the game.
 
 From 300 on, runs and bulls 19 to 36 and boots and lassos 7 to 11 make up for what the levels cost. Past 850 a level costs 0.9%

@@ -18,9 +18,14 @@ Each step pays its XP as you finish it (up to 18% of a full ride), and holding o
 A Good press is worth 90% of a Perfect one, and a fall still pays for the bucks you rode in the step it cut short. So a
 rider who is a little late, or falls now and then, levels up about as fast as a runner of the same skill (`GOOD`, `STEP_SHARE` and `FINISH_SHARE` in `src/shared/Training/BullRide.luau`).
 
+Every buck you ride in a row makes the bull 5% faster and pays 5% more XP, up to 50% of both after ten. An early, wrong or
+missed press puts both back to normal. How far off a press may be stays the same in time, whatever the speed. With Auto on
+the streak goes on from ride to ride. From three in a row the screen says HOT STREAK, the grip bar's edge turns orange and flames come off
+the bull, which everybody sees. The numbers are `FASTER`, `MOST` and `HOT` in `BullRide.luau`. The stars on the result card don't count the extra.
+
 Every upgrade is a new bull. The first ones are plain ranch and rodeo bulls (a barrel, a straw bale, a tractor, a
 bison), then they get stranger, up to a dragon and a bull made of stars. World 2's are stranger still: some beat their wings, and some have crystals, slabs or rings turning round them (clips `Bull_Wings` and `Bull_Orbit`, on joints of their own). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
-the same ride from the seed and start time on the station part.
+the same ride from the seed, start time and speed (`RideSeed`, `RideBegan`, `RidePace`) on the station part.
 
 Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
 who turned on Reduced Motion. The bull gives a small moo on every buck (one of four, never the same twice running), a long one when it throws you,
@@ -229,7 +234,7 @@ corrected when the racer's steps come in late, so the rooster keeps its real dis
 The rules are in `src/shared/Training` (`Games.luau` lists them), in fixed steps of 1/30 s from a seed
 the server picks. The client sends which step each button was pressed on, a few times a second
 (`TrainStep`, sent by `Link.luau`). The server plays the same round from that and pays for the part
-of it (`share`, 0 to 1) that has been passed since the last time. It refuses steps that arrive sooner
+of it (`share`, 0 to 1, and up to 1.5 on the bull with a streak) that has been passed since the last time. It refuses steps that arrive sooner
 than they could be played. This stops made-up scores. It can't tell a person from a program that
 presses the buttons well.
 

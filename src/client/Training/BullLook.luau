@@ -9,7 +9,7 @@
 -- It also keeps the bulls alive when nobody rides (looking about, steaming), and
 -- when somebody else does, makes the bull buck under them: the server puts the
 -- ride's seed and start time on the station part, and the same rules
--- (Shared/Training/BullRide) say when it bucks.
+-- (Shared/Training/BullRide) say when it bucks. How fast it goes is there too (RidePace).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -143,7 +143,10 @@ local function follow(index: number, rig: BullRig.Rig)
 		end
 	end
 	local now = math.min(Workspace:GetServerTimeNow(), tonumber((part :: BasePart):GetAttribute("RidePaused")) or math.huge)
-	rig:follow(guest.show, (now - began - Config.COUNTDOWN) / Config.TICK)
+	local pace = tonumber((part :: BasePart):GetAttribute("RidePace")) or 1
+	guest.show.sim.pace = pace
+	rig:heat(pace - 1)
+	rig:follow(guest.show, (now - began - Config.COUNTDOWN) / Config.TICK * pace)
 	root.CFrame = rig:saddle(character)
 end
 
