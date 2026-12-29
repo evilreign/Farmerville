@@ -46,6 +46,15 @@ local UIArt = {
 		Decor = { id = "79348180088180", size = ICON },
 		Path = { id = "116076332681316", size = ICON },
 	} :: { [string]: Picture },
+	-- The emotes (assets/blender/emotes.py, assets/UI/Emotes): the HUD's button, and a card for each
+	Emotes = {
+		Emotes = { id = "75515639159656", size = Vector2.new(512, 512) },
+		Wave = { id = "91619047240879", size = Vector2.new(512, 512) },
+		SideStep = { id = "128085521893514", size = Vector2.new(512, 512) },
+		Chicken = { id = "79451671433420", size = Vector2.new(512, 512) },
+		Hoedown = { id = "73941710879715", size = Vector2.new(512, 512) },
+		Disco = { id = "117697498114378", size = Vector2.new(512, 512) },
+	} :: { [string]: Picture },
 	-- The words in the clouds (assets/blender/welcome_clouds.py, assets/UI/Sky; client WelcomeClouds.luau).
 	-- They stay out of the sky until all three have an id.
 	Sky = {

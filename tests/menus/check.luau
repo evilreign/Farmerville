@@ -1,5 +1,5 @@
 -- The menus that used to be white panels: the animal menu, placing an animal, the animal index,
--- the suggestion board, the changelog, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
+-- the suggestion board, the changelog, the emotes, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
 -- with the odds of a find, in the black bar over the chase's close-ups.
 --   lune run tests/menus/check.luau
 --   lune run tests/menus/check.luau out.json   also writes the screens for tests/build_screen/draw.js
@@ -273,6 +273,7 @@ local stubs = {
 		table.insert(asked, "Open " .. id)
 	end },
 	["src/client/Flight"] = { Changed = signal("Flight"), toggle = function() end, setAllowed = function() end },
+	["src/client/Chase/AnimationLibrary"] = none,
 	["src/client/UI/PhoneStats"] = none,
 	["src/client/UI/Notifications"] = none,
 	["src/client/UI/HeldKeys"] = { released = function(f)
@@ -492,7 +493,7 @@ local C = load("src/client/UI/Components")
 local Window = load("src/client/UI/Window")
 if process.args[1] then
 	local UIArt = load("src/shared/Config/UIArt")
-	for _, group in { UIArt.Icons, UIArt.Kit } do
+	for _, group in { UIArt.Icons, UIArt.Kit, UIArt.Emotes } do
 		for name, art in group do
 			art.id = name -- stands in for the number
 		end
@@ -1472,16 +1473,61 @@ do
 		loaded["src/client/UI/Hud"] = nil
 		load("src/client/UI/Hud").init({ onNews = function()
 			opened += 1
+		end, onEmotes = function()
+			opened += 10
 		end })
 		look(name, screen, { "FV_Hud" })
 		fire(find(playerGui.FV_Hud, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)
+		fire(find(playerGui.FV_Hud, "Emotes"), "Activated")
+		check(name .. ": and Emotes the emotes", opened == 11)
 		Menu.open()
 		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
 		Window.close()
 	end
 	playerGui.FV_Hud:Destroy()
 	stubs["src/client/UI/Hud"] = keep
+	on(PC)
+end
+
+---------------------------------------------------------------------------
+-- The emotes
+---------------------------------------------------------------------------
+do
+	local Menu, Emotes = load("src/client/UI/EmoteMenu"), load("src/client/Emotes")
+	local current, played, answer = nil, {}, nil
+	Emotes.current = function()
+		return current
+	end
+	Emotes.play = function(id)
+		table.insert(played, id)
+		return answer
+	end
+	Emotes.stop = function()
+		table.insert(played, "stop")
+	end
+	for name, screen in { emotes = PC, emotes_phone = PHONE, emotes_small_phone = SMALL, emotes_upright_phone = UPRIGHT } do
+		on(screen)
+		current = "disco"
+		Menu.toggle()
+		look(name, screen, { "FV_WindowDim", "FV_Windows" })
+		local root = playerGui.FV_Windows
+		local count = 0
+		for _, emote in Emotes.LIST do
+			count += if find(root, emote.id) then 1 else 0
+		end
+		check(name .. ": a wave and four dances", count == 5, count)
+		check(name .. ": the one you do says Stop", find(find(root, "disco"), "Label").Text == "Stop" and find(find(root, "wave"), "Label").Text == "Wave")
+		table.clear(played)
+		fire(find(root, "wave"), "Activated")
+		check(name .. ": a card closes the menu and starts it", not Window.isOpen() and played[1] == "wave" and #played == 1)
+	end
+	Menu.toggle()
+	fire(find(playerGui.FV_Windows, "disco"), "Activated")
+	check("emotes: the one you do stops", played[#played] == "stop")
+	Menu.toggle()
+	Menu.toggle()
+	check("emotes: C closes it again", not Window.isOpen())
 	on(PC)
 end
 

@@ -1,10 +1,10 @@
--- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
+-- The always-on HUD: coins with the Emotes button beside them, Speed and Strength levels (LevelBars), the button dock (Inventory /
 -- Market / My Farm / Animal Index), Rebirth, News, Shop and Trade on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onNews, onDevCoins })
+--   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onNews, onEmotes, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -261,6 +261,26 @@ function Hud.init(handlers: { [string]: any })
 	LevelBars.star(coinRow, 3)
 	local setLevelsBeside = LevelBars.mount(topLeft, 2)
 
+	-- The wave and the dances: only the picture, so it fits on a phone too.
+	local emotes = C.button({
+		Name = "Emotes",
+		text = "",
+		style = "wood",
+		radius = 14,
+		Size = UDim2.fromOffset(56, 56),
+		LayoutOrder = 4,
+		Parent = coinRow,
+		onClick = function()
+			if handlers.onEmotes then
+				handlers.onEmotes()
+			end
+		end,
+	})
+	C.icon(emotes, UIArt.Emotes.Emotes, "👋", 28, 48)
+	if not isTouch() then
+		C.keyHint("C", { Name = "KeyHint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -6), ZIndex = 3, Parent = emotes })
+	end
+
 	---------------------------------------------------------------------------
 	-- Dev button (Studio only)
 	---------------------------------------------------------------------------
@@ -271,7 +291,7 @@ function Hud.init(handlers: { [string]: any })
 		font = Fonts.western,
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 4,
+		LayoutOrder = 5,
 		Parent = coinRow,
 	})
 	devButton.Visible = false

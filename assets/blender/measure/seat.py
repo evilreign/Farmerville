@@ -34,16 +34,24 @@ from glb import GLB, quat_mat
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 FILES = os.path.join(ROOT, 'assets', 'Animals', 'Combined')
 CLIPS = os.path.join(ROOT, 'src', 'server', 'AnimalClipData')
-SHARE = 0.3
-SHARES = {  # the middle of its back is somewhere else on these; below 0 is behind the hips
-    'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.2, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.25,
-    'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
-    'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
+SHARE = 0.6
+SHARES = {  # somewhere else on these; below 0 is behind the hips
+    # The neck rises sooner, and a rider's hands would be in it.
+    'Horse': 0.42, 'Zebra': 0.38, 'Donkey': 0.32, 'Llama': 0.3, 'Gazelle': 0.25, 'Giraffe': 0.55, 'GlowcapStag': 0.35, 'IrishElk': 0.35,
+    'Goat': 0.4, 'Procoptodon': 0.25, 'Gorilla': 0.35, 'Griffin': 0.3, 'Brachiosaurus': 0.3, 'Quetzalcoatlus': 0.3,
+    'Psittacosaurus': 0.45, 'Leaellynasaura': 0.35, 'Microraptor': 0.35, 'Velociraptor': 0.3, 'Utahraptor': 0.5, 'Carbuncle': 0.45, 'Compsognathus': 0.45,
+    # A big head, horns or a frill right in front of them.
+    'Baboon': 0.3, 'Macaque': 0.35, 'Lemur': 0.35, 'Koala': 0.3, 'Meerkat': 0.35, 'Rabbit': 0.3, 'Frog': 0.3, 'TreeFrog': 0.45,
+    'Protoceratops': 0.35, 'Kosmoceratops': 0.5, 'BighornSheep': 0.45, 'RedFox': 0.45, 'Sloth': 0.4, 'Lion': 0.55,
+    'Buffalo': 0.5,  # on top of its hump
+    'Kentrosaurus': 0.1, 'Stegosaurus': 0.3,  # behind the spikes on its shoulders, between two plates
     'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
-    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25, 'Pteranodon': 0,
     'Concavenator': 0.92,  # in front of the hump
     'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
-    'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
+    'Yeti': -0.25,
+    'Pteranodon': 0.24,  # behind the tip of its crest, and the skin of its arms
+    # Birds: their back is behind the hips.
+    'Dodo': -0.3, 'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
 LAST = {'Spinosaurus': 0.87, 'Concavenator': 0.84}  # the last place to sit, where the back goes on but not for people: a sail, a hump
 REARS = {'Pulmonoscorpius': 1.1}  # nobody sits further back than this: the sting hangs there
@@ -54,7 +62,7 @@ SMALLEST = 0.1  # size to look at
 EDGE = 0.25  # the last place on its back, studs before its rump falls away
 LEGS_AHEAD = 2.4  # studs in front of a rider that their feet are in Mount_Front
 WIDEST = 2.2  # studs, half an animal that anybody can straddle
-CRESTED = {'Pteranodon'}  # its crest hangs over its back: not part of what a rider sits on or puts their legs over
+CRESTED = {'Pteranodon'}  # its crest hangs over its back, and its wings stand beside it: not part of what a rider sits on or straddles
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
 
 
@@ -112,10 +120,12 @@ class Animal:
         self.size = hi - lo
         self.rest = self.game(P)
         self.backs = m['I']  # the triangles that can be its back
+        self.trunk = self.rest  # what a rider's legs go round
         if self.species in CRESTED:
             bone = np.array(m['jn'])[m['J'][np.arange(len(P)), m['W'].argmax(1)]]
             crest = (bone == 'Head') & (self.rest[:, 2] > self.at('Head')[2] + 0.15)
             self.backs = m['I'][~crest[m['I']].all(1)]
+            self.trunk = self.rest[~np.char.startswith(bone.astype(str), 'Wing') & ~np.char.startswith(bone.astype(str), 'LegF')]
 
     def game(self, P):
         return P @ self.to[:3, :3].T + self.to[:3, 3]
@@ -166,7 +176,7 @@ class Animal:
 
     def half_width(self, z, y):
         """Half its width at z, from y down to a leg's length under it."""
-        P = self.rest
+        P = self.trunk
         near = (abs(P[:, 2] - z) < 0.12 * self.size[2]) & (P[:, 1] < y) & (P[:, 1] > y - 1.6)
         return float(abs(P[near, 0]).max()) if near.any() else 0.0
 

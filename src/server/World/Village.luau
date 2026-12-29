@@ -1,7 +1,7 @@
 -- The Farmerville countryside village (round 3).
 --
 -- Runs after Terrain.build and Nature.build, before the market and the plots.
--- Everything here dresses the six winding dirt paths (WorldLayout.PATHS,
+-- Everything here dresses the winding dirt paths (WorldLayout.PATHS,
 -- painted into the terrain by Terrain.luau), the market lane ring and the
 -- countryside between the market and the farm plots:
 --
@@ -11,10 +11,12 @@
 --   * Plot fronts: a sandy connector from each path start to the claim edge
 --     (~26 studs), a timber farm gate with a "Plot N" sign just outside the
 --     claim, a mailbox.
---   * About a dozen filler buildings with no gameplay purpose (cottages,
---     windmill, shed, greenhouse, well, hay barn, orchard, vegetable garden,
---     beehive garden), each facing a path and linked to it by a
---     stepping-stone footpath. Buildings are sized for a 5-stud Roblox
+--   * About a dozen filler buildings with no gameplay purpose. The low ones
+--     (vegetable garden, greenhouse, beehive garden, well) stand between the market
+--     and the plots, each facing a path and linked to it by a stepping-stone
+--     footpath. The tall ones (cottages, windmill, hay barn, orchard, shed) stand
+--     behind the gaps between the farms, out of the farms' view of each other
+--     (WorldLayout.GAP_SPOTS). Buildings are sized for a 5-stud Roblox
 --     player (a cottage door is about 8 studs tall): see BUILDING_SCALE.
 --   * Trees, bushes, flowers, rocks and lamps come from imported assets via
 --     Shared.Util.Assets. If an asset category is not imported yet, nothing
@@ -43,6 +45,8 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WL = require(Shared.Config.WorldLayout)
+local LongCourse = require(Shared.Training.LongCourse)
+local TrainingLayout = require(Shared.Config.TrainingLayout)
 local PlotSign = require(script.Parent.PlotSign)
 
 local Village = {}
@@ -63,6 +67,8 @@ local UP = Vector3.yAxis
 local SEED = 52817
 -- Scales the amount of small path dressing (plants, props, edge stones).
 local DENSITY = 1
+Village.SCENES = 46 -- little scenes on the land between the market and the farms, at most
+local RACE_CLEAR = TrainingLayout.RAIL_OFFSET + 6 -- studs from the middle of the chicken race's course to a building
 
 local MAT = {
 	Smooth = Enum.Material.SmoothPlastic,
@@ -394,6 +400,9 @@ local function plant(category: string, pos: Vector3, height: number, rng: Random
 	-- Plot claims (+ margin and front approach) and the market (+ margin)
 	-- never get nature.
 	if WL.inKeepOut(x, z, r) then
+		return nil
+	end
+	if category ~= "Flowers" and TrainingLayout.nearArena(x, z) then
 		return nil
 	end
 	if category == "Trees" and WL.distanceToPath(x, z, 40) < 4 then
@@ -1050,7 +1059,9 @@ local function plotGate(plot, _path, rng: Random)
 	local new = PlotSign.ready()
 	local gate: Model
 	if new then -- assets/blender/plot_gate.py
-		gate = PlotSign.spawn(gcf, plot.id, F.gates)
+		-- Half a turn, as PlotSign.swap left the gates in the published place: after each
+		-- bake they had to be turned round by hand.
+		gate = PlotSign.spawn(gcf * ANG(0, pi, 0), plot.id, F.gates)
 		HALFW = 11 -- flowers grow along its wings, so it needs none of ours
 	elseif ranch then
 		-- The ranch gate made in Blender (assets/blender/market.py,
@@ -1751,6 +1762,90 @@ end
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
+-- Where a path's signpost goes when there is no room for it where the path meets the lane:
+-- beside the path, the first free spot on the way out.
+local function signSpotFurtherOut(line: Line, free: (number, number) -> boolean): Vector3?
+	for back = 8, 46, 2 do
+		local c, d = lineAt(line, line.len - back), lineDir(line, line.len - back)
+		local n = leftOf(d)
+		for _, side in { 1, -1 } do
+			local off = side * (line.width / 2 + 2.4)
+			local x, z = c.X + n.X * off, c.Y + n.Z * off
+			if WL.distanceToPath(x, z, 60) > 1.2 and clearAt(x, z, 1.2, nil) and not WL.hidesArrow(x, z, 9.5) and free(x, z) then
+				return gp(x, z)
+			end
+		end
+	end
+	return nil
+end
+
+-- Puts up the signposts at the market that are missing in a world that was baked without them.
+-- What stands there now is left where it is.
+function Village.ensureSignposts(world: Instance?): number
+	local root = world or Workspace:FindFirstChild("World")
+	local village = root and root:FindFirstChild("Village")
+	local signs, plants = village and village:FindFirstChild("Signposts"), village and village:FindFirstChild("Plants")
+	if not (root and signs and plants) then
+		return 0
+	end
+	resolveTerrain()
+	local count = 0
+	for i, path in WL.PATHS do
+		local line = makeLine(path.points, path.width, false, path.plot, i)
+		local e = line.pts[#line.pts]
+		local here = false
+		for _, sign in signs:GetChildren() do
+			if sign.Name == "Signpost" and sign:IsA("Model") then
+				-- Each belongs to the path it stands beside.
+				local at = sign:GetPivot().Position
+				local own, near = nil, 50
+				for _, other in WL.PATHS do
+					local last = other.points[#other.points]
+					local d = (V2(at.X, at.Z) - last).Magnitude
+					if d < near then
+						own, near = other, d
+					end
+				end
+				here = here or own == path
+			end
+		end
+		if here then
+			continue
+		end
+		local around = {}
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Root" then
+				local p, size = d.CFrame.Position, d.Size
+				-- Not crowns overhead, nor what lies flat on the ground.
+				if (V2(p.X, p.Z) - e).Magnitude < 70 + size.Magnitude / 2 and size.Y > 0.5 and size.Magnitude < 60
+					and p.Y - size.Y / 2 < ground(p.X, p.Z) + 8 and p.Y + size.Y / 2 > ground(p.X, p.Z) + 0.5 then
+					table.insert(around, d)
+				end
+			end
+		end
+		local at = signSpotFurtherOut(line, function(x, z)
+			for _, d in around do
+				local q = d.CFrame:PointToObjectSpace(V3(x, d.CFrame.Position.Y, z))
+				local dx, dz = max(abs(q.X) - d.Size.X / 2, 0), max(abs(q.Z) - d.Size.Z / 2, 0)
+				if dx * dx + dz * dz < 1.6 * 1.6 then
+					return false
+				end
+			end
+			return true
+		end)
+		if at then
+			F.signs, F.plants = signs, plants
+			local up = lineAt(line, line.len - 30)
+			signpost(at, { { dir = V3(-e.X, 0, -e.Y), text = "Market" }, { dir = V3(up.X - e.X, 0, up.Y - e.Y), text = "Plot " .. path.plot } }, Random.new(SEED + 3 + i))
+			count += 1
+		end
+	end
+	if count > 0 then
+		print(string.format("[Farmerville] Put up %d missing signposts at the market", count))
+	end
+	return count
+end
+
 function Village.build(parent: Instance?): Folder
 	local root = Build.folder("Village", nil)
 	resolveTerrain()
@@ -1845,6 +1940,11 @@ function Village.build(parent: Instance?): Folder
 		end
 	end
 
+	for _, list in { WL.PORTAL_SIGNS, WL.CHICKEN_RUN_SIGNS } do -- World/PortalSign puts these up later
+		for _, sign in list do
+			occAdd(sign.x, sign.z, 6)
+		end
+	end
 	-- 4. Junction signposts and lamps.
 	do
 		local rng = Random.new(SEED + 3)
@@ -1924,7 +2024,7 @@ function Village.build(parent: Instance?): Folder
 						local a = baseAng + (if k % 2 == 0 then 1 else -1) * (pi / 3 + floor(k / 2) * pi / 6)
 						local x, z = e.X + cos(a) * r, e.Y + sin(a) * r
 						local dp = WL.distanceToPath(x, z, 60)
-						if dp > 1.2 and dp < 5 and clearAt(x, z, 1.2, nil) and occFree(x, z, 1.6) then
+						if dp > 1.2 and dp < 5 and clearAt(x, z, 1.2, nil) and occFree(x, z, 1.6) and not WL.hidesArrow(x, z, 7) then
 							if not placedSign then
 								signpost(gp(x, z), arrows, rng)
 								placedSign = true
@@ -1950,6 +2050,14 @@ function Village.build(parent: Instance?): Folder
 						break
 					end
 				end
+				if not placedSign then
+					local at = signSpotFurtherOut(line, function(x, z)
+						return occFree(x, z, 1.6)
+					end)
+					if at then
+						signpost(at, arrows, rng)
+					end
+				end
 			end
 		end
 	end
@@ -1959,7 +2067,7 @@ function Village.build(parent: Instance?): Folder
 		local rng = Random.new(SEED + 4)
 		local SPACING = 70
 		local function lampOK(x: number, z: number): boolean
-			if not clearAt(x, z, 1.2, 0.4) or not occFree(x, z, 1.4) then
+			if not clearAt(x, z, 1.2, 0.4) or not occFree(x, z, 1.4) or WL.hidesArrow(x, z, 5) then
 				return false
 			end
 			for _, l in lamps do
@@ -2045,39 +2153,39 @@ function Village.build(parent: Instance?): Folder
 		end
 	end
 
-	-- 7. Filler buildings between the market and the plots, each facing a path.
-	do
-		local rng = Random.new(SEED + 7)
-		local samples: { [number]: { Vector2 } } = {}
-		for _, line in lines do
-			local s = 0
-			while s <= line.len do
-				local p = lineAt(line, s)
-				local k = occKey(floor(p.X / 64), floor(p.Y / 64))
-				samples[k] = samples[k] or {}
-				table.insert(samples[k], p)
-				s += 5
-			end
+	local samples: { [number]: { Vector2 } } = {}
+	for _, line in lines do
+		local s = 0
+		while s <= line.len do
+			local p = lineAt(line, s)
+			local k = occKey(floor(p.X / 64), floor(p.Y / 64))
+			samples[k] = samples[k] or {}
+			table.insert(samples[k], p)
+			s += 5
 		end
-		local function nearestPathPoint(x: number, z: number): Vector2?
-			local best, bd = nil, math.huge
-			local cx, cz = floor(x / 64), floor(z / 64)
-			for ix = cx - 2, cx + 2 do
-				for iz = cz - 2, cz + 2 do
-					local b = samples[occKey(ix, iz)]
-					if b then
-						for _, p in b do
-							local d = (p.X - x) ^ 2 + (p.Y - z) ^ 2
-							if d < bd then
-								bd, best = d, p
-							end
+	end
+	local function nearestPathPoint(x: number, z: number): Vector2?
+		local best, bd = nil, math.huge
+		local cx, cz = floor(x / 64), floor(z / 64)
+		for ix = cx - 2, cx + 2 do
+			for iz = cz - 2, cz + 2 do
+				local b = samples[occKey(ix, iz)]
+				if b then
+					for _, p in b do
+						local d = (p.X - x) ^ 2 + (p.Y - z) ^ 2
+						if d < bd then
+							bd, best = d, p
 						end
 					end
 				end
 			end
-			return best
 		end
+		return best
+	end
 
+	-- 7. Filler buildings between the market and the plots, each facing a path.
+	do
+		local rng = Random.new(SEED + 7)
 		local function footpath(from: Vector3, to: Vector2)
 			local a = V2(from.X, from.Z)
 			local dv = to - a
@@ -2107,10 +2215,9 @@ function Village.build(parent: Instance?): Folder
 			end
 		end
 
-		local plan = {
-			"windmill", "cottage", "orchard", "cottage", "vegetables", "greenhouse",
-			"haybarn", "beehives", "well", "shed", "cottage",
-		}
+		-- Behind the gaps between the farms, one each, and near the paths.
+		local behind = { "windmill", "cottage", "orchard", "cottage", "haybarn", "cottage", "shed" }
+		local plan = { "vegetables", "greenhouse", "beehives", "vegetables", "well", "vegetables" }
 		-- Candidate grid in the band between the market and the plots.
 		local candidates = {}
 		local STEP = 10
@@ -2137,6 +2244,11 @@ function Village.build(parent: Instance?): Folder
 		local placedList = {}
 		local function siteOK(c, kind): boolean
 			local rad0 = kind.radius
+			-- Not on the way of the chicken race (Shared/Training/LongCourse).
+			local _, offset = LongCourse.nearest(c.x, c.z)
+			if abs(offset) < rad0 + RACE_CLEAR then
+				return false
+			end
 			if c.dPlot < rad0 + 12 or c.dPath < rad0 + 6 then
 				return false
 			end
@@ -2161,7 +2273,7 @@ function Village.build(parent: Instance?): Folder
 
 		local function placeStructure(kindName: string, c): Model?
 			local kind = KINDS[kindName]
-			local np = nearestPathPoint(c.x, c.z)
+			local np = if c.behind then V2(0, 0) else nearestPathPoint(c.x, c.z)
 			if not np then
 				return nil
 			end
@@ -2241,13 +2353,17 @@ function Village.build(parent: Instance?): Folder
 			-- Stepping-stone footpath from the front to the path edge.
 			local frontPt = cf * V3(0, 0, -(kind.hz + 2.5))
 			local dir2 = V2(np.X - frontPt.X, np.Y - frontPt.Z)
-			if dir2.Magnitude > 1 then
+			if dir2.Magnitude > 1 and not c.behind then
 				local target = np - dir2.Unit * (WL.PATH_WIDTH / 2 - 0.5)
 				footpath(frontPt, target)
 			end
 			return m
 		end
 
+		for i, spot in WL.GAP_SPOTS do
+			placeStructure(behind[(i - 1) % #behind + 1], { x = spot.x, z = spot.z, behind = true })
+			Build.throttle(2)
+		end
 		for _, kindName in plan do
 			local kind = KINDS[kindName]
 			local best, bestScore = nil, math.huge
@@ -2263,9 +2379,6 @@ function Village.build(parent: Instance?): Folder
 							score += (260 - dd) * 0.3
 						end
 					end
-					if kindName == "windmill" then
-						score -= ground(c.x, c.z) * 6
-					end
 					if score < bestScore then
 						best, bestScore = c, score
 					end
@@ -2279,6 +2392,236 @@ function Village.build(parent: Instance?): Folder
 
 		root:SetAttribute("FillerBuildings", placed)
 		root:SetAttribute("NatureObstacles", #trunks)
+	end
+
+	-- 7b. Little scenes on the open land between the market and the farms, and round the
+	-- chicken run. All of it is low, so that the farms still see each other over it. The
+	-- only trees stand close behind the chicken run, about as high as its roofs.
+	do
+		local rng = Random.new(SEED + 12)
+		local bushes: { Vector3 } = {}
+		local nature_ = natureFolder and natureFolder:FindFirstChild("Bushes")
+		for _, b in if nature_ then nature_:GetChildren() else {} do
+			table.insert(bushes, (b :: any):GetPivot().Position)
+		end
+		-- Room for a thing of radius r?
+		local function free(x: number, z: number, r: number): boolean
+			if not clearAt(x, z, r, 2.5) or not occFree(x, z, r) or nearTrunk(x, z, r - 3) or WL.hidesArrow(x, z, r + 3) then
+				return false
+			end
+			for _, b in bushes do
+				if (b.X - x) ^ 2 + (b.Z - z) ^ 2 < (r + 2.5) ^ 2 then
+					return false
+				end
+			end
+			return true
+		end
+		-- Puts one thing at (x, z) in the scene's frame, if there is room for it.
+		local function put(g: CFrame, x: number, z: number, r: number, make: (CFrame) -> ())
+			local p = g * V3(x, 0, z)
+			if free(p.X, p.Z, r) then
+				make(CF(gp(p.X, p.Z)) * g.Rotation)
+				occAdd(p.X, p.Z, r)
+			end
+		end
+		local function flowers(g: CFrame, x: number, z: number, count: number, spread: number, kind: string?)
+			for _ = 1, count do
+				local a, d = rng:NextNumber(0, 2 * pi), sqrt(rng:NextNumber()) * spread
+				put(g, x + cos(a) * d, z + sin(a) * d, 0.7, function(at)
+					plant("Flowers", at.Position, rng:NextNumber(1.6, 2.4), rng, kind)
+				end)
+			end
+		end
+		local function bush(g: CFrame, x: number, z: number)
+			put(g, x, z, 2.4, function(at)
+				plant("Bushes", at.Position, rng:NextNumber(3, 4), rng)
+			end)
+		end
+		local function rock(g: CFrame, x: number, z: number, h: number, kind: string?)
+			put(g, x, z, h * 0.6, function(at)
+				plant("Rocks", at.Position, h, rng, kind, h * 0.18)
+			end)
+		end
+		local function bale(g: CFrame, x: number, z: number)
+			put(g, x, z, 1.9, function(at)
+				prop("HayBale", at * ANG(0, pi / 2 + rng:NextNumber(-0.25, 0.25), 0), rng)
+			end)
+		end
+		local function thing(kind: string, g: CFrame, x: number, z: number, r: number, turn: number?)
+			put(g, x, z, r, function(at)
+				prop(kind, at * ANG(0, turn or rng:NextNumber(0, pi), 0), rng)
+			end)
+		end
+		local function slimTree(g: CFrame, x: number, z: number, height: number, kind: string)
+			put(g, x, z, 3, function(at)
+				plant("Trees", at.Position, height, rng, kind)
+			end)
+		end
+		local function fence(g: CFrame, corners: { { number } })
+			local pts: { Vector3 | false } = {}
+			for i = 1, #corners - 1 do
+				local a, b = corners[i], corners[i + 1]
+				local steps = max(1, floor(sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2) / 5.5 + 0.5))
+				for k = if i == 1 then 0 else 1, steps do
+					local p = g * V3(a[1] + (b[1] - a[1]) * k / steps, 0, a[2] + (b[2] - a[2]) * k / steps)
+					table.insert(pts, if clearAt(p.X, p.Z, 0.6, 2) and not nearTrunk(p.X, p.Z, -2) then gp(p.X, p.Z) else false)
+				end
+			end
+			railFence(F.fences, "RailFence", pts, rng)
+		end
+
+		local scenes: { (CFrame) -> () } = {
+			function(g) -- a field where the hay has just been baled
+				for i = -1, 1 do
+					for k = -1, 1 do
+						bale(g, i * 6.5 + rng:NextNumber(-1, 1), k * 6 + rng:NextNumber(-1, 1))
+					end
+				end
+				thing("Cart", g, 12.5, 2, 3.4)
+				fence(g, { { -12, -10 }, { -12, 11 }, { 5, 11 } })
+			end,
+			function(g) -- a flower meadow
+				flowers(g, 0, 0, 22, 9, "Poppy")
+				flowers(g, 9, 5, 14, 6, "Cornflower")
+				flowers(g, -8, 6, 14, 6, "Daisy")
+				bush(g, 12, -5)
+				bush(g, -12, -3)
+				rock(g, 2, 12, 2.4)
+			end,
+			function(g) -- a paddock
+				fence(g, { { -4, -10 }, { -11, -10 }, { -11, 10 }, { 11, 10 }, { 11, -10 }, { 4, -10 } })
+				thing("Trough", g, -4, 5, 2.6, 0)
+				bale(g, 6, 5)
+				bale(g, 6, 1.4)
+				thing("MilkChurn", g, -8, -6, 0.9)
+				thing("MilkChurn", g, -6.4, -6.6, 0.9)
+				flowers(g, 0, -13, 8, 4)
+			end,
+			function(g) -- a rock garden
+				rock(g, 0, 0, 5)
+				rock(g, 5.5, 2.5, 3)
+				rock(g, -4.5, 4, 2.6)
+				bush(g, -7, -2)
+				bush(g, 3, 8)
+				bush(g, 9, -3)
+				flowers(g, 1, -5, 12, 5, "Lavender")
+				flowers(g, -6, 9, 10, 4, "Tulip")
+			end,
+			function(g) -- somewhere to sit
+				thing("Bench", g, -4.5, 0, 2.8, 0)
+				thing("Bench", g, 4.5, 0, 2.8, 0)
+				put(g, 0, 0.2, 1.2, function(at)
+					flowerPot(at, rng, 1.2)
+				end)
+				bush(g, -9, 5)
+				bush(g, 9, 5)
+				flowers(g, 0, 7, 16, 6)
+			end,
+			function(g) -- the harvest, ready to be fetched
+				thing("Cart", g, 0, 0, 3.4, 0.3)
+				for i = 0, 3 do
+					thing("Crate", g, -8 + i * 0.4, -5 + i * 3.1, 1.6, 0.2 * i)
+				end
+				thing("Barrel", g, 6.5, -3, 1.3)
+				thing("Barrel", g, 8.6, -1, 1.3)
+				bale(g, 6, 4)
+				bush(g, -4, 9)
+				flowers(g, 5, 10, 10, 4, "Buttercup")
+			end,
+		}
+
+		-- Round the chicken run: along the backs of its stands, and its fence at the front.
+		local track = TrainingLayout.TRACK_CFRAME
+		do
+			local reach = TrainingLayout.TURN_RADIUS + TrainingLayout.ARENA_OFFSET + 19.5
+			local half = TrainingLayout.STRAIGHT / 2
+			local line = {}
+			for i = 0, 20 do -- from beside one tower, round the back, to beside the other
+				local a = -pi / 5 + i / 20 * (pi + 2 * pi / 5)
+				table.insert(line, V2((if cos(a) > 0 then half else -half) + cos(a) * reach, sin(a) * reach))
+			end
+			local round = makeLine(line, 0, false, nil, 0)
+			local s, i = 4, 0
+			while s < round.len - 3 do
+				local at, dir = lineAt(round, s), lineDir(round, s)
+				local p = track * V3(at.X, 0, at.Y)
+				local out = track:VectorToWorldSpace(V3(dir.Y, 0, -dir.X))
+				if out:Dot(p - track.Position) < 0 then
+					out = -out
+				end
+				local g = CFrame.lookAt(gp(p.X, p.Z), gp(p.X, p.Z) + out)
+				local kind = i % 6
+				if kind == 0 or kind == 3 then
+					slimTree(g, 0, -2.5, rng:NextNumber(15, 18), if kind == 0 then "Broadleaf_Tall" else "Birch")
+					flowers(g, 0, -6.5, 6, 3)
+				elseif kind == 1 then
+					bale(g, -2, 0)
+					bale(g, 2, 0.4)
+					thing("Barrel", g, 5, 0, 1.3)
+				elseif kind == 2 then
+					bush(g, -2.5, 0)
+					bush(g, 2.8, -1)
+					flowers(g, 0, -4, 8, 3.5)
+				elseif kind == 4 then
+					rock(g, 0, 0, 3.6, "Rock_A") -- not the wide flat ones, they reach the stands
+					bush(g, 4.5, -1)
+					flowers(g, -3, -3, 7, 3)
+				else
+					thing("Cart", g, 0, 0, 3.4, pi / 2)
+					thing("Crate", g, 5, 0, 1.6)
+				end
+				s += 13
+				i += 1
+			end
+			-- Beside the way in, clear of the path and of the view of the gate.
+			for _, side in { -1, 1 } do
+				local x = TrainingLayout.ARENA_GATE_X + side * 12.5
+				thing("Barrel", track, x, -70, 1.3)
+				bale(track, x + side * 3.4, -69.5)
+				put(track, x, -76, 1.2, function(at)
+					flowerPot(at, rng, 1.2)
+				end)
+				bale(track, x + side * 1.5, -81.5)
+			end
+		end
+
+		-- Between the market and the farms: spots spread as evenly as they come.
+		local spots = {}
+		for x = -350, 350, 10 do
+			for z = -350, 350, 10 do
+				local jx, jz = x + rng:NextNumber(-4, 4), z + rng:NextNumber(-4, 4)
+				local r = sqrt(jx * jx + jz * jz)
+				local _, offset = LongCourse.nearest(jx, jz)
+				if r > 112 and r < 352 and abs(offset) > 27 and clearAt(jx, jz, 13, 2) and not TrainingLayout.nearArena(jx, jz)
+					and TrainingLayout.trackOffset(jx, jz) > TrainingLayout.ARENA_OFFSET + 38 and occFree(jx, jz, 13) and not nearTrunk(jx, jz, 9) then
+					table.insert(spots, { x = jx, z = jz, room = math.huge })
+				end
+			end
+			Build.throttle(4)
+		end
+		local count = 0
+		while count < Village.SCENES do
+			local best = nil
+			for _, spot in spots do
+				local room = if spot.room == math.huge then 1000 + rng:NextNumber() else spot.room
+				if room > 44 and (not best or room > best.room) then
+					best = { x = spot.x, z = spot.z, room = room }
+				end
+			end
+			if not best then
+				break
+			end
+			for _, spot in spots do
+				spot.room = min(spot.room, sqrt((spot.x - best.x) ^ 2 + (spot.z - best.z) ^ 2))
+			end
+			local to = nearestPathPoint(best.x, best.z) or V2(0, 0)
+			local at = gp(best.x, best.z)
+			-- Its front (-Z) towards the nearest path.
+			scenes[count % #scenes + 1](CFrame.lookAt(at, V3(to.X, at.Y, to.Y)))
+			count += 1
+			Build.throttle(1)
+		end
+		root:SetAttribute("Scenes", count)
 	end
 
 	-- 8. Prop vignettes and benches along the paths (each prop its own object).

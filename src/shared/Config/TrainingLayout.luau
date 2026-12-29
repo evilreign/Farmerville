@@ -143,6 +143,22 @@ function TrainingLayout.trackAt(s: number, offset: number?): CFrame
 	return TrainingLayout.TRACK_CFRAME * CFrame.lookAt(at, at + Vector3.new(dx, 0, dz))
 end
 
+-- The other way round: how far along the track (x, z) in the world is, 0 to TRACK_LENGTH.
+function TrainingLayout.trackDistance(x: number, z: number): number
+	local p = TrainingLayout.TRACK_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))
+	local d
+	if p.X > HALF then
+		d = HALF + math.atan2(p.X - HALF, -p.Z) * R
+	elseif p.X < -HALF then
+		d = HALF * 3 + TURN + math.atan2(-HALF - p.X, p.Z) * R
+	elseif p.Z < 0 then
+		d = p.X
+	else
+		d = HALF * 2 + TURN - p.X
+	end
+	return d % TrainingLayout.TRACK_LENGTH
+end
+
 -- Studs from the middle line to (x, z) in the world, negative on the inside.
 function TrainingLayout.trackOffset(x: number, z: number): number
 	local p = TrainingLayout.TRACK_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))

@@ -51,7 +51,7 @@ local Worlds = require(Shared.Config.Worlds)
 local WorldBuilder = {}
 
 -- Bumped with every world change, so the bake summary shows which code ran.
-WorldBuilder.VERSION = "2026-12-27 r28 (World 2, the cave under the earth)"
+WorldBuilder.VERSION = "2026-12-29 r29 (seven farms, open views between them)"
 
 WorldBuilder.WORLD_NAME = "World"
 -- Built in this order. Nature goes before Village (Village avoids trees/rocks).
@@ -693,7 +693,9 @@ function WorldBuilder.swapProps(world: Instance?): number
 	if training then
 		(require(training) :: any).clearBlades()
 	end
-	return (if module then (require(module) :: any).swap(world) else 0)
+	local village = modules and modules:FindFirstChild("Village") -- and a signpost that the bake had no room for
+	local missing = if village then (require(village) :: any).ensureSignposts(world) else 0
+	return missing + (if module then (require(module) :: any).swap(world) else 0)
 		+ (if signs then (require(signs) :: any).swap(world) else 0)
 		+ (if portal then (require(portal) :: any).ensure(world) else 0)
 		+ (if arena then (require(arena) :: any).ensure(world) else 0)

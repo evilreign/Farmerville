@@ -1,11 +1,11 @@
 --!strict
--- The bridges on which a racer crosses the village's six dirt paths (LongCourse), so that
+-- The bridges on which a racer crosses the village's seven dirt paths (LongCourse), so that
 -- the paths stay open underneath. Like the rest of the course they are only on the racer's
 -- screen (client/Training/RaceCourse).
 --
 -- assets/blender/race_bridges.py bakes one model for each, bent to the course where it
 -- stands, and reads the numbers here. Change one, or the way of the course, and the models
--- have to be made and imported again.
+-- have to be made and imported again (when only a path has moved: with --bend).
 --
 -- What a bridge is made of and what stands and hangs on it go by the tier, and so do the
 -- obstacles that are only met on bridges: assets/blender/race_bridge_looks.py.
@@ -25,12 +25,13 @@ Bridges.ROPE = 9.4
 -- `slant`: how many studs further on the path is for each stud to the runner's right.
 export type Bridge = { s: number, model: string, x: number, z: number, slant: number }
 Bridges.LIST = {
-	{ s = 160.0, model = "W1_Race_Bridge_1", x = 0.67, z = 0.09, slant = 0.181 },
-	{ s = 476.4, model = "W1_Race_Bridge_2", x = 0.71, z = 0.09, slant = 0.612 },
-	{ s = 743.0, model = "W1_Race_Bridge_3", x = 0.35, z = -0.11, slant = -0.256 },
-	{ s = 1051.4, model = "W1_Race_Bridge_4", x = 0.09, z = -0.09, slant = -0.135 },
-	{ s = 1365.7, model = "W1_Race_Bridge_5", x = 1.01, z = 0.44, slant = 0.099 },
-	{ s = 1656.6, model = "W1_Race_Bridge_6", x = 0.58, z = -0.15, slant = -0.458 },
+	{ s = 81.6, model = "W1_Race_Bridge_1", x = 0.86, z = 0.08, slant = 0.474 },
+	{ s = 348.6, model = "W1_Race_Bridge_2", x = 0.86, z = -0.03, slant = 0.148 },
+	{ s = 595.0, model = "W1_Race_Bridge_3", x = 0.48, z = 0.10, slant = 0.208 },
+	{ s = 806.6, model = "W1_Race_Bridge_4", x = 0.91, z = -0.13, slant = -0.268 },
+	{ s = 1084.9, model = "W1_Race_Bridge_5", x = 0.20, z = -0.12, slant = -0.548 },
+	{ s = 1363.6, model = "W1_Race_Bridge_6", x = 1.04, z = 0.44, slant = 0.147 },
+	{ s = 1638.3, model = "W1_Race_Bridge_7", x = 0.47, z = -0.18, slant = -0.330 },
 } :: { Bridge }
 
 -- The first bridge that ends after `s`, if it starts before `to`.

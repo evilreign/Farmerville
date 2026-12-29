@@ -56,6 +56,7 @@ type Round = {
 	pauses: number, -- so far
 	next: { token: number, seed: number },
 	told: { pace: number, began: number }?, -- a ride: what watchers were told last
+	marked: number, -- a ride: how many of its bucks watchers know about
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
 	levelsGained: number,
@@ -143,6 +144,21 @@ local function tellRide(round: Round)
 	round.station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
 end
 
+-- And how each buck so far went, which shows over the rider (client Training/WatchArrows):
+-- "1101" is two ridden, one missed and one ridden.
+local function tellMarks(round: Round)
+	local sim = round.sim
+	if sim.at - 1 == round.marked then
+		return
+	end
+	round.marked = sim.at - 1
+	local marks = table.create(round.marked)
+	for i = 1, round.marked do
+		marks[i] = if (sim.bucks[i].quality or 0) > 0 then "1" else "0"
+	end
+	round.station:SetAttribute("RideMarks", table.concat(marks))
+end
+
 -- `began` is when its first step is due, by os.clock().
 local function start(player: Player, kind: Config.Kind, station: BasePart, tier: number, this: { token: number, seed: number }, sim: any, began: number, again: boolean, late: number): Round
 	local round: Round = {
@@ -157,6 +173,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		pausedAt = nil,
 		pauses = 0,
 		told = nil,
+		marked = 0,
 		next = ticket(this.seed),
 		paid = 0,
 		total = 0,
@@ -167,6 +184,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 	if kind == "strength" then
 		-- Everyone else's screen makes the bull buck from these. A new RideBegan with a new
 		-- RideSeed is a new ride, so it comes after what describes it.
+		station:SetAttribute("RideMarks", "")
 		station:SetAttribute("RideAgain", again) -- it carries on from the last one (auto)
 		station:SetAttribute("RideSeed", this.seed)
 		station:SetAttribute("RideTier", tier)
@@ -175,6 +193,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 	else
 		lastSeed[player] = this.seed
 		player:SetAttribute("RaceTier", tier)
+		player:SetAttribute("RaceSeed", this.seed)
 		player:SetAttribute("RaceRolling", again) -- it carries on from the last one (auto)
 		tellRace(player, round)
 		player:SetAttribute("Race", this.token) -- last: a new number is a new race
@@ -270,8 +289,11 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 		end
 		sim:step(input)
 	end
-	if round.kind == "strength" and not sim.done then
-		tellRide(round) -- a streak or a mistake has changed its speed
+	if round.kind == "strength" then
+		tellMarks(round)
+		if not sim.done then
+			tellRide(round) -- a streak or a mistake has changed its speed
+		end
 	end
 	return true
 end
