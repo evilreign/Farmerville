@@ -1,8 +1,10 @@
 """World 2, zone 9: the hatch in the cave's roof that the rocket leaves by, and the stone shaft above it that goes up into the dark.
 
-Eight golden doors hang from a lotus collar and swing down. Above them: a golden and turquoise rim, laid stone, rough rock, blackness.
-It is seen from below, and the camera flies up into it. The ceiling slopes, so on one side the shaft hangs free of the rock for some
-40 studs: up to OUTSIDE it has an outer wall too, and above that only an inside.
+Eight golden doors hang from a lotus collar and swing down. Above them: a golden and turquoise rim, laid stone, blackness.
+It is seen from below, and the camera flies up into it. It hangs out of the cave's roof, which is level round it (SHAFT in
+World2Layout.luau), so the laid stone of its outside shows equally far on every side: up to OUTSIDE it has an outer wall, and above
+that only an inside. The two walls are INNER and OUTER studs from the middle. The edge of the hole in the terrain comes between
+them, and it is up to 5 studs off where it was cut: keep that much room there, or the rock comes through the stones.
 Front faces -Y, 1 unit = 1 stud. No holes, dots or rows of small round things (Alex has trypophobia).
 """
 import math
@@ -17,7 +19,8 @@ from world2_zone9 import GOLD, LIT, PALE, PI, RICH, Rot, STONE, TAU, TEAL, Tr, V
 
 LOW = 2.2                                                      # the lowest point, the tips of the petals; the packer makes it z = 0
 HINGE_R, HINGE_Z = 12.2, 5.5                                   # the doors turn about these; nothing of a door is above its hinge
-OUTSIDE = 52.0
+OUTSIDE = 48.0
+INNER, OUTER = 13.05, 18.4
 CLEAR = 11.85                                                  # the collar's inner edge
 HALF = TAU / 16                                                # half a door
 LIT_TO, BLACK_AT = 25.0 - LOW, 60.0 - LOW                      # the wall goes dark between these heights (as painted: base at 0)
@@ -39,25 +42,25 @@ BLOCKS = ["shaft_a", "shaft_b", "shaft_c", "shaft_d"]
 B.PAINTS.update({
     "shaft_a": ("shaft", dict(c0=(150, 116, 88), c1=(196, 160, 124))), "shaft_b": ("shaft", dict(c0=(134, 104, 84), c1=(178, 144, 116))),
     "shaft_c": ("shaft", dict(c0=(166, 130, 94), c1=(212, 178, 138))), "shaft_d": ("shaft", dict(c0=(124, 100, 90), c1=(164, 138, 122))),
-    "shaft_joint": ("shaft", dict(c0=(74, 54, 46), c1=(98, 74, 62))), "shaft_rock": ("shaft", dict(c0=(98, 76, 66), c1=(168, 134, 108))),
+    "shaft_joint": ("shaft", dict(c0=(74, 54, 46), c1=(98, 74, 62))),
     "shaft_gold": ("shaft", dict(c0=(214, 140, 46), c1=(250, 200, 84))), "shaft_teal": ("shaft", dict(c0=(28, 122, 134), c1=(58, 164, 170))),
     "shaft_black": ("black", {}),
 })
-for _k in BLOCKS + ["shaft_joint", "shaft_rock", "shaft_gold", "shaft_teal"]:      # no pale edges: they would shine in the dark
+for _k in BLOCKS + ["shaft_joint", "shaft_gold", "shaft_teal"]:      # no pale edges: they would shine in the dark
     B.FINISH[_k] = dict(ao_amt=0.6, edge_amt=0.0, top=0.0)
 B.FINISH["shaft_black"] = dict(ao_amt=0.0, edge_amt=0.0, top=0.0)
 
 
 class Body(B.Kit):
-    """A kit with a one-sided wall. Blender would guess which way that faces, so its faces wait here until the rest has been turned."""
+    """A kit with one-sided walls. Blender would guess which way those face, so their faces wait here until the rest has been turned."""
 
     def __init__(self, name):
         super().__init__(name)
         self.wall = []
 
-    def face(self, key, *pts):
-        """pts: anticlockwise as seen from outside the shaft; it will face the middle."""
-        self.wall.append((self.mi(key), pts[::-1]))
+    def face(self, key, *pts, out=False):
+        """pts: anticlockwise as seen from outside the shaft; it will face the middle, or away from it."""
+        self.wall.append((self.mi(key), pts if out else pts[::-1]))
 
     def strip(self, key, prof, n):
         """A ring of wall along prof, [(r, z)] from the bottom up."""
@@ -92,41 +95,29 @@ def at(r, a, z):
     return V(r * math.cos(a), r * math.sin(a), z)
 
 
-def stones(k, rng, z0, z1, rows):
-    """Courses of big blocks laid by hand: each one its own width, depth, tilt and colour."""
+def stones(k, rng, z0, z1, rows, out=False):
+    """Courses of big blocks laid by hand: each one its own width, depth, tilt and colour. On the inside of the shaft, or round its outside."""
+    count = (17, 18) if out else (12, 13)
     z, step, last = z0, (z1 - z0) / rows, None
     for row in range(rows):
         up = z1 if row == rows - 1 else z + step * rng.uniform(0.88, 1.12)
-        n = rng.choice((12, 13))
+        n = rng.choice(count)
         cuts = [(i + rng.uniform(-0.17, 0.17) + 0.5 * (row % 2)) * TAU / n for i in range(n)]
         for i in range(n):
             a, b = cuts[i], cuts[(i + 1) % n] + (TAU if i == n - 1 else 0)
             last = rng.choice([q for q in BLOCKS if q != last])
             r, lean, turn = rng.uniform(11.98, 12.4), rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08)
-            m, e, h = (a + b) / 2, 0.24 / 12, 0.2
-            O = [at(12.95, q, h0) for q, h0 in ((a, z), (m, z), (b, z), (b, up), (m, up), (a, up))]
-            I = [at(max(11.94, r + lean * v + turn * u + rng.uniform(0, 0.08)), q, h0 + rng.uniform(-0.05, 0.05)) for q, h0, u, v in
+            m, e, h = (a + b) / 2, 0.24 / (OUTER if out else 12), 0.2
+            front = (lambda d: OUTER + 12.4 - d) if out else (lambda d: d)     # d: as on the inside, 11.94 to 12.56
+            O = [at(OUTER - 0.4 if out else 12.95, q, h0) for q, h0 in ((a, z), (m, z), (b, z), (b, up), (m, up), (a, up))]
+            I = [at(front(max(11.94, r + lean * v + turn * u + rng.uniform(0, 0.08))), q, h0 + rng.uniform(-0.05, 0.05)) for q, h0, u, v in
                  ((a + e, z + h, -1, -1), (m, z + h, 0, -1), (b - e, z + h, 1, -1), (b - e, up - h, 1, 1), (m, up - h, 0, 1), (a + e, up - h, -1, 1))]
-            k.face(last, I[0], I[1], I[4], I[5])
-            k.face(last, I[1], I[2], I[3], I[4])
+            k.face(last, I[0], I[1], I[4], I[5], out=out)
+            k.face(last, I[1], I[2], I[3], I[4], out=out)
             for p in range(6):
                 q = (p + 1) % 6
-                k.face(last, O[p], O[q], I[q], I[p])
+                k.face(last, O[p], O[q], I[q], I[p], out=out)
         z = up
-
-
-def rock(k, rng, z0, z1, rows, n):
-    """Above the masons' work: the bare rock, in big broken faces."""
-    G = [[at(12.95, TAU * i / n, z0) for i in range(n)]]
-    for row in range(rows + 1):
-        h = z0 + 0.25 + (z1 - z0 - 0.25) * row / rows
-        edge = row in (0, rows)
-        G.append([at(rng.uniform(11.98, 12.9), TAU * (i + (0 if edge else rng.uniform(-0.3, 0.3))) / n, h + (0 if edge else rng.uniform(-0.9, 0.9))) for i in range(n)])
-    for a, b in zip(G, G[1:]):
-        for i in range(n):
-            j = (i + 1) % n
-            for t in (((a[i], a[j], b[j]), (a[i], b[j], b[i])) if rng.random() < 0.5 else ((a[i], a[j], b[i]), (a[j], b[j], b[i]))):
-                k.face("shaft_rock", *t)
 
 
 def door(k, m):
@@ -168,25 +159,27 @@ def rocketshaft(s):
     s.part("GlowGold").lathe([(13.05, z + 0.3), (14.1, z + 0.3), (13.6, z + 0.8)], n, LIT, closed=True)
     k.lathe([(14.05, z + 0.9), (14.05, z - 0.5), (14.4, z - 0.95), (15.4, z - 0.95), (15.8, z - 0.4), (15.8, z + 1.5), (14.05, z + 2.0)], n, PALE, closed=True)
     k.lathe([(14.45, z - 0.9), (14.65, z - 1.3), (15.15, z - 1.3), (15.35, z - 0.9)], n, GOLD, closed=True)
-    k.lathe([(14.5, z + 1.8), (14.5, OUTSIDE)], n, STONE, caps=False)
-    for h in (z + 4.2, z + 17.0, z + 30.0):
-        for key, h0, h1, r in ((TEAL, h, h + 1.6, 14.9), (GOLD, h + 1.5, h + 2.2, 15.1)):
-            k.lathe([(14.4, h0), (r, h0), (r, h1), (14.4, h1)], n, key, closed=True)
+    # the outside: a cornice over the petals, then laid stone up into the rock
+    k.lathe([(14.5, z + 1.8), (14.5, z + 4.0)], n, STONE, caps=False)
+    k.lathe([(14.4, z + 3.5), (18.6, z + 4.6), (19.1, z + 4.8), (19.1, z + 5.3), (14.4, z + 5.3)], n, GOLD, closed=True)
+    k.lathe([(14.4, z + 5.2), (18.7, z + 5.2), (18.7, z + 6.9), (14.4, z + 6.9)], n, TEAL, closed=True)
+    k.lathe([(14.4, z + 6.8), (19.0, z + 6.8), (19.0, z + 7.5), (14.4, z + 7.5)], n, GOLD, closed=True)
+    k.lathe([(OUTER - 0.3, z + 7.4), (OUTER - 0.3, OUTSIDE)], n, "shaft_joint", caps=False)
+    stones(k, random.Random(4), z + 7.5, z + 32.5, 6, out=True)
     DOWN = Rot(PI, 4, "X")
     for i, (key, L, w, r, tilt, up) in enumerate(((GOLD, 7.6, 7.9, 15.4, 0.55, 2.7), (TEAL, 8.4, 9.4, 15.2, 0.25, 3.073))):
         for j in range(10):
             C.petal(k, key, Tr((0, 0, z + up)) @ Rot(TAU * (j + i * 0.5) / 10, 4, "Z") @ DOWN @ Tr((0, r, 0)) @ Rot(-tilt, 4, "X"), L, w, 0.55, 0.3, 6)
-    # the wall, from the lip up into the dark: rim, laid stone, a second band, more stone, bare rock
+    # the wall, from the lip up into the dark: rim, laid stone, a second band, and laid stone to the end
     for h, last in ((z + 1.5, 0), (24.4, 1)):
         if last:                                               # its underside shows in the joints of the stones below
             k.strip("shaft_joint", [(12.95, h), (CLEAR, h)], n)
         k.strip("shaft_gold", [(CLEAR, h), (CLEAR, h + 0.95), (12.05, h + 1.05)], n)
         k.strip("shaft_teal", [(12.05, h + 1.05), (12.05, h + 3.0)], n)
         k.strip("shaft_gold", [(12.05, h + 3.0), (CLEAR, h + 3.1), (CLEAR, h + 3.8), (12.95, h + 3.9)], n)
-    k.strip("shaft_joint", [(13.05, 10.8), (13.05, 41.5)], 24)      # what shows between the blocks
+    k.strip("shaft_joint", [(INNER, 10.8), (INNER, 75.0)], 24)      # what shows between the blocks
     stones(k, rng, z + 5.4, 24.4, 4)
-    stones(k, rng, 28.3, 41.4, 4)
-    rock(k, rng, 41.4, 75.0, 10, 24)
+    stones(k, rng, 28.3, 75.0, 12)
     for j in range(8):
         door(s.part("Door%d" % (j + 1)), TAU * j / 8 + HALF)
     # the dark: a lid that ends the hole, and three veils that the game makes see-through
