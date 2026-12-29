@@ -40,9 +40,10 @@ def join_lips(dino, V, F, skin):
 	"""Where the lip line runs round a loose triangle, cut_mouth() of dino_common.py also splits points beside it, and a hole opens
 	behind the corner of the mouth: those become one again here, and move with the cheek (head_w)."""
 	rim, first, whole = {tuple(p) for p in dino.rim}, {}, {}
+	jaw = lambda i: dino.fixed.get(i, {}).get("Jaw", 0) > 0.5
 	for i in range(skin):
 		at = tuple(V[i])
-		if at in first and at not in rim:
+		if at in first and at not in rim and jaw(i) != jaw(first[at]):  # one on each side: not just two on one spot
 			whole[i] = first[at]
 			for k in (i, first[at]):
 				dino.fixed.pop(k, None)
