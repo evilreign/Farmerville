@@ -6,8 +6,9 @@
 --                                      into the loop of its button and fills it as the buck lands.
 --                                      It bursts where it was when they pressed, so how far off that
 --                                      was shows, and over the loop it says how it went. What was
---                                      missed turns grey and falls on. Under the loops is a star
---                                      for each of the last bucks they rode and an X for a miss
+--                                      missed turns grey and falls on. Under the loops are four
+--                                      places for the bucks of this step: a star for one they rode,
+--                                      an X for a miss. Each stays put until the next step begins
 --       ride.destroy()
 --   marks: what the server says of the bucks so far (tellMarks in TrainingService)
 --
@@ -46,7 +47,7 @@ local LOOP, DISC = 0.26, 0.23
 local GONE = 14 -- ticks past its loop that a missed one is drawn
 local BURST = 0.25 -- seconds
 local RATING_Y, RATING_SECONDS = LOOP_Y - 0.2, 0.7
-local MARKS, MARK_Y, MARK_SIZE = 5, 0.94, 0.09 -- the last few bucks
+local MARKS, MARK_Y, MARK_SIZE = BullRide.BUCKS, 0.94, 0.09 -- one place for each buck of a step
 local GREEN, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(232, 82, 66)
 local SPENT = Color3.fromRGB(120, 116, 112) -- an arrow that was missed
 
@@ -131,7 +132,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 			Position = UDim2.fromScale(0.5 + (i - (MARKS + 1) / 2) * 0.1, MARK_Y),
 			Size = UDim2.fromScale(MARK_SIZE, MARK_SIZE),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			Visible = false,
+			BackgroundColor3 = Theme.Colors.ink,
 			Parent = gui,
 		})
 		Theme.corner(dot, 999)
@@ -166,7 +167,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 		end)
 	end
 
-	-- The last few that have shown, so that a mark never comes before its arrow gets there.
+	-- Only of bucks that have shown, so that a mark never comes before its arrow gets there.
 	local function count(judged: { [number]: Mark })
 		local last = 0
 		for i in judged do
@@ -174,14 +175,12 @@ function WatchArrows.ride(pad: CFrame): Ride
 				last = math.max(last, i)
 			end
 		end
+		local before = (math.max(last, 1) - 1) // MARKS * MARKS -- the bucks of the steps before this one
 		for i, dot in dots do
-			local mark = judged[last - MARKS + i]
-			dot.Visible = mark ~= nil
-			if mark then
-				local hit = RATINGS[mark.how].hit
-				dot.Text = if hit then "★" else "X"
-				dot.BackgroundColor3 = if hit then GREEN else RED
-			end
+			local mark = if before + i <= last then judged[before + i] else nil
+			local hit = mark ~= nil and RATINGS[mark.how].hit
+			dot.Text = if not mark then "" elseif hit then "★" else "X"
+			dot.BackgroundColor3 = if not mark then Theme.Colors.ink elseif hit then GREEN else RED
 		end
 	end
 

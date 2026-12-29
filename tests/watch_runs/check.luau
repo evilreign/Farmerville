@@ -448,6 +448,7 @@ do
 		local marks, sent = {}, {} :: { { at: number, text: string } }
 		local said: { [any]: boolean } = {}
 		local words = {}
+		local row, jumped, steps = "", 0, 0
 		local expected = {}
 		local text = ""
 		local last = {} -- where each disc was the frame before
@@ -489,6 +490,30 @@ do
 				last[d] = d.Position.Y.Scale
 			end
 			most = math.max(most, falling)
+			local dots = {}
+			for t in alive do
+				if t.Name == "Mark" then
+					table.insert(dots, t)
+				end
+			end
+			table.sort(dots, function(a, b)
+				return a.Position.X.Scale < b.Position.X.Scale
+			end)
+			local now = ""
+			for _, dot in dots do
+				now ..= if dot.Text == "" then "." elseif dot.Text == "X" then "x" else "o"
+			end
+			if now ~= row then
+				local filled = string.gsub(row, "%.", "")
+				if string.sub(now, 1, #filled) == filled and #filled < 4 then
+					-- one more, and the others are where they were
+				elseif #filled == 4 and string.sub(now, 2) == "..." then
+					steps += 1
+				else
+					jumped += 1
+				end
+				row = now
+			end
 			for t in alive do
 				if t.Name == "Rating" and not said[t] then
 					said[t] = true
@@ -520,6 +545,7 @@ do
 		local name = `word {delay} ticks late: `
 		check(name .. "every arrow falls in the column of its loop", misplaced == 0, misplaced)
 		check(name .. "it says how each one went", right >= #expected - 1 and #expected >= 5 and #words <= #expected, `{right} of {#expected}`)
+		check(name .. "stars and X's stay in their places, and start over with each step", jumped == 0 and steps >= 2, `{jumped} jumps, {steps} new steps`)
 		check(name .. "two or three arrows at a time", most >= 2 and most <= 4, most)
 	end
 	-- An arrow fills its loop as the buck lands, and bursts where it was when they pressed.
