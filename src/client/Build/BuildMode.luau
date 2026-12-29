@@ -838,7 +838,7 @@ local function currentRay(): Ray?
 			local camera = workspace.CurrentCamera
 			return camera and Placement.screenRay(camera.ViewportSize / 2, true)
 		end
-		return PadAim.ray(s.groundY, if s.moving then s.moving.pen and s.moving.pen.models or { s.moving.model } else nil, s.aimPoint and s.aimPoint * workspace.CurrentCamera.ViewportSize)
+		return PadAim.ray(s.groundY, if s.moving then s.moving.pen and s.moving.pen.models or { s.moving.model } else nil, s.aimPoint and s.aimPoint * workspace.CurrentCamera.ViewportSize, s.touchMode and s.mode == "fence")
 	end
 	return Placement.screenRay(UserInputService:GetMouseLocation(), true)
 end
@@ -973,8 +973,13 @@ local function update()
 		end
 	elseif s.mode == "fence" then
 		if s.fence then
-			local point = if ray then surfacePoint(ray, nil) else nil
-			s.fence:update(point, shiftDown())
+			-- On a phone along the ground, past what stands in the way: the end would jump to
+			-- each thing the view passes over.
+			local point = nil
+			if ray then
+				point = if s.touchMode then Placement.rayPlane(ray, s.groundY) else surfacePoint(ray, nil)
+			end
+			s.fence:update(point, shiftDown(), s.touchMode)
 		end
 	elseif s.mode == "select" and not s.touchMode then
 		-- hover outline

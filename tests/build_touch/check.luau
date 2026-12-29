@@ -155,6 +155,29 @@ ui.callbacks.onConfirm()
 frame()
 check("after the last one the hand is empty", ui.mode == "select" and GuiService.TouchControlsEnabled)
 
+-- A new fence: its ball runs along the ground, also when the view passes over a thing.
+do
+	local before = camera.CFrame
+	local tall = F.put("tall", build("deco_gnome", Vector3.new(3, 8, 3)), -20, -10)
+	State.current.inventory.fence_t1 = 20
+	ui.callbacks.onPickItem("fence_t1")
+	local worst, passed = 0, false
+	for i = 0, 40 do
+		camera.CFrame = CFrame.new(-26 + i * 0.3, 14, 12) * CFrame.Angles(math.rad(-27), 0, 0)
+		frame()
+		local s = BuildMode.getSession()
+		local off = s.fence.finish - middle()
+		worst = math.max(worst, Vector2.new(off.X, off.Z).Magnitude)
+		passed = passed or math.abs(middle().X + 20) < 1
+	end
+	check("the ball of a new fence isn't thrown off by things in the view", BuildMode.getSession().mode == "fence" and passed and worst < 1, worst)
+	ui.callbacks.onCancel()
+	tall:Destroy()
+	State.current.inventory.fence_t1 = nil
+	camera.CFrame = before
+	frame()
+end
+
 ---------------------------------------------------------------------------
 -- Fences
 ---------------------------------------------------------------------------
@@ -306,6 +329,35 @@ start = tool.start
 finish = aim(tool, LEFT - 0.5, start.Z)
 check("a fence in the barn ends at the inside of its wall", near(finish, INNER, start.Z) and tool.runValid, finish)
 tool:destroy()
+
+-- On a phone the white ball follows the view closely; with a mouse it keeps the big grid.
+do
+	local built = barn
+	barn = nil -- its walls pull an end from further away
+	local fence = newTool()
+	local function off(x, z, fine): number
+		fence:update(Vector3.new(x, 0, z), false, fine)
+		return (fence.finish - Vector3.new(x, 0, z)).Magnitude
+	end
+	fence:update(Vector3.new(-30, 0, -30), false, true)
+	fence:click()
+	local worst, jump, last = 0, 0, nil
+	for i = 0, 400 do -- a slow look round, far from the start
+		local turn = math.rad(5 + i * 0.2)
+		worst = math.max(worst, off(-30 + 30 * math.cos(turn), -30 + 30 * math.sin(turn), true))
+		jump = math.max(jump, if last then (fence.finish - last).Magnitude else 0)
+		last = fence.finish
+	end
+	check("the ball stays by where a phone's player looks", worst < 1.6 and jump < 2.5, `{worst} {jump}`)
+	fence:update(Vector3.new(-5, 0, -29.3), false, true)
+	check("a nearly straight fence still comes out straight", near(fence.finish, -5, fence.start.Z), fence.finish)
+	off(-9.4, -21.3, false)
+	local delta = fence.finish - fence.start
+	local steps = math.deg(math.atan2(delta.Z, delta.X)) / 15
+	check("with a mouse it keeps to steps of 15 degrees", math.abs(steps - math.round(steps)) < 0.01, steps)
+	fence:destroy()
+	barn = built
+end
 
 camera.CFrame = CFrame.new(LEFT, 60, MIDDLE) * CFrame.Angles(math.rad(-90), 0, 0)
 frame()

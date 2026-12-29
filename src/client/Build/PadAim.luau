@@ -4,8 +4,9 @@
 --   PadAim.isOn(now?) -> boolean   is a gamepad being used? `now`: the answer while nothing says so
 --   PadAim.letGo()                 no button of the screen is chosen any more, and Roblox's cursor
 --                                  is away: either one keeps the sticks and the D-pad to itself
---   PadAim.ray(groundY, exclude?, at?) -> Ray?   from the camera to that place, at most FAR away.
---                                  `at`: another point of the screen (viewport), nil: the middle
+--   PadAim.ray(groundY, exclude?, at?, onGround?) -> Ray?   from the camera to that place, at most FAR away.
+--                                  `at`: another point of the screen (viewport), nil: the middle.
+--                                  `onGround`: look past everything that stands there
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -48,7 +49,7 @@ function PadAim.letGo()
 	end)
 end
 
-function PadAim.ray(groundY: number, exclude: { Instance }?, at: Vector2?): Ray?
+function PadAim.ray(groundY: number, exclude: { Instance }?, at: Vector2?, onGround: boolean?): Ray?
 	local camera = workspace.CurrentCamera
 	local ray = camera and Placement.screenRay(at or camera.ViewportSize / 2, true)
 	if not camera or not ray then
@@ -58,7 +59,7 @@ function PadAim.ray(groundY: number, exclude: { Instance }?, at: Vector2?): Ray?
 	local player = Context.player
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local from = if root and root:IsA("BasePart") then root.Position else eye
-	local hit = Placement.raycast(ray, "surface", exclude)
+	local hit = if onGround then nil else Placement.raycast(ray, "surface", exclude)
 	local point = if hit then hit.Position else Placement.rayPlane(ray, groundY)
 	local flat = Vector3.new(1, 0, 1)
 	local look = ray.Direction * flat
