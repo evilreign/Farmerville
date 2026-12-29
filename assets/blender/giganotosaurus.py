@@ -29,7 +29,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dino_skin  # noqa: E402
 import zone6_common as Z  # noqa: E402
-from dino_common import (PIECE, SIDES, Dino, Trunk, _len, bands, blob, cone, const_w, ell, fbm, main, mix, rgb, rot_x, smoothstep, spline, tube, two_legs, unit)  # noqa: E402
+from dino_common import (PIECE, SIDES, Dino, Trunk, _len, bands, blob, cone, const_w, ell, fbm, main, mix, rgb, rot_x, smooth_path, smoothstep, spline, tube, two_legs, unit)  # noqa: E402
 from golden_city_common import SealedMouth, SharpClaws  # noqa: E402
 
 # The right hand: palm inwards, the fingers one below the other, thumb in front.
@@ -46,7 +46,7 @@ SKULL = [(-0.1, -0.15, 0.5, 0.62, 0.5, 2.3), (0.35, -0.2, 0.6, 0.84, 0.5, 2.7), 
 	(3.38, -0.41, 0.25, 0.35, 0.2, 2.6), (3.45, -0.43, 0.15, 0.18, 0.11, 2.4)]
 JAW = [(-0.1, -0.68, 0.44, 0.2, 0.46, 2.2), (0.5, -0.72, 0.56, 0.3, 0.86, 2.3), (1.15, -0.73, 0.46, 0.3, 0.7, 2.4), (1.9, -0.74, 0.335, 0.25, 0.44, 2.6),
 	(2.6, -0.74, 0.295, 0.22, 0.37, 2.7), (3.0, -0.74, 0.27, 0.2, 0.36, 2.6), (3.2, -0.73, 0.23, 0.18, 0.29, 2.4), (3.3, -0.72, 0.15, 0.13, 0.15, 2.2)]
-HEAD_AT, TILT = (7.35, 8.95), 9.0
+HEAD_AT, TILT = (7.45, 8.65), 9.0
 
 
 def head_point(x, a, b):
@@ -60,8 +60,8 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 	VARIANTS = ["Amber", "Black", "Jade", "Rust"]
 	SPINE = [(-15.0, 6.0, 0.06, 0.06, 0.06), (-12.2, 6.12, 0.28, 0.31, 0.34), (-9.2, 6.2, 0.52, 0.57, 0.68), (-6.3, 6.27, 0.82, 0.86, 1.12),
 		(-3.8, 6.36, 1.14, 1.14, 1.6), (-1.8, 6.46, 1.38, 1.42, 2.0), (0.0, 6.52, 1.5, 1.64, 2.26), (1.8, 6.48, 1.6, 1.74, 2.66),
-		(3.5, 6.44, 1.56, 1.7, 2.7), (4.8, 6.62, 1.36, 1.6, 2.32), (5.75, 7.06, 1.18, 1.42, 1.86), (6.45, 7.64, 1.07, 1.2, 1.6),
-		(7.05, 8.2, 0.95, 1.0, 1.36), (7.65, 8.66, 0.8, 0.76, 1.05), (8.3, 8.8, 0.54, 0.48, 0.74)]
+		(3.4, 6.5, 1.55, 1.76, 2.74), (4.5, 6.76, 1.32, 1.44, 2.26), (5.2, 6.98, 1.16, 1.3, 1.62), (5.95, 7.24, 1.07, 1.4, 1.5),
+		(6.75, 7.52, 1.0, 1.62, 1.54), (7.5, 7.78, 0.86, 1.52, 1.42), (8.2, 7.98, 0.62, 0.95, 1.05)]  # low at the shoulders, then a deep arched neck
 	TAIL_CUTS = (5.2, 4.3, 3.4, 2.4, 1.2)
 	FORE_CUTS = (6.5, 7.8, 9.2, 10.2, 11.2, 12.8)
 	RIBS = (6.8, 9.0)
@@ -77,15 +77,15 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 	GAPE = 30
 	LID = dict(Dino.LID, close=40, low_close=36)
 	EYE_UV = (4.6, 3.2)
-	EYE = dict(r=0.135, sink=0.6, origin=head_point(0.02, 0.88, 0.27), aim=(1, 0.0, 0.0), gaze=(0.95, 0.31, 0.0))
+	EYE = dict(r=0.124, sink=0.6, origin=head_point(0.02, 1.2, 0.34), aim=(1, 0.0, 0.0), gaze=(0.95, 0.31, 0.0))
 	HEAD_LOOK = (0, 0.55, -0.45, 4.2)
-	NECK = dict(at=(0, 6.45, 7.5), axis=(0, 0.72, 0.69), reach=2.7)
+	NECK = dict(at=(0, 6.2, 7.33), axis=(0, 0.945, 0.327), reach=2.7)
 	VOXEL = 0.056
 	LO, HI = (-2.6, -16.0, -0.1), (2.6, 11.7, 10.6)
-	SIZE = ((2.8, 4.4), (25, 27), (9.5, 10.5))
+	SIZE = ((2.8, 4.4), (25, 27), (9.0, 10.5))
 	TOE, HEEL, SOLE = 1.62, -0.5, 1.7
 	SCALE = 0.062
-	TRIS = 3800
+	TRIS = 3700
 	PUPIL, SLIT, IRIS = 22, 0.55, 60  # a small upright pupil in a yellow eye, as in the films
 	EYE_SEGS, LID_SEGS = 16, 12
 	FACE_DETAIL = 0.2
@@ -101,9 +101,12 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 		exhausted=dict(neck=-34, head=8, crouch=0.1))
 	# Skin folds, side view: the line, its depth, its width, the side that bulges.
 	FOLDS = [
-		([(5.0, 8.0), (5.35, 7.2), (5.5, 6.3), (5.25, 5.5)], 0.07, 0.11, -1),  # foot of the neck
-		([(6.05, 8.4), (6.5, 7.7), (6.75, 6.9)], 0.05, 0.09, -1),
-		([(6.85, 8.8), (7.35, 8.2), (7.55, 7.75)], 0.045, 0.08, -1),  # throat
+		([(4.65, 8.05), (5.05, 7.2), (5.15, 6.3), (4.95, 5.5)], 0.09, 0.14, -1),  # foot of the neck
+		([(7.05, 8.75), (6.3, 7.95), (5.3, 7.35)], 0.07, 0.14, -1),  # the long muscles of the neck, from the skull to the shoulder
+		([(7.25, 7.35), (6.4, 6.85), (5.4, 6.55)], 0.065, 0.13, -1),
+		([head_point(0, a, b)[1:] for a, b in ((-0.02, -0.1), (-0.12, -0.55), (0.02, -1.0))], 0.1, 0.1, 1),  # behind the jaw
+		([head_point(0, a, b)[1:] for a, b in ((0.05, -1.06), (0.6, -1.24), (1.25, -1.17), (1.85, -1.05))], 0.1, 0.1, 1),  # under the jaw, over the throat
+		([head_point(0, a, b)[1:] for a, b in ((0.6, -0.6), (0.36, -0.67), (0.14, -0.8))], 0.045, 0.07, -1),  # from the corner of the mouth
 		([(3.75, 7.2), (3.5, 6.4), (3.5, 5.5), (3.8, 4.7)], 0.06, 0.12, 1),  # behind the shoulder
 		([(1.45, 6.6), (1.85, 5.8), (2.0, 5.0), (1.75, 4.2)], 0.07, 0.13, -1),  # in front of the thigh
 		([(3.4, 4.35), (2.7, 4.12), (2.0, 4.15)], 0.045, 0.1, 1),  # belly
@@ -145,9 +148,14 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 		"""The long shallow hollow of the face in front of the eye, 0..1, over the big opening of the skull. It narrows forward."""
 		a, b = (v / BIG for v in self.head_ab(P))
 		side = smoothstep(0.1, 0.24, np.abs(P[:, 0])) * (_len(P - self.hp(0, 1.7, 0)) < 2.8)
-		u = np.clip((a - 1.3) / 1.05, 0, 1)
+		u = np.clip((a - 1.8) / 0.85, 0, 1)
 		mid, half = 0.12 - 0.2 * u, 0.36 - 0.17 * u
-		return side * smoothstep(1.3, 1.42, a) * smoothstep(2.42, 2.12, a) * smoothstep(1.15, 0.65, np.abs(b - mid) / half)
+		return side * smoothstep(1.8, 1.92, a) * smoothstep(2.75, 2.45, a) * smoothstep(1.15, 0.65, np.abs(b - mid) / half)
+
+	def socket(self, P):
+		"""How far a point lies from the middle of the eye, in side view, for the deep round socket."""
+		a, b = (v / BIG for v in self.head_ab(P))
+		return np.where((np.abs(P[:, 0]) > 0.43) & (_len(P - self.hp(0, 1.4, 0)) < 2.6), np.hypot(a - 1.2, (b - 0.32) * 1.08), 9.0)
 
 	def nostril(self, P):
 		"""A drop: round in front, running out to a point behind and above."""
@@ -183,20 +191,22 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 		self.arm_parts((0.52, 0.33), (0.34, 0.23), k=0.3)
 		self.hands()
 		self.add("skull", self.loft(SKULL), 0.22, self.head_w, "head")
-		# The brow: a heavy knob over and in front of the eye, a shelf running back from it over the eye, the bar of bone that
-		# comes down in front of the eye and the one behind it.
-		self.head("boss", (0.4, 1.17, 0.62), (0.17, 0.36, 0.25), 0.07, rot=-20, pair=True)
-		self.head_cone("brow", (0.5, 1.28, 0.4), (0.54, 0.4, 0.57), 0.17, 0.17, 0.04, pair=True)
-		self.head_cone("lacrimal", (0.5, 1.22, 0.36), (0.45, 1.2, -0.12), 0.09, 0.12, 0.1, pair=True)
-		self.head_cone("postorbital", (0.49, 0.56, 0.36), (0.45, 0.62, -0.1), 0.09, 0.12, 0.12, pair=True)
+		# The brow: a shelf over the eye with rough horns that point up and back, the bar of bone in front of the eye and the one
+		# behind it. Between them the eye lies deep.
+		for name, p, q, r1, r2 in (("horn1", (0.43, 1.32, 0.58), (0.41, 1.02, 1.0), 0.2, 0.05), ("horn2", (0.42, 1.7, 0.48), (0.4, 1.46, 0.84), 0.17, 0.045),
+			("horn3", (0.32, 2.12, 0.46), (0.32, 1.86, 0.76), 0.15, 0.04), ("horn0", (0.47, 0.9, 0.58), (0.47, 0.72, 0.8), 0.13, 0.04)):
+			self.head_cone(name, p, q, r1, r2, 0.06, pair=True)
+		self.head_cone("brow", (0.5, 1.6, 0.46), (0.54, 0.88, 0.57), 0.14, 0.15, 0.05, pair=True)
+		self.head_cone("lacrimal", (0.49, 1.66, 0.44), (0.45, 1.72, 0.0), 0.11, 0.1, 0.09, pair=True)
+		self.head_cone("postorbital", (0.51, 0.8, 0.5), (0.47, 0.78, -0.02), 0.11, 0.12, 0.1, pair=True)
 		# The rough ridge: a low, uneven crest along the edge of the snout's roof, on either side.
 		for sx in (-1, 1):
-			line = [self.hp(sx * x * BIG, a * BIG, b * BIG) for x, a, b in ((0.33, 1.45, 0.62), (0.3, 1.75, 0.59), (0.275, 2.08, 0.52), (0.25, 2.42, 0.43), (0.23, 2.75, 0.33), (0.2, 3.02, 0.2))]
-			self.add("ridge", tube(line, [0.13, 0.165, 0.115, 0.15, 0.11, 0.05], 36), 0.045, self.head_w, "head")
+			line = [self.hp(sx * x * BIG, a * BIG, b * BIG) for x, a, b in ((0.3, 2.05, 0.52), (0.27, 2.25, 0.5), (0.25, 2.45, 0.44), (0.23, 2.75, 0.33), (0.2, 3.02, 0.2))]
+			self.add("ridge", tube(line, [0.1, 0.14, 0.12, 0.1, 0.05], 36), 0.045, self.head_w, "head")
 		# The jaw's muscle bulges behind the eye and at the corner of the mouth.
 		self.head("temple", (0.37, 0.28, 0.02), (0.22, 0.26, 0.38), 0.15, rot=10, pair=True)
 		self.head("cheek", (0.4, 0.5, -0.42), (0.24, 0.46, 0.22), 0.1, pair=True)
-		self.head("muscle", (0.4, 0.3, -0.84), (0.22, 0.4, 0.32), 0.12, "jaw", pair=True)
+		self.head("muscle", (0.4, 0.8, -0.9), (0.2, 0.68, 0.25), 0.1, "jaw", rot=4, pair=True)
 		self.add("jaw", self.loft(JAW), 0.05, self.head_w, "jaw")
 
 	def hands(self):
@@ -215,19 +225,28 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 		d = super().sdf(P)
 		m = np.nonzero(np.abs(d) < 0.25)[0]
 		if len(m):
-			d[m] += 0.3 * self.hollows(P[m])
+			d[m] += 0.3 * self.hollows(P[m]) + 0.17 * smoothstep(0.4, 0.2, self.socket(P[m]))
 		return d
 
 	def extras(self):
-		"""Thin blades, longest in the middle of the row. Shut, the upper ones hang over the narrower lower jaw, as in most recreations."""
-		places = np.array([0.24, 0.31, 0.38, 0.45, 0.52, 0.59, 0.66, 0.73, 0.8, 0.87, 0.94])
-		high = lambda q: (0.3 - 0.12 * abs(q - 0.68) / 0.44) * (0.88 + 0.24 * (math.sin(q * 91.0) * 0.5 + 0.5))
-		self.teeth(True, places, high, 0.066, inset=0.0, lean=0.3, n=5)
-		self.teeth(False, places - 0.05, lambda q: 0.7 * high(q), 0.05, inset=0.11, lean=0.25, n=5)
+		"""The teeth of the painting: in the front half of the mouth alone, slender and very sharp, long and short ones by turns, set
+		a little unevenly and leaning back. Shut, the upper ones hang over the narrower lower jaw."""
+		places = np.array([0.44, 0.482, 0.522, 0.565, 0.603, 0.64, 0.688, 0.725, 0.782, 0.83, 0.88, 0.927, 0.965])
+		highs = 1.25 * np.array([0.11, 0.15, 0.17, 0.16, 0.18, 0.26, 0.16, 0.25, 0.27, 0.18, 0.16, 0.27, 0.21])
+		first = len(self.pieces)
+		high = lambda q: float(np.interp(q, places, highs))
+		self.teeth(True, places, high, lambda q: 0.036 + 0.085 * high(q), inset=0.0, lean=0.42, n=5)
+		self.teeth(False, places[::1] - 0.02, lambda q: 0.6 * high(q + 0.02), 0.04, inset=0.11, lean=0.3, n=4)
+		for p in self.pieces[first:]:  # drawn out to needle points
+			n = 5 if p["name"] == "toothU" else 4
+			for i, share in ((1, 0.88), (2, 0.62)):
+				ring = p["V"][i * n:(i + 1) * n]
+				p["V"][i * n:(i + 1) * n] = ring.mean(0) + (ring - ring.mean(0)) * share
 		self.tongue(1.3, 3.05, 0.15)
 		# One row of single spikes along the middle, from behind the head to the tail: high on the neck and over the shoulders.
 		T, s = self.trunk, 1.2
 		C = lambda s: np.array([0, np.interp(s, T.L, T.C[:, 0]), np.interp(s, T.L, T.C[:, 1])])
+		self.quills()
 		k = 0
 		while s < T.L[-1] - 0.9:
 			y = C(s)[1]
@@ -248,6 +267,25 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 			all_ = sum(v for _, v in best)
 			self.pieces[-1]["each"] = [{b: v / all_ for b, v in best}] * len(self.pieces[-1]["V"])
 			s, k = s + 0.62 + 0.95 * tall, k + 1
+
+	def quills(self):
+		"""One row of pale spikes under the throat, pointing down and back."""
+		for k, (y, tall) in enumerate(((6.75, 0.24), (7.02, 0.28), (7.29, 0.3), (7.56, 0.36), (7.83, 0.36), (8.1, 0.34), (8.37, 0.28))):
+			lo, hi = 0.0, 3.2  # down from the middle of the neck to the skin
+			mid = np.array([0, y, float(np.interp(y, self.trunk.C[:, 0], self.trunk.C[:, 1]))])
+			for _ in range(24):
+				m = (lo + hi) / 2
+				lo, hi = (m, hi) if self.sdf((mid - (0, 0, m))[None])[0] < 0 else (lo, m)
+			root = mid - (0, 0, lo - 0.07)
+			way = unit((0, -0.55, -1.0))
+			pts = [root + way * (tall + 0.07) * t + np.array([0, -0.12, 0]) * tall * t * t for t in (0, 0.35, 0.7, 1)]
+			self.spike(f"spikeq{k}", pts, (0.06, 0.042, 0.02), "Hips", self.quill_paint, 5, None, 0.8)
+			best = sorted(((b, float(v[0])) for b, v in self.axis_w(root[None]).items() if v[0] > 0.02), key=lambda e: -e[1])[:4]
+			total = sum(v for _, v in best)
+			self.pieces[-1]["each"] = [{b: v / total for b, v in best}] * len(self.pieces[-1]["V"])
+
+	def quill_paint(self, P, N, C):
+		return np.tile(mix(C["belly"][None], np.ones((1, 3)), 0.25)[0], (len(P), 1))
 
 	def spike_paint(self, P, N, C):
 		return np.tile(mix(C["back"][None], C["dark"][None], 0.45)[0], (len(P), 1)) * (0.9 + 0.35 * smoothstep(-0.2, 0.8, N[:, 2]))[:, None]
@@ -406,9 +444,19 @@ class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 			band = band * (1 - 0.45 * smoothstep(0.55, 1.0, h + 0.3 * wob))
 		col = mix(col, C["band"], (0.85 if light else 0.72) * band + 0.5 * thigh)
 		# The face: dark along the ridge and round the eye, pale lips.
-		mask = np.maximum(smoothstep(0.55, 1.0, h + 0.3 * wild), blob(np.stack([a, b, 0 * a], 1), (0.88 * BIG, 0.4 * BIG, 0), (0.5, 0.26, 1), 0.5)) * head
+		mask = np.maximum(smoothstep(0.55, 1.0, h + 0.3 * wild), blob(np.stack([a, b, 0 * a], 1), (1.2 * BIG, 0.45 * BIG, 0), (0.5, 0.3, 1), 0.5)) * head
 		col = mix(col, C["band"] if light else C["back"], 0.75 * mask)
 		col = col * (1 - 0.34 * self.once("hollows", P, lambda: self.hollows(P)) * head)[:, None]
+		# The socket: deep shade round the eye, with folds of skin that run round it under the lid.
+		far = self.socket(P)
+		col = mix(col, C["dark"], 0.72 * smoothstep(0.42, 0.24, far) * head)
+		for ring in (0.25, 0.335):
+			col = col * (1 + 0.5 * np.exp(-((far - ring) / 0.017) ** 2) * smoothstep(0.42, 0.2, b / BIG) * head)[:, None]
+		# Shade in the creases that set off the jaw and the muscles of the neck.
+		for (line, _, _, _), dark in zip(self.FOLDS[1:6], (0.3, 0.3, 0.42, 0.5, 0.4)):
+			pts = np.array(smooth_path([(0, *q) for q in line], 14))[:, 1:]
+			near = np.min(np.stack([_len(P[:, 1:] - (p + np.clip(((P[:, 1:] - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1)[:, None] * (q - p))) for p, q in zip(pts, pts[1:])]), 0)
+			col = col * (1 - dark * np.exp(-(near / 0.075) ** 2) * smoothstep(0.25, 0.45, np.abs(P[:, 0])))[:, None]
 		return col * (1 + 0.32 * wob + 0.26 * wild)[:, None]
 
 

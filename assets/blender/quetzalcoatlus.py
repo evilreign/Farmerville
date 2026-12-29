@@ -3,19 +3,20 @@
     /tmp/bvenv/bin/python assets/blender/quetzalcoatlus.py --preview     # options in zone6_common.py and dino_common.py
 
 A giant azhdarchid pterosaur on the ground, walking on four: a spear of a toothless beak nearly half as long as the animal is
-tall, a low round crest, a long stiff neck of a few long bones, a short body and a stub of a tail. The front legs are its
+tall, a pointed horn at the base of the beak, a round head on a thick neck of a few long bones, a short body and a stub of a tail. The front legs are its
 folded wings: a short upper arm, a forearm, the long bone of the palm standing nearly upright on a small three-fingered hand,
 and the wing finger folded up and back from the hand, past the elbow, to over the back. The hind feet are long and flat.
 Not a dinosaur, but it wears the same hide, softer on the wing. No fur, and it never flies.
-13.6 studs long, 15 to the top of the crest, 7.8 at the shoulder.
+15.7 studs long, 14.6 tall, 7.8 at the shoulder.
 
-Built after Witton & Naish's skeletals. How it differs from a Dino on four legs:
+Built after pictures of the living animal that Alex chose. How it differs from a Dino on four legs:
   * LegF*_Shoulder is the upper arm, _Upper the forearm, _Lower the palm bone (metacarpal), _Hoof the hand. The elbow points
     back, the wrist forwards;
   * the hind foot stands flat: LegB*_Hock is the sole from heel to ball. A gait's `pair` is how far the heel is lifted;
   * Wing*_1 and Wing*_2 (under LegF*_Lower) are the wing finger. pose() aims them past the same spot beside the body
     whatever the hand does, so the finger slides along the flank and neither stretches nor cuts in;
-  * a sheet of skin, the end of the wing's membrane, hangs from the arm over the flank to the thigh.
+  * the membrane is one great sail on each side: from the whole arm over flank and thigh to the wing finger, which is its
+    lower edge, and on along the finger to its tip.
 """
 
 from __future__ import annotations
@@ -45,7 +46,8 @@ def face(x, a, b):
 # The closed head: along the beak, half width, height over the lips, depth under them.
 HEAD = [(-0.02, 0.34, 0.5, 0.36), (0.35, 0.44, 0.7, 0.5), (0.85, 0.45, 0.76, 0.54), (1.5, 0.385, 0.67, 0.5), (2.4, 0.29, 0.51, 0.4), (3.5, 0.21, 0.35, 0.28),
 	(4.95, 0.135, 0.2, 0.165), (6.1, 0.095, 0.115, 0.1), (6.7, 0.08, 0.085, 0.08), (6.9, 0.06, 0.06, 0.06)]
-WING_ROOT, WING_TIP = np.array([1.36, 1.9, 0.64]), np.array([2.0, -3.7, 9.3])
+WING_ROOT, WING_TIP = np.array([1.36, 1.9, 0.64]), np.array([2.4, -4.9, 8.9])
+IN = unit(np.cross((1.0, 0, 0), WING_TIP - WING_ROOT)) * -1.0  # across the finger, towards the body: forwards and up
 WING_BEND = 0.45  # share of the wing finger where its second bone begins
 
 
@@ -63,8 +65,8 @@ class Quetzalcoatlus(SharpClaws, Dino):
 	VARIANTS = ["Sand", "DarkGrey", "Rust", "TealCrest"]
 	BIPED = False
 	SPINE = [(-3.0, 5.44, 0.07, 0.07, 0.07), (-2.6, 5.7, 0.18, 0.17, 0.19), (-1.95, 6.02, 0.55, 0.46, 0.6), (-1.1, 6.36, 0.88, 0.74, 0.98),
-		(0.0, 6.74, 1.0, 0.85, 1.16), (1.1, 7.08, 1.06, 0.9, 1.24), (1.95, 7.5, 0.95, 0.9, 1.14), (2.6, 8.2, 0.75, 0.8, 0.92), (3.12, 9.2, 0.6, 0.66, 0.72),
-		(3.63, 10.35, 0.51, 0.55, 0.58), (4.13, 11.5, 0.45, 0.48, 0.5), (4.63, 12.65, 0.42, 0.44, 0.46), (5.2, 13.7, 0.36, 0.36, 0.36)]
+		(0.0, 6.74, 1.0, 0.85, 1.16), (1.1, 7.08, 1.06, 0.9, 1.24), (1.95, 7.5, 0.95, 0.9, 1.14), (2.6, 8.2, 0.77, 0.82, 0.94), (3.12, 9.2, 0.64, 0.72, 0.77),
+		(3.6, 10.35, 0.56, 0.65, 0.67), (4.03, 11.5, 0.52, 0.63, 0.64), (4.42, 12.55, 0.5, 0.66, 0.66), (4.95, 13.5, 0.46, 0.62, 0.55)]
 	TAIL_CUTS = (2.3, 1.2)
 	FORE_CUTS = (3.7, 5.1, 6.4, 7.8, 9.1, 10.4, 11.6)
 	RIBS = (3.4, 5.6)
@@ -78,16 +80,16 @@ class Quetzalcoatlus(SharpClaws, Dino):
 	EYE = dict(r=0.138, sink=0.5, origin=face(0.02, 0.6, 0.3), aim=(1, 0.05, 0.1), gaze=(0.93, 0.33, 0.02))
 	LID = dict(Dino.LID, open=52, close=46)
 	EYE_SEGS, LID_SEGS = 14, 11
-	NECK = dict(at=(0, 4.0, 11.4), axis=(0, 0.33, 0.94), reach=1.4)
+	NECK = dict(at=(0, 3.99, 11.4), axis=(0, 0.33, 0.94), reach=1.4)
 	HEAD_LOOK = (0, 1.9, -1.35, 6.4)
 	VOXEL = 0.05
 	LO, HI = (-2.0, -3.5, -0.1), (2.0, 10.8, 15.4)
-	SIZE = ((2.6, 5.0), (12.6, 14.8), (13.9, 15.5))
+	SIZE = ((2.6, 5.4), (12.6, 16.6), (13.9, 15.5))
 	TOE, HEEL, SOLE = 0.7, -1.2, 0.9
 	SNOUT_Y, SNOUT_MAX = 9.7, 0.25
 	SCALE, RINGS, EMBOSS, WRINKLES = 0.06, 24, 0.42, 0.95
 	KNEE_MIN, ANKLE_MIN = 60, 56
-	TRIS, MEAL = 4350, 0.05
+	TRIS, MEAL = 4200, 0.05
 	GAIT = {"Walk": steps(40, 0.64, 3.3, 0.6, -34, 0.1, 0.09), "Run": steps(20, 0.44, 3.9, 0.85, -44, 0.05, 0.07, 0.2), "Flee": steps(16, 0.38, 4.2, 0.85, -46, 0.05, 0.06, 0.25)}
 	FOLDS = [
 		([(1.0, 8.0), (0.72, 7.4), (0.55, 6.75), (0.5, 6.2)], 0.045, 0.09, 1),  # behind the shoulder
@@ -149,7 +151,9 @@ class Quetzalcoatlus(SharpClaws, Dino):
 		self.fingers()
 		st = [(*face(0, a, 0)[1:], w, up, down, 2.0 if a > 3 else 2.15) for a, w, up, down in HEAD]
 		self.add("beak", Trunk(st), 0.24, self.head_w, "head")
-		self.head("nape", (0, 0.02, 0.38), (0.27, 0.36, 0.5), 0.3)
+		# The back of the skull is a broad dome that runs down into a thick neck without a step.
+		self.head("dome", (0, -0.08, -0.08), (0.42, 0.84, 0.84), 0.3)
+		self.head("throat", (0, 0.1, -0.75), (0.32, 0.6, 0.45), 0.35, "jaw")
 		self.head("brow", (0.27, 0.68, 0.52), (0.15, 0.42, 0.12), 0.12, rot=-6, pair=True)
 		self.head("jawjoint", (0.27, 0.42, -0.12), (0.17, 0.34, 0.3), 0.16, pair=True)
 
@@ -426,43 +430,43 @@ class Quetzalcoatlus(SharpClaws, Dino):
 		self.horn()
 		for s, sx in SIDES.items():
 			self.wing_finger(s, sx)
-			self.web(s, sx)
+			self.sail(s, sx)
+
+	def rod(self, f, sx):
+		"""A point of the wing finger, f from the hand to the tip: bowed down and back, as the taut skin pulls it."""
+		a, b = WING_ROOT, WING_TIP
+		p = a + (b - a) * f - IN * 0.62 * math.sin(math.pi * f ** 0.85)
+		return p * (sx, 1, 1)
+
+	def finger_w(self, s, f):
+		q = float(smoothstep(WING_BEND - 0.12, WING_BEND + 0.12, f))
+		return {b: w for b, w in ((f"Wing{s}_1", 1 - q), (f"Wing{s}_2", q)) if w > 0.02}
 
 	def wing_finger(self, s, sx):
-		"""The folded wing finger: a long tapering rod with the membrane folded into a narrow leathery bundle behind it."""
-		a, b = WING_ROOT * (sx, 1, 1), WING_TIP * (sx, 1, 1)
-		long, d = np.linalg.norm(b - a), unit(b - a)
-		back = unit(np.array([0, -1, 0]) - (np.array([0, -1, 0]) @ d) * d)
-		out = np.cross(d, back) * sx
-		out = out * np.sign(out[0] * sx)
+		"""The bones of the folded wing finger: a long tapering rod, the lower edge of the sail."""
+		T, n = (0.0, 0.03, 0.08, 0.17, 0.27, 0.36, 0.43, 0.49, 0.58, 0.68, 0.78, 0.89, 1.0), 6
+		pts = [self.rod(t, sx) - np.array([sx * 0.2 * (1 - smoothstep(0, 0.08, t)), 0, 0]) for t in T]
 		V, F, W = [], [], []
-		T = (0.0, 0.025, 0.07, 0.15, 0.25, 0.35, 0.43, 0.47, 0.52, 0.62, 0.73, 0.79, 0.88, 0.95, 1.0)
-		# The outline of a cut: (share of the rod's radius forwards, membrane's share backwards, thickness)
-		cut = [(1.0, 0, 0.0), (0.72, 0, 0.72), (0.0, 0, 1.0), (0, 0.3, 0.62), (0, 0.62, 0.74), (0, 0.9, 0.4), (0, 1.0, 0.0), (0, 0.9, -0.4), (0, 0.62, -0.74), (0, 0.3, -0.62), (0.0, 0, -1.0), (0.72, 0, -0.72)]
-		n = len(cut)
-		for t in T:
-			r = float(np.interp(t, [0, 0.025, 0.1, 0.4, 0.45, 0.5, 0.72, 0.76, 0.8, 1], [0.13, 0.265, 0.2, 0.14, 0.165, 0.135, 0.105, 0.12, 0.095, 0.012]))
-			m = float(np.interp(t, [0, 0.08, 0.2, 0.4, 0.6, 0.82, 1], [0.05, 0.6, 1.3, 1.6, 1.3, 0.72, 0.03]))
-			for f, g, h in cut:
-				V.append(a - np.array([sx * 0.24 * (1 - smoothstep(0, 0.1, t)), 0, 0]) + d * long * t - back * r * f + back * m * g + out * r * h)
-			q = float(smoothstep(WING_BEND - 0.05, WING_BEND + 0.05, t))
-			W += [{b: w for b, w in ((f"Wing{s}_1", 1 - q), (f"Wing{s}_2", q)) if w > 0.02}] * n
+		for i, t in enumerate(T):
+			way = unit(pts[min(i + 1, len(T) - 1)] - pts[max(i - 1, 0)])
+			side = unit(np.cross(way, IN))
+			up = np.cross(side, way)
+			r = float(np.interp(t, [0, 0.03, 0.1, 0.38, 0.44, 0.5, 0.75, 1], [0.14, 0.27, 0.21, 0.155, 0.19, 0.15, 0.1, 0.014]))
+			V += [pts[i] + r * (math.cos(TAU * j / n) * side + math.sin(TAU * j / n) * up) for j in range(n)]
+			W += [self.finger_w(s, t)] * n
 		for i in range(len(T) - 1):
 			F += [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for j in range(n)]
 		F += [tuple(range(n)), tuple((len(T) - 1) * n + j for j in reversed(range(n)))]
+		a, b = WING_ROOT * (sx, 1, 1), WING_TIP * (sx, 1, 1)
 
 		def paint(P, N, C):
-			q = P - a
-			t, v = q @ d / long, q @ back
-			col = self.leather(P, N, C, q @ d, v / 1.3)
-			rod = smoothstep(0.12, 0.0, v - 0.05)
-			col = mix(col, mix(np.tile(C["leg"], (len(P), 1)), C["back"], 0.4) * (0.9 + 0.3 * noise3(P * (9, 3, 3)))[:, None], 0.7 * rod)
-			for at in (0.3, 0.62):  # where the membrane is folded in on itself
-				col = mix(col, C["dark"], 0.4 * np.exp(-((v - at * 1.3) / 0.035) ** 2) * smoothstep(0.02, 0.12, t))
+			t = seg_t(P, a, b)
+			col = self.leather(P, N, C, t * 10, N @ IN)
+			col = mix(col, mix(np.tile(C["leg"], (len(P), 1)), C["back"], 0.4) * (0.9 + 0.3 * noise3(P * (9, 3, 3)))[:, None], 0.7)
 			return mix(col, C["dark"], 0.35 * smoothstep(0.85, 1.0, t))
 		self.soft_piece(f"wing{s}", V, F, W, paint, 1.0)
 
-	def leather(self, P, N, C, u, v):
+	def leather(self, P, N, C, u, v, clouds=0.5):
 		"""Membrane: soft lengthwise folds, a few faint struts, only a hint of the hide's scales."""
 		n = len(P)
 		A = np.tile([0, 0, 1.0], (n, 1))
@@ -470,21 +474,66 @@ class Quetzalcoatlus(SharpClaws, Dino):
 		cloud = fbm(P, 1.1, 3, 5) - 0.5
 		fold = noise3(np.stack([v * 9 + 20, u * 0.5 + 9, P[:, 0] * 2 + 9], 1)) - 0.5
 		fine = noise3(np.stack([v * 26 + 20, u * 1.1 + 9, P[:, 0] * 2 + 9], 1)) - 0.5
-		col = np.tile(C["wing"], (n, 1)) * (1 + 0.5 * cloud + 0.36 * fold + 0.2 * fine + 0.13 * np.clip(shade, -1, 1) + 0.08 * (tone - 0.5) - 0.08 * seam)[:, None]
+		col = np.tile(C["wing"], (n, 1)) * (1 + clouds * cloud + 0.36 * fold + 0.2 * fine + 0.13 * np.clip(shade, -1, 1) + 0.08 * (tone - 0.5) - 0.08 * seam)[:, None]
 		return col * (0.9 + 0.16 * smoothstep(-0.5, 0.9, N[:, 2] + 0.5 * np.abs(N[:, 0])))[:, None]
 
-	def web(self, s, sx):
-		"""The membrane: a wide taut sheet from flank and arm to the shin, its lower edge an arch."""
-		nu, nv = 11, 8
-		top = smooth_path([(0.95, 1.12, 6.2), (0.8, 0.3, 6.12), (0.72, -0.75, 5.7)], nu)
-		low = smooth_path([(1.04, 1.86, 0.95), (1.0, 1.45, 2.0), (0.92, 0.7, 2.7), (0.82, -0.1, 2.4), (0.72, -0.8, 1.35)], nu)
-		G = np.array([[top[i] + (low[i] - top[i]) * (j / (nv - 1)) for j in range(nv)] for i in range(nu)])
-		# Its two sides follow the bent arm and the bent leg.
-		F_, H_ = self.FRONT, self.HIND
-		u = np.linspace(0, 1, nu)[:, None]
-		arm_y = np.interp(G[:, :, 2], [F_["foot"][1], F_["joint"][1], F_["top"][1]], [F_["foot"][0], F_["joint"][0], F_["top"][0]])
-		leg_y = np.interp(G[:, :, 2], [H_["ankle"][1], H_["knee"][1], H_["top"][1]], [H_["ankle"][0], H_["knee"][0], H_["top"][0]])
-		G[:, :, 1] += (arm_y[0] - G[0, :, 1]) * (1 - u) ** 2 + (leg_y[-1] - G[-1, :, 1]) * u ** 2
+	def occlusion(self, P, N, **kw):
+		"""The thigh right under the sail would show through it as a dark stain."""
+		o = super().occlusion(P, N, **kw)
+		return o * (1 - smoothstep(0.05, 0.1, np.abs(self.sdf(P))) * (P[:, 2] < 10.5))
+
+	def sail(self, s, sx):
+		"""The membrane, one wide sheet as in the pictures of the living animal: its front edge is the arm from the hand to the elbow,
+		its upper edge lies on the flank, its lower edge is the wing finger, and past the hip it narrows along the finger to the tip."""
+		# Rows across the sheet: where they start on the finger, and where they end (y, z) on arm or flank, or how wide the blade is.
+		rows = [(0.0, (1.92, 0.75)), (0.035, (1.93, 1.6)), (0.075, (1.97, 2.7)), (0.125, (1.96, 3.7)), (0.18, (1.5, 4.7)), (0.235, (1.0, 5.6)), (0.3, (0.6, 6.5)),
+			(0.37, (0.1, 6.9)), (0.44, (-0.45, 6.85)), (0.51, (-0.92, 6.62)), (0.59, (-1.4, 6.55)), (0.67, 1.36), (0.75, 1.12), (0.83, 0.8), (0.91, 0.44), (1.0, 0.02)]
+		ns, arm_rows, flank_rows = 8, 6, 10
+		S = np.linspace(0, 1, ns)
+		x_skin = lambda y, z: max((x for x in np.linspace(0.3, 1.9, 81) if self.sdf(np.array([[x, y, z]]))[0] < 0), default=0.0)
+		G, W = np.zeros((len(rows), ns, 3)), []
+		for i, (f, end) in enumerate(rows):
+			a = self.rod(f, 1)
+			if i < arm_rows:
+				b = np.array([1.06, *end])
+			elif i < flank_rows:
+				b = np.array([x_skin(*end) - 0.08, *end])
+			else:
+				b = WING_ROOT + (WING_TIP - WING_ROOT) * f + IN * end if i > flank_rows else np.array([0, *end])
+				# The trailing edge leaves the hip little by little.
+				b[0] = {0: x_skin(*b[1:]) + 0.1, 1: 1.25, 2: 1.85}.get(i - flank_rows, b[0])
+			line = a + (b - a) * S[:, None]
+			free = i >= flank_rows
+			for j, p in enumerate(line):
+				if not free and j == ns - 1:
+					continue
+				# It hangs clear of the thigh, which swings under it, and billows a little.
+				near = min(1.0, 4 * (1 - S[j])) if i < flank_rows + 2 else 1.0
+				thigh = 1.46 * smoothstep(1.7, 0.9, p[1]) * smoothstep(-3.0, -1.8, p[1]) * smoothstep(1.4, 2.4, p[2])
+				p[0] = max(p[0] + 0.24 * math.sin(math.pi * S[j]) * (min(1.0, end / 1.5) if i > flank_rows else 1.0), thigh * near + p[0] * (1 - near), x_skin(p[1], p[2]) + 0.1)
+			G[i] = line
+			at = (line[-1] * (sx, 1, 1))[None]
+			if i < arm_rows:
+				end_w = self.leg_w("F" + s, own=(0.0, 1.1))(at)
+			else:
+				end_w = self.axis_w(at)
+			end_w = {k: float(v[0]) for k, v in end_w.items() if not k.startswith("Flank")}
+			total = sum(end_w.values())
+			hold = 1.0 if i < flank_rows else (0.5, 0.15)[i - flank_rows] if i < flank_rows + 2 else 0.0  # how much the far end keeps to arm or flank
+			for q in S:
+				w = defaultdict(float)
+				for k, v in self.finger_w(s, f).items():
+					w[k] += v * (1 - q * hold)
+				for k, v in end_w.items():
+					w[k] += v / total * q * hold
+				best = sorted(w.items(), key=lambda e: -e[1])[:4]
+				total_ = sum(v for _, v in best)
+				W.append({k: v / total_ for k, v in best if v > 0.02 * total_})
+		for _ in range(2):  # no sharp steps where the sheet passes the thigh
+			H = G.copy()
+			H[1:-1, 1:-1, 0] = 0.4 * G[1:-1, 1:-1, 0] + 0.15 * (G[:-2, 1:-1, 0] + G[2:, 1:-1, 0] + G[1:-1, :-2, 0] + G[1:-1, 2:, 0])
+			G = H
+		nu, nv = len(rows), ns
 		V = np.concatenate([G.reshape(-1, 3) + (h, 0, 0) for h in (-0.03, 0.03)])
 		V[:, 0] *= sx
 		at = lambda h, i, j: h * nu * nv + i * nv + j
@@ -496,28 +545,18 @@ class Quetzalcoatlus(SharpClaws, Dino):
 		edge = [(i, 0) for i in range(nu)] + [(nu - 1, j) for j in range(1, nv)] + [(i, nv - 1) for i in range(nu - 2, -1, -1)] + [(0, j) for j in range(nv - 2, 0, -1)]
 		for p, q in zip(edge, edge[1:] + edge[:1]):
 			F.append((at(0, *q), at(0, *p), at(1, *p), at(1, *q)))
-		u = np.tile(np.repeat(np.linspace(0, 1, nu), nv), 2)
-		v = np.tile(np.tile(np.linspace(0, 1, nv), nu), 2)
-		arm, leg, trunk = self.leg_w("F" + s, own=(0.0, 1.1))(V), self.leg_w("B" + s)(V), self.axis_w(V)
-		wa, wl = smoothstep(0.62, 0.0, u), smoothstep(0.45, 1.0, u) * (0.35 + 0.65 * v)
-		W = []
-		for i in range(len(V)):
-			w = defaultdict(float)
-			for part, k in ((arm, wa[i]), (leg, wl[i]), (trunk, 1 - min(1, wa[i] + wl[i]))):
-				for b, x in part.items():
-					if not b.startswith("Flank"):
-						w[b] += k * float(x[i])
-			best = sorted(w.items(), key=lambda e: -e[1])[:4]
-			W.append({b: x / sum(x for _, x in best) for b, x in best if x > 0.02 * sum(x for _, x in best)})
 
 		def paint(P, N, C):
-			_, h = P[:, 1], P[:, 2]
-			fan = np.arctan2(6.4 - P[:, 2], P[:, 1] + 0.05)  # the folds run from the flank to the free edge
-			col = mix(self.leather(P, N, C, h, fan * 0.8), C["belly"] * 0.86, 0.3 * smoothstep(6.0, 5.0, h))
-			for k in (0.85, 1.25, 1.65):
-				col = mix(col, C["dark"], 0.13 * np.exp(-((fan - k) / 0.022) ** 2))
-			return col * (0.86 + 0.14 * smoothstep(6.1, 5.4, h))[:, None]
-		self.soft_piece(f"web{s}", V, F, W, paint, 0.9)
+			y, z = P[:, 1] - WING_ROOT[1], P[:, 2] - WING_ROOT[2]
+			fan = np.arctan2(-y, z)  # the folds spread from the hand: 0 up the arm, 0.7 along the finger
+			far = np.hypot(y, z)
+			col = self.leather(P, N, C, far, fan * 2.2, 0.2)
+			thin = np.exp(-((fan - 0.42) / 0.2) ** 2) * smoothstep(1.5, 3.5, far) * smoothstep(7.0, 5.0, far)  # where light shines through
+			col = mix(col, C["belly"] * 0.8, 0.26 * thin)
+			for k in (0.12, 0.3, 0.5):
+				col = mix(col, C["dark"], 0.2 * np.exp(-((fan - k) * far / 0.05) ** 2) * smoothstep(0.5, 2.0, far) * smoothstep(8.0, 5.5, far))
+			return col
+		self.soft_piece(f"web{s}", V, F, W + W, paint, 0.9)
 
 	# -- paint --
 	def uv_scale(self, c):

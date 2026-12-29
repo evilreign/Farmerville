@@ -858,8 +858,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 858, strength = 840 },
-		eyes = { left = Vector3.new(-0.442, 0.498, 0.823), right = Vector3.new(0.442, 0.498, 0.823), radius = 0.138, restLeft = Vector3.new(-0.442, 0.453, -0.849), restRight = Vector3.new(0.442, 0.453, -0.849) },
-		neck = { centre = Vector3.new(0, 0.217, -2.095), axis = Vector3.new(0, -0.198, 0.98), radius = 0.513, noose = 0.497, restCentre = Vector3.new(0, -1.912, 0.884), restAxis = Vector3.new(0, 0.944, -0.331), base = { bone = "Neck", restCentre = Vector3.new(-0.001, 1.010, -0.722), restAxis = Vector3.new(0.000, 0.872, -0.489), noose = 0.750, head = Vector3.new(0.000, -0.529, -1.911), headRadius = 1.674, land = 1.5 } },
+		eyes = { left = Vector3.new(-0.453, 0.66, 1.058), right = Vector3.new(0.453, 0.66, 1.058), radius = 0.138, restLeft = Vector3.new(-0.453, 0.613, -1.086), restRight = Vector3.new(0.453, 0.613, -1.086) },
+		neck = { centre = Vector3.new(0, 0.182, -1.867), axis = Vector3.new(0, -0.161, 0.987), radius = 0.655, noose = 0.720, restCentre = Vector3.new(0, -1.726, 0.734), restAxis = Vector3.new(0, 0.944, -0.331), base = { bone = "Neck", restCentre = Vector3.new(-0.001, 1.010, -0.722), restAxis = Vector3.new(0.000, 0.872, -0.489), noose = 0.750, head = Vector3.new(0.000, -0.529, -1.911), headRadius = 1.674, land = 1.5 } },
 		clipIds = {},
 	},
 	Giganotosaurus = {
@@ -869,8 +869,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 868, strength = 860 },
-		eyes = { left = Vector3.new(-0.635, 0.866, 0.574), right = Vector3.new(0.635, 0.866, 0.574), radius = 0.135, restLeft = Vector3.new(-0.635, 0.516, -0.902), restRight = Vector3.new(0.635, 0.516, -0.902) },
-		neck = { centre = Vector3.new(0, -1.002, -1.145), axis = Vector3.new(0, 0.675, 0.738), radius = 1.562, noose = 1.559, wide = 0.70, restCentre = Vector3.new(0, -1.076, 1.076), restAxis = Vector3.new(0, 0.692, -0.722) },
+		eyes = { left = Vector3.new(-0.45, 1.622, 0.968), right = Vector3.new(0.45, 1.622, 0.968), radius = 0.124, restLeft = Vector3.new(-0.45, 1.089, -1.543), restRight = Vector3.new(0.45, 1.089, -1.543) },
+		neck = { centre = Vector3.new(0, -1.174, -0.322), axis = Vector3.new(0, 0.967, 0.254), radius = 1.546, noose = 1.529, wide = 0.70, restCentre = Vector3.new(0, -0.41, 1.146), restAxis = Vector3.new(0, 0.327, -0.945) },
 		clipIds = {},
 	},
 	Brachiosaurus = {
