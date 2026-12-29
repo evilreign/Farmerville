@@ -718,7 +718,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 130,
 		waterPerHour = 38,
 		foodPerHour = 26,
-		growSeconds = 1590,
+		growSeconds = 1275,
 	},
 	Concavenator = {
 		space = 42,
@@ -726,7 +726,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 230,
 		waterPerHour = 54,
 		foodPerHour = 44,
-		growSeconds = 1620,
+		growSeconds = 1290,
 	},
 	Carnotaurus = {
 		space = 46,
@@ -734,7 +734,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 255,
 		waterPerHour = 58,
 		foodPerHour = 49,
-		growSeconds = 1650,
+		growSeconds = 1305,
 	},
 	Spinosaurus = {
 		space = 50,
@@ -742,7 +742,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 270,
 		waterPerHour = 66,
 		foodPerHour = 52,
-		growSeconds = 1680,
+		growSeconds = 1320,
 	},
 	TRex = {
 		space = 52,
@@ -750,7 +750,7 @@ AnimalInfo.SPECIES = {
 		maxFood = 290,
 		waterPerHour = 62,
 		foodPerHour = 56,
-		growSeconds = 1710,
+		growSeconds = 1335,
 	},
 	-- World 2, zone 9 (Golden City)
 	Griffin = {
