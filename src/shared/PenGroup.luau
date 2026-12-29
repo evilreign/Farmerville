@@ -10,6 +10,7 @@
 --   PenGroup.members(group, records) -> { [uid] = record }   what goes along
 --   PenGroup.motion(from, to) -> Motion      from where one thing stands to where it will
 --   PenGroup.moved(motion, x, z) -> x, z
+--   PenGroup.onLand(rec, half) -> boolean   is all of it on the land?
 --   PenGroup.problem(group, records, members, motion, barn, tier, half) -> string?
 --       why it can't stand there (half: half the size of the land)
 --   PenGroup.heights(members, laid, motion, barn, tier) -> { [uid] = y }
@@ -35,6 +36,8 @@ PenGroup.WHY = {
 	barn = "The barn is one side of this pen, so it can't move all at once. Move or store its fences one by one.",
 	open = "Only a closed pen can be moved all at once.",
 }
+
+PenGroup.OUTSIDE = "All of it has to be on your land."
 
 local TOLERANCE = 0.05 -- over the edge of the land, as in PlotService
 local TOUCH = 0.5 -- studs: something this close to a fence of the pen stands beside it
@@ -222,14 +225,18 @@ local function turned(motion: Motion, rec: Record): Record
 	return { uid = rec.uid, id = rec.id, x = x, y = rec.y, z = z, yaw = rec.yaw + motion.turn, len = rec.len }
 end
 
+function PenGroup.onLand(rec: Record, half: number): boolean
+	local size, limit = sizeOf(rec), half + TOLERANCE
+	local c, s = math.abs(math.cos(rec.yaw)), math.abs(math.sin(rec.yaw))
+	local sx, sz = rec.len or size.X, size.Z
+	return math.abs(rec.x) + (c * sx + s * sz) / 2 <= limit and math.abs(rec.z) + (s * sx + c * sz) / 2 <= limit
+end
+
 function PenGroup.problem(group: Group, records: { [any]: Record }, members: { [string]: Record }, motion: Motion, barn: Barn?, tier: Progression.BarnTier, half: number): string?
-	local limit = half + TOLERANCE
 	for _, rec in members do
-		local to, size = turned(motion, rec), sizeOf(rec)
-		local c, s = math.abs(math.cos(to.yaw)), math.abs(math.sin(to.yaw))
-		local sx, sz = rec.len or size.X, size.Z
-		if math.abs(to.x) + (c * sx + s * sz) / 2 > limit or math.abs(to.z) + (s * sx + c * sz) / 2 > limit then
-			return "All of it has to be on your land."
+		local to = turned(motion, rec)
+		if not PenGroup.onLand(to, half) then
+			return PenGroup.OUTSIDE
 		end
 		if BarnWalls.blocks(barn, tier, to) or (barn and rec.len and BarnPen.covers(barn, tier, to.x, to.z)) then
 			return BarnWalls.MESSAGE

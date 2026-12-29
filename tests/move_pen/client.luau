@@ -201,6 +201,57 @@ check("RT puts it down", #F.sent == 1 and F.sent[1].name == "MovePen")
 BuildMode.exit()
 
 ---------------------------------------------------------------------------
+-- A whole path
+---------------------------------------------------------------------------
+local paths = {}
+for i, at in { { -36, 20 }, { -28, 20 }, { -28, 28 }, { 0, 28 } } do
+	paths[i] = F.put("p" .. i, F.build("path_brick", F.SIZES.path_brick), at[1], at[2])
+end
+local function whole(name: string)
+	s = session()
+	check(name, s.mode == "move" and s.moving.pen ~= nil and #s.moving.pen.models == 3 and isHidden(paths[3]) and not isHidden(paths[4]))
+end
+F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.Touch, false, true
+F.camera.CFrame = CFrame.new(-10, 80, 20) * CFrame.Angles(math.rad(-90), 0, 0)
+BuildMode.enter()
+F.frame()
+F.tap(F.screen(0, 0.4, 28))
+check("a tile by itself has no Move all", session().selected.uid == "p4" and not press("Move all"))
+F.tap(F.screen(-36, 0.4, 20))
+press("Move all")
+whole("a finger takes the whole path")
+carry(-44, 24)
+check("it is red over the edge of the land", not s.valid, s.refusal and s.refusal.sign)
+carry(-12, 0)
+F.sent = {}
+ui.callbacks.onConfirm()
+F.frame()
+at = F.sent[1] and F.sent[1].payload.cframe
+check("the check mark asks for all of it", #F.sent == 1 and F.sent[1].name == "MovePath" and F.sent[1].payload.uid == "p1" and near(at.Position, -16, -4) and math.abs(at.Y) < 1e-3, at and at.Position)
+check("and nothing stays hidden", session().mode == "select" and next(F.hidden) == nil)
+BuildMode.exit()
+F.lastInput, UIS.MouseEnabled, UIS.TouchEnabled = Enum.UserInputType.MouseMovement, true, false
+BuildMode.enter()
+table.clear(tiles)
+click(F.screen(-36, 0.4, 20))
+check("with a mouse the button is over the tile", tiles["Move all"] ~= nil and tiles.Curved ~= nil)
+tiles["Move all"]()
+whole("and takes the whole path")
+BuildMode.exit()
+F.lastInput = Enum.UserInputType.Gamepad1
+BuildMode.enter()
+F.camera.CFrame = CFrame.new(-28, 80, 28) * CFrame.Angles(math.rad(-90), 0, 0)
+F.frame()
+pad(Enum.KeyCode.ButtonR2)
+pad(Enum.KeyCode.ButtonL2)
+whole("LT takes the whole path on a gamepad")
+BuildMode.exit()
+check("leaving puts the path back", next(F.hidden) == nil)
+for _, model in paths do
+	model:Destroy()
+end
+
+---------------------------------------------------------------------------
 -- "Store all"
 ---------------------------------------------------------------------------
 local function boxes(): number

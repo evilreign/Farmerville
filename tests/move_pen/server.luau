@@ -1,4 +1,4 @@
--- "Move all": a closed pen moves as one, with the real server code (PlotService, PenGroup).
+-- "Move all": a closed pen moves as one, and so does a whole path, with the real server code (PlotService, PenGroup).
 --   lune run tests/move_pen/server.luau
 -- Either all of it moves or nothing does, and nothing is lost, doubled or left behind.
 local fs = require("@lune/fs")
@@ -343,6 +343,52 @@ local top = state.laid[far.uid].y + state.laid[far.uid].lift + PathLayers.LOOKS.
 check("a thing that lands on a path stands on it", result.ok and math.abs(trough.y - top) < 1e-4, trough.y)
 result = moveAll(walls[1], 0, 40)
 check("and comes down again beside it", result.ok and math.abs(trough.y) < 1e-4, result.error or trough.y)
+
+-- A whole path: tiles of two kinds round a corner, one half over another, and what is near them.
+local function movePath(tile: any, dx: number, dz: number, degrees: number?): any
+	local cf = HOME * CFrame.new(tile.x + dx, 0, tile.z + dz) * CFrame.Angles(0, tile.yaw + math.rad(degrees or 0), 0)
+	return handlers.MovePath(player, { uid = tile.uid, cframe = cf })
+end
+local TOP = PathLayers.LOOKS.path_brick.top
+local tiles = { rec("path_brick", -80, -80), rec("path_brick", -72, -80, { curved = true }), rec("path_dirt", -64, -80), rec("path_dirt", -64, -76), rec("path_brick", -64, -68, { yaw = math.pi / 2 }) }
+local apart, lamp = rec("path_brick", -80, -60), rec("deco_gnome", -72, -80, { y = TOP })
+local under = rec("path_mosaic", 0, -80)
+farm(tiles, { apart, lamp, under })
+count, before = total(), copy()
+result = movePath(tiles[2], 72, 0)
+local function isTile(one)
+	return table.find({ tiles[1].uid, tiles[2].uid, tiles[3].uid, tiles[4].uid, tiles[5].uid }, one.uid) ~= nil
+end
+check("a whole path moves, of any kind", result.ok and result.moved == 5 and tiles[1].x == -8 and tiles[5].x == 8 and tiles[5].z == -68 and tiles[2].curved, result.error or result.moved)
+check("a tile that doesn't touch it stays", apart.x == -80 and under.x == 0)
+check("what stood on it stays and comes down", lamp.x == -72 and math.abs(lamp.y) < 1e-4, lamp.y)
+check("nothing of it is lost or doubled", total() == count, total())
+local order = {}
+for _, one in state.data.items do
+	table.insert(order, one.uid)
+end
+check("it lies over what is there, in its own order", table.find(order, under.uid) == 3 and table.find(order, tiles[3].uid) < table.find(order, tiles[4].uid))
+farm(tiles)
+before = copy()
+for _ = 1, 4 do
+	result = movePath(tiles[1], 0, 0, 90)
+	assert(result.ok, result.error)
+end
+check("four quarter turns bring a path back", same(before, nobody) == nil, same(before, nobody))
+farm(tiles)
+count, before = total(), copy()
+refuses("no tile over the edge of the land", movePath(tiles[1], HALF_LAND - tiles[5].x - 3, 0), "All of it has to be on your land.")
+refuses("not under the barn's floor", movePath(tiles[1], -tiles[1].x + LEFT + 8, -tiles[1].z + 40), "The barn is in the way.")
+refuses("not a path with a broken place", handlers.MovePath(player, { uid = tiles[1].uid }), "Pick one of your path tiles first.")
+local reaches, floor = rec("path_brick", LEFT + 2, 40), rec("path_brick", LEFT + 10, 40, { y = 0.6 })
+local way = rec("path_brick", LEFT - 6, 40)
+farm({ way, reaches, floor })
+result = movePath(way, -20, 0)
+check("a path that reaches into the barn comes out", result.ok and reaches.x == LEFT - 18 and reaches.y == 0 and floor.x == LEFT + 10, result.error)
+result = movePath(floor, 4, 0)
+check("one in the barn moves about in there", result.ok and floor.x == LEFT + 14 and floor.y == 0.6, result.error)
+result = movePath(floor, -60, 0)
+check("and comes down to the grass outside", result.ok and floor.y == 0, result.error or floor.y)
 
 -- "Store all": the fences that hang together, whether they close a pen or not.
 walls = pen(-80, -80, 16, 16)
