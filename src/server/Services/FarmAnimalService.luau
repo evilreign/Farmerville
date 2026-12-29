@@ -2337,7 +2337,14 @@ local function refusalAt(player: any, plot: any, rec: any, p: Vector2, yaw: numb
 		return PenWalk.bodyDistance(walls, p, heading, body.spine) >= body.side - AnimalNav.PADDING
 	end
 	if not indoors then
-		return if fits(AnimalNav.walls(layout.solids, p)) then nil else no("Something is in the way there.", "Something is in the way")
+		-- Out here only as much of a bigger one has to be clear as an ordinary one of its kind
+		-- takes up, round its middle. All of it would hardly ever be: a pen of the space it needs
+		-- is smaller than a giant is long, so it reached a trough, or the barn over the fence. The rest
+		-- of it sticks through things, as it does through fences and at a trough (usable).
+		local size = math.max(tonumber(rec.size) or 1, 1)
+		local side = (body.side - AnimalNav.PADDING) / size
+		local clear = PenWalk.bodyDistance(AnimalNav.walls(layout.solids, p), p, heading, body.spine / size) >= side
+		return if clear then nil else no("Something is in the way there.", "Something is in the way")
 	end
 	if here and not fits(if up then BarnPen.upperEdges(here.at, here.tier, body.height) else BarnPen.edges(here.at, here.tier)) then
 		if up and fits(BarnPen.upperEdges(here.at, here.tier)) then
