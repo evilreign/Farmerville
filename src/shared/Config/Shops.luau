@@ -63,7 +63,8 @@ local Shops: { Shop } = {
 	{
 		id = "feed",
 		stall = 4,
-		title = "Golden Grain Food Co.",
+		title = "Amieon Grain Food Company",
+		signText = "Amieon Grain\nFood Company",
 		npcName = "Aemion",
 		tagline = "Everything your animals eat, and the troughs to serve it in.",
 		open = true,
