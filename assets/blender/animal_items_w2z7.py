@@ -291,7 +291,7 @@ def pteranodon_skin(k, rng):
         return mix(n, f, step(0.09, 0.02, face(H)) * np.maximum(step(-0.5, -0.3, b + np.maximum(0.2 - a, 0) * 0.5), step(0.55, 0.8, a)))
     S.sculpt(k, whole, (-1.35, -1.25, -0.1), (1.45, 0.9, 1.75), 0.041, paint, 0.6, lambda P: 0.6 * step(0.1, 0.0, face(head.loc(P))))
     head.eyes(k, face, 0.3, -0.1, 0.1, c["lid"], (1, 0.35, 0.05), 0.25, "w7_yellow")
-    head.mouth(k, face, [(0.46, -0.4), (0.7, -0.365), (1.1, -0.365), (1.5, -0.36), (1.9, -0.33), (2.1, -0.305), (2.25, -0.29)], 0.015, lift=0.014)
+    head.mouth(k, face, [(a, -0.39 + 0.1 * (a - 0.46) / 1.79) for a in (0.46, 0.7, 1.1, 1.5, 1.9, 2.1, 2.25)], 0.015, lift=0.014)
     head.nostrils(k, face, 1.12, -0.17, 0.02, 2.4)
     # the sleeve's open end, turned over like a sock
     cuff = [(0.07, 0.0), (0.105, -0.02), (0.125, -0.12), (0.165, -0.15), (0.185, -0.11), (0.178, 0.0), (0.15, 0.055), (0.11, 0.06), (0.075, 0.035)]
