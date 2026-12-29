@@ -28,6 +28,7 @@ local SoundIds = require(Shared.Chase.SoundIds)
 local Hips = require(Shared.Util.Hips)
 
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 local Motion = require(script.Parent.Motion)
 
 local BullRig = {}
@@ -385,6 +386,7 @@ local function soundOf(self: Rig, name: string): Sound?
 	sound.SoundId = "rbxassetid://" .. id
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance, sound.RollOffMaxDistance = 14, HEARD
+	SoundMix.effect(sound)
 	sound.Parent = if name == "BullMotor" then self.carriers.BullTurn else self.carriers.BullHead
 	self.sounds[name] = sound
 	return sound

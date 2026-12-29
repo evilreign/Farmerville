@@ -360,6 +360,18 @@ do
 	mode = phone(15, true)
 	check("15 frames a second: level 3", mode.level() == 3, mode.level())
 	mode, w, near, far = phone(15, false)
+	mode.setLow(true)
+	frames(w, 1, 1 / 60)
+	check("lower graphics on a computer: the last level", mode.level() == 3 and not w.lighting.PrioritizeLightingQuality and w.workspace.Terrain.Decoration == false and far.LocalTransparencyModifier == 1 and not near.CastShadow)
+	frames(w, 60, 1 / 60)
+	mode.setLow(false)
+	frames(w, 60, 1 / 15)
+	check("and off again: all as it was", mode.level() == 0 and w.lighting.PrioritizeLightingQuality and w.workspace.Terrain.Decoration and far.LocalTransparencyModifier == 0 and far.CastShadow and near.CastShadow, mode.level())
+	mode = phone(60, true)
+	mode.setLow(true)
+	mode.setLow(false)
+	check("a phone goes back to its own level", mode.level() == 1, mode.level())
+	mode, w, near, far = phone(15, false)
 	check("a computer changes nothing", mode.level() == 0 and w.lighting.PrioritizeLightingQuality and far.LocalTransparencyModifier == 0 and far.CastShadow)
 end
 

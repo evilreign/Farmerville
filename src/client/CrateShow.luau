@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local DecorClips = require(script.Parent.DecorClips)
 local Net = require(script.Parent.Net)
 local PhoneMode = require(script.Parent.PhoneMode)
+local SoundMix = require(script.Parent.SoundMix)
 local State = require(script.Parent.State)
 local C = require(script.Parent.UI.Components)
 local CrateSpin = require(script.Parent.UI.CrateSpin)
@@ -107,6 +108,7 @@ local function play(spot: Attachment, id: number, volume: number, speed: number,
 		sound.PlaybackRegionsEnabled = true
 		sound.PlaybackRegion = region
 	end
+	SoundMix.effect(sound)
 	sound.Parent = spot
 	sound:Play()
 	Debris:AddItem(sound, 5)

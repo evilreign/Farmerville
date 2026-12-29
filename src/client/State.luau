@@ -12,6 +12,7 @@ local Changelog = require(Shared.Config.Changelog)
 local Hotbar = require(Shared.Config.Hotbar)
 local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
+local Settings = require(Shared.Config.Settings)
 local Tutorial = require(Shared.Config.Tutorial)
 local Upgrades = require(Shared.Config.Upgrades)
 local Worlds = require(Shared.Config.Worlds)
@@ -68,6 +69,7 @@ export type PlayerState = {
 	tutorial: Tutorial.Saved, -- how far the player is in it
 	buildLesson: boolean, -- has had the lesson in build mode
 	changelogSeen: number, -- the newest version whose changes they have seen
+	settings: Settings.Values, -- as they were when they joined; from then on client/Settings.luau has them
 }
 
 local State = {}
@@ -141,6 +143,7 @@ State.current = {
 	tutorial = Tutorial.clean(nil),
 	buildLesson = false,
 	changelogSeen = Changelog.LATEST,
+	settings = Settings.fresh(),
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -199,6 +202,7 @@ local function sanitize(raw: any): PlayerState
 		tutorial = Tutorial.clean(s.tutorial),
 		buildLesson = s.buildLesson == true,
 		changelogSeen = tonumber(s.changelogSeen) or Changelog.LATEST,
+		settings = Settings.clean(s.settings),
 	}
 end
 
