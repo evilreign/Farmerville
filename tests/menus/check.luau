@@ -1726,6 +1726,7 @@ do
 		serverTime = before
 		playerGui.FV_MorningBonus:Destroy()
 		playerGui.FV_MorningWords:Destroy()
+		loaded["src/client/UI/AnimalPanel"] = AnimalPanel -- the one that the rest here uses
 		Menu.open()
 		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
 		Window.close()
