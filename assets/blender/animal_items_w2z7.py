@@ -241,8 +241,7 @@ def velociraptor_egg(k, rng):
         claw(k, [e + Vector((0, 0.02, -0.02)), e + Vector((0, -0.05, 0.13)), e + Vector((0, -0.19, 0.17)), e + Vector((0, -0.31, 0.03))], 0.062, sides=10)
 
 
-PTERO = dict(hide=col(158, 108, 72), back=col(108, 68, 46), belly=col(236, 214, 178), crest=col(222, 48, 34), crest2=col(252, 172, 78), edge=col(120, 34, 30),
-             beak=col(232, 204, 156), tip=col(66, 50, 42), lid=(180, 122, 84))
+PTERO = dict(hide=col(164, 104, 64), back=col(98, 58, 40), belly=col(216, 170, 116), crest=col(200, 42, 40), wing=col(184, 104, 58), dark=col(48, 34, 38), lid=(150, 60, 48))
 PTERO_UPPER = [(-0.12, -0.02, 0.1, 0.2, 0.2), (0.15, -0.03, 0.2, 0.34, 0.3), (0.42, -0.08, 0.215, 0.35, 0.32), (0.85, -0.17, 0.18, 0.28, 0.23), (1.3, -0.235, 0.145, 0.262, 0.16),
     (2.0, -0.27, 0.105, 0.2, 0.11), (2.7, -0.28, 0.068, 0.117, 0.06), (3.12, -0.278, 0.04, 0.05, 0.03), (3.32, -0.268, 0.014, 0.014, 0.014)]
 PTERO_LOWER = [(0.12, -0.38, 0.13, 0.1, 0.2), (0.6, -0.41, 0.175, 0.1, 0.27), (1.0, -0.43, 0.15, 0.1, 0.28), (1.4, -0.43, 0.12, 0.1, 0.26),
@@ -281,17 +280,17 @@ def pteranodon_skin(k, rng):
         n = mix(flat(P, c["hide"]), c["belly"], 0.75 * step(0.15, -0.8, N[:, 2] + 0.6 * N[:, 1]))
         n = mix(n, c["belly"], step(1.3, 1.42, P[:, 2]))
         f = mix(flat(P, c["hide"]), c["back"], 0.6 * step(0.0, 0.3, b))
-        f = mix(f, c["belly"], step(-0.2, -0.45, b))
-        g = mix(flat(P, c["beak"]), c["tip"], 0.95 * step(1.75, 2.2, a))
-        f = mix(f, g, step(0.8, 1.1, a + 0.25 * (b + 0.3)))
+        f = mix(f, c["belly"], step(-0.12, -0.36, b))
+        f = mix(f, c["crest"], step(-0.24, -0.06, b + 0.12 * np.abs(a - 0.35)) * step(-0.25, 0.0, a))  # red round the eyes
+        g = mix(flat(P, c["crest"]), c["dark"], 0.95 * step(1.5, 2.15, a))
+        f = mix(f, g, step(0.8, 1.05, a + 0.35 * (b + 0.3)))
         s, v, _, R = crest.coords(H)
         u, v = s / crest.L[-1], v / np.maximum(R[:, 1], 0.02)
-        r = mix(flat(P, c["crest"]), c["crest2"], step(0.25, -0.45, v + 1.3 * step(0.75, 0.15, u)))
-        r = mix(r, c["edge"], 0.6 * step(0.2, 0.04, u))
+        r = mix(flat(P, c["crest"]), c["dark"], 0.95 * np.maximum(step(0.3, 0.08, u), step(0.35, 0.95, v) * step(1.0, 0.6, u)))
         f = mix(f, r, step(0.05, 0.0, crest(H)) * step(0.4, 0.15, a) * step(-0.06, 0.06, b + 0.3 * np.minimum(a, 0)))
-        return mix(n, f, step(0.09, 0.02, face(H)) * step(-0.5, -0.3, b + np.maximum(0.2 - a, 0) * 0.5))
+        return mix(n, f, step(0.09, 0.02, face(H)) * np.maximum(step(-0.5, -0.3, b + np.maximum(0.2 - a, 0) * 0.5), step(0.55, 0.8, a)))
     S.sculpt(k, whole, (-1.35, -1.25, -0.1), (1.45, 0.9, 1.75), 0.041, paint, 0.6, lambda P: 0.6 * step(0.1, 0.0, face(head.loc(P))))
-    head.eyes(k, face, 0.3, -0.1, 0.1, c["lid"], (1, 0.35, 0.05), 0.25)
+    head.eyes(k, face, 0.3, -0.1, 0.1, c["lid"], (1, 0.35, 0.05), 0.25, "w7_yellow")
     head.mouth(k, face, [(0.46, -0.4), (0.7, -0.365), (1.1, -0.365), (1.5, -0.36), (1.9, -0.33), (2.1, -0.305), (2.25, -0.29)], 0.015, lift=0.014)
     head.nostrils(k, face, 1.12, -0.17, 0.02, 2.4)
     # the sleeve's open end, turned over like a sock
@@ -322,8 +321,8 @@ def pteranodon_skin(k, rng):
             p, sag = roof(j / per, f, lift)
             ring.append(p)
             q = mix(c["back"], c["hide"], float(step(0.1, 0.45, f)))
-            q = mix(q, c["crest2"] * 0.4 + c["belly"] * 0.6, 0.75 * sag * float(step(0.3, 0.85, f)))
-            q = mix(q, c["belly"], 0.8 * float(step(0.9, 1.0, f)))
+            q = mix(q, c["wing"], 0.85 * sag * float(step(0.3, 0.85, f)))
+            q = mix(q, c["back"], 0.5 * float(step(0.9, 1.0, f)))
             tone.append(rgb8(q if lift == 0 else mix(q, c["back"], 0.12)))
         rings.append(ring)
     for v, q in zip(k.loft(rings, "z3_hide"), tone):
