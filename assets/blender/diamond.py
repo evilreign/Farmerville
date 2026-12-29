@@ -29,6 +29,7 @@ SHAVED = os.environ.get('SHAVED') != '0'  # without loose tufts and small feathe
 F.SLEEK = {**F.SLEEK, "Leaellynasaura": 16}  # its gold keeps the fur, but in diamond that hides the facets
 KEPT = {"Griffin": (5, 7, 10, 14)}  # loose pieces of so many faces that stay on: the feathers of its wings, which close the open wing
 SMALL = 1.2  # studs: pieces shorter than this go all the same (the Griffin's pointed neck feathers)
+FEWER = {"Pteranodon": 330}  # corners: its thin wings would get a crowd of small facets
 STRIPED = {"Zebra", "Tiger", "Skunk"}  # known by their stripes: those keep their own edges
 TONE, MARKS = 0.56, 0.42
 FIRE = ((255, 160, 210), (150, 250, 225), (180, 160, 255), (255, 230, 150))
@@ -148,13 +149,15 @@ def bake(variant):
     keep = F.near_eyes(p, mask, rgb, eyes, radius, species in F.RIMMED)
     if species == "TreeFrog":  # its eyes are red and black, the green beside them is skin
         keep = keep * (rgb[..., 1] < rgb[..., 0] + 25)
+    if species == "Pteranodon":  # its eyes are yellow and black, the red round them is skin
+        keep = keep * ((rgb[..., 0] < rgb[..., 1] * 1.45) | (rgb.max(-1) < 45))
     # Only the eye itself: single dark wrinkles beside it would stay behind as a cluster of specks.
     spots, many = ndimage.label(ndimage.binary_dilation(keep > 0.2, iterations=1))
     if many:
         size = ndimage.sum_labels(keep, spots, np.arange(1, many + 1))
         keep = keep * np.isin(spots, 1 + np.where(size > size.max() * 0.08)[0])
     clean = F.plain(rgb, p, mask, keep) if species in F.PLAIN else F.without_spots(rgb, mask, keep) if species in (F.SPOTTED | F.BUMPY) - STRIPED else rgb
-    skin(variant, obj, n, rgb, geo, keep, clean)
+    skin(variant, obj, n, rgb, geo, keep, clean, FEWER.get(species, CORNERS))
 
 
 def skin(name, obj, n, rgb, geo, keep, clean, corners=CORNERS):

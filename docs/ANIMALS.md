@@ -260,7 +260,7 @@ their fur and markings they can't be recognised. Their gold is a skin on the ord
 
 Velociraptor, pteranodon (a flying reptile, not a dinosaur), pachycephalosaurus, utahraptor and stegosaurus: import the five
 files of those names from `assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. Import the `_Diamond.glb`
-bodies of the four dinosaurs from `assets/Animals/` too; the pteranodon has none yet (`HELD` in `src/shared/Config/Finishes.luau`).
+bodies of all five from `assets/Animals/` too.
 The pteranodon walks on its feet and hands with its wings folded, and its wing blades stay upright while the arms swing below them.
 
 ### The Lava Fields animals (World 2, zone 8)
