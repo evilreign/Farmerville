@@ -68,7 +68,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **G** | Snap on (every 4 studs) or off (anywhere) |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
 | **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. The ones in red go: a fence that still has to keep an animal in stays, so an old pen can go when a newer one stands round it. When the fence you clicked is one of those, the button turns into **Pick up all**, which puts the animals behind it in the inventory and then asks about the fences again. Check: `lune run tests/move_pen/server.luau` |
-| **Curved**, on the Paths tab or a path you selected | Gives all the paths of your farm round corners and bends, or straight ones again (**Straight**). It is saved, and everyone sees it. `src/shared/PathCurves.luau`; check: `lune run tests/paths/curved.luau` |
+| **Curved**, on a path you selected | Gives that one tile round corners and bends, or straight ones again (**Straight**). On the Paths tab it is for the tiles you place from then on. It is saved for each tile, and everyone sees it. `src/shared/PathCurves.luau`; check: `lune run tests/paths/curved.luau` |
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |

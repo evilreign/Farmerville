@@ -107,6 +107,7 @@ type PlotState = {
 	visualTier: number,
 	pens: FarmPens.Farm?, -- cached, nil after a change
 	laid: { [string]: PathLayers.Laid }?, -- where the paths lay after the last change
+	rounded: { [string]: boolean }?, -- the paths with a corner that is round now
 	joined: PathShape.Known?, -- what PathShape keeps between changes
 	paved: Paved?, -- where paths show, a new table after every change
 }
@@ -832,6 +833,7 @@ local function spawnItem(state: PlotState, rec: any)
 	end
 	model.Name = rec.id
 	model:SetAttribute("Uid", rec.uid)
+	model:SetAttribute("Curved", rec.curved)
 	model:PivotTo(recordCF(state, rec))
 	model.Parent = state.items
 	state.models[rec.uid] = model
@@ -888,7 +890,8 @@ local function settlePaths(state: PlotState)
 		end
 	end
 	state.joined = state.joined or {}
-	local shapes = PathShape.join(paths, lifts, state.joined, state.data.curvedPaths)
+	local shapes = PathShape.join(paths, lifts, state.joined)
+	state.rounded = {}
 	local paved: Paved = { low = {}, loft = {} }
 	for i, rec in paths do
 		local shape = shapes[i]
@@ -900,6 +903,7 @@ local function settlePaths(state: PlotState)
 			end
 			local model = state.models[rec.uid]
 			PathSurface.apply(model, rec.id, shape, rec, model:GetPivot())
+			state.rounded[rec.uid] = shape.curved ~= nil
 		else
 			PathSurface.covered(state.models[rec.uid])
 		end
@@ -1140,7 +1144,6 @@ function PlotService.init()
 	Net.addStateProvider(function(player, s)
 		local st = plotOf[player]
 		s.plotId = st and st.info.id or nil
-		s.curvedPaths = st ~= nil and st.data ~= nil and st.data.curvedPaths == true
 	end)
 	LevelService.Rebirthed.Event:Connect(rebirthed)
 end
@@ -1397,6 +1400,7 @@ Net.register("Place", function(player, payload)
 	end
 	if PathLayers.isPath(rec.id) then
 		rec.y = PathLayers.ground(rec, data.items, data.barn, barnTierInfo(data))
+		rec.curved = if payload.curved == true then true else nil
 	else
 		rec.y = heightOnPath(state, rec, cf)
 	end
@@ -1624,20 +1628,25 @@ Net.register("Move", function(player, payload)
 	return { ok = true }
 end)
 
--- Payload { on = boolean }: round corners and bends for all paths of the farm (PathCurves).
-Net.register("SetCurvedPaths", function(player, payload)
+-- Payload { uid, on = boolean }: round corners and bends for one path (PathCurves). `round` in the answer:
+-- is there anything to round now? In the middle of a straight path nothing is.
+Net.register("SetCurvedPath", function(player, payload)
 	local state, err = ownPlot(player)
 	if not state then
 		return Net.fail(err :: string)
-	elseif type(payload.on) ~= "boolean" then
-		return Net.fail("Bad request.")
 	end
-	if state.data.curvedPaths ~= payload.on then
-		state.data.curvedPaths = payload.on
+	local uid = Net.check.string(payload.uid)
+	local rec = uid and state.records[uid]
+	if not rec or type(payload.on) ~= "boolean" or not PathLayers.isPath(rec.id) then
+		return Net.fail("Pick one of your path tiles first.")
+	end
+	if (rec.curved == true) ~= payload.on then
+		rec.curved = if payload.on then true else nil
+		state.models[rec.uid]:SetAttribute("Curved", rec.curved)
 		settlePaths(state)
 		PlayerData.markDirty(player)
 	end
-	return { ok = true }
+	return { ok = true, round = state.rounded ~= nil and state.rounded[rec.uid] == true }
 end)
 
 -- "Move all": the closed pen that fence `uid` belongs to, with all that is in it. `cframe` is

@@ -160,6 +160,16 @@ for name in { inventory = true, crates = true, goods = true } do
 		end
 	end
 end
+do -- Which path tiles are curved is kept too, and only those; a farm from when it was one switch is straight.
+	local farm = server.PlayerData.serialize(data)
+	farm.curvedPaths = true
+	farm.items = {
+		{ uid = "round", id = "path_dirt", x = 0, y = 0, z = 0, yaw = 0, curved = true },
+		{ uid = "straight", id = "path_dirt", x = 8, y = 0, z = 0, yaw = 0 },
+	}
+	local again = server.PlayerData.sanitize(server.PlayerData.serialize(server.PlayerData.sanitize(farm))).items
+	check("curved tiles are saved one by one", #again == 2 and again[1].curved == true and again[2].curved == nil)
+end
 check("every item, crate and good", #wrong == 0, table.concat(wrong, ", "))
 result = ask("AdminGiveItem", { kind = "good", id = "cow_milk:Big:Gold", count = 1 })
 check("says what it was", result.ok and result.name == "Big Gold Cow Milk" and result.count == 1, result.name)
