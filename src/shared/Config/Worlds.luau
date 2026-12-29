@@ -123,7 +123,7 @@ Worlds.LIST = {
 			{ id = 6, name = "Zone 6", price = 190000000, open = true, blurb = "Frozen Vault" },
 			{ id = 7, name = "Zone 7", price = 380000000, open = false, blurb = "Bone Canyon" },
 			{ id = 8, name = "Zone 8", price = 770000000, open = true, blurb = "Lava Fields" },
-			{ id = 9, name = "Zone 9", price = 1500000000, open = false, blurb = "Golden City" },
+			{ id = 9, name = "Zone 9", price = 1500000000, open = true, blurb = "Golden City" },
 		},
 		unlock = "world2",
 		unlockHint = "There must be a way down somewhere at the end of World 1.",
