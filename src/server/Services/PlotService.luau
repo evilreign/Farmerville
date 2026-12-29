@@ -33,6 +33,7 @@ local PenGates = require(Shared.PenGates)
 local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
 local PathFaces = require(Shared.PathFaces)
+local PathGroup = require(Shared.PathGroup)
 local PathLayers = require(Shared.PathLayers)
 local PathShape = require(Shared.PathShape)
 local PathSurface = require(Shared.Models.PathSurface)
@@ -1695,6 +1696,44 @@ Net.register("MovePen", function(player, payload)
 	end
 	layoutChanged(state)
 	return { ok = true, moved = #moved }
+end)
+
+-- "Move all" on a path: every tile that hangs together with tile `uid`. `cframe` is where that
+-- one goes, and the rest goes along. What stands on them stays. Either all of it moves or nothing.
+Net.register("MovePath", function(player, payload)
+	local state, err = ownPlot(player)
+	if not state then
+		return Net.fail(err :: string)
+	end
+	local uid = Net.check.string(payload.uid)
+	local cf = Net.check.cframe(payload.cframe)
+	local tile = uid and state.records[uid]
+	if not tile or not cf or not PathLayers.isPath(tile.id) then
+		return Net.fail("Pick one of your path tiles first.")
+	end
+	local data = state.data
+	local barn, tierInfo = data.barn, barnTierInfo(data)
+	local x, _, z, yaw = toLocal(state, cf)
+	local motion = PenGroup.motion(tile, { x = x, z = z, yaw = yaw })
+	local members = PathGroup.members(state.records, uid)
+	local problem = PathGroup.problem(members, motion, barn, tierInfo, landHalf(data.landTier))
+	if problem then
+		return Net.fail(problem)
+	end
+	-- They go over the ones that are there, in the order they lay in.
+	local paths, others = {}, {}
+	for _, rec in data.items do
+		table.insert(if members[rec.uid] then paths else others, rec)
+	end
+	data.items = table.move(paths, 1, #paths, #others + 1, others)
+	for _, rec in paths do
+		local toX, toZ = PenGroup.moved(motion, rec.x, rec.z)
+		rec.y = PathGroup.height(rec, toX, toZ, barn, tierInfo)
+		rec.x, rec.z, rec.yaw = toX, toZ, normYaw(rec.yaw + motion.turn)
+		syncModel(state, rec)
+	end
+	layoutChanged(state)
+	return { ok = true, moved = #paths }
 end)
 
 Net.register("Store", function(player, payload)

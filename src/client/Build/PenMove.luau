@@ -1,13 +1,16 @@
--- The preview of "Move all": a whole closed pen in the player's hand (Shared/PenGroup says what
--- goes along and where it fits, and the server's MovePen checks the same).
+-- The preview of "Move all": a whole closed pen or a whole path in the player's hand
+-- (Shared/PenGroup and Shared/PathGroup say what goes along and where it fits, and the server's
+-- MovePen and MovePath check the same).
 --   PenMove.of(fence, plotModel, plotCF, groundY) -> pen?, why?   why: a key of PenGroup.WHY
+--   PenMove.ofPath(tile, plotModel, plotCF, groundY) -> pen?   a path; nil for a tile by itself
 --   PenMove.joined(fence, plotModel, plotCF) -> { Model }   that fence and all it hangs together with
+--   pen.request         what to ask the server for: "MovePen" or "MovePath"
 --   pen.models          the placed models that go along
 --   pen.home            the point it is held at, on the ground
 --   pen:ghost()         a model of all of it, its base at the middle; stands at CFrame.new(home)
 --                       turned like the plot
 --   pen:refusal(cf, landSize) -> Placement.Refusal?   for the ghost at cf
---   pen:fenceAt(cf)     where the fence it was picked by stands then
+--   pen:heldAt(cf)      where the fence or tile it was picked by stands then
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,6 +19,8 @@ local Placement = require(script.Parent.Placement)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared.Config.Catalog)
 local FarmPens = require(Shared.FarmPens)
+local PathGroup = require(Shared.PathGroup)
+local PathLayers = require(Shared.PathLayers)
 local PenGroup = require(Shared.PenGroup)
 
 local PenMove = {}
@@ -36,6 +41,9 @@ local function read(plotModel: Instance, plotCF: CFrame): (any, { [string]: Mode
 		end
 		local at = plotCF:ToObjectSpace(model:GetPivot())
 		local rec = { uid = own, id = id, x = at.X, y = at.Y, z = at.Z, yaw = math.rad(Placement.yawOf(model:GetPivot(), plotCF)), len = model:GetAttribute("FenceLength") }
+		if PathLayers.isPath(id) and rec.y < PathLayers.HIDDEN / 2 then
+			rec.y -= PathLayers.HIDDEN -- all under another path: only its model is that low
+		end
 		records[own], models[own] = rec, model
 		if rec.len then
 			local half = Vector2.new(math.cos(rec.yaw), -math.sin(rec.yaw)) * (rec.len / 2)
@@ -44,6 +52,12 @@ local function read(plotModel: Instance, plotCF: CFrame): (any, { [string]: Mode
 		end
 	end
 	return records, models, segments
+end
+
+-- The point it is held at: on the grid, near the middle.
+local function homeAt(plotCF: CFrame, middle: Vector2, groundY: number): Vector3
+	local at = plotCF:PointToWorldSpace(Vector3.new(math.round(middle.X / GRID) * GRID, 0, math.round(middle.Y / GRID) * GRID))
+	return Vector3.new(at.X, groundY, at.Z)
 end
 
 function PenMove.joined(fence: Model, plotModel: Instance, plotCF: CFrame): { Model }
@@ -71,7 +85,10 @@ function PenMove.of(fence: Model, plotModel: Instance, plotCF: CFrame, groundY: 
 		records = records,
 		members = PenGroup.members(group, records),
 		models = {},
-		fence = fence,
+		request = "MovePen",
+		radius = group.radius,
+		lift = 0,
+		held = fence,
 		plotCF = plotCF,
 		barn = barn,
 		tier = tier,
@@ -79,16 +96,42 @@ function PenMove.of(fence: Model, plotModel: Instance, plotCF: CFrame, groundY: 
 	for own in self.members do
 		table.insert(self.models, models[own])
 	end
-	local x, z = math.round(group.centre.X / GRID) * GRID, math.round(group.centre.Y / GRID) * GRID
-	local home = plotCF:PointToWorldSpace(Vector3.new(x, 0, z))
-	self.home = Vector3.new(home.X, groundY, home.Z)
+	self.home = homeAt(plotCF, group.centre, groundY)
 	return self, nil
+end
+
+function PenMove.ofPath(tile: Model, plotModel: Instance, plotCF: CFrame, groundY: number): any
+	local records, models = read(plotModel, plotCF)
+	local members = PathGroup.members(records, tile:GetAttribute("Uid"))
+	local barn, tier = Placement.barnOn(plotModel:FindFirstChild("Barn"), plotCF)
+	local self = setmetatable({
+		members = members,
+		models = {},
+		request = "MovePath",
+		lift = PathLayers.GAP, -- or it would flicker with the paths it is held over
+		held = tile,
+		plotCF = plotCF,
+		barn = barn,
+		tier = tier,
+	}, PenMove)
+	local low, high = Vector2.one * math.huge, Vector2.one * -math.huge
+	for own, rec in members do
+		table.insert(self.models, models[own])
+		low = Vector2.new(math.min(low.X, rec.x), math.min(low.Y, rec.z))
+		high = Vector2.new(math.max(high.X, rec.x), math.max(high.Y, rec.z))
+	end
+	if #self.models < 2 then
+		return nil
+	end
+	self.radius = (high - low).Magnitude / 2
+	self.home = homeAt(plotCF, (low + high) / 2, groundY)
+	return self
 end
 
 function PenMove:ghost(): Model
 	local ghost = Instance.new("Model")
 	ghost.Name = "PenPreview"
-	local size = Vector3.new(self.group.radius * 2, TALL, self.group.radius * 2)
+	local size = Vector3.new(self.radius * 2, TALL, self.radius * 2)
 	local root = Instance.new("Part")
 	root.Name = "Root"
 	root.Size = size
@@ -107,6 +150,9 @@ function PenMove:ghost(): Model
 				CollectionService:RemoveTag(d, tag)
 			end
 		end
+		if self.lift > 0 then
+			copy:PivotTo(model:GetPivot() + Vector3.new(0, self.lift, 0))
+		end
 		copy.Parent = ghost
 	end
 	return ghost
@@ -115,12 +161,14 @@ end
 function PenMove:refusal(cf: CFrame, landSize: number): Placement.Refusal?
 	local from, to = self.plotCF:PointToObjectSpace(self.home), self.plotCF:PointToObjectSpace(cf.Position)
 	local motion = PenGroup.motion({ x = from.X, z = from.Z, yaw = 0 }, { x = to.X, z = to.Z, yaw = math.rad(Placement.yawOf(cf, self.plotCF)) })
-	local problem = PenGroup.problem(self.group, self.records, self.members, motion, self.barn, self.tier, landSize / 2)
+	local problem = if self.group
+		then PenGroup.problem(self.group, self.records, self.members, motion, self.barn, self.tier, landSize / 2)
+		else PathGroup.problem(self.members, motion, self.barn, self.tier, landSize / 2)
 	return if problem then { sign = (string.gsub(problem, "%.$", "")), notice = problem } else nil
 end
 
-function PenMove:fenceAt(cf: CFrame): CFrame
-	return cf * Placement.makeCFrame(self.home, 0, self.plotCF):ToObjectSpace(self.fence:GetPivot())
+function PenMove:heldAt(cf: CFrame): CFrame
+	return cf * Placement.makeCFrame(self.home, 0, self.plotCF):ToObjectSpace(self.held:GetPivot())
 end
 
 return PenMove

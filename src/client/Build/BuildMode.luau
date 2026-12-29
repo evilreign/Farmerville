@@ -567,6 +567,13 @@ local function pickUpAll(model: Model)
 	end
 end
 
+-- What "Move all" takes from here: the pen of a fence, or the path of a tile.
+local function wholeOf(model: Model): (any, string?)
+	local s = session
+	local of = if Placement.isFence(model) then PenMove.of else PenMove.ofPath
+	return of(model, s.plotModel, s.plotCF, s.groundY)
+end
+
 showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean? }?)
 	hideActionBar()
 	local s = session
@@ -584,9 +591,10 @@ showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean
 			beginMove(model)
 		end },
 	}
-	if isFence and not s.practice and s.plotModel then
-		local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
-		if pen or why ~= "open" then
+	local isPath = PathLayers.isPath(model:GetAttribute("ItemId") or "")
+	if (isFence or isPath) and not s.practice and s.plotModel then
+		local pen, why = wholeOf(model)
+		if pen or (isFence and why ~= "open") then
 			table.insert(buttons, { text = "Move all", key = "LT", icon = icons.Move, emoji = "✥", fn = function()
 				beginPenMove(model)
 			end })
@@ -613,7 +621,7 @@ showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean
 			end
 		end
 	end
-	if not s.practice and PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+	if not s.practice and isPath then
 		local curved = model:GetAttribute("Curved") == true
 		table.insert(buttons, { text = if curved then "Straight" else "Curved", key = "X", icon = icons.Path, emoji = "〰️", fn = function()
 			curveTile(model, not curved)
@@ -729,15 +737,18 @@ beginMove = function(model: Model)
 	end
 end
 
--- "Move all": the closed pen that this fence belongs to, with all that is in it.
+-- "Move all": the closed pen that this fence belongs to, with all that is in it, or every tile
+-- of this path. Both are `s.moving.pen` from here on (see PenMove).
 beginPenMove = function(model: Model)
 	local s = session
 	if not s or s.busy or not model.Parent or not s.plotModel then
 		return
 	end
-	local pen, why = PenMove.of(model, s.plotModel, s.plotCF, s.groundY)
+	local pen, why = wholeOf(model)
 	if not pen then
-		notify(PenGroup.WHY[why], "info")
+		if why then
+			notify(PenGroup.WHY[why], "info")
+		end
 		return
 	end
 	destroyFence()
@@ -1173,7 +1184,7 @@ local function confirm()
 		s.busy = true
 		local cf = s.lastCF
 		local uid, pen = s.moving.uid, s.moving.pen
-		local result = if pen then call("MovePen", { uid = uid, cframe = pen:fenceAt(cf) }) else call("Move", { uid = uid, cframe = cf })
+		local result = if pen then call(pen.request, { uid = uid, cframe = pen:heldAt(cf) }) else call("Move", { uid = uid, cframe = cf })
 		s.busy = false
 		if result.ok and session == s then
 			pcall(sparkleAt, cf.Position)

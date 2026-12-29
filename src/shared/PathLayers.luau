@@ -26,9 +26,10 @@ export type Record = { id: string, x: number, y: number, z: number, yaw: number 
 export type Laid = { id: string, x: number, y: number, z: number, yaw: number, lift: number, floor: string }
 
 PathLayers.HIDDEN = -1 -- the lift of a path that lies all under another one
+PathLayers.GAP = 0.02 -- studs that a preview shows over the paths
 
 local CELL = 4 -- studs after which a pattern repeats
-local GAP = 0.02 -- studs that a preview shows over the paths
+local GAP = PathLayers.GAP
 local TOUCH = 0.05 -- edges closer than this lie side by side
 local FAR = 23 -- studs between the middles of two paths that can't touch
 local SAME_FLOOR = 1 -- studs of height within which two paths are on the same floor
