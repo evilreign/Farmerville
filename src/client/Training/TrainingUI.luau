@@ -11,6 +11,7 @@ local C = require(script.Parent.Parent.UI.Components)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Util = require(script.Parent.Parent.Util)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BullRide = require(Shared:WaitForChild("Training"):WaitForChild("BullRide"))
 local Config = require(Shared:WaitForChild("Training"):WaitForChild("Config"))
 local UIArt = require(Shared:WaitForChild("Config"):WaitForChild("UIArt"))
 
@@ -51,10 +52,11 @@ local function controlsText(kind: string): string
 	return if last == Enum.UserInputType.Touch then text.touch elseif last == Enum.UserInputType.Gamepad1 then text.gamepad else text.keyboard
 end
 
--- What a flawless round pays this player, worked out as the server does it
+-- The most a round pays this player: a flawless one, on the bull at the height of a hot streak. Worked out as the server does it
 -- (TrainingService pay, LevelService.award).
 function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
-	local xp = math.floor(Config.fullXp(kind, tier) * boost + 1e-6)
+	local streak = if kind == "strength" then 1 + BullRide.MOST else 1
+	local xp = math.floor(Config.fullXp(kind, tier) * boost * streak + 1e-6)
 	return if xp >= 1e5 then Util.compact(xp) else Util.commas(xp) -- short: it stands beside the Upgrade button
 end
 

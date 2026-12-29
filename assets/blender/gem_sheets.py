@@ -210,4 +210,5 @@ def main():
 	sheet.save(os.path.join(folder, file + ".jpg"), quality=90)
 
 
-main()
+if __name__ == "__main__":
+	main()

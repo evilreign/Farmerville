@@ -3,9 +3,10 @@
 -- three mechanical bulls, and the race track (Shared/Config/TrainingLayout.luau).
 --
 --   Training.build(world)   called by WorldBuilder (part of the bake)
---   Training.ensure()       server start: adds them (and the ring round the bulls) to an
---                           older baked world, takes the grass blades off the ground
---                           they stand on, and makes the ring's floor dirt
+--   Training.ensure()       server start: adds them (and the ring round the bulls and the arena
+--                           round the track) to an older baked world, takes the grass blades
+--                           off the ground they stand on, and makes the ring's floor and the
+--                           path to the arena dirt
 --
 -- Output, all in the Folder World.Training. The invisible parts tagged
 -- FV_TrainingStation carry the ProximityPrompt that starts a minigame, with
@@ -149,7 +150,7 @@ local ROUTE_PIECE = 48 -- studs of that track looked at together
 local VOXEL = 4
 
 local function bladeFree(x: number, z: number): boolean
-	if Layout.trackOffset(x, z) < Layout.RAIL_OFFSET + Layout.VERGE + BLADE_MARGIN then
+	if Layout.nearArena(x, z) then
 		return true
 	end
 	local yard = Layout.YARD_CFRAME.Position
@@ -160,7 +161,7 @@ local function bladeFree(x: number, z: number): boolean
 	return math.abs(offset) < Layout.TRACK_WIDTH / 2 + ROUTE_MARGIN
 end
 
--- The floor of the bulls' ring is the same dirt as the paths. It stops a little inside
+-- The floor of the bulls' ring is the same dirt as the paths, and so is the way to the chicken run. It stops a little inside
 -- the fence, because the edge of a voxel's material is soft.
 local function ringFloor(x: number, z: number): boolean
 	local p = Layout.YARD_CFRAME:PointToObjectSpace(Vector3.new(x, 0, z))
@@ -171,7 +172,7 @@ end
 function Training.clearBlades(): number
 	local terrain = Workspace.Terrain
 	local changed = 0
-	local areas: { Area } = { { Layout.TRACK_CFRAME.Position, Layout.TRACK_RADIUS + 12 }, { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS + 12 } }
+	local areas: { Area } = { { Layout.TRACK_CFRAME.Position, Layout.TRACK_RADIUS + 24 }, { Layout.TRACK_CFRAME * Vector3.new(Layout.ARENA_GATE_X, 0, -92), 24 }, { Layout.YARD_CFRAME.Position, Layout.YARD_RADIUS + 12 } }
 	for s = 0, LongCourse.LOOP, ROUTE_PIECE do
 		table.insert(areas, { LongCourse.at(s).Position, ROUTE_PIECE / 2 + Layout.TRACK_WIDTH / 2 + ROUTE_MARGIN })
 	end
@@ -191,7 +192,7 @@ function Training.clearBlades(): number
 						continue
 					end
 					local x, z = x0 + (i - 0.5) * VOXEL, z0 + (k - 0.5) * VOXEL
-					if ringFloor(x, z) then
+					if ringFloor(x, z) or Layout.onArenaPath(x, z) then
 						row[k] = Enum.Material.Ground
 						changed += 1
 					elseif material == Enum.Material.Grass and bladeFree(x, z) then

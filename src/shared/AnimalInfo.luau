@@ -712,6 +712,30 @@ AnimalInfo.SPECIES = {
 	},
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
+	FireSalamander = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 130,
+		waterPerHour = 38,
+		foodPerHour = 26,
+		growSeconds = 1590,
+	},
+	Concavenator = {
+		space = 42,
+		maxWater = 200,
+		maxFood = 230,
+		waterPerHour = 54,
+		foodPerHour = 44,
+		growSeconds = 1620,
+	},
+	Carnotaurus = {
+		space = 46,
+		maxWater = 220,
+		maxFood = 255,
+		waterPerHour = 58,
+		foodPerHour = 49,
+		growSeconds = 1650,
+	},
 	-- World 2, zone 9 (Golden City)
 } :: { [string]: Base }
 
@@ -749,7 +773,6 @@ AnimalInfo.SPECIES_NAMES = {
 	WoollyRhino = "Woolly Rhino",
 	WoollyMammoth = "Woolly Mammoth",
 	FireSalamander = "Fire Salamander",
-	TRex = "T. Rex",
 } :: { [string]: string }
 
 -- Food and water of an animal that has just been caught.
