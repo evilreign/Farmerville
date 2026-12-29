@@ -125,7 +125,8 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 		end,
 		again = function()
 			local following = coming
-			if not (self.auto and sim.done and following) or broken then
+			-- Bucked off the bull: that ends Auto (Controller).
+			if not (self.auto and sim.done and following) or broken or (kind == "strength" and not sim.won) then
 				return false
 			end
 			settling = true

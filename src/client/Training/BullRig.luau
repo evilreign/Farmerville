@@ -8,7 +8,7 @@
 --   BullRig.new(pad, tier) -> rig        pad = the middle of its mat, on the ground
 --   rig:setLook(tier)                    swaps the model at once
 --   rig:change(tier)                     the show for an upgrade; returns at once
---   rig:play(clip, fade?, speed?) / rig:stop(clip, fade?)
+--   rig:play(clip, fade?, speed?, weight?) / rig:stop(clip, fade?)
 --   rig:snort()                          an angry breath of steam
 --   rig:sound(name, volume, pitch?)      one of the bull's own sounds, from its head
 --   rig:mount(character) -> release      hat on, bull knows it has a rider
@@ -28,6 +28,7 @@ local SoundIds = require(Shared.Chase.SoundIds)
 local Hips = require(Shared.Util.Hips)
 
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
+local Motion = require(script.Parent.Motion)
 
 local BullRig = {}
 BullRig.__index = BullRig
@@ -350,10 +351,11 @@ function BullRig.track(self: Rig, name: string): AnimationTrack?
 	return track
 end
 
-function BullRig.play(self: Rig, name: string, fade: number?, speed: number?)
+-- weight: under 1 the clip moves less, and lets what plays below it through.
+function BullRig.play(self: Rig, name: string, fade: number?, speed: number?, weight: number?)
 	local track = self:track(name)
 	if track and not (track.Looped and track.IsPlaying) then
-		track:Play(fade or 0.15, 1, speed or 1)
+		track:Play(fade or 0.15, weight or 1, speed or 1)
 		if not track.Looped then
 			track.TimePosition = 0 -- the same buck twice in a row
 		end
@@ -606,7 +608,7 @@ export type Mounted = { release: () -> (), hatOff: () -> () }
 
 function BullRig.mount(self: Rig, character: Model): Mounted
 	self.rider = character
-	self:play("Bull_Ride", 0.4)
+	self:play("Bull_Ride", 0.4, 1, Motion.now().bull)
 	machine(self, true)
 	for _, name in SMALL_MOOS do
 		soundOf(self, name) -- so that they have loaded by the first buck
@@ -673,7 +675,7 @@ function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: Bull
 		show.buck += 1
 		-- Joining late: skip what is already over.
 		if pos < buck.tick then
-			self:play(BUCK_CLIPS[buck.way], 0.06, speed)
+			self:play(BUCK_CLIPS[buck.way], 0.06, speed, Motion.now().bull)
 			if onBuck then
 				onBuck(buck, speed)
 			end
@@ -696,7 +698,7 @@ function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: Bull
 	if ends and pos >= ends then
 		show.step += 1
 		if pos < ends + 15 then
-			if show.step <= BullRide.STEPS then
+			if show.step <= BullRide.STEPS and Motion.now().spin then
 				self:play("Bull_Spin", 0.1, sim.pace)
 			end
 			-- Well after the last buck, so that the snort doesn't seem to answer the button.

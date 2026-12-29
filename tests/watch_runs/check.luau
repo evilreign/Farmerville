@@ -119,7 +119,13 @@ local stubs: { [string]: any } = {
 		end
 		return label
 	end },
-	["src/client/UI/Components"] = { label = function(props)
+	["src/client/UI/Components"] = { frame = function(props)
+		local frame = make("Frame")
+		for key, value in props do
+			frame[key] = value
+		end
+		return frame
+	end, label = function(props)
 		local label = make("TextLabel")
 		for key, value in props do
 			label[key] = value
@@ -511,7 +517,7 @@ do
 			while sent[1] and sent[1].at <= frameNo do
 				text = (table.remove(sent, 1) :: any).text
 			end
-			ride.show(seen, sim.pos, text)
+			ride.show(seen, sim.pos, text, 0)
 			local discs = pictures("Disc")
 			local falling = 0
 			for _, d in discs do
@@ -597,15 +603,32 @@ do
 		return nil :: any
 	end
 	local loopY = pictures("Loop")[1].Position.Y.Scale
-	ride.show(sim, buck.tick - 5, "")
+	ride.show(sim, buck.tick - 5, "", 0)
 	check("an arrow is above its loop before", first().Position.Y.Scale < loopY)
-	ride.show(sim, buck.tick, "")
+	ride.show(sim, buck.tick, "", 0)
 	check("in it as the buck lands", near(first().Position.Y.Scale, loopY))
-	ride.show(sim, buck.tick + 5, "")
+	ride.show(sim, buck.tick + 5, "", 0)
 	local label = first()
 	check("and below it after", label.Position.Y.Scale > loopY)
-	ride.show(sim, buck.tick + 6, "1:p0")
+	ride.show(sim, buck.tick + 6, "1:p0", 1)
 	check("a perfect press bursts in the middle of the loop, also when word of it is late", near(label.Position.Y.Scale, loopY))
+	-- The hot streak: from three in a row on, not before its arrow is there, and gone with a mistake.
+	local function streak(): string?
+		for t in alive do
+			if t.Name == "Count" then
+				return if t.Parent.Visible then t.Text else nil
+			end
+		end
+		return "missing"
+	end
+	ride.show(sim, sim.bucks[2].tick + 6, "2:p0,p0", 2)
+	check("two in a row is no hot streak yet", streak() == nil, streak())
+	ride.show(sim, sim.bucks[3].tick - 8, "3:p0,p0,p0", 3)
+	check("the third doesn't count before its arrow is there", streak() == nil, streak())
+	ride.show(sim, sim.bucks[3].tick + 6, "3:p0,p0,p0", 3)
+	check("three in a row shows", streak() == "3 HOT STREAK", streak())
+	ride.show(sim, sim.bucks[4].tick + 9, "4:p0,p0,p0,m8", 0)
+	check("and a miss takes it away", streak() == nil, streak())
 	local read = WatchArrows.read("7:p1,g-4,m8")
 	check("the marks are of the right bucks", read[5].how == "p" and read[6].off == -4 and read[7].how == "m" and read[8] == nil and read[4] == nil)
 	check("nonsense is nothing", next(WatchArrows.read("1101")) == nil and next(WatchArrows.read("")) == nil)

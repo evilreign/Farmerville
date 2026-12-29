@@ -189,7 +189,7 @@ local function follow(index: number, rig: BullRig.Rig, dt: number)
 		guest.arrows = arrows
 	end
 	local marks = (part :: BasePart):GetAttribute("RideMarks")
-	;(arrows :: WatchArrows.Ride).show(guest.show.sim, pos, if type(marks) == "string" then marks else "")
+	;(arrows :: WatchArrows.Ride).show(guest.show.sim, pos, if type(marks) == "string" then marks else "", tonumber((part :: BasePart):GetAttribute("RideStreak")) or 0)
 end
 
 -------------------------------------------------------------------------------

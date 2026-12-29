@@ -21,14 +21,14 @@ rider who is a little late, or falls now and then, still earns a fair part (`GOO
 Every buck you ride in a row makes the bull 5% faster and pays 5% more XP, up to 50% of both after ten. An early, wrong or
 missed press puts both back to normal. How far off a press may be stays the same in time, whatever the speed. With Auto on
 the streak goes on from ride to ride. The number left of the steps counts the bucks in a row, and goes back to 0 with a mistake. From three on it says HOT STREAK with a flame beside it, the grip bar's edge turns orange and flames come off
-the bull, which everybody sees. The numbers are `FASTER`, `MOST` and `HOT` in `BullRide.luau`. The stars on the result card don't count the extra.
+the bull, which everybody sees. Watchers also see the count over the rider, from three on (`RideStreak`). The numbers are `FASTER`, `MOST` and `HOT` in `BullRide.luau`. The stars on the result card don't count the extra.
 
 Every upgrade is a new bull. The first ones are plain ranch and rodeo bulls (a barrel, a straw bale, a tractor, a
 bison), then they get stranger, up to a dragon and a bull made of stars. World 2's are stranger still: some beat their wings, and some have crystals, slabs or rings turning round them (clips `Bull_Wings` and `Bull_Orbit`, on joints of their own). The bulls are built on each player's own screen, so you see the look you own. When somebody else rides, your screen plays
 the same ride from the seed, start time and speed (`RideSeed`, `RideBegan`, `RidePace`) on the station part.
 
-Each buck knocks the camera, which also drifts slowly round the bull; both are much weaker for players
-who turned on Reduced Motion. The bull gives a small moo on every buck (one of four, never the same twice running), a long one when it throws you,
+Each buck knocks the camera a little, which also drifts slowly round the bull. How much all of it moves, the bull too, is in
+`src/client/Training/Motion.luau`; `Motion.set(true)` turns it off, and so does Reduced Motion on the device. The bull gives a small moo on every buck (one of four, never the same twice running), a long one when it throws you,
 and snorts with its steam. The moos are a real cow with a little robot in it, made by
 `assets/audio/make_bull_audio.py` from CC0 recordings (`assets/audio/recordings/SOURCES.md`). Sounds play
 once they have ids in `src/shared/Chase/SoundIds.luau`.
@@ -214,14 +214,14 @@ Admins get two arrows on the sign-up card that switch to any course or bull for 
 
 Auto and Leave are big buttons at the bottom of the screen for the whole visit; on the bull they are in the corners, away from the loops. Auto never plays: you still have
 to press the buttons. When a round ends it runs straight into the next one, with no countdown, card or
-pause, until you turn it off or press Leave.
+pause, until you turn it off or press Leave. Falling off the bull ends it too: you are back at the bull with Auto off, and hold E to ride again.
 
 There is no wait because the server hands out the seed of the following round (`next`) when a round
 begins. The game calls `Link.again`, which swaps `link.sim` for the next round at once and sends the
 result of the last one behind the player's back. The server starts its copy from the moment the last
 round ended. Rules can have a `carryOn(old, seed, tier)` that starts the next round from how the last
 one ended: the racer keeps their lane and speed. The race also puts up the next race's obstacles early.
-The bull keeps bucking, a rider who was thrown off is back in the saddle in half a second, and the next
+The bull keeps bucking after a ride that was ridden out, and the next
 ride's discs are already on their way down before the last one ends. Other players' screens know such a ride by the station's `RideAgain`.
 
 ## Watching a race
