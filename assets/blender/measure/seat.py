@@ -49,7 +49,7 @@ SHARES = {  # somewhere else on these; below 0 is behind the hips
     'Concavenator': 0.92,  # in front of the hump
     'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
     'Yeti': -0.25,
-    'Pteranodon': 0.24,  # behind the tip of its crest, and the skin of its arms
+    'Pteranodon': 0.05,  # behind the tip of its crest, and behind the skin between arm and hip
     # Birds: their back is behind the hips.
     'Dodo': -0.3, 'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
