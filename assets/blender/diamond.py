@@ -135,6 +135,11 @@ def bake(variant):
     keep = F.near_eyes(p, mask, rgb, eyes, radius, species in F.RIMMED)
     if species == "TreeFrog":  # its eyes are red and black, the green beside them is skin
         keep = keep * (rgb[..., 1] < rgb[..., 0] + 25)
+    # Only the eye itself: single dark wrinkles beside it would stay behind as a cluster of specks.
+    spots, many = ndimage.label(ndimage.binary_dilation(keep > 0.2, iterations=1))
+    if many:
+        size = ndimage.sum_labels(keep, spots, np.arange(1, many + 1))
+        keep = keep * np.isin(spots, 1 + np.where(size > size.max() * 0.08)[0])
     clean = F.plain(rgb, p, mask, keep) if species in F.PLAIN else F.without_spots(rgb, mask, keep) if species in (F.SPOTTED | F.BUMPY) - STRIPED else rgb
     skin(variant, obj, n, rgb, geo, keep, clean)
 
@@ -238,7 +243,7 @@ def skin(name, obj, n, rgb, geo, keep, clean, corners=CORNERS):
         return F.spread_out(whole, wide).reshape(n, 2, n, 2, 3).mean((1, 3))
     full, turned = half(colour), F.unit(half(normal))
     tangent = np.stack([(turned * tt).sum(-1), (turned * bb).sum(-1), np.maximum((turned * nn).sum(-1), 0.05)], -1)
-    F.save(name, "Diamond", rgb, mask, keep, full, F.unit(tangent), np.full((n, n), 0.3, np.float32), np.full((n, n), 0.15, np.float32))
+    F.save(name, "Diamond", rgb, mask, keep, full, F.unit(tangent), np.full((n, n), 0.3, np.float32), np.full((n, n), 0.22, np.float32))
     sides_ = np.stack([np.linalg.norm(corner[(k + 1) % 3] - corner[k], axis=1) for k in range(3)], 1)
     print(name, len(tris), "facets, longest side / shortest:", *np.percentile(sides_.max(1) / sides_.min(1), [50, 95]).round(2), flush=True)
 
