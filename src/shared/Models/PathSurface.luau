@@ -423,6 +423,13 @@ function PathSurface.still(model: Model)
 		end
 	end
 	model:RemoveTag("FV_Clips")
+	local ember = model:FindFirstChild("Ember")
+	local at = ember and ember:GetAttribute(HOME)
+	if at and not model:FindFirstChild("Surface") then
+		-- By itself it was only the model (PathShape.alone).
+		local shape = PathShape.alone(PathShape.sizeOf(SCALES))
+		draw(model, SCALES, shape, { x = 0, z = 0, yaw = 0 }, (ember :: BasePart).CFrame * (at :: CFrame):Inverse())
+	end
 end
 
 -- For a path that is all covered.

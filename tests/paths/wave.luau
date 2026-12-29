@@ -472,7 +472,9 @@ do
 	for _, part in m:GetChildren() do
 		shows += if part:IsA("BasePart") and part.Name ~= "Surface" and part.Transparency < 1 then 1 else 0
 	end
-	check("no embers in the preview while placing", before > 0 and shows == 0 and m:FindFirstChild("Surface").Transparency == 0, shows)
+	local surface = m:FindFirstChild("Surface")
+	check("the preview while placing is the picture, without embers", before > 0 and shows == 0 and surface ~= nil and surface.Transparency == 0
+		and surface.CFrame.Position.Magnitude < 1, shows)
 end
 
 if failed > 0 then
