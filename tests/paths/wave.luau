@@ -2,6 +2,7 @@
 -- clock of its own, and looks at every square sixty times a second.
 --   lune run tests/paths/wave.luau [folder of the game]
 -- 1. The bright embers under the scales never show without closed scales over them (an orange flash).
+--    Nor are scales ever half see-through: that can flash dark.
 -- 2. A scale that is up can be seen, from its first move until it is flat again.
 -- 3. The rows rise in the order in which the lights run, whichever way the path goes over its picture.
 -- 4. Embers lie only under rows that show.
@@ -81,6 +82,9 @@ roblox.implementMethod("Animator", "LoadAnimation", function(animator, animation
 		end,
 		Stop = function(self)
 			self.playing = false
+		end,
+		AdjustWeight = function(self, weight)
+			self.full = weight
 		end,
 		Destroy = function(self)
 			tracks[keyOf(animator)][self] = nil
@@ -252,7 +256,7 @@ local function build(p, shape)
 	return m
 end
 
-type Seen = { flashes: number, unseen: number, late: number, bare: number, rows: number }
+type Seen = { flashes: number, half: number, unseen: number, late: number, bare: number, rows: number }
 local function visible(part): number
 	local tween = tweens[keyOf(part)]
 	if tween then
@@ -298,7 +302,7 @@ local function play(paths, step: number?, curved: boolean): Seen
 	end
 	loaded["src/client/DecorClips"] = nil
 	run("src/client/DecorClips").start()
-	local seen = { flashes = 0, unseen = 0, late = 0, bare = 0, rows = 0 }
+	local seen = { flashes = 0, half = 0, unseen = 0, late = 0, bare = 0, rows = 0 }
 	local peaks = {}
 	local list = {}
 	for i, m in models do
@@ -344,6 +348,10 @@ local function play(paths, step: number?, curved: boolean): Seen
 			for _, part in one.scales do
 				least = math.min(least, visible(part))
 			end
+			for _, part in one.scales do
+				local much = visible(part)
+				seen.half += if much > 0 and much < 1 then 1 else 0
+			end
 			for _, part in one.glows do
 				if visible(part) > 0 and least < 1 then
 					seen.flashes += 1
@@ -361,8 +369,8 @@ local function play(paths, step: number?, curved: boolean): Seen
 				continue
 			end
 			local time = track.TimePosition
-			if time < 11.9 then
-				continue -- the breaths, under the picture
+			if track.full == 0 then
+				continue -- between two waves
 			end
 			for _, part in one.scales do
 				local up = angle(track.name, part.Name, time)
@@ -402,6 +410,7 @@ end
 for _, one in scenes do
 	local seen = play(one.paths, one.step, one.curved)
 	check(one.name .. ": no orange flash", seen.flashes == 0, seen.flashes .. " frames")
+	check(one.name .. ": never half see-through", seen.half == 0, seen.half)
 	check(one.name .. ": embers only under rows that show", seen.bare == 0, seen.bare)
 	check(one.name .. ": scales are seen while they are up", seen.unseen == 0, seen.unseen .. " frames")
 	-- Across a tile all its rows rise at once, so half a tile (4 studs) is the most that one can be off.

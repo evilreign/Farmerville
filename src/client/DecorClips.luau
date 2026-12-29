@@ -35,7 +35,7 @@ local DecorClips = {}
 
 local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
-local RISE, SINK = 0.2, 0.45 -- seconds in which dragon scales show before they rise, and go again
+local GLOW_AFTER = 0.2 -- seconds that dragon scales show before the embers under them do
 local WAVE_EVERY = 0.06 -- seconds between looks at the waves of dragon scale paths
 -- Seconds the clip of a tile may be off the wave of its path: while its scales are up, so that they never
 -- jump, and while nobody sees them.
@@ -206,6 +206,7 @@ type Entry = {
 	embers: { Attachment }?,
 	up: { BasePart }?, -- the dragon scales and embers that show now
 	upUntil: number?,
+	wave: boolean?, -- is the wave of a dragon path at it?
 }
 local entries: { [Model]: Entry } = {}
 local started = false
@@ -231,8 +232,9 @@ local function steppedOn(model: Model): boolean
 end
 
 -- The scales of a dragon path come out of its picture, or go back into it.
--- Flat scales look like the picture, so they can fade. The embers under them are a bright sheet: they
--- only show while the scales over them hide them, or the whole square would flash orange.
+-- Nothing here may fade. Flat scales look like the picture, so they come and go at once; half see-through
+-- over the picture (a Texture, which is see-through to Roblox too) the square can turn dark for a moment.
+-- The embers under them are a bright sheet: half see-through, or without scales over them, they flash orange.
 local function lift(model: Model, entry: Entry, up: boolean, atOnce: boolean?)
 	local shown = entry.up
 	if up == (shown ~= nil) then
@@ -241,11 +243,7 @@ local function lift(model: Model, entry: Entry, up: boolean, atOnce: boolean?)
 	if shown then
 		entry.up = nil
 		for _, part in shown do
-			if part.Name == "Ember" or part.Name == "Glow" then
-				part.Transparency = 1
-			else
-				fade(part, SINK, { Transparency = 1 })
-			end
+			part.Transparency = 1
 		end
 		return
 	end
@@ -257,13 +255,10 @@ local function lift(model: Model, entry: Entry, up: boolean, atOnce: boolean?)
 			continue
 		end
 		table.insert(parts, part)
-		if what ~= "glow" then
-			-- A tween of no length also ends one that still runs.
-			fade(part, if atOnce then 0 else RISE, { Transparency = 0 })
-		elseif atOnce then
+		if what ~= "glow" or atOnce then
 			part.Transparency = 0
 		else
-			task.delay(RISE, function()
+			task.delay(GLOW_AFTER, function()
 				if entry.up == parts then
 					part.Transparency = 0
 				end
@@ -287,7 +282,7 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 			local rig = rigOf(model)
 			-- A new clip that isn't uploaded yet: the one that the model has by itself.
 			track = DecorClips.play(model) or (if rig and rig.idle ~= idle then DecorClips.play(model, rig.idle) else nil)
-			entry.track, entry.clip = track, idle :: any
+			entry.track, entry.clip, entry.wave = track, idle :: any, nil
 			if track and track.Length > 0 and not (rigOf(model) or {}).hides then
 				track.TimePosition = rng:NextNumber() * track.Length -- not all in step
 			end
@@ -346,7 +341,14 @@ local function waves(now: number, passed: number)
 		if entry.track and type(model:GetAttribute(PathSurface.RUN)) == "number" then
 			local at = model:GetAttribute(PathSurface.RUN) :: number
 			local stepped = entry.awake ~= nil or os.clock() < (entry.upUntil or 0)
-			lift(model, entry, stepped or (entry.track.Length > 0 and PathMoves.isUp(at, now)), stepped)
+			local wave = entry.track.Length > 0 and PathMoves.isUp(at, now)
+			-- Between two waves the clip breathes. Without that the scales are flat again when somebody
+			-- has stepped off and they go.
+			if wave ~= entry.wave then
+				entry.wave = wave
+				entry.track:AdjustWeight(if wave then 1 else 0, 0)
+			end
+			lift(model, entry, stepped or wave, stepped)
 			local embers = entry.embers
 			if not embers then
 				embers = {}
