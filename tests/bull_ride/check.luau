@@ -682,7 +682,7 @@ do
 			if at == 13 then
 				hidden = not hot.Visible and not extra.Visible
 			elseif at < 13 then
-				ok = ok and hot.Visible == (at >= 3) and extra.Visible and extra.Text == `+{math.min(50, at * 5)}% XP` and (at < 3 or hot.Text == `HOT STREAK\nx{at}`)
+				ok = ok and hot.Visible == (at >= 3) and extra.Visible and extra.Text == `+{math.min(50, at * 5)}% XP` and (at < 3 or hot.Text == `<font size="32">x{at}</font>\nHOT STREAK` and hot:FindFirstChild("Icon") ~= nil)
 			end
 		end
 	end
