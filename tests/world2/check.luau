@@ -475,7 +475,17 @@ do
 		-- The shaft: its wall hides the edge of the hole in the rock, and its lid the end of it.
 		local lid = Layout.toLocal((shaft:FindFirstChild("Shade") :: any).CFrame.Position).Y
 		local bottom = Layout.toLocal(bore.at.Position).Y - bore.height / 2
-		check(bore.radius < 14.5 and bore.radius > 12.9 and bottom <= mouth.Y + 0.1 and bottom + bore.height < lid and lid - (bottom + bore.height) < 4, "the hole in the rock stays within the shaft")
+		local inner, outer = string.match(fs.readFile("assets/blender/world2_rocketshaft.py"), "INNER, OUTER = ([%d%.]+), ([%d%.]+)")
+		check(bore.radius - 5 > tonumber(inner) :: number and bore.radius <= tonumber(outer) :: number, "the edge of the hole in the rock is between the two walls of the shaft")
+		check(bottom <= mouth.Y + 0.1 and bottom + bore.height > lid + 3, "and its end is behind the lid")
+		local lowest, highest = math.huge, -math.huge
+		for i = 0, 23 do
+			for r = 17, 24, 3.5 do
+				local h = Layout.ceilingHeight(at.X + math.sin(i / 24 * math.pi * 2) * r, at.Z + math.cos(i / 24 * math.pi * 2) * r)
+				lowest, highest = math.min(lowest, h), math.max(highest, h)
+			end
+		end
+		check(highest - lowest < 3 and lowest > mouth.Y + 20, string.format("as much of the shaft shows on every side (%.1f to %.1f)", lowest - OFF - mouth.Y, highest - OFF - mouth.Y))
 		-- The rigs: every joint at rest leaves its part where the model has it.
 		local joints, off, loose = 0, 0, {}
 		for _, m in { rocket, shaft } do

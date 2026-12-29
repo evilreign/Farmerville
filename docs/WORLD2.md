@@ -78,7 +78,10 @@ passenger has the camera and a Skip button. Several players can launch at once: 
 - `Rocket_Launch` and `Rocket_Doors` are ordinary clips (`Shared/Clips/Rocket.luau`, made by `assets/animation/rocket_rig.py`).
 - `client/RocketShow.luau` does the fire, smoke, light, sound and the walk; `client/RocketShots.luau` holds the camera's places.
 - `assets/audio/make_rocket_audio.py` makes the two sounds.
-- The rock inside the shaft is taken out in the bake (`FillCylinder` in `Rocket.luau`). The camera stops below the first of the
+- The rock inside the shaft is taken out in the bake (`FillCylinder` in `Rocket.luau`). Terrain comes in blocks of
+  4 studs, so the edge of that hole is up to 5 studs off: it has to come between the two walls of the shaft (`INNER` and `OUTER` in
+  `world2_rocketshaft.py`), or rock comes through the stones. The roof is level round the shaft (`SHAFT` in `World2Layout.luau`),
+  so that as much of its stone shows on every side. The camera stops below the first of the
   three see-through black discs in it, and well below the dark shell round the cave, whose roof is 230 studs up.
 Until the clips are uploaded (`tools/upload_clips_and_sounds.ps1`) they only play in Studio. Test: `tests/rocket`.
 Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
