@@ -322,11 +322,13 @@ do
 	local function looks(): (string, number)
 		local out, curved = {}, 0
 		for uid, model in state.models do
-			local look = model:GetAttribute("PathLook")
-			if look then
-				table.insert(out, uid .. look .. string.format("%.4f", height(state, uid)))
-				curved += if string.sub(look, 1, 6) == "curved" then 1 else 0
+			local shape = rawget(model, "shape")
+			local lines = {}
+			for _, l in if shape then shape.lines else {} do
+				table.insert(lines, string.format("%.3f %.3f %.3f %.3f", l.x1, l.z1, l.x2, l.z2))
 			end
+			table.insert(out, uid .. string.format(" %.4f ", height(state, uid)) .. table.concat(lines, ","))
+			curved += if shape and shape.curved then 1 else 0
 		end
 		table.sort(out)
 		return table.concat(out, "\n"), curved
