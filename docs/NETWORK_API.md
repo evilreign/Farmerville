@@ -248,8 +248,8 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 Placed animals are Models in `Workspace.FarmAnimals` with the attributes `AnimalUid`,
 `OwnerUserId`, `OwnerName`, `AnimalName`, `Variant`, `Size`, `Finish` (`Gold`, `Diamond` or nil), `Water`, `Food`, `Grow` (seconds of
 growth; these three update every 5 seconds), `Penned`, `WeakFence` (true while its fence can't hold it), `Loose`, `Leashed`, `RiddenBy` (its rider's UserId; the player has `Riding`, the animal's uid), and `FoodNear` and
-`WaterNear` (true while it is low on food or water and can get to some). A loose animal also has the
-`FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
+`WaterNear` (true while it is low on food or water and can get to some). A loose animal also has
+`LooseLeft` (seconds until it is gone for good, every second) and the `FV_WildAnimal` tag: only its owner can start the chase, and winning it puts the animal back in
 the bag.
 
 The Player attribute `HeldGood` is the key of the good in the player's hand, or nil. Server code
