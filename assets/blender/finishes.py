@@ -106,7 +106,7 @@ def load(path):
 
 def image_of(obj):
     for node in obj.data.materials[0].node_tree.nodes:
-        if node.type == "TEX_IMAGE":
+        if node.type == "TEX_IMAGE" and node.image.colorspace_settings.name != "Non-Color":  # not a gloss map
             im = node.image
             a = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)
             return a[::-1, :, :3] * 255  # top row first

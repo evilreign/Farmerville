@@ -70,6 +70,11 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Microraptor | `Microraptor_NightBlue`, `Microraptor_ForestGreen`, `Microraptor_Rust`, `Microraptor_PaleMoss` | `Microraptor_<Clip>` |
+| Psittacosaurus | `Psittacosaurus_MossBrown`, `Psittacosaurus_LeafGreen`, `Psittacosaurus_Ochre`, `Psittacosaurus_DuskyRed` | `Psittacosaurus_<Clip>` |
+| Glowcap Stag | `GlowcapStag_MossGreen`, `GlowcapStag_MoonWhite`, `GlowcapStag_DarkBrown`, `GlowcapStag_BlueGlow` | `GlowcapStag_<Clip>` |
+| Iguanodon | `Iguanodon_FernGreen`, `Iguanodon_Brown`, `Iguanodon_Grey`, `Iguanodon_DarkStriped` | `Iguanodon_<Clip>` |
+| Arthropleura | `Arthropleura_RustBrown`, `Arthropleura_BlackAndGold`, `Arthropleura_MossGreen`, `Arthropleura_DarkRed` | `Arthropleura_<Clip>` |
 | Leaellynasaura | `Leaellynasaura_Brown`, `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice` | `Leaellynasaura_<Clip>` |
 | Dire wolf | `DireWolf_Grey`, `DireWolf_Rust`, `DireWolf_Black`, `DireWolf_Cream` | `DireWolf_<Clip>` |
 | Woolly rhino | `WoollyRhino_Brown`, `WoollyRhino_Ginger`, `WoollyRhino_Sandy`, `WoollyRhino_Dark` | `WoollyRhino_<Clip>` |
@@ -219,11 +224,20 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
+### The animals of Glowcap Forest (World 2, zone 4)
+
+Microraptor, psittacosaurus, glowcap stag, iguanodon and arthropleura: import the five files of those names from
+`assets/Animals/Combined/`, `GlowcapStag_Gold.glb` from `assets/Animals/` and `FarmPack_GoldWorld2Z4.glb` from
+`assets/Finishes/`, then run `sortImported()` and `sortAssets()`. Leave their `_Diamond.glb` files out for now: Alex is
+having the diamond look redesigned. The microraptor is feathered, after recreations Alex chose. The arthropleura's shine
+comes from a gloss map (`assets/textures/Arthropleura_Gloss.png`), which is inside its file. It has
+20 broad smooth plates instead of the real 28 to 32 knobbly ones: rows of small dark gaps and bumps upset people with trypophobia.
+
 ### The Frozen Vault animals (World 2, zone 6)
 
 Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
-`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, their five `_Diamond.glb`
-bodies from `assets/Animals/`, and `FarmPack_GoldWorld2Z6.glb` from `assets/Finishes/`. They have no gold bodies: without
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, and `FarmPack_GoldWorld2Z6.glb` from
+`assets/Finishes/`. Leave their `_Diamond.glb` files out for now: Alex is having the diamond look redesigned. They have no gold bodies: without
 their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
 `assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
 
@@ -233,7 +247,7 @@ Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in zones 1 to 4 and 6 of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### See them move
@@ -648,6 +662,9 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
+# World 2, zone 4: microraptor, psittacosaurus, iguanodon (dino_common.py, w2z4_mesh.py), glowcap_stag (gem_common.py) and
+# arthropleura (zone8_common.py).
+/tmp/bvenv/bin/python assets/blender/iguanodon.py --preview
 # World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
 # their Blink, except the woolly rhino's: w2z6_blink.py
 /tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
