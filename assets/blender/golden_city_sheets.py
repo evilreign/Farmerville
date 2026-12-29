@@ -29,8 +29,8 @@ WHOLE = (0, 0, 1, 1)
 S.COMPARE = {
 	"Griffin": (("Real golden eagle", "eagle_head_big.jpg", (0, 0.03, 0.8, 0.78), False), ("Real golden eagles", "eagle_heads.jpg", (0, 0, 1, 0.78), False)),
 	"Tsintaosaurus": (("Skull drawing", "tsintao_skull_big.jpg", WHOLE, False), ("Skulls and life drawings", "tsintao_skulls.jpg", WHOLE, False)),
-	"Quetzalcoatlus": (("Life drawing", "quetz_walking_big.jpg", (0.02, 0, 0.92, 0.82), True), ("Skull and skeletons", "quetz_1.jpg", WHOLE, True)),
-	"Giganotosaurus": (("Skull drawing", "giga_skull_big.jpg", WHOLE, False), ("Museum skulls", "giga_skulls.jpg", WHOLE, False)),
+	"Quetzalcoatlus": (("Your picture: horn", "alex_quetz_horn.jpg", WHOLE, False), ("Your picture: wings", "alex_quetz_wings.jpg", WHOLE, True)),
+	"Giganotosaurus": (("Your picture: painting", "alex_giga_painting.jpg", WHOLE, False), ("Your picture: film", "alex_giga_film.jpg", WHOLE, False)),
 	"Brachiosaurus": (("Museum skull (close relative)", "giraffatitan_skull_big.jpg", WHOLE, False), ("Skeleton drawing", "brachio_skeletal_big.jpg", WHOLE, False)),
 }
 

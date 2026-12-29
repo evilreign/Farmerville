@@ -73,6 +73,16 @@ mouth_z = lambda y: np.interp(y, MOUTH[:, 0], MOUTH[:, 1])
 
 # Folded, seen from the side (y, z): shoulder, elbow, wrist, end of the hand.
 W_S, W_E, W_W, W_T = (np.array(p) for p in ((0.42, 2.95), (-0.38, 2.64), (0.76, 2.86), (-0.12, 3.03)))
+WING_SIZE, WING_UP = 1.38, 13.0  # the folded wing as drawn below is made this much bigger from the shoulder on, and its tip raised by so many degrees
+
+
+def grown(q):
+	"""Where a point of the wing as drawn (y, z in the side view) ends up."""
+	c, s = math.cos(math.radians(WING_UP)), math.sin(math.radians(WING_UP))
+	y, z = WING_SIZE * (np.asarray(q, float) - W_S)
+	return W_S + np.array((y * c + z * s, z * c - y * s))
+
+
 OPEN = dict(Upper=-70, Lower=48, Hand=-78)  # degrees each piece turns in the side view until the wing is open
 
 STRIP = 0.235  # share of the texture's height that holds the single feathers
@@ -335,7 +345,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		d = [np.subtract(B[f"Tail{i + 1}"][1], B[f"Tail{i + 1}"][0]) for i in range(n)]
 		self.down0 = [math.degrees(math.atan2(-v[2], -v[1])) for v in d]
 		for s, sx in SIDES.items():
-			p = lambda q, x: (sx * x, float(q[0]), float(q[1]))
+			p = lambda q, x: (sx * x, *(float(v) for v in grown(q)))
 			B[f"Wing{s}_Upper"] = (p(W_S, 0.4), p(W_E, 0.54), "Chest")
 			B[f"Wing{s}_Lower"] = (p(W_E, 0.54), p(W_W, 0.56), f"Wing{s}_Upper")
 			B[f"Wing{s}_Hand"] = (p(W_W, 0.56), p(W_T, 0.5), f"Wing{s}_Lower")
@@ -574,9 +584,9 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 	def wing_x(self, y, z):
 		"""How far out the inside of the folded wing lies: a leaning plane, but never closer to the body than a gap."""
 		if not hasattr(self, "_wing"):
-			Y, Zs, X = np.linspace(-2.4, 1.2, 73), np.linspace(2.0, 3.5, 31), np.linspace(1.1, 0, 111)
+			Y, Zs, X = np.linspace(-4.2, 1.2, 109), np.linspace(1.9, 4.9, 61), np.linspace(1.1, 0, 111)
 			G = np.stack(np.meshgrid(Y, Zs, X, indexing="ij"), -1).reshape(-1, 3)[:, [2, 0, 1]] * self.K
-			D = np.concatenate([self.sdf(g) for g in np.array_split(G, 8)]).reshape(73, 31, 111)
+			D = np.concatenate([self.sdf(g) for g in np.array_split(G, 8)]).reshape(109, 61, 111)
 			hit = (D < 0).any(2)
 			B = np.where(hit, X[np.argmax(D < 0, 2)], 0)
 			# A wing is stiffer than the body under it: it spans the hollows and rounds the edges.
@@ -584,7 +594,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 			self._wing = Y, Zs, gaussian_filter(B, (2, 1.5))
 		Y, Zs, B = self._wing
 		y, z = np.asarray(y, float), np.asarray(z, float)
-		fy, fz = np.clip((y - Y[0]) / (Y[1] - Y[0]), 0, 71.999), np.clip((z - Zs[0]) / (Zs[1] - Zs[0]), 0, 29.999)
+		fy, fz = np.clip((y - Y[0]) / (Y[1] - Y[0]), 0, 107.999), np.clip((z - Zs[0]) / (Zs[1] - Zs[0]), 0, 59.999)
 		i, j = fy.astype(int), fz.astype(int)
 		a, b = fy - i, fz - j
 		body = (B[i, j] * (1 - a) + B[i + 1, j] * a) * (1 - b) + (B[i, j + 1] * (1 - a) + B[i + 1, j + 1] * a) * b
@@ -603,7 +613,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		n = np.stack([-d[:, 1], d[:, 0]], 1)  # upwards across it: the wing points back, so this looks down
 		n = -n
 		V, T = [], []
-		put = lambda q, off: np.array((float(self.wing_x(*q)) + layer + off, *q))
+		put = lambda q, off: np.array((float(self.wing_x(*grown(q))) + layer + off, *grown(q)))
 		m = len(s) - 1
 		for i in range(m):
 			for v in (-1, 0, 1):
@@ -658,10 +668,10 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		V = []
 		for k, h in ((1.0, 0.0), (0.72, 0.72), (0.0, 1.0)):
 			for p in (mid + (ring - mid) * k if k else [mid]):
-				V.append(np.array((float(self.wing_x(*p)) + layer + thick * h, *p)))
+				V.append(np.array((float(self.wing_x(*grown(p))) + layer + thick * h, *grown(p))))
 		n14 = 14
 		F = [(i, (i + 1) % n14, n14 + (i + 1) % n14, n14 + i) for i in range(n14)] + [(n14 + i, n14 + (i + 1) % n14, 28) for i in range(n14)]
-		V.append(np.array((float(self.wing_x(*mid)) + layer - 0.01, *mid)))
+		V.append(np.array((float(self.wing_x(*grown(mid))) + layer - 0.01, *grown(mid))))
 		F += [((i + 1) % n14, i, 29) for i in range(n14)]
 		V = np.array(V)
 		A = np.cross(V[F[0][1]] - V[F[0][0]], V[F[0][3]] - V[F[0][0]])

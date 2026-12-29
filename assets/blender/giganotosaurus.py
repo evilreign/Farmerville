@@ -18,31 +18,34 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import sys
 
 import bpy  # noqa: F401  (first: it brings mathutils)
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dino_skin  # noqa: E402
-from dino_common import (SIDES, Dino, Trunk, _len, bands, blob, cone, const_w, ell, fbm, main, mix, rgb, rot_x, smoothstep, spline, tube, two_legs, unit)  # noqa: E402
-from golden_city_common import SealedMouth  # noqa: E402
+import zone6_common as Z  # noqa: E402
+from dino_common import (PIECE, SIDES, Dino, Trunk, _len, bands, blob, cone, const_w, ell, fbm, main, mix, rgb, rot_x, smoothstep, spline, tube, two_legs, unit)  # noqa: E402
+from golden_city_common import SealedMouth, SharpClaws  # noqa: E402
 
 # The right hand: palm inwards, the fingers one below the other, thumb in front.
 WRIST = np.array([1.42, 5.1, 3.92])
 HAND = unit((-0.08, 0.72, -0.69))  # the way the fingers point
 AHEAD = unit((0.0, 0.69, 0.72))  # across the palm, towards the thumb
 # Fingers, thumb first: place across the palm, splay towards the thumb, length, radius, claw (length, radius)
-FINGERS = [(0.21, 0.7, 0.34, 0.165, (0.34, 0.125)), (0.02, 0.1, 0.52, 0.16, (0.34, 0.125)), (-0.18, -0.38, 0.42, 0.15, (0.3, 0.115))]
+FINGERS = [(0.17, 0.5, 0.12, 0.15, (0.52, 0.14)), (0.01, 0.08, 0.2, 0.15, (0.56, 0.14)), (-0.15, -0.3, 0.14, 0.14, (0.45, 0.125))]  # stubs that carry long hooked claws
 
 BIG = 1.14  # the head is a little larger than life: it carries the animal
 # Skull and lower jaw, lofted in head coordinates (times BIG): (a, b) of the line, half width, height over it, depth under it, squareness
-SKULL = [(-0.1, -0.15, 0.44, 0.6, 0.5, 2.3), (0.35, -0.2, 0.56, 0.84, 0.5, 2.7), (0.9, -0.24, 0.55, 0.9, 0.46, 2.9), (1.4, -0.27, 0.46, 0.83, 0.42, 3.0),
-	(2.1, -0.29, 0.385, 0.7, 0.4, 3.2), (2.55, -0.31, 0.35, 0.585, 0.38, 3.2), (2.85, -0.34, 0.325, 0.48, 0.36, 3.0), (3.05, -0.37, 0.29, 0.38, 0.32, 2.8),
-	(3.18, -0.4, 0.23, 0.26, 0.21, 2.5), (3.24, -0.42, 0.14, 0.13, 0.12, 2.2)]
-JAW = [(-0.1, -0.66, 0.36, 0.2, 0.36, 2.2), (0.5, -0.7, 0.51, 0.3, 0.76, 2.3), (1.15, -0.72, 0.47, 0.3, 0.62, 2.4), (1.9, -0.74, 0.375, 0.25, 0.37, 2.6),
-	(2.5, -0.74, 0.335, 0.22, 0.32, 2.7), (2.9, -0.74, 0.3, 0.2, 0.31, 2.6), (3.08, -0.73, 0.255, 0.18, 0.24, 2.4), (3.17, -0.72, 0.17, 0.13, 0.13, 2.2)]
+SKULL = [(-0.1, -0.15, 0.5, 0.62, 0.5, 2.3), (0.35, -0.2, 0.6, 0.84, 0.5, 2.7), (0.9, -0.24, 0.57, 0.92, 0.46, 2.9), (1.4, -0.27, 0.47, 0.88, 0.42, 3.0),
+	(2.0, -0.29, 0.4, 0.8, 0.4, 3.1), (2.6, -0.32, 0.37, 0.7, 0.38, 3.0), (3.0, -0.35, 0.345, 0.6, 0.35, 2.9), (3.24, -0.38, 0.31, 0.49, 0.31, 2.8),
+	(3.38, -0.41, 0.25, 0.35, 0.2, 2.6), (3.45, -0.43, 0.15, 0.18, 0.11, 2.4)]
+JAW = [(-0.1, -0.68, 0.44, 0.2, 0.46, 2.2), (0.5, -0.72, 0.56, 0.3, 0.86, 2.3), (1.15, -0.73, 0.46, 0.3, 0.7, 2.4), (1.9, -0.74, 0.335, 0.25, 0.44, 2.6),
+	(2.6, -0.74, 0.295, 0.22, 0.37, 2.7), (3.0, -0.74, 0.27, 0.2, 0.36, 2.6), (3.2, -0.73, 0.23, 0.18, 0.29, 2.4), (3.3, -0.72, 0.15, 0.13, 0.15, 2.2)]
 HEAD_AT, TILT = (7.35, 8.95), 9.0
 
 
@@ -52,24 +55,24 @@ def head_point(x, a, b):
 	return (x, HEAD_AT[0] + BIG * (a * math.cos(t) + b * math.sin(t)), HEAD_AT[1] + BIG * (b * math.cos(t) - a * math.sin(t)))
 
 
-class Giganotosaurus(SealedMouth, Dino):
+class Giganotosaurus(SharpClaws, SealedMouth, Dino):
 	SPECIES = "Giganotosaurus"
 	VARIANTS = ["Amber", "Black", "Jade", "Rust"]
-	SPINE = [(-15.0, 6.0, 0.06, 0.06, 0.06), (-12.2, 6.12, 0.26, 0.29, 0.32), (-9.2, 6.2, 0.47, 0.52, 0.62), (-6.3, 6.27, 0.72, 0.76, 1.0),
-		(-3.8, 6.36, 1.02, 0.99, 1.45), (-1.8, 6.46, 1.27, 1.2, 1.9), (0.0, 6.52, 1.42, 1.34, 2.2), (1.8, 6.48, 1.54, 1.34, 2.58),
-		(3.5, 6.44, 1.48, 1.38, 2.62), (4.8, 6.62, 1.25, 1.38, 2.2), (5.75, 7.06, 1.05, 1.26, 1.72), (6.45, 7.64, 0.93, 1.06, 1.42),
-		(7.05, 8.2, 0.83, 0.9, 1.18), (7.65, 8.66, 0.7, 0.7, 0.9), (8.3, 8.8, 0.5, 0.48, 0.66)]
+	SPINE = [(-15.0, 6.0, 0.06, 0.06, 0.06), (-12.2, 6.12, 0.28, 0.31, 0.34), (-9.2, 6.2, 0.52, 0.57, 0.68), (-6.3, 6.27, 0.82, 0.86, 1.12),
+		(-3.8, 6.36, 1.14, 1.14, 1.6), (-1.8, 6.46, 1.38, 1.42, 2.0), (0.0, 6.52, 1.5, 1.64, 2.26), (1.8, 6.48, 1.6, 1.74, 2.66),
+		(3.5, 6.44, 1.56, 1.7, 2.7), (4.8, 6.62, 1.36, 1.6, 2.32), (5.75, 7.06, 1.18, 1.42, 1.86), (6.45, 7.64, 1.07, 1.2, 1.6),
+		(7.05, 8.2, 0.95, 1.0, 1.36), (7.65, 8.66, 0.8, 0.76, 1.05), (8.3, 8.8, 0.54, 0.48, 0.74)]
 	TAIL_CUTS = (5.2, 4.3, 3.4, 2.4, 1.2)
 	FORE_CUTS = (6.5, 7.8, 9.2, 10.2, 11.2, 12.8)
 	RIBS = (6.8, 9.0)
 	HIND = dict(x=0.95, top=(0.0, 6.35), knee=(1.15, 3.95), ankle=(-0.5, 1.95), ball=(0.22, 0.45), ground=0.75, toe=0.6, soft=(0.42, 0.3, 0.2, 0.13))
 	ARM = dict(top=(1.2, 4.6, 5.45), joint=(1.52, 4.2, 4.4), foot=tuple(WRIST), tip=tuple(WRIST + 0.7 * HAND), soft=0.14)
-	HEAD_AT, TILT, HEAD_LONG = HEAD_AT, TILT, 3.24 * BIG
+	HEAD_AT, TILT, HEAD_LONG = HEAD_AT, TILT, 3.45 * BIG
 	# A slight wave: low behind the eye, up to the back of the row of teeth, then nearly straight.
-	LIP = [(BIG * a, BIG * b) for a, b in ((0.62, -0.64), (0.95, -0.655), (1.3, -0.61), (1.7, -0.565), (2.2, -0.56), (2.7, -0.595), (3.1, -0.65), (3.5, -0.665))]
+	LIP = [(BIG * a, BIG * b) for a, b in ((0.62, -0.64), (0.95, -0.655), (1.3, -0.61), (1.7, -0.565), (2.2, -0.56), (2.8, -0.595), (3.25, -0.65), (3.7, -0.665))]
 	JAW_AT = (0.05, -0.6)
 	MOUTH_DEPTH, MOUTH_INSET = (0.24, 0.2), 0.3
-	NOSTRILS = (0.34, 2.88 * BIG, 0.0, 0.155, 0.075, -38)
+	NOSTRILS = (0.33, 3.05 * BIG, -0.03, 0.155, 0.075, -38)
 	MEAL = 0.18
 	GAPE = 30
 	LID = dict(Dino.LID, close=40, low_close=36)
@@ -82,7 +85,8 @@ class Giganotosaurus(SealedMouth, Dino):
 	SIZE = ((2.8, 4.4), (25, 27), (9.5, 10.5))
 	TOE, HEEL, SOLE = 1.62, -0.5, 1.7
 	SCALE = 0.062
-	TRIS = 5100
+	TRIS = 3800
+	PUPIL, SLIT, IRIS = 22, 0.55, 60  # a small upright pupil in a yellow eye, as in the films
 	EYE_SEGS, LID_SEGS = 16, 12
 	FACE_DETAIL = 0.2
 	START_AIR = 0  # a giant doesn't hop: it rears and stamps
@@ -108,10 +112,10 @@ class Giganotosaurus(SealedMouth, Dino):
 		([(3.85, 4.75), (4.2, 4.62), (4.6, 4.75)], 0.03, 0.06, 1),  # elbow
 	]
 	COATS = {
-		"Amber": dict(hide=rgb(176, 124, 60), back=rgb(74, 50, 30), belly=rgb(234, 200, 146), band=rgb(68, 45, 28), dark=rgb(40, 28, 18), lid=rgb(196, 152, 88), iris=rgb(214, 132, 36), claw=rgb(66, 54, 44)),
-		"Black": dict(hide=rgb(58, 53, 48), back=rgb(30, 28, 28), belly=rgb(196, 148, 70), band=rgb(206, 148, 52), dark=rgb(18, 15, 14), lid=rgb(188, 140, 62), iris=rgb(232, 168, 48), claw=rgb(58, 52, 48), light=True),
-		"Jade": dict(hide=rgb(92, 134, 100), back=rgb(38, 66, 52), belly=rgb(206, 208, 164), band=rgb(32, 62, 50), dark=rgb(22, 36, 30), lid=rgb(136, 168, 124), iris=rgb(222, 160, 48), claw=rgb(62, 62, 54)),
-		"Rust": dict(hide=rgb(162, 82, 46), back=rgb(72, 36, 28), belly=rgb(222, 178, 134), band=rgb(66, 32, 26), dark=rgb(42, 22, 18), lid=rgb(188, 116, 74), iris=rgb(226, 160, 52), claw=rgb(58, 46, 42)),
+		"Amber": dict(hide=rgb(176, 124, 60), back=rgb(74, 50, 30), belly=rgb(234, 200, 146), band=rgb(68, 45, 28), dark=rgb(40, 28, 18), lid=rgb(196, 152, 88), iris=rgb(224, 184, 52), claw=rgb(66, 54, 44)),
+		"Black": dict(hide=rgb(58, 53, 48), back=rgb(30, 28, 28), belly=rgb(196, 148, 70), band=rgb(206, 148, 52), dark=rgb(18, 15, 14), lid=rgb(188, 140, 62), iris=rgb(224, 184, 52), claw=rgb(58, 52, 48), light=True),
+		"Jade": dict(hide=rgb(92, 134, 100), back=rgb(38, 66, 52), belly=rgb(206, 208, 164), band=rgb(32, 62, 50), dark=rgb(22, 36, 30), lid=rgb(136, 168, 124), iris=rgb(224, 184, 52), claw=rgb(62, 62, 54)),
+		"Rust": dict(hide=rgb(162, 82, 46), back=rgb(72, 36, 28), belly=rgb(222, 178, 134), band=rgb(66, 32, 26), dark=rgb(42, 22, 18), lid=rgb(188, 116, 74), iris=rgb(224, 184, 52), claw=rgb(58, 46, 42)),
 	}
 
 	# -- anatomy --
@@ -175,24 +179,24 @@ class Giganotosaurus(SealedMouth, Dino):
 		tops = [T.point(i) for i in np.linspace(2.0, 11.0, 18)]
 		ups = [float(T.radii(np.array([T.length(i)]))[0, 1]) for i in np.linspace(2.0, 11.0, 18)]
 		self.add("spines", tube([(0, y, z + u + 0.08) for (_, y, z), u in zip(tops, ups)], [0.03, 0.05, 0.08, 0.11, 0.14, *[0.16] * 10, 0.14, 0.1, 0.04], 48), 0.14, self.axis_w, "torso")
-		self.toes("B", [(-27, 1.2), (0, 1.55), (27, 1.24)], (0.39, 0.235), k=0.08, claw=(0.5, 0.18), pad=(0.54, 0.6, 0.32))
+		self.toes("B", [(-27, 1.2), (0, 1.55), (27, 1.24)], (0.39, 0.235), k=0.08, claw=(0.56, 0.18), pad=(0.54, 0.6, 0.32))
 		self.arm_parts((0.52, 0.33), (0.34, 0.23), k=0.3)
 		self.hands()
 		self.add("skull", self.loft(SKULL), 0.22, self.head_w, "head")
 		# The brow: a heavy knob over and in front of the eye, a shelf running back from it over the eye, the bar of bone that
 		# comes down in front of the eye and the one behind it.
-		self.head("boss", (0.35, 1.2, 0.545), (0.19, 0.4, 0.18), 0.13, rot=-14, pair=True)
-		self.head_cone("brow", (0.485, 1.2, 0.44), (0.49, 0.5, 0.48), 0.135, 0.115, 0.08, pair=True)
+		self.head("boss", (0.4, 1.17, 0.62), (0.17, 0.36, 0.25), 0.07, rot=-20, pair=True)
+		self.head_cone("brow", (0.5, 1.28, 0.4), (0.54, 0.4, 0.57), 0.17, 0.17, 0.04, pair=True)
 		self.head_cone("lacrimal", (0.5, 1.22, 0.36), (0.45, 1.2, -0.12), 0.09, 0.12, 0.1, pair=True)
 		self.head_cone("postorbital", (0.49, 0.56, 0.36), (0.45, 0.62, -0.1), 0.09, 0.12, 0.12, pair=True)
 		# The rough ridge: a low, uneven crest along the edge of the snout's roof, on either side.
 		for sx in (-1, 1):
-			line = [self.hp(sx * x * BIG, a * BIG, b * BIG) for x, a, b in ((0.3, 1.4, 0.55), (0.26, 1.7, 0.51), (0.235, 2.0, 0.445), (0.22, 2.3, 0.385), (0.2, 2.58, 0.29), (0.18, 2.8, 0.17))]
-			self.add("ridge", tube(line, [0.09, 0.125, 0.09, 0.125, 0.095, 0.05], 36), 0.07, self.head_w, "head")
+			line = [self.hp(sx * x * BIG, a * BIG, b * BIG) for x, a, b in ((0.33, 1.45, 0.62), (0.3, 1.75, 0.59), (0.275, 2.08, 0.52), (0.25, 2.42, 0.43), (0.23, 2.75, 0.33), (0.2, 3.02, 0.2))]
+			self.add("ridge", tube(line, [0.13, 0.165, 0.115, 0.15, 0.11, 0.05], 36), 0.045, self.head_w, "head")
 		# The jaw's muscle bulges behind the eye and at the corner of the mouth.
 		self.head("temple", (0.37, 0.28, 0.02), (0.22, 0.26, 0.38), 0.15, rot=10, pair=True)
-		self.head("cheek", (0.36, 0.5, -0.42), (0.24, 0.42, 0.24), 0.16, pair=True)
-		self.head("muscle", (0.36, 0.28, -0.84), (0.2, 0.34, 0.3), 0.18, "jaw", pair=True)
+		self.head("cheek", (0.4, 0.5, -0.42), (0.24, 0.46, 0.22), 0.1, pair=True)
+		self.head("muscle", (0.4, 0.3, -0.84), (0.22, 0.4, 0.32), 0.12, "jaw", pair=True)
 		self.add("jaw", self.loft(JAW), 0.05, self.head_w, "jaw")
 
 	def hands(self):
@@ -205,22 +209,96 @@ class Giganotosaurus(SealedMouth, Dino):
 				a = WRIST + 0.3 * HAND + at * AHEAD
 				b = a + d * long
 				self.add(f"finger{s}{i}", cone(a * m, b * m, r, r * 0.82), 0.04, w, "arm", 0.02)
-				self.claw(f"handclaw{s}{i}", b * m, (d + (-0.1, 0, 0)) * m, claw[0], claw[1], f"LegF{s}_Hoof", droop=0.5)
+				self.claw(f"handclaw{s}{i}", b * m, (d + (-0.1, 0, 0)) * m, claw[0], claw[1], f"LegF{s}_Hoof", droop=1.0)
 
 	def sdf(self, P):
 		d = super().sdf(P)
 		m = np.nonzero(np.abs(d) < 0.25)[0]
 		if len(m):
-			d[m] += 0.2 * self.hollows(P[m])
+			d[m] += 0.3 * self.hollows(P[m])
 		return d
 
 	def extras(self):
-		"""Thin blades, longest in the middle of the row. Shut, the lips cover them."""
-		places = np.array([0.3, 0.41, 0.52, 0.63, 0.735, 0.835, 0.93])
-		high = lambda q: 0.2 - 0.09 * abs(q - 0.68) / 0.4
-		self.teeth(True, places, high, 0.052, inset=0.09, lean=0.3, n=5)
-		self.teeth(False, places - 0.05, lambda q: 0.8 * high(q), 0.046, inset=0.09, lean=0.25, n=5)
-		self.tongue(1.3, 2.95, 0.16)
+		"""Thin blades, longest in the middle of the row. Shut, the upper ones hang over the narrower lower jaw, as in most recreations."""
+		places = np.array([0.24, 0.31, 0.38, 0.45, 0.52, 0.59, 0.66, 0.73, 0.8, 0.87, 0.94])
+		high = lambda q: (0.3 - 0.12 * abs(q - 0.68) / 0.44) * (0.88 + 0.24 * (math.sin(q * 91.0) * 0.5 + 0.5))
+		self.teeth(True, places, high, 0.066, inset=0.0, lean=0.3, n=5)
+		self.teeth(False, places - 0.05, lambda q: 0.7 * high(q), 0.05, inset=0.11, lean=0.25, n=5)
+		self.tongue(1.3, 3.05, 0.15)
+		# One row of single spikes along the middle, from behind the head to the tail: high on the neck and over the shoulders.
+		T, s = self.trunk, 1.2
+		C = lambda s: np.array([0, np.interp(s, T.L, T.C[:, 0]), np.interp(s, T.L, T.C[:, 1])])
+		k = 0
+		while s < T.L[-1] - 0.9:
+			y = C(s)[1]
+			tall = float(np.interp(y, [-14, -9, -3, 1, 3.5, 5, 6.6, 8], [0.18, 0.4, 0.56, 0.74, 0.88, 0.78, 0.74, 0.4]))
+			way = unit(C(s + 0.05) - C(s - 0.05))  # towards the head
+			up = unit(np.cross((1.0, 0, 0), way))
+			root = C(s)
+			lo, hi = 0.0, 3.0  # the skin over this place
+			for _ in range(24):
+				m = (lo + hi) / 2
+				lo, hi = (m, hi) if self.sdf((root + up * m)[None])[0] < 0 else (lo, m)
+			root = root + up * (lo - 0.1)
+			pts = [root + up * (tall + 0.1) * t - way * 0.4 * tall * t * t for t in (0, 0.35, 0.72, 1)]
+			w = 0.34 * tall + 0.03
+			self.spike(f"spike{k}", pts, (w, 0.62 * w, 0.27 * w), "Hips", self.spike_paint, 6, ((1.0, 0, 0), 0.42), 0.8)
+			on = self.axis_w(root[None])
+			best = sorted(((b, float(v[0])) for b, v in on.items() if v[0] > 0.02), key=lambda e: -e[1])[:4]
+			all_ = sum(v for _, v in best)
+			self.pieces[-1]["each"] = [{b: v / all_ for b, v in best}] * len(self.pieces[-1]["V"])
+			s, k = s + 0.62 + 0.95 * tall, k + 1
+
+	def spike_paint(self, P, N, C):
+		return np.tile(mix(C["back"][None], C["dark"][None], 0.45)[0], (len(P), 1)) * (0.9 + 0.35 * smoothstep(-0.2, 0.8, N[:, 2]))[:, None]
+
+	def claw(self, name, at, out, long, r, bone, droop=0.45, n=6):
+		"""The long claws of the feet hang less, so their points clear the ground when a foot swings."""
+		super().claw(name, at, out, long, r, bone, 0.18 if name.startswith("clawB") else droop, n)
+
+	def self_check(self, clips=None, every=1):
+		"""The base's checks. A spike reported inside the body is looked at again: the base goes by the side of the nearest
+		face, which can be the wrong side beside a fold of the skin. Here a line from each point is followed out through the skin."""
+		bad = super().self_check(clips, every)
+		skin = [tuple(p.vertices) for p in self.ob.data.polygons if all(self.kind[i] == Z.BODY for i in p.vertices)]
+		kept = []
+		for b in bad:
+			m = re.match(r"(\w+): (spike\d+) is [\d.]+ inside the body at frame \d+ \(\d+ frames, also ([\w, ]+)\)", b)
+			names = m and m[3].split(", ")
+			if not m or not all(n.startswith("spike") for n in names):
+				kept.append(b)
+				continue
+			ks = {k: p for k, p in enumerate(self.pieces) if p["name"] in names}
+			deep = 0
+			for f in range(0, self.CLIPS[m[1]] + 1, every):
+				V = self.pose_verts(m[1], f)
+				tree = BVHTree.FromPolygons(V.tolist(), skin)
+				for k in ks:
+					idx = np.nonzero(self.kind == PIECE + k)[0]
+					tip = V[idx[-1]]
+					inside = 0
+					for way in ((0.31, 0.2, 0.93), (-0.4, 0.1, 0.9), (0.05, -0.3, 0.95)):
+						at, hits = Vector(tip), 0
+						while hits < 50:
+							at = tree.ray_cast(at, Vector(way))[0]
+							if at is None:
+								break
+							at, hits = at + Vector(way) * 1e-4, hits + 1
+						inside += hits % 2
+					deep += inside >= 2
+			if deep:
+				kept.append(b + f" (its point is really inside, {deep} times)")
+			else:
+				print(f"  {m[1]}: {', '.join(names)} stand clear of the body after all", flush=True)
+		return kept
+
+	def build_mesh(self):
+		ob = super().build_mesh()
+		for k, p in enumerate(self.pieces):
+			if "each" in p:  # a spike bends with the back, it isn't fixed to one bone
+				at = np.nonzero(self.kind == PIECE + k)[0]
+				self.fixed.update((int(i), w) for i, w in zip(at, p["each"]))
+		return ob
 
 	def detail(self, P):
 		"""Hands, feet and the neck keep more of their triangles too."""
@@ -330,7 +408,7 @@ class Giganotosaurus(SealedMouth, Dino):
 		# The face: dark along the ridge and round the eye, pale lips.
 		mask = np.maximum(smoothstep(0.55, 1.0, h + 0.3 * wild), blob(np.stack([a, b, 0 * a], 1), (0.88 * BIG, 0.4 * BIG, 0), (0.5, 0.26, 1), 0.5)) * head
 		col = mix(col, C["band"] if light else C["back"], 0.75 * mask)
-		col = col * (1 - 0.24 * self.once("hollows", P, lambda: self.hollows(P)) * head)[:, None]
+		col = col * (1 - 0.34 * self.once("hollows", P, lambda: self.hollows(P)) * head)[:, None]
 		return col * (1 + 0.32 * wob + 0.26 * wild)[:, None]
 
 

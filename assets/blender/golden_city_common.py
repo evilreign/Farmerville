@@ -45,3 +45,15 @@ class SealedMouth:
 				F[k], turned = f[::-1], turned + 1
 		print(f"mouth: {len(same)} points behind its corners joined again, {turned} faces of the lining turned", flush=True)
 		return V, F, skin
+
+
+class SharpClaws:
+	"""Claws that taper all the way to a needle point instead of staying thick to near the tip."""
+
+	def claw(self, name, at, out, long, r, bone, droop=0.45, n=6):
+		super().claw(name, at, out, long, r, bone, droop, n)
+		V = self.pieces[-1]["V"]
+		for i, share in ((1, 0.8), (2, 0.5)):  # the middle rings, drawn in towards their centres
+			ring = V[i * n:(i + 1) * n]
+			mid = ring.mean(0)
+			V[i * n:(i + 1) * n] = mid + (ring - mid) * share

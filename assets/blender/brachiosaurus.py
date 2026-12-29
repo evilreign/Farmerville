@@ -64,6 +64,7 @@ class Brachiosaurus(SealedMouth, Dino):
 	JAW_AT, MOUTH_DEPTH, MOUTH_INSET, GAPE = (0.14, -0.42), (0.12, 0.1), 0.2, 20
 	NOSTRILS = (0.16, 1.4, -0.03, 0.062, 0.034, 28)
 	MEAL = 0.12
+	PUPIL, IRIS = 34, 58  # a dark, calm eye with a wide round pupil, as in the films
 	EYE = dict(r=0.098, sink=0.6, origin=on_head(0.02, 0.47, 0.1), aim=(1, 0.05, 0.08), gaze=(0.9, 0.42, 0.0))
 	LID = dict(Dino.LID, close=38, low_close=32)
 	EYE_UV = (5.0, 3.6)
@@ -109,13 +110,13 @@ class Brachiosaurus(SealedMouth, Dino):
 	]
 	COATS = {
 		"Moss": dict(hide=rgb(124, 126, 78), back=rgb(74, 80, 46), belly=rgb(206, 196, 150), dark=rgb(38, 40, 28), rim=rgb(146, 146, 98), band=rgb(56, 60, 36),
-			lid=rgb(150, 150, 100), iris=rgb(168, 110, 42), claw=rgb(94, 84, 66)),
+			lid=rgb(150, 150, 100), iris=rgb(114, 66, 31), claw=rgb(94, 84, 66)),
 		"Sandy": dict(hide=rgb(190, 146, 84), back=rgb(150, 102, 54), belly=rgb(228, 206, 156), dark=rgb(70, 46, 28), rim=rgb(200, 162, 104), band=rgb(112, 68, 36),
-			lid=rgb(204, 162, 104), iris=rgb(150, 88, 34), claw=rgb(98, 78, 56)),
+			lid=rgb(204, 162, 104), iris=rgb(102, 52, 25), claw=rgb(98, 78, 56)),
 		"SlateBlue": dict(hide=rgb(112, 124, 134), back=rgb(66, 78, 92), belly=rgb(204, 202, 190), dark=rgb(32, 38, 46), rim=rgb(136, 148, 156), band=rgb(48, 58, 72),
-			lid=rgb(142, 152, 160), iris=rgb(184, 126, 52), claw=rgb(76, 78, 82)),
+			lid=rgb(142, 152, 160), iris=rgb(125, 75, 39), claw=rgb(76, 78, 82)),
 		"ClayRed": dict(hide=rgb(164, 92, 64), back=rgb(110, 54, 40), belly=rgb(222, 178, 138), dark=rgb(54, 28, 22), rim=rgb(172, 106, 78), band=rgb(80, 38, 30),
-			lid=rgb(188, 122, 92), iris=rgb(190, 126, 48), claw=rgb(80, 60, 50)),
+			lid=rgb(188, 122, 92), iris=rgb(129, 75, 36), claw=rgb(80, 60, 50)),
 	}
 
 	# -- anatomy --

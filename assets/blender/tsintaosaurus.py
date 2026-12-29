@@ -112,7 +112,8 @@ class Tsintaosaurus(SealedMouth, Dino):
 	LIP = [(a * L, b * L) for a, b in ((0.47, -0.004), (0.58, 0.02), (0.69, 0.014), (0.79, -0.012), (0.89, -0.042), (0.97, -0.067), (1.06, -0.084))]
 	JAW_AT, MOUTH_DEPTH, MOUTH_INSET, GAPE = (0.2 * L, -0.13 * L), (0.09, 0.08), 0.2, 17
 	NOSTRILS = (0.27, 0.745 * L, 0.082 * L, 0.21, 0.036, -18)
-	EYE = dict(r=0.143, sink=0.5, origin=head_point(0.25, 0.118, 0.02), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.02))
+	PUPIL, IRIS = 32, 58  # dark, with a wide round pupil
+	EYE = dict(r=0.132, sink=0.5, origin=head_point(0.25, 0.118, 0.02), aim=(1, 0.05, 0.1), gaze=(0.9, 0.42, 0.02))
 	EYE_UV = (4.6, 3.2)
 	HEAD_LOOK = (0, 0.25, 0.1, 4.4)
 	NECK = dict(at=(0, 5.75, 5.7), axis=(0, 0.66, 0.75), reach=1.7)
@@ -145,13 +146,13 @@ class Tsintaosaurus(SealedMouth, Dino):
 		exhausted=dict(crouch=0.035, bow=0.02, pitch=-2, neck=-36, head=16, jaw=0.45, heave=0.035))
 	COATS = {
 		"Cream": dict(style="bands", hide=rgb(212, 184, 138), back=rgb(196, 160, 104), belly=rgb(218, 200, 164), band=rgb(176, 122, 52), dark=rgb(120, 90, 58), soft=0.3, crest=rgb(196, 138, 56), mark=rgb(220, 200, 162),
-			beak=rgb(104, 82, 60), lid=rgb(206, 170, 116), iris=rgb(150, 92, 34), claw=rgb(112, 92, 70), emboss=0.3),
+			beak=rgb(104, 82, 60), lid=rgb(206, 170, 116), iris=rgb(102, 55, 25), claw=rgb(112, 92, 70), emboss=0.3),
 		"Rose": dict(style="streaks", hide=rgb(202, 132, 106), back=rgb(152, 84, 68), belly=rgb(234, 200, 166), band=rgb(108, 52, 44), dark=rgb(66, 34, 30), crest=rgb(178, 74, 62), mark=rgb(232, 196, 170),
-			beak=rgb(80, 60, 58), lid=rgb(202, 146, 130), iris=rgb(176, 112, 44), claw=rgb(88, 68, 64), emboss=0.38),
+			beak=rgb(80, 60, 58), lid=rgb(202, 146, 130), iris=rgb(119, 67, 33), claw=rgb(88, 68, 64), emboss=0.38),
 		"Jade": dict(style="bands", hide=rgb(130, 152, 100), back=rgb(88, 114, 70), belly=rgb(214, 208, 154), band=rgb(48, 74, 48), dark=rgb(32, 46, 32), crest=rgb(72, 124, 78), mark=rgb(204, 188, 124),
-			beak=rgb(66, 68, 58), lid=rgb(158, 174, 122), iris=rgb(186, 128, 48), claw=rgb(72, 72, 62), emboss=0.42),
+			beak=rgb(66, 68, 58), lid=rgb(158, 174, 122), iris=rgb(126, 76, 36), claw=rgb(72, 72, 62), emboss=0.42),
 		"Brown": dict(style="streaks", hide=rgb(138, 100, 68), back=rgb(80, 56, 40), belly=rgb(208, 176, 134), band=rgb(54, 36, 28), dark=rgb(40, 28, 22), crest=rgb(150, 72, 40), mark=rgb(212, 164, 104),
-			beak=rgb(56, 46, 40), lid=rgb(166, 126, 88), iris=rgb(190, 124, 44), claw=rgb(72, 58, 48), emboss=0.5),
+			beak=rgb(56, 46, 40), lid=rgb(166, 126, 88), iris=rgb(129, 74, 33), claw=rgb(72, 58, 48), emboss=0.5),
 	}
 	hoof = Kentrosaurus.hoof
 
