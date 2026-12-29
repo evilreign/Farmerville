@@ -179,10 +179,7 @@ end
 local function verdict(speed: number, strength: number, animalSpeed: number, animalStrength: number): (string, Color3)
 	local chase = Difficulty.compute(speed, strength, animalSpeed, animalStrength)
 	if not chase.possible then
-		-- Which stat it is: each one tried with the other evenly matched.
-		local fast = not Difficulty.compute(speed, 1, animalSpeed, 1).possible
-		local strong = not Difficulty.compute(1, strength, 1, animalStrength).possible
-		return "Too " .. (if fast and strong then "fast and strong" elseif fast then "fast" else "strong") .. " for you", RED
+		return "Too " .. (if chase.tooFast and chase.tooStrong then "fast and strong" elseif chase.tooFast then "fast" else "strong") .. " for you", RED
 	elseif chase.label == "Easy" then
 		return "Easy to catch", GREEN
 	elseif chase.label == "Fair" then

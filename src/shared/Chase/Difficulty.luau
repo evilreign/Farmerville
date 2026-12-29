@@ -15,19 +15,20 @@
 -- The knot only ever moves by these sums, so the server can replay it from
 -- the counts the client reports (Difficulty.tugX).
 --
--- Only the ratios matter, so stats have no maximum. An animal more than
--- 1 / Config.OUTMATCHED_RATIO times your Speed or Strength can't be chased at
--- all (`possible` is false).
+-- Above you, what counts is how many levels the animal has more than you, never a
+-- percentage (Alex, 29 Dec): Difficulty.reach says how many are nearly impossible. It grows
+-- without end, so stats have no maximum. An animal Config.OUTMATCHED times that far above
+-- your Speed or Strength can't be chased at all (`possible` is false).
 
 local Config = require(script.Parent.Config)
 
 local Difficulty = {}
 
 export type Chase = {
-	speedRatio: number, -- player speed / animal speed (clamped)
-	strengthRatio: number, -- player strength / animal strength (clamped)
-	speedEdge: number, -- the speed ratio the chase uses: helped by spare strength (compensate)
-	strengthEdge: number, -- the strength ratio it uses: helped by spare speed
+	tooFast: boolean, -- so far above your Speed that it can't be chased
+	tooStrong: boolean, -- the same for Strength
+	speedEdge: number, -- how your Speed compares (edge), 1 is an even match: helped by spare strength (compensate)
+	strengthEdge: number, -- the same for Strength: helped by spare speed
 	-- The tug (knot position x: 0 caught, 1 loose).
 	tugStart: number, -- x when the noose cinches
 	pull: number, -- x per second the animal pulls toward 1
@@ -55,23 +56,47 @@ local MAX_RATE = 14 -- nobody keeps up more than this
 local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
 
 -- Presses a second it takes to beat a pull (and the lunges' braced slips) in
--- about TUG_TARGET seconds. An even match: 4.5 a second. It climbs smoothly, and at 35%
--- stronger winning is at the edge of human skill (Alex, 28 Dec): 10% -> 6.2, 20% -> 8.4,
--- 30% -> 11, 35% -> 12.5. Who braces every lunge and uses all the time gets by with about
--- 2.5 a second less, so 10 there. Most people press a key 5 to 7 times a second, fast ones 8
+-- about TUG_TARGET seconds. An even match: 4.5 a second. It climbs smoothly with the part of
+-- your reach the animal is above you: a quarter -> 6.2, half -> 8.4, three quarters -> 11,
+-- all of it -> 14. Who braces every lunge and uses all the time gets by with about
+-- 2.5 a second less, so 11.5 there. Most people press a key 5 to 7 times a second, fast ones 8
 -- and the very fastest 10 to 12.
 local function needRate(tr: number): number
 	return 4.5 * tr ^ (if tr < 1 then -3.4 else -0.8)
+end
+
+-- How many levels above yours an animal is nearly impossible to catch, for a player with
+-- `level` in that stat (Alex, 29 Dec): 5 up to level 25, 10 at 50, 15 at 100, 20 at 150,
+-- 27.5 at 300, and one more for every 20 levels after that, without end.
+function Difficulty.reach(level: number): number
+	return 5
+		+ clamp(level - 25, 0, 25) / 5
+		+ clamp(level - 50, 0, 100) / 10
+		+ math.max(level - 150, 0) / 20
+end
+
+-- How one stat compares with the animal's: 1 is an even match, 1 / (1 + AT_REACH) an animal
+-- a whole reach above you. Below you it is how many times its level you have.
+local AT_REACH = 0.4
+local function edge(player: number, animal: number): number
+	if animal <= player then
+		return math.min(player / math.max(animal, 0.01), 4)
+	end
+	return 1 / (1 + AT_REACH * math.min((animal - player) / Difficulty.reach(player), Config.OUTMATCHED))
+end
+
+local function outmatched(player: number, animal: number): boolean
+	return animal - player > Config.OUTMATCHED * Difficulty.reach(player)
 end
 
 -- One stat well above the animal's makes up for the other being a little
 -- under (Alex: "if one stat is high enough and the other is sort of close,
 -- it should be factored in"). `weak` is lifted by up to the fourth root of
 -- `strong`'s edge (capped at 2x, so at most x1.19), fully while it is within
--- HELP_FULL of the animal's and fading out to nothing at HELP_NONE, an animal 35%
--- above you: it can't cover for a gap that big. Nothing changes when both are above or both below.
+-- HELP_FULL of the animal's and fading out to nothing at HELP_NONE, an animal
+-- a whole reach above you: it can't cover for a gap that big. Nothing changes when both are above or both below.
 local HELP_FULL = 0.95
-local HELP_NONE = 1 / 1.35
+local HELP_NONE = 1 / (1 + AT_REACH)
 local function compensate(weak: number, strong: number): number
 	if weak >= 1 or strong <= 1 then
 		return weak
@@ -82,20 +107,17 @@ local function compensate(weak: number, strong: number): number
 end
 
 function Difficulty.compute(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): Chase
-	local rawSr = playerSpeed / math.max(animalSpeed, 0.01)
-	local rawTr = playerStrength / math.max(animalStrength, 0.01)
-	local possible = rawSr >= Config.OUTMATCHED_RATIO - 1e-6 and rawTr >= Config.OUTMATCHED_RATIO - 1e-6
-	local rawClampS = clamp(rawSr, Config.OUTMATCHED_RATIO, 4)
-	local rawClampT = clamp(rawTr, Config.OUTMATCHED_RATIO, 4)
-	-- The ratios the chase plays with: the strong stat helps the weak one.
-	local sr = compensate(rawClampS, rawClampT)
-	local tr = compensate(rawClampT, rawClampS)
+	local tooFast, tooStrong = outmatched(playerSpeed, animalSpeed), outmatched(playerStrength, animalStrength)
+	local rawS, rawT = edge(playerSpeed, animalSpeed), edge(playerStrength, animalStrength)
+	-- What the chase plays with: the strong stat helps the weak one.
+	local sr = compensate(rawS, rawT)
+	local tr = compensate(rawT, rawS)
 	local slowS, slowT = sr < 1, tr < 1
 
 	-- Lunges (speed). Even match: one every 2.1 s, 0.85 s to brace, a missed
 	-- brace costs 0.1 of the rope. A faster animal lunges more often, gives
-	-- you less time and rips out more: at 35% faster one every second,
-	-- 0.28 s to brace, half the rope and 5 s in all. Seeing which of two sides it is and
+	-- you less time and rips out more: a whole reach above you one every 0.9 s,
+	-- 0.24 s to brace, 0.6 of the rope and 4.6 s in all. Seeing which of two sides it is and
 	-- pressing that key takes people 0.35 to 0.45 s, and the fastest about 0.25.
 	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 2.5 else 0.5), 0.9, 3.4)
 	local braceWindow = clamp(0.85 * sr ^ (if slowS then 3.7 else 0.6), 0.2, 1.4)
@@ -109,9 +131,9 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	local lungeCost = bracedSlip / lungeEvery
 	local pull = math.max(0.015, HEAVE * rate - (TUG_START / TUG_TARGET) - lungeCost)
 
-	-- 0..1 difficulty score from both ratios (log scale, even match = 0.5). While one stat
+	-- 0..1 difficulty score from both stats (log scale, even match = 0.5). While one stat
 	-- is under the animal's, spare in the other doesn't lower it: the sign says "Nearly
-	-- impossible" from about 28% above you in either.
+	-- impossible" from about two thirds of your reach above you in either.
 	local bySpeed = -0.35 * (math.log(sr) / math.log(2)) * (if slowS then 2.5 else 0.6)
 	local byStrength = -0.35 * (math.log(tr) / math.log(2)) * (if slowT then 2.5 else 0.5)
 	local s = 0.5 + (if slowS or slowT then math.max(bySpeed, 0) + math.max(byStrength, 0) else bySpeed + byStrength)
@@ -119,8 +141,8 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 
 	return {
-		speedRatio = rawClampS,
-		strengthRatio = rawClampT,
+		tooFast = tooFast,
+		tooStrong = tooStrong,
 		speedEdge = sr,
 		strengthEdge = tr,
 		tugStart = TUG_START,
@@ -134,7 +156,7 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 		slip = slip,
 		bracedSlip = bracedSlip,
 		needRate = rate,
-		possible = possible,
+		possible = not tooFast and not tooStrong,
 		label = label,
 		score = s,
 	}
@@ -145,21 +167,18 @@ end
 -- TRIGGER_DISTANCE. The more you outclass it (your weaker stat over its),
 -- the closer you have to get, down to TRIGGER_DISTANCE_MIN.
 function Difficulty.triggerDistance(playerSpeed: number, playerStrength: number, animalSpeed: number, animalStrength: number): number
-	local edge = math.min(playerSpeed / math.max(animalSpeed, 0.01), playerStrength / math.max(animalStrength, 0.01))
+	local least = math.min(playerSpeed / math.max(animalSpeed, 0.01), playerStrength / math.max(animalStrength, 0.01))
 	local from, full = Config.TRIGGER_OUTLEVEL_FROM, Config.TRIGGER_OUTLEVEL_FULL
-	if edge <= from then
+	if least <= from then
 		return Config.TRIGGER_DISTANCE
 	end
-	local k = clamp(math.log(edge / from) / math.log(full / from), 0, 1)
+	local k = clamp(math.log(least / from) / math.log(full / from), 0, 1)
 	return Config.TRIGGER_DISTANCE + (Config.TRIGGER_DISTANCE_MIN - Config.TRIGGER_DISTANCE) * k
 end
 
 -- What to tell a player who can't chase it yet.
 function Difficulty.outmatchedText(chase: Chase, name: string): string
-	local what = if chase.speedRatio <= Config.OUTMATCHED_RATIO and chase.strengthRatio <= Config.OUTMATCHED_RATIO
-		then "fast and strong"
-		elseif chase.speedRatio <= Config.OUTMATCHED_RATIO then "fast"
-		else "strong"
+	local what = if chase.tooFast and chase.tooStrong then "fast and strong" elseif chase.tooFast then "fast" else "strong"
 	return "That " .. name .. " is far too " .. what .. " for you. Raise your stats (or rebirth) and come back!"
 end
 

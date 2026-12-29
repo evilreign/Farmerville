@@ -80,7 +80,9 @@ animals.
 
 World 1 should take four to five hours: the owner found 8 hours too slow and 3 hours too much XP. In the simulation a
 normal player first catches a Zone 9 animal after about 3.3 hours and digs out the mine after 5 (a casual one 4.3 and 6.6), during the fourth rebirth's levels. If the limits or the XP growth
-change, check the simulation again.
+change, check the simulation again. All hours and minutes in this file are from before the chase went by levels instead of a percentage
+([CHASE.md](CHASE.md), 29 Dec). Since then the same animal takes a higher level, about 5% higher in Zone 3 and 14% in Zone 9 and
+World 2, so the later zones come later than these tables say.
 
 Simulated hours since the rebirth before, average of three runs with every tier of boots and lassos there is (up to 240,000x). These haven't been checked by playing:
 
@@ -128,15 +130,15 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 
 | Rebirths | Level limit | What a player at the limit matches |
 |---|---|---|
-| 0 | 50 | All of Zone 2, and the Emu, the Cow and the Horse. The Ostrich is hard, the Buffalo close to impossible |
-| 1 | 100 | All of Zone 3 and Zone 4, where the Lemur is hard. The Flamingo and Macaque of Zone 5 are very hard |
-| 2 | 175 | All of Zone 5 and Zone 6. Most of Zone 7 is hard |
-| 3 | 250 | All of Zone 7, Zone 8 and Zone 9, where the Lion and Elephant are hard |
-| 4 | 350 | Everything in World 1. World 2 opens at 300 (`Worlds.MINE_NEEDS`): all of its zones 1 and 2, and the first two animals of zone 3 |
-| 5 | 450 | World 2 zones 3 and 4 |
-| 6 | 575 | World 2 zones 5 and 6 |
-| 7 | 700 | World 2 zones 7 and 8 |
-| 8 | 850 | World 2 zone 9, so everything there is |
+| 0 | 50 | All of Zone 2, and the Emu and the Cow. The Horse, the Ostrich and the Buffalo are out of reach |
+| 1 | 100 | All of Zone 3, and the Tree Frog, Toucan and Koala of Zone 4. The Sloth is very hard, the Lemur and Zone 5 out of reach |
+| 2 | 175 | All of Zone 5 and Zone 6, and the Iguana. The rest of Zone 7 is out of reach |
+| 3 | 250 | All of Zone 7 and Zone 8, and the Giraffe. The Rhino and Cheetah are hard, the Lion and Elephant very hard |
+| 4 | 350 | Everything in World 1. World 2 opens at 300 (`Worlds.MINE_NEEDS`): all of its zone 1 and the Dodo. The Procoptodon is very hard, the rest of zone 2 out of reach |
+| 5 | 450 | World 2 zone 3, and the Psittacosaurus. The Microraptor is hard, the rest of zone 4 out of reach |
+| 6 | 575 | World 2 zones 4 and 5. The Woolly Rhino and Leaellynasaura are very hard, the rest of zone 6 out of reach |
+| 7 | 700 | World 2 zones 6 and 7. Zone 8 is out of reach |
+| 8 | 850 | World 2 zones 8 and 9, where the Griffin and Brachiosaurus are hard |
 
 World 2 should take twice as long as World 1 (owner's request). In the simulation a normal player digs out the mine after 5.3 hours, first
 catches a Zone 9 animal of World 2 after 16.7 and has every animal of both worlds after 17.3 (casual: 6.8, 21.0 and 21.8). Runs and bulls 35

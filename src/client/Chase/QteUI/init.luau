@@ -2081,7 +2081,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		-- are spaced at least 1 / TOUCH_RATE s apart, so phones stay as hard
 		-- as PC. With a finger's unevenness about 10 a second get through at best,
 		-- as many as the very fastest press a key. At 11 it was 8.5, too few
-		-- to ever catch an animal 35% stronger (Difficulty.needRate).
+		-- for the hardest animals a player can catch (Difficulty.needRate).
 		local TOUCH_RATE = 12.5
 		local touchHolder: Frame? = nil
 		local tapCatcher: TextButton? = nil
