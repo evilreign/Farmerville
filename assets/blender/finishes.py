@@ -938,15 +938,21 @@ def export_gold_goods(out, packs):
     print("exported", path, len(objs), "items", os.path.getsize(path) // 1024, "KB", flush=True)
 
 
-def stripes(rgb, up, mask, colour, normal, metal, rough):
-    """Gold for an item that is known by its orange stripes: they shine, the black skin stays a dark, dull bronze.
-    Both are smooth, with one soft step between them. up: how high each texel lies, because the glowing
-    ground under the item is orange too."""
+def striped(rgb, up, mask):
+    """Where the orange stripes of a STRIPED item are and where its black skin is, from 0 to 1. up: how high
+    each texel lies, because the glowing ground under the item is orange too."""
     size = rgb.shape[0] / 512
     full = ndimage.gaussian_filter(spread_out(rgb, mask), (1.2 * size, 1.2 * size, 0))
     ease = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((v - a) / (b - a), 0, 1))
     stripe = ease(42, 74, full[..., 1] - full[..., 2]) * ease(0.3, 0.5, up)
-    skin = ease(104, 78, full @ np.array([0.3, 0.59, 0.11], np.float32)) * (1 - stripe)
+    return stripe, ease(104, 78, full @ np.array([0.3, 0.59, 0.11], np.float32)) * (1 - stripe)
+
+
+def stripes(rgb, up, mask, colour, normal, metal, rough):
+    """Gold for an item that is known by its orange stripes: they shine, the black skin stays a dark, dull bronze.
+    Both are smooth, with one soft step between them."""
+    size = rgb.shape[0] / 512
+    stripe, skin = striped(rgb, up, mask)
     fold = np.clip(colour[..., :1] / 255, 0.55, 1)
     want = np.array((214, 128, 26), np.float32) * (1 - stripe - skin)[..., None] + np.array((255, 214, 104), np.float32) * stripe[..., None] + np.array((104, 52, 12), np.float32) * skin[..., None]
     gy, gx = np.gradient(ndimage.gaussian_filter(stripe, 1.5 * size))

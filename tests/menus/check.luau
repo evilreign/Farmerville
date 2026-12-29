@@ -240,6 +240,11 @@ end
 local none = setmetatable({}, { __index = function()
 	return function() end
 end })
+local ground = Instance.new("Folder") -- what placing an animal puts in the world
+local held: any = nil -- the highlight round the animal
+local pens = { at = function(): any
+	return nil
+end }
 local stubs = {
 	["src/client/Context"] = { playerGui = playerGui, player = player },
 	["src/client/State"] = State,
@@ -308,7 +313,8 @@ local stubs = {
 			return 0
 		end,
 		makeGhost = function()
-			return Instance.new("Model"), Instance.new("Highlight")
+			held = Instance.new("Highlight")
+			return Instance.new("Model"), held
 		end,
 		screenRay = function()
 			return { Origin = Vector3.zero, Direction = Vector3.new(0, -1, 0) }
@@ -324,13 +330,18 @@ local stubs = {
 			return CFrame.new()
 		end,
 		setGhostValid = function() end,
+		clientFolder = function()
+			return ground
+		end,
+		VALID_COLOR = Color3.fromRGB(130, 220, 120),
+		INVALID_COLOR = Color3.fromRGB(235, 40, 32),
 	},
 	["src/client/Build/Overlay"] = none,
 	["src/client/Build/Prompts"] = none,
 	["src/shared/AnimalNav"] = { ground = function()
 		return 0
 	end },
-	["src/shared/FarmPens"] = none,
+	["src/shared/FarmPens"] = setmetatable(pens, getmetatable(none)),
 	["src/shared/FinishLook"] = { has = function()
 		return true
 	end },
@@ -674,6 +685,45 @@ do
 	press(Enum.KeyCode.ButtonB)
 	check("a gamepad: B again puts the animal back", not AnimalPlacer.active and bound.FV_AnimalPad == nil)
 	lastInput = Enum.UserInputType.MouseMovement
+end
+
+do
+	-- The flash round the animal: its color says whether the spot works.
+	local Placement = stubs["src/client/Build/Placement"]
+	local oldAt, oldAnswer = pens.at, answers.PlaceAnimal
+	local function flashes(color): boolean
+		AnimalPlacer.start("b")
+		send("RenderStepped")
+		send("RenderStepped") -- the server's answer shows from the next frame
+		local ok = held.FillColor == color and held.OutlineColor == color and #ground:GetChildren() == 2
+		for _, disc in ground:GetChildren() do
+			ok = ok and disc.Color == color and not disc.CanCollide and not disc.CanQuery
+		end
+		AnimalPlacer.stop()
+		return ok and #ground:GetChildren() == 0
+	end
+	on(PC)
+	check("flash: gold where it isn't fenced in", flashes(load("src/client/UI/Theme").Colors.gold))
+	pens.at = function()
+		return { inside = true }
+	end
+	check("flash: green where it can stand", flashes(Placement.VALID_COLOR))
+	answers.PlaceAnimal = { ok = true, problem = "Too close to another animal" }
+	check("flash: red where it doesn't fit", flashes(Placement.INVALID_COLOR))
+	pens.at, answers.PlaceAnimal = oldAt, oldAnswer
+
+	local highlight = Instance.new("Highlight")
+	local glow = load("src/client/Build/SpotGlow").new(highlight, Vector3.new(3, 4, 5))
+	local function lookAt(color, clock: number): number
+		glow.step(CFrame.new(), color, clock)
+		return highlight.OutlineTransparency
+	end
+	local green, red = Placement.VALID_COLOR, Placement.INVALID_COLOR
+	local bright, faint, again = lookAt(green, 10), lookAt(green, 10.55), lookAt(green, 11.1)
+	check("flash: goes up and down", faint - bright > 0.4 and math.abs(again - bright) < 0.01, faint)
+	lookAt(green, 11.6)
+	check("flash: another color starts at its brightest", math.abs(lookAt(red, 11.65) - bright) < 0.01)
+	glow.destroy()
 end
 
 local function windows(name: string, screen, open: () -> ())
@@ -1702,8 +1752,12 @@ do
 		return playerGui
 	end
 	services.ProximityPromptService.PromptShown, services.ProximityPromptService.PromptHidden = signal("PromptShown"), signal("PromptHidden")
+	services.ProximityPromptService.PromptButtonHoldBegan, services.ProximityPromptService.PromptButtonHoldEnded = signal("HoldBegan"), signal("HoldEnded")
 	services.CollectionService.GetInstanceAddedSignal = function()
 		return signal("Tagged")
+	end
+	services.CollectionService.GetInstanceRemovedSignal = function()
+		return signal("Untagged")
 	end
 	camera.WorldToViewportPoint = function()
 		return Vector3.new(700, 300, 20)
@@ -1805,9 +1859,6 @@ do
 		part.Name, part.Position, part.Parent = "Root", Vector3.new(x * 10, 0, 0), blocked
 		blocked.PrimaryPart = part
 		blocked:AddTag(tag)
-	end
-	services.CollectionService.GetInstanceRemovedSignal = function()
-		return signal("Untagged")
 	end
 	services.CollectionService.GetTagged = function()
 		return { near, far }
