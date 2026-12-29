@@ -15,7 +15,6 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
-local Worlds = require(Shared.Config.Worlds)
 local Good = require(Shared.Models.Good)
 
 local Theme = require(script.Parent.Theme)
@@ -67,7 +66,7 @@ local UPRIGHT_NOTE: Note = { columns = 2, row = 274, top = 46, line = 40, buyer 
 
 local function layoutFor(room: Vector2): Layout
 	if room.X < 960 then
-		return { id = "upright", size = Vector2.new(720, 1240), upright = true, tight = false, shelfScrolls = room.Y < 800, header = 258, shelf = 204, note = UPRIGHT_NOTE }
+		return { id = "upright", size = Vector2.new(720, 1240), upright = true, tight = false, shelfScrolls = room.Y < 800, header = 204, shelf = 204, note = UPRIGHT_NOTE }
 	end
 	local tight = room.X < 1130
 	local low = room.Y < 500
@@ -668,40 +667,12 @@ local function bestOrder(list: { Orders.Order }): number
 	return best
 end
 
--- The worlds whose animals the one board covers. A world without orders yet is locked, and so is one
--- this player hasn't found the way to.
-local function worldTabs(board: Frame, layout: Layout)
-	local position = if layout.upright then UDim2.fromOffset(34, 126) elseif layout.tight then UDim2.fromOffset(184, 14) else UDim2.fromOffset(if State.current.adminPanel then 234 else 276, 14)
-	local gap, letter = if layout.tight then 4 else 6, if layout.tight then 8.4 else 9 -- letter: room for one, in pixels
-	local row = C.frame({ Name = "Worlds", Position = position, Size = UDim2.fromOffset(406, 46), ZIndex = 2, Parent = board })
-	Theme.list(row, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	for _, world in Worlds.LIST do
-		if world.id == Worlds.HOME then
-			continue
-		end
-		local ready = table.find(Orders.WORLDS, world.id) ~= nil and (not world.unlock or State.current.unlocks[world.unlock] == true)
-		local _, api = C.button({
-			Name = "World" .. world.id,
-			text = if ready then world.name else world.name .. "\nlocked",
-			style = if ready then "woodOn" else "wood",
-			font = Fonts.western,
-			textSize = if layout.tight then 14 else 15,
-			Size = UDim2.fromOffset(math.max(76, math.ceil(#world.name * letter) + 5), 46), -- fits a longer name in Worlds.luau,
-			LayoutOrder = world.id,
-			ZIndex = 2,
-			Parent = row,
-			onClick = function() end, -- there is only one board so far
-		})
-		api.setEnabled(ready)
-	end
-end
-
 -- The rule about bigger items, and gold and diamond ones once those are in the
 -- game or the player's bag, across the board above the notes.
 local function biggerBanner(board: Frame, layout: Layout)
 	-- Upright the rule stands above the sizes.
 	local upright = layout.upright
-	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(if upright then 24 else 34, if upright then 180 else 64), Size = UDim2.new(1, if upright then -48 else -68, 0, if upright then 70 else 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
+	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(if upright then 24 else 34, if upright then 126 else 64), Size = UDim2.new(1, if upright then -48 else -68, 0, if upright then 70 else 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
 	Theme.corner(banner, 10)
 	local tags = banner
 	if upright then
@@ -907,7 +878,7 @@ function TradingUI.openOrders(anchor: BasePart?)
 		width = layout.size.X,
 		height = layout.size.Y,
 		build = function(win)
-			local board = woodenWindow(win, "Order Board")
+			local board = woodenWindow(win, "Orders")
 			stayNear(win, anchor)
 			-- Turning the phone needs the other layout.
 			win.maid:give(win.holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -918,7 +889,6 @@ function TradingUI.openOrders(anchor: BasePart?)
 			if layout.tight then
 				(board:FindFirstChild("Title") :: TextLabel).TextSize = 24
 			end
-			worldTabs(board, layout)
 			biggerBanner(board, layout)
 			local clock = C.woodPill("", { Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 22), textSize = 17, ZIndex = 2, Parent = board })
 			local clockText = clock:FindFirstChild("Text") :: TextLabel

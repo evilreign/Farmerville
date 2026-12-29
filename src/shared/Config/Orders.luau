@@ -83,10 +83,6 @@ Orders.TRADER = {
 }
 Orders.REACH = 45 -- studs from the trader; past this the server refuses
 
--- The worlds (Worlds.luau ids) whose animals the orders cover. The board shows the others locked, and
--- one that a player hasn't unlocked yet.
-Orders.WORLDS = { 1, 2 }
-
 -- Coins for one ordinary item, by the animal it comes from. Set from the time it
 -- takes to grow (AnimalInfo growSeconds): change one and change the other by the same
 -- share. One animal earns back a trip to its zone (Worlds.costTo) in half a minute of plain

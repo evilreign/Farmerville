@@ -835,6 +835,8 @@ for name, screen in { orders = PC, orders_phone = PHONE, orders_small_phone = SM
 		end
 	end
 	check(name .. ": long names shrink", names > 0, names)
+	local board = find(playerGui.FV_Windows, "Board")
+	check(name .. ": one board for every world", find(board, "Title").Text == "Orders" and board:FindFirstChild("Worlds") == nil)
 	local first, last = find(playerGui.FV_Windows, "Order1"), find(playerGui.FV_Windows, "Order10")
 	local much, little = find(first, "Amount").Text, find(last, "Amount").Text
 	check(name .. ": prices", string.match(much, "^%d+%.?%d*M$") ~= nil and string.match(find(first, "More").Text, "^%+%d+%.?%d*M more") ~= nil and little == "999,999", much .. " and " .. little)
