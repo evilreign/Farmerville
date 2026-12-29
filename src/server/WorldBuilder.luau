@@ -693,7 +693,9 @@ function WorldBuilder.swapProps(world: Instance?): number
 	if training then
 		(require(training) :: any).clearBlades()
 	end
-	return (if module then (require(module) :: any).swap(world) else 0)
+	local village = modules and modules:FindFirstChild("Village") -- and a signpost that the bake had no room for
+	local missing = if village then (require(village) :: any).ensureSignposts(world) else 0
+	return missing + (if module then (require(module) :: any).swap(world) else 0)
 		+ (if signs then (require(signs) :: any).swap(world) else 0)
 		+ (if portal then (require(portal) :: any).ensure(world) else 0)
 		+ (if arena then (require(arena) :: any).ensure(world) else 0)
