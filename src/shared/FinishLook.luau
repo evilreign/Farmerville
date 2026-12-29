@@ -9,7 +9,7 @@
 --   FinishLook.goodAsset("Good_GoatMilk", finish)     the name of the item's model
 --   FinishLook.good(model, "Good_GoatMilk", finish)   dresses an item (Models/Good.luau)
 --
--- Diamond is cut: a body of its own with flat facets, on the same bones, so it plays
+-- Diamond comes as a body with its skin on it, on the same bones, so it plays
 -- the same clips. Assets.Animals.Horse_Diamond, Assets.Goods.Good_GoatMilk_Diamond.
 -- Gold is a skin on the ordinary body: a SurfaceAppearance taken from the part
 -- Assets.Finishes.Finish_Horse_Gold (Finish_GoatMilk_Gold for an item).

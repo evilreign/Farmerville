@@ -728,10 +728,12 @@ changed clip needs no import: sync with Rojo and run `sortImported()`.
 `assets/blender/finishes.py` makes both looks from the ordinary files; `src/shared/FinishLook.luau`
 puts them on. All colours of a species share a body, so they share one gold and one diamond look.
 
-- **Diamond** is a body of its own, cut into flat facets, on exactly the same bones:
-  `assets/Animals/<Species>_Diamond.glb`. Import it like any animal and run `sortImported()`. It has no
-  clips and never counts as a colour (`Animals.list` leaves it out). The items are
-  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
+- **Diamond** (`assets/blender/diamond.py`) is a skin too, but comes with its own copy of the body:
+  `assets/Animals/<Species>_Diamond.glb`, the ordinary one without the loose tufts that `SLEEK` names. Import it like any
+  animal and run `sortImported()`. It has no clips and never counts as a colour (`Animals.list` leaves it out).
+  The facets are worked out in space, as even triangles round the whole animal, so they can't stretch and don't depend on
+  the mesh or its UVs. Dark markings are deeper blue; `STRIPED` lists the animals whose stripes keep their own edges.
+  The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
   packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`, `FarmPack_GoldGoods2` and `FarmPack_GoldGoods3`) and run
@@ -749,7 +751,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: both are on.
   `Finishes.HELD` there keeps single species out of a finish until their look is good enough.
 
-To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.
+To make a diamond one: `python3 assets/blender/diamond.py bake Goat_White`. For gold: `python3 assets/blender/finishes.py bake Goat_Brown`.
 The top of the script lists the commands for gold and for the items.
 For 17 species (`TURNED` in `combine_variants.py`, which turns the ordinary `Combined/` files the same way) the bones in the file are turned half round their own length, because the
 ordinary animal in the place was imported that way and its clips are fitted to it. After importing one, compare each
