@@ -588,6 +588,46 @@ AnimalInfo.SPECIES = {
 		growSeconds = 960,
 	},
 	-- World 2, zone 4 (Glowcap Forest)
+	Microraptor = {
+		space = 14,
+		maxWater = 70,
+		maxFood = 80,
+		waterPerHour = 20,
+		foodPerHour = 16,
+		growSeconds = 975,
+	},
+	Psittacosaurus = {
+		space = 20,
+		maxWater = 110,
+		maxFood = 120,
+		waterPerHour = 31,
+		foodPerHour = 25,
+		growSeconds = 990,
+	},
+	GlowcapStag = {
+		space = 30,
+		maxWater = 150,
+		maxFood = 165,
+		waterPerHour = 41,
+		foodPerHour = 33,
+		growSeconds = 1005,
+	},
+	Iguanodon = {
+		space = 48,
+		maxWater = 230,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1020,
+	},
+	Arthropleura = {
+		space = 32,
+		maxWater = 150,
+		maxFood = 170,
+		waterPerHour = 41,
+		foodPerHour = 34,
+		growSeconds = 1035,
+	},
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
 	-- World 2, zone 7 (Bone Canyon)

@@ -824,6 +824,61 @@ Animals.SPECIES = {
 		clipIds = {},
 	},
 	-- World 2, zone 4 (Glowcap Forest)
+	Microraptor = {
+		walkSpeed = 2.18,
+		runSpeed = 6.76,
+		fleeSpeed = 11.12,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 472, strength = 450 },
+		eyes = { left = Vector3.new(-0.119, 0.251, 0.08), right = Vector3.new(0.119, 0.251, 0.08), radius = 0.067, restLeft = Vector3.new(-0.119, 0.061, -0.256), restRight = Vector3.new(0.119, 0.061, -0.256) },
+		neck = { centre = Vector3.new(0, -0.066, -0.165), axis = Vector3.new(0, 0.283, 0.959), radius = 0.137, noose = 0.150, restCentre = Vector3.new(0, -0.16, 0.078), restAxis = Vector3.new(0, 0.936, -0.352), base = { bone = "Neck", restCentre = Vector3.new(-0.000, 0.062, -0.131), restAxis = Vector3.new(0.000, 0.636, -0.772), noose = 0.180, head = Vector3.new(-0.000, -0.024, -0.403), headRadius = 0.209, land = 1.2 } },
+		clipIds = {},
+	},
+	Psittacosaurus = {
+		walkSpeed = 1.75,
+		runSpeed = 5.55,
+		fleeSpeed = 9.43,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 448, strength = 461 },
+		eyes = { left = Vector3.new(-0.296, 0.578, 0.279), right = Vector3.new(0.296, 0.578, 0.279), radius = 0.09, restLeft = Vector3.new(-0.296, 0.201, -0.61), restRight = Vector3.new(0.296, 0.201, -0.61) },
+		neck = { centre = Vector3.new(0, -0.269, -0.428), axis = Vector3.new(0, 0.557, 0.83), radius = 0.418, noose = 0.460, restCentre = Vector3.new(0, -0.389, 0.322), restAxis = Vector3.new(0, 0.751, -0.661), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.171, -0.308), restAxis = Vector3.new(0.000, 0.691, -0.723), noose = 0.455, head = Vector3.new(0.002, -0.077, -0.664), headRadius = 0.472, land = 1.1 } },
+		clipIds = {},
+	},
+	GlowcapStag = {
+		walkSpeed = 4.20,
+		runSpeed = 16.00,
+		fleeSpeed = 28.00,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 495, strength = 472 },
+		eyes = { left = Vector3.new(-0.335, 0.697, 0.145), right = Vector3.new(0.335, 0.697, 0.145), radius = 0.104, restLeft = Vector3.new(-0.335, -0.184, -0.688), restRight = Vector3.new(0.335, -0.184, -0.688) },
+		neck = { centre = Vector3.new(0, 0.403, -0.481), axis = Vector3.new(0, -0.032, 0.999), radius = 1.049, noose = 1.153, restCentre = Vector3.new(0, -0.611, -0.144), restAxis = Vector3.new(0, 0.907, -0.42), base = { bone = "Neck", restCentre = Vector3.new(0.002, 1.012, -0.286), restAxis = Vector3.new(0.000, 0.932, -0.361), noose = 1.150, wide = 0.55, head = Vector3.new(-0.000, -0.207, -0.760), headRadius = 0.816, land = 0.3 } },
+		clipIds = {},
+	},
+	Iguanodon = {
+		walkSpeed = 2.14,
+		runSpeed = 6.43,
+		fleeSpeed = 10.15,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 462, strength = 483 },
+		eyes = { left = Vector3.new(-0.474, 1.115, 0.713), right = Vector3.new(0.474, 1.115, 0.713), radius = 0.145, restLeft = Vector3.new(-0.474, 0.574, -1.192), restRight = Vector3.new(0.474, 0.574, -1.192) },
+		neck = { centre = Vector3.new(0, -0.713, -0.983), axis = Vector3.new(0, 0.589, 0.808), radius = 0.960, noose = 1.057, restCentre = Vector3.new(0, -0.89, 0.825), restAxis = Vector3.new(0, 0.732, -0.682), base = { bone = "Neck", restCentre = Vector3.new(-0.000, 0.393, -0.719), restAxis = Vector3.new(0.000, 0.594, -0.804), noose = 1.051, wide = 0.83, head = Vector3.new(0.002, -0.091, -1.645), headRadius = 1.062, land = 1.2 } },
+		clipIds = {},
+	},
+	Arthropleura = {
+		walkSpeed = 2.37,
+		runSpeed = 6.33,
+		fleeSpeed = 10.20,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 452, strength = 495 },
+		eyes = { left = Vector3.new(-0.914, 0.516, 0.052), right = Vector3.new(0.914, 0.516, 0.052), radius = 0.16, restLeft = Vector3.new(-0.914, 0.052, -0.516), restRight = Vector3.new(0.914, 0.052, -0.516) },
+		neck = { centre = Vector3.new(0, 0.07, -0.039), axis = Vector3.new(0, 1, 0), radius = 0.776, noose = 0.773, across = true, wide = 0.50, restCentre = Vector3.new(0, -0.039, -0.07), restAxis = Vector3.new(0, 0, -1) },
+		clipIds = {},
+	},
 	-- World 2, zone 5 (Crystal Caverns)
 	-- World 2, zone 6 (Frozen Vault)
 	-- World 2, zone 7 (Bone Canyon)
@@ -874,8 +929,7 @@ Animals.ZONES = {
 	{ "Dodo", "Procoptodon", "IrishElk", "Andrewsarchus", "Megatherium" }, -- Gem Tunnels
 	{ "Compsognathus", "Protoceratops", "Gallimimus", "Plateosaurus", "Kentrosaurus" }, -- The Breakthrough
 	-- An empty zone has no animals yet.
-	-- Zone 13, Glowcap Forest
-	{},
+	{ "Microraptor", "Psittacosaurus", "GlowcapStag", "Iguanodon", "Arthropleura" }, -- Glowcap Forest
 	-- Zone 14, Crystal Caverns
 	{},
 	-- Zone 15, Frozen Vault

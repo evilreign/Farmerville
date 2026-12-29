@@ -10,7 +10,7 @@ for every dinosaur, also the ones that may have had feathers or down.
 - Natural, earthy colours with a pattern the animal could have had: darker back, paler belly, bands or clouds, rubbed
   lighter on top of the folds and darker in the creases. Never one flat colour.
 - Beak, horn, claws, plates and spikes are smooth horn, without scales.
-- No fur, down or feathers.
+- No fur, down or feathers. The one exception is the microraptor, which Alex asked for with feathers.
 - No bumps, spots, holes or pits in clusters. They upset people with trypophobia, Alex among them. Scales lie flat and
   close together; they never stand up as beads.
 - A sturdy build. When in doubt, neck, thighs, shins and feet are thick rather than thin.
