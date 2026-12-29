@@ -91,6 +91,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `ChangelogSeen` | `{}` the "What's new" menu is open: it doesn't pop up again until the next update | – |
+| `SaveSettings` | `{ settings }` everything in the settings menu as it is now (`Config/Settings.luau`) | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
 | `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |
@@ -191,6 +192,7 @@ Worlds, zones, ticket prices and the ticket limit are in `src/shared/Config/Worl
 | `HoldDigTool` | `{ tool? }` `"Pickaxe"` or `"Shovel"` into the player's hand at the abandoned mine, put away without one or after 12 seconds. The pickaxe takes Strength 300, the shovel Speed 300 | – |
 | `DigMine` | `{}` the abandoned mine at the end of World 1 is dug out. Within 40 studs of it, by the same two rules | – |
 | `EnterMine` | `{}` down the mine into the tunnel behind World 2's hub, once it is dug out | – |
+| `LeaveMine` | `{}` from that tunnel back up to the mine at the end of World 1, for a player who has dug it out. No ticket is needed or used, so they can't catch anything there until they have been back in the hub (`TicketService.visit`, Player attribute `NoCatch`) | – |
 | `LinkPortal` | `{ worldId }` links the dead portal the player stands at in that world, which unlocks the world for them | – |
 | `BuyTicket` | `{ worldId, zoneId }` one ticket for an open zone. `confirmed = true` if the zone is too hard for the player (`ZoneNeeds.tooHard`) | `needsConfirm` with the error when that is missing |
 | `RefundTicket` | `{ worldId, zoneId }` gives back the unused ticket for that zone that was bought last | `coins`: what it cost, now back with the player. Fails for a free ticket |

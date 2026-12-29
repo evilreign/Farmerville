@@ -57,6 +57,7 @@ local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local CrateShow = require(script.Parent.Parent.CrateShow)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 local State = require(script.Parent.Parent.State)
 local Tips = require(script.Parent.Parent.Tutorial.Tips)
 
@@ -128,6 +129,7 @@ local function playSound(name: string, volume: number, looped: boolean): Sound?
 	snd.SoundId = "rbxassetid://" .. id
 	snd.Volume = volume
 	snd.Looped = looped
+	SoundMix.effect(snd)
 	snd.Parent = game:GetService("SoundService")
 	snd:Play()
 	if not looped then
@@ -1399,6 +1401,11 @@ local function askAbout(animal: Model?, reach: number?)
 	ask = { animal = animal, prompt = prompt }
 end
 
+-- On a visit without tickets (TicketService.visit) an animal is only for looking at. Says so when
+-- they come up to one, now and then.
+local VISIT_HINT_EVERY = 25 -- seconds
+local nextVisitHint = 0
+
 local function scan()
 	local char, _, root = canChase()
 	-- BattlesOff is the admin menu's "no battles" switch.
@@ -1451,7 +1458,13 @@ local function scan()
 	end
 	-- One animal at a time: nothing to ask while leading one back.
 	askAbout(if best or player:GetAttribute("LeadingAnimal") then nil else toAsk, toAskReach)
-	if best then
+	if best and player:GetAttribute("NoCatch") and not best:GetAttribute("OwnerUserId") then
+		if now >= nextVisitHint then
+			nextVisitHint = now + VISIT_HINT_EVERY
+			local notify: any = Net.Notify
+			notify:Fire("You came through the mine without tickets, so you can't catch here. Start at the first gate to catch animals.", "info")
+		end
+	elseif best then
 		task.spawn(tryBegin, best)
 	end
 end

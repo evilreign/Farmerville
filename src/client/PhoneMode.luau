@@ -1,9 +1,11 @@
 --!strict
--- Makes the game lighter on phones and tablets. Computers aren't touched, and neither
--- are the animals, except for their shadows on a phone that is still slow.
+-- Makes the game lighter on phones and tablets, and for who asks for it in the settings menu.
+-- Other computers aren't touched, and neither are the animals, except for their shadows at
+-- the last level.
 --
 --   PhoneMode.start(isBusy)   once; isBusy() is true while a chase owns the camera
 --   PhoneMode.level()         0 on a computer, 1 on a phone, 2 or 3 on one that is slow
+--   PhoneMode.setLow(on)      "Lower graphics" in the settings menu: the last level, on a computer too
 --   PhoneMode.Changed         BindableEvent (level)
 --
 -- What cost the most, measured in the place that was published on Dec 26, 2026: 2.5
@@ -67,6 +69,8 @@ local plants: { Plant } = {}
 local indexOf: { [BasePart]: number } = {}
 local cursor = 0
 local level = 0
+local own = 0 -- the level this machine has without the setting
+local low = false
 local started = false
 
 function PhoneMode.level(): number
@@ -124,6 +128,9 @@ end
 
 local function look(eye: Vector3)
 	local now = LEVELS[level]
+	if not now then
+		return
+	end
 	for _ = 1, math.min(PER_FRAME, #plants) do
 		cursor = cursor % #plants + 1
 		local p = plants[cursor]
@@ -147,33 +154,62 @@ local function look(eye: Vector3)
 	end
 end
 
+-- Back to how they came, for a computer that doesn't need this any more.
+local function showPlants()
+	for _, p in plants do
+		if p.hidden then
+			p.hidden = false
+			p.part.LocalTransparencyModifier = 0
+		end
+		p.dark = p.shadow
+		p.part.CastShadow = p.shadow
+	end
+end
+
+local unshaded: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- animal parts that had a shadow
+local animalAdded: RBXScriptConnection? = nil
 local function animalShadow(model: Instance)
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and d.CastShadow then
+			unshaded[d] = true
 			d.CastShadow = false
 		end
 	end
 end
 
+local FULL: Level = { plants = 1, shadows = math.huge, grass = true, bloom = true, animalShadows = true }
+
 local function setLevel(to: number)
 	level = to
-	local now = LEVELS[to]
+	local now = LEVELS[to] or FULL
+	if to == 0 then
+		showPlants()
+	end
 	-- Plays without these: an older client may not let a script set one of them.
 	pcall(function()
-		(Lighting :: any).PrioritizeLightingQuality = false
+		(Lighting :: any).PrioritizeLightingQuality = to == 0
 	end)
 	pcall(function()
 		(workspace.Terrain :: any).Decoration = now.grass
 	end)
 	for _, effect in Lighting:GetChildren() do
 		if effect:IsA("SunRaysEffect") and effect.Name == "SunRays" then
-			effect.Enabled = false
+			effect.Enabled = to == 0
 		elseif effect:IsA("BloomEffect") and effect.Name == "Bloom" then
 			effect.Enabled = now.bloom
 		end
 	end
-	if not now.animalShadows then
-		CollectionService:GetInstanceAddedSignal(Animals.TAG):Connect(animalShadow)
+	if now.animalShadows then
+		if animalAdded then
+			animalAdded:Disconnect()
+			animalAdded = nil
+		end
+		for part in unshaded do
+			part.CastShadow = true
+		end
+		table.clear(unshaded)
+	elseif not animalAdded then
+		animalAdded = CollectionService:GetInstanceAddedSignal(Animals.TAG):Connect(animalShadow)
 		for _, model in CollectionService:GetTagged(Animals.TAG) do
 			animalShadow(model)
 		end
@@ -181,12 +217,16 @@ local function setLevel(to: number)
 	PhoneMode.Changed:Fire(to)
 end
 
-function PhoneMode.start(isBusy: () -> boolean)
-	if started or not UserInputService.TouchEnabled or UserInputService.MouseEnabled then
+local busy: () -> boolean = function()
+	return false
+end
+local watching = false
+-- Once, and only on a machine that needs it.
+local function watch()
+	if watching then
 		return
 	end
-	started = true
-	setLevel(1)
+	watching = true
 	for _, path in PLANT_FOLDERS do
 		task.spawn(watchFolder, path)
 	end
@@ -196,8 +236,12 @@ function PhoneMode.start(isBusy: () -> boolean)
 		-- A chase hides what is in front of its camera and puts it back afterwards.
 		-- Leave the plants alone meanwhile.
 		local camera = workspace.CurrentCamera
-		if camera and not isBusy() then
+		if camera and not busy() then
 			look(camera.CFrame.Position)
+		end
+		if low or own == 0 then
+			quiet, time, frames, slow = SETTLE, 0, 0, 0 -- how fast it is now says nothing about its own level
+			return
 		end
 		if quiet > 0 then
 			quiet -= dt
@@ -208,14 +252,38 @@ function PhoneMode.start(isBusy: () -> boolean)
 		if time < LOOK then
 			return
 		end
-		local limit = TOO_SLOW[level]
+		local limit = TOO_SLOW[own]
 		slow = if limit and frames / time < limit then slow + 1 else 0
 		time, frames = 0, 0
 		if slow >= 2 then
 			slow, quiet = 0, SETTLE
-			setLevel(level + 1)
+			own += 1
+			setLevel(own)
 		end
 	end)
+end
+
+function PhoneMode.setLow(on: boolean)
+	low = on
+	local to = if low then #LEVELS else own
+	if to ~= level then
+		setLevel(to)
+	end
+	if to > 0 then
+		watch()
+	end
+end
+
+function PhoneMode.start(isBusy: () -> boolean)
+	if started then
+		return
+	end
+	started = true
+	busy = isBusy
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		own = 1
+		PhoneMode.setLow(low)
+	end
 end
 
 return PhoneMode

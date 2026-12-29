@@ -901,6 +901,33 @@ def news():
     ball(x, y, 26, 13, iron())
 
 
+def cog(teeth=8, tip=112, root=84, wide=0.3, narrow=0.2):
+    """The outline of a cog. wide, narrow: half a tooth at its foot and at its tip, as a share of a step."""
+    step, pts = 2 * math.pi / teeth, []
+    for i in range(teeth):
+        a = i * step + step / 2
+        for r, b in ((root, -wide), (tip, -narrow), (tip, narrow), (root, wide)):
+            pts.append((r * math.cos(a + b * step), r * math.sin(a + b * step)))
+        for k in range(1, 4):  # round between two teeth
+            b = wide + (1 - 2 * wide) * k / 4
+            pts.append((root * math.cos(a + b * step), root * math.sin(a + b * step)))
+    return pts
+
+
+def settings():
+    """An iron cog with a sheriff's star on its hub."""
+    steel = material("steel", "B9B4AC", 0.34, 0.45, grain=(3, 3), dark="99938A", bump=0.08)
+    bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
+    edge = soften(cog(), 7)
+    outline(edge, by=8)
+    slab(edge, steel, 0, 26, 8)
+    slab([circle(0, 0, 70), circle(0, 0, 60)], iron(), 24, 8, 3)
+    slab(circle(0, 0, 61), red_deep(), 18, 10, 3)
+    points = star(0, 0, 50, 0.48)
+    slab(list(Polygon(points).buffer(5, 8).exterior.coords)[:-1], gold_deep(), 26, 12, 4)
+    chisel([[(q, (0, 0)) for q in points + points[:1]]], bright, 38, 20)
+
+
 def ribbon():
     """A red bandana ribbon for a word or two, stretching sideways, with a gold thread along both edges."""
     w, h = 500, 104
@@ -1067,6 +1094,7 @@ PIECES = {
     "Planks": (1024, 512, planks),
     "Frame": (512, 512, frame),
     "Sign": (768, 160, sign),
+    "SignLarge": (768, 160, sign, 2),  # only for loading_farm.py, which cuts it in two
     "Paper": (512, 512, paper_card),
     "ButtonGold": (512, 160, lambda: button(gold(), gold_deep())),
     "ButtonWood": (512, 160, lambda: button(wood(), wood_edge())),
@@ -1083,6 +1111,7 @@ PIECES = {
     # The changelog (src/client/UI/ChangelogMenu.luau)
     "News": (256, 256, news, 2),
     "Ribbon": (512, 112, ribbon),
+    "Settings": (256, 256, settings, 2),  # src/client/UI/SettingsMenu.luau
 
     # The bull ride (Ride in UIArt.luau)
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},

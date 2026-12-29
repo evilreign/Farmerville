@@ -13,6 +13,8 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 2. Its lamp lights up, and holding the prompt again takes them into the tunnel they dug, behind World 2's hub (`W2_MineEntryMouth`). They walk out of it into the hub; behind them it goes on into the dark.
 3. The hub's portal stands to the right of the way out. It is dead: holding its prompt links it, and from then on every world portal goes to World 2. It is the only portal in World 2.
 
+The prompt in the tunnel takes them back up to the mine at the end of World 1 (`LeaveMine`). They can look round there and walk home through the valley, but nothing can be caught on such a visit: that would be Zone 9 without its tickets.
+
 The tunnel is 36 studs deep and looks endless: `world2_mineentry.py` paints it darker section by section and `buildEntry` makes its three sheets of black see-through. An invisible wall stops the player 19 studs in (`World2Layout.ENTRY.last`), before the sheets.
 
 Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: with `open = false` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine** on the admin panel's second page starts it over.

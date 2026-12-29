@@ -18,11 +18,11 @@ function LeaveWarning.check(go: () -> ())
 	local player = Context.player
 	local animal = player and player:GetAttribute("LeadingAnimal")
 	-- 0 in a hub and nil outside Worlds 1 and 2: no trip there, so no ticket in use. Nor is
-	-- there in a world without tickets.
+	-- there in a world without tickets, or on a visit through the old mine (NoCatch).
 	local valley = player and Valleys.of(player)
 	local ticketed = valley ~= nil and Valleys.hasTickets(valley)
 	local zone = player and player:GetAttribute("World1Zone")
-	local onTrip = ticketed and type(zone) == "number" and zone > 0
+	local onTrip = ticketed and type(zone) == "number" and zone > 0 and not (player :: Player):GetAttribute("NoCatch")
 	if not animal and not onTrip then
 		go()
 		return

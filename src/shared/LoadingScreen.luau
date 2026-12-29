@@ -26,7 +26,8 @@ local WHITE = Color3.new(1, 1, 1)
 local MIDDLE = Vector2.new(0.5, 0.5)
 
 -- The farm. Places in the picture are parts of its width and height.
-local PICTURE = 2048 / 1152
+local PICTURE = 16 / 9
+local LARGE = 1400 -- a picture wider than this on the screen gets the 4K pieces: computers do, phones do not
 local BLADES = { at = UDim2.fromScale(0.7386, 0.3304), size = 0.207, turn = 14 } -- printed by loading_farm.py; seconds for a turn
 local SIGN = { width = 0.4, bottom = 0.96, shape = 768 / 160, narrow = 0.62 } -- its width: this part of the screen's, or `narrow` of its height if that is more
 local STEPS, STEP = 8, 0.125 -- pictures of the chicken's walk, and seconds each
@@ -70,6 +71,39 @@ local function picture(art: any, props: { [string]: any }): ImageLabel
 	props.Image = if art and art.id ~= "" then "rbxassetid://" .. art.id else ""
 	props.BackgroundTransparency = 1
 	return make("ImageLabel", props)
+end
+
+-- The pictures `name`1, `name`2 and so on, side by side over `parent`, which is `across` by `down`
+-- of them. They load after the plain picture under them, which also hides their seams.
+-- `turned`: only the upper half has pictures; the lower half is the same, upside down.
+-- nil until every one of them has an id.
+local function pieces(parent: Instance, name: string, across: number, down: number, turned: boolean?): { ImageLabel }?
+	local group = UIArt.Loading
+	local count = across * down
+	local list = {}
+	for i = 1, count do
+		local art = group[name .. (if turned and i > count / 2 then count + 1 - i else i)]
+		if not art or art.id == "" then
+			return nil
+		end
+		list[i] = art
+	end
+	local labels = {}
+	for i, art in list do
+		labels[i] = picture(art, {
+			Name = name .. i,
+			Position = UDim2.fromScale((i - 1) % across / across, (i - 1) // across / down),
+			Size = UDim2.fromScale(1 / across, 1 / down),
+			Rotation = if turned and i > count / 2 then 180 else 0,
+			Parent = parent,
+		})
+	end
+	return labels
+end
+
+-- A size in pixels that `parts` pieces share evenly, or gaps would open between them.
+local function even(size: number, parts: number): number
+	return math.ceil(size / parts) * parts
 end
 
 local function words(props: { [string]: any }): TextLabel
@@ -122,16 +156,6 @@ local function farmLook(): Look
 	})
 	local art = UIArt.Loading
 	local scene = picture(art.Farm, { Name = "Scene", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), ZIndex = 1, Parent = root })
-	-- The sharp quarters lie over the small one, which is there sooner and hides their seams.
-	local tiles = {}
-	for i = 1, 4 do
-		tiles[i] = picture(art["Farm_" .. i], {
-			Name = "Tile" .. i,
-			Position = UDim2.fromScale((i - 1) % 2 / 2, (i - 1) // 2 / 2),
-			Size = UDim2.fromScale(0.5, 0.5),
-			Parent = scene,
-		})
-	end
 	local blades = picture(art.Blades, {
 		Name = "Blades",
 		ZIndex = 2,
@@ -150,8 +174,24 @@ local function farmLook(): Look
 		Size = UDim2.fromScale(0.8, 0.8),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		ImageRectSize = Vector2.new(256, 256),
+		ZIndex = 2,
 		Parent = sign,
 	})
+
+	local look: Look
+	-- Adds the sharp pieces the first time a screen needs them, so a phone never loads the largest.
+	local asked: { [string]: boolean } = {}
+	local function sharpen(parent: Instance, name: string, across: number, down: number): boolean
+		if asked[name] == nil then
+			local made = pieces(parent, name, across, down)
+			asked[name] = made ~= nil
+			for _, piece in made or {} do
+				piece.ImageTransparency = (parent :: any).ImageTransparency
+				table.insert(look.seen, { what = piece :: any, property = "ImageTransparency", shown = 0 })
+			end
+		end
+		return asked[name]
+	end
 
 	-- The picture covers the screen whatever its shape, and the sign keeps to its middle.
 	local function fit()
@@ -159,15 +199,20 @@ local function farmLook(): Look
 		if size.X < 1 or size.Y < 1 then
 			return
 		end
-		local width = math.max(size.X, size.Y * PICTURE)
-		scene.Size = UDim2.fromOffset(width, width / PICTURE)
+		local width = even(math.max(size.X, size.Y * PICTURE), 4)
+		scene.Size = UDim2.fromOffset(width, even(width / PICTURE, 6))
 		local signWidth = math.min(size.X * 0.8, math.max(size.X * SIGN.width, size.Y * SIGN.narrow))
+		signWidth = even(signWidth, 2)
 		sign.Size = UDim2.fromOffset(signWidth, signWidth / SIGN.shape)
+		if width <= LARGE or not sharpen(scene, "Farm4K_", 4, 3) then
+			sharpen(scene, "Farm_", 2, 2)
+		end
+		if signWidth > 768 then -- as wide as the picture of `kit`
+			sharpen(sign, "Sign_", 2, 1)
+		end
 	end
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
 
-	local look = {
+	look = {
 		root = root,
 		label = label,
 		seen = {
@@ -194,9 +239,8 @@ local function farmLook(): Look
 			chicken.ImageRectSize = Vector2.new(if back then -256 else 256, 256)
 		end,
 	}
-	for _, tile in tiles do
-		table.insert(look.seen, { what = tile :: any, property = "ImageTransparency", shown = 0 })
-	end
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 	return look
 end
 
@@ -216,36 +260,59 @@ local function portalLook(): Look
 			Parent = root,
 		})
 	end
-	local swirl = round("Swirl", art.Swirl, 1.45, "RelativeXX", 1) -- past the corners of any screen wider than tall
+	local swirl = round("Swirl", art.Swirl, 1.45, "RelativeXX", 1)
+	local turning = pieces(swirl, "Swirl_", 4, 4, true)
+	local rimArt = if UIArt.Loading.Rim.id ~= "" then UIArt.Loading.Rim else art.SwirlRim
 	local rings = {}
 	for i = 1, RINGS do
-		rings[i] = round("Ring" .. i, art.SwirlRim, 0, "RelativeXX", 2)
+		rings[i] = round("Ring" .. i, rimArt, 0, "RelativeXX", 2)
 	end
 	local world = round("World", nil, 0.5, "RelativeYY", 3)
-	local rim = round("Rim", art.SwirlRim, 0.6, "RelativeYY", 4)
+	local rim = round("Rim", rimArt, 0.6, "RelativeYY", 4)
 	local label = words({ Name = "Text", Position = UDim2.fromScale(0.5, 0.87), Size = UDim2.fromScale(0.8, 0.1), TextColor3 = WHITE, ZIndex = 5, Parent = root })
 	local edge = make("UIStroke", { Color = Color3.fromRGB(16, 30, 104), Thickness = 3, Parent = label })
+	local seen: { Seen } = {
+		{ what = root, property = "BackgroundTransparency", shown = 0 },
+		{ what = swirl, property = "ImageTransparency", shown = 0 },
+		{ what = world, property = "ImageTransparency", shown = 0 },
+		{ what = rim, property = "ImageTransparency", shown = 0 },
+		{ what = label, property = "TextTransparency", shown = 0 },
+		{ what = edge, property = "Transparency", shown = 0 },
+	}
+	local function fades(labels: { ImageLabel }?)
+		for _, piece in labels or {} do
+			table.insert(seen, { what = piece :: any, property = "ImageTransparency", shown = 0 })
+		end
+	end
+	local views: { [number]: { ImageLabel } } = {} -- the sharp pieces of each world seen so far
+	fades(turning)
 	return {
 		root = root,
 		label = label,
-		seen = {
-			{ what = root, property = "BackgroundTransparency", shown = 0 },
-			{ what = swirl, property = "ImageTransparency", shown = 0 },
-			{ what = world, property = "ImageTransparency", shown = 0 },
-			{ what = rim, property = "ImageTransparency", shown = 0 },
-			{ what = label, property = "TextTransparency", shown = 0 },
-			{ what = edge, property = "Transparency", shown = 0 },
-		},
+		seen = seen,
 		setWorld = function(id: number)
 			local look = art["World_" .. id]
 			world.Image = if look and look.id ~= "" then "rbxassetid://" .. look.id else ""
+			if not views[id] then
+				views[id] = pieces(world, "World_" .. id .. "_", 2, 2) or {}
+				fades(views[id])
+			end
+			for of, labels in views do
+				for _, piece in labels do
+					piece.Visible = of == id
+				end
+			end
 		end,
 		move = function(t: number)
+			local screen = root.AbsoluteSize
+			local across = even(screen.X * 1.45, 4) -- past the corners of any screen wider than tall
+			swirl.Size = UDim2.fromOffset(across, across)
 			swirl.Rotation = t / TURN * 360 % 360
 			rim.Rotation = t / TURN * 720 % 360
 			-- The world comes nearer all the while, but never arrives.
 			local near = 0.34 + 0.26 * (1 - math.exp(-t / 2.5))
-			world.Size = UDim2.fromScale(near, near)
+			local wide = even(screen.Y * near, 2)
+			world.Size = UDim2.fromOffset(wide, wide)
 			rim.Size = UDim2.fromScale(near * 1.2, near * 1.2)
 			-- Rings out of the middle, faster the nearer they are. They fade in and out by themselves.
 			local gone = swirl.ImageTransparency

@@ -3,7 +3,8 @@
 -- Every amount is here, so that one switch turns it all down for who gets motion sick.
 --
 --   Motion.now() -> Amounts   read every frame, so a change shows at once
---   Motion.set(off)           the player's own setting: true turns the motion off
+--   Motion.set(off)           "Reduce motion" in the settings menu: true turns the motion off
+--   Motion.isOff() -> boolean for the race, which only has a calmer start
 --
 -- Who turned on Reduced Motion on their device has it off anyway.
 
@@ -28,8 +29,12 @@ function Motion.set(turnedOff: boolean)
 	off = turnedOff
 end
 
+function Motion.isOff(): boolean
+	return off or GuiService.ReducedMotionEnabled
+end
+
 function Motion.now(): Amounts
-	return if off or GuiService.ReducedMotionEnabled then OFF else NORMAL
+	return if Motion.isOff() then OFF else NORMAL
 end
 
 return Motion

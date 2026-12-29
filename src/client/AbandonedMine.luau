@@ -4,6 +4,7 @@
 -- a board tumbling off, then with the shovel every scoop takes a heap of earth, which piles up at
 -- the sides. Letting go keeps what is dug for as long as the player is in the game.
 -- Once it is open the lamp burns, and the prompt in the doorway takes them down to World 2.
+-- Another in the tunnel behind World 2's hub takes them back up.
 --   AbandonedMine.start()
 --
 -- The model is one for everybody, tag W1_Mine, built buried by server/World/World1.luau. The
@@ -17,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local DigPoses: { [string]: { clip: string, length: number, hit: number } } = require(Config:WaitForChild("DigPoses")) :: any
+local World2Layout = require(Config:WaitForChild("World2Layout"))
 local Worlds = require(Config:WaitForChild("Worlds"))
 local AnimationLibrary = require(script.Parent.Chase.AnimationLibrary)
 local Controls = require(script.Parent.Controls)
@@ -31,6 +33,7 @@ local AbandonedMine = {}
 
 local TAG = "W1_Mine"
 local WORLD = 2 -- where it leads
+local FROM = 1 -- and where it starts
 local ENTER_SECONDS = 0.8
 local REACH = 15
 -- What goes when: what lies on the earth from front to back, and then the earth.
@@ -67,6 +70,7 @@ local mines: { [Instance]: Mine } = {}
 local dug = 0 -- how many of ORDER are gone: 0 buried, all of them open
 local holding = false
 local asking = false -- the server is being told
+local back: ProximityPrompt? = nil -- in World 2, the way back up
 
 local function restOf(part: BasePart): Rest
 	local rest = rests[part]
@@ -260,6 +264,9 @@ local function refreshPrompts()
 			mine.door.Enabled = State.current.mineOpen and open
 		end
 	end
+	if back then
+		back.Enabled = open or State.current.isAdmin
+	end
 end
 
 -- What the server says: dug out, or (also after an admin buried it again) not.
@@ -312,11 +319,18 @@ local function enter()
 	end)
 end
 
-local function prompt(mine: Mine, spot: string, name: string, action: string, object: string, seconds: number): ProximityPrompt?
-	local part = mine.model:FindFirstChild(spot, true)
-	if not part then
-		return nil
-	end
+local function goBack()
+	LeaveWarning.check(function()
+		local result = Loading.travel("Back up through the old mine...", nil, function()
+			return Net.call("LeaveMine", {})
+		end, FROM)
+		if result and result.ok then
+			Notifications.show("You're back in World 1! Catching here takes tickets, from the first gate.", "info")
+		end
+	end)
+end
+
+local function promptIn(part: Instance, name: string, action: string, object: string, seconds: number): ProximityPrompt
 	-- One that was here before the mine streamed out and back.
 	local old = part:FindFirstChild(name)
 	if old then
@@ -332,6 +346,26 @@ local function prompt(mine: Mine, spot: string, name: string, action: string, ob
 	p.Enabled = false
 	p.Parent = part
 	return p
+end
+
+local function prompt(mine: Mine, spot: string, name: string, action: string, object: string, seconds: number): ProximityPrompt?
+	local part = mine.model:FindFirstChild(spot, true)
+	return if part then promptIn(part, name, action, object, seconds) else nil
+end
+
+-- The tunnel in World 2 is one still model for everybody, so this stands in it by itself.
+local function addBack()
+	local spot = Instance.new("Part")
+	spot.Name = "MineBackSpot"
+	spot.Size = Vector3.one
+	spot.CFrame = CFrame.new(World2Layout.ENTRY_BACK)
+	spot.Transparency = 1
+	spot.Anchored = true
+	spot.CanCollide, spot.CanTouch, spot.CanQuery = false, false, false
+	spot.Parent = workspace
+	local p = promptIn(spot, "BackPrompt", "Go back up", "To World 1", ENTER_SECONDS)
+	p.Triggered:Connect(goBack)
+	back = p
 end
 
 -- Turns the player to a piece and brings them up to what lies in front of it.
@@ -523,6 +557,7 @@ local function remove(model: Instance)
 end
 
 function AbandonedMine.start()
+	addBack()
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(remove)
 	for _, model in CollectionService:GetTagged(TAG) do

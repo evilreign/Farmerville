@@ -95,6 +95,8 @@ World1Layout.MINE = {
 	dig = World1Layout.toWorld(42, 3, World1Layout.VALLEY_END_Z + 21), -- where the prompts are
 	door = World1Layout.toWorld(42, 4, World1Layout.VALLEY_END_Z + 5),
 }
+-- In front of its doorway, facing the valley: where players come out who go back up from World 2.
+World1Layout.ENTRY_ARRIVAL_CFRAME = place(42, World1Layout.VALLEY_END_Z + 11, 42, World1Layout.VALLEY_END_Z + 60)
 
 local function smoothstep(e0: number, e1: number, x: number): number
 	local t = math.clamp((x - e0) / (e1 - e0), 0, 1)

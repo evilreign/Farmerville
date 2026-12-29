@@ -34,6 +34,7 @@ local C = require(script.Parent.Components)
 local AnimalCard = require(script.Parent.AnimalCard)
 local PrizeSpin = require(script.Parent.PrizeSpin)
 local PhoneMode = require(script.Parent.Parent.PhoneMode)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Assets = require(Shared.Util.Assets)
@@ -93,6 +94,7 @@ local function play(id: number, volume: number, speed: number, region: NumberRan
 				sound.PlaybackRegionsEnabled = true
 				sound.PlaybackRegion = region
 			end
+			SoundMix.effect(sound)
 			sound.Parent = SoundService
 			voice.sounds[i] = sound
 		end

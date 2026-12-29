@@ -22,13 +22,14 @@ local UIArt = {
 		Shop = { id = "82741795083891", size = Vector2.new(512, 512) },
 		Trade = { id = "107795648508604", size = Vector2.new(512, 512) },
 		News = { id = "93813354347561", size = Vector2.new(512, 512) }, -- the changelog
+		Settings = { id = "131928430903204", size = Vector2.new(512, 512) },
 		Bolt = { id = "75749159393677", size = ICON },
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
 		RebirthFarm = { id = "124892489399924", size = Vector2.new(944, 944) }, -- the "Time to rebirth!" screen's picture
-		EarlyBird = { id = "", size = Vector2.new(512, 512) }, -- the morning bonus
+		EarlyBird = { id = "115832835204116", size = Vector2.new(512, 512) }, -- the morning bonus
 		Star = { id = "132417963972917", size = ICON }, -- the result card of the training minigames
 		StarEmpty = { id = "72453081027198", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
@@ -63,8 +64,13 @@ local UIArt = {
 		Farme = { id = "120001013879511", size = Vector2.new(1024, 407) },
 		Rville = { id = "87326661339496", size = Vector2.new(1024, 372) },
 		-- In the sky itself (client DayNight.luau); Roblox's own sun and moon until they have an id
-		Sun = { id = "", size = Vector2.new(512, 512) },
-		Moon = { id = "", size = Vector2.new(512, 512) },
+		Sun = { id = "127488734899498", size = Vector2.new(512, 512) },
+		Moon = { id = "93323052517447", size = Vector2.new(512, 512) },
+	} :: { [string]: Picture },
+	-- The market fountain's falling water (client Fountain.luau): Roblox's own, from their lesson on waterfalls
+	-- (create.roblox.com/docs/tutorials/use-case-tutorials/vfx/create-waterfalls). With "" only drops fall.
+	Water = {
+		Stream = { id = "16808804567", size = ICON },
 	} :: { [string]: Picture },
 	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
 	Ride = {
@@ -92,16 +98,52 @@ local UIArt = {
 		Ticket = { id = "77603646898319", size = ICON },
 		PortalIcon = { id = "94029321917121", size = ICON },
 	} :: { [string]: Picture },
-	-- The farm on the loading screen (assets/blender/loading_farm.py, assets/UI/Loading)
+	-- The loading screens (assets/blender/loading_farm.py, portal_menu.py --loading, assets/UI/Loading).
+	-- Roblox makes a picture over 1024 smaller, so the sharp ones are in pieces, row by row from
+	-- the top left. A set shows once each piece has an id, over the plain picture.
 	Loading = {
-		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) }, -- Roblox made it half as large
-		-- The same picture at its full size, in quarters: top left, top right, bottom left, bottom right
-		Farm_1 = { id = "75752117882750", size = Vector2.new(1024, 576) },
+		Farm = { id = "75431460773986", size = Vector2.new(1024, 576) },
+		Farm_1 = { id = "75752117882750", size = Vector2.new(1024, 576) }, -- 2 x 2, for screens up to 1400 wide
 		Farm_2 = { id = "84966424036985", size = Vector2.new(1024, 576) },
 		Farm_3 = { id = "135046149640904", size = Vector2.new(1024, 576) },
 		Farm_4 = { id = "80523108351804", size = Vector2.new(1024, 576) },
+		Farm4K_1 = { id = "", size = Vector2.new(960, 720) }, -- 4 x 3, for larger ones: also sharper on a 1080p screen
+		Farm4K_2 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_3 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_4 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_5 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_6 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_7 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_8 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_9 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_10 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_11 = { id = "", size = Vector2.new(960, 720) },
+		Farm4K_12 = { id = "", size = Vector2.new(960, 720) },
 		Blades = { id = "101466111742903", size = Vector2.new(512, 512) }, -- of the windmill in it
 		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
+		Sign_1 = { id = "", size = Vector2.new(768, 320) }, -- left and right half, for large screens
+		Sign_2 = { id = "", size = Vector2.new(768, 320) },
+		Swirl_1 = { id = "", size = Vector2.new(1024, 1024) }, -- the portal's: the upper half of 4 x 4
+		Swirl_2 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_3 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_4 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_5 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_6 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_7 = { id = "", size = Vector2.new(1024, 1024) },
+		Swirl_8 = { id = "", size = Vector2.new(1024, 1024) },
+		Rim = { id = "", size = Vector2.new(1024, 1024) }, -- its outer rim
+		World_0_1 = { id = "", size = Vector2.new(704, 704) }, -- World_<id>_: the look into a world, 2 x 2
+		World_0_2 = { id = "", size = Vector2.new(704, 704) },
+		World_0_3 = { id = "", size = Vector2.new(704, 704) },
+		World_0_4 = { id = "", size = Vector2.new(704, 704) },
+		World_1_1 = { id = "", size = Vector2.new(704, 704) },
+		World_1_2 = { id = "", size = Vector2.new(704, 704) },
+		World_1_3 = { id = "", size = Vector2.new(704, 704) },
+		World_1_4 = { id = "", size = Vector2.new(704, 704) },
+		World_2_1 = { id = "", size = Vector2.new(704, 704) },
+		World_2_2 = { id = "", size = Vector2.new(704, 704) },
+		World_2_3 = { id = "", size = Vector2.new(704, 704) },
+		World_2_4 = { id = "", size = Vector2.new(704, 704) },
 	} :: { [string]: Picture },
 }
 

@@ -60,7 +60,7 @@ local function any(): any -- stands for whatever the test doesn't look at
 	end })
 end
 
-local function world()
+local function world(screen: { X: number, Y: number }?, drop: string?)
 	sleeping = {}
 	local w = { made = {}, loadedX = {}, downloads = 0.5, preloaded = 0 } :: any
 	local onSpawn
@@ -132,7 +132,10 @@ local function world()
 		Components = { screen = function()
 			return nil, nil
 		end },
-		UIArt = luau.load(luau.compile(fs.readFile("src/shared/Config/UIArt.luau")), { environment = setmetatable({ Vector2 = any(), Rect = any() } :: any, { __index = getfenv() }) })(),
+		-- as if every picture was uploaded, but for `drop`
+		UIArt = luau.load(luau.compile((string.gsub(fs.readFile("src/shared/Config/UIArt.luau"), "([%w_]+) = { id = \"\"", function(name)
+			return if name == drop then nil else name .. ' = { id = "1"'
+		end))), { environment = setmetatable({ Vector2 = any(), Rect = any() } :: any, { __index = getfenv() }) })(),
 	} :: any
 	w.state = modules.State
 	-- `require(script.Parent.X)`: a path that remembers its last name
@@ -171,7 +174,7 @@ local function world()
 				return clock
 			end },
 			Instance = { new = function()
-				local made = setmetatable({ AbsoluteSize = { X = 1600, Y = 740 }, ImageTransparency = 0 }, { __index = any })
+				local made = setmetatable({ AbsoluteSize = screen or { X = 1600, Y = 740 }, ImageTransparency = 0 }, { __index = any })
 				table.insert(w.made, made)
 				return made
 			end },
@@ -382,6 +385,34 @@ do -- brought to an admin
 	w.bring(nil)
 	pass(1)
 	check("brought: and stays open", not w.shown())
+end
+
+do -- the sharp pieces
+	local function count(w, name: string): number
+		local n = 0
+		for _, inst in w.made do
+			if type(rawget(inst, "Name")) == "string" and string.match(inst.Name, "^" .. name .. "%d+$") and inst.Visible ~= false then
+				n += 1
+			end
+		end
+		return n
+	end
+	local function farm(screen, drop: string?)
+		local w = world(screen, drop)
+		w.screen.hold("Hi", 0)
+		return count(w, "Farm4K_"), count(w, "Farm_"), count(w, "Sign_")
+	end
+	local large, small, sign = farm({ X = 3840, Y = 2160 })
+	check("a 4K screen gets the 4K farm and sign", large == 12 and small == 0 and sign == 2)
+	large, small, sign = farm({ X = 850, Y = 390 })
+	check("a phone doesn't load them", large == 0 and small == 4 and sign == 0)
+	large, small = farm({ X = 3840, Y = 2160 }, "Farm4K_7")
+	check("with one missing the smaller ones show", large == 0 and small == 4)
+	local w = world({ X = 3840, Y = 2160 })
+	w.screen.hold("Hi", 0, 1)()
+	pass(1)
+	w.screen.hold("Hi", 0, 2)
+	check("the portal has its swirl, and only the world it goes to", count(w, "Swirl_") == 16 and count(w, "World_2_") == 4 and count(w, "World_1_") == 0)
 end
 
 if failed > 0 then

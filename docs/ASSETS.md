@@ -24,7 +24,7 @@ everywhere.
    - Click **Import**. The models land in Workspace.
 3. Repeat until all files are in: 30 nature files (8 trees, 6 bushes,
    6 flowers, 3 grass tufts, 4 rocks, 3 lamps) plus 31 village/market files
-   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain_Stone`, 5 shopkeepers) and 12 water files (6 troughs,
+   (9 buildings, 5 stalls, 12 props incl. `Market_Fountain_Grand`, 5 shopkeepers) and 12 water files (6 troughs,
    the bucket and 5 wells), 3 portal files (`Portal_Arch`,
    `Stall_Tickets`, `NPC_Tickets`) and 14 World 1 files.
    `Building_Watermill` and `Building_Footbridge` are no longer used (the
@@ -111,11 +111,11 @@ How the village/market assets are used:
   server starts, `src/server/World/StallGoods.luau` takes the mesh's own `Goods` away and
   puts small copies of the real items there, so this needs no new import or bake. Keep the
   middle of the counter free, or it hides the shopkeeper's face.
-- `Market_Fountain_Stone` is the plaza centrepiece: a carved limestone
-  fountain with a moulded basin, flower urns and two tiers of bowls. Its `Water` part is restyled as
-  water, and the falling streams (`WaterFall_<k>_<i>`) are animated on the
-  clients (`src/client/Fountain.luau`) while a player is near. Delete the old
-  `Market_Fountain` if it is still in `Assets/Props`; `Prop_…` items (benches, barrels, carts, crates, planters, bunting
+- `Market_Fountain_Grand` is the plaza centrepiece (`assets/blender/fountain.py`): four rearing marble horses, bulls that
+  pour, two bowls and a golden rooster. `src/server/World/Fountain.luau` puts it up when the server starts, in the place of
+  the old one, so a baked world needs no new bake. Import it at scale 1 and keep the part names. The water is made on the
+  clients (`src/client/Fountain.luau`) while a player is near, and its lights come on at night. The old
+  `Market_Fountain_Stone` is only used until this one is imported. `Prop_…` items (benches, barrels, carts, crates, planters, bunting
   poles, notice board, market sign) are scattered around the plaza. The
   plaza is a round brick square about 116 studs across inside a 12-stud paved
   lane (`WorldLayout.MARKET_RADIUS` = 64).
@@ -512,6 +512,8 @@ Build mode has 13 of the icons (`Hammer` to `Path` in `UIArt.luau`). Its screen 
 
 `News` (the button and the sign) and `Ribbon` (behind NEW) belong to the changelog, `src/client/UI/ChangelogMenu.luau`.
 
+`Settings` is the settings menu's, `src/client/UI/SettingsMenu.luau`.
+
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with
 `python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
 group of the same file. All eleven are needed: until then the portals are drawn in code.
@@ -520,5 +522,8 @@ group of the same file. All eleven are needed: until then the portals are drawn 
 `python assets/blender/welcome_clouds.py`. Upload the three as images and put their numbers in the `Sky` group.
 Until then the sky is empty. `src/client/WelcomeClouds.luau` hangs them up; where and how big is at the top of it.
 
-The farm on the loading screen is in `assets/UI/Loading`, made with `python assets/blender/loading_farm.py`. Its seven
-ids go in the `Loading` group. Until then `src/shared/LoadingScreen.luau` shows a plain sky and grass behind the sign.
+The loading screens' pictures are in `assets/UI/Loading`, made with `python assets/blender/loading_farm.py` (the
+farm) and `python assets/blender/portal_menu.py --loading` (the portal's swirl and the look into each world). Their
+ids go in the `Loading` group. Roblox makes a picture over 1024 smaller, so what is sharp on a 4K screen is in
+pieces, put together by `src/shared/LoadingScreen.luau`. A set of pieces shows once each of them has an id; until then
+the smaller picture does. Phones (screens up to 1400 wide) never load the 4K farm.

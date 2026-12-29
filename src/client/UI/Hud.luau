@@ -1,10 +1,10 @@
 -- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
--- Market / My Farm / Animal Index), Rebirth, News, Shop, Trade and Emotes on the right side, a "Flying" indicator and Studio dev tools. All of it is
+-- Market / My Farm / Animal Index), Rebirth, News, Shop, Trade, Emotes and Settings on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
---   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onNews, onEmotes, onDevCoins })
+--   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onNews, onEmotes, onSettings, onDevCoins })
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -386,7 +386,7 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth, News, Shop, Trade and Emotes (the middle of the right side)
+	-- Rebirth, News, Shop, Trade, Emotes and Settings (the middle of the right side)
 	---------------------------------------------------------------------------
 	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
 	local spots: { [string]: { frame: Frame, scale: UIScale } } = {}
@@ -408,13 +408,15 @@ function Hud.init(handlers: { [string]: any })
 	rightButton("trade", "Trade", UIArt.Icons.Trade, "🤝", "T", call("onTrade"))
 	local emotes = rightButton("emotes", "Emotes", UIArt.Emotes.Emotes, "👋", "C", call("onEmotes"))
 	padHint(emotes.button, Enum.KeyCode.DPadDown, "D-pad down")
-	-- Nobody can dance in a race or on a bull, and on a small phone it would be near what you press there.
+	rightButton("settings", "Settings", UIArt.Icons.Settings, "⚙️", "L", call("onSettings"))
+	-- Nobody can dance in a race or on a bull, and on a small phone these two would be near what you press there.
 	local player = Context.player
-	local function showEmotes()
-		spots.emotes.frame.Visible = player:GetAttribute("InMinigame") ~= true
+	local function showLast()
+		local free = player:GetAttribute("InMinigame") ~= true
+		spots.emotes.frame.Visible, spots.settings.frame.Visible = free, free
 	end
-	player:GetAttributeChangedSignal("InMinigame"):Connect(showEmotes)
-	showEmotes()
+	player:GetAttributeChangedSignal("InMinigame"):Connect(showLast)
+	showLast()
 	local function arrangeRight()
 		local screen = gui.AbsoluteSize / C.currentScale
 		if screen.Y <= 1 then
@@ -422,7 +424,7 @@ function Hud.init(handlers: { [string]: any })
 		end
 		local layout: any = DockLayout.right(touch, screen.X, screen.Y, C.currentScale)
 		for at, spot in spots do
-			spot.frame.Position = UDim2.new(1, -DockLayout.EDGE - (if at == "emotes" then layout.emotesIn else 0), 0, layout[at])
+			spot.frame.Position = UDim2.new(1, -DockLayout.EDGE - (if at == "emotes" then layout.emotesIn elseif at == "settings" then layout.settingsIn else 0), 0, layout[at])
 			spot.scale.Scale = layout.scale
 		end
 	end

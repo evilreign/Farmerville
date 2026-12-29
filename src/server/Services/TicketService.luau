@@ -16,6 +16,8 @@
 --       Lets a player into a zone, using or buying its ticket unless they already
 --       did on this trip, and tells the player. Never yields, so two crossings
 --       can't use the same ticket. message says why not.
+--   TicketService.visit(player, worldId, zoneId)   just moved into a zone without paying (MineService):
+--       they may walk about up to there until they are back in the hub, but not catch anything
 --   TicketService.endTrip(player)               back in the hub, or gone
 --   TicketService.count(player, worldId, zoneId) -> number
 --   TicketService.isStuck(player) -> boolean    can't pay to get into Zone 1, and has no animal to
@@ -29,7 +31,7 @@
 -- The Player attributes TicketsZone1, TicketsZone2, ... are above 0 when the
 -- player may walk into that zone now, so the client can open a barrier
 -- without asking. TripZone is the deepest zone of this trip's world they have used or still carry a
--- ticket for, 0 without a trip: animals of the zones before it don't start a chase by themselves
+-- ticket for, 0 without a trip. NoCatch is true on a visit: animals of the zones before it don't start a chase by themselves
 -- (client/Chase/Controller).
 
 local CollectionService = game:GetService("CollectionService")
@@ -55,11 +57,11 @@ local FIRST_WORLD = 1 -- where players start, and where the free ticket is for
 
 -- How deep each player has paid their way on this trip.
 -- `used`: the zones that took a ticket. Not those an admin went through or brought them to.
-type Trip = { worldId: number, covers: number, used: { number }? }
+type Trip = { worldId: number, covers: number, used: { number }?, visit: boolean? }
 local trips: { [any]: Trip } = {}
 -- An admin just moved them: into the zones up to this one they need no ticket for a moment.
 -- By time, because right after a teleport the server can still get positions from before it.
-local passes: { [any]: { worldId: number, zone: number, till: number } } = {}
+local passes: { [any]: { worldId: number, zone: number, till: number, visit: boolean? } } = {}
 local PASS_TIME = 10 -- seconds
 -- The zones that are too hard for a player, but that auto-buy may buy on this trip.
 local allowed: { [any]: { [string]: boolean } } = {}
@@ -133,7 +135,10 @@ local function syncAttributes(player: any, data: any)
 			tripZone = OpenZones.number(world.id, heading)
 		end
 	end
-	player:SetAttribute("TripZone", tripZone)
+	local trip = trips[player]
+	local visit = trip ~= nil and trip.visit == true and not admin
+	player:SetAttribute("TripZone", if visit then 0 else tripZone)
+	player:SetAttribute("NoCatch", if visit then true else nil)
 end
 
 local function change(data: any, worldId: number, zoneId: number, by: number)
@@ -212,6 +217,10 @@ function TicketService.brought(player: any, zone: number?)
 	end
 end
 
+function TicketService.visit(player: any, worldId: number, zoneId: number)
+	passes[player] = { worldId = worldId, zone = zoneId, till = os.clock() + PASS_TIME, visit = true }
+end
+
 function TicketService.endTrip(player: any)
 	allowed[player] = nil
 	if trips[player] then
@@ -271,7 +280,7 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 	local pass = passes[player]
 	if pass and worldId == pass.worldId and zoneId <= pass.zone and os.clock() < pass.till then
 		local trip = trips[player]
-		trips[player] = { worldId = worldId, covers = pass.zone, used = trip and trip.used }
+		trips[player] = { worldId = worldId, covers = pass.zone, used = trip and trip.used, visit = pass.visit }
 		syncAttributes(player, data)
 		return true, nil
 	end
