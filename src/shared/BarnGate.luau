@@ -12,9 +12,9 @@ local BarnGate = {
 	LABEL = "Barn gate", -- of one without a Label
 	REACH = 9, -- studs from its middle that a prompt opens it
 	-- Without the button, studs from its opening to the front of a player or what they ride:
-	NEAR = 4, -- it opens
-	AWAY = 7, -- and only shuts again when everyone is this far, so it doesn't flap
-	AHEAD_SECONDS = 0.3, -- it looks this far ahead, so a fast one doesn't run into it
+	NEAR = 2, -- it opens
+	AWAY = 5, -- and only shuts again when everyone is this far, so it doesn't flap
+	AHEAD_SECONDS = 0.15, -- it looks this far ahead, so a fast one doesn't run into it
 	LINGER = 1, -- seconds it stays open after that
 	SWING_SECONDS = 0.6,
 	OPEN_SECONDS = 8, -- after the button; then it closes by itself
