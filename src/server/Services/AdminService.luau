@@ -42,6 +42,8 @@
 --                         again and the portal in World 2 isn't linked
 --   AdminRestart { everywhere }  this server restarts, or every server that is as old or
 --                         older, and everyone comes back on the newest version (RestartService)
+--   AdminAnnounce { text, everywhere }  shows your message to everyone in this server, or in
+--                         every server (AnnounceService)
 --   AdminListSaves {}     your saves: which there are, what is in them and which one you play
 --   AdminUseSave { slot, fresh? }  keeps the farm you play as it is and joins you again in save
 --                         `slot`, a new farm if that is empty. fresh: throws away what is in it
@@ -79,6 +81,7 @@ local Trading = require(ReplicatedStorage.Shared.Config.Trading)
 local TrainingConfig = require(ReplicatedStorage.Shared.Training.Config)
 local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
 local AdminList = require(script.Parent.AdminList)
+local AnnounceService = require(script.Parent.AnnounceService)
 local ChaseService = require(script.Parent.ChaseService)
 local FarmAnimalService = require(script.Parent.FarmAnimalService)
 local LeadService = require(script.Parent.LeadService)
@@ -735,6 +738,10 @@ local function restart(_player: Player, payload: any)
 	return RestartService.ask(payload.everywhere)
 end
 
+local function announce(player: Player, payload: any)
+	return AnnounceService.ask(player, payload.text, payload.everywhere)
+end
+
 function AdminService.start()
 	register("AdminSpawnAnimals", spawnAnimals)
 	register("AdminSpawnSized", spawnSized)
@@ -758,6 +765,7 @@ function AdminService.start()
 	register("AdminReplayTutorial", replayTutorial)
 	register("AdminBuryMine", buryMine)
 	register("AdminRestart", restart)
+	register("AdminAnnounce", announce)
 	register("AdminListSaves", listSaves)
 	register("AdminUseSave", useSave)
 	Net.addStateProvider(function(player, state)

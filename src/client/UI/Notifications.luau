@@ -4,6 +4,7 @@
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
 --   Notifications.setTop(top?)   starts them lower while something else is up there; nil: back
 --   Notifications.pin(message, kind) -> { setText, remove }   one that stays, above the others
+--   Notifications.place(frame)   puts a frame of your own there; its LayoutOrder says where
 local LoadingScreen = require(game:GetService("ReplicatedStorage").Shared.LoadingScreen)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
@@ -91,7 +92,7 @@ function Notifications.show(message: string, kind: string?)
 	-- trim old toasts
 	local existing = {}
 	for _, child in holder:GetChildren() do
-		if child:IsA("Frame") and child.Name ~= "Pinned" and not child:GetAttribute("Dismissing") then
+		if child:IsA("Frame") and child.Name == "Toast" and not child:GetAttribute("Dismissing") then
 			table.insert(existing, child)
 		end
 	end
@@ -136,6 +137,11 @@ function Notifications.pin(message: string, kind: string): { setText: (string) -
 			bubble.frame:Destroy()
 		end,
 	}
+end
+
+function Notifications.place(frame: Frame)
+	Notifications.init()
+	frame.Parent = container
 end
 
 return Notifications

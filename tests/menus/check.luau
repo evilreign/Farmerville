@@ -162,6 +162,7 @@ local services = {
 	end },
 	ProximityPromptService = { PromptTriggered = signal("PromptTriggered") },
 	ReplicatedStorage = {
+		Shared = node("src/shared"),
 		FindFirstChild = function(_, name)
 			return if name == "Shared" then node("src/shared") else nil
 		end,
@@ -249,7 +250,7 @@ end }
 local stubs = {
 	["src/client/Context"] = { playerGui = playerGui, player = player },
 	["src/client/State"] = State,
-	["src/client/Net"] = { Trade = signal("Trade"), call = function(name, args)
+	["src/client/Net"] = { Trade = signal("Trade"), Announcement = signal("Announcement"), call = function(name, args)
 		return ask(name, args)
 	end, request = function(name, args)
 		return ask(name, args)
@@ -1422,6 +1423,81 @@ do
 	others = { player }
 	send("PlayerRemoving", dusty)
 	press("Tab1", admin)
+end
+do
+	-- Talking to everybody
+	local page = find(admin, "Page9")
+	local box = find(page, "Box")
+	local function press(name: string, root: any)
+		fire(find(root, name), "Activated")
+	end
+	local function write(text: string)
+		box.Text = text
+		fire(box, ".Text")
+		fire(box, ".Text") -- cutting it off changes it again
+	end
+	table.clear(asked)
+	on(PC)
+	fire(admin.Root, ".AbsoluteSize")
+	press("Tab9", admin)
+	look("admin_talk_empty", PC, { "FV_Admin" })
+	check("admin talk: nothing to send yet", page.Visible and not find(page, "This server").Active and not find(page, "All servers").Active)
+	write(string.rep("é", 230))
+	check("admin talk: stops at 200 characters", utf8.len(box.Text) == 200 and find(page, "Count").Text == "200 / 200", find(page, "Count").Text)
+	local text = "The game updates in 5 minutes! Finish your chase, your farm is saved and you come right back."
+	for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT, pc = PC } do
+		on(screen)
+		fire(admin.Root, ".AbsoluteSize")
+		press("Tab9", admin)
+		write(text)
+		look("admin_talk_" .. name, screen, { "FV_Admin" })
+		check("admin talk: fits across, " .. name, find(admin, "Menu").Size.X.Offset + 20 <= screen[1] / C.currentScale, screen[1] / C.currentScale)
+	end
+	answers.AdminAnnounce = { ok = false, error = "x" }
+	press("This server", page)
+	check("admin talk: this server, right away", #asked == 1 and asked[1] == "AdminAnnounce" and lastArgs.text == text and lastArgs.everywhere == false)
+	check("admin talk: the text stays if it wasn't sent", box.Text == text and find(page, "This server").Active)
+	answers.AdminAnnounce = { ok = true }
+	table.clear(asked)
+	press("All servers", page)
+	check("admin talk: all servers asks first", #asked == 0)
+	look("admin_talk_all", PC, { "FV_Windows" })
+	press("No", playerGui.FV_Windows)
+	check("admin talk: cancel sends nothing and keeps the text", #asked == 0 and box.Text == text)
+	press("All servers", page)
+	press("Yes", playerGui.FV_Windows)
+	check("admin talk: then sends it once", #asked == 1 and lastArgs.text == text and lastArgs.everywhere == true, table.concat(asked, " "))
+	check("admin talk: and empties the box", box.Text == "" and find(page, "Count").Text == "0 / 200", find(page, "Count").Text)
+	press("Tab1", admin)
+
+	-- What everybody sees
+	stubs["src/client/UI/Notifications"] = nil
+	stubs["src/shared/LoadingScreen"] = { isShown = function()
+		return false
+	end }
+	load("src/client/UI/Announcement").start(function()
+		return false
+	end)
+	for name, screen in { announcement_phone = PHONE, announcement_small_phone = SMALL, announcement_upright_phone = UPRIGHT, announcement = PC } do
+		on(screen)
+		local toasts = playerGui:FindFirstChild("FV_Toasts")
+		if toasts then
+			find(toasts, "Announcement"):Destroy()
+		end
+		loaded["src/client/UI/Announcement"], loaded["src/client/UI/Notifications"] = nil, nil
+		if toasts then
+			toasts:Destroy()
+		end
+		handlers.Announcement = nil
+		load("src/client/UI/Announcement").start(function()
+			return false
+		end)
+		send("Announcement", { from = "PrincessRrain123", text = text })
+		look(name, screen, { "FV_Toasts" })
+		check(name .. ": on the screen", find(playerGui.FV_Toasts, "Text", text) ~= nil)
+	end
+	playerGui.FV_Toasts:Destroy()
+	stubs["src/client/UI/Notifications"] = none
 end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")

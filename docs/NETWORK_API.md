@@ -96,6 +96,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
 | `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |
+| `AdminAnnounce` | `{ text, everywhere: boolean }` admins only, 1 to 200 characters (`Config/Announcements.luau`). Shows the message to everyone in this server, or in every server (not from Studio), through the `Announcement` event `{ from, text }`. Refused if Roblox's text filter would change it (`AnnounceService`) | – |
 | `AdminListSaves` | `{}` admins only, your saves in order. `current` is the number of the one you play | `saves = { { used, coins, animals, rebirths, land } }, current` |
 | `AdminUseSave` | `{ slot, fresh? }` admins only. The save you play is kept as it is, and you leave and join again in save `slot` (1 to 5), a new farm if it is empty. `fresh = true` starts that one over; not for save 1. In Studio you have to join again yourself | – |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |
