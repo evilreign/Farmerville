@@ -149,6 +149,11 @@ Water.MIN_HOLD = 0.25 -- seconds: the shortest hold
 function Water.pourSeconds(bucket: Bucket, inBucket: number, room: number): number
 	return math.max(math.min(inBucket, room) / bucket.pourRate, Water.MIN_HOLD)
 end
+
+-- What the prompt at a trough says. With an empty bucket it still takes the bucket out.
+function Water.pourText(inBucket: number): string
+	return if inBucket > 0 then "Pour water" else "Bucket is empty"
+end
 Water.WELL_UPGRADE_PROMPT = "WellUpgradePrompt" -- the prompt at a well that opens its upgrade sign
 Water.BLOCKED_TAG = "FV_TroughBlocked" -- troughs that animals can't get to
 

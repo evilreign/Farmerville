@@ -230,6 +230,31 @@ trough.water, fenced = 0, false
 hold(helper, help, 1)
 check("not without a fence around it", trough.water == 0)
 fenced = true
+
+-- An empty bucket: the hold only takes it out.
+local equipped: { [any]: number } = {}
+modules.Bucket = { build = function()
+	local tool = thing("Tool", { Name = "Bucket" })
+	tool:SetAttribute("FV_Bucket", 1)
+	return tool
+end, setFill = function() end }
+for _, who in { owner, helper } do
+	who.Character.Humanoid = { Health = 100, EquipTool = function(_, tool)
+		equipped[who] = (equipped[who] or 0) + 1
+		tool.Parent = who.Character
+	end }
+	saves[who].bucket.water = 0
+end
+trough.water = 0
+Service.refresh(owner)
+table.clear(heard)
+check("the owner's prompt shows with an empty bucket", own.Enabled == true and own.ActionText == "Bucket is empty", own.ActionText)
+hold(owner, own, 0.25, true)
+hold(helper, help, 0.25, true)
+check("the owner's empty bucket comes out", equipped[owner] == 1, equipped[owner])
+check("so does a helper's", equipped[helper] == 1, equipped[helper])
+check("nothing is poured, and no animal is called", trough.water == 0 and #heard == 0, trough.water)
+saves[helper].bucket.water = 200
 help.PromptButtonHoldBegan:Fire(helper)
 Service.step(0.1)
 plots[owner], root.Parent = nil, nil
@@ -261,6 +286,7 @@ helper:SetAttribute("BucketWater", 500)
 tick()
 check("a helper doesn't get the owner's prompt", own.MaxActivationDistance == 0)
 check("but does get the one for helpers", help.MaxActivationDistance > 0 and help.Enabled == true)
+check("and says what it does", help.ActionText == "Pour water", help.ActionText)
 check("its ring takes as long as the bucket needs", near(help.HoldDuration, 2), help.HoldDuration)
 local mine = plots[helper].models[helperTrough.uid].PrimaryPart
 check("at their own trough it is the other way round", mine:FindFirstChild("WaterPrompt").MaxActivationDistance > 0 and mine:FindFirstChild("HelpPrompt").MaxActivationDistance == 0)
@@ -273,7 +299,7 @@ tick()
 check("nothing changes while they hold it", help.Enabled == true and near(help.HoldDuration, 0.5))
 ProximityPromptService.PromptButtonHoldEnded:Fire(help)
 tick()
-check("an empty bucket: no prompt", help.Enabled == false)
+check("an empty bucket: it says so, and still takes the bucket out", help.Enabled == true and help.ActionText == "Bucket is empty", help.ActionText)
 helper:SetAttribute("BucketWater", 500)
 model:SetAttribute("Water", 600)
 tick()
