@@ -158,6 +158,8 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 	TRIS = 3050
 	LOCK_ROWS = ((1.3, 34), (1.05, 34), (0.8, 34), (0.55, 34), (0.3, 32), (0.05, 30), (-0.2, 28), (-0.45, 26))  # of the mane behind the face: where along the neck, how many locks
 	LOCK_STEPS = 4  # points along a lock
+	WIDE = 0  # the lids rest out of sight, so there is nothing to open before the squint
+	LID_KIT = dict(cover=0.36, rise=0.2, angry=3, crease=0, thick=(1.1, 1.035), lash=4, strip=0.68)
 	SIZE = ((2.0, 3.0), (8.8, 9.6), (5.1, 5.6))
 	MAX_TRIS = 8500  # with the tufts
 	MAX_KB = 3072  # painted hair packs badly
@@ -172,8 +174,8 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 		self.TOE, self.HEEL, self.SHIFT_MAX, self.SOLE = 0.28 * k, -0.2 * k, 0.2 * k, 0.45 * k
 		self.LO, self.HI = (-1.35 * k, -4.6 * k, -0.06), (1.35 * k, 3.7 * k, 4.6 * k)
 		self.SNOUT_Y, self.SNOUT_MAX = 2.76 * k, 0.45 * k
-		self.EYE = dict(r=0.073 * k, sink=0.66, origin=tuple(k * v for v in from_head((0.18, 2.2, 3.06))), aim=(0.1, 1, 0), gaze=(0.31, 0.95, -0.03))
-		self.LID = dict(open=21, low=-52, close=15, low_close=24, angry=5)  # the squint leaves the middle of the pupil in view
+		self.EYE = dict(r=0.088 * k, sink=0.72, origin=tuple(k * v for v in from_head((0.18, 2.2, 3.06))), aim=(0.1, 1, 0), gaze=(0.31, 0.95, -0.03))
+		self.LID = dict(open=20, low=-36, close=15, low_close=24, angry=5)  # with LID_KIT: the eye's outline at rest
 		self.NECK = dict(at=(0, 1.62 * k, 2.74 * k), axis=(0, 0.87, 0.5), reach=1.6 * k)
 		self.HEAD_LOOK = (0, -0.25 * k, -0.15 * k, (1.9 if self.MANE else 1.6) * k)
 		super(BigCat, self).__init__(voxel_scale)  # BigCat's own set-up is replaced by the lines above
@@ -186,6 +188,52 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 		u, s = e["u"], e["s"]
 		e["u"], e["s"] = math.cos(a) * u - math.sin(a) * s, math.cos(a) * s + math.sin(a) * u
 		return e
+
+	def almond(self, q, e):
+		"""(outwards, up, over) of points q round the eye, in eye radii: over is how far outside the eye's outline they lie (< 0:
+		inside). A heavy, nearly level upper lid, a rounder lower one, a point at each corner, the inner one drawn down to the nose."""
+		out, up = q @ e["s"] * np.sign(e["s"][0] * e["sx"]), q @ e["u"]
+		w = np.clip(np.abs(out) / 0.8, 0, 1.6)
+		up = up + 0.13 * smoothstep(-0.35, -0.8, out)
+		return out, up, np.maximum(up - 0.29 * (1 - w ** 2.8), -0.52 * (1 - w ** 2.2) - up)
+
+	def paint_kit_ball(self, col, p, k, m, e, L):
+		"""A real lion's eye: a round golden iris, darker at its edge, with a small round pupil. It fills a black-rimmed almond:
+		no white shows. The skin goes on beyond it."""
+		q = p[m] - e["c"]
+		q = q / _len(q)[:, None]
+		out, up, over = self.almond(q, e)
+		c = np.tile(L["ball"], (len(q), 1))
+		x, z = out - 0.02, up + 0.07
+		d = np.hypot(x, z)  # from the middle of the iris
+		iris = mix(L["iris"], L["glow"], smoothstep(0.45, 0.2, d))  # brighter round the pupil
+		iris = iris * (1.0 - 0.45 * smoothstep(0.02, 0.36, up) + 0.12 * smoothstep(-0.1, -0.45, up))[:, None]  # the lid's shadow above, light below
+		iris = iris * (1 + 0.05 * np.sin(17 * np.arctan2(z, x)) * smoothstep(0.2, 0.4, d))[:, None]  # fine rays
+		iris = mix(iris, iris * 0.4, smoothstep(0.44, 0.6, d))
+		c = mix(c, iris, smoothstep(0.62, 0.57, d))
+		c = mix(c, rgb(16, 13, 14), smoothstep(0.21, 0.17, d))
+		c = mix(c, rgb(250, 250, 246), smoothstep(0.08, 0.05, np.hypot(x + 0.12, z - 0.17)))
+		c = mix(c, L["ball"] * 0.7, smoothstep(-0.05, 0.0, over))
+		around = np.nonzero((k == Z.BODY) & (_len(p - e["c"]) < 2 * e["r"]) & (_len(p - e["c"]) > e["r"]))[0]
+		skin = around[self.almond((p[around] - e["c"]) / e["r"], e)[2] > 0.3]  # clear of the black rim
+		far = np.nonzero(over > 0.06)[0]
+		for i in range(0, len(far), 256):
+			j = far[i:i + 256]
+			near = np.argpartition(_len((e["c"] + 1.05 * e["r"] * q[j])[:, None] - p[skin][None]), 24, 1)[:, :24]
+			c[j] = mix(c[j], col[skin[near]].mean(1), smoothstep(0.08, 0.2, over[j]))
+		col[m] = np.where((q @ e["f"] > 0)[:, None], c, L["ball"])
+
+	def lid_colour(self, near, far):
+		return mix(near, far, 0.3) * 0.96  # the skin's own colour: a shut lid is part of the face
+
+	def paint_kit_lid(self, col, p, k, e, lid, edge, L):
+		"""With the coat's fine hair on it, combed outwards."""
+		c = super().paint_kit_lid(col, p, k, e, lid, edge, L)
+		c = mix(c, np.median(c, 0) * 0.62, 0.9 * smoothstep(self.kit["lash"] + 1, 1, np.where(edge < -40, edge + 360, edge)))  # a soft lash line: it shows on the brow as the lid comes out
+		q = p[lid] / self.K
+		way = np.tile(e["s"] * np.sign(e["s"][0] * e["sx"]) + 0.5 * e["u"], (len(q), 1))
+		n = unit(q - e["c"] / self.K) if len(q) == 1 else (q - e["c"] / self.K) / _len(q - e["c"] / self.K)[:, None]
+		return c * (1 + 0.13 * Z.fur_strands(q, n, way, 0.012, 0.09, 9))[:, None]
 
 	def eye_mesh(self, e):
 		"""The lids' thin lips all face the opening of the eye: the pipeline leaves some of them turned away, which shows close up."""
@@ -737,15 +785,15 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 
 	# -- coat --
 	COMMON = dict(nose=rgb(150, 92, 78), mouth=rgb(58, 38, 36), gum=rgb(120, 58, 58), tongue=rgb(196, 106, 104), tooth=rgb(240, 230, 206), liner=rgb(40, 28, 26), inner=rgb(226, 164, 120),
-		pale=rgb(240, 222, 194), iris=rgb(222, 150, 40), lid=rgb(246, 198, 136))
+		pale=rgb(240, 222, 194), iris=rgb(204, 126, 34), glow=rgb(242, 176, 64))
 	COATS = {
 		"Golden": dict(COMMON, coat=rgb(214, 151, 93), back=rgb(190, 126, 70), root=rgb(236, 151, 88), mane=rgb(172, 90, 44), deep=rgb(82, 44, 30), ear=rgb(72, 48, 38), paw=rgb(230, 188, 136)),
 		"White": dict(COMMON, coat=rgb(226, 202, 166), back=rgb(210, 182, 142), root=rgb(240, 220, 182), mane=rgb(218, 186, 140), deep=rgb(174, 134, 94), pale=rgb(248, 240, 222), ear=rgb(190, 166, 140),
-			paw=rgb(242, 228, 204), nose=rgb(206, 142, 130), liner=rgb(84, 64, 56), mouth=rgb(108, 78, 72), inner=rgb(238, 212, 192), iris=rgb(140, 172, 186), lid=rgb(188, 142, 106)),
+			paw=rgb(242, 228, 204), nose=rgb(206, 142, 130), liner=rgb(56, 41, 37), mouth=rgb(108, 78, 72), inner=rgb(238, 212, 192), iris=rgb(120, 158, 178), glow=rgb(178, 208, 218)),
 		"Dark": dict(COMMON, coat=rgb(194, 146, 100), back=rgb(166, 120, 78), root=rgb(150, 98, 60), mane=rgb(60, 42, 35), deep=rgb(29, 23, 23), pale=rgb(234, 214, 184), ear=rgb(46, 35, 33),
-			paw=rgb(208, 166, 120), nose=rgb(84, 58, 54), iris=rgb(218, 152, 46), lid=rgb(234, 190, 138)),
+			paw=rgb(208, 166, 120), nose=rgb(84, 58, 54), iris=rgb(200, 126, 32), glow=rgb(240, 176, 60)),
 		"Red": dict(COMMON, coat=rgb(188, 112, 68), back=rgb(158, 86, 50), root=rgb(186, 98, 52), mane=rgb(118, 50, 30), deep=rgb(58, 27, 23), pale=rgb(242, 214, 182), ear=rgb(64, 37, 31),
-			paw=rgb(208, 142, 96), nose=rgb(118, 70, 62), lid=rgb(232, 166, 112)),
+			paw=rgb(208, 142, 96), nose=rgb(118, 70, 62)),
 		"Lioness": dict(COMMON, coat=rgb(212, 158, 100), back=rgb(186, 130, 78), root=rgb(190, 138, 82), mane=rgb(110, 72, 48), deep=rgb(62, 41, 33), ear=rgb(76, 53, 43), paw=rgb(230, 194, 146)),
 	}
 
@@ -885,14 +933,14 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 		# The shade under the brows, dark towards the nose.
 		for e in self.eyes.values():
 			c = to_head(e["c"] / self.K)
-			r = self.EYE["r"] / self.K / HEAD_S
-			d = _len(H - c) / r
 			col = mix(col, col * 0.45, 0.7 * soft(c + np.array([-e["sx"] * 0.04, 0.0, 0.085]), (0.13, 0.2, 0.038), 0.5, H - np.stack([np.zeros(len(H)), np.zeros(len(H)), 0.3 * (hx - 0.18)], 1)) * (region == "head"))
-			# Eye liner running down to the muzzle.
-			col = mix(col, C["liner"], 0.75 * smoothstep(1.42, 1.18, d) * (0.48 + 0.52 * smoothstep(1.13, 1.18, d)) * head)  # softer on the lids
-			a, b = c + np.array([-e["sx"] * 0.07, 0.06, -0.035]), c + np.array([-e["sx"] * 0.115, 0.17, -0.13])
+			# A black rim, that runs on to the muzzle at the inner corner.
+			near = _len(H - c) < 2 * self.EYE["r"] / self.K / HEAD_S
+			over = np.where(near, self.almond((H - c) * HEAD_S * self.K / e["r"], e)[2], 9)
+			col = mix(col, C["liner"], 0.94 * smoothstep(0.2, 0.1, over + 0.5 * rag) * head)
+			a, b = c + np.array([-e["sx"] * 0.07, 0.06, -0.04]), c + np.array([-e["sx"] * 0.115, 0.17, -0.13])
 			t = seg_t(H, a, b)
-			col = mix(col, C["liner"], 0.8 * smoothstep(0.034, 0.014, _len(H - (a + t[:, None] * (b - a)))) * (region == "head"))
+			col = mix(col, C["liner"], 0.85 * smoothstep(0.027, 0.016, _len(H - (a + t[:, None] * (b - a))) + 0.012 * t) * (region == "head"))
 		# Frown furrows between the brows and wrinkles on the nose bridge.
 		for x0, x1, z0, z1, a in ((0.035, 0.06, 3.13, 3.27, 0.3), (0.1, 0.125, 3.14, 3.23, 0.2)):
 			t = np.clip((hz - z0) / (z1 - z0), 0, 1)
@@ -917,11 +965,11 @@ class Lion(cat_legs.CatLegs, Zone9Animal, BigCat):
 		m = mix(m, C["tongue"], smoothstep(0.12, 0.09, hx) * smoothstep(2.8, 2.75, hy) * (nz > 0.2))
 		deep = deep * (1 - smoothstep(0.2, 0.26, hx) * smoothstep(2.52, 2.44, hy))  # nothing dark at the corners of the lips
 		col = mix(col, m, deep)
-		col = mix(col, C["tooth"], self.on[TOOTH] * 1.0)
-		return mix(col, mix(C["lid"], C["coat"], 0.4), self.on["lid"] * 1.0)  # flat, so that it stands out from the eye and the coat
+		return mix(col, C["tooth"], self.on[TOOTH] * 1.0)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=16, ring=33, ball=rgb(250, 247, 240), lid=1.0)
+		C = self.COATS[variant]
+		return dict(iris=C["iris"], glow=C["glow"], ball=rgb(26, 19, 18), lid=1.0)
 
 	# -- clips --
 	def body(self, clip, t, f):
