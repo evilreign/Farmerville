@@ -1,6 +1,6 @@
 # Food
 
-Golden Grain Food Co. sells six food troughs and six kinds of animal feed. All numbers are in
+Amieon Grain Food Company sells six food troughs and six kinds of animal feed. All numbers are in
 `src/shared/Config/Feed.luau`; the rules are in `src/server/Services/FeedService.luau`.
 
 ## Troughs
