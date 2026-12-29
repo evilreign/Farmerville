@@ -72,7 +72,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `BuyUpgrade` | `{ id, tier }` a line in `Config/Upgrades.luau` and the tier being bought, which must be the next one | `tier` |
 | `GetEnclosure` | `{ uid }` of any fence section on your own farm; refused for someone else's, except for admins with their perks on | `enclosed: boolean, units: number, yardUnits: number` (above 0: joined to the barn, and `units` is both together)`, used: number` (space its animals take up)`, sections: number, tier: number, fenceName: string, supportsRarity: string` |
 | `GetBarn` | `{}` your own barn | `tier: number, floorUnits: number` (space on each floor)`, yardUnits: number` (of the pens joined to the barn; above 0 it is all one space)`, groundUsed: number, loftUsed: number` |
-| `TeleportHome` | `{}` | – (moves the character to the front of its own plot). Refused during a chase, like `TeleportToShop` and `UsePortal` (`TravelService.blocked`) |
+| `TeleportHome` | `{}` | – (moves the character to the front of its own plot; a rider in Farmerville with their animal and passengers, also with `TeleportToShop`). Refused during a chase, like `TeleportToShop` and `UsePortal` (`TravelService.blocked`) |
 | `TeleportToShop` | `{ shopId }` — a `Shops.luau` id, or `"square"` for the spawn on the market lane | – (moves the character 3 studs above the ground in front of that stall, facing the NPC; uses `Workspace.Market.ShopSpots[shopId]`, falling back to a point on the market lane) |
 | `DevAddCoins` | `{}` Studio only, +100,000 coins | – |
 | `AdminSpawnAnimals` | `{}` admins only, 100 wild animals around you (at most 300 at once) | `count` |

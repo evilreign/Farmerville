@@ -325,9 +325,13 @@ stays("while the admin trains", "your training")
 admin:SetAttribute("InMinigame", nil)
 floor = -1e6
 stays("nothing under the admin", "no ground")
+local World2 = server.run("src/shared/Config/Worlds").get(2)
+local wasOpen = World2.open
+World2.open = false
 put(admin, portal2 + Vector3.new(0, 3, 30))
 floor = portal2.Y
 stays("a world that isn't open", "isn't open yet")
+World2.open = wasOpen
 put(admin, Vector3.new(900, 150, 40))
 floor = 0
 result = bring()

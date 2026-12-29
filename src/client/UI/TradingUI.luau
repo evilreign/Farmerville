@@ -668,7 +668,8 @@ local function bestOrder(list: { Orders.Order }): number
 	return best
 end
 
--- The worlds along the top of the board. A world without orders yet is locked.
+-- The worlds whose animals the one board covers. A world without orders yet is locked, and so is one
+-- this player hasn't found the way to.
 local function worldTabs(board: Frame, layout: Layout)
 	local position = if layout.upright then UDim2.fromOffset(34, 126) elseif layout.tight then UDim2.fromOffset(184, 14) else UDim2.fromOffset(if State.current.adminPanel then 234 else 276, 14)
 	local gap, letter = if layout.tight then 4 else 6, if layout.tight then 8.4 else 9 -- letter: room for one, in pixels
@@ -678,7 +679,7 @@ local function worldTabs(board: Frame, layout: Layout)
 		if world.id == Worlds.HOME then
 			continue
 		end
-		local ready = table.find(Orders.WORLDS, world.id) ~= nil
+		local ready = table.find(Orders.WORLDS, world.id) ~= nil and (not world.unlock or State.current.unlocks[world.unlock] == true)
 		local _, api = C.button({
 			Name = "World" .. world.id,
 			text = if ready then world.name else world.name .. "\nlocked",

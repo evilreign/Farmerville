@@ -1087,7 +1087,7 @@ Animals.SPECIES = {
 		walkSpeed = 3.46,
 		runSpeed = 9.62,
 		fleeSpeed = 16.39,
-		scale = 1,
+		scale = 1.15, -- 12.7 studs tall and 32 long
 		yawOffset = 0,
 		stats = { speed = 732, strength = 765 },
 		eyes = { left = Vector3.new(-0.775, 1.255, 0.363), right = Vector3.new(0.775, 1.255, 0.363), radius = 0.12, restLeft = Vector3.new(-0.775, 0.058, -1.305), restRight = Vector3.new(0.775, 0.058, -1.305) },
@@ -1098,7 +1098,7 @@ Animals.SPECIES = {
 		walkSpeed = 3.61,
 		runSpeed = 9.47,
 		fleeSpeed = 13.36,
-		scale = 1,
+		scale = 1.3, -- 12.8 studs tall and 31 long
 		yawOffset = 0,
 		stats = { speed = 756, strength = 780 },
 		eyes = { left = Vector3.new(-1, 1.377, 0.687), right = Vector3.new(1, 1.377, 0.687), radius = 0.145, restLeft = Vector3.new(-1, 0.718, -1.361), restRight = Vector3.new(1, 0.718, -1.361) },
@@ -1143,7 +1143,7 @@ Animals.SPECIES = {
 		walkSpeed = 3.69,
 		runSpeed = 10.44,
 		fleeSpeed = 19.16,
-		scale = 1,
+		scale = 1.6, -- 15.4 studs tall and 42 long, the longest of the meat-eaters
 		yawOffset = 0,
 		stats = { speed = 868, strength = 860 },
 		eyes = { left = Vector3.new(-0.45, 1.622, 0.968), right = Vector3.new(0.45, 1.622, 0.968), radius = 0.124, restLeft = Vector3.new(-0.45, 1.089, -1.543), restRight = Vector3.new(0.45, 1.089, -1.543) },
@@ -1154,7 +1154,7 @@ Animals.SPECIES = {
 		walkSpeed = 2.03,
 		runSpeed = 5.89,
 		fleeSpeed = 9.28,
-		scale = 0.96, -- 17.7 studs tall: its head just clears the ground floor of the biggest barn (18)
+		scale = 1.6, -- 29 studs tall and 41 long: taller than any barn, so it lives in a pen outside
 		yawOffset = 0,
 		stats = { speed = 825, strength = 885 },
 		eyes = { left = Vector3.new(-0.35, 1.217, 0.446), right = Vector3.new(0.35, 1.217, 0.446), radius = 0.098, restLeft = Vector3.new(-0.35, 0.327, -1.254), restRight = Vector3.new(0.35, 0.327, -1.254) },
