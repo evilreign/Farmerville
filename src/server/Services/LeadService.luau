@@ -121,6 +121,12 @@ local function stop(lead: Lead)
 	lead.player:SetAttribute("LeadingAnimal", nil)
 end
 
+-- Studs a second for each stud it is behind. More for a very fast player, or the rope would
+-- get longer the faster they run, up to where it is put next to them.
+function LeadService.eager(playerSpeed: number): number
+	return 1.4 * math.max(1, playerSpeed / 36)
+end
+
 -- Every TICK: walk (or trot) to just behind the player.
 local function follow(lead: Lead)
 	local animal = lead.animal
@@ -150,8 +156,9 @@ local function follow(lead: Lead)
 					local humanoid = lead.player.Character and lead.player.Character:FindFirstChildOfClass("Humanoid")
 					-- It keeps up with any player; its legs go as fast as they can
 					-- (Animals.MAX_CLIP_RATE).
-					local top = math.max((humanoid and humanoid.WalkSpeed or 16) * 1.15, walk)
-					local speed = math.clamp((d - want) * 1.4 + walk * 0.5, walk, top)
+					local theirs = humanoid and humanoid.WalkSpeed or 16
+					local top = math.max(theirs * 1.15, walk)
+					local speed = math.clamp((d - want) * LeadService.eager(theirs) + walk * 0.5, walk, top)
 					-- Clients pick the clip that suits the speed (Animals.gaitAt).
 					local gait: "Walk" | "Run" = if speed > walk * 1.6 then "Run" else "Walk"
 					animal:SetAttribute("MoveToken", ((animal:GetAttribute("MoveToken") :: number?) or 0) + 1)

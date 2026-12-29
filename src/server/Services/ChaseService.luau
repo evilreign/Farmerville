@@ -482,8 +482,8 @@ local function begin(player: Player, payload: any): any
 	local here = Animals.currentCFrame(animal)
 	local apos = here.Position
 	local flatDist = (Vector3.new(root.Position.X, 0, root.Position.Z) - Vector3.new(apos.X, 0, apos.Z)).Magnitude
-	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 5 then
-		return failFor("Get closer first.", SOON) -- it may be running past
+	if flatDist > Config.TRIGGER_DISTANCE + math.max(size.X, size.Z) / 2 + 7 then
+		return failFor("Get closer first.", SOON) -- it may be running past; the 7 is for a fast player, who is seen here a moment late
 	end
 
 	local variant = (animal:GetAttribute("Variant") :: string?) or animal.Name

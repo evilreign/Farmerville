@@ -38,7 +38,7 @@ LeashService.TOO_FAR = 60 -- further behind its place than this: it appears next
 LeashService.GRAZE_AFTER = 6 -- seconds of standing around before it puts its head down
 
 local CRUMB = 2 -- studs the player walks between two points of the way they took
-local JUMP = 20 -- further than that at once is a teleport
+local JUMP = 28 -- further than that at once is a teleport
 local START_AT = 1.5 -- studs behind its place before it sets off
 local FEET = 2.5 -- studs from the middle of a character down to about its feet
 local BODY = 0.8 -- how wide the look ahead is, half
@@ -175,8 +175,9 @@ function LeashService.follow(player: Player, animal: Model, going: () -> boolean
 				-- It keeps up with any player; its legs go as fast as they can
 				-- (Animals.MAX_CLIP_RATE).
 				local humanoid = (player.Character :: Model):FindFirstChildOfClass("Humanoid")
-				local top = math.max((if humanoid then humanoid.WalkSpeed else 16) * 1.15, walk)
-				local speed = math.clamp(left * 1.4 + walk * 0.5, walk, top)
+				local theirs = if humanoid then humanoid.WalkSpeed else 16
+				local top = math.max(theirs * 1.15, walk)
+				local speed = math.clamp(left * LeadService.eager(theirs) + walk * 0.5, walk, top)
 				animal:PivotTo(Animals.currentCFrame(animal))
 				-- Clients pick the clip that suits the speed (Animals.gaitAt).
 				Animals.moveTo(animal, target, if speed > walk * 1.6 then "Run" else "Walk", speed)

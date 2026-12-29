@@ -75,11 +75,12 @@ Levels.LIMIT_STEP_GROWTH = 25
 Levels.REBIRTH_TRAINING = 1.8 -- each rebirth multiplies XP gain by this
 Levels.REBIRTH_COINS = 1.4 -- and coins earned by this
 
--- Running speed in studs per second: 16 (Roblox's own) at Speed 1, 26 at 30,
--- 31 at 60, and never past RUN_START + RUN_BONUS however high it gets.
+-- Running speed in studs per second: 16 (Roblox's own) at Speed 1, 29 at 30, 35 at 50,
+-- 43 at 100, and never past RUN_START + RUN_BONUS however high it gets. Only for running
+-- round the game: a chase or a race has speeds of its own.
 Levels.RUN_START = 16
-Levels.RUN_BONUS = 20
-local RUN_SPREAD = 42 -- levels of Speed; a bigger number spreads the bonus over more of them
+Levels.RUN_BONUS = 34
+local RUN_SPREAD = 60 -- levels of Speed; a bigger number spreads the bonus over more of them
 
 function Levels.runSpeed(speed: number): number
 	return Levels.RUN_START + Levels.RUN_BONUS * (1 - math.exp(-(speed - 1) / RUN_SPREAD))
