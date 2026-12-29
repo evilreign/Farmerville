@@ -385,8 +385,8 @@ class GlowcapStag(IrishElk):
 	}
 
 	def eye_look(self, variant):
-		"""Dark, with the deer's pupil: a bar that lies level."""
-		return dict(super().eye_look(variant), iris=rgb(134, 88, 48), pupil=17, slit=2.1)
+		"""Almost black, as a deer's eye looks from a few steps away, with its pupil: a bar that lies level."""
+		return dict(super().eye_look(variant), iris=rgb(52, 30, 18), inner=rgb(74, 44, 26), ring=68, pupil=17, slit=2.1)
 
 	def coat_detail(self, P, N, region):
 		"""As the elk's, with finer hair, and what the moss is made of: how thick it lies (inside its edge), its cushions and its

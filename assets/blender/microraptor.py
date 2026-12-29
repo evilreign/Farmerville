@@ -2,34 +2,34 @@
 
     /tmp/bvenv/bin/python assets/blender/microraptor.py --preview     # options in zone6_common.py and dino_common.py
 
-A raven-sized climbing raptor, bigger than life: 4.9 studs long, two thirds of it a straight stiff rod of a tail, hips at 1.36,
-the crown at 2.1. Proportions after the skeletal drawing of M. gui (IVPP V13352): a low three-cornered head with a round eye
-in its back half, a short S of a neck, a compact trunk with a deep chest, arms nearly as long as the legs, folded back at the
-flanks like wings, with three long clawed fingers and the palms inwards, and a sickle claw on the second toe that is held off the
-ground. The real one had feathers on arms, legs and tail; ours wears scaly skin like every dinosaur here (DINOSAUR_SKIN.md).
+A raven-sized four-winged raptor, bigger than life: 5.5 studs long, hips at 1.36, the crown at 2.1. After the life
+restorations Alex picked (black-blue plumage, long wing feathers on arms and shins, a frond of feathers on the far half of the
+tail, a bare dark snout, shaggy nape, bare scaly feet with the sickle claw held up). It is the one feathered dinosaur here: the
+hide of DINOSAUR_SKIN.md shows only on snout and feet.
 
-Built on compsognathus.py: its checks for claws and fingers and the blend of flank and limb colours. Shape, coat and motion are its own.
+Built on compsognathus.py: its checks for claws and fingers and the blend of flank and limb colours. Shape, plumage and motion
+are its own. Every long feather is a thin blade of its own, fixed to the bone it grows from.
 
-Clips (24 fps): Idle 72 (snapping looks, the hands open and close), Walk 18, Run 11, Graze 96 (pecks and tears), Startle 33 (throws its arms open),
+Clips (24 fps): Idle 72 (snapping looks, the hands open and close), Walk 18, Run 11, Graze 96 (pecks and tears), Startle 33 (throws its wings open),
 Flee 9, Struggle 24, Exhausted 72, Squint 48.
 """
 
 from compsognathus import Compsognathus
 from dino_common import (SIDES, TAU, Z, _len, bands, cone, fbm, flat_cone, main, math, mix, np, rgb, smoothstep, spline, two_legs, unit)
-from w2z4_mesh import drop_loose
+from w2z4_mesh import drop_loose, free_overlaps
 
 
 class Microraptor(Compsognathus):
 	SPECIES = "Microraptor"
 	VARIANTS = ["NightBlue", "ForestGreen", "Rust", "PaleMoss"]
-	SIZE = ((0.45, 1.05), (4.7, 5.2), (2.0, 2.3))
+	SIZE = ((0.7, 1.3), (5.2, 5.8), (2.0, 2.35))
 	# tail tip, tail, hips (5), belly, chest (7), neck, skull
-	SPINE = [(-3.27, 1.5, 0.018, 0.018, 0.018), (-2.55, 1.475, 0.03, 0.032, 0.032), (-1.8, 1.455, 0.042, 0.046, 0.048),
-		(-1.1, 1.44, 0.058, 0.066, 0.074), (-0.55, 1.435, 0.09, 0.1, 0.13), (-0.12, 1.43, 0.142, 0.128, 0.2),
-		(0.2, 1.41, 0.172, 0.14, 0.22), (0.5, 1.41, 0.186, 0.15, 0.245), (0.73, 1.475, 0.145, 0.135, 0.2),
-		(0.87, 1.6, 0.108, 0.112, 0.14), (0.955, 1.745, 0.092, 0.096, 0.106), (1.01, 1.87, 0.086, 0.086, 0.094), (1.1, 1.955, 0.08, 0.064, 0.084)]
+	SPINE = [(-3.27, 1.5, 0.018, 0.018, 0.018), (-2.55, 1.475, 0.034, 0.034, 0.034), (-1.8, 1.455, 0.055, 0.056, 0.058),
+		(-1.1, 1.44, 0.082, 0.084, 0.094), (-0.55, 1.435, 0.125, 0.122, 0.155), (-0.12, 1.43, 0.18, 0.15, 0.225),
+		(0.2, 1.41, 0.205, 0.162, 0.245), (0.5, 1.41, 0.215, 0.172, 0.268), (0.73, 1.475, 0.18, 0.162, 0.225),
+		(0.87, 1.6, 0.142, 0.142, 0.17), (0.955, 1.745, 0.118, 0.12, 0.13), (1.01, 1.87, 0.104, 0.104, 0.108), (1.1, 1.955, 0.086, 0.07, 0.088)]
 	HIND = dict(x=0.14, top=(-0.08, 1.345), knee=(0.27, 1.03), ankle=(-0.25, 0.53), ball=(-0.02, 0.06), ground=0.1, toe=0.14, soft=(0.07, 0.04, 0.03, 0.02))
-	ARM = dict(top=(0.15, 0.66, 1.41), joint=(0.3, 0.25, 1.28), foot=(0.285, 0.76, 1.09), tip=(0.305, 0.43, 0.81), soft=0.032)  # folded as a wing
+	ARM = dict(top=(0.15, 0.66, 1.41), joint=(0.34, 0.25, 1.3), foot=(0.345, 0.8, 1.2), tip=(0.36, 0.83, 0.93), soft=0.032)  # a half-folded wing, the hand hanging
 	HEAD_AT, TILT, HEAD_LONG = (1.08, 1.98), 13, 0.62
 	LIP = [(0.27, -0.064), (0.34, -0.057), (0.43, -0.052), (0.53, -0.056), (0.7, -0.062)]
 	JAW_AT = (0.065, -0.056)
@@ -37,6 +37,7 @@ class Microraptor(Compsognathus):
 	GAPE = 23
 	NOSTRILS = (0.036, 0.53, -0.008, 0.018, 0.008, 20)
 	LO, HI = (-0.6, -3.4, -0.06), (0.6, 1.78, 2.3)
+	FOREARM, FROM = 0.1, 0.6
 	TOE, HEEL, SOLE = 0.3, -0.12, 0.42
 	SNOUT_Y, SNOUT_MAX = 1.5, 0.1
 	EYE = dict(r=0.067, sink=0.76, origin=(0.005, 1.08 + 0.2 * math.cos(math.radians(13)) + 0.01 * math.sin(math.radians(13)),
@@ -44,21 +45,24 @@ class Microraptor(Compsognathus):
 	HEAD_LOOK = (0, 0.07, -0.03, 0.72)
 	NECK = dict(at=(0, 0.945, 1.73), axis=(0, 0.35, 0.93), reach=0.3)
 	GAIT = two_legs(1.36, walk=(18, 0.6, 0.72, 0.12), run=(11, 0.36, 0.82, 0.22), flee=(9, 0.3, 0.92, 0.27), track=0.02)
-	GAIT["Flee"]["back"]["paw"] = [(at, max(deg, -54)) for at, deg in GAIT["Flee"]["back"]["paw"]]  # the long toes hang less, or their claws scrape
+	# The long toes hang less, or their claws scrape.
+	GAIT["Run"]["back"]["paw"] = [(at, max(deg, -54)) for at, deg in GAIT["Run"]["back"]["paw"]]
+	GAIT["Flee"]["back"]["paw"] = [(at, max(deg, -50)) for at, deg in GAIT["Flee"]["back"]["paw"]]
+	IRIS, PUPIL = 64, 29  # the pictures: a deep amber eye that is all iris, with a large round pupil
 	SCALE = 0.0135
-	TRIS = 4700
+	TRIS, MAX_TRIS = 4300, 10500  # the feathers take 3,000
 	FACE_DETAIL = 0.4
 	CLAW = rgb(46, 42, 42)
-	# hide, back (darkest), belly, band (the broad bands over the back; `show` is how strong they are), mask, bare (hands and feet)
+	# hide, back (darkest), belly; vane and sheen: the long feathers and the shine on them; face and bare: snout and feet
 	COATS = {
-		"NightBlue": dict(hide=rgb(48, 60, 90), back=rgb(24, 29, 48), belly=rgb(140, 146, 158), band=rgb(94, 124, 164), show=0.8, mask=rgb(18, 22, 38),
-			cheek=rgb(128, 146, 172), bare=rgb(70, 76, 92), dark=rgb(14, 16, 28), lid=rgb(74, 90, 126), iris=rgb(226, 168, 52), claw=CLAW),
-		"ForestGreen": dict(hide=rgb(90, 122, 64), back=rgb(44, 66, 40), belly=rgb(196, 194, 142), band=rgb(32, 48, 34), show=0.85, mask=rgb(28, 42, 30),
-			cheek=rgb(176, 180, 118), bare=rgb(92, 96, 62), dark=rgb(22, 30, 20), lid=rgb(96, 118, 68), iris=rgb(222, 132, 40), claw=CLAW),
-		"Rust": dict(hide=rgb(168, 84, 44), back=rgb(104, 46, 30), belly=rgb(232, 204, 160), band=rgb(70, 34, 28), show=0.85, mask=rgb(56, 30, 26),
-			cheek=rgb(226, 186, 134), bare=rgb(122, 78, 54), dark=rgb(44, 22, 18), lid=rgb(146, 78, 48), iris=rgb(230, 178, 60), claw=CLAW),
-		"PaleMoss": dict(hide=rgb(174, 176, 112), back=rgb(110, 122, 72), belly=rgb(232, 226, 184), band=rgb(76, 90, 54), show=0.85, emboss=0.32, mask=rgb(52, 62, 42),
-			cheek=rgb(224, 222, 184), bare=rgb(150, 146, 110), dark=rgb(56, 60, 42), lid=rgb(128, 138, 90), iris=rgb(190, 104, 40), claw=CLAW),
+		"NightBlue": dict(hide=rgb(38, 42, 56), back=rgb(18, 20, 30), belly=rgb(58, 60, 74), vane=rgb(20, 22, 32), sheen=rgb(48, 88, 172), shaft=rgb(86, 98, 128),
+			face=rgb(64, 60, 62), bare=rgb(44, 42, 46), dark=rgb(10, 10, 16), lid=rgb(70, 74, 92), iris=rgb(168, 82, 24), inner=rgb(226, 132, 48), claw=CLAW),
+		"ForestGreen": dict(hide=rgb(38, 62, 44), back=rgb(16, 32, 24), belly=rgb(98, 112, 72), vane=rgb(24, 46, 34), sheen=rgb(36, 146, 92), shaft=rgb(104, 128, 92),
+			face=rgb(70, 72, 58), bare=rgb(56, 56, 46), dark=rgb(10, 18, 12), lid=rgb(76, 96, 66), iris=rgb(196, 104, 28), inner=rgb(240, 168, 84), claw=CLAW),
+		"Rust": dict(hide=rgb(146, 70, 36), back=rgb(86, 38, 24), belly=rgb(206, 154, 100), vane=rgb(74, 36, 28), sheen=rgb(214, 104, 46), shaft=rgb(190, 120, 76),
+			face=rgb(92, 62, 50), bare=rgb(74, 54, 46), dark=rgb(30, 16, 14), lid=rgb(132, 74, 48), iris=rgb(150, 70, 22), inner=rgb(222, 128, 44), claw=CLAW),
+		"PaleMoss": dict(hide=rgb(150, 154, 100), back=rgb(96, 106, 66), belly=rgb(222, 216, 176), vane=rgb(92, 102, 66), sheen=rgb(190, 200, 124), shaft=rgb(206, 204, 158),
+			face=rgb(104, 100, 80), bare=rgb(98, 92, 74), dark=rgb(38, 42, 28), lid=rgb(128, 136, 92), iris=rgb(206, 112, 40), inner=rgb(246, 190, 120), claw=CLAW),
 	}
 	M = dict(look=30, quick=True, sway=0.015, tail=3, breath=0.8,
 		walk=dict(bob=0.018, roll=1.6, yaw=3.5, sway=0.012, neck=0, pump=6, tail=2.5, arm=0, fore=0),
@@ -67,15 +71,15 @@ class Microraptor(Compsognathus):
 		graze=dict(hips=-32, chest=-6, neck=-66, head=26, crouch=0.2, bites=4, up=0.12),
 		startle=dict(jump=0.28, crouch=0.1, pitch=10, neck=12, jaw=0.8),
 		struggle=dict(back=0.06, crouch=0.08, pitch=7, thrash=16, step=0.12, tail=5))
-	TUCK = (14, 13, 0, 20)  # Graze: how far the arms turn out, swing forward and fold
+	TUCK = (30, 36, 4, 10)  # Graze: the wings
 	STIFF = (0.46, 0.3, 0.1, 0.06, 0.04, 0.04)  # how the tail's bending is shared out: it swings from its root, as a rod
 
 	# -- anatomy --
 	def shape(self):
-		self.hind_leg((0.18, 0.102), 0.104, (0.086, 0.06), (0.063, 0.054), flat=0.66, k=0.13, lean=0.055)
-		self.arm_parts((0.078, 0.05), (0.052, 0.034), k=0.07)
+		self.hind_leg((0.215, 0.13), 0.13, (0.105, 0.06), (0.06, 0.052), flat=0.66, k=0.13, lean=0.055)
+		self.arm_parts((0.1, 0.066), (0.066, 0.042), k=0.07)
 		# The third and fourth toe carry it; the second, on the inside, is lifted.
-		self.toes("B", [(4, 0.265), (30, 0.23)], (0.043, 0.03), k=0.022, claw=(0.056, 0.018))
+		self.toes("B", [(4, 0.265), (30, 0.23)], (0.043, 0.03), k=0.022, claw=(0.09, 0.024))
 		for s, sx in SIDES.items():
 			w, x = self.leg_w("B" + s), sx * self.HIND["x"]
 			self.sickle(s, x, sx, w)
@@ -111,22 +115,104 @@ class Microraptor(Compsognathus):
 		self.spike("clawsickle" + s, pts, (0.021, 0.022, 0.018, 0.011), f"LegB{s}_Hoof", paint, 8, flat=((1, 0, 0), 0.7))
 
 	def fingers(self, s, at, along):
-		"""Three long fingers side by side in the plane of the palm, which faces inwards: a short strong first on the leading edge
-		(in front and below while the arm is folded), a long second, a slimmer third. Each bends down a little and ends in a hooked claw."""
+		"""No fingers: three hooked claws straight from the bend of the wing."""
 		lead = np.array([0, along[2], -along[1]]) * -1
-		bend = unit(np.array([0, 0, -1.0]) + along[2] * along)
-		for i, (long, off, r) in enumerate(((0.15, 0.028, 0.0205), (0.27, 0.0, 0.0205), (0.215, -0.026, 0.0175))):
-			root = at - along * 0.03 + lead * off
-			spread = unit(along + lead * off * 6)
-			pts = [root + spread * long * t + bend * 0.12 * long * t * t for t in (0, 0.4, 0.75, 1.0, 1.1)]
-			self.spike(f"finger{s}{i}", pts, (r * 0.7, r, r * 0.95, r * 0.88), f"LegF{s}_Hoof", self.bare, n=7)
-			self.claw(f"clawF{s}{i}", pts[3], unit(pts[3] - pts[2]) + bend * 0.2, 0.085 if i < 2 else 0.07, r * 0.82, f"LegF{s}_Hoof", droop=0.75, n=6)
+		for i, (long, off) in enumerate(((0.12, 0.03), (0.135, 0.0), (0.11, -0.028))):
+			self.claw(f"clawF{s}{i}", at + along * 0.01 + lead * off, unit(along + lead * (0.35 + off * 9)), long, 0.021, f"LegF{s}_Hoof", droop=0.6, n=6)
+
+	# -- feathers --
+	def feather(self, name, root, d, long, wide, face, bone, sag=0.0, show=1.0, small=False):
+		"""A broad blade with a round tip, ridged along its shaft. d: the way it points; face: the way its upper side looks;
+		sag: how far its tip bends away from there."""
+		root, d = np.asarray(root, float), unit(np.asarray(d, float))
+		side = unit(np.cross(face, d))
+		face = np.cross(d, side)
+		at = lambda t: root + d * long * t - face * sag * long * t * t
+		V, F = [], []
+		rings = ((0.0, 0.4), (0.5, 1.0), (0.9, 0.62)) if small else ((0.0, 0.3), (0.3, 0.85), (0.68, 1.0), (0.92, 0.58))
+		for t, w in rings:
+			high = 0.0065 * (1 - 0.5 * t)
+			V += [at(t) + side * wide * w, at(t) + face * high, at(t) - side * wide * w, at(t) - face * high]
+		V.append(at(1.0))
+		n = len(rings)
+		F += [(4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j) for i in range(n - 1) for j in range(4)]
+		F += [(4 * n - 4 + j, 4 * n - 4 + (j + 1) % 4, 4 * n) for j in range(4)] + [(3, 2, 1, 0)]
+		own = math.sin(len(self.pieces) * 12.9898) * 0.5  # a shade of its own
+
+		def paint(P, N, C):
+			t = np.clip((P - root) @ d / long, 0, 1)
+			x = (P - root) @ side
+			v = np.abs(x) / (wide * np.interp(t, [q[0] for q in rings] + [1], [q[1] for q in rings] + [0.15]))
+			soft = fbm(P, 7, 3, 9) - 0.5
+			col = mix(np.tile(C["vane"], (len(P), 1)), C["back"], 0.5 * smoothstep(0.35, 0.0, t))
+			# The shine lies on the outer part of the vane, strongest towards the tip.
+			shine = smoothstep(0.3, 0.95, t + 0.5 * soft) * smoothstep(1.02, 0.7, v) * (0.55 + 0.45 * smoothstep(-0.1, 0.5, N @ face))
+			col = mix(col, C["sheen"], show * (0.34 + 0.3 * own) * shine)
+			barb = np.sin((t * long - 0.8 * np.abs(x)) * 300 + 5 * soft)  # fine barbs, slanting to the tip
+			col = col * (1 + 0.1 * own + 0.07 * barb + 0.25 * soft)[:, None]
+			col = mix(col, C["shaft"], 0.6 * smoothstep(0.0065, 0.003, np.abs(x)) * smoothstep(1.0, 0.8, t))
+			col = mix(col, C["dark"], 0.55 * smoothstep(0.78, 1.0, v))
+			return col * (0.86 + 0.2 * smoothstep(-0.4, 0.8, N[:, 2]))[:, None]
+		self.piece(name, V, F, bone, paint, 0.9, root)
+
+	def plumes(self):
+		"""Four wings and the frond on the tail."""
+		for s, sx in SIDES.items():
+			E, W, T = (np.array(self.ARM[n]) * (sx, 1, 1) for n in ("joint", "foot", "tip"))
+			K, A, B = (np.array((sx * self.HIND["x"], *self.HIND[n])) for n in ("knee", "ankle", "ball"))
+			out = np.array([sx, 0, 0.0])
+			way = lambda deg, x: np.array([sx * x, -math.cos(math.radians(deg)), -math.sin(math.radians(deg))])
+			# Arm: seven feathers on the forearm, six long ones on the hand, a shorter row over their roots.
+			lo, ha = f"LegF{s}_Lower", f"LegF{s}_Hoof"
+			for i in range(7):
+				q = i / 6
+				self.feather(f"plumeA{s}{i}", E + (W - E) * (0.04 + 0.84 * q) + out * 0.003 * i, way(26 + 26 * q, 0.1 + 0.04 * q), 0.5 + 0.22 * q, 0.052, out, lo, 0.05)
+			for i in range(6):
+				q = i / 5
+				w = {lo: 0.4 - 0.4 * q, ha: 0.6 + 0.4 * q} if i < 3 else ha
+				self.feather(f"plumeH{s}{i}", W + (T - W) * (0.02 + 0.62 * q) + out * (0.021 + 0.003 * i), way(54 + 17 * q, 0.14), 0.76 + 0.08 * math.sin(math.pi * q) - 0.08 * q, 0.047, out, w, 0.07)
+			for i in range(6):
+				q = i / 5
+				on = E + (W - E) * 1.15 * q if i < 5 else W + (T - W) * 0.3
+				self.feather(f"plumeC{s}{i}", on + out * (0.03 + 0.003 * i) + (0, 0, 0.015), way(24 + 30 * q, 0.1), 0.3 + 0.06 * q, 0.058, out, lo if i < 5 else ha, 0.03, 0.25, True)
+			# Leg: a wing from the calf down to the middle of the foot.
+			lo, ho = f"LegB{s}_Lower", f"LegB{s}_Hock"
+			for i in range(8):
+				q = i / 7
+				self.feather(f"plumeL{s}{i}", K + (A - K) * (0.16 + 0.8 * q) + out * (0.03 + 0.003 * i), way(8 + 9 * q, 0.26), 0.46 + 0.14 * q, 0.053, out, lo, 0.06)
+			for i in range(4):
+				q = i / 3
+				self.feather(f"plumeM{s}{i}", A + (B - A) * (0.05 + 0.4 * q) + out * (0.054 + 0.003 * i), way(21 + 8 * q, 0.26), 0.58 - 0.27 * q, 0.049, out, ho, 0.05)
+			for i in range(5):
+				q = i / 4
+				self.feather(f"plumeD{s}{i}", K + (A - K) * (0.12 + 0.78 * q) + out * (0.06 + 0.003 * i), way(10 + 10 * q, 0.2), 0.3 + 0.04 * q, 0.06, out, lo, 0.03, 0.25, True)
+		# The tail: pairs that grow longer towards the tip, together the shape of a leaf.
+		n = 9
+		for i in range(n + 1):
+			q = i / n
+			c = self.trunk.point(2.05 * (1 - q) + 0.02)
+			w = {b: float(v[0]) for b, v in self.axis_w(np.array([c])).items() if v[0] > 0.02}
+			for sx in (-1, 1):
+				turn = math.radians(26 - 14 * q) * sx
+				d = (math.sin(turn), -math.cos(turn), 0.03 - 0.75 * abs(math.sin(turn)))  # the two sides slope like a roof: seen from every side
+				self.feather(f"plumeT{sx}{i}", np.array(c) + (sx * 0.012, 0, 0.004 * (i % 2) + 0.012 * q), d, 0.34 + 0.27 * math.sin(math.pi * min(1, 0.1 + 0.5 * q)), 0.058, (0.8 * sx, 0, 1), w, 0.0)
+		# Loose plumes down the nape: a ragged outline.
+		for i in range(6):
+			q = i / 5
+			c = np.array(self.trunk.point(11.3 - 3.0 * q))
+			w = {b: float(v[0]) for b, v in self.axis_w(c[None]).items() if v[0] > 0.02}
+			self.feather(f"plumeN{i}", c + unit(np.array((0, -0.9 + 0.35 * q, 0.35 + 0.5 * q))) * 0.085, (0, -0.5 - 0.35 * q, -0.75 + 0.35 * q), 0.19, 0.06, (0, -0.7, 0.6), w, -0.1, 0.2, True)
 
 	def extras(self):
+		self.plumes()
 		up = lambda q: 0.02 * (1 - 0.35 * q)
 		self.teeth(True, [0.32, 0.46, 0.6, 0.73, 0.84, 0.93], up, 0.005, inset=0.013, lean=0.3, n=4)
 		self.teeth(False, [0.4, 0.54, 0.67, 0.79, 0.9], 0.013, 0.0044, inset=0.0135, lean=0.25, n=4)
 		self.tongue(0.26, 0.5, 0.024)
+
+	def unwrap(self, ob):
+		super().unwrap(ob)
+		free_overlaps(self, ob)
 
 	def body_mesh(self):
 		return drop_loose(self, super().body_mesh())
@@ -146,80 +232,89 @@ class Microraptor(Compsognathus):
 		return np.maximum(super().limbness(P, region), (region == "arm") * smoothstep(0.1, 0.06, d))
 
 	def paint(self, P, N, region, variant):
-		"""The skin round the eye takes the mask's colour, not the lid's: no pale ring. A pale hide needs less relief."""
-		C = self.COATS[variant]
-		C.setdefault("rim", C["mask"])
-		self.EMBOSS = C.get("emboss", 0.5)
+		self.COATS[variant].setdefault("rim", self.COATS[variant]["dark"])
 		return super().paint(P, N, region, variant)
+
+	def bald(self, P, region):
+		"""1 on the bare hide: snout, hands and feet."""
+		def f():
+			a, b = self.head_ab(P)
+			ragged = 0.05 * (fbm(P, 9, 3, 5) - 0.5)
+			snout = smoothstep(0.23, 0.3, a + 0.45 * np.minimum(-b, 0.06) + ragged) * (np.isin(region, ["head", "jaw"]) & self.in_face(P))
+			feet = smoothstep(0.44, 0.36, P[:, 2] + 2 * ragged) * np.isin(region, ["leg", "foot"])
+			hand = smoothstep(1.12, 1.05, P[:, 2] + ragged) * (region == "arm") * (P[:, 1] > 0.6)
+			return np.maximum(np.maximum(snout, feet), hand)
+		return self.once("bald", P, f)
+
+	def hide(self, P, N, region, C, col):
+		"""Plumage: soft tufts that lie along the body in ragged, overlapping layers. Scales only where it is bald."""
+		skin = super().hide(P, N, region, C, col)
+
+		def f():
+			U, A, _ = self.lie(P, region)
+			A = A - (A * N).sum(1, keepdims=True) * N
+			A = A / np.maximum(_len(A), 1e-3)[:, None]
+			hair = sum(fbm(P + A * 0.009 * k, 75, 2, 6) for k in range(-4, 5)) / 9 - 0.5
+			tuft = sum(fbm(P + A * 0.016 * k, 26, 2, 7) for k in range(-3, 4)) / 7 - 0.5
+			layer = (U / 0.12 + 7 * tuft + 1.2 * (fbm(P, 6, 2, 8) - 0.5)) % 1.0
+			return hair / hair.std(), tuft / tuft.std(), layer
+		hair, tuft, layer = self.once("plumage", P, f)
+		tip = smoothstep(0.0, 0.25, layer) * smoothstep(1.0, 0.55, layer)
+		down = col * (1 + 0.11 * np.clip(hair, -2, 2) + 0.1 * np.clip(tuft, -2, 2) + 0.2 * (tip - 0.5))[:, None]
+		down = mix(down, C["sheen"], 0.13 * tip * smoothstep(0.2, 1.4, tuft + 0.4 * hair) * smoothstep(-0.2, 0.5, N[:, 2]))
+		return np.clip(mix(down, skin, self.bald(P, region)), 0, 1)
 
 	def pattern(self, P, N, region, C):
 		s, h = self.along(P)
-		fine = self.once("fine", P, lambda: fbm(P, 15, 3, 4) - 0.5)
 		wob = self.once("wob", P, lambda: fbm(P, 3.0, 3, 1) - 0.5)
 		a, b = self.head_ab(P)
-		trunk = np.isin(region, ["torso", "head", "jaw"])
-		n = len(P)
 		k = smoothstep(-0.03, 0.14, a) * (np.isin(region, ["head", "jaw"]) | (a > 0) & self.in_face(P))
 		hh = h * (1 - k) + k * (b + 0.01) / 0.09  # the shading runs on from the neck to the head without a seam
 		limb = self.limbness(P, region)
 		inner = N[:, 0] * np.sign(P[:, 0])
-		col = np.tile(C["hide"], (n, 1))
-		up = smoothstep(0.1, 0.9, hh + 0.6 * wob + 0.5 * fine) * (1 - limb) + 0.35 * smoothstep(-0.1, 0.8, N[:, 2]) * limb
-		low = smoothstep(-0.25, -0.8, hh + 0.5 * wob + 0.5 * fine) * (1 - limb) + 0.6 * smoothstep(0.3, -0.7, inner + 0.5 * fine) * limb
-		col = mix(col, C["back"], up)
-		col = mix(col, C["belly"], low)
-		# Broad bands that lean back as they run down the flanks and close round the tail; none on the head.
-		L = s * self.trunk.L[-1]
-		neck = self.trunk.length(9.5)
-		lean = L + 0.16 * np.clip(h, -1, 1) + 0.16 * wob + 0.05 * fine
-		wide = bands(lean, 0.44, 0.44, 0.3) * smoothstep(neck + 0.12, neck - 0.1, L)
-		# On the trunk the bands fade above the belly.
-		wide *= np.where(L > self.trunk.length(4.3), smoothstep(-0.75, -0.05, h + 0.4 * wob), 1.0)
-		col = mix(col, C["band"], C["show"] * wide * trunk * (1 - limb))
-		# The thigh takes two fainter bars of the same colour.
-		bar = bands(P[:, 2] + 0.35 * P[:, 1] + 0.12 * wob + 0.04 * fine, 0.3, 0.42, 0.3) * smoothstep(0.55, 0.75, P[:, 2]) * np.isin(region, ["leg"])
-		col = mix(col, C["band"], 0.45 * bar * limb * smoothstep(-0.2, 0.5, inner))
-		# A dark mask from the snout through the eye to the nape, over a pale cheek and throat.
-		line = b - 0.02 - 0.06 * (0.19 - a)
-		cheek = smoothstep(-0.028, -0.055, line + 0.03 * fine) * (trunk & self.in_face(P)) * smoothstep(-0.03, 0.16, a)
-		col = mix(col, C["cheek"], 0.8 * cheek)
-		mask = np.exp(-(np.abs(line) / 0.045) ** 3) * smoothstep(0.5, 0.33, a + 0.1 * fine) * smoothstep(-0.12, 0.04, a) * trunk
-		col = mix(col, C["mask"], 0.7 * mask)
-		# Shins, feet and hands.
-		col = mix(col, C["bare"], 0.85 * np.isin(region, ["leg", "foot"]) * smoothstep(0.8, 0.45, P[:, 2] + 0.1 * fine))
-		col = mix(col, C["bare"], 0.8 * (region == "arm") * smoothstep(0.62, 0.85, P[:, 1] + 0.1 * fine) * limb)
-		col = mix(col, C["mask"], 0.35 * smoothstep(0.4, 0.05, P[:, 2]) * np.isin(region, ["leg", "foot"]))
-		return col * (1 + 0.2 * wob)[:, None]
+		col = np.tile(C["hide"], (len(P), 1))
+		col = mix(col, C["back"], smoothstep(0.0, 0.9, hh + 0.8 * wob) * (1 - limb) + 0.4 * limb)
+		col = mix(col, C["belly"], smoothstep(-0.3, -0.9, hh + 0.6 * wob) * (1 - limb) + 0.35 * smoothstep(0.2, -0.7, inner) * limb)
+		# A gloss of the shining colour over shoulders and back.
+		s0 = self.once("gloss", P, lambda: smoothstep(0.45, 0.75, fbm(P, 2.2, 3, 12)))
+		col = mix(col, C["sheen"], 0.16 * s0 * smoothstep(-0.2, 0.6, h))
+		skin = np.where(np.isin(region, ["head", "jaw"])[:, None], C["face"], C["bare"]) * (1 + 0.35 * wob)[:, None]
+		skin = mix(skin, C["dark"], 0.4 * smoothstep(0.02, 0.07, b) * np.isin(region, ["head"]))
+		return mix(col, skin, self.bald(P, region))
 
 	# -- motion --
 	def act(self, A, T, clip, t, f):
 		s = lambda n, ph=0.0: math.sin(TAU * (n * t + ph))
-		if clip == "Idle":  # a dip of the head at each look; the hands close once; a low chirp
-			A["Head"][0] += spline(f, [(0, 0), (12, 0), (15, -9), (18, 0), (46, 0), (49, -11), (53, 0), (72, 0)])
-			A["Jaw"][0] = -7 * spline(f, [(0, 0), (31, 0), (33, 1), (35, 0.2), (37, 1), (40, 0), (72, 0)])
-			lift = spline(f, [(0, 0), (30, 0), (36, 1), (44, 1), (52, 0), (72, 0)])
-			for q in SIDES:
-				A[f"LegF{q}_Lower"][0] += 7 * lift
-				A[f"LegF{q}_Hoof"][0] -= 12 * lift
-		elif clip == "Graze":  # shakes each morsel before it swallows
-			u = (t * self.M["graze"]["bites"]) % 1.0
-			A["Head"][1] += 11 * spline(u, [(0, 0), (0.5, 0), (0.6, 1), (0.7, -1), (0.8, 0.6), (0.9, 0), (1, 0)])
-			A["Tail1"][0] += 8
-			for q, sx in SIDES.items():  # the long hands tuck up, clear of the ground and of the ribs
-				out, up, fore, hand = self.TUCK
+		def wings(out, up=0.0, fore=0.0, hand=0.0):
+			"""Both arms: lifted to the side, swung forward, and the two folds opened, in degrees."""
+			for q, sx in SIDES.items():
 				A[f"LegF{q}_Upper"][2] -= out * sx
 				A[f"LegF{q}_Upper"][0] += up
 				A[f"LegF{q}_Lower"][0] += fore
 				A[f"LegF{q}_Hoof"][0] += hand
-		elif clip == "Startle":  # throws its arms open like wings while it is in the air
-			wing = spline(f, [(0, 0), (6, 0), (11, 1), (15, 1), (20, 0.1), (24, 0), (33, 0)])
-			for q, sx in SIDES.items():
-				A[f"LegF{q}_Upper"][2] -= 30 * sx * wing
-				A[f"LegF{q}_Lower"][0] -= 6 * wing
-				A[f"LegF{q}_Hoof"][0] += 50 * wing
-		elif clip in ("Run", "Flee"):  # hands held closer to the breast
-			for q in SIDES:
-				A[f"LegF{q}_Hoof"][0] -= 8
+		if clip == "Idle":  # a dip of the head at each look; it shakes its wings out once and folds them again
+			A["Head"][0] += spline(f, [(0, 0), (12, 0), (15, -9), (18, 0), (46, 0), (49, -11), (53, 0), (72, 0)])
+			A["Jaw"][0] = -7 * spline(f, [(0, 0), (31, 0), (33, 1), (35, 0.2), (37, 1), (40, 0), (72, 0)])
+			lift = spline(f, [(0, 0), (28, 0), (34, 1), (37, 0.75), (40, 1), (43, 0.75), (46, 0.9), (56, 0), (72, 0)])
+			wings(26 * lift + 1.5 * (1 - s(1, 0.25)), 0, 5 * lift, 8 * lift)
+		elif clip == "Walk":
+			wings(3 + 2 * s(2))
+		elif clip == "Graze":  # shakes each morsel before it swallows, the wings held up and back out of the way
+			u = (t * self.M["graze"]["bites"]) % 1.0
+			A["Head"][1] += 11 * spline(u, [(0, 0), (0.5, 0), (0.6, 1), (0.7, -1), (0.8, 0.6), (0.9, 0), (1, 0)])
+			A["Tail1"][0] += 8
+			wings(*self.TUCK)
+		elif clip == "Startle":  # throws all its wings open while it is in the air
+			wing = spline(f, [(0, 0), (6, -0.05), (11, 1), (14, 0.85), (17, 1), (22, 0.3), (27, 0.1), (33, 0)])
+			wings(58 * wing, 8 * wing, 14 * wing, 16 * wing)
+		elif clip == "Run":  # wings half open, for balance
+			wings(24 + 5 * s(2), 0, 4)
+		elif clip == "Flee":  # flaps as it goes
+			wings(42 + 17 * s(1), 4 * s(1, 0.25), 6)
+		elif clip == "Struggle":
+			wings(38 + 24 * s(3), 6 * s(3, 0.2), 5)
+		elif clip == "Exhausted":
+			wings(16 + 3 * s(2), 6)
 		for k in (0, 1):
 			total = sum(A[f"Tail{i + 1}"][k] for i in range(6))
 			for i, share in enumerate(self.STIFF):

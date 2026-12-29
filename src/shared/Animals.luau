@@ -832,7 +832,7 @@ Animals.SPECIES = {
 		yawOffset = 0,
 		stats = { speed = 472, strength = 450 },
 		eyes = { left = Vector3.new(-0.119, 0.251, 0.08), right = Vector3.new(0.119, 0.251, 0.08), radius = 0.067, restLeft = Vector3.new(-0.119, 0.061, -0.256), restRight = Vector3.new(0.119, 0.061, -0.256) },
-		neck = { centre = Vector3.new(0, -0.067, -0.165), axis = Vector3.new(0, 0.283, 0.959), radius = 0.118, noose = 0.130, restCentre = Vector3.new(0, -0.16, 0.079), restAxis = Vector3.new(0, 0.936, -0.352), base = { bone = "Neck", restCentre = Vector3.new(-0.000, 0.051, -0.140), restAxis = Vector3.new(0.000, 0.636, -0.772), noose = 0.167, wide = 0.83, head = Vector3.new(0.000, -0.024, -0.403), headRadius = 0.209, land = 1.5 } },
+		neck = { centre = Vector3.new(0, -0.066, -0.165), axis = Vector3.new(0, 0.283, 0.959), radius = 0.137, noose = 0.150, restCentre = Vector3.new(0, -0.16, 0.078), restAxis = Vector3.new(0, 0.936, -0.352), base = { bone = "Neck", restCentre = Vector3.new(-0.000, 0.062, -0.131), restAxis = Vector3.new(0.000, 0.636, -0.772), noose = 0.180, head = Vector3.new(-0.000, -0.024, -0.403), headRadius = 0.209, land = 1.2 } },
 		clipIds = {},
 	},
 	Psittacosaurus = {
@@ -875,8 +875,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 452, strength = 495 },
-		eyes = { left = Vector3.new(-0.921, 0.509, 0.054), right = Vector3.new(0.921, 0.509, 0.054), radius = 0.16, restLeft = Vector3.new(-0.921, 0.054, -0.509), restRight = Vector3.new(0.921, 0.054, -0.509) },
-		neck = { centre = Vector3.new(0, 0.07, -0.039), axis = Vector3.new(0, 1, 0), radius = 0.776, noose = 0.775, across = true, wide = 0.50, restCentre = Vector3.new(0, -0.039, -0.07), restAxis = Vector3.new(0, 0, -1) },
+		eyes = { left = Vector3.new(-0.914, 0.516, 0.052), right = Vector3.new(0.914, 0.516, 0.052), radius = 0.16, restLeft = Vector3.new(-0.914, 0.052, -0.516), restRight = Vector3.new(0.914, 0.052, -0.516) },
+		neck = { centre = Vector3.new(0, 0.07, -0.039), axis = Vector3.new(0, 1, 0), radius = 0.776, noose = 0.773, across = true, wide = 0.50, restCentre = Vector3.new(0, -0.039, -0.07), restAxis = Vector3.new(0, 0, -1) },
 		clipIds = {},
 	},
 	-- World 2, zone 5 (Crystal Caverns)

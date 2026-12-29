@@ -58,11 +58,11 @@ PITCH = np.interp(_U, [0, 0.06, 0.25, 0.6, 1], [0.5, 0.54, 0.65, 0.63, 0.42])
 PITCH *= (5.42 + 5.92) / PITCH.sum()
 Y_PLATE = 5.42 - np.cumsum(PITCH) + PITCH / 2
 _c = lambda *p: np.array([spline(u, p) for u in _U])
-WIDTH = _c((0, 0.92), (0.053, 1.2), (0.16, 1.4), (0.33, 1.5), (0.55, 1.42), (0.76, 1.16), (0.9, 0.88), (0.95, 0.74), (1, 0.46))
-TOP = _c((0, 1.32), (0.06, 1.42), (0.2, 1.53), (0.45, 1.56), (0.7, 1.42), (0.9, 1.12), (1, 0.93))
-DROP = _c((0, 0.44), (0.1, 0.62), (0.3, 0.7), (0.6, 0.66), (0.85, 0.44), (1, 0.2))  # from the crown to the tips
-SWEEP = _c((0, 0.02), (0.06, 0.16), (0.2, 0.26), (0.5, 0.3), (0.75, 0.3), (0.9, 0.2), (0.95, 0.14), (1, 0.0))  # how far back the tips point
-COLS = np.array([0, 0.25, 0.43, 0.52, 0.64, 0.78, 0.89, 0.965, 1.0])
+WIDTH = _c((0, 1.2), (0.053, 1.66), (0.16, 1.96), (0.33, 2.08), (0.55, 2.0), (0.76, 1.62), (0.9, 1.12), (0.95, 0.86), (1, 0.42))
+TOP = _c((0, 1.305), (0.06, 1.44), (0.2, 1.53), (0.45, 1.56), (0.7, 1.42), (0.9, 1.12), (1, 0.93))
+DROP = _c((0, 0.72), (0.053, 0.98), (0.12, 1.12), (0.3, 1.24), (0.6, 1.2), (0.85, 0.82), (1, 0.3))  # from the crown to the tips, which hang low over the feet
+SWEEP = _c((0, 0.08), (0.06, 0.3), (0.2, 0.5), (0.5, 0.56), (0.75, 0.56), (0.9, 0.44), (0.95, 0.34), (1, 0.0))  # how far back the tips point
+COLS = np.array([0, 0.22, 0.36, 0.43, 0.5, 0.66, 0.82, 0.93, 1.0])
 COLS = np.concatenate([-COLS[:0:-1], COLS])
 THICK = 0.075
 
@@ -74,28 +74,26 @@ def plate_edges(k, a):
 	p, y, sw = PITCH[k], Y_PLATE[k], SWEEP[k]
 	t = np.clip((a - 0.5) / 0.5, 0, 1)
 	tail, collar = k == N_PLATES - 1, k == 0
-	blunt = 0.22 * smoothstep(9, 16, k)  # the lobes get rounder towards the tail
-	# The middle lobe bulges back a little, a shallow notch at the fold, then the side lobe swings back to a round tip.
-	rear = y - 0.62 * p - sw * t ** 1.6 - 0.07 * p * (1 - np.clip(a / 0.5, 0, 1) ** 2) + (0.22 + blunt) * p * (1 - np.sqrt(1 - np.clip((a - 0.6) / 0.4, 0, 1) ** 2.4))
-	tip = y - (0.28 - blunt) * p - sw  # where the front edge comes down to
+	# The middle lobe bulges back a little, a shallow notch at the ridge, then the side lobe sweeps back to a hooked point.
+	rear = y - 0.62 * p - sw * t ** 1.9 - 0.07 * p * (1 - np.clip(a / 0.5, 0, 1) ** 2)
+	tip = y - 0.62 * p - sw + 0.05  # where the front edge comes down to
 	front = y + 0.62 * p
-	front = front - (front - tip) * (1 - np.sqrt(np.clip(1 - t ** 2.3, 0, 1)))
-	r = np.sqrt(np.clip(1 - np.minimum(a, 1) ** 2, 0, 1))
-	rear = np.where(tail, y + 0.12 * p - 0.87 * p * r, rear)  # rounded
+	front = front - (front - tip) * (1 - (1 - np.minimum(t, 1) ** 2.1) ** 0.62)
+	# The last plate is a broad spine.
+	rear = np.where(tail, y + 0.1 * p - 1.7 * p * (1 - np.minimum(a, 1)) ** 0.8, rear)
 	front = np.where(tail, y + 0.62 * p - 0.3 * p * a ** 4, front)
-	rear = np.where(collar, rear + 0.08 * p * t ** 2.2, rear)
 	front = np.where(collar, np.minimum(front, y + 0.5 * p), front)
 	return front, rear
 
 
 def plate_top(k, a):
-	"""Height of plate k's middle line at the share a of its width: a raised middle lobe, a fold, and side lobes."""
+	"""Height of plate k's middle line at the share a of its width: a raised middle lobe, a hard ridge on each side of it, and side lobes."""
 	d = DROP[k]
 	t = np.clip((a - 0.5) / 0.5, 0, 1)
 	mid = 0.27 * d * (np.minimum(a, 0.5) / 0.5) ** 2.2
 	side = 0.73 * d * (0.42 * t + 0.58 * t ** 2)
-	fold = 0.04 * np.exp(-((a - 0.5) / 0.075) ** 2) * (k < N_PLATES - 1)
-	return TOP[k] - mid - side - fold
+	ridge = 0.06 * np.exp(-((a - 0.43) / 0.055) ** 2) * (k < N_PLATES - 1)
+	return TOP[k] - mid - side + ridge
 
 
 def plate_slope(k, a):
@@ -174,19 +172,19 @@ class Arthropleura(Z8.Zone8Animal):
 	LEGS = {}  # not the four-legged kind: see `feet`
 	VOXEL = 0.022
 	TRIS = 1040  # the head
-	LO, HI = (-1.6, -6.4, -0.05), (1.6, 7.1, 1.7)
-	SIZE = ((2.8, 3.2), (12.5, 13.6), (1.4, 1.75))
+	LO, HI = (-2.2, -6.9, -0.05), (2.2, 7.8, 1.7)
+	SIZE = ((3.9, 4.4), (12.5, 14.8), (1.4, 1.75))
 	TEX_RES, MAX_TRIS, MAX_KB = 2048, 9200, 7168
 	START_AIR = -0.05  # rears up, but its back legs stay down
 	SNOUT_Y, SNOUT_MAX = Y_HEAD + 0.6, 0.25
 	EYE = dict(r=0.16)
-	LID_KIT = dict(cover=0.51, rise=0.25, angry=8)
+	LID_KIT = dict(cover=0.51, rise=0.25, angry=14)
 	HEAD_LOOK = (0, 0.05, -0.1, 2.6)
 	H0 = np.array([0, Y_HEAD, AXIS])
 	NECK = dict(at=(0, Y_HEAD + 0.07, AXIS), axis=(0, 1, 0), reach=1.5)
 
 	def make_eye(self, sx):
-		f = Z.unit((sx * 0.76, 0.74, 0.12))
+		f = Z.unit((sx * 0.7, 0.8, 0.1))
 		u = Z.unit(np.array([0, 0, 1.0]) - f[2] * f)
 		c = self.H0 + np.array([sx * 0.83, 0.42, 0.04])
 		return dict(sx=sx, c=c, r=self.EYE["r"], f=f, u=u, s=np.cross(f, u))
@@ -207,7 +205,7 @@ class Arthropleura(Z8.Zone8Animal):
 			p = h + np.array(self.ANTENNA) * [sx, 1, 1]
 			B["Antenna" + s] = (tuple(p[0]), tuple(p[3]), "Head")
 			B["Antenna" + s + "2"] = (tuple(p[3]), tuple(p[-1]), "Antenna" + s)
-			B["Mandible" + s] = (tuple(h + [sx * 0.29, 0.28, -0.32]), tuple(h + [sx * 0.2, 0.5, -0.5]), "Head")
+			B["Mandible" + s] = (tuple(h + [sx * 0.32, 0.3, -0.32]), tuple(h + [sx * 0.42, 0.75, -0.42]), "Head")
 			self.feelers[s] = p
 		for k in LEGS_OF:
 			for s, sx in Z.SIDES.items():
@@ -218,15 +216,15 @@ class Arthropleura(Z8.Zone8Animal):
 				self.feet[f"Leg{s}{k}"] = dict(k=k, sx=sx, hip=Vector(pts[0]), foot=Vector((pts[-1][0], pts[-1][1], 0)), parent=par)
 		return B
 
-	# Right antenna from the Head joint: out, up a little, then bent down and forwards; seven segments.
-	ANTENNA = [(0.36, 0.72, -0.15), (0.5, 0.9, -0.16), (0.63, 1.05, -0.16), (0.75, 1.2, -0.18), (0.85, 1.34, -0.22), (0.92, 1.46, -0.29), (0.96, 1.56, -0.37), (0.97, 1.63, -0.46)]
+	# Right antenna from the Head joint: out and up in a long arch, the tips bent down; seven segments.
+	ANTENNA = [(0.22, 0.76, -0.14), (0.31, 1.03, 0.03), (0.45, 1.27, 0.17), (0.62, 1.51, 0.25), (0.8, 1.75, 0.26), (0.96, 1.99, 0.2), (1.08, 2.21, 0.09), (1.14, 2.4, -0.05)]
 
 	@staticmethod
 	def leg_line(k):
 		"""Right leg of plate k: joints from the hip, hidden in the belly, over the knee to the foot."""
 		w, z = WIDTH[k], TOP[k] - DROP[k]
 		y, up = Y_PLATE[k] - 0.1 * PITCH[k], float(plate_top(k, 0.62)) - 0.27
-		return np.array([(0.3 * w, y + 0.06, min(0.72, up)), (0.58 * w, y + 0.05, up), (0.78 * w, y + 0.02, up - 0.12), (0.89 * w, y - 0.06, 0.45 * up), (0.965 * w, y - 0.15, 0.05)])
+		return np.array([(0.27 * w, y + 0.06, min(0.72, up)), (0.5 * w, y + 0.05, up), (0.68 * w, y + 0.02, up - 0.12), (0.81 * w, y - 0.06, 0.5 * up), (0.9 * w, y - 0.18, 0.05)])
 
 	@staticmethod
 	def trunk_weights(y):
@@ -260,12 +258,14 @@ class Arthropleura(Z8.Zone8Animal):
 			e = self.make_eye(sx)
 			back = e["c"] - 0.08 * e["f"]
 			add(f"stalk{sx}", lambda P, sx=sx, b=tuple(back): sd_roundcone(P, H(sx * 0.45, 0.28, -0.04), b, 0.1, 0.21), 0.05)
+			# A hard brow over the eye, slanting down to the middle: it glares.
+			add(f"brow{sx}", lambda P, sx=sx: sd_roundcone(P, H(sx * 0.4, 0.72, 0.0), H(sx * 0.9, 0.3, 0.2), 0.07, 0.12), 0.09)
 		return out
 
 	# -- mesh --
 	def build_mesh(self):
 		box, h = (self.LO, self.HI), self.H0
-		self.LO, self.HI = tuple(h + [-1.05, -0.85, -0.65]), tuple(h + [1.05, 1.25, 0.6])
+		self.LO, self.HI = tuple(h + [-1.2, -0.85, -0.65]), tuple(h + [1.2, 1.25, 0.6])
 		ob = Z.Animal.build_mesh(self)
 		self.LO, self.HI = box
 		me = ob.data
@@ -327,15 +327,15 @@ class Arthropleura(Z8.Zone8Animal):
 				S.mirror(i)
 				continue
 			p = self.leg_line(L["k"]) * [L["sx"], 1, 1]
-			s = min(1.0, 0.62 + 0.42 * WIDTH[L["k"]] / 1.5)
-			# Three visible segments, each a little wider at its far end, and a blunt foot.
+			s = min(1.0, 0.62 + 0.42 * WIDTH[L["k"]] / 2.1)
+			# Three visible segments, each a little wider at its far end, and a sharp claw.
 			q = lambda i, t: p[i] + (p[i + 1] - p[i]) * t
 			line = [p[0], q(1, 0.92), q(2, 0.1), q(2, 0.92), q(3, 0.12), q(3, 0.6), p[4]]
-			rad = np.array([0.12, 0.158, 0.135, 0.143, 0.112, 0.086, 0.03]) * s
+			rad = np.array([0.12, 0.158, 0.135, 0.143, 0.112, 0.08, 0.012]) * s
 			line[-1] = line[-1] * [1, 1, 0] + [0, 0, rad[-1] * 0.4]
 			S.tube(line, rad, 6, LEG, i, [0, 1.92, 2.1, 2.92, 3.12, 3.6, 4.0], up=(0, 1, 0), scale=0.8, flat=1.15)
 		ys = np.linspace(Y_HEAD - 0.1, Y_PLATE[-1] + 0.12, 12)
-		w = np.interp(-ys, -Y_PLATE, WIDTH) * 0.57
+		w = np.interp(-ys, -Y_PLATE, WIDTH) * 0.43
 		top = np.interp(-ys, -Y_PLATE, TOP) - 0.2
 		bottom = np.interp(ys, [-6.3, -4.5, -2, 4, 5.3], [0.68, 0.4, 0.27, 0.29, 0.5])
 		mid = (top + bottom) / 2
@@ -356,8 +356,8 @@ class Arthropleura(Z8.Zone8Animal):
 				t += [j + 0.08, j + 0.9]
 			rad[-1] *= 0.75
 			S.tube(line, rad, 5, ANTENNA, i, t, scale=1.3)
-			q = self.H0 + np.array([(0.27, 0.27, -0.3), (0.32, 0.35, -0.39), (0.29, 0.43, -0.46), (0.19, 0.49, -0.5), (0.07, 0.5, -0.5)]) * [sx, 1, 1]
-			S.tube(q, [0.08, 0.09, 0.08, 0.058, 0.028], 7, JAW, i, [0, 1, 2, 3, 4], scale=1.4, flat=0.8)
+			q = self.H0 + np.array([(0.28, 0.25, -0.28), (0.42, 0.48, -0.36), (0.44, 0.74, -0.42), (0.31, 0.96, -0.46), (0.09, 1.05, -0.48)]) * [sx, 1, 1]
+			S.tube(q, [0.13, 0.135, 0.105, 0.07, 0.012], 7, JAW, i, [0, 1, 2, 3, 4], scale=1.4, flat=0.8)
 		return S
 
 	def unwrap(self, ob):
@@ -425,15 +425,16 @@ class Arthropleura(Z8.Zone8Animal):
 		self.rest_verts = P
 
 	# -- coat --
+	# Dark lacquer with lighter edges, and legs that stand out against it.
 	COATS = {
-		"RustBrown": dict(coat=rgb(172, 86, 36), deep=rgb(104, 46, 24), pale=rgb(222, 142, 70), side=rgb(196, 106, 44), rear=rgb(58, 27, 20), worn=rgb(236, 182, 122),
-			leg=rgb(182, 104, 52), leg2=rgb(92, 46, 28), head=rgb(158, 74, 32), under=rgb(140, 86, 54), iris=rgb(222, 150, 44)),
-		"BlackAndGold": dict(coat=rgb(50, 48, 52), deep=rgb(30, 29, 34), pale=rgb(82, 78, 78), side=rgb(56, 53, 56), rear=rgb(52, 36, 18), worn=rgb(255, 222, 130), band=rgb(228, 166, 48),
-			leg=rgb(206, 148, 50), leg2=rgb(56, 48, 46), head=rgb(58, 55, 58), under=rgb(96, 82, 66), iris=rgb(240, 172, 40)),
-		"MossGreen": dict(coat=rgb(104, 122, 56), deep=rgb(62, 82, 42), pale=rgb(158, 170, 92), side=rgb(122, 136, 64), rear=rgb(40, 50, 28), worn=rgb(204, 208, 134),
-			leg=rgb(142, 138, 78), leg2=rgb(74, 80, 46), head=rgb(92, 108, 50), under=rgb(134, 130, 86), iris=rgb(226, 156, 48)),
-		"DarkRed": dict(coat=rgb(140, 36, 34), deep=rgb(84, 20, 26), pale=rgb(192, 74, 56), side=rgb(158, 46, 38), rear=rgb(48, 14, 20), worn=rgb(232, 132, 100),
-			leg=rgb(176, 78, 52), leg2=rgb(92, 34, 32), head=rgb(122, 30, 32), under=rgb(140, 78, 62), iris=rgb(236, 168, 56)),
+		"RustBrown": dict(coat=rgb(84, 36, 20), deep=rgb(42, 17, 14), pale=rgb(132, 62, 30), side=rgb(104, 44, 22), edge=rgb(186, 84, 30), worn=rgb(226, 138, 70),
+			leg=rgb(200, 96, 38), leg2=rgb(44, 20, 16), head=rgb(70, 28, 18), under=rgb(88, 44, 28), iris=rgb(255, 150, 20)),
+		"BlackAndGold": dict(coat=rgb(26, 24, 30), deep=rgb(12, 11, 16), pale=rgb(54, 52, 62), side=rgb(32, 29, 34), edge=rgb(232, 164, 34), worn=rgb(255, 216, 110),
+			leg=rgb(222, 150, 36), leg2=rgb(34, 26, 24), head=rgb(26, 24, 30), under=rgb(50, 42, 40), iris=rgb(255, 188, 24)),
+		"MossGreen": dict(coat=rgb(42, 60, 26), deep=rgb(18, 29, 16), pale=rgb(82, 102, 42), side=rgb(52, 72, 28), edge=rgb(140, 158, 48), worn=rgb(196, 206, 100),
+			leg=rgb(152, 148, 58), leg2=rgb(28, 34, 18), head=rgb(36, 52, 24), under=rgb(64, 70, 40), iris=rgb(224, 236, 40)),
+		"DarkRed": dict(coat=rgb(96, 12, 18), deep=rgb(42, 6, 12), pale=rgb(152, 28, 30), side=rgb(118, 16, 22), edge=rgb(192, 34, 32), worn=rgb(240, 104, 84),
+			leg=rgb(66, 54, 56), leg2=rgb(20, 14, 18), head=rgb(76, 10, 16), under=rgb(80, 28, 26), iris=rgb(255, 60, 24)),
 	}
 
 	def rasterize(self, ob, res):
@@ -515,38 +516,33 @@ class Arthropleura(Z8.Zone8Animal):
 		d = np.maximum(y - rear, 0)
 		cloud, fine = self.clouds(P), self.shell(P)
 		col = mix(np.tile(C["coat"], (len(P), 1)), C["side"], smoothstep(0.38, 0.7, a))
-		col = mix(col, C["deep"], 0.6 * smoothstep(0.08, 0.55, cloud + 0.22 * fine))
-		col = mix(col, C["pale"], 0.3 * smoothstep(0.1, 0.6, -cloud + 0.22 * fine))
+		col = mix(col, C["deep"], 0.4 * smoothstep(0.1, 0.7, cloud + 0.15 * fine))
+		col = mix(col, C["pale"], 0.16 * smoothstep(0.1, 0.7, -cloud + 0.15 * fine))
 		# Every plate a shade of its own, darker along the middle of the back.
 		col = col * (1 + 0.05 * np.sin(k * 2.4))[:, None]
-		col = mix(col, C["deep"], 0.32 * smoothstep(0.32, 0.0, a))
-		wave = 0.05 * (noise3(P @ TURN * 2.6) - 0.5) + 0.012 * (noise3(P @ TURN * 11) - 0.5)
-		tip = (1 - a) * w * 1.5 + 0.02
+		col = mix(col, C["deep"], 0.35 * smoothstep(0.32, 0.0, a))
+		wave = 0.03 * (noise3(P @ TURN * 2.6) - 0.5) + 0.012 * (noise3(P @ TURN * 11) - 0.5)
+		tip = (1 - a) * w * 1.1 + 0.02
 		e = np.where(a > 0.6, np.minimum(d, np.maximum(tip, 0)), d) + wave  # distance from the free edge
-		if "band" in C:
-			gold = smoothstep(0.035, 0.08, e) * smoothstep(0.29, 0.21, e + 0.02 * cloud)
-			g = np.tile(C["band"], (len(P), 1)) * (1.02 + 0.1 * cloud + 0.05 * fine - 0.14 * smoothstep(0.15, 0.3, e))[:, None]
-			col = mix(col, g, gold)
-		else:
-			gold = 0
-			# Growth: new shell is pale and a little clear, the free edge is old, thick and dark.
-			col = mix(col, C["pale"], 0.3 * smoothstep(0.16, 0.26, e) * smoothstep(0.42, 0.28, e))
-			col = mix(col, C["rear"], 0.72 * smoothstep(0.2, 0.03, e) * (1 - 0.2 * cloud))
-		# Two or three broad, very faint zones of growth, parallel to the edge and never the same twice.
-		zone = np.sin(TAU * (e / 0.17 + 0.9 * noise3(P @ TURN * 1.7 + 40)))
-		tone = 1 + 0.035 * zone * smoothstep(0.2, 0.3, e) + 0.08 * fine
+		# The free edge is bright and hard, broader towards the hooked tips; right behind it the plate is darkest.
+		broad = 0.07 + 0.11 * smoothstep(0.45, 1.0, a)
+		col = mix(col, C["deep"], 0.7 * smoothstep(broad + 0.2, broad + 0.03, e))
+		rim = smoothstep(broad + 0.03, broad - 0.02, e)
+		col = mix(col, C["edge"] * (1 + 0.1 * cloud + 0.05 * fine)[:, None], 0.9 * rim)
+		tone = 1 + 0.05 * fine
 		# Worn rear ridge, broken up softly; the lip under it is dark.
-		ridge = smoothstep(0.07, 0.03, d) * (T < 0.05)
-		col = mix(col, C["worn"], ridge * np.clip(0.42 + 0.5 * cloud + 0.3 * fine, 0.05, 0.8))
-		col = mix(col, C["rear"], 0.8 * smoothstep(0.1, 0.55, T))
-		# Painted light: a soft polished sheen on the crown of each lobe and a wide, shallow dip between the lobes.
-		crown = np.exp(-(a / 0.3) ** 2) + 0.8 * np.exp(-((a - 0.7) / 0.12) ** 2)
-		at = (d + 0.16 * (noise3(P @ TURN * 1.9 + 70) - 0.5)) / p
-		sheen = crown * (0.45 * np.exp(-((at - 0.6) / 0.22) ** 2) + 0.4 * np.exp(-((at - 0.66) / 0.075) ** 2)) * (0.9 + 0.12 * fine) * (N[:, 2] > 0.2) * (1 - gold * 0.6)
-		fold = np.exp(-((a - 0.5 - 0.05 * (noise3(P @ TURN * 2.1 + 11) - 0.5)) / 0.075) ** 2)
-		tone = tone * (1 - 0.15 * fold) * (0.95 + 0.09 * smoothstep(0.3, 1.0, N[:, 2]))
+		bare = smoothstep(0.05, 0.015, d) * (T < 0.05)
+		col = mix(col, C["worn"], bare * np.clip(0.45 + 0.5 * cloud + 0.3 * fine, 0.05, 0.85))
+		col = mix(col, C["deep"], 0.85 * smoothstep(0.1, 0.55, T))
+		# Painted light, as on polished armour: a hard narrow glint in a soft one, along each lobe and on the ridges. The game
+		# adds its own on top (see `gloss`), but not on every device.
+		at = (d + 0.05 * (noise3(P @ TURN * 1.3 + 70) - 0.5)) / p
+		crown = 0.8 * np.exp(-(a / 0.24) ** 2) + np.exp(-((a - 0.7) / 0.13) ** 2)
+		sheen = crown * (0.4 * np.exp(-((at - 0.62) / 0.2) ** 2) + 0.9 * np.exp(-((at - 0.7) / 0.05) ** 2)) * (N[:, 2] > 0.2)
+		sheen = sheen + 0.55 * np.exp(-((a - 0.42) / 0.022) ** 2) * smoothstep(0.1, 0.35, at) * smoothstep(1.0, 0.7, at)
+		tone = tone * (1 - 0.3 * np.exp(-((a - 0.5) / 0.05) ** 2)) * (0.9 + 0.14 * smoothstep(0.3, 1.0, N[:, 2]))
 		col = col * tone[:, None]
-		col = col + (np.array([1.0, 0.97, 0.9]) * 0.17 + 0.13 * C["pale"]) * np.maximum(sheen, 0)[:, None]
+		col = col + (np.array([1.0, 0.97, 0.94]) * 0.22 + 0.3 * C["pale"]) * np.maximum(sheen, 0)[:, None]
 		# Shade under the plate in front.
 		before = np.maximum(k - 1, 0)
 		aw = np.minimum(np.abs(x) / WIDTH[before], 1)
@@ -554,15 +550,15 @@ class Arthropleura(Z8.Zone8Animal):
 		under = (k > 0) & (np.abs(x) < WIDTH[before])
 		shade = np.where(under, smoothstep(0.16, -0.01, gap), 0)
 		col = col * (1 - 0.42 * shade)[:, None]
-		return mix(col, C["under"] * 0.85, smoothstep(-0.1, -0.5, N[:, 2]))
+		return mix(col, C["deep"] * 1.3, smoothstep(-0.1, -0.5, N[:, 2]))
 
 	def paint_legs(self, P, N, i, T, C):
 		P = np.abs(P)  # left and right share their texture
 		cloud, fine = self.clouds(P, 2.0), self.shell(P)
 		seg = T - np.floor(T)
-		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"], 0.45 * smoothstep(0.0, 0.9, cloud))
-		col = mix(col, C["leg2"], 0.6 * smoothstep(3.3, 3.8, T))
-		col = mix(col, C["leg2"] * 0.8, 0.45 * smoothstep(0.2, 0.0, np.minimum(np.abs(T - 2.02), np.abs(T - 3.02))))
+		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"], 0.3 * smoothstep(0.0, 0.9, cloud))
+		col = mix(col, C["leg2"], 0.95 * smoothstep(3.25, 3.7, T))
+		col = mix(col, C["leg2"] * 0.8, 0.85 * smoothstep(0.24, 0.06, np.minimum(np.abs(T - 2.02), np.abs(T - 3.02))))
 		col = mix(col, C["worn"], 0.3 * smoothstep(0.62, 0.8, seg) * smoothstep(0.93, 0.84, seg))
 		col = col * ((1 + 0.07 * fine) * (0.86 + 0.2 * smoothstep(-0.6, 0.8, N[:, 2])))[:, None]
 		return mix(col, C["under"] * 1.15, smoothstep(1.75, 1.2, T))  # the thigh runs into the belly
@@ -574,7 +570,7 @@ class Arthropleura(Z8.Zone8Animal):
 		return col * (0.92 + 0.16 * smoothstep(-0.7, 0.8, N[:, 2]) + 0.06 * self.grain(P, 1))[:, None]
 
 	def paint_jaws(self, P, N, i, T, C):
-		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"] * 0.7, smoothstep(1.9, 3.6, T))
+		col = mix(np.tile(C["leg"], (len(P), 1)), C["leg2"] * 0.7, smoothstep(0.9, 2.4, T))
 		return col * (0.85 + 0.2 * smoothstep(-0.7, 0.8, N[:, 2]) + 0.06 * self.grain(P, 1))[:, None]
 
 	def paint_belly(self, P, N, i, T, C):
@@ -589,13 +585,10 @@ class Arthropleura(Z8.Zone8Animal):
 		g = z - self.rim(y) + 0.03 * (noise3(P @ TURN * 3) - 0.5)  # height over the shield's rim
 		upper = np.maximum(smoothstep(-0.55, -0.2, N[:, 2]) * smoothstep(-0.03, 0.01, z - self.rim(y)), smoothstep(0.56, 0.62, np.abs(x)))  # and the eye stalks
 		tone = 1 + 0.06 * fine
-		if "band" in C:
-			col = mix(col, C["band"] * (1 + 0.08 * cloud + 0.05 * fine)[:, None], upper * smoothstep(0.05, 0.08, g) * smoothstep(0.2, 0.14, g))
-		else:
-			col = mix(col, C["rear"], 0.5 * smoothstep(0.17, 0.02, g))
+		col = mix(col, C["edge"] * (1 + 0.08 * cloud + 0.05 * fine)[:, None], 0.85 * upper * smoothstep(0.1, 0.05, g))
 		col = mix(col, C["worn"], smoothstep(0.045, 0.01, z - self.rim(y)) * np.clip(0.4 + 0.35 * cloud + 0.2 * fine, 0.05, 0.7))
 		# The face under the shield: paler, with a soft shade between the jaws.
-		low = mix(C["under"], C["leg"], 0.5) * (0.88 + 0.1 * cloud + 0.05 * fine)[:, None]
+		low = mix(C["under"], C["deep"], 0.4) * (0.88 + 0.1 * cloud + 0.05 * fine)[:, None]
 		low = low * (1 - 0.6 * smoothstep(1.4, 0.6, _len((q - [0, 0.44, -0.42]) / [0.18, 0.2, 0.1])))[:, None]
 		col = mix(col, low, 1 - upper)
 		sheen = 0.6 * np.exp(-((x / 0.36) ** 2 + ((y - 0.46) / 0.17) ** 2)) + 0.5 * np.exp(-((x / 0.24) ** 2 + ((y - 0.5) / 0.075) ** 2))
@@ -603,15 +596,54 @@ class Arthropleura(Z8.Zone8Animal):
 		# Dark ring where the eye sits in its stalk.
 		for e in self.eyes.values():
 			t = _len(P - e["c"]) / e["r"]
-			col = mix(col, C["rear"], 0.5 * smoothstep(1.5, 1.15, t))
-			col = mix(col, rgb(34, 24, 24), smoothstep(1.18, 1.11, t))  # as dark as the ball's rim, so that their seam does not show
+			col = mix(col, C["deep"], 0.8 * smoothstep(1.7, 1.15, t))
+			col = mix(col, rgb(16, 10, 12), smoothstep(1.18, 1.11, t))  # as dark as the ball's rim, so that their seam does not show
 		tone = tone * (0.9 + 0.14 * smoothstep(-0.3, 0.8, N[:, 2]))
 		shade = smoothstep(0.2, 0.04, y) * upper * smoothstep(0.62, 0.5, np.abs(x))
 		col = col * (tone * (1 - 0.35 * shade))[:, None]
-		return col + (np.array([1.0, 0.97, 0.9]) * 0.13 + 0.12 * C["pale"]) * (sheen * (0.9 + 0.15 * fine))[:, None]
+		return col + (np.array([1.0, 0.97, 0.9]) * 0.22 + 0.3 * C["pale"]) * (sheen * (0.9 + 0.15 * fine))[:, None]
+
+	# -- shine --
+	def gloss(self, raster, folder):
+		"""The picture that makes it shine in the game (glTF: green roughness, blue metal), the same for all colours."""
+		P, N, M, K, S = raster
+		k, fine = K[M], self.shell(P[M])
+		rough, metal = np.full(len(k), 0.6), np.zeros(len(k))
+		for kinds, r, m in (((Z.BODY,), 0.24, 0.3), ((PLATE,), 0.2, 0.35), ((LEG, JAW, ANTENNA), 0.32, 0.1), ((Z.EYE,), 0.08, 0.0), ((Z.LID_UP, Z.LID_LOW), 0.4, 0.0)):
+			on = np.isin(k, kinds)
+			rough[on], metal[on] = r + (0.05 * fine[on] if r > 0.1 else 0), m
+		img = np.zeros((*M.shape, 3))
+		img[M] = np.stack([np.ones(len(k)), rough, metal], 1)
+		img = Z.dilate(img, M)[::2, ::2]
+		path = os.path.join(folder, f"{self.SPECIES}_Gloss.png")
+		os.makedirs(folder, exist_ok=True)
+		im = bpy.data.images.new("Gloss", len(img), len(img), alpha=False)
+		im.colorspace_settings.name = "Non-Color"
+		im.pixels.foreach_set(np.concatenate([img, np.ones((*img.shape[:2], 1))], -1).astype(np.float32).ravel())
+		im.filepath_raw, im.file_format = path, "PNG"
+		im.save()
+		self.shine = im
+
+	def make_texture(self, raster, variant, folder):
+		if variant == self.VARIANTS[0] or not hasattr(self, "shine"):
+			self.gloss(raster, folder)
+		return super().make_texture(raster, variant, folder)
+
+	def make_material(self, path):
+		mat = super().make_material(path)
+		nt = mat.node_tree
+		bsdf = nt.nodes["Principled BSDF"]
+		bsdf.inputs["Specular IOR Level"].default_value = 0.5
+		tex, split = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeSeparateColor")
+		tex.name, tex.image = "Shine", self.shine
+		nt.links.new(tex.outputs["Color"], split.inputs["Color"])
+		nt.links.new(split.outputs["Green"], bsdf.inputs["Roughness"])
+		nt.links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
+		return mat
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=28, ring=46, slit=1.0, ball=rgb(34, 24, 24))
+		"""Black glass beads without iris or pupil, as on the big model Alex sent."""
+		return dict(iris=rgb(13, 9, 11), pupil=20, ring=60, slit=1.0, ball=rgb(9, 6, 8))
 
 	# -- movement --
 	def shape(self, clip, t, f):
@@ -621,7 +653,8 @@ class Arthropleura(Z8.Zone8Animal):
 		s = lambda n, ph=0.0: math.sin(TAU * (n * t + ph))
 		q = lambda *p: spline(f, p)
 		zero = lambda y: 0 * y
-		out = dict(heading=zero, pitch=zero, roll=zero, at=(0, 0), head=(0, 0, 0), feel=((0, 0, 0), (0, 0, 0)), jaw=0, splay=0, wiggle=0)
+		out = dict(heading=zero, pitch=zero, roll=zero, at=(0, 0), head=(0, 0, 0), feel=((0, 0, 0), (0, 0, 0)), jaw=0, splay=0, wiggle=0, taps=lambda name: ())
+		tap = lambda every: lambda name: [2 + (self.own(name, 6) + i) * every for i in range(int((self.CLIPS[clip] - 11) / every))]
 		if clip in self.GAITS:
 			k = {"Walk": 1.0, "Run": 1.3, "Flee": 1.5}[clip]
 			wv = {"Walk": 1.0, "Run": 1.0, "Flee": 1.0}[clip]
@@ -638,33 +671,34 @@ class Arthropleura(Z8.Zone8Animal):
 			z = lambda n, ph=0.0: s(n, ph) - math.sin(TAU * ph)  # 0 at the start, where Startle takes over
 			br = 0.5 - 0.5 * math.cos(TAU * 2 * t)
 			look = q((0, 0), (14, 0), (24, 9), (38, 9), (50, -7), (62, -7), (72, 0))
-			out.update(at=(0, 0.03 * br), pitch=lambda y: 0.5 * br * np.sin(TAU * y / 9), heading=lambda y: look * 0.3 * smoothstep(3, 5, y) + 2.5 * s(1) * smoothstep(-3, -5.5, y),
+			out.update(taps=tap(30), at=(0, 0.03 * br), pitch=lambda y: 0.5 * br * np.sin(TAU * y / 9), heading=lambda y: look * 0.3 * smoothstep(3, 5, y) + 2.5 * s(1) * smoothstep(-3, -5.5, y),
 				head=(look * 0.75, 2.5 * s(2, 0.1), 2 * s(1, 0.2)), jaw=4 * pulse(t, 0.3, 0.05) + 4 * pulse(t, 0.4, 0.05),
 				feel=((12 * z(2) + 6 * z(3, 0.2), 14 * z(3, 0.1) + 6 * z(1), 12 * z(4, 0.3)), (12 * z(1, 0.3) + 7 * z(3, 0.6), 14 * z(2, 0.45) + 7 * z(5), 12 * z(3, 0.1))))
 		elif clip == "Graze":
+			out["taps"] = tap(40)
 			down = 1.0 - 0.18 * pulse(t, 0.62, 0.12)
 			chew = 0.5 - 0.5 * math.cos(TAU * 12 * t)
 			move = 7 * s(1)
-			tap = lambda ph: max(0.0, s(6, ph)) ** 2
+			feel = lambda ph: max(0.0, s(6, ph)) ** 2
 			out.update(pitch=lambda y: -6.5 * down * smoothstep(3.1, 4.6, y) + 0.5 * s(2) * np.sin(TAU * y / 9), heading=lambda y: move * smoothstep(3, 5, y), at=(0, 0.02 * s(2)),
 				head=(move * 0.9, -6 * down + 1.6 * chew, 2 * s(1, 0.2)), jaw=16 * chew * (1 - pulse(t, 0.62, 0.1)),
-				feel=((7 * s(2), 24 - 20 * tap(0), 9 * s(3)), (7 * s(2, 0.4), 24 - 20 * tap(0.5), 9 * s(3, 0.4))))
+				feel=((7 * s(2), 24 - 20 * feel(0), 9 * s(3)), (7 * s(2, 0.4), 24 - 20 * feel(0.5), 9 * s(3, 0.4))))
 		elif clip == "Startle":
 			up = q((0, 0), (3, -0.08), (9, 0.95), (12, 1), (20, 0.95), (28, 0.12), (33, 0))
 			shake = up * math.sin(f * 1.5)
-			out.update(pitch=lambda y: up * np.interp(y, [0.2, 1.4, 2.6, 3.6, 4.6, 5.4], [0, 16, 42, 52, 34, 14]), heading=lambda y: 5 * shake * smoothstep(1, 4, y),
-				at=(0, -0.1 * max(up, 0)), head=(6 * shake, -16 * up, 0), jaw=26 * max(up, 0), splay=0.12 * max(up, 0), wiggle=max(up, 0),
+			out.update(pitch=lambda y: up * np.interp(y, [-0.9, 0.3, 1.4, 2.6, 3.6, 4.6, 5.4], [0, 14, 40, 66, 74, 52, 24]), heading=lambda y: 5 * shake * smoothstep(1, 4, y),
+				at=(0, -0.1 * max(up, 0)), head=(6 * shake, -30 * up, 0), jaw=34 * max(up, 0), splay=0.12 * max(up, 0), wiggle=max(up, 0),
 				feel=((-14 * up, 26 * up + 6 * shake, -12 * up), (-14 * up, 26 * up - 6 * shake, -12 * up)))
 		elif clip == "Struggle":
 			b = 0.5 + 0.5 * s(2)
 			out.update(heading=lambda y: 17 * np.sin(TAU * (y / 9.5 + t)) * smoothstep(0.3, 3.5, np.abs(y - Y0)),
-				roll=lambda y: 15 * np.sin(TAU * (y / 13 + t + 0.15)) * (0.4 + 0.6 * smoothstep(0.5, 4, np.abs(y - Y0))) * (1 - 0.65 * smoothstep(-2.5, -5, y)),
+				roll=lambda y: 8 * np.sin(TAU * (y / 13 + t + 0.15)) * (0.4 + 0.6 * smoothstep(0.5, 4, np.abs(y - Y0))) * (1 - 0.65 * smoothstep(-2.5, -5, y)),
 				pitch=lambda y: 24 * b * smoothstep(0.6, 3.2, y) * smoothstep(6.2, 4.2, y) - 22 * (1 - b) * smoothstep(-1.8, -4.2, y),
-				at=(0.14 * s(1, 0.2), 0.07 * s(2, 0.2)), head=(15 * s(1, 0.6), 8 * s(2, 0.3), 9 * s(1)), jaw=14 + 10 * s(3), wiggle=1,
+				at=(0.14 * s(1, 0.2), 0.1 + 0.05 * s(2, 0.2)), head=(15 * s(1, 0.6), 8 * s(2, 0.3), 9 * s(1)), jaw=14 + 10 * s(3), wiggle=1,
 				feel=((14 * s(2), 18 * s(2, 0.2), 16 * s(2, 0.4)), (14 * s(2, 0.5), 18 * s(2, 0.7), 16 * s(2, 0.9))))
 		elif clip == "Exhausted":
 			br = 0.5 - 0.5 * math.cos(TAU * 3 * t)
-			out.update(at=(0, -0.17 + 0.07 * br), pitch=lambda y: -4.5 * smoothstep(2.6, 4.6, y) - 1.6 * br * smoothstep(1.5, 4, y) + 2.2 * br * smoothstep(-2, -4.5, y) + 1.5 * smoothstep(-2, -4.5, y),
+			out.update(taps=tap(24), at=(0, -0.17 + 0.07 * br), pitch=lambda y: -4.5 * smoothstep(2.6, 4.6, y) - 1.6 * br * smoothstep(1.5, 4, y) + 2.2 * br * smoothstep(-2, -4.5, y) + 1.5 * smoothstep(-2, -4.5, y),
 				heading=lambda y: 4 * np.sin(TAU * y / 12 + 0.6), roll=lambda y: 0.8 * s(1) + 0 * y, head=(6 + s(1), 1 + 3 * br, 4), jaw=8 + 8 * br, splay=0.24,
 				feel=((14 + 2 * s(1), -8 - 3 * br, 8), (20 + 2 * s(1, 0.3), -8 - 3 * br, 10)))
 		return out
@@ -722,34 +756,50 @@ class Arthropleura(Z8.Zone8Animal):
 			put(name, *self.leg(clip, t, S, P, name, L))
 		return basis
 
-	def phase(self, g, k):
-		return -g["waves"] * k / len(LEGS_OF)
+	@staticmethod
+	def own(name, n):
+		"""A number of a leg's own, 0..1, always the same: n tells its habits apart."""
+		return (math.sin(int(name[4:]) * 12.9898 + (37.7 if name[3] == "R" else 0) + n * 78.233) * 43758.5453) % 1.0
+
+	def habit(self, g, name, k):
+		"""(phase, duty, exc, lift) of a leg in a gait: a wave runs along each side, the two sides out of step, and every
+		leg is a little early or late, with a longer or shorter step. exc / duty stays, or the foot would slide."""
+		own = [2 * self.own(name, n) - 1 for n in range(3)]
+		step = 1 + 0.13 * own[1]
+		return -g["waves"] * k / len(LEGS_OF) + (0.42 if name[3] == "R" else 0) + 0.075 * own[0], g["duty"] * step, g["exc"] * step, g["lift"] * (1.25 + 0.5 * own[2])
 
 	def leg(self, clip, t, S, P, name, L):
 		"""Hip and turn of a leg. On the ground its foot stays where it is put."""
 		C = P[L["parent"]] @ self.rig.rest[L["parent"]].inverted()
 		hip, carried = C @ L["hip"], C @ L["foot"]
 		F = L["foot"] + Vector((L["sx"] * S["splay"], 0, 0))
-		g = self.GAITS.get(clip)
+		g, air = self.GAITS.get(clip), 0.0
 		if g is not None:
-			u = (t - self.phase(g, L["k"])) % 1.0
-			if u < g["duty"]:
-				F.y += g["exc"] * (0.5 - u / g["duty"])
+			phase, duty, exc, lift = self.habit(g, name, L["k"])
+			u = (t - phase) % 1.0
+			if u < duty:
+				F.y += exc * (0.5 - u / duty)
 			else:
-				v = (u - g["duty"]) / (1 - g["duty"])
+				v = (u - duty) / (1 - duty)
 				# The swing leaves and lands at the speed of the ground, so the foot does not jerk.
-				c = -g["exc"] * (1 - g["duty"]) / g["duty"]
-				F.y += (2 * v ** 3 - 3 * v ** 2 + 1) * -g["exc"] / 2 + (v ** 3 - 2 * v ** 2 + v) * c + (-2 * v ** 3 + 3 * v ** 2) * g["exc"] / 2 + (v ** 3 - v ** 2) * c
-				F.z += g["lift"] * math.sin(math.pi * v) ** 1.2
+				c = -exc * (1 - duty) / duty
+				F.y += (2 * v ** 3 - 3 * v ** 2 + 1) * -exc / 2 + (v ** 3 - 2 * v ** 2 + v) * c + (-2 * v ** 3 + 3 * v ** 2) * exc / 2 + (v ** 3 - v ** 2) * c
+				F.z += lift * math.sin(math.pi * v) ** 1.2
 				# Lifted, it swings out as far as the leg is long, so that the knee stays under the plate.
 				d = F - hip
 				far = math.sqrt(max((carried - hip).length ** 2 - d.y ** 2 - d.z ** 2, 0))
 				F.x += L["sx"] * max(0.0, min(far - abs(d.x), 0.12)) * math.sin(math.pi * v)
-		elif carried.z > 0:  # the body takes it off the ground
-			w = ease(min(1.0, carried.z / 0.14))
-			beat = 0.16 * S["wiggle"] * math.sin(TAU * (3 * t - L["k"] / 5))
-			F = F.lerp(carried + C.to_3x3() @ Vector((0, beat, 0)), w)
-			F.z = max(carried.z, 0)
+		elif carried.z > 0:  # the body takes it off the ground, and it stays at its own hip
+			# In the air every leg claws about at a pace of its own, spread out past the plates.
+			w = air = ease(min(1.0, carried.z / 0.14))
+			a, b, n = self.own(name, 3), self.own(name, 4), 2 + int(3 * self.own(name, 5))
+			beat = Vector((L["sx"] * (0.3 + 0.16 * math.sin(TAU * (n * t + b))), 0.42 * math.sin(TAU * (n * t + a)), 0.1 + 0.12 * math.sin(TAU * (n * t + b)))) * S["wiggle"]
+			F = F.lerp(carried + C.to_3x3() @ beat, w)
+			F.z = max(F.z, 0)
+		for at in S["taps"](name):  # it lifts, feels about and is put back where it was
+			v = (t * self.CLIPS[clip] - at) / 9
+			if 0 < v < 1:
+				F += Vector((L["sx"] * 0.05, 0.16 * math.sin(TAU * v), 0.17)) * math.sin(math.pi * v)
 		R0 = C.to_3x3()
 		q = (carried - hip).rotation_difference(F - hip)
 		R = q.to_matrix() @ R0
@@ -757,16 +807,19 @@ class Arthropleura(Z8.Zone8Animal):
 		# The foot's lowest point rests on the ground, however the leg is turned.
 		V = self.rest_verts[self.foot_verts[name]] - np.array(L["hip"])
 		p.z += F.z - float((V @ np.array(R).T)[:, 2].min()) - p.z
-		# Where the knee would come up through the plates, the leg leans in and down over its foot, into the belly.
-		for _ in range(12):
+		p = p.lerp(hip, air)
+		# Where the knee would come up through the plates, the leg leans in and down over its foot, into the belly;
+		# in the air it turns down at the hip.
+		for _ in range(24 if air > 0.5 else 12):
 			over = self.poke(name, L, P, p, R) + 0.045
 			if over < 0.004:
 				break
-			lean = Matrix.Rotation(-L["sx"] * min(over * 1.6, 0.06), 3, C.to_3x3() @ Vector((0, 1, 0)))
+			lean = Matrix.Rotation((1 if air > 0.5 else -1) * L["sx"] * min(over * 1.6, 0.06), 3, C.to_3x3() @ Vector((0, 1, 0)))
 			at = p + R @ (L["foot"] - L["hip"])
 			R = lean @ R
 			p = at + lean @ (p - at)
 			p.z += F.z - float((V @ np.array(R).T)[:, 2].min()) - p.z
+			p = p.lerp(hip, air)
 		low = float(((self.leg_verts[name] - np.array(L["hip"])) @ np.array(R).T)[:, 2].min()) + p.z
 		p.z -= min(low, 0)  # a leg that is laid flat rests on its shin
 		return p, R

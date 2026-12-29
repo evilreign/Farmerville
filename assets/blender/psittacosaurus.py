@@ -73,6 +73,7 @@ class Psittacosaurus(Dino):
 	VOXEL = 0.026
 	LO, HI = (-1.05, -3.7, -0.08), (1.05, 3.5, 3.9)
 	SIZE = ((1.0, 2.0), (6.3, 6.8), (3.45, 3.8))
+	IRIS, PUPIL = 60, 21  # as on the life-size model: olive yellow, with a small round pupil
 	SCALE = 0.021
 	EMBOSS = 0.42
 	TRIS = 4800
@@ -102,13 +103,13 @@ class Psittacosaurus(Dino):
 	]
 	COATS = {
 		"MossBrown": dict(hide=rgb(128, 100, 56), back=rgb(66, 56, 34), belly=rgb(222, 196, 144), band=rgb(56, 48, 30), mask=rgb(48, 40, 30), dark=rgb(38, 30, 22), lid=rgb(142, 114, 70),
-			iris=rgb(204, 144, 48), claw=rgb(64, 54, 44), beak=rgb(168, 126, 74), quill=rgb(196, 156, 88)),
+			iris=rgb(158, 126, 42), inner=rgb(194, 164, 74), claw=rgb(64, 54, 44), beak=rgb(168, 126, 74), quill=rgb(196, 156, 88)),
 		"LeafGreen": dict(hide=rgb(116, 124, 66), back=rgb(62, 70, 40), belly=rgb(212, 208, 152), band=rgb(48, 56, 34), mask=rgb(42, 48, 32), dark=rgb(30, 34, 22), lid=rgb(132, 138, 80),
-			iris=rgb(212, 152, 46), claw=rgb(58, 56, 46), beak=rgb(170, 142, 88), quill=rgb(202, 184, 122)),
+			iris=rgb(156, 134, 44), inner=rgb(192, 172, 78), claw=rgb(58, 56, 46), beak=rgb(170, 142, 88), quill=rgb(202, 184, 122)),
 		"Ochre": dict(hide=rgb(196, 142, 68), back=rgb(128, 82, 38), belly=rgb(240, 212, 152), band=rgb(112, 68, 32), mask=rgb(82, 52, 32), dark=rgb(62, 40, 24), lid=rgb(196, 146, 82),
-			iris=rgb(172, 100, 36), claw=rgb(74, 58, 44), beak=rgb(120, 92, 64), quill=rgb(222, 186, 116)),
+			iris=rgb(172, 126, 40), inner=rgb(210, 168, 80), claw=rgb(74, 58, 44), beak=rgb(120, 92, 64), quill=rgb(222, 186, 116)),
 		"DuskyRed": dict(hide=rgb(142, 80, 58), back=rgb(80, 44, 36), belly=rgb(222, 172, 134), band=rgb(66, 32, 30), mask=rgb(50, 28, 28), dark=rgb(42, 22, 20), lid=rgb(158, 92, 68),
-			iris=rgb(220, 156, 56), claw=rgb(58, 46, 42), beak=rgb(134, 104, 80), quill=rgb(212, 174, 128)),
+			iris=rgb(166, 126, 46), inner=rgb(204, 166, 80), claw=rgb(58, 46, 42), beak=rgb(134, 104, 80), quill=rgb(212, 174, 128)),
 	}
 
 	# -- the head, drawn at its own size --

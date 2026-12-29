@@ -63,6 +63,7 @@ class Iguanodon(Dino):
 	LID = dict(Dino.LID, open=44, close=38)  # upper lids a little lower than usual: a calm look
 	HEAD_LOOK = (0, 0.25, -0.2, 3.4)
 	NECK = dict(at=(0, 3.95, 5.55), axis=(0, 0.68, 0.73), reach=2.0)
+	IRIS, PUPIL = 66, 32  # small, dark and calm in the restorations
 	SCALE = 0.05
 	EMBOSS = 0.45
 	TRIS = 5750
@@ -95,15 +96,15 @@ class Iguanodon(Dino):
 		([(-0.85, 1.05), (-1.35, 0.95), (-1.9, 1.1)], 0.03, 0.055, 1),  # ankle
 		([(-3.2, 5.4), (-3.3, 4.7), (-3.0, 4.0)], 0.045, 0.1, 1),  # root of the tail
 	]
-	HORN = dict(beak=rgb(78, 70, 58), claw=rgb(92, 82, 68), spike=rgb(186, 170, 138), root=rgb(122, 108, 84), iris=rgb(178, 116, 44))
+	HORN = dict(beak=rgb(78, 70, 58), claw=rgb(92, 82, 68), spike=rgb(186, 170, 138), root=rgb(122, 108, 84), iris=rgb(84, 52, 28), inner=rgb(126, 82, 42))
 	COATS = {
 		"FernGreen": dict(HORN, hide=rgb(118, 128, 76), back=rgb(66, 80, 46), belly=rgb(206, 198, 150), dark=rgb(40, 46, 30), band=rgb(48, 62, 36), bands=0.6, lid=rgb(142, 148, 96)),
 		"Brown": dict(HORN, hide=rgb(148, 108, 70), back=rgb(94, 62, 40), belly=rgb(222, 194, 150), dark=rgb(56, 36, 25), band=rgb(70, 44, 29), bands=0.55, lid=rgb(178, 136, 94),
 			beak=rgb(66, 54, 45), claw=rgb(82, 68, 55)),
 		"Grey": dict(HORN, hide=rgb(134, 138, 140), back=rgb(86, 91, 97), belly=rgb(208, 204, 192), dark=rgb(42, 45, 51), band=rgb(66, 71, 79), bands=0.5, lid=rgb(156, 160, 160),
-			beak=rgb(60, 62, 66), claw=rgb(76, 76, 78), iris=rgb(186, 130, 52)),
+			beak=rgb(60, 62, 66), claw=rgb(76, 76, 78), iris=rgb(76, 54, 36), inner=rgb(116, 86, 56)),
 		"DarkStriped": dict(HORN, hide=rgb(164, 154, 126), back=rgb(120, 112, 92), belly=rgb(218, 208, 180), dark=rgb(38, 36, 34), band=rgb(33, 31, 30), bands=0.0, stripes=0.92,
-			lid=rgb(142, 132, 110), beak=rgb(48, 46, 46), claw=rgb(66, 62, 58), iris=rgb(190, 112, 36)),
+			lid=rgb(142, 132, 110), beak=rgb(48, 46, 46), claw=rgb(66, 62, 58), iris=rgb(72, 46, 28), inner=rgb(114, 74, 40)),
 	}
 
 	# -- anatomy --

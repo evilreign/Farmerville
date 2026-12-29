@@ -653,7 +653,7 @@ AnimalStats.SPECIES = {
 			buck = 0.55,
 			weave = 0.95,
 			chaseSpeedScale = 1.0,
-			tagline = "All claws, no wings",
+			tagline = "Four wings and a bad temper",
 		},
 	},
 	Psittacosaurus = {

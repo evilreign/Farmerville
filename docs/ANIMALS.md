@@ -222,8 +222,10 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 ### The animals of Glowcap Forest (World 2, zone 4)
 
 Microraptor, psittacosaurus, glowcap stag, iguanodon and arthropleura: import the five files of those names from
-`assets/Animals/Combined/`, the five `_Diamond.glb` files and `GlowcapStag_Gold.glb` from `assets/Animals/`, and
-`FarmPack_GoldWorld2Z4.glb` from `assets/Finishes/`, then run `sortImported()` and `sortAssets()`. The arthropleura has
+`assets/Animals/Combined/`, `GlowcapStag_Gold.glb` from `assets/Animals/` and `FarmPack_GoldWorld2Z4.glb` from
+`assets/Finishes/`, then run `sortImported()` and `sortAssets()`. Leave their `_Diamond.glb` files out for now: Alex is
+having the diamond look redesigned. The microraptor is feathered, after recreations Alex chose. The arthropleura's shine
+comes from a gloss map (`assets/textures/Arthropleura_Gloss.png`), which is inside its file. It has
 20 broad smooth plates instead of the real 28 to 32 knobbly ones: rows of small dark gaps and bumps upset people with trypophobia.
 
 ### The Mine Entrance animals (World 2, zone 1)
