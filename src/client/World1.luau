@@ -158,7 +158,7 @@ local function runLeaving(player: Player)
 				warned = false
 			end
 			local leaving = before ~= nil and out < (before :: number) - 0.4
-			if not warned and leaving and out < WARN_WITHIN and Valleys.hasTickets(valley) then
+			if not warned and leaving and out < WARN_WITHIN and Valleys.hasTickets(valley) and not player:GetAttribute("NoCatch") then
 				warned, warnedAt = true, now
 				Notifications.show("You haven't caught an animal yet! If you leave now, your ticket is wasted.", "error")
 			end

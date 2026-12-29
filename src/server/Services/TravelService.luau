@@ -45,7 +45,7 @@ local TravelService = {}
 TravelService.PORTAL_REACH = 40 -- studs from the portal a trip can start
 TravelService.STREAM_TIMEOUT = 6 -- longest wait for the destination to stream in
 
--- entry: where players come in who don't come by portal (World 2: out of the mine).
+-- entry: where players come in who don't come by portal (World 2: out of the mine, World 1: back up out of it).
 export type Spots = { arrival: CFrame, portal: CFrame, entry: CFrame? }
 
 -- Where a world's portal and arrival spot are (nil: no such world yet).

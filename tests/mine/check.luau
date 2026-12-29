@@ -389,7 +389,12 @@ do
 	local current = { unlocks = {} :: any, mineOpen = true, isAdmin = false, levels = { speed = { level = 299 }, strength = { level = 299 } } }
 	local fakes = {
 		State = { current = current, Changed = changed },
-		Loading = {}, LeaveWarning = {},
+		Loading = { travel = function(_, _, go, worldId)
+			table.insert(asked, "to world " .. worldId)
+			return go()
+		end }, LeaveWarning = { check = function(go)
+			go()
+		end },
 		Riding = { animal = function()
 			return nil
 		end },
@@ -438,6 +443,11 @@ do
 	env.game = { GetService = function(_, name)
 		return services[name]
 	end }
+	local oldPlace = env.workspace
+	env.workspace = Instance.new("Folder")
+	roblox.implementMethod("Folder", "Raycast", function(_, from, way)
+		return place.Raycast(place, from, way)
+	end)
 	env.task = { spawn = spawn, wait = function(s)
 		coroutine.yield(s)
 	end, delay = function() end }
@@ -453,6 +463,7 @@ do
 	env.RaycastParams = { new = function()
 		return {}
 	end }
+	local layoutOf2 = load(node("src/shared/Config/World2Layout"))
 	load(node("src/client/AbandonedMine")).start()
 	local digPrompt = mine:FindFirstChild("DigSpot"):FindFirstChild("DigPrompt")
 	local doorPrompt = mine:FindFirstChild("DoorSpot"):FindFirstChild("MinePrompt")
@@ -523,11 +534,19 @@ do
 	release()
 	pass(2)
 	check(asked[#asked] == "DigMine" and not digPrompt.Enabled and doorPrompt.Enabled and walks, "dug out: " .. told)
+	local backSpot = env.workspace:FindFirstChild("MineBackSpot")
+	local backPrompt = backSpot:FindFirstChild("BackPrompt")
+	check(backPrompt.Enabled and not backSpot.CanCollide and (backSpot.CFrame.Position - layoutOf2.ENTRY_BACK).Magnitude < 0.01, "in World 2 the way back up is there too")
+	serverSays = true
+	signals.BackPromptTriggered:Fire()
+	check(asked[#asked - 1] == "to world 1" and asked[#asked] == "LeaveMine" and string.find(told, "World 1", 1, true) ~= nil, "it takes them to World 1: " .. told)
+	signals.MinePromptTriggered:Fire()
+	check(asked[#asked - 1] == "to world 2" and asked[#asked] == "EnterMine", "and the other one down again")
 	check(mine:FindFirstChild("Glow").Material.Name == "Neon", "the lamp is lit")
 	current.unlocks = {}
 	changed:Fire()
-	check(gone() == 0 and select(2, gone()) == 0 and digPrompt.Enabled and not doorPrompt.Enabled and mine:FindFirstChild("Boulder1").Transparency == 0, "buried again, all of it is back")
-	env.game, env.task, env.os, place.Raycast = oldGame, oldTask, oldOs, oldRay
+	check(gone() == 0 and select(2, gone()) == 0 and digPrompt.Enabled and not doorPrompt.Enabled and not backPrompt.Enabled and mine:FindFirstChild("Boulder1").Transparency == 0, "buried again, all of it is back")
+	env.game, env.task, env.os, place.Raycast, env.workspace = oldGame, oldTask, oldOs, oldRay, oldPlace
 	for name in fakes do
 		stubs[name] = nil
 	end
@@ -591,6 +610,10 @@ end, isLoaded = function(who)
 end }
 stubs.AdminList = { isAdmin = function(who)
 	return who.perks
+end }
+local visits = {} -- who came up without a ticket
+stubs.TicketService = { visit = function(who, worldId, zone)
+	table.insert(visits, { who = who, world = worldId, zone = zone })
 end }
 table.insert(layouts, load(node("src/shared/Config/World2Layout")))
 table.insert(layouts, { ORIGIN = Vector3.zero, VALLEY_END_Z = -1000, groundHeight = function()
@@ -694,6 +717,19 @@ for _, perks in { false, true } do
 	check(cave.zoneAt(at) == 0 and math.abs(at.Y - cave.ORIGIN.Y - OFF - 3) < 1.5, string.format("on the floor of World 2's hub (%.1f)", at.Y - cave.ORIGIN.Y))
 	local inside = cave.toLocal(at).Z
 	check(inside > cave.ENTRY.mouth + 4 and inside < cave.ENTRY.last - 4 and who.body.CFrame.LookVector.Z < -0.99, "in the tunnel, facing out")
+	check((at - cave.ENTRY_BACK).Magnitude < 12 and ask(who, "LeaveMine") and Travel.worldOf(who) == 1, "and back up from there")
+	local up = who.body.CFrame
+	local out = Layout.toLocal(up.Position)
+	check(Layout.zoneAt(up.Position) == 9 and out.X == MINE.x and out.Z > MINE.z + 9 and out.Z < MINE.z + 26 and up.LookVector.Z > 0.99 and (up.Position - MINE.door).Magnitude < 15, string.format("in front of the mine, facing the valley (%.1f)", out.Z - MINE.z))
+	local visit = visits[#visits]
+	check(visit.who == who and visit.world == 1 and visit.zone == 9, "to look round, without a ticket")
+	check(not ask(who, "LeaveMine") and visits[#visits] == visit, "only from the tunnel in World 2")
+	check(ask(who, "EnterMine") and Travel.worldOf(who) == 2 and (who.body.CFrame.Position - at).Magnitude < 0.1, "and down once more")
+	saves[who].unlocks.mine = nil
+	ok, why = ask(who, "LeaveMine")
+	check(ok == perks and Travel.worldOf(who) == (if perks then 1 else 2), "with the other end still buried only an admin gets through: " .. why)
+	saves[who].unlocks.mine = true
+	who.body.CFrame = CFrame.new(at) * CFrame.lookAlong(Vector3.zero, -Vector3.zAxis)
 	local reach = (at - Travel.spots(2).portal.Position).Magnitude
 	check(reach > 12 and reach < 60, string.format("%.0f studs from the portal", reach))
 	if not perks then
