@@ -224,12 +224,12 @@ ride's discs are already on their way down before the last one ends. Other playe
 
 ## Watching a race
 
-Everyone who isn't racing also sees a racer's rooster, the obstacles they meet and, over their head, an arrow for every
-button they press (`src/client/Training/RaceWatch.luau`); a racer sees only their own. The obstacles are the real ones, put on
+Everyone who isn't racing also sees a racer's rooster and the obstacles they meet (`src/client/Training/RaceWatch.luau`); a racer sees only their own. The obstacles are the real ones, put on
 the oval from the race's seed, for the three racers nearest the camera (one on a touch screen: `FULL`).
-The buttons are not sent to anyone. `RaceFollow.luau` works them out from how the character moves: a step sideways is Left or
-Right, and leaving the ground is Jump. It also says what was hit and which corn was taken. The server puts the race's number,
-course and start time on the racer as Player attributes (`Race`, `RaceTier`, `RaceSeed`, `RaceRolling`, `RaceBegan`), and
+They are up 170 studs ahead of the racer (`AHEAD`), past the finish line too when Auto is on (`RaceNext`).
+What the racer has passed stays up for another 80 studs (`BEHIND`), about three seconds, and for three seconds after the finish (`LINGER`).
+`RaceFollow.luau` works out what was hit and which corn was taken from how the character moves, so nothing is sent for it. The server puts the race's number,
+course and start time on the racer as Player attributes (`Race`, `RaceTier`, `RaceSeed`, `RaceNext`, `RaceRolling`, `RaceBegan`), and
 each screen works out how far the rooster is with `RoosterRace.roosterAt`. The start time is
 corrected when the racer's steps come in late, so the rooster keeps its real distance to them.
 

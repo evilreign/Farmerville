@@ -1,10 +1,9 @@
 --!strict
 -- Other players' races, as you see them from outside: the rooster each of them is
--- chasing, the obstacles they meet, and over their head an arrow for every button they
--- press. (Their character is already there.) While you race yourself you see none of it.
+-- chasing and the obstacles they meet. (Their character is already there.) While you race
+-- yourself you see none of it.
 --
--- Nothing is sent for the arrows and the hits: they follow from how the character moves
--- (RaceFollow). To keep phones quick, only the racers nearest the camera have obstacles.
+-- Nothing is sent for the hits: they follow from how the character moves (RaceFollow). To keep phones quick, only the racers nearest the camera have obstacles.
 --
 --   RaceWatch.start()   once, from the training Controller
 --
@@ -12,6 +11,7 @@
 --   Race          the round's number, set last; nil when they aren't racing
 --   RaceTier      the course, so the right chicken at the right speed
 --   RaceSeed      what is on the course
+--   RaceNext      the same for the race that follows, while Auto is on
 --   RaceRolling   it goes straight on from their last one (auto)
 --   RaceBegan     server time of its first step, corrected as their steps come in
 --   RacePaused    server time they paused, while they read a tip of the tutorial
@@ -35,7 +35,6 @@ local Themes = require(Shared.Training.RaceThemes)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local RaceFollow = require(script.Parent.RaceFollow)
 local RaceLook = require(script.Parent.RaceLook)
-local WatchArrows = require(script.Parent.WatchArrows)
 
 local RaceWatch = {}
 
@@ -46,13 +45,17 @@ local SETTLE = 2.5 -- how fast a jump in where the rooster should be dies away
 local FULL = if UserInputService.TouchEnabled then 1 else 3 -- racers with obstacles at a time
 local FULL_SEE = 230 -- studs from the camera to such a racer
 local KEEP = 25 -- a racer who has them keeps them until another is this much nearer
-local AHEAD, BEHIND = 64, 8 -- studs of track with obstacles on it
+-- Studs of track with obstacles on it. Together less than a lap (303), or those of two laps would mix.
+local AHEAD, BEHIND = 170, 80
+local LINGER = 3 -- seconds that they stay after the race is over, about as long as BEHIND takes to run
 local LIFT = 0.05 -- over the track's own surface
 local KNOCK = 0.5 -- seconds that something takes to fall over
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 local ROLLER_RADIUS = 1.9
 
 type Thing = { model: Model, hitAt: number?, hitLane: number }
+-- What is on the track for one race.
+type Field = { tier: number, began: number, follow: RaceFollow.Follow, things: { [number]: Thing } }
 type Watched = {
 	model: Model,
 	race: number,
@@ -62,31 +65,52 @@ type Watched = {
 	slide: number,
 	running: boolean,
 	follow: RaceFollow.Follow?,
-	arrows: WatchArrows.Race?,
 	full: boolean, -- has its obstacles
 	things: { [number]: Thing },
+	ahead: Field?, -- the next race's, on Auto
 }
 
 local player = Players.LocalPlayer
 local watched: { [Player]: Watched } = {}
+local leftover: { { field: Field, ends: number } } = {} -- of races that are over
 local folder: Folder? = nil
 local started = false
 
-local function clear(w: Watched)
-	for _, thing in w.things do
+local function clear(things: { [number]: Thing })
+	for _, thing in things do
 		thing.model:Destroy()
 	end
-	table.clear(w.things)
+	table.clear(things)
+end
+
+local function clearLeftover()
+	for _, old in leftover do
+		clear(old.field.things)
+	end
+	table.clear(leftover)
+end
+
+local function clearAhead(w: Watched)
+	if w.ahead then
+		clear(w.ahead.things)
+		w.ahead = nil
+	end
+end
+
+-- The race is over, or runs into the next one: what is up stays for a moment.
+local function leave(w: Watched)
+	if w.follow and next(w.things) then
+		table.insert(leftover, { field = { tier = w.tier, began = w.began, follow = w.follow, things = w.things }, ends = os.clock() + LINGER })
+		w.things = {}
+	end
 end
 
 local function drop(racer: Player)
 	local w = watched[racer]
 	if w then
 		watched[racer] = nil
-		clear(w)
-		if w.arrows then
-			w.arrows.destroy()
-		end
+		leave(w)
+		clearAhead(w)
 		AnimalAnimator.setOverride(w.model, nil)
 		w.model:Destroy()
 	end
@@ -101,7 +125,7 @@ local function add(racer: Player, race: number, tier: number, began: number): Wa
 	home.Name = "RaceWatch"
 	home.Parent = Workspace
 	folder = home
-	local w: Watched = { model = model, race = race, tier = tier, began = began, s = 0, slide = 0, running = false, follow = nil, arrows = nil, full = false, things = {} }
+	local w: Watched = { model = model, race = race, tier = tier, began = began, s = 0, slide = 0, running = false, follow = nil, full = false, things = {}, ahead = nil }
 	model.Name = "WatchedRooster"
 	model.Parent = home
 	model:AddTag(Animals.TAG)
@@ -116,13 +140,15 @@ local function add(racer: Player, race: number, tier: number, began: number): Wa
 	return w
 end
 
--- What lies on their course, from a little behind them to a little ahead.
-local function showThings(w: Watched, follow: RaceFollow.Follow, tick: number, groundY: number)
+-- What lies on a course, from behind the racer to a little ahead. For one that is over
+-- (`from` and `to` are nil), only what is up already.
+local function showThings(w: Field, tick: number, groundY: number, from: number?, to: number?)
+	local follow = w.follow
 	local up = Vector3.new(0, groundY + LIFT, 0)
 	local now = os.clock()
 	for _, o in follow.course do
-		local inSight = w.full and o.s > follow.s - BEHIND and o.s < follow.s + AHEAD and not follow.taken[o.index]
 		local thing: Thing? = w.things[o.index]
+		local inSight = (if from and to then o.s > from and o.s < to else thing ~= nil) and not follow.taken[o.index]
 		if not inSight then
 			if thing then
 				thing.model:Destroy()
@@ -163,27 +189,34 @@ local function rootOf(racer: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
--- Their obstacles, and the arrows of what they press.
+-- Their obstacles.
 local function showRun(racer: Player, w: Watched, tick: number, groundY: number)
 	local follow = w.follow
 	local root = rootOf(racer)
 	if not follow or not root then
-		clear(w)
+		clear(w.things)
+		clearAhead(w)
 		return
 	end
-	local pressed = RaceFollow.step(follow, root.Position, tick, os.clock())
-	for _, button in pressed do
-		local arrows = w.arrows
-		if not arrows or arrows.root ~= root then
-			if arrows then
-				arrows.destroy()
-			end
-			arrows = WatchArrows.race(root)
-			w.arrows = arrows
-		end
-		(arrows :: WatchArrows.Race).press(button)
+	RaceFollow.step(follow, root.Position, tick, os.clock())
+	if w.full then
+		showThings({ tier = w.tier, began = w.began, follow = follow, things = w.things }, tick, groundY, follow.s - BEHIND, follow.s + AHEAD)
+	else
+		clear(w.things)
 	end
-	showThings(w, follow, tick, groundY)
+	-- Over the line they may run straight on: what is there is up in good time.
+	local following = racer:GetAttribute("RaceNext")
+	local past = follow.s - RoosterRace.DISTANCE
+	if not w.full or type(following) ~= "number" or past + AHEAD <= 0 then
+		clearAhead(w)
+		return
+	end
+	if w.ahead and w.ahead.follow.seed ~= following then
+		clearAhead(w)
+	end
+	local ahead: Field = w.ahead or { tier = w.tier, began = 0, follow = RaceFollow.new(following, w.tier), things = {} }
+	w.ahead = ahead
+	showThings(ahead, 0, groundY, past - BEHIND, past + AHEAD)
 end
 
 type Near = { w: Watched, away: number }
@@ -235,8 +268,11 @@ local function show(racer: Player, groundY: number, dt: number)
 	end
 	local seed = racer:GetAttribute("RaceSeed")
 	if type(seed) == "number" and not (now.follow and now.follow.seed == seed) then
-		clear(now)
+		leave(now)
 		now.follow = RaceFollow.new(seed, tier, if rolling then now.follow else nil)
+		if now.ahead and now.ahead.follow.seed == seed then
+			now.things, now.ahead = now.ahead.things, nil
+		end
 	end
 	now.race, now.began = race, began
 	now.slide *= math.exp(-SETTLE * dt)
@@ -253,19 +289,33 @@ local function update(dt: number)
 		for racer in watched do
 			drop(racer)
 		end
+		clearLeftover()
 		return
 	end
 	choose(camera.CFrame.Position)
 	local groundY: number? = nil
+	local function ground(): number
+		local y = groundY
+		if not y then
+			local start = Layout.trackAt(0).Position
+			y = AnimalNav.ground(start.X, start.Z, 0)
+			groundY = y
+		end
+		return y :: number
+	end
 	for _, racer in Players:GetPlayers() do
 		if racer ~= player and (racer:GetAttribute("Race") ~= nil or watched[racer]) then
-			local y = groundY
-			if not y then
-				local start = Layout.trackAt(0).Position
-				y = AnimalNav.ground(start.X, start.Z, 0)
-				groundY = y
-			end
-			show(racer, y :: number, dt)
+			show(racer, ground(), dt)
+		end
+	end
+	for i = #leftover, 1, -1 do
+		local old = leftover[i]
+		if os.clock() >= old.ends then
+			clear(old.field.things)
+			table.remove(leftover, i)
+		else
+			-- What rolls or falls over goes on doing so.
+			showThings(old.field, (Workspace:GetServerTimeNow() - LAG - old.field.began) / Config.TICK, ground())
 		end
 	end
 end

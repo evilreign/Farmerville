@@ -512,6 +512,10 @@ do
 	pass(20)
 	ask("TrainPause", { token = b.token, tick = 30, on = false })
 	check("watchers see a race stop, and go on where it was", at ~= nil and racer.attributes.RacePaused == nil and math.abs(racer.attributes.RaceBegan - began - 20) < 0.01)
+	ask("TrainStep", { token = b.token, tick = 40, inputs = {}, auto = true })
+	check("and on Auto the next one", racer.attributes.RaceNext == b.next.seed)
+	ask("TrainStep", { token = b.token, tick = 50, inputs = {}, auto = false })
+	check("but not without it", racer.attributes.RaceNext == nil)
 	b = begin("strength")
 	local station = stations[1]
 	began = station.attributes.RideBegan

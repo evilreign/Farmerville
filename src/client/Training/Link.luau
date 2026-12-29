@@ -74,7 +74,9 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 
 	local function send()
 		sending = true
-		local reply = Net.request("TrainStep", message())
+		local steps = message() :: any
+		steps.auto = self.auto -- for those who watch
+		local reply = Net.request("TrainStep", steps)
 		sending = false
 		if not reply.ok then
 			broken = true
