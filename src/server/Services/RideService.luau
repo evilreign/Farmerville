@@ -10,6 +10,9 @@
 --   RideService.hopOff(player, beside)                 the same for a passenger
 --   RideService.isGuest(player) -> boolean
 --   RideService.putDown(player, ground)                the rider and their animal, on that spot
+--   RideService.travel(player, spot) -> boolean        the same with their passengers, far away: near `spot` (on
+--                                                      the ground) where the animal has room, facing its way
+--   RideService.guestsOf(player) -> { Player }         who sits behind this rider
 --
 -- Requests: HopOn { rider }     sit behind another player (their UserId) on the animal they ride
 --           HopOff {}
@@ -26,7 +29,7 @@
 -- Passengers sit behind the rider wherever its back has room (Riding.guests). They hang from the
 -- rider's root part too, sitting and without weight, so the rider's client moves them all.
 -- They get off by jumping or with their button. When the ride ends for whatever reason they
--- are put on the ground first, so nobody is taken along on the rider's teleport.
+-- are put on the ground first. They only come along with My Farm and Market (RideService.travel).
 --
 -- The rider's client steers and animates (src/client/Riding.luau); Riding.RIDER on the animal
 -- keeps AnimalAnimator from moving it.
@@ -56,6 +59,8 @@ local BODY_WIDTH = 3 -- of the box, at most: fence gates are 6 wide, the barn's 
 local BODY_CLEAR = 2 -- studs the box stays off the ground, at most
 local ABYSS = 80 -- studs above where Roblox deletes what falls: the animal must be off by then
 local LOOK_AHEAD = 0.6 -- seconds of falling that count as done: at the bottom that is 250 studs
+local STEP_BACK, FURTHEST = 4, 120 -- studs: where a big animal looks for room when it travels
+local ASIDE = { 0, 8, -8, 16, -16, 24, -24 }
 local UNDER = 5000 -- studs down without anything solid: they are under the map
 
 -- off: they got off, or something took them off. stopped: going() said so. fell: over the edge
@@ -177,6 +182,54 @@ function RideService.putDown(player: Player, ground: Vector3)
 		ride.root.CFrame = upright(ride.root.CFrame).Rotation + ground + Vector3.new(0, ride.lift + 0.2, 0)
 		ride.root.AssemblyLinearVelocity = Vector3.zero
 	end
+end
+
+function RideService.guestsOf(player: Player): { Player }
+	local ride, list = rides[player], {}
+	for _, guest in if ride then ride.guests else {} do
+		table.insert(list, guest.player)
+	end
+	return list
+end
+
+-- Nothing solid where the animal and the people on it would be? `at`: its feet.
+local function hasRoom(body: { side: number, spine: number, height: number }, top: number, at: CFrame, params: RaycastParams): boolean
+	local low = math.max(1.5, body.height * 0.15) -- steps, kerbs and the roll of the meadow don't matter
+	local slab = Vector3.new(body.side * 2, 1, (body.side + body.spine) * 2)
+	return Workspace:Blockcast(at + Vector3.new(0, top, 0), slab, Vector3.new(0, low + 0.5 - top, 0), params) == nil
+end
+
+-- The nearest to `spot` with room for the animal, going back from what it faces: out of the
+-- market or away from the farm, over open land. `spot` itself when there is none.
+local function landing(ride: Ride, spot: CFrame): CFrame
+	local body, params = AnimalNav.body(ride.animal), solid()
+	local top = math.max(body.height, ride.lift + HEAD)
+	for back = 0, FURTHEST, STEP_BACK do
+		for _, aside in ASIDE do
+			if math.abs(aside) > back then
+				continue
+			end
+			local at = spot * CFrame.new(aside, 0, back)
+			at += Vector3.new(0, AnimalNav.ground(at.X, at.Z, spot.Y) - at.Y, 0)
+			if hasRoom(body, top, at, params) then
+				return at
+			end
+		end
+	end
+	return spot
+end
+
+function RideService.travel(player: Player, spot: CFrame): boolean
+	local ride = rides[player]
+	if not ride then
+		return false
+	end
+	local at = landing(ride, upright(spot))
+	-- The rider's client steers: without this it would turn the animal straight back.
+	player:SetAttribute(Riding.FACING, Vector2.new(math.atan2(-at.LookVector.X, -at.LookVector.Z), os.clock()))
+	ride.root.CFrame = at * CFrame.new(0, ride.lift + 0.2, ride.z)
+	ride.root.AssemblyLinearVelocity = Vector3.zero
+	return true
 end
 
 local function weld(ride: Ride, part: BasePart, offset: CFrame)
