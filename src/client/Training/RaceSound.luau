@@ -13,6 +13,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local SoundIds = require(ReplicatedStorage:WaitForChild("Shared").Chase.SoundIds)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 
 local RaceSound = {}
 
@@ -24,7 +25,7 @@ local FADE = 1.2
 export type RaceSound = { go: () -> (), hurry: (on: boolean) -> (), pause: (on: boolean) -> (), stop: () -> () }
 
 -- Nil until it has been uploaded.
-local function make(name: string, volume: number): Sound?
+local function make(name: string, volume: number, group: (Sound) -> ()): Sound?
 	local id = SoundIds[name]
 	if not id or id == 0 then
 		return nil
@@ -33,12 +34,13 @@ local function make(name: string, volume: number): Sound?
 	sound.Name = name
 	sound.SoundId = "rbxassetid://" .. id
 	sound.Volume = volume
+	group(sound)
 	sound.Parent = SoundService
 	return sound
 end
 
 function RaceSound.new(): RaceSound
-	local shot, music = make("RaceShot", SHOT_VOLUME), make("RaceMusic", MUSIC_VOLUME)
+	local shot, music = make("RaceShot", SHOT_VOLUME, SoundMix.effect), make("RaceMusic", MUSIC_VOLUME, SoundMix.music)
 	local stopped = false
 	if music then
 		music.Looped = true

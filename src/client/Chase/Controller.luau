@@ -57,6 +57,7 @@ local SoundIds = require(ChaseShared:WaitForChild("SoundIds"))
 local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local CrateShow = require(script.Parent.Parent.CrateShow)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 local State = require(script.Parent.Parent.State)
 local Tips = require(script.Parent.Parent.Tutorial.Tips)
 
@@ -128,6 +129,7 @@ local function playSound(name: string, volume: number, looped: boolean): Sound?
 	snd.SoundId = "rbxassetid://" .. id
 	snd.Volume = volume
 	snd.Looped = looped
+	SoundMix.effect(snd)
 	snd.Parent = game:GetService("SoundService")
 	snd:Play()
 	if not looped then

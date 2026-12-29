@@ -109,7 +109,7 @@ local player = {
 	end,
 }
 local input = { TouchEnabled = false, KeyboardEnabled = true }
-for _, name in { "InputBegan", "InputEnded", "LastInputTypeChanged" } do
+for _, name in { "InputBegan", "InputChanged", "InputEnded", "LastInputTypeChanged" } do
 	input[name] = signal("input/" .. name)
 end
 function input.GetMouseLocation()
@@ -278,6 +278,9 @@ local stubs = {
 	["src/client/Flight"] = { Changed = signal("Flight"), toggle = function() end, setAllowed = function() end },
 	["src/client/Chase/AnimationLibrary"] = none,
 	["src/client/UI/PhoneStats"] = none,
+	["src/client/SoundMix"] = none,
+	["src/client/SunShadows"] = none,
+	["src/client/PhoneMode"] = none,
 	["src/client/UI/Notifications"] = none,
 	["src/client/UI/HeldKeys"] = { released = function(f)
 		f()
@@ -1654,12 +1657,16 @@ do
 			opened += 1
 		end, onEmotes = function()
 			opened += 10
+		end, onSettings = function()
+			opened += 100
 		end })
 		look(name, screen, { "FV_Hud" })
 		fire(find(playerGui.FV_Hud, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)
 		fire(find(playerGui.FV_Hud, "Emotes"), "Activated")
 		check(name .. ": and Emotes the emotes", opened == 11)
+		fire(find(playerGui.FV_Hud, "Settings"), "Activated")
+		check(name .. ": and Settings the settings", opened == 111)
 		local button = find(playerGui.FV_Hud, "Emotes")
 		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == (screen == PC) and not find(button, "PadHint").Visible)
 		lastInput = Enum.UserInputType.Gamepad1
@@ -1674,6 +1681,51 @@ do
 	end
 	playerGui.FV_Hud:Destroy()
 	stubs["src/client/UI/Hud"] = keep
+	on(PC)
+end
+
+---------------------------------------------------------------------------
+-- The settings
+---------------------------------------------------------------------------
+do
+	local Config, Settings, Menu = load("src/shared/Config/Settings"), load("src/client/Settings"), load("src/client/UI/SettingsMenu")
+	State.received, State.current.settings = true, Config.fresh()
+	Settings.start()
+	for name, screen in { settings = PC, settings_phone = PHONE, settings_small_phone = SMALL, settings_upright_phone = UPRIGHT } do
+		on(screen)
+		Menu.toggle()
+		look(name, screen, { "FV_WindowDim", "FV_Windows" })
+		local root = playerGui.FV_Windows
+		local count = 0
+		for _, setting in Config.LIST do
+			count += if find(root, setting.id) then 1 else 0
+		end
+		check(name .. ": all of them", count == #Config.LIST, count)
+		local music, calm = find(root, "music"), find(root, "calm")
+		fire(find(music, "Less"), "Activated")
+		check(name .. ": minus turns the music down", Settings.get("music") == 90 and find(music, "Value").Text == "90%", Settings.get("music"))
+		fire(find(music, "More"), "Activated")
+		fire(find(music, "More"), "Activated")
+		check(name .. ": plus up, no further than full", Settings.get("music") == 100)
+		measured.Bar = { Vector2.new(200, 36), Vector2.new(100, 0) }
+		local press = { UserInputType = Enum.UserInputType.MouseButton1, Position = Vector3.new(160, 5, 0) }
+		fire(find(music, "Bar"), "InputBegan", press)
+		check(name .. ": a press on the bar", Settings.get("music") == 30, Settings.get("music"))
+		send("input/InputChanged", { UserInputType = Enum.UserInputType.MouseMovement, Position = Vector3.new(20, 5, 0) })
+		check(name .. ": dragged off its end: off", Settings.get("music") == 0 and find(music, "Value").Text == "Off" and not find(music, "Fill").Visible)
+		send("input/InputEnded", press)
+		send("input/InputChanged", { UserInputType = Enum.UserInputType.MouseMovement, Position = Vector3.new(200, 5, 0) })
+		check(name .. ": let go, it stays", Settings.get("music") == 0)
+		measured.Bar = nil
+		check(name .. ": motion starts as normal", find(calm, "Control").Text == "Off")
+		fire(find(calm, "Control"), "Activated")
+		check(name .. ": a switch", Settings.get("calm") == true and find(calm, "Control").Text == "On")
+		look(name .. "_changed", screen, { "FV_WindowDim", "FV_Windows" })
+		Settings.set("calm", false)
+		Settings.set("music", 100)
+		fire(find(root, "Close"), "Activated")
+		check(name .. ": closes", not Window.isOpen())
+	end
 	on(PC)
 end
 

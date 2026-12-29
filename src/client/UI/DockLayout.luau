@@ -1,9 +1,9 @@
 --!strict
--- Where the HUD's buttons go. The dock is on the left; Rebirth, News, Shop, Trade and Emotes
--- are on the right. All sizes are in the HUD's own units (Components.screen).
+-- Where the HUD's buttons go. The dock is on the left; Rebirth, News, Shop, Trade, Emotes
+-- and Settings are on the right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
---   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade, emotes, emotesIn }
+--   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade, emotes, emotesIn, settings, settingsIn }
 --   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
@@ -66,8 +66,9 @@ function DockLayout.rebirthSignScale(width: number, height: number): number
 end
 
 -- emotesIn: how far left of the column Emotes is; 0: in it.
--- (There it may touch the "Time to rebirth!" sign, but that is only up in a minigame, and Emotes isn't then.)
-export type Right = { scale: number, rebirth: number, news: number, shop: number, trade: number, emotes: number, emotesIn: number }
+-- settings, settingsIn: the same for Settings, which is always left of Emotes.
+-- (There they may touch the "Time to rebirth!" sign, but that is only up in a minigame, and they aren't then.)
+export type Right = { scale: number, rebirth: number, news: number, shop: number, trade: number, emotes: number, emotesIn: number, settings: number, settingsIn: number }
 
 local ADMIN_BOTTOM = 60 -- the Admin button in the corner, with some room
 local RIGHT_SMALLEST = 0.7
@@ -90,7 +91,7 @@ function DockLayout.right(touch: boolean, width: number, height: number, ui: num
 		scale = math.min(scale, (height - BOTTOM - top - DockLayout.GAP * 4) / (button * 5))
 		local step = button * scale + DockLayout.GAP
 		middle = top + button * scale / 2
-		return { scale = scale, rebirth = middle, news = middle + step, shop = middle + step * 2, trade = middle + step * 3, emotes = middle + step * 4, emotesIn = 0 }
+		return { scale = scale, rebirth = middle, news = middle + step, shop = middle + step * 2, trade = middle + step * 3, emotes = middle + step * 4, emotesIn = 0, settings = middle + step * 4, settingsIn = step }
 	end
 	local jump = (if math.min(width, height) * ui <= 500 then 90 else 210) / ui
 	local room = height - jump - ADMIN_BOTTOM
@@ -104,14 +105,17 @@ function DockLayout.right(touch: boolean, width: number, height: number, ui: num
 	middle = math.max(middle + step / 4, ADMIN_BOTTOM + half + step * 2) -- a little lower: clear of the notes above, and of the bull ride below
 	middle = math.min(middle, height - jump - half - step * (count - 3))
 	local beside = count == 4
+	local last = middle + step * (if beside then 1 else 2)
 	return {
 		scale = scale,
 		rebirth = middle,
 		news = middle - step * 2,
 		shop = middle - step,
 		trade = middle + step,
-		emotes = middle + step * (if beside then 1 else 2),
+		emotes = last,
 		emotesIn = if beside then step else 0,
+		settings = last,
+		settingsIn = if beside then step * 2 else step,
 	}
 end
 

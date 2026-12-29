@@ -10,7 +10,6 @@
 --
 --   RaceGame.run(session, seed, tier, station, link) -> finished?   (yields)
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -33,6 +32,7 @@ local ClearWay = require(script.Parent.ClearWay)
 local Input = require(script.Parent.Input)
 local Lesson = require(script.Parent.Lesson)
 local Link = require(script.Parent.Link)
+local Motion = require(script.Parent.Motion)
 local RaceCourse = require(script.Parent.RaceCourse)
 local RaceLook = require(script.Parent.RaceLook)
 local RaceSound = require(script.Parent.RaceSound)
@@ -335,7 +335,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 	end
 	showObstacles(0, 0)
 	-- The camera starts high up, with the whole way ahead in view, and comes down behind you.
-	local calm = GuiService.ReducedMotionEnabled -- their device setting
+	local calm = Motion.isOff()
 	local high = Vector3.new(0, if calm then 9.5 else 34, 0)
 	session.camera.CFrame = CFrame.lookAt(at(if calm then -15 else -48, 0).Position + high, at(if calm then 16 else 90, 0).Position)
 

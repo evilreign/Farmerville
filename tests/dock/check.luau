@@ -40,6 +40,7 @@ for _, s in SCREENS do
 		and r.shop - r.news >= half * 2 + 3 and r.rebirth - r.shop >= half * 2 + 3 and r.trade - r.rebirth >= half * 2 + 3
 		and half * 2 * ui >= (if x < 600 then 32 else 42) -- for a thumb
 		and r.emotes - (if r.emotesIn == 0 then r.trade else r.rebirth) >= half * 2 + 3 and (r.emotesIn == 0 or r.emotesIn >= half * 2 + 3)
+		and r.settings == r.emotes and r.settingsIn - r.emotesIn >= half * 2 + 3 -- left of Emotes
 		and (r.emotes + half) * ui <= y - taken - (if math.min(x, y) <= 500 then 90 else 210) + 0.1 -- Roblox's jump button
 	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s; on the right %.0f px, Emotes %s", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above", half * 2 * ui, if r.emotesIn == 0 then "in the column" else "beside Trade"))
 	if not ok then

@@ -512,6 +512,8 @@ Build mode has 13 of the icons (`Hammer` to `Path` in `UIArt.luau`). Its screen 
 
 `News` (the button and the sign) and `Ribbon` (behind NEW) belong to the changelog, `src/client/UI/ChangelogMenu.luau`.
 
+`Settings` is the settings menu's, `src/client/UI/SettingsMenu.luau`.
+
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with
 `python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
 group of the same file. All eleven are needed: until then the portals are drawn in code.

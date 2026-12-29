@@ -22,6 +22,7 @@ local UIArt = {
 		Shop = { id = "82741795083891", size = Vector2.new(512, 512) },
 		Trade = { id = "107795648508604", size = Vector2.new(512, 512) },
 		News = { id = "93813354347561", size = Vector2.new(512, 512) }, -- the changelog
+		Settings = { id = "", size = Vector2.new(512, 512) },
 		Bolt = { id = "75749159393677", size = ICON },
 		Coins = { id = "122069576212246", size = ICON },
 		Trophy = { id = "111856872047795", size = ICON },
