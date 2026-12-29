@@ -1462,7 +1462,7 @@ do
 	State.current.levels = { speed = level, strength = level }
 	State.current.rebirth = { count = 2, ready = false }
 	State.current.isStudio = false
-	for name, screen in { hud = PC, hud_phone = PHONE, hud_upright_phone = UPRIGHT } do
+	for name, screen in { hud = PC, hud_phone = PHONE, hud_small_phone = SMALL, hud_upright_phone = UPRIGHT } do
 		on(screen)
 		local old = playerGui:FindFirstChild("FV_Hud")
 		if old then

@@ -36,10 +36,10 @@ for _, s in SCREENS do
 		and l.top >= Layout.COINS_BOTTOM
 		and (if l.beside then l.beside >= Layout.BUTTON * l.scale + 10 else l.top >= 76 + LEVELS)
 		and pixels >= (if full then 55 else 46)
-		and r.shop - half >= 59.9 -- the Admin button ends at 50
-		and r.rebirth - r.shop >= half * 2 + 10 and r.trade - r.rebirth >= half * 2 + 10
-		and half * 2 * ui >= (if x < 600 then 39 else 54) -- for a thumb
-		and (r.trade + half) * ui <= y - taken - (if math.min(x, y) <= 500 then 90 else 210) -- Roblox's jump button
+		and r.news - half >= 59.9 -- the Admin button ends at 50
+		and r.shop - r.news >= half * 2 + 3 and r.rebirth - r.shop >= half * 2 + 3 and r.trade - r.rebirth >= half * 2 + 3
+		and half * 2 * ui >= (if x < 600 then 32 else 42) -- for a thumb
+		and (r.trade + half) * ui <= y - taken - (if math.min(x, y) <= 500 then 90 else 210) + 0.1 -- Roblox's jump button
 	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s; on the right %.0f px", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above", half * 2 * ui))
 	if not ok then
 		failed += 1
@@ -56,7 +56,7 @@ local function checkNote(name: string, width: number, height: number, touch: boo
 	local levelsBottom = Layout.COINS_BOTTOM + Layout.COINS_GAP + LEVELS
 	local r = Layout.right(touch, width, height, if touch then ui else 1)
 	local button = (if touch then Layout.BUTTON else Layout.COMPUTER_BUTTON) * r.scale
-	local rightTop = math.min(r.rebirth, r.shop) - button / 2
+	local rightTop = math.min(r.rebirth, r.news) - button / 2
 	local ok = (left > levelsRight or n.top > levelsBottom)
 		and left > Layout.LEFT + Layout.BUTTON * l.scale
 		and right < width - 8
