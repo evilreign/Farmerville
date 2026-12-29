@@ -43,7 +43,7 @@
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
 --                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
---     unlocks = { [name] = true }   -- Worlds.UNLOCKS: "mine" is dug out, "world2" can be reached by portal
+--     unlocks = { [name] = true }   -- Worlds.UNLOCKS: "mine" is dug out, "world2" can be reached by portal, "visited2" has been there
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
 --   }

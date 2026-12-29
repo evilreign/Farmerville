@@ -93,7 +93,7 @@ end
 
 function MineService.bury(player: any)
 	local unlocks = PlayerData.get(player).unlocks
-	unlocks.mine, unlocks.world2 = nil, nil
+	unlocks.mine, unlocks.world2, unlocks.visited2 = nil, nil, nil
 	usedPickaxe[player] = nil
 end
 
@@ -133,7 +133,8 @@ Net.register("EnterMine", function(player)
 	if not ok then
 		return Net.fail(message :: string)
 	end
-	return { ok = true, noStateChange = true }
+	PlayerData.get(player).unlocks.visited2 = true
+	return { ok = true }
 end)
 
 Net.register("LinkPortal", function(player, payload)

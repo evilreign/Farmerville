@@ -34,7 +34,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
   trainingBoost = { speed, strength }, -- what gear and rebirths multiply training XP by, together
-  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size or finish bonus; shown is the id of the good being advertised
+  orders = { window, endsAt, list = { { buyer, items = { { key, count } }, pay, done } }, shown?, shown2?, slots }, -- the order board (docs/ORDERS.md). endsAt is os.time() of the next one; the keys are good ids, never sized; pay is before the rebirth bonus and any size or finish bonus; shown and shown2 are the ids of the goods being advertised, slots how many can be at once (1 or 2)
   upgrades = { bucket, well, pasture, lasso, boots, race, bull }, -- tiers (Config/Upgrades.luau); pasture is no longer sold
   rebirth = { count, ready, reason?, trainingMultiplier, coinMultiplier }, -- reason: what is missing when not ready
   isAdmin = boolean,                   -- on the list in src/server/Admins.luau with the perks on: allow flying and the other perks

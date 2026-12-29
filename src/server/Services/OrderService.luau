@@ -12,7 +12,8 @@
 --   FillOrders { window, confirmed = true } -> { paid, count }   everything they can fill,
 --                                 for the highest total pay
 --   RefreshOrders {}              -> {}         admins only: a new board right away
---   ShowGood { key }              -> {}         the next board asks for it a few times
+--   ShowGood { key, slot? }       -> {}         the next board asks for it a few times. slot 2 is
+--                                 for who has been in World 2 (slotsOf)
 --   SellHeldGood { key }          -> { paid }   one of what is in the player's hand
 --   SellAllGoods { confirmed = true } -> { paid, count }
 --   SellAnimals { uids, confirmed = true } -> { paid, count }   gone for good (Orders.animalPrice);
@@ -107,7 +108,7 @@ local function poolsFor(data: any): Orders.Pools
 	local nextWorld, nextOwn = OpenZones.worldOf(ticketZone + 1)
 	local nextZone = Worlds.zone(nextWorld, nextOwn)
 	local onward = nextZone ~= nil and nextZone.open and (Worlds.get(nextWorld) :: Worlds.World).open
-	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = data.orders.shown, zonesBack = {}, special = {}, last = {} }
+	local pools: Orders.Pools = { bag = bag, animals = {}, rarity = {}, reach = {}, ahead = {}, shown = Orders.shownIn(data.orders), zonesBack = {}, special = {}, last = {} }
 	for key, count in data.goods do
 		local good, class, finish = Goods.parse(key)
 		if good and count > 0 and (class or finish) then
@@ -269,6 +270,13 @@ local function refreshOrders(player: any): any
 	return { ok = true }
 end
 
+-- How many items a player can advertise at once: 2 from the moment they have been in World 2, also
+-- when they have linked its portal or had a ticket there from before that was kept.
+local function slotsOf(player: any, data: any): number
+	local been = data.unlocks.visited2 or data.unlocks.world2 or OpenZones.worldOf(data.unlockedZone) >= 2
+	return if been or AdminList.isAdmin(player) then 2 else 1
+end
+
 local function showGood(player: any, payload: any): any
 	local data, refused = atTrader(player)
 	if not data then
@@ -278,11 +286,24 @@ local function showGood(player: any, payload: any): any
 	if not good then
 		return Net.fail("That item doesn't exist.")
 	end
+	local slot = if payload.slot == nil then 1 else Net.check.int(payload.slot, 1, 2)
+	if not slot then
+		return Net.fail("You can't advertise there.")
+	elseif slot > slotsOf(player, data) then
+		return Net.fail("Reach World 2 to advertise two items at once.")
+	end
 	refresh(player, data)
 	if Orders.countAll(data.goods, good.id) < 1 then
 		return Net.fail("You need one of those to show it off.")
 	end
-	data.orders.shown = good.id
+	local field, other = "shown", "shown2"
+	if slot == 2 then
+		field, other = other, field
+	end
+	if data.orders[other] == good.id then
+		return Net.fail("Hank is already advertising that one.")
+	end
+	data.orders[field] = good.id
 	return { ok = true }
 end
 
@@ -382,20 +403,30 @@ function OrderService.refreshAll(players: { any })
 	for _, player in players do
 		local data = PlayerData.get(player)
 		if data then
-			local shown = data.orders.shown
+			local shown = Orders.shownIn(data.orders)
 			if refresh(player, data) then
 				Net.pushState(player)
-				if shown then
-					local wanting = 0
+				if #shown > 0 then
+					local wanting, both = {}, 0
 					for _, order in data.orders.list do
+						local found = 0
 						for _, item in order.items do
-							if item.key == shown then
-								wanting += 1
-								break
+							if table.find(shown, item.key) then -- an order lists each good once
+								wanting[item.key] = (wanting[item.key] or 0) + 1
+								found += 1
 							end
 						end
+						both += if found == 2 then 1 else 0
 					end
-					Net.notify(player, string.format("Showing it off worked! %d new orders want your %s.", wanting, Goods.label(shown)), "success")
+					local a, b = shown[1], shown[2]
+					local text = string.format("Advertising worked! %d new orders want your %s", wanting[a] or 0, Goods.label(a))
+					if b then
+						text ..= string.format(" and %d your %s", wanting[b] or 0, Goods.label(b))
+						if both > 0 then
+							text ..= string.format(". %d of them %s both", both, if both == 1 then "wants" else "want")
+						end
+					end
+					Net.notify(player, text .. ".", "success")
 				end
 			end
 		end
@@ -411,12 +442,15 @@ function OrderService.start()
 	Net.register("SellAllGoods", sellAll)
 	Net.register("SellAnimals", sellAnimals)
 	Net.addStateProvider(function(player, state)
-		local orders = PlayerData.get(player).orders
+		local data = PlayerData.get(player)
+		local orders = data.orders
 		state.orders = {
 			window = orders.window,
 			endsAt = Orders.windowEnd(orders.window),
 			list = orders.list,
 			shown = orders.shown,
+			shown2 = orders.shown2,
+			slots = slotsOf(player, data),
 		}
 	end)
 	task.spawn(function()

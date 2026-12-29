@@ -33,9 +33,11 @@ Orders.MAX_ITEMS = #Orders.SIZES_OF_BOARD
 Orders.BONUS_MIN = 2
 Orders.BONUS_MAX = 3
 
--- How many of the next orders ask for the item a player shows off.
+-- How many of the next orders ask for the item a player shows off. With two items, for each of them.
 Orders.SHOWN_MIN = 3
 Orders.SHOWN_MAX = 4
+-- With two items shown off: the chance that an order for them asks for both at once.
+Orders.TOGETHER_CHANCE = 0.75
 
 -- What the orders of one board are made from. They add up to COUNT. When a player
 -- has nothing for one line, the next line down makes that order.
@@ -530,13 +532,44 @@ export type Pools = {
 	rarity: { string },
 	reach: { string },
 	ahead: { string }, -- from the next zone (AHEAD_CHANCE)
-	shown: string?, -- the one they are showing off
+	shown: { string }?, -- what they are showing off: one good, or two different ones
 	zonesBack: { [string]: number }, -- for each good, how many zones before their newest one it is from; 0 is new
 	special: { [string]: boolean }, -- goods they have a bigger, gold or diamond one of
 	last: { [string]: boolean }, -- what the board before this one asked for
 }
 
 local SPECIAL = -1
+
+-- What each order for the shown items has to ask for. Every item gets SHOWN_MIN to SHOWN_MAX
+-- orders, those for both at once counted for each.
+local function shownOrders(rng: Random, shown: { string }): { { string } }
+	local plan = {}
+	if #shown == 0 then
+		return plan
+	end
+	local each = rng:NextInteger(Orders.SHOWN_MIN, Orders.SHOWN_MAX)
+	local a, b = shown[1], shown[2]
+	if not b then
+		for _ = 1, each do
+			table.insert(plan, { a })
+		end
+		return plan
+	end
+	local forA, forB = 0, 0
+	while forA < each or forB < each do
+		if math.max(forA, forB) < Orders.SHOWN_MAX and rng:NextNumber() < Orders.TOGETHER_CHANCE then
+			forA, forB = forA + 1, forB + 1
+			table.insert(plan, { a, b })
+		elseif forA < forB or (forA == forB and rng:NextNumber() < 0.5) then
+			forA += 1
+			table.insert(plan, { a })
+		else
+			forB += 1
+			table.insert(plan, { b })
+		end
+	end
+	return plan
+end
 
 function Orders.generate(rng: Random, pools: Pools): { Order }
 	local left = table.clone(pools.bag) -- what no order has asked for yet
@@ -616,7 +649,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		return best or Goods.LIST[1].id
 	end
 
-	local function makeOrder(buyer: string, line: number, total: number, first: string?): Order
+	local function makeOrder(buyer: string, line: number, total: number, first: { string }): Order
 		while line < #Orders.MIX and not choose(Orders.MIX[line].from, {}) do
 			line += 1
 		end
@@ -640,8 +673,8 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 				end
 			end
 		end
-		if first then
-			add(first)
+		for _, id in first do
+			add(id)
 		end
 		while n < total do
 			local id = (if leans then choose("bag", counts) else nil) or choose(from, counts)
@@ -675,16 +708,33 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 	end
 	rng:Shuffle(sizes)
-	local shownOrders = 0
-	if pools.shown and Goods.BY_ID[pools.shown] then
-		shownOrders = rng:NextInteger(Orders.SHOWN_MIN, Orders.SHOWN_MAX)
+	local plan = shownOrders(rng, pools.shown or {})
+	-- An order for both shown items needs room for two. There are more of those than it can take.
+	for i, first in plan do
+		if sizes[i] < #first then
+			for j, size in sizes do
+				if size >= #first and #(plan[j] or {}) < #first then
+					sizes[i], sizes[j] = size, sizes[i]
+					break
+				end
+			end
+		end
 	end
-	-- The shown item takes the first lines, so what goes with it is something they have.
+	-- Counted from the start, so that no other order fills up with them as well (SAME_MAX).
+	for _, first in plan do
+		for _, id in first do
+			asked[id] = (asked[id] or 0) + 1
+		end
+	end
+	-- The shown items take the first lines, so what goes with them is something they have.
 	local list = {}
 	for i = 1, Orders.COUNT do
-		local first = if i <= shownOrders then pools.shown else nil
+		local first = plan[i] or {}
+		for _, id in first do
+			asked[id] -= 1 -- makeOrder counts it
+		end
 		if i == Orders.COUNT and #pools.ahead > 0 and rng:NextNumber() < Orders.AHEAD_CHANCE then
-			first = pools.ahead[rng:NextInteger(1, #pools.ahead)]
+			first = { pools.ahead[rng:NextInteger(1, #pools.ahead)] }
 		end
 		list[i] = makeOrder(buyers[i], lines[i], sizes[i], first)
 	end
@@ -694,7 +744,20 @@ end
 
 -- A valid copy of saved orders. Without a usable list the window is -1, which
 -- never matches the clock, so a new list gets made.
-export type Saved = { window: number, list: { Order }, shown: string? }
+-- shown and shown2 are the goods in the two places to advertise in, never the same one.
+export type Saved = { window: number, list: { Order }, shown: string?, shown2: string? }
+
+-- The goods being advertised, for Pools.shown.
+function Orders.shownIn(saved: { shown: string?, shown2: string? }): { string }
+	local out = {}
+	if saved.shown then
+		table.insert(out, saved.shown)
+	end
+	if saved.shown2 and saved.shown2 ~= saved.shown then
+		table.insert(out, saved.shown2)
+	end
+	return out
+end
 
 -- Three of World 2's last items pay over 12 billion. Past 1e15 a number soon stops counting in ones.
 local function whole(n: any, min: number): boolean
@@ -711,6 +774,10 @@ function Orders.clean(raw: any): Saved
 	local shown = Goods.parse(raw.shown)
 	if shown then
 		out.shown = shown.id
+	end
+	local shown2 = Goods.parse(raw.shown2)
+	if shown2 and shown2.id ~= out.shown then
+		out.shown2 = shown2.id
 	end
 	if not whole(raw.window, 0) or type(raw.list) ~= "table" or #raw.list ~= Orders.COUNT then
 		return out

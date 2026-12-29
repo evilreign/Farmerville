@@ -31,6 +31,8 @@ export type OrderBoard = {
 	endsAt: number, -- os.time() of the next one
 	list: { Orders.Order },
 	shown: string?, -- the good being advertised for the next board
+	shown2: string?, -- and the one in the second place
+	slots: number, -- how many they can advertise at once: 2 once they have been in World 2
 }
 
 export type PlayerState = {
@@ -129,7 +131,7 @@ State.current = {
 	levels = { speed = levelInfo(nil), strength = levelInfo(nil) },
 	rebirth = rebirthInfo(nil),
 	trainingBoost = trainingBoost(nil),
-	orders = { window = -1, endsAt = 0, list = {}, shown = nil },
+	orders = { window = -1, endsAt = 0, list = {}, shown = nil, shown2 = nil, slots = 1 },
 	upgrades = upgradeTiers(nil),
 	isStudio = false,
 	isAdmin = false,
@@ -184,6 +186,8 @@ local function sanitize(raw: any): PlayerState
 			endsAt = tonumber(orders.endsAt) or 0,
 			list = if type(orders.list) == "table" then orders.list else {},
 			shown = if type(orders.shown) == "string" then orders.shown else nil,
+			shown2 = if type(orders.shown2) == "string" then orders.shown2 else nil,
+			slots = if orders.slots == 2 then 2 else 1,
 		},
 		upgrades = upgradeTiers(s.upgrades),
 		isStudio = s.isStudio == true,
