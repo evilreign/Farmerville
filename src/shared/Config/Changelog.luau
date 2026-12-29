@@ -18,8 +18,19 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 108,
+		date = "Dec 28",
+		title = "Room for gigantic animals",
+		lines = {
+			"Gigantic animals can now go in any pen with enough space for them.",
+			"Catch runaway animals within 10 minutes, or they're gone for good!",
+			"Building fences on a phone is more accurate.",
+			"The lasso chase fills the whole screen on phones.",
+		},
+	},
+	{
 		version = 106,
-		date = "Dec 29",
+		date = "Dec 28",
 		title = "The Chicken Run arena",
 		lines = {
 			"The chicken run has its own western arena, and an arrow sign shows the way there.",
