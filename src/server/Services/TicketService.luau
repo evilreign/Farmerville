@@ -408,7 +408,7 @@ Net.register("RefundTicket", function(player, payload)
 	local paid = data.ticketsPaid[Worlds.ticketKey(worldId :: number, zoneId :: number)]
 	local price = paid and table.remove(paid)
 	if not price then
-		return Net.fail("That ticket was free, so there is nothing to refund.")
+		return Net.fail("That ticket was free, so you can't sell it back.")
 	end
 	change(data, worldId :: number, zoneId :: number, -1)
 	data.coins += price

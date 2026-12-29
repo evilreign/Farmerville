@@ -1488,7 +1488,7 @@ Net.register("PlaceFence", function(player, payload)
 	local n = math.ceil(length / SECTION - 1e-3)
 	local have = data.inventory[item.id] or 0
 	if have < n then
-		return Net.fail(string.format("You need %d %s sections (you have %d).", n, item.name, have))
+		return Net.fail(string.format("You need %d pieces of %s, but you only have %d.", n, item.name, have))
 	end
 	local dir = (b - a) / length
 	local yaw = normYaw(math.atan2(-dir.Y, dir.X))
@@ -1866,7 +1866,7 @@ Net.register("UpgradeBarn", function(player)
 	end
 	if data.landTier < nextTier.minLandTier then
 		local size = Progression.LAND_TIERS[nextTier.minLandTier].size
-		return Net.fail(string.format("Expand your land to %dx%d first", size, size))
+		return Net.fail(string.format("Your land has to be %d x %d Ft first.", size / Progression.STUDS_PER_UNIT_SIDE, size / Progression.STUDS_PER_UNIT_SIDE))
 	end
 	local growth = growOnPlot(state, function()
 		return growBarn(data, nextTier)

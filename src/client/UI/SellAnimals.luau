@@ -2,7 +2,7 @@
 -- bag, like the inventory. A click puts an X on one, another takes it off, and the button in the
 -- corner sells all with an X, after asking once.
 --   SellAnimals.open(anchor?, back)   back(): opens Hank's menu again
---   SellAnimals.sellable() -> { AnimalRecord }   those in the bag first, the newest first
+--   SellAnimals.sellable() -> { AnimalRecord }   those in the inventory, not on the farm; the newest first
 --
 -- server/Services/OrderService.luau decides, and pays Orders.animalPrice.
 local GuiService = game:GetService("GuiService")
@@ -11,12 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local AnimalInfo = require(Shared.AnimalInfo)
 local Orders = require(Shared.Config.Orders)
-local RidingRules = require(Shared.Riding)
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local AnimalCard = require(script.Parent.AnimalCard)
-local AnimalPanel = require(script.Parent.AnimalPanel)
 local BagBackground = require(script.Parent.BagBackground)
 local ItemCard = require(script.Parent.ItemCard)
 local Notifications = require(script.Parent.Notifications)
@@ -45,22 +43,14 @@ local function priceOf(rec: any): number
 end
 
 function SellAnimals.sellable(): { any }
-	local away: { [string]: boolean } = {}
-	for _, model in AnimalPanel.animals() do
-		if model:GetAttribute("Leashed") or model:GetAttribute("Loose") or model:GetAttribute(RidingRules.RIDER) ~= nil then
-			away[model:GetAttribute("AnimalUid") :: string] = true
-		end
-	end
-	local bag, farm = {}, {}
+	local bag = {}
 	for i = #State.current.animals, 1, -1 do
 		local rec = State.current.animals[i]
 		if not rec.placed then
 			table.insert(bag, rec)
-		elseif not rec.placed.loose and not away[rec.uid] then
-			table.insert(farm, rec)
 		end
 	end
-	return table.move(farm, 1, #farm, #bag + 1, bag)
+	return bag
 end
 
 -- The big X over a card, hidden until it is picked.
@@ -179,7 +169,7 @@ function SellAnimals.open(anchor: BasePart?, back: () -> ())
 			layout.Parent = scroll
 			local empty = C.label({
 				Name = "Empty",
-				Text = "No animals to sell here. One that is on a walk with you or has run off can't be sold.",
+				Text = "No animals in your inventory. To sell one from your farm, put it in your inventory first.",
 				FontFace = Fonts.heading,
 				TextSize = 20,
 				TextColor3 = CREAM,
@@ -257,9 +247,6 @@ function SellAnimals.open(anchor: BasePart?, back: () -> ())
 				C.price(priceOf(rec), { textSize = 18, color = Colors.woodText, Parent = row })
 				local area = holder:FindFirstChild("PreviewArea", true) :: Frame
 				area.Size -= UDim2.fromOffset(0, less)
-				if rec.placed then
-					C.woodPill("On farm", { Position = UDim2.fromOffset(5, 5), ZIndex = 3, textSize = 13, Parent = area })
-				end
 				local cross = crossOver(holder, 86 - less / 2)
 				local button = C.make("TextButton", { Name = "Pick", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 12, Parent = holder })
 				button.Activated:Connect(function()
