@@ -38,6 +38,7 @@ PAINTS = {
     "w8_tooth": sol((236, 220, 186), (255, 248, 226), 2),
     "w8_water": sol((46, 128, 168), (116, 196, 214), 1.2),
     "w8_foam": sol((170, 222, 230), (222, 246, 246), 1.6),
+    "w8_yellow": sol((206, 176, 52), (240, 214, 92)),
     "w8_claw": sol((52, 44, 42), (80, 68, 62), 2),
 }
 B.PAINTS.update(PAINTS)
@@ -206,7 +207,7 @@ def hung_jaw(jaw, joint, deg):
 def trex_tooth(k, rng):
     """One tooth, far too much for two tiny arms. The big head has to look over the top."""
     start(k)
-    hide, back, band, belly = col(106, 98, 94), col(56, 52, 56), col(236, 122, 44), col(192, 180, 166)
+    hide, back, band, belly = col(98, 90, 88), col(56, 52, 56), col(224, 112, 44), col(192, 180, 166)
     M = Matrix.Translation((0.02, 0.62, 2.12)) @ turned(12, 3) @ Matrix.Scale(0.45, 4)
     loc, sc = into(M)
     skull = loft([(-0.12, 0, 0.6, 0.42, 0.45), (0.35, 0.02, 0.9, 0.54, 0.52, 2.3), (0.8, 0.02, 0.92, 0.58, 0.55, 2.4), (1.15, 0.02, 0.7, 0.6, 0.56, 2.4), (1.5, 0, 0.53, 0.56, 0.56, 2.5),
@@ -214,7 +215,7 @@ def trex_tooth(k, rng):
     jaw, hung = hung_jaw(loft([(0.2, -0.72, 0.7, 0.2, 0.45), (0.6, -0.72, 0.78, 0.2, 0.5, 2.3), (1.2, -0.7, 0.53, 0.2, 0.42, 2.4), (2.0, -0.68, 0.43, 0.2, 0.34, 2.5), (2.7, -0.66, 0.37, 0.18, 0.28, 2.4), (2.98, -0.64, 0.24, 0.1, 0.18)]), (0.3, -0.5), 6)
 
     def face(H):
-        brow = pair(lambda Q: join(0.1, oval_(Q, (0.55, -1.06, 0.56), (0.25, 0.36, 0.13)), oval_(Q, (0.62, -0.62, -0.12), (0.42, 0.5, 0.46))))(H)
+        brow = pair(lambda Q: join(0.1, oval_(Q, (0.55, -1.06, 0.52), (0.24, 0.42, 0.12)), oval_(Q, (0.62, -0.62, -0.12), (0.42, 0.5, 0.46))))(H)
         return join(0.05, join(0.16, skull(H), brow), jaw(H))
     tail = curve([(0, 0.75, 0.86), (0.36, 1.1, 0.6), (0.82, 1.06, 0.33), (1.16, 0.84, 0.2), (1.44, 0.5, 0.15)], 4)
 
@@ -242,23 +243,26 @@ def trex_tooth(k, rng):
         c = mix(c, belly, 0.9 * (1 - on) * step(-0.35, -0.8, N[:, 1]) * step(0.42, 0.3, np.abs(x)) * step(0.4, 0.6, z))
         # face: a dark crown and snout, a warm streak along the cheek
         f = mix(flat(P, hide), belly, 0.85 * step(-0.55, -0.95, b + 0.3 * wob))
-        f = mix(f, band, 0.85 * step(0.3, 0.12, np.abs(b + 0.1 + 0.3 * wild)) * step(1.9, 1.2, a + 0.6 * wob))
+        f = mix(f, band, 0.7 * step(0.34, 0.12, np.abs(b + 0.16 + 0.3 * wild)) * step(1.15, 0.6, a + 0.6 * wob))
         f = mix(f, back, 0.9 * step(0.12, 0.45, b + 0.35 * wob))
-        f = mix(f, band, 0.8 * pair(lambda Q: step(1.25, 0.8, np.linalg.norm((Q - (0.55, -1.1, 0.62)) / (0.26, 0.4, 0.16), axis=1)))(H))
         gap = step(-0.42, -0.5, b) * step(0.0, 0.04, hung(H)[:, 2] + 0.62) * step(1.15, 1.3, a)
         f = mix(f, col(104, 40, 42), gap)
         c = c * (1 - on[:, None]) + f * on[:, None]
         return c * (1 + 0.25 * wob + 0.16 * wild)[:, None]
-    sculpt(k, beast, (-1.2, -1.2, -0.12), (1.7, 1.75, 2.65), 0.04, paint, 0.23, lambda P: 0.1 * step(0.08, 0.0, face(loc(P)) * sc))
+    sculpt(k, beast, (-1.2, -1.2, -0.12), (1.7, 1.75, 2.65), 0.04, paint, 0.215, lambda P: 0.1 * step(0.08, 0.0, face(loc(P)) * sc))
     dark = (70, 55, 48)
     for s in (-1, 1):
         at = touch(beast, M @ Vector((s * 0.5, -3, 0.26)), M.to_3x3() @ Vector((s * 0.08, 1, 0)))
         out = out_of(beast, at)
-        D.eye(k, at - out * 0.03, out + Vector((0, -0.8, 0)), 0.12, lid=(72, 64, 64))
+        D.eye(k, at - out * 0.03, out + Vector((0, -0.8, 0)), 0.11, lid=(62, 56, 58), iris="w8_yellow")
+        for a, x, L in ((1.66, 0.4, 0.07), (1.42, 0.5, 0.09), (1.18, 0.58, 0.11), (0.94, 0.61, 0.12), (0.7, 0.57, 0.1)):  # short spikes along the brow
+            p = touch(beast, M @ Vector((s * x, -a, 1.5)), M.to_3x3() @ Vector((0, 0, -1)))
+            d = (M.to_3x3() @ Vector((s * 0.7, 0.5, 0.7))).normalized()
+            horn(k, [p - d * 0.05, p + d * L * 0.5, p + d * L + Vector((0, 0.02, 0))], [0.05, 0.036, 0.006], (62, 58, 60), (214, 210, 202), 7, 1)
         n = touch(beast, M @ Vector((s * 0.9, -2.86, 0.06)), M.to_3x3() @ Vector((-s, 0.3, 0)))
         o = out_of(beast, n)
         blob(k, n - o * 0.004, (0.042, 0.012, 0.026), "w8_mouth", 10, 6, (-o).to_track_quat("Y", "Z").to_matrix())
-        for a, x, L in ((1.55, 0.44, 0.1), (2.0, 0.4, 0.13), (2.45, 0.36, 0.13), (2.82, 0.22, 0.1)):
+        for a, x, L in ((1.55, 0.44, 0.12), (2.0, 0.4, 0.17), (2.45, 0.36, 0.15), (2.82, 0.22, 0.12)):
             t = M @ Vector((s * x, -a, -0.46))
             fang(k, t, t - UP * L, 0.045)
         for d in (-26, 0, 26):
@@ -391,7 +395,7 @@ def fire_salamander_skin(k, rng):
 def concavenator_scale(k, rng):
     """It steps out with one great scale on its hump, rigged like the sail of a ship."""
     start(k)
-    hide, back, band, belly, hump = col(206, 142, 88), col(116, 74, 48), col(94, 58, 40), col(246, 216, 170), col(244, 124, 32)
+    hide, back, band, belly, hump = col(160, 118, 86), col(106, 76, 56), col(84, 58, 44), col(224, 198, 164), col(240, 116, 34)
     M = Matrix.Translation((-0.66, -0.1, 1.46)) @ turned(52, 4) @ Matrix.Scale(0.46, 4)
     loc, sc = into(M)
     wide = lambda a: 1.2
@@ -442,7 +446,7 @@ def concavenator_scale(k, rng):
     for s in (-1, 1):
         at = touch(beast, M @ Vector((s * 1.2, -0.72, 0.17)), M.to_3x3() @ Vector((-s, 0, 0)))
         out = out_of(beast, at)
-        D.eye(k, at - out * 0.03, out + M.to_3x3() @ Vector((0, -1.0, 0)), 0.092, lid=(130, 84, 52))
+        D.eye(k, at - out * 0.03, out + M.to_3x3() @ Vector((0, -1.0, 0)), 0.092, lid=(108, 78, 58), iris="w8_yellow")
         n = touch(beast, M @ Vector((s * 0.9, -1.8, 0.03)), M.to_3x3() @ Vector((-s, 0.2, 0)))
         o = out_of(beast, n)
         blob(k, n - o * 0.004, (0.03, 0.01, 0.018), "w8_mouth", 10, 6, (-o).to_track_quat("Y", "Z").to_matrix())
@@ -453,7 +457,7 @@ def concavenator_scale(k, rng):
         for d in (-28, 0, 28):
             D.toe(k, (x, y), 180 + d, 0.2 if d else 0.25, 0.052, (112, 74, 50))
     for y, ang in ((-1, 0), (1, 0.12)):
-        D.Hide(k, [(-0.36, y * 0.2, 0.92, 0.1), (-0.3, y * 0.31, 0.72, 0.07), (-0.5, y * 0.33, 0.62 + ang, 0.052)], (196, 134, 82), 4, 12)
+        D.Hide(k, [(-0.36, y * 0.2, 0.92, 0.1), (-0.3, y * 0.31, 0.72, 0.07), (-0.5, y * 0.33, 0.62 + ang, 0.052)], (152, 112, 82), 4, 12)
         for j in (-1, 0, 1):
             p = Vector((-0.5, y * 0.33, 0.62 + ang))
             k.tube([p + Vector((0, j * 0.03, 0)), p + Vector((-0.09, j * 0.055, -0.02)), p + Vector((-0.14, j * 0.06, -0.08))], [0.032, 0.026, 0.006], "w8_claw", 7)
@@ -487,7 +491,7 @@ def concavenator_scale(k, rng):
 def spinosaurus_egg(k, rng):
     """The river giant as a ferry: it swims flat, its sail set, with one passenger."""
     start(k)
-    hide, back, band, belly, sail = col(140, 128, 124), col(80, 72, 78), col(84, 42, 44), col(206, 194, 180), col(222, 82, 50)
+    hide, back, band, belly, sail = col(122, 112, 110), col(74, 68, 72), col(84, 42, 44), col(206, 194, 180), col(222, 82, 50)
     # the water
     k.lathe([(0, 0), (1.18, 0), (1.27, 0.06), (1.28, 0.13), (1.22, 0.185), (1.08, 0.19), (0.98, 0.165), (0.86, 0.17), (0.76, 0.19), (0, 0.19)], 40, "w8_water", M=Matrix.Diagonal((1, 0.86, 1, 1)))
     for q, w in ((0.98, 0.05), (0.66, 0.04)):  # two broad ripples
@@ -501,11 +505,11 @@ def spinosaurus_egg(k, rng):
                                (2.78, -0.4, 0.2, 0.17, 0.21, 2.2), (3.05, -0.43, 0.21, 0.15, 0.2, 2.2), (3.22, -0.46, 0.14, 0.11, 0.14)], wide), (0.12, -0.3), 6)
 
     def face(H):
-        crest = oval_(H, (0, -1.4, 0.3), (0.09, 0.5, 0.24))
+        crest = oval_(H, (0, -1.3, 0.28), (0.1, 0.5, 0.16))
         brow = pair(lambda Q: oval_(Q, (0.4, -0.84, 0.36), (0.15, 0.34, 0.11)))(H)
         return join(0.04, join(0.12, skull(H), crest, brow), jaw(H))
-    spine = curve([(-0.62, -0.12, 1.04), (-0.76, 0.02, 0.72), (-0.52, 0.04, 0.4), (0.0, 0.06, 0.32), (0.45, 0.08, 0.32), (0.85, 0.2, 0.3), (1.08, 0.46, 0.3), (0.98, 0.78, 0.34)], 4)
-    fat = np.interp(np.linspace(0, 1, len(spine)), [0, 0.14, 0.29, 0.43, 0.57, 0.71, 0.86, 1], [0.2, 0.21, 0.3, 0.37, 0.34, 0.22, 0.13, 0.05])
+    spine = curve([(-0.62, -0.12, 1.04), (-0.76, 0.02, 0.72), (-0.52, 0.04, 0.4), (0.0, 0.06, 0.32), (0.42, 0.06, 0.33), (0.8, 0.07, 0.33), (1.14, 0.13, 0.31), (1.46, 0.28, 0.3)], 4)
+    fat = np.interp(np.linspace(0, 1, len(spine)), [0, 0.14, 0.29, 0.43, 0.57, 0.71, 0.86, 1], [0.2, 0.21, 0.3, 0.37, 0.35, 0.26, 0.16, 0.05])
 
     def sheet(P, c, rx, rz, half):
         q = P - np.array(c)
@@ -517,10 +521,7 @@ def spinosaurus_egg(k, rng):
 
     def body(P):
         d = tube_(P, spine, fat)
-        d = smin(d, sheet(P, (0.74, 0.16, 1.14), 0.56, 0.98, 0.06), 0.16)
-        # the fin along the tail
-        t = tube_(P * np.array((1, 1, 0.42)), [(0.98, 0.3, 0.15), (1.1, 0.55, 0.16), (1.0, 0.82, 0.17)], [0.05, 0.07, 0.05])
-        return smin(d, t, 0.08)
+        return d
 
     def beast(P):
         return np.maximum(smin(body(P), face(loc(P)) * sc, 0.1), 0.1 - P[:, 2])
@@ -532,11 +533,6 @@ def spinosaurus_egg(k, rng):
         wob, wild = fbm(P, 1.8, 3, 1) - 0.5, fbm(P, 4.5, 3, 2) - 0.5
         c = mix(flat(P, hide), back, 0.85 * step(0.1, 0.8, N[:, 2] + 0.6 * wob))
         c = mix(c, belly, 0.85 * step(0.0, -0.6, N[:, 0]) * step(-0.35, -0.6, x) * step(0.95, 0.8, z))
-        up = step(0.62, 0.8, z + 0.1 * wob) * step(0.1, 0.18, x)
-        c = mix(c, band, up)
-        fan = 0.5 + 0.5 * np.cos(TAU * ((x - 0.74) / (0.6 + 0.4 * np.clip(z / 2, 0, 1)) + 0.1 * wob) / 0.34)
-        rim = np.maximum(np.abs((x - 0.74) / 0.56) ** 2.3 + np.abs((z - 1.14) / 0.98) ** 2.3, 0)
-        c = mix(c, sail, up * step(0.25, 0.6, fan + 0.8 * step(1.2, 1.9, z)) * step(0.95, 0.75, rim + 0.2 * wob))
         f = mix(flat(P, hide), belly, 0.85 * step(-0.35, -0.6, b + 0.2 * wob))
         f = mix(f, back, 0.85 * step(0.05, 0.32, b + 0.06 * a + 0.2 * wob))
         f = mix(f, sail, 0.9 * step(1.25, 0.7, np.linalg.norm((H - (0, -1.38, 0.46)) / (0.16, 0.56, 0.2), axis=1)))
@@ -544,16 +540,18 @@ def spinosaurus_egg(k, rng):
         on = step(0.05, -0.03, face(H) * sc)
         c = c * (1 - on[:, None]) + f * on[:, None]
         return c * (1 + 0.22 * wob + 0.14 * wild)[:, None]
-    sculpt(k, beast, (-1.7, -1.7, -0.02), (1.5, 1.2, 2.4), 0.036, paint, 0.3, lambda P: np.maximum(0.3 * step(0.06, 0.0, face(loc(P)) * sc), 0.2 * (P[:, 2] > 0.75) * (P[:, 0] > 0.15)))
-    drawn_egg(k, 0.98, Matrix.Translation((-0.08, -0.02, 0.56)) @ Matrix.Rotation(math.radians(-4), 4, "Y"), lambda z: D.mix((170, 196, 176), (240, 246, 226), D.step(0.2, 0.65, z)), 28, 18)
+    sculpt(k, beast, (-1.7, -1.7, -0.02), (1.7, 1.2, 1.9), 0.036, paint, 0.3, lambda P: 0.35 * step(0.06, 0.0, face(loc(P)) * sc))
+    ragged_sail(k, spine, fat)
+    horn(k, [M @ Vector(p) for p in ((0, -1.02, 0.36), (0, -0.88, 0.62), (0, -0.7, 0.8))], [0.075, 0.045, 0.006], (96, 60, 60), (66, 58, 62), 8, 2)
+    drawn_egg(k, 0.86, Matrix.Translation((-0.15, 0.0, 0.57)) @ Matrix.Rotation(math.radians(-4), 4, "Y"), lambda z: D.mix((170, 196, 176), (240, 246, 226), D.step(0.2, 0.65, z)), 28, 18)
     for s in (-1, 1):
         at = touch(beast, M @ Vector((s * 1.4, -0.86, 0.16)), M.to_3x3() @ Vector((-s, 0, 0)))
         out = out_of(beast, at)
-        D.eye(k, at - out * 0.03, out + M.to_3x3() @ Vector((0, -1.0, 0)), 0.09, lid=(104, 94, 94))
+        D.eye(k, at - out * 0.03, out + M.to_3x3() @ Vector((0, -1.0, 0)), 0.085, lid=(82, 74, 76), iris="w8_yellow")
         n = touch(beast, M @ Vector((s * 1.2, -1.92, 0.0)), M.to_3x3() @ Vector((-s, 0, 0)))
         o = out_of(beast, n)
         blob(k, n - o * 0.004, (0.032, 0.01, 0.016), "w8_mouth", 10, 6, (-o).to_track_quat("Y", "Z").to_matrix())
-        for a, x, L in ((1.4, 0.36, 0.07), (1.9, 0.31, 0.08), (2.4, 0.29, 0.07), (2.95, 0.28, 0.1), (3.16, 0.17, 0.08)):
+        for a, x, L in ((1.4, 0.36, 0.08), (1.9, 0.31, 0.11), (2.4, 0.29, 0.08), (2.95, 0.28, 0.14), (3.16, 0.17, 0.11)):
             t = M @ Vector((s * x, -a, -0.3))
             fang(k, t, t - UP * L, 0.028)
         # hands paddling at its sides
@@ -561,6 +559,32 @@ def spinosaurus_egg(k, rng):
         D.Hide(k, [(-0.3, 0.05 + s * 0.24, 0.36, 0.13), (-0.38, 0.05 + s * 0.42, 0.28, 0.09), (*p, 0.075)], (118, 107, 106), 4, 12)
         for j in (-1, 0, 1):
             k.tube([p + Vector((0, j * 0.035, 0.01)), p + Vector((-0.12, j * 0.07, 0.02)), p + Vector((-0.2, j * 0.085, -0.03))], [0.045, 0.034, 0.008], "w8_claw", 7)
+
+
+def ragged_sail(k, spine, fat):
+    """The sail: from behind the shoulders to the end of the tail, dark ribs with red skin between, a point on every rib."""
+    way, thick = np.array([tuple(p) for p in spine]), np.asarray(fat)
+    high = [0.62, 1.0, 1.24, 1.36, 1.34, 1.2, 0.98, 0.72, 0.48, 0.28, 0.12]
+    n = len(high) - 1
+    dark, red = (58, 40, 42), (222, 78, 48)
+    rows, marks = [], []
+    for i in range(n * 4 + 1):
+        t = i / 4
+        j = i % 4
+        x = 0.2 + 1.22 * t / n
+        w = np.interp(x, way[11:, 0], np.arange(11, len(way)))
+        c = np.array([np.interp(w, np.arange(len(way)), way[:, q]) for q in range(3)])
+        r = np.interp(w, np.arange(len(way)), thick)
+        h = np.interp(t, range(n + 1), high) * (1, 0.93, 0.86, 0.9)[j]
+        low, half = c[2] + r * 0.55, 0.045 if j == 0 else 0.026
+        lean = 0.1 * h * (1 - t / n)
+        up = [(0, 1.3), (0.3, 1.1), (0.55, 1), (0.78, 0.8), (0.93, 0.6), (1, 0.15)]
+        side = [(c[1] - half * f, low + h * u, u) for u, f in up]
+        ring_ = side + [(c[1] + half * f, low + h * u, u) for u, f in reversed(up)]
+        rows.append([Vector((x + lean * u, y, z)) for y, z, u in ring_])
+        marks += [(u, j) for *_, u in ring_]
+    for (u, j), v in zip(marks, k.loft(rows, "z3_hide")):
+        D.draw(k, v, D.mix(dark, red, (0, 0.95, 1, 0.55)[j] * D.step(0.2, 0.6, u)))
 
 
 MODELS = {
