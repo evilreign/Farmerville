@@ -29,7 +29,8 @@
 -- be chased on its way there. Animals spawned by other code (the admin panel)
 -- aren't counted, but they leave the same way.
 --
--- A world that isn't open yet gets its animals when the first admin walks in.
+-- A world that players have to find first (Worlds `unlock`) gets the animals of a zone when
+-- the first player comes near it: on many servers nobody ever does.
 --
 -- Now and then one is gold or diamond (Config/Finishes.luau). It stays longer. Nobody is
 -- told: players find it by looking.
@@ -520,7 +521,7 @@ local function startZone(valley: Valleys.Valley, line: Valleys.Zone)
 	local zone = valley.before + line.id
 	local world = Worlds.get(valley.world)
 	local rng = Random.new()
-	local populated = world ~= nil and world.open
+	local populated = world ~= nil and world.open and world.unlock == nil
 	if populated then
 		populate(zone, rng)
 	end
