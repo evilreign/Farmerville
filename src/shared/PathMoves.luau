@@ -12,6 +12,8 @@
 --
 -- It also works out how far along the path every dragon tile is, from one end to the other, so
 -- that its embers light up in order (Run). Every player sees the same: it goes by the server's clock.
+-- The scales always point the way of the picture, but the path can run any way over it. So each tile has
+-- the clip in which its rows rise the way the path runs there (Run.clip).
 --
 --   PathMoves.plan(paths, shapes, group, close)   fills `moves` and `run` of the shapes
 --   PathMoves.alone(id)          the moves of a path that touches nothing
@@ -35,8 +37,8 @@ type Shape = { frame: Frame, faces: { Face }?, more: { Face }, moves: Moves?, ru
 -- `spots`: where each part turns or swims; a part that isn't in it is hidden.
 export type Moves = { cell: Frame?, rows: { boolean }?, shown: boolean?, spots: { [string]: Frame } }
 -- `at`: studs from the start of the path to the middle (x, z). The path comes along `from` and goes on
--- along `to`. `open`: the faces of the tile that aren't under another kind; nil = all.
-export type Run = { at: number, x: number, z: number, from: { PathFaces.Point }, to: { PathFaces.Point }, open: { Face }? }
+-- along `to`. `open`: the faces of the tile that aren't under another kind; nil = all. `clip`: see CLIPS.
+export type Run = { at: number, x: number, z: number, from: { PathFaces.Point }, to: { PathFaces.Point }, open: { Face }?, clip: string }
 
 local SIZE = 8 -- studs along a side of these paths
 local HALF = SIZE / 2
@@ -75,9 +77,14 @@ PathMoves.KINDS = KINDS
 -- The wave of a dragon path: every `every` seconds, `pace` seconds for each stud. `at` is when the clip
 -- Path_Dragon_Idle has it in the middle of a tile (assets/animation/decor_paths.py).
 -- Its scales are up from `before` to `after` that.
-local WAVE = { every = 18, at = 12.75, pace = 0.16, before = 0.95, after = 2.2 }
+local WAVE = { every = 18, at = 12.75, pace = 0.16, before = 1.1, after = 2.2 }
 PathMoves.WAVE = WAVE
 local RUNS = "path_dragon"
+-- The rows of scales rise from the back to the front of the picture, from the front to the back, or all
+-- at once where the path runs across it. The wave is at the same time in all three.
+local CLIPS = { ahead = "Path_Dragon_Idle", back = "Path_Dragon_Back", across = "Path_Dragon_Across" }
+PathMoves.CLIPS = CLIPS
+local ALONG = 0.5 -- the least share of its way that a path runs along the picture, for a clip that does too
 
 local ENOUGH = 0.05 -- square studs that may be missing
 
@@ -220,6 +227,18 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 			if not any then
 				return false
 			end
+			-- Rows that hang together, so that one sheet of embers lies under them.
+			local from, best, size = 1, 1, 0
+			for n = 1, kind.rows do
+				if not free[n] then
+					from = n + 1
+				elseif n - from + 1 > size then
+					from, best, size = from, from, n - from + 1
+				end
+			end
+			for n = 1, kind.rows do
+				free[n] = n >= best and n < best + size
+			end
 			rows = free
 		end
 		for n = 1, kind.rows do
@@ -340,14 +359,33 @@ local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { nu
 		end
 		return best
 	end
-	-- From one end to the other; it starts at the end that was laid first.
-	local a = farthest(group[1])
-	local far, from = distances(paths, close, inside, group, math.min(a, farthest(a)))
+	local frame = (shapes[group[1]] :: Shape).frame
+	local aheadX, aheadZ = -math.sin(frame.yaw), -math.cos(frame.yaw)
 	local to: { [number]: { PathFaces.Point } } = {}
 	local function direction(i: number, j: number): PathFaces.Point?
 		local dx, dz = paths[j].x - paths[i].x, paths[j].z - paths[i].z
 		local size = math.sqrt(dx * dx + dz * dz)
 		return if size > 0.01 then { x = dx / size, z = dz / size } else nil
+	end
+	-- From one end to the other: the way the scales point, if it goes along them, or else from the end
+	-- that was laid first.
+	local one = farthest(group[1])
+	local other = farthest(one)
+	one, other = math.min(one, other), math.max(one, other)
+	local far, from = distances(paths, close, inside, group, one)
+	local function along(reached: { [number]: number }): number
+		local sum = 0
+		for i, j in reached do
+			local d = direction(j, i)
+			sum += if d then d.x * aheadX + d.z * aheadZ else 0
+		end
+		return sum
+	end
+	if other ~= one then
+		local far2, from2 = distances(paths, close, inside, group, other)
+		if along(from2) > along(from) + 1e-3 then
+			far, from = far2, from2
+		end
 	end
 	for _, i in group do
 		to[i] = {}
@@ -363,7 +401,18 @@ local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { nu
 		local came = from[i] and direction(from[i], i)
 		-- Alone it goes from its back to its front.
 		local ahead = if #to[i] > 0 then to[i] else { came or { x = -math.sin(p.yaw), z = -math.cos(p.yaw) } }
-		shape.run = { at = far[i], x = p.x, z = p.z, from = if came then { came } else ahead, to = ahead, open = shape.faces }
+		local before = if came then { came } else ahead
+		local wayX, wayZ = 0, 0
+		for _, list in { before, ahead } do
+			for _, d in list do
+				wayX += d.x / #list
+				wayZ += d.z / #list
+			end
+		end
+		local size = math.sqrt(wayX * wayX + wayZ * wayZ)
+		local share = if size > 0.01 then (wayX * aheadX + wayZ * aheadZ) / size else 0
+		local clip = if share > ALONG then CLIPS.ahead elseif share < -ALONG then CLIPS.back else CLIPS.across
+		shape.run = { at = far[i], x = p.x, z = p.z, from = before, to = ahead, open = shape.faces, clip = clip }
 	end
 end
 
@@ -383,8 +432,9 @@ function PathMoves.alone(id: string): Moves
 	return { cell = if kind.rows > 0 then { x = 0, z = 0, yaw = 0 } else nil, rows = nil, shown = kind.rows > 0, spots = spots }
 end
 
-function PathMoves.runAt(run: Run, x: number, z: number): number?
-	if run.open then
+-- `whole`: also where the tile is covered.
+function PathMoves.runAt(run: Run, x: number, z: number, whole: boolean?): number?
+	if run.open and not whole then
 		local seen = false
 		for _, face in run.open do
 			seen = seen or PathFaces.holds(face, { x = x, z = z })
