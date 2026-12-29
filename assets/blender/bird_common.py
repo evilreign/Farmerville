@@ -1077,6 +1077,69 @@ def build_mesh(bird, parts):
 	return ob
 
 
+def split_overlaps(me, res=2048, layers=5):
+	"""smart_project folds some islands over themselves (thin curved blades, a wing and the flank under it), so two places
+	of the bird share texels and one shows the other's paint. This lifts the faces that lie on others off, as islands of
+	their own. For birds with SPLIT_UV = True: the older ones keep the layout they were painted with."""
+	uvl = me.uv_layers.active.data
+	uv = np.array([l.uv[:] for l in uvl])
+	loops = [list(p.loop_indices) for p in me.polygons]
+	edges = {}
+	for f, li in enumerate(loops):
+		for a, b in zip(li, li[1:] + li[:1]):
+			va, vb = me.loops[a].vertex_index, me.loops[b].vertex_index
+			edges.setdefault((min(va, vb), max(va, vb)), []).append((f, (a, b) if va < vb else (b, a)))
+	near = [[] for _ in loops]  # faces that share an edge in the texture too
+	for e in edges.values():
+		if len(e) == 2:
+			(f, (a, b)), (g, (c, d)) = e
+			if np.abs(uv[a] - uv[c]).max() < 1e-5 and np.abs(uv[b] - uv[d]).max() < 1e-5:
+				near[f].append(g)
+				near[g].append(f)
+
+	def texels(f):
+		p = uv[loops[f]] * res
+		for j in range(1, len(p) - 1):
+			a, b, c = p[0], p[j], p[j + 1]
+			lo = np.maximum(np.floor(np.min((a, b, c), 0)).astype(int), 0)
+			hi = np.minimum(np.ceil(np.max((a, b, c), 0)).astype(int), res - 1)
+			d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+			if abs(d) < 1e-9:
+				continue
+			X, Y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+			qx, qy = X + 0.5 - a[0], Y + 0.5 - a[1]
+			u = (qx * (c[1] - a[1]) - (c[0] - a[0]) * qy) / d
+			v = ((b[0] - a[0]) * qy - qx * (b[1] - a[1])) / d
+			m = (u > 1e-4) & (v > 1e-4) & (u + v < 1 - 1e-4)
+			yield Y[m], X[m]
+
+	todo, layer = range(len(loops)), np.zeros(len(loops), int)
+	for k in range(layers):
+		left, own, lifted = set(todo), np.zeros((res, res), bool), []
+		while left:
+			grow = [min(left)]
+			left.discard(grow[0])
+			for f in grow:
+				put = list(texels(f))
+				if any(own[at].any() for at in put):
+					lifted.append(f)  # for the next layer; the island does not grow through it
+					continue
+				for at in put:
+					own[at] = True
+				layer[f] = k
+				for g in near[f]:
+					if g in left:
+						left.discard(g)
+						grow.append(g)
+		todo = lifted
+		if not todo:
+			break
+	layer[list(todo)] = layers
+	for f in np.nonzero(layer)[0]:
+		for li in loops[f]:
+			uvl[li].uv = (uv[li][0] + 1.5 * layer[f], uv[li][1])
+
+
 def unwrap(bird, ob):
 	bpy.context.view_layer.objects.active = ob
 	ob.select_set(True)
@@ -1085,6 +1148,8 @@ def unwrap(bird, ob):
 	bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.01, area_weight=0.0, scale_to_bounds=False)
 	bpy.ops.object.mode_set(mode="OBJECT")
 	me = ob.data
+	if getattr(bird, "SPLIT_UV", False):
+		split_overlaps(me)
 	uv = me.uv_layers.active.data
 	lid_tag = getattr(bird, "lid_face_tag", None)
 	if lid_tag is not None and len(lid_tag) != len(me.polygons):
