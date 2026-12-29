@@ -71,7 +71,7 @@ end
 
 -- "For animals up to Zone 5"
 local function feedZones(tier: number): string
-	local last = Feed.lastZone(tier)
+	local last = Feed.lastFedZone(tier)
 	if last == 1 then
 		return "For animals from Zone 1"
 	elseif last == #OpenZones.of(Animals.ZONES) then
@@ -86,6 +86,9 @@ function ItemCard.statLines(item: Catalog.Item): { string }
 	if item.category == "Fence" then
 		table.insert(lines, string.format("Tier %d · up to %s", stats.tier or 1, stats.supportsRarity or item.rarity or "Common"))
 		table.insert(lines, string.format("%d-stud section · %s tall", Catalog.FENCE_SECTION_LENGTH, Util.round1(stats.height or item.size.Y)))
+		if not Feed.isNeeded(stats.tier or 1) then
+			table.insert(lines, "No animal needs it yet")
+		end
 	elseif item.category == "Water" then
 		table.insert(lines, string.format("Holds %s water", Util.commas(stats.capacity or 0)))
 		table.insert(lines, "Footprint " .. footprint(item))
