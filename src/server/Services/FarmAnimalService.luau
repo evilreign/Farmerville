@@ -17,7 +17,7 @@
 --   CollectGood { uid } -> { key, class?, finish? }   what the animal gives, once it has grown it
 --
 -- An animal is a record in PlayerData (`data.animals`, see AnimalService) with
---   placed = { x, z, yaw, loose?, strayed?, up? }   plot-local; nil = in the bag; up = on the barn's loft;
+--   placed = { x, z, yaw, loose?, strayed?, up?, oldFence? }   plot-local; nil = in the bag; up = on the barn's loft;
 --            strayed = the seconds it has been loose
 -- and, while it is out, a model in Workspace.FarmAnimals with the attributes
 --   AnimalUid, OwnerUserId, OwnerName, AnimalName, Variant, Size, Finish,
@@ -196,8 +196,11 @@ local function infoOf(rec: any): any
 	return AnimalInfo.derive(rec.variant, rec.size)
 end
 
+-- The plainest fence that holds it. One that has stood on the farm since before there were
+-- better fences than the Starlight one is still held by that (PlayerData), until it is picked up.
 local function tierOf(rec: any): number
-	return Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant))
+	local tier = Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant))
+	return if rec.placed and rec.placed.oldFence then math.min(tier, Catalog.OLD_BEST_FENCE) else tier
 end
 
 local function plotOf(player: any): any
@@ -2124,7 +2127,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		alive = true,
 		interrupted = false,
 		tier = tierOf(rec),
-		feedTier = Feed.tierOfSpecies(AnimalInfo.speciesOf(rec.variant)),
+		feedTier = Feed.feedTierOfSpecies(AnimalInfo.speciesOf(rec.variant)),
 		next = { water = 0, food = 0 },
 		backOut = 0,
 		goal = nil,

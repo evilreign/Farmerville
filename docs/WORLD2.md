@@ -1,6 +1,6 @@
 # World 2: The Lost Mine
 
-One cave, nine zones in a row, each 400 studs long, running to -Z from the arrival hub. It is closed to players until `Worlds.luau` opens it.
+One cave, nine zones in a row, each 400 studs long, running to -Z from the arrival hub. It is open to every player who digs out the old mine at the end of World 1 (`open` in `Worlds.luau`).
 
 | Zones | Area | Skin (gates, wall rocks, tunnels) |
 |---|---|---|
@@ -15,7 +15,7 @@ One cave, nine zones in a row, each 400 studs long, running to -Z from the arriv
 
 The tunnel is 36 studs deep and looks endless: `world2_mineentry.py` paints it darker section by section and `buildEntry` makes its three sheets of black see-through. An invisible wall stops the player 19 studs in (`World2Layout.ENTRY.last`), before the sheets.
 
-Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: until `open = true` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine** on the admin panel's second page starts it over.
+Steps 1 and 3 are saved for each player (`unlocks.mine` and `unlocks.world2` in `PlayerData`), and what is dug out or linked shows only on their own screen. All of it asks `TravelService.mayVisit`: with `open = false` for World 2 in `Worlds.luau`, only admins with their perks on can dig, and everyone else sees the mine buried, without a prompt. Admins need no levels to dig and no link to use the portals. **Bury the mine** on the admin panel's second page starts it over.
 
 | File | What |
 |---|---|
@@ -41,28 +41,36 @@ Check: `lune run tests/mine/check.luau`
 | 2 Gem Tunnels (11) | Dodo, procoptodon, Irish elk, Andrewsarchus, megatherium | 340 to 385 |
 | 3 The Breakthrough (12) | Compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus | 395 to 440 |
 
-Zones 4 to 9 have none yet: their rows in `Animals.ZONES` are empty until they do. Their stats are planned (docs/CHASE.md, "The strength rule"), and what every World 2 animal's item is worth is in `Orders.SPECIES_PRICE`. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
+Zones 4 to 9 are in `Animals.ZONES` too, up to Strength 825 and Speed 885 (docs/CHASE.md, "The strength rule"). What every World 2 animal's item is worth is in `Orders.SPECIES_PRICE`. In the code zones are counted on from World 1's nine, so these are 10 to 12. `src/shared/Valleys.luau` turns
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
-claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
+claimed by walking it out through the Mine Gate. A zone's animals come out when the first player gets near it, as many servers never have a visitor here.
 
 Every zone needs its own ticket, as in World 1: Tilly sells World 2's at each gate, from 20 million coins in Zone 1 to 6 billion in Zone 9 (`Worlds.luau`). A player can
 carry three for each world, and gets back what an unused one cost. A zone goes on sale with `open = true` there, once it has animals: until then it says "Coming soon" and its gate stays shut. Admins with their perks on walk in free.
 
-Before it opens to players: items for its animals to give, and
-music (`Music.luau` plays the farm's tune in the cave). Check: `lune run tests/valleys/check.luau`
+It has no music of its own yet: `Music.luau` plays the farm's tune in the cave. Check: `lune run tests/valleys/check.luau`
 
 ## Change a zone
 1. Edit its models and `ZoneN.luau`.
-2. `python assets/blender/world2_packs.py --only Zone1 --draft` writes quick packs to `/tmp/w2draft`.
+2. `python assets/blender/world2_packs.py --only Zone1 --draft` (`--pack Zone1House` for just one of its packs) writes quick packs to `/tmp/w2draft`.
 3. `lune run tests/world2/check.luau /tmp/w2.json --packs=/tmp/w2draft` checks that the trail and tunnels are clear, the ceiling is not pierced and the zone is light enough for phones, and writes where everything stands. Send its output to a file: a pipe to `head` stops it before it has written.
-4. `python assets/blender/world2_view.py --zone 1 --data /tmp/w2.json --packs /tmp/w2draft --draft`
+4. `python assets/blender/world2_view.py --zone 1 --data /tmp/w2.json --packs /tmp/w2draft --draft`. The check also writes `/tmp/w2.rock`, every block of rock, so the picture shows rock that comes through a model.
 5. Without `--draft`, `world2_packs.py` writes the real packs to `assets/World2/`.
 
 ## Closed in, and blended
 - The rock over the ceiling reaches past the blocks beside it (`rockTop`): beside a wall the ceiling can rise 30 studs from one block to the next, and a layer of one thickness would let the sky in. The check looks for ways out of the cave.
-- Zones run into each other: the light over 120 studs each side of a gate (`World2Light`), the walls along a slanting line (`wallMaterial`), and up to 90 studs from a gate some wall rocks and small things come from the zone behind it (`mixedZone`).
+- Zones run into each other: the light over 120 studs each side of a gate, more in zones 1 to 3 (`World2Light`), the walls along a slanting line (`wallMaterial`), and up to 90 studs from a gate some wall rocks and small things come from the zone behind it (`mixedZone`).
 - While a player is in the cave, `World2Light` puts a dark shell round it, so that rock that has not come in yet shows no sky. `Loading` keeps the screen covered until there is rock on every side.
 - Pictures of a gate: `world2_view.py --zone 6 --view border,borderback`.
+
+## The Breakthrough's wall
+62 studs into zone 3 (`World2Layout.BREAKTHROUGH`) the old wall closes the cave from side to side. The roof comes down onto it (`wallRoof`), so the only
+way on is the hole the miners blew: 26 studs wide, 25 high in the middle and about 20 deep (`OPEN_HALF`, `OPEN_SPRING` in `world2_zone3.py`). Keep it that size: large animals
+are led and ridden through it. Glowing cracks in the wall and a green light from behind (`BreakthroughLight`) show it from the gate. Light and haze turn green over 400 studs, halfway in the hole (`FADES` in `World2Light`).
+
+## The animal tunnels' lining
+`JP.lining` lines all ten tunnel mouths in the paint of the rocks round them (`mine_throat`, `dk_throat`, `fr_throat`, `core_throat`). Its front edge turns outwards behind
+the rocks, so it can't stick out of them, and `JP.clear_opening` pushes stray rocks out of the opening. A new skin needs a `*_throat` paint too.
 
 ## The rocket to World 3
 It stands in a court beside the Palace of the Sun, 352 studs into Zone 9, under a shaft in the roof that golden doors keep shut.
@@ -78,13 +86,20 @@ passenger has the camera and a Skip button. Several players can launch at once: 
 - `Rocket_Launch` and `Rocket_Doors` are ordinary clips (`Shared/Clips/Rocket.luau`, made by `assets/animation/rocket_rig.py`).
 - `client/RocketShow.luau` does the fire, smoke, light, sound and the walk; `client/RocketShots.luau` holds the camera's places.
 - `assets/audio/make_rocket_audio.py` makes the two sounds.
-- The rock inside the shaft is taken out in the bake (`FillCylinder` in `Rocket.luau`). The camera stops below the first of the
+- The rock inside the shaft is taken out in the bake (`FillCylinder` in `Rocket.luau`). Terrain comes in blocks of
+  4 studs, so the edge of that hole is up to 5 studs off: it has to come between the two walls of the shaft (`INNER` and `OUTER` in
+  `world2_rocketshaft.py`), or rock comes through the stones. The roof is level round the shaft (`SHAFT` in `World2Layout.luau`),
+  so that as much of its stone shows on every side. The camera stops below the first of the
   three see-through black discs in it, and well below the dark shell round the cave, whose roof is 230 studs up.
 Until the clips are uploaded (`tools/upload_clips_and_sounds.ps1`) they only play in Studio. Test: `tests/rocket`.
 Pictures: `world2_view.py --zone 9 --view rocket,rocketdoor,rocketstreet,rocketshaft`.
 
-## The path
-`assets/blender/world2_paths.py` makes one path mesh per zone and one for the hub (`W2Pack_Paths.glb`). It is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. A path fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the pack again. Where the floor changes inside a zone, `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other (The Breakthrough, 22 to 102 studs in), and so it does through the gates where the floor changes (3 to 4, 5 to 6, 6 to 7), with half of the sheet in each zone's path. If the pack isn't imported, the builder paints the old terrain path.
+## The floor and the path
+`assets/blender/world2_paths.py` makes one mesh per zone and one for the hub: `W2Pack_PathsMine.glb` (the hub and zones 1, 2 and 4), `W2Pack_PathsMine2.glb` (zone 3) and `W2Pack_Paths.glb` (5 to 9). Studio takes at most 20 MB in a file. The path is not terrain, because terrain comes in blocks of 4 studs and gives stepped edges. It fades to its zone's floor colour at the edges: if a zone's `floor` or `beyond` changes, change `FLOORS` in that script, run it and import the packs again.
+
+In the hub and zones 1 to 3 the floor is a mesh too, from wall to wall over the terrain, with a texture of 26 pixels a stud that repeats every 40 studs. The brown earth turns into green over 320 studs (`LONG_FADE`: from 80 studs before zone 3's gate to 240 behind it), and each 40 studs of that has a texture of its own.
+
+Where the floor changes at the other gates (3 to 4, 5 to 6, 6 to 7), `BLENDS` lays a sheet of ground from wall to wall that fades from one colour to the other, with half of the sheet in each zone's path. If the packs aren't imported, the builder paints the old terrain path.
 
 Alex has trypophobia: no clustered holes, spots or small round things, and no rows of small dark gaps.
 

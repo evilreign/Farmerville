@@ -5,8 +5,9 @@
 --            for them once. No new entry: no pop-up, for a version with only small fixes.
 --   date     the day it is published
 --   title    the biggest change, in a few words
---   lines    two to four big changes, one short sentence each, in words for players. Only what
---            they can see: nothing for admins, and nothing from a world that is still closed.
+--   lines    two to four big changes (up to ten when it also holds a skipped version), one short
+--            sentence each, in words for players. Only what they can see: nothing for admins, and
+--            nothing from a world that is still closed.
 -- A version that was never published has no entry: what was in it goes with the next one.
 -- Players see the newest SHOWN; older entries can be taken out.
 -- Check: lune run tests/changelog/check.luau
@@ -18,13 +19,19 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
-		version = 109,
+		version = 111,
 		date = "Dec 29",
-		title = "Room for 7 farms",
+		title = "World 2 is open!",
 		lines = {
-			"The world now fits 7 farms, with clearer views and more scenery.",
+			"Dig out the old mine at the end of World 1 to find World 2.",
+			"Glowcap Grove, Amber Tusk and Eternal Sun fences for Exotic, Ancient and Divine animals.",
+			"World 1 now fits 7 farms, with clearer views and more scenery.",
+			"Curved paths! Press Curved when you build for round corners.",
 			"Wave and dance! Press C or the waving farmer by your coins.",
+			"Watch others race and ride bulls, with their arrows above them.",
+			"Your mount comes along to My Farm and Market, and riders no longer slide around.",
 			"Help your neighbors: pour your bucket into their water troughs.",
+			"Take out your hammer anywhere to look at your items.",
 			"Animals flash green or red while you place them.",
 		},
 	},

@@ -115,6 +115,17 @@ Paths of one kind that touch are one path, at any angle:
 - After a change run `lune run tests/paths/check.luau`, `joined.luau`, `moves.luau`, `wave.luau`, `build.luau` and `old_saves.luau`.
 - No clustered dots, holes or pits, also not in gravel, seeds or stone.
 
+## The golden maple and its swing
+
+It has a pack of its own, `FarmPack_GoldenMaple.glb`, from `golden_maple.py`: a sculpted trunk and a crown of leaf cards, with nothing round
+behind them. `FarmPack_Garden.glb` still holds the old one until it is baked again: after importing that pack, import the maple's own one.
+The crown reaches a stud over the 18 x 18 it takes up on a farm and is higher than its catalog `size`, which stays as it is for the trees
+that are placed already; nothing bumps into leaves. The part `Leaves` needs cut-out alpha, which `sortAssets` sets.
+
+`seat` in `decor_garden.py` says where somebody can sit. `DecorRig` welds a Seat to that moving part, so the clip moves whoever sits, and
+`SwingService` gives it a prompt. Jumping gets them off. Before the server moves a character it calls `Sitting.standUp`: a sitting player is one piece with
+the tree. The swing is a sine (`pendulum`), 3.3 seconds there and back, which fits ropes of 10 studs: change both together. Check: `lune run tests/swing/check.luau`.
+
 ## The spirit tree
 
 It has a pack of its own, `FarmPack_SpiritTree.glb`. `spirit_tree.py --look ember` sculpts it (into `/tmp/spirit`), `spirit_pack.py`

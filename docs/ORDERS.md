@@ -75,8 +75,8 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
   So an order still always pays at least twice what the same items sell for.
 - What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
   Gold, Huge, then the rest by price.
-- The board has a tab for each world. World 2 and World 3 are locked until their ids are in
-  `Orders.WORLDS`; their orders still have to be built.
+- The board has a tab for each world. World 2's opens once the player has linked its portal. World 3 is locked until its id is in
+  `Orders.WORLDS`; its orders still have to be built.
 
 ## Advertising an item
 

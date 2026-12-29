@@ -227,10 +227,11 @@ tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole 
 The ground colours of the savannah are the terrain materials Snow, Salt, Sand, Concrete and
 Sandstone, recoloured in `Atmosphere.luau`. Don't paint terrain with them anywhere else.
 
-A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one model in 22 parts, and the
+A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one model in 28 parts (`Shade1` to `Shade3` and `Void` are the dark its tunnel fades into; the game makes them black), and the
 `W1_MinePickaxe` and `W1_MineShovel` that players dig it out with. The
 `Boulder`, `Plank` and `Dirt` parts are what players dig away, `Spoil` is the soil that piles up beside it,
-and `Void` marks the doorway. After importing it, run `sortAssets()` and `bake()`.
+and `Void` marks the end of the tunnel. After importing it, run `sortAssets()`: a baked world gets the new mine
+and the hole in the hill behind it (`World1.ensureMine`). Save the place.
 
 `world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
 and `world1_packs.py` exports them, as for the meadow.
@@ -380,15 +381,15 @@ The script is `assets/blender/order_truck.py`. [ORDERS.md](ORDERS.md) says what 
 
 ## The players' fences and gates
 
-One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
-and holds 60 models: for each of the six fences a post, six lengths of panel and three lengths of
-gate.
+Two files, each with one texture: `assets/Shops/FarmPack_Fences.glb` (Common to Mythic, 60 models) and
+`assets/Shops/FarmPack_FencesW2.glb` (Exotic, Ancient and Divine, 30 models). They are packs like the ones
+above and hold for each fence a post, six lengths of panel and three lengths of gate.
 
-1. Import it (scale 1, keep the names).
+1. Import them (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Fences`.
 
-It doesn't need a bake. Until then the fences and gates are built from parts. The script is
-`assets/blender/fences.py`. It also writes `src/shared/Models/FenceShapes.luau`, the size and place
+It doesn't need a bake. Until then the fences and gates are built from parts. The scripts are
+`assets/blender/fences.py` and `fences_w2.py`. Each also writes `src/shared/Models/FenceShapes.luau`, the size and place
 of every mesh, which `FenceMesh.luau` uses to put a section of any length together. So after
 changing a fence, commit both files and import the pack again.
 

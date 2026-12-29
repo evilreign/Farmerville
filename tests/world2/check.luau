@@ -374,8 +374,8 @@ for _, folder in FOLDERS do
 				if over < 0 or over > 4 then
 					table.insert(loosePillars, string.format("%s (%.0f past the ceiling)", name, over))
 				end
-			-- The gem walls are rock themselves: their tops may run on into it.
-			elseif over > (if string.find(name, "GemWall") then 3 else 1) then
+			-- The gem walls are rock themselves: their tops may run on into it, and the roof comes down onto the Breakthrough's.
+			elseif over > (if string.find(name, "GemWall") then 3 elseif string.find(name, "BreakWall") or name == "W2_BreakBreachArch" then 16 else 1) then
 				table.insert(inRoof, string.format("%s (%.0f high, ceiling %.0f)", name, high.Y, Layout.ceilingHeight(at.X, at.Z)))
 			end
 		end
@@ -475,7 +475,17 @@ do
 		-- The shaft: its wall hides the edge of the hole in the rock, and its lid the end of it.
 		local lid = Layout.toLocal((shaft:FindFirstChild("Shade") :: any).CFrame.Position).Y
 		local bottom = Layout.toLocal(bore.at.Position).Y - bore.height / 2
-		check(bore.radius < 14.5 and bore.radius > 12.9 and bottom <= mouth.Y + 0.1 and bottom + bore.height < lid and lid - (bottom + bore.height) < 4, "the hole in the rock stays within the shaft")
+		local inner, outer = string.match(fs.readFile("assets/blender/world2_rocketshaft.py"), "INNER, OUTER = ([%d%.]+), ([%d%.]+)")
+		check(bore.radius - 5 > tonumber(inner) :: number and bore.radius <= tonumber(outer) :: number, "the edge of the hole in the rock is between the two walls of the shaft")
+		check(bottom <= mouth.Y + 0.1 and bottom + bore.height > lid + 3, "and its end is behind the lid")
+		local lowest, highest = math.huge, -math.huge
+		for i = 0, 23 do
+			for r = 17, 24, 3.5 do
+				local h = Layout.ceilingHeight(at.X + math.sin(i / 24 * math.pi * 2) * r, at.Z + math.cos(i / 24 * math.pi * 2) * r)
+				lowest, highest = math.min(lowest, h), math.max(highest, h)
+			end
+		end
+		check(highest - lowest < 3 and lowest > mouth.Y + 20, string.format("as much of the shaft shows on every side (%.1f to %.1f)", lowest - OFF - mouth.Y, highest - OFF - mouth.Y))
 		-- The rigs: every joint at rest leaves its part where the model has it.
 		local joints, off, loose = 0, 0, {}
 		for _, m in { rocket, shaft } do
@@ -605,6 +615,20 @@ if out and string.sub(out, 1, 2) ~= "--" then
 		end
 		looks[i] = { ambient = c(s.look.ambient), haze = c(s.look.haze), density = s.look.density, tint = c(s.look.tint), floor = c(colors[s.floor.Name]), wall = c(colors[s.wall.Name]), trail = c(colors.Ground), beyond = if s.beyond then c(colors[s.beyond.floor.Name]) else nil }
 	end
-	fs.writeFile(out, serde.encode("json", { placed = placed, grid = grid, looks = looks }))
+	-- Every block of rock, for the picture's walls and ceiling: how full, and of which material.
+	local names, numbers, cells = {}, {}, buffer.create(NX * NY * NZ * 2)
+	for at, v in full do
+		local name = made[at]
+		if not numbers[name] then
+			table.insert(names, { name, colorOf[name] })
+			numbers[name] = #names
+		end
+		if at >= 0 and at < NX * NY * NZ then
+			buffer.writeu8(cells, at * 2, math.round(v * 255))
+			buffer.writeu8(cells, at * 2 + 1, numbers[name])
+		end
+	end
+	fs.writeFile((string.gsub(out, "%.json$", "") .. ".rock"), cells)
+	fs.writeFile(out, serde.encode("json", { rock = { size = { NX, NY, NZ }, low = { LOW.X, LOW.Y, LOW.Z }, materials = names }, placed = placed, grid = grid, looks = looks }))
 end
 process.exit(if failed == 0 then 0 else 1)

@@ -20,7 +20,7 @@ RIGS = {
     "deco_sundial": dict(idle="Garden_Sundial_Idle", joints={"SundialRingA": TOP, "SundialRingB": "SundialRingA"}),
     "deco_greenhouse": dict(idle="Garden_Greenhouse_Idle", joints={"VentL": TOP, "VentR": TOP, "GreenBasket": TOP}, welds={"GlassL": "VentL", "GlassR": "VentR"}),
     "land_shed": dict(idle="Garden_Shed_Idle", joints={"ShedVane": TOP}),
-    "deco_golden_maple": dict(idle="Garden_Maple_Idle", joints=dict({"MapleSwing": TOP}, **{n: TOP for n in LEAVES}), hides=LEAVES),
+    "deco_golden_maple": dict(idle="Garden_Maple_Idle", joints=dict({"MapleSwing": TOP}, **{n: TOP for n in LEAVES}), hides=LEAVES, seat=("MapleSwing", (0, -10.0, 0))),
 }
 
 
@@ -94,13 +94,25 @@ def clips():
     maple()
 
 
+# The swing (assets/blender/golden_maple.py): its ropes are 10 studs, a good 2.8 m beside a player, and a pendulum that long
+# takes 3.3 seconds there and back.
+SWING_TIME, SWING_HIGH = 10 / 3, 10.0                              # seconds there and back, degrees to each side
+
+
+def pendulum(seconds, degrees, period, steps=20):
+    """A weight on a rope: a sine, fastest at the bottom and turning round at the top without a stop. The eased keys of sway()
+    hang at the ends, so this one has many plain ones."""
+    n = round(seconds / period) * steps
+    return [(seconds * i / n, (degrees * math.sin(math.tau * i / steps), 0, 0), LINEAR) for i in range(n)] + [(seconds, (0, 0, 0), LINEAR)]
+
+
 def maple():
     """The swing swings, and now and then a leaf comes down, rocking, and lies there a while."""
-    s, drop = 21, 11.4
-    joints, marks = {"MapleSwing": sway(s, (13, 0, 0.8), 6)}, []
+    s = 20
+    joints, marks = {"MapleSwing": pendulum(s, SWING_HIGH, SWING_TIME)}, []
     for i, name in enumerate(LEAVES):
         t, side = 0.6 + 2.4 * i, (-1) ** i
-        fall = drop + (0.6, 0.1, -0.5, 0.9, 0.1, 0.3)[i]
+        fall = (15.0, 15.4, 15.2, 15.6, 15.0, 15.2)[i]              # as in golden_maple.py
         keys = [(0, (0, 0, 0), SMOOTH), (t, (0, 0, 0), SPEED_UP)]
         for q in range(1, 7):
             swing = side * (-1) ** q * (1 - q / 14)

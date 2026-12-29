@@ -1,4 +1,4 @@
--- Fence builders: six tiers of straight fence runs, built from parts. They stand in until
+-- Fence builders: nine tiers of straight fence runs, built from parts. They stand in until
 -- the Blender fences are imported (Models/FenceMesh.luau).
 --
 -- fences[itemId](model, length, height, rng) builds ONE straight run along local X
@@ -920,6 +920,31 @@ fences.fence_t6 = function(model: Model, length: number, height: number, rng: Ra
 end
 
 ---------------------------------------------------------------------------
+-- Tiers 7 to 9: plain ones in the colours of the Blender fences.
+---------------------------------------------------------------------------
+type Plain = { post: Color3, rail: Color3, glow: Color3, material: Enum.Material }
+local PLAIN: { [number]: Plain } = {
+	[7] = { post = rgb(104, 80, 92), rail = rgb(146, 112, 112), glow = rgb(70, 255, 214), material = MAT.Wood },
+	[8] = { post = rgb(96, 98, 116), rail = rgb(244, 230, 198), glow = rgb(255, 150, 40), material = MAT.SmoothPlastic },
+	[9] = { post = rgb(62, 52, 72), rail = rgb(232, 176, 62), glow = rgb(255, 92, 30), material = MAT.SmoothPlastic },
+}
+for tier, look in PLAIN do
+	fences["fence_t" .. tier] = function(model: Model, length: number, height: number, _rng: Random)
+		for _, x in { -length / 2, length / 2 } do
+			Build.part({ Name = "Post", Size = Vector3.new(0.9, height - 1.2, 0.9), CFrame = CFrame.new(x, (height - 1.2) / 2, 0), Material = look.material, Color = look.post, Parent = model })
+			Build.ball({ Name = "PostLight", Diameter = 1, CFrame = CFrame.new(x, height - 0.7, 0), Material = MAT.Neon, Color = look.glow, decor = true, Parent = model })
+		end
+		local inner = length - 0.9
+		if inner > 0.05 then
+			Build.part({ Name = "Kerb", Size = Vector3.new(inner, 0.9, 0.85), CFrame = CFrame.new(0, 0.45, 0), Material = look.material, Color = look.post, Parent = model })
+			for _, y in { height * 0.35, height * 0.65 } do
+				Build.part({ Name = "Rail", Size = Vector3.new(inner, 0.4, 0.4), CFrame = CFrame.new(0, y, 0), Material = look.material, Color = look.rail, Parent = model })
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
 -- Gates. Turns a finished run into a gate: everything between the two posts makes way for
 -- two leaves in the fence's own colours.
 ---------------------------------------------------------------------------
@@ -931,6 +956,9 @@ local GATE_LOOKS: { Look } = {
 	{ frame = rgb(46, 46, 50), fill = rgb(46, 46, 50), metal = rgb(78, 52, 104), material = MAT.Metal, slats = 0.12 },
 	{ frame = rgb(212, 168, 78), fill = rgb(40, 40, 46), metal = rgb(212, 168, 78), material = MAT.Metal, slats = 0.12 },
 	{ frame = rgb(214, 208, 228), fill = rgb(110, 230, 255), metal = rgb(255, 140, 220), material = MAT.Neon, slats = 0.1 },
+	{ frame = rgb(104, 80, 92), fill = rgb(146, 112, 112), metal = rgb(38, 186, 170), material = MAT.Wood, slats = 0.6 },
+	{ frame = rgb(150, 92, 54), fill = rgb(244, 230, 198), metal = rgb(96, 98, 116), material = MAT.SmoothPlastic, slats = 0.3 },
+	{ frame = rgb(62, 52, 72), fill = rgb(232, 176, 62), metal = rgb(232, 176, 62), material = MAT.SmoothPlastic, slats = 0.2 },
 }
 local POST_REACH = 0.4 -- a post's parts are centred this close to the end of the run
 

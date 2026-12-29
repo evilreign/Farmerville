@@ -957,7 +957,7 @@ PROPS.water = function(L, _shop)
 	end)
 end
 
--- Golden Grain Food Co.: an all-round animal food shop (carrots, apples,
+-- Amieon Grain Food Company: an all-round animal food shop (carrots, apples,
 -- hay, grain sacks and vegetables).
 PROPS.feed = function(L, shop)
 	local top = COUNTER_TOP

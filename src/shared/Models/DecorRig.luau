@@ -14,7 +14,9 @@ local DecorFx = require(script.Parent.DecorFx)
 local DecorRig = {}
 
 DecorRig.TAG = "FV_Clips"
+DecorRig.SEAT_TAG = "FV_SwingSeat" -- server/Services/SwingService.luau
 local TOP = "HumanoidRootPart"
+local SEAT = Vector3.new(3, 0.2, 1.2) -- studs that somebody sits on; it isn't seen
 local LOW = 1 -- items lower than this are ground: no shadow, and nothing on them to trip over
 
 -- Parts without a texture get their material by name: the first of these their name begins with.
@@ -76,7 +78,7 @@ function DecorRig.build(model: Model, template: Instance, id: string)
 			if color then
 				dress(d, color)
 				d.CanCollide = false
-			elseif d.Name == "Canopy" then
+			elseif d.Name == "Canopy" or d.Name == "Leaves" then
 				d.CanCollide = false -- leaves, high up or soft
 			end
 		end
@@ -122,6 +124,24 @@ function DecorRig.build(model: Model, template: Instance, id: string)
 				weld.Parent = part
 				loosen(part)
 			end
+		end
+		local swing = rig.seat and parts[rig.seat[1]]
+		if rig.seat and swing then
+			local joint = swing:FindFirstChildOfClass("Motor6D") :: Motor6D
+			local seat = Instance.new("Seat")
+			seat.Name = "SwingSeat"
+			seat.Size = SEAT
+			seat.Transparency = 1
+			local at = CFrame.new(rig.seat[2] - Vector3.new(0, SEAT.Y / 2, 0))
+			seat.CFrame = swing.CFrame * joint.C1 * at
+			local weld = Instance.new("Weld")
+			weld.Part0, weld.Part1 = swing, seat
+			weld.C0 = joint.C1 * at
+			weld.Parent = seat
+			loosen(seat)
+			seat.CastShadow, seat.CanTouch = false, false -- nobody is caught by walking into it
+			seat.Parent = model
+			seat:AddTag(DecorRig.SEAT_TAG)
 		end
 		local controller = Instance.new("AnimationController")
 		Instance.new("Animator").Parent = controller

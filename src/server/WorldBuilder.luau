@@ -693,12 +693,14 @@ function WorldBuilder.swapProps(world: Instance?): number
 	if training then
 		(require(training) :: any).clearBlades()
 	end
+	local world1 = modules and modules:FindFirstChild("World1") -- and the old mine, whose tunnel goes on now
 	local village = modules and modules:FindFirstChild("Village") -- and a signpost that the bake had no room for
 	local missing = if village then (require(village) :: any).ensureSignposts(world) else 0
 	return missing + (if module then (require(module) :: any).swap(world) else 0)
 		+ (if signs then (require(signs) :: any).swap(world) else 0)
 		+ (if portal then (require(portal) :: any).ensure(world) else 0)
 		+ (if arena then (require(arena) :: any).ensure(world) else 0)
+		+ (if world1 then (require(world1) :: any).ensureMine(world) else 0)
 end
 
 -- Adds World 1 to a world that was baked before it existed.

@@ -65,6 +65,10 @@ local WALL_CEILING = 26 -- where the ceiling comes down to the edge of the floor
 World2Layout.EDGE_WIDTH = 40 -- how far beyond the floor the rock goes
 World2Layout.ROOF_THICKNESS = 12
 
+-- The rocket stands under a shaft in Zone 9's roof (World2/Rocket). The roof is level round it,
+-- so that as much of the shaft's stone shows on one side as on the other.
+World2Layout.SHAFT = { x = -50, z = World2Layout.ZONES[9].top - 352, height = 96, level = 25, reach = 45 }
+
 function World2Layout.toWorld(x: number, y: number, z: number): Vector3
 	return World2Layout.ORIGIN + Vector3.new(x, y, z)
 end
@@ -252,6 +256,23 @@ end
 -------------------------------------------------------------------------------
 -- The rock
 -------------------------------------------------------------------------------
+-- The Breakthrough's old wall. The roof comes down onto it, so the only way on is the hole in it, and
+-- the lost world behind stays out of sight until the player is through.
+World2Layout.BREAKTHROUGH = { zone = 3, along = 62 } -- studs in from the zone's gate
+local breakZ = World2Layout.ZONES[World2Layout.BREAKTHROUGH.zone].top - World2Layout.BREAKTHROUGH.along
+local function wallRoof(x: number, z: number): number
+	local away = math.max(math.abs(z - breakZ) - 3, 0)
+	-- A little lower than the tops of W2_BreakBreachArch, WallA (west) and the half fallen WallB.
+	local across = math.abs(x)
+	local top = 42 - 0.0035 * across * across
+	if x < 0 then
+		top += (33 - top) * smoothstep(36, 43, across)
+	else
+		top += (21 + 8 * smoothstep(50, 62, x) - top) * smoothstep(36, 43, x)
+	end
+	return top + away * away * 0.22 + away * 0.5
+end
+
 function World2Layout.ceilingHeight(x: number, z: number): number
 	local hub = World2Layout.HUB_RADIUS - math.sqrt(x * x + z * z)
 	local inside, half, middle = hub, World2Layout.HUB_RADIUS, World2Layout.HUB_CEILING
@@ -266,7 +287,14 @@ function World2Layout.ceilingHeight(x: number, z: number): number
 	end
 	local t = math.clamp(1 - inside / half, 0, 1) -- 0 in the middle, 1 at the wall
 	local rough = math.noise(x / 26, z / 26, 5.1) * 5 + math.noise(x / 11, z / 11, 9.4) * 2
-	return WALL_CEILING + (middle - WALL_CEILING) * math.sqrt(1 - t * t) + rough * math.clamp(inside / 12, 0, 1)
+	local height = WALL_CEILING + (middle - WALL_CEILING) * math.sqrt(1 - t * t) + rough * math.clamp(inside / 12, 0, 1)
+	local shaft = World2Layout.SHAFT
+	local dx, dz = x - shaft.x, z - shaft.z
+	if math.abs(dx) < shaft.reach and math.abs(dz) < shaft.reach then
+		local level = 1 - smoothstep(shaft.level, shaft.reach, math.sqrt(dx * dx + dz * dz))
+		height += (shaft.height + rough * 0.15 - height) * level
+	end
+	return math.min(height, wallRoof(x, z))
 end
 
 -- True in the slot in the rock behind the hub, where the way in from World 1 lies.

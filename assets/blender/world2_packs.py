@@ -3,7 +3,7 @@
     python assets/blender/world2_packs.py --only Zone1,Mine      # Zone1..Zone9, and the skins Mine, Deep, Core
     python assets/blender/world2_packs.py --only Zone1 --draft   # small quick bake, written to /tmp/w2draft
     python assets/blender/world2_packs.py --sheet Zone1          # a picture of every model in a finished pack
-Options: --models A,B (only these, for a quick look; use it with --draft)
+Options: --pack MineMouths,... (with --only Mine: just these packs of it)  --models A,B (only these, for a quick look; use it with --draft)
 
 One texture sheet serves a whole pack, so a full pack is a blurry one. World 1's props have 18 pixels a stud or more, its rocks 8 or more.
 The export prints this for each model. To sharpen a pack, spread it: PACKS = {"Zone1": [...], "Zone1House": ["MineTippleHouse"]} beside MODELS
@@ -217,7 +217,7 @@ def main():
         if hasattr(module(pack), "textures"):
             module(pack).textures()
         for name, members in packs_of(pack).items():
-            if not only or set(members) & set(only.split(",")):
+            if (not only or set(members) & set(only.split(","))) and (not arg("--pack") or name in arg("--pack").split(",")):
                 build_pack(pack, name, members, only and only.split(","))
 
 

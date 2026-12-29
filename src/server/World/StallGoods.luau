@@ -103,9 +103,9 @@ layouts.fences = function(add)
 		local x = if tier % 2 == 1 then 3.5 else -3.5
 		add({ kind = "fence", id = "fence_t" .. tier, at = shelf(math.ceil(tier / 2), x), box = Vector3.new(4.2, 1.5, 1) })
 	end
-	-- The tall ones come out narrow, so there are two of each.
-	for i, x in { 4.9, 2.4, -2.4, -4.9 } do
-		add({ kind = "fence", id = if i <= 2 then "fence_t5" else "fence_t6", at = shelf(3, x), box = Vector3.new(2.3, 1.3, 1) })
+	-- The tall ones come out narrow.
+	for i, x in { 5, 2.5, 0, -2.5, -5 } do
+		add({ kind = "fence", id = "fence_t" .. i + 4, at = shelf(3, x), box = Vector3.new(2.3, 1.3, 1) })
 	end
 	add({ kind = "fence", id = "fence_t1", at = counter(4.5), box = Vector3.new(2.4, 0.9, 1) })
 	add({ kind = "fence", id = "fence_t2", at = counter(-4.5), box = Vector3.new(2.4, 0.9, 1) })

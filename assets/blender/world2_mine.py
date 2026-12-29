@@ -21,6 +21,7 @@ FRONT = Matrix.Rotation(math.pi / 2, 4, "X")                 # turns a lathe so 
 plank = lambda c0, c1, w, mode, gap, grain=0.7: ("planks", dict(c0=c0, c1=c1, w=w, mode=mode, gap=gap, grain=grain))
 B.PAINTS.update({
     "mine_rock": ("sunrock", dict(c0=(112, 90, 84), c1=(188, 158, 134), band=(98, 78, 78), g0=(150, 122, 100), g1=(196, 166, 136), moss=1.9)),
+    "mine_throat": ("throat", dict(y0=-7.0, y1=-3.6, c0=(92, 72, 66), c1=(140, 114, 98))),
     "mine_rock_moss": ("sunrock", dict(c0=(112, 90, 84), c1=(188, 158, 134), band=(98, 78, 78), g0=(104, 132, 74), g1=(154, 178, 96), moss=0.86)),
     "mine_timber": plank((146, 100, 66), (190, 140, 94), 7.0, "h", (98, 66, 46), 1.1),
     "mine_timber_v": plank((146, 100, 66), (190, 140, 94), 7.0, "v", (98, 66, 46), 1.1),
@@ -41,6 +42,7 @@ B.PAINTS.update({
     "mine_canvas": sol((206, 186, 146), (238, 224, 190), 0.4),
 })
 B.FINISH["mine_glow"] = dict(ao_amt=0.0, edge_amt=0.0)
+B.FINISH["mine_throat"] = B.FINISH["throat"]
 
 
 # ---------------------------------------------------------------------------
@@ -247,8 +249,9 @@ def tunnel_rocks(s, H, S):
 def mouth_a(s):
     """A proper mine door: squared timbers, a lamp over it and rails running out."""
     k = s.k
-    H, S = JP.tunnel(s, "minea")
+    H, S = JP.tunnel(s, "minea", "mine_throat")
     tunnel_rocks(s, H, S)
+    JP.clear_opening(s)
     top = S + H
     for e in (-1, 1):
         for y in (-9.4, -7.2):
@@ -270,9 +273,10 @@ def mouth_a(s):
 def mouth_b(s):
     """A rough way through the rock, propped with crooked logs."""
     k = s.k
-    H, S = JP.tunnel(s, "mineb")
+    H, S = JP.tunnel(s, "mineb", "mine_throat")
     tunnel_rocks(s, H, S)
     SP.rock_ring(s, H, S, "mine_rock", 7)
+    JP.clear_opening(s)
     for e, lean in ((-1, 0.6), (1, -0.4)):
         k.tube(sm([V(e * (H + 1.6), -11.0, 0), V(e * (H + 1.4) + lean, -11.2, 7), V(e * (H + 0.9), -11.2, S + H - 0.4)]), 1.0, "mine_dark_v", 10)
     k.tube(sm([V(-H - 4.6, -11.2, S + H - 0.2), V(0, -11.5, S + H + 1.1), V(H + 4.4, -11.2, S + H + 0.1)]), 1.1, "mine_timber", 10)
