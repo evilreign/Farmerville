@@ -35,6 +35,7 @@ hair, col, turned, into, join, tube_ = W2.hair, W2.col, W2.turned, W2.into, W2.j
 sculpt, touch, placed, flat, line, eye = W2.sculpt, W2.touch, W2.placed, W2.flat, W2.line, W2.eye
 
 PAINTS = {
+    "w6_lea": hair((128, 112, 98), (186, 168, 150)), "w6_lea_d": hair((74, 64, 58), (118, 104, 94)), "w6_lea_l": hair((216, 216, 218), (252, 252, 252)), "w6_lea_c": hair((208, 196, 180), (240, 232, 220)), "w6_lea_k": hair((30, 28, 32), (62, 58, 64)),
     "w6_snow": hair((206, 214, 226), (252, 253, 255)),
     "w6_snow_d": hair((172, 188, 212), (226, 234, 246)),
     "w6_hide": sol((116, 124, 140), (146, 154, 168), 2),
@@ -142,7 +143,7 @@ def leaellynasaura_egg(k, rng):
         m = both(P)
         skull = oval_(P, (0, 0.03, 0.04), (0.215, 0.25, 0.215))
         snout = cone_(P * np.array((1.12, 1, 1)), (0, -0.1, 0.0), (0, -0.33, -0.06), 0.17, 0.092)
-        bill = cone_(P * np.array((0.9, 1, 1)), (0, -0.35, -0.075), (0, -0.425, -0.115), 0.065, 0.03)
+        bill = cone_(P * np.array((1.1, 1, 1)), (0, -0.33, -0.05), (0, -0.44, -0.12), 0.09, 0.034)
         cheek = oval_(m, (0.09, -0.12, -0.1), (0.1, 0.18, 0.09))
         jaw = cone_(P, (0, 0.02, -0.12), (0, -0.355, -0.145), 0.13, 0.05)
         brow = cone_(m, (0.12, -0.02, 0.17), (0.125, -0.13, 0.14), 0.045, 0.04)
@@ -157,7 +158,7 @@ def leaellynasaura_egg(k, rng):
 
     def whole(P):
         return smin(body(P), face(loc(P)) * sc, 0.12)
-    hide, back, belly, beak = col(162, 176, 192), col(98, 112, 132), col(246, 244, 236), col(126, 118, 110)
+    hide, back, belly, beak = col(166, 148, 132), col(112, 98, 88), col(244, 244, 242), col(60, 64, 78)
 
     def paint(P, N):
         x, y, z = loc(P).T
@@ -165,23 +166,27 @@ def leaellynasaura_egg(k, rng):
         c = mix(c, belly, step(0.24, 0.1, np.abs(P[:, 0])) * step(-0.1, -0.5, N[:, 1]) * step(-0.05, -0.16, z))
         f = mix(flat(P, hide), belly, step(0.0, -0.085, z + 0.1 * (y + 0.2)))
         f = mix(f, back, step(0.12, 0.26, z + 0.25 * y) * 0.9)
-        stripe = np.exp(-((z - 0.02 - 0.12 * (y + 0.1)) / 0.05) ** 2) * step(-0.33, -0.2, y)
-        f = mix(f, back, 0.6 * stripe * step(0.08, 0.14, np.abs(x)))
-        f = mix(f, beak, step(-0.355, -0.372, y + 0.12 * (z + 0.09)))
+        ring = np.sqrt(((y + 0.16) / 1.1) ** 2 + (z - 0.055) ** 2)
+        f = mix(f, belly, step(0.285, 0.255, ring) * step(0.0, 0.05, z) * step(0.07, 0.11, np.abs(x)))  # the pale brow
+        f = mix(f, back, step(0.18, 0.16, ring) * step(0.07, 0.11, np.abs(x)))  # and the dark ring round the eye
+        f = mix(f, beak, step(-0.285, -0.305, y - 0.25 * (z + 0.03)))
         return mix(c, f, step(0.12, 0.01, face(loc(P))))
-    sculpt(k, whole, (-1.0, -1.25, 0.1), (1.0, 0.9, 2.8), 0.045, paint, 0.36, lambda P: 0.7 * step(0.1, 0.0, face(loc(P))) * step(0.15, 0.0, loc(P)[:, 1]))
+    sculpt(k, whole, (-1.0, -1.25, 0.1), (1.0, 0.9, 2.8), 0.045, paint, 0.27, lambda P: 0.7 * step(0.1, 0.0, face(loc(P))) * step(0.15, 0.0, loc(P)[:, 1]))
     with placed(k, head):
         for s in (-1, 1):
             at = touch(face, (s * 0.7, -0.16, 0.055), (-s, 0.1, 0), 0.0)
             out = (normal(face, at) + Vector((s * 0.1, -0.45, 0))).normalized()
-            W3.eye(k, at - out * 0.028, out, 0.125, "w6_iris", lid=(140, 153, 170))
+            W3.eye(k, at - out * 0.028, out, 0.125, "w6_iris", lid=(238, 234, 228))
+            for y, z, L, key in ((0.06, 0.06, 0.2, "w6_lea"), (0.02, -0.03, 0.2, "w6_lea_l"), (0.09, -0.06, 0.2, "w6_lea"), (-0.04, -0.12, 0.17, "w6_lea_l"), (0.06, -0.14, 0.18, "w6_lea_l")):  # its cheeks are furry
+                p = touch(face, (s * 0.7, y, z), (-s, 0, 0), 0.0)
+                F.tuft(k, p, normal(face, p), (s * 0.35, 0.55, -0.8), L, 0.065, 0.045, key, 0.3)
             line(k, [touch(face, (s * 0.6, y, z), (-s, 0, 0), 0.006) for y, z in ((-0.12, -0.065), (-0.17, -0.095), (-0.24, -0.118), (-0.32, -0.127), (-0.39, -0.13))] + [touch(face, (s * 0.03, -0.8, -0.137), (0, 1, 0), 0.006)], 0.011, "w6_line")
             blob(k, touch(face, (s * 0.6, -0.325, -0.03), (-s, 0, 0), 0.0), (0.008, 0.02, 0.012), "w6_line", 8, 5)
     for s in (-1, 1):
         for i in (-1, 0, 1):  # three fingers over the edge
             x = s * 0.37
             pts = [(x + 0.045 * i, -0.64, 1.48), (x + 0.1 * i, -0.755, 1.44), (x + 0.12 * i, -0.8, 1.34), (x + 0.125 * i, -0.8, 1.25)]
-            W3.Hide(k, [(*p, w) for p, w in zip(pts, (0.05, 0.054, 0.052, 0.044))], (158, 172, 188), 2, 8, ups=[(0, 0.2, 1), (0, -0.6, 0.8), (0, -1, 0.2), (0, -1, 0)])
+            W3.Hide(k, [(*p, w) for p, w in zip(pts, (0.05, 0.054, 0.052, 0.044))], (78, 72, 76), 2, 8, ups=[(0, 0.2, 1), (0, -0.6, 0.8), (0, -1, 0.2), (0, -1, 0)])
             k.tube([(x + 0.125 * i, -0.81, 1.26), (x + 0.127 * i, -0.82, 1.2), (x + 0.127 * i, -0.81, 1.16)], [0.036, 0.03, 0.01], "w6_claw", 7)
     # a piece of the shell still on its head
 
@@ -200,9 +205,39 @@ def leaellynasaura_egg(k, rng):
         ups.append(tuple(d + UP * 1.5 * low))
 
     def ringed(s, h, a, p):
-        c = W3.mix(W3.mix((244, 242, 234), (162, 176, 192), W3.step(-0.75, -0.15, h)), (104, 118, 138), 0.7 * W3.step(0.3, 0.95, h))
-        return W3.mix(c, (62, 76, 98), 0.95 * W3.step(0.55, 0.8, 0.5 + 0.5 * math.cos(TAU * (s - 0.45) / 1.5)))
-    W3.Hide(k, secs, ringed, 5, 14, ups=ups)
+        if s > 10.2:
+            return W3.mix((246, 246, 248), (34, 32, 36), W3.step(11.2, 11.4, s))
+        return W3.mix((226, 218, 206), (104, 90, 80), W3.step(0.4, 0.6, 0.5 + 0.5 * math.cos(TAU * (s - 0.45) / 1.5)))
+    W3.Hide(k, secs, ringed, 4, 10, ups=ups)
+    # its winter coat: locks down the neck and all along the tail
+    for row, (z, n) in enumerate(((1.92, 11), (1.74, 12))):
+        for i in range(n):
+            a = TAU * (i + 0.5 * row) / n
+            d = Vector((math.cos(a), math.sin(a), 0))
+            p = touch(body, Vector((0, 0.06, z)) + d * 0.9, -d)
+            F.tuft(k, p, d, (0, 0, -1), 0.3 * rng.uniform(0.9, 1.15), 0.115, 0.1, "w6_lea_l" if d.y < -0.35 else "w6_lea", 0.3)
+    rope = curve([p[:3] for p in secs], 4)
+    fat = [p.x for p in curve([(p[3], 0, 0) for p in secs], 4)]
+    for i in range(3, len(rope) - 1, 2):
+        s, w = i / 4, fat[i]
+        d = (rope[i + 1] - rope[i - 1]).normalized()
+        o = Vector((rope[i].x, rope[i].y, 0)).normalized()
+        o = (o - d * o.dot(d)).normalized()
+        u = d.cross(o)
+        dark = math.cos(TAU * (s - 0.2) / 1.5) > 0
+        key = "w6_lea_k" if s > 11.2 else "w6_lea_l" if s > 10.2 else "w6_lea_d" if dark else "w6_lea_c"
+        for q in (-75, 0, 75):
+            q = math.radians(q + (18 if i % 4 == 1 else -18))
+            n = o * math.cos(q) + u * math.sin(q)
+            p = rope[i] + n * w * 0.9
+            if p.z > 0.05:
+                F.tuft(k, p, n, d, max(0.26, w * 2.3) * rng.uniform(0.9, 1.1), max(w * 0.66, 0.05), 0.012, key, 0.3)
+    e = (rope[-1] - rope[-3]).normalized()  # the black brush at its end
+    for i in range(6):
+        a = TAU * i / 6
+        n = e.orthogonal().normalized()
+        n = n * math.cos(a) + e.cross(n) * math.sin(a)
+        F.tuft(k, rope[-2] + n * 0.02, n, e, 0.36, 0.06, 0.07, "w6_lea_k", 0.4)
 
 
 def dire_wolf_fur(k, rng):
