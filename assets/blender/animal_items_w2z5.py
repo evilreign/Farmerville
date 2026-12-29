@@ -35,6 +35,8 @@ eye = D.eye
 
 PAINTS = {
 
+    **{"w5_%s_f" % key: hair(*c) for key, c in dict(blue=((24, 78, 184), (62, 140, 240)), green=((18, 128, 56), (112, 190, 62)), orange=((206, 84, 20), (246, 158, 44))).items()},
+    "w5_coal": hair((50, 48, 56), (94, 90, 102)), "w5_coal_d": hair((34, 33, 38), (68, 66, 76)),
     "w5_skin": ("skin", dict(grain=0.1)),
     "w5_line": sol((58, 40, 40), (74, 52, 50)),
     # carbuncle, ruby
@@ -251,8 +253,10 @@ def carbuncle_fur(k, rng):
             blade(k, pts, 0.125, o, key, 0.3, PLUSH)
 
 
-CAIHONG = dict(hide=col(88, 84, 116), back=col(56, 54, 78), belly=col(164, 148, 160), lid=(126, 116, 144),
-               sheen=[col(24, 138, 176), col(38, 164, 106), col(206, 172, 60), col(206, 84, 106), col(124, 80, 186)])
+CAIHONG = dict(hide=col(74, 71, 80), back=col(48, 47, 54), belly=col(92, 88, 96), lid=(116, 70, 58), bare=col(172, 110, 92), pale=col(206, 150, 126), blue=col(42, 112, 220),
+               sheen=[col(232, 128, 24), col(104, 176, 44), col(28, 156, 70), col(22, 122, 180), col(42, 112, 220)])
+# rows of neck feathers from the head down: height, how many, length, colour
+RUFF = ((2.02, 8, 0.26, "w5_blue_f"), (1.88, 9, 0.3, "w5_blue_f"), (1.74, 10, 0.34, "w5_green_f"), (1.58, 11, 0.36, "w5_green_f"), (1.42, 11, 0.3, "w5_orange_f"))
 
 
 def shimmer(ramp, t):
@@ -264,7 +268,7 @@ def shimmer(ramp, t):
 
 
 def caihong_scale(k, rng):
-    """One great rainbow scale in a gold frame, and the caihong that can't stop looking into it."""
+    """One great rainbow feather in a gold frame, and the caihong that can't stop looking into it."""
     c = CAIHONG
     body = Matrix.Translation((0.32, 0.0, 0)) @ turned(74)
     head_l = Matrix.Translation((0, -0.2, 2.16)) @ turned(-10, -4) @ Matrix.Scale(1.12, 4)
@@ -312,13 +316,33 @@ def caihong_scale(k, rng):
         t = (z + wob - 1.22 - 0.22 * y) / 0.92  # rainbow bands up the neck
         q = mix(q, shimmer(c["sheen"], t), 0.86 * up * step(-1.1, -0.2, out))
         tl = step(0.35, 0.55, y)
-        q = mix(q, shimmer(c["sheen"], (1.2 - y) / 0.8), 0.8 * tl)
-        f = mix(flat(P, c["hide"]), c["back"], step(0.02, 0.14, H[:, 2]))
-        f = mix(f, shimmer(c["sheen"], np.clip(0.2 - 2.0 * H[:, 2] + 0.5 * step(-0.1, -0.5, H[:, 1]) * step(0.1, -0.05, H[:, 2]), 0.05, 0.75)), 0.75 * step(-0.36, -0.1, H[:, 1]))
-        f = mix(f, c["belly"], 0.75 * step(-0.05, -0.12, H[:, 2]) * step(0.05, -0.15, H[:, 1]))
+        q = mix(q, c["back"], 0.5 * tl)
+        q = mix(q, c["sheen"][0], 0.9 * step(0.045, 0.01, arms(P)) * step(1.0, 1.08, z))
+        f = mix(flat(P, c["bare"]), c["pale"], step(-0.02, -0.12, H[:, 2]))
+        f = mix(f, c["blue"], step(-0.2, -0.12, H[:, 1]))
         return mix(q, f, step(0.09, 0.01, face(H)))
     with placed(k, body):
-        sculpt(k, whole, (-0.65, -1.35, -0.05), (0.7, 1.4, 2.75), 0.034, paint, 0.36, lambda P: 0.6 * step(0.1, 0.0, face(loc(P))) + 0.25 * step(0.7, 0.4, P[:, 2]))
+        sculpt(k, whole, (-0.65, -1.35, -0.05), (0.7, 1.4, 2.75), 0.034, paint, 0.27, lambda P: 0.6 * step(0.1, 0.0, face(loc(P))) + 0.25 * step(0.7, 0.4, P[:, 2]))
+        for row, (z, n, L, key) in enumerate(RUFF):  # the ruff, lying down the neck
+            mid = min(neck, key=lambda q: abs(q.z - z))
+            for i in range(n):
+                a = TAU * (i + 0.5 * (row % 2)) / n
+                d = Vector((math.cos(a), math.sin(a), 0))
+                p = touch(trunk, Vector((0, mid.y, z)) + d * 0.7, -d)
+                if float(face(loc(np.array(p)[None]))[0]) < 0.01:
+                    continue
+                F.tuft(k, p, out_of(trunk, p), Vector((0, 0, -1)) + d * 0.2, L * rng.uniform(0.9, 1.1), 0.085, 0.05, key, 0.3)
+        for i in range(9):  # the fan of the tail
+            a = math.radians(-44 + 11 * i)
+            e = Vector((math.sin(a) * 0.95, math.cos(a), 0.55)).normalized()
+            b = Vector((0, 0.98, 1.24))
+            F.blade(k, [b + e * v for v in (0, 0.2, 0.42, 0.6)], 0.075, (0, -0.5, 1), "w5_coal_d" if i % 2 else "w5_coal", 0.22, F.SHAPE)
+        for a, b, way, m in (((-0.31, -0.42, 1.12), (-0.09, -0.86, 1.03), (-0.14, 0.2, -0.46), 6), ((0.46, 0.13, 1.2), (0.31, 0.05, 0.99), (0.16, 0.3, -0.36), 5)):
+            a, b, way = Vector(a), Vector(b), Vector(way)
+            for i in range(m):  # the wings, hanging from the forearms
+                p = a.lerp(b, i / (m - 1))
+                e = way * (1 - 0.3 * i / (m - 1))
+                F.blade(k, [p + e * v for v in (0, 0.33, 0.66, 1)], 0.075, (b - a).cross(way), "w5_coal_d" if i % 2 else "w5_coal", 0.22, F.SHAPE)
         for s in (-1, 1):  # feet: two toes down, and the sickle claw held up
             f = Vector((s * 0.22, 0.05, 0))
             for d, L in ((-6 + s * 14, 0.3), (-6 + s * 14 + s * 26, 0.26)):
@@ -339,7 +363,7 @@ def caihong_scale(k, rng):
             p = touch(face, (s * 0.7, -0.72, -0.01), (-s, 0.1, 0))
             blob(k, p, (0.008, 0.026, 0.014), "z3_ink", 8, 5)
             # the little horn before each eye, out sideways and up
-            D.tint(k, D.tube(k, curve([(s * 0.09, -0.36, 0.08), (s * 0.165, -0.37, 0.115), (s * 0.21, -0.36, 0.17), (s * 0.215, -0.34, 0.235)], 3), [0.056, 0.055, 0.052, 0.049, 0.045, 0.04, 0.034, 0.028, 0.02, 0.008], 9), (178, 140, 122))
+            D.tint(k, D.tube(k, curve([(s * 0.07, -0.36, 0.07), (s * 0.09, -0.37, 0.115), (s * 0.1, -0.365, 0.14), (s * 0.105, -0.36, 0.165)], 3), [0.066, 0.066, 0.064, 0.062, 0.06, 0.056, 0.05, 0.042, 0.03, 0.012], 9), (158, 98, 82))
     hand = body @ Vector((-0.05, -1.0, 1.04))
     T = Matrix.Rotation(math.radians(36), 4, "Z") @ Matrix.Rotation(math.radians(-13), 4, "Y")
     mirror_scale(k, Matrix.Translation(hand - T @ Vector((0, 0, 0.93))) @ T)
@@ -350,10 +374,10 @@ def caihong_scale(k, rng):
 
 
 def mirror_scale(k, M):
-    """The scale: a broad shield with its rainbow in arcs, in a slim gold frame with a handle."""
-    side = [(0, -0.6), (0.26, -0.5), (0.49, -0.17), (0.54, 0.16), (0.42, 0.47), (0.2, 0.68), (0, 0.79)]
-    half = [(p.x, p.z) for p in curve([(u, 0, v) for u, v in side], 5)]
-    outline = half + [(-u, v) for u, v in reversed(half[1:-1])]
+    """The mirror: a broad feather with its rainbow in arcs and a gold quill, in a slim gold frame with a handle."""
+    right = [(0, -0.62), (0.17, -0.56), (0.35, -0.3), (0.41, 0.05), (0.38, 0.4), (0.27, 0.75), (0.14, 1.02), (0.05, 1.18)]
+    left = [(0.02, 1.2), (-0.12, 1.02), (-0.27, 0.72), (-0.38, 0.38), (-0.4, 0.05), (-0.34, -0.3), (-0.17, -0.56), (0, -0.62)]
+    outline = [(p.x, p.z) for half in (right, left) for p in curve([(u, 0, v) for u, v in half], 3)[:-1]]
     T = M @ Matrix.Translation((0, 0, 1.78))
     layer = k.bm.verts.layers.float_vector.get("tint") or k.bm.verts.layers.float_vector.new("tint")
     rows = [(0.5, 0.05), (0.97, 0.05), (1.0, 0.0), (0.97, -0.05), (0.85, -0.075), (0.6, -0.1), (0.3, -0.115), (0.04, -0.12)]
@@ -362,6 +386,8 @@ def mirror_scale(k, M):
         f, (u, w) = rows[i // len(outline)][0], outline[i % len(outline)]
         v[layer] = (u * f, w * f, 0)
     k.tube([T @ Vector((u * 1.0, 0, v * 1.0)) for u, v in outline], 0.052, "w5_gold", 8, closed=True)
+    k.tube(curve([T @ Vector(p) for p in ((0, 0.055, -0.6), (0, 0.075, 0.0), (0.01, 0.075, 0.6), (0.025, 0.05, 1.12))], 4), [0.038 - 0.0025 * i for i in range(13)], "w5_pale", 7)  # the quill
+    k.tube([T @ Vector((0, -0.12 * (1 - 0.6 * abs(z - 0.1)), z)) for z in (-0.55, -0.2, 0.1, 0.5, 1.0)], [0.04, 0.038, 0.034, 0.026, 0.012], "w5_pale", 7)
     k.tube([T @ Vector((0, 0, z)) for z in (-0.56, -0.68, -0.8, -1.05, -1.12, -1.17)], [0.1, 0.075, 0.062, 0.068, 0.085, 0.05], "w5_gold", 10)
 
 
@@ -499,7 +525,7 @@ def stone(k, M, r, key):
     k.lathe([(0, -0.8 * r), (r, 0), (r * 0.97, 0.1 * r), (r * 0.62, 0.48 * r), (0, 0.48 * r)], 8, key, M=M)
 
 
-ANKY = dict(hide=col(182, 132, 82), back=col(136, 92, 56), belly=col(226, 194, 146), horn=(196, 158, 112), root=(122, 84, 54), tip=(236, 208, 164), lid=(158, 114, 72))
+ANKY = dict(hide=col(206, 176, 134), back=col(106, 68, 46), belly=col(230, 206, 166), horn=(196, 158, 118), root=(136, 96, 66), tip=(244, 236, 218), lid=(150, 108, 74), crown=col(158, 114, 80))
 
 
 def plate(k, M, w, h, deep=0.09, tri=0.0):
@@ -516,12 +542,21 @@ def plate(k, M, w, h, deep=0.09, tri=0.0):
         D.draw(k, v, D.mix(q, c["tip"], D.step(0.55, 1.05, 0.42 + (t - 0.42) * f)))
 
 
+def spike(k, at, way, h, r):
+    """A pointed horn cone, brown at the root and fading to off-white."""
+    at, way = Vector(at), Vector(way).normalized()
+    c = ANKY
+    fs = (-0.15, 0.0, 0.25, 0.5, 0.75, 0.94, 1.0)
+    vs = D.tube(k, [at + way * h * f for f in fs], [r * v for v in (1.0, 0.98, 0.72, 0.48, 0.26, 0.09, 0.02)], 12)
+    D.tint(k, vs, lambda p: D.mix(D.mix(c["root"], c["horn"], D.step(0.0, 0.3, (p - at).dot(way) / h)), c["tip"], D.step(0.25, 0.75, (p - at).dot(way) / h)))
+
+
 def ankylosaurus_egg(k, rng):
     """The egg lies in the middle of the armour like a jewel in a safe, and the club lies ready beside it."""
     c = ANKY
     D.ready(k)
     body = turned(56)
-    head_l = Matrix.Translation((0.02, -1.08, 0.72)) @ turned(-36, 3) @ Matrix.Scale(1.42, 4)
+    head_l = Matrix.Translation((0.02, -1.08, 0.9)) @ turned(-36, 3) @ Matrix.Scale(1.42, 4)
     loc, sc = into(head_l)
     beak, horn, tip = col(66, 54, 48), col(196, 158, 112), col(236, 208, 164)
     tail = curve([(0.05, 0.7, 0.56), (0.3, 1.18, 0.5), (0.86, 1.26, 0.36), (1.22, 0.86, 0.27), (1.26, 0.34, 0.25)], 4)
@@ -547,7 +582,7 @@ def ankylosaurus_egg(k, rng):
 
     def whole(P):
         d = oval_(P, (0, 0.1, 0.6), (0.86, 0.98, 0.46))
-        d = smin(d, cone_(P, (0, -0.6, 0.6), (0, -1.02, 0.66), 0.38, 0.27), 0.16)
+        d = smin(d, cone_(P, (0, -0.6, 0.62), (0, -1.02, 0.82), 0.38, 0.27), 0.16)
         d = smin(d, legs(P), 0.08)
         d = smin(d, tube_(P, tail, np.interp(np.linspace(0, 1, len(tail)), (0, 0.3, 0.7, 1), (0.36, 0.24, 0.13, 0.115))), 0.12)
         return smin(smin(d, face(loc(P)) * sc, 0.08), club(P), 0.04)
@@ -556,13 +591,13 @@ def ankylosaurus_egg(k, rng):
         x, y, z = P.T
         H = loc(P)
         m = mirrored(H)
-        q = mix(flat(P, c["hide"]), c["back"], 0.85 * step(0.62, 0.95, z + 0.05 * np.sin(5 * y)))
+        q = mix(flat(P, c["hide"]), c["back"], step(0.46, 0.54, z + 0.03 * np.sin(5 * y)))
         q = mix(q, c["belly"], 0.85 * step(0.42, 0.24, z) * step(0.1, -0.5, N[:, 2]))
-        q = mix(q, c["back"], 0.6 * step(0.3, 0.05, z) * (legs(P) < 0.03))
+        q = mix(q, c["back"], 0.3 * step(0.3, 0.05, z) * (legs(P) < 0.03))
         k_ = mix(flat(P, col(*c["horn"])), col(*c["root"]), step(0.25, 0.08, z))
         k_ = mix(k_, tip, 0.7 * step(0.38, 0.47, z))
         q = mix(q, k_, step(0.04, -0.01, club(P)))
-        f = mix(flat(P, c["hide"]), c["back"], 0.8 * step(0.08, 0.2, H[:, 2]))
+        f = mix(flat(P, c["hide"]), c["crown"], step(0.08, 0.13, H[:, 2]))
         f = mix(f, c["belly"], 0.8 * step(-0.1, -0.2, H[:, 2]))
         f = mix(f, beak, step(-0.4, -0.45, H[:, 1] + 0.6 * np.maximum(H[:, 2] + 0.08, 0)))
         far = np.maximum(step(0.36, 0.5, m[:, 0] + 0.35 * m[:, 1]), 0)
@@ -570,20 +605,18 @@ def ankylosaurus_egg(k, rng):
         f = mix(f, tip, step(0.43, 0.52, m[:, 0]))
         return mix(q, f, step(0.1, 0.02, face(H)))
     with placed(k, body):
-        sculpt(k, whole, (-1.2, -2.3, -0.06), (1.85, 1.7, 1.45), 0.05, paint, 0.29, lambda P: 0.65 * step(0.1, 0.0, face(loc(P))))
+        sculpt(k, whole, (-1.2, -2.3, -0.06), (1.85, 1.7, 1.45), 0.05, paint, 0.265, lambda P: 0.65 * step(0.1, 0.0, face(loc(P))))
         A.egg(k, 1.5, "w5_egg", Matrix.Translation((0, 0.12, 0.52)), 28, 18)
         for i in range(6):  # the ring of broad plates that holds it
             a = TAU * (i + 0.5) / 6 - math.pi / 2
             at = Vector((math.cos(a) * 0.62, 0.12 + math.sin(a) * 0.62, 0.86))
-            M = Matrix.Translation(at) @ Matrix.Rotation(a + math.pi / 2, 4, "Z") @ Matrix.Rotation(math.radians(24), 4, "X")
-            plate(k, M, 0.345, 0.56, 0.08)
+            spike(k, at + Vector((math.cos(a), math.sin(a), 0)) * 0.03, (math.cos(a) * 0.42, math.sin(a) * 0.42, 1), 0.66, 0.24)
         for s in (-1, 1):  # two on the neck
-            plate(k, Matrix.Translation((s * 0.2, -0.92, 0.9)) @ Matrix.Rotation(math.radians(s * 22), 4, "Y") @ Matrix.Rotation(math.radians(-68), 4, "X"), 0.2, 0.4, 0.06)
+            spike(k, (s * 0.24, -0.72, 0.96), (s * 0.5, 0.1, 1), 0.34, 0.13)
         for s in (-1, 1):  # flat triangles along the flank
             for y, w, h in ((-0.46, 0.27, 0.46), (0.12, 0.31, 0.54), (0.7, 0.27, 0.46)):
                 x = 0.8 * math.sqrt(1 - ((y - 0.1) / 0.98) ** 2)
-                M = Matrix.Translation((s * x, y, 0.62)) @ Matrix.Rotation(s * math.pi / 2, 4, "Z") @ Matrix.Rotation(math.radians(s * (y - 0.1) * -18), 4, "Z") @ Matrix.Rotation(math.radians(56), 4, "X")
-                plate(k, M, w, h, 0.075, 1.0)
+                spike(k, (s * (x - 0.02), y, 0.64), (s, 0.25 * (y - 0.1), 0.3), h * 0.85, w * 0.58)
             for y0, x0, w in ((-0.5, 0.68, 0.075), (0.62, 0.66, 0.08)):
                 for d in (-38, 0, 38):
                     q = math.radians(-90 + s * 14 + d)
@@ -597,6 +630,11 @@ def ankylosaurus_egg(k, rng):
             line(k, [touch(face, (s * x, y, z), (-s * 0.9, dy, 0), 0.002) for x, y, z, dy in ((0.8, -0.2, -0.125, 0), (0.8, -0.32, -0.15, 0), (0.7, -0.46, -0.14, 0), (0.6, -0.6, -0.135, 0.1))] + [touch(face, (s * 0.05, -1.2, -0.14), (0, 1, 0), 0.002)], 0.014)
             p = touch(face, (s * 0.7, -0.58, 0.02), (-s, 0, 0))
             blob(k, p, (0.014, 0.036, 0.024), "z3_ink", 9, 6)
+        for x, y, w, d in ((0, 0.02, 0.15, 0.15), (0, -0.27, 0.13, 0.14), (-0.235, -0.12, 0.1, 0.17), (0.235, -0.12, 0.1, 0.17)):  # the broad plates of the helmet
+            p = touch(face, (x, y, 1.0), (0, 0, -1))
+            n = out_of(face, p)
+            M = Matrix.Translation(p) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            D.tint(k, k.loft([[M @ Vector((math.cos(TAU * (j + 0.5) / 6) * w * f, math.sin(TAU * (j + 0.5) / 6) * d * f, z)) for j in range(6)] for f, z in ((1.0, -0.05), (0.98, 0.004), (0.8, 0.022), (0.3, 0.026))], "z3_hide"), (180, 138, 100))
 
 
 PLUSH = ((0, 0.75), (0.3, 1.0), (0.62, 0.78), (1, 0.04))
