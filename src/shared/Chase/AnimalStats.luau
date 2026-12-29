@@ -697,6 +697,56 @@ AnimalStats.SPECIES = {
 		},
 	},
 	-- World 2, zone 5 (Crystal Caverns)
+	Carbuncle = {
+		cinematic = {
+			displayName = "Wild Carbuncle",
+			dustColor = Color3.fromRGB(214, 196, 220),
+			buck = 0.6,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "The gem is not for sale",
+		},
+	},
+	Caihong = {
+		cinematic = {
+			displayName = "Wild Caihong",
+			dustColor = Color3.fromRGB(188, 190, 214),
+			buck = 0.55,
+			weave = 0.65,
+			chaseSpeedScale = 1.0,
+			tagline = "Blink and it's a rainbow",
+		},
+	},
+	Pulmonoscorpius = {
+		cinematic = {
+			displayName = "Wild Pulmonoscorpius",
+			dustColor = Color3.fromRGB(176, 172, 196),
+			buck = 0.6,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Mind both ends",
+		},
+	},
+	Ankylosaurus = {
+		cinematic = {
+			displayName = "Wild Ankylosaurus",
+			dustColor = Color3.fromRGB(180, 168, 186),
+			buck = 0.9,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Built like a boulder",
+		},
+	},
+	Kosmoceratops = {
+		cinematic = {
+			displayName = "Wild Kosmoceratops",
+			dustColor = Color3.fromRGB(186, 172, 188),
+			buck = 0.85,
+			weave = 0.3,
+			chaseSpeedScale = 1.0,
+			tagline = "Fifteen horns, no patience",
+		},
+	},
 	-- World 2, zone 6 (Frozen Vault)
 	Leaellynasaura = {
 		cinematic = {

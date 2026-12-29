@@ -881,6 +881,61 @@ Animals.SPECIES = {
 		clipIds = {},
 	},
 	-- World 2, zone 5 (Crystal Caverns)
+	Carbuncle = {
+		walkSpeed = 2.46,
+		runSpeed = 7.80,
+		fleeSpeed = 11.28,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 545, strength = 508 },
+		eyes = { left = Vector3.new(-0.191, 0.41, 0.012), right = Vector3.new(0.191, 0.41, 0.012), radius = 0.088, restLeft = Vector3.new(-0.191, 0.012, -0.41), restRight = Vector3.new(0.191, 0.012, -0.41) },
+		neck = { centre = Vector3.new(0, -0.118, -0.336), axis = Vector3.new(0, 0.751, 0.661), radius = 0.346, noose = 0.350, wide = 0.80, restCentre = Vector3.new(0, -0.336, 0.118), restAxis = Vector3.new(0, 0.661, -0.751) },
+		clipIds = {},
+	},
+	Caihong = {
+		walkSpeed = 2.30,
+		runSpeed = 7.22,
+		fleeSpeed = 11.52,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 555, strength = 521 },
+		eyes = { left = Vector3.new(-0.121, 0.474, 0.089), right = Vector3.new(0.121, 0.474, 0.089), radius = 0.056, restLeft = Vector3.new(-0.121, 0.063, -0.478), restRight = Vector3.new(0.121, 0.063, -0.478) },
+		neck = { centre = Vector3.new(0, -0.336, -0.284), axis = Vector3.new(0, 0.556, 0.831), radius = 0.171, noose = 0.189, restCentre = Vector3.new(0, -0.265, 0.351), restAxis = Vector3.new(0, 0.8, -0.6), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.074, -0.240), restAxis = Vector3.new(0.000, 0.412, -0.911), noose = 0.184, wide = 0.80, head = Vector3.new(0.003, -0.033, -0.599), headRadius = 0.293, land = 1.5 } },
+		clipIds = {},
+	},
+	Pulmonoscorpius = {
+		walkSpeed = 2.03,
+		runSpeed = 6.52,
+		fleeSpeed = 9.09,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 530, strength = 534 },
+		eyes = { left = Vector3.new(-0.716, 1.341, 0.143), right = Vector3.new(0.716, 1.341, 0.143), radius = 0.18, restLeft = Vector3.new(-0.716, 0.219, -1.331), restRight = Vector3.new(0.716, 0.219, -1.331) },
+		neck = { centre = Vector3.new(0, 0.903, -0.129), axis = Vector3.new(0, 0.985, -0.175), radius = 0.833, noose = 0.807, restCentre = Vector3.new(0, -0.078, -0.909), restAxis = Vector3.new(0, -0.119, -0.993) },
+		clipIds = {},
+	},
+	Ankylosaurus = {
+		walkSpeed = 1.30,
+		runSpeed = 3.96,
+		fleeSpeed = 6.38,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 518, strength = 547 },
+		eyes = { left = Vector3.new(-0.871, 1.241, 0.13), right = Vector3.new(0.871, 1.241, 0.13), radius = 0.108, restLeft = Vector3.new(-0.871, -0.126, -1.241), restRight = Vector3.new(0.871, -0.126, -1.241) },
+		neck = { centre = Vector3.new(0, -0.81, 0.002), axis = Vector3.new(0, 0.988, 0.156), radius = 1.255, noose = 1.209, across = true, wide = 0.75, restCentre = Vector3.new(0, 0.168, 0.792), restAxis = Vector3.new(0, -0.05, -0.999) },
+		clipIds = {},
+	},
+	Kosmoceratops = {
+		walkSpeed = 2.12,
+		runSpeed = 6.31,
+		fleeSpeed = 11.03,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 535, strength = 560 },
+		eyes = { left = Vector3.new(-0.716, 1.649, 0.77), right = Vector3.new(0.716, 1.649, 0.77), radius = 0.158, restLeft = Vector3.new(-0.716, 0.351, -1.786), restRight = Vector3.new(0.716, 0.351, -1.786) },
+		neck = { centre = Vector3.new(0, -0.401, -0.254), axis = Vector3.new(0, 0.720, 0.694), radius = 1.180, noose = 1.234, restCentre = Vector3.new(0, -0.15, 0.45), restAxis = Vector3.new(0, 0.5, -0.866) },
+		clipIds = {},
+	},
 	-- World 2, zone 6 (Frozen Vault)
 	Leaellynasaura = {
 		walkSpeed = 2.55,
@@ -987,7 +1042,7 @@ Animals.ZONES = {
 	-- An empty zone has no animals yet.
 	{ "Microraptor", "Psittacosaurus", "GlowcapStag", "Iguanodon", "Arthropleura" }, -- Glowcap Forest
 	-- Zone 14, Crystal Caverns
-	{},
+	{ "Carbuncle", "Caihong", "Pulmonoscorpius", "Ankylosaurus", "Kosmoceratops" },
 	{ "Leaellynasaura", "DireWolf", "WoollyRhino", "Yeti", "WoollyMammoth" }, -- Zone 15, Frozen Vault
 	-- Zone 16, Bone Canyon
 	{},
