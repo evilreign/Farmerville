@@ -23,6 +23,7 @@ local BullUI = {}
 
 local Colors, Fonts = Theme.Colors, Theme.Fonts
 local GREEN, AMBER, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(250, 190, 70), Color3.fromRGB(232, 82, 66)
+local HOT, HOTTEST = Color3.fromRGB(255, 160, 50), Color3.fromRGB(255, 98, 48) -- a hot streak, and one that pays the most
 local SPENT = Color3.fromRGB(120, 116, 112) -- a disc that was missed
 
 local ROPE, RED_FACE, DUST = Color3.fromRGB(233, 200, 140), Color3.fromRGB(210, 58, 40), Color3.fromRGB(214, 184, 140)
@@ -95,14 +96,16 @@ type Buck = BullRide.Buck
 
 export type Hud = {
 	root: Frame,
-	-- Puts the discs where they are at `tick`, for the bucks of this ride and, on Auto, of the
-	-- `coming` one, which starts at `ends`. rolled: ticks since the first ride began.
-	scroll: (tick: number, bucks: { Buck }, coming: { Buck }?, ends: number, rolled: number) -> (),
+	-- Puts the discs where they are at `pos`, for the bucks of this ride and, on Auto, of the
+	-- `coming` one, which starts at `ends`. rolled: how far it is since the first ride began.
+	-- All in ticks at normal speed; pace is how many of them go by in a real one.
+	scroll: (pos: number, pace: number, bucks: { Buck }, coming: { Buck }?, ends: number, rolled: number) -> (),
 	pressed: (button: number, down: boolean) -> (),
 	judged: (button: number, how: string) -> (), -- how: the kind of BullRide's event
 	loops: (shown: boolean) -> (),
 	grip: (slip: number) -> (),
 	steps: (done: number) -> (),
+	streak: (count: number, bonus: number) -> (), -- bucks in a row, and the extra XP they give (0.25 is 25%)
 	pads: { TextButton }, -- left, right, up, down
 	destroy: () -> (),
 }
@@ -126,7 +129,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 	-- The grip, along the top, with the steps under it.
 	local top = C.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(420, 26), BackgroundTransparency = 0.1, BackgroundColor3 = Colors.ink, Parent = root })
 	Theme.corner(top, 13)
-	Theme.stroke(top, Colors.white, 3)
+	local edge = Theme.stroke(top, Colors.white, 3)
 	shout({ Text = title, TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -5), Size = UDim2.fromOffset(500, 30), Parent = top })
 	local fill = C.frame({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 0, BackgroundColor3 = GREEN, Parent = top })
 	Theme.corner(fill, 9)
@@ -146,6 +149,27 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		C.label({ Text = "★", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Colors.white, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = pip })
 		pips[i] = pip
 	end
+
+	-- On either side of the steps: the hot streak, and the extra XP.
+	local function beside(name: string, side: number, size: number): (TextLabel, UIScale)
+		local label = shout({
+			Name = name,
+			Text = "",
+			TextSize = size,
+			TextWrapped = false,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, side * (steps * 20 + 84), 1, 26),
+			Size = UDim2.fromOffset(150, 44),
+			Visible = false,
+			Parent = top,
+		})
+		local scale = Instance.new("UIScale")
+		scale.Parent = label
+		return label, scale
+	end
+	local hot, hotScale = beside("HotStreak", -1, 18)
+	local extra, extraScale = beside("ExtraXp", 1, 22)
+	local shownStreak = 0
 
 	-- Everything that falls and what it falls into, right above the level bar.
 	local area = C.frame({ Name = "Loops", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(AREA.X, AREA.Y), Visible = false, Parent = root })
@@ -215,7 +239,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		discs[buck] = nil
 		table.insert(spare[buck.press], disc)
 	end
-	local function place(buck: Buck, left: number, rolled: number)
+	local function place(buck: Buck, left: number, pace: number, rolled: number)
 		local far = left / fall
 		local disc = discs[buck]
 		if far > 1 or far < GONE or (buck.quality or 0) > 0 then
@@ -247,7 +271,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		disc.frame.Rotation = if far > 1 - FLUNG then (x - AREA.X / 2) * 0.9 * (1 - (1 - far) / FLUNG) else 0
 		-- Over the ratings, except one that is done with: that goes behind its own.
 		disc.frame.ZIndex = if spent then 2 elseif far > 0.5 then 4 else 5
-		if not spent and math.abs(left) <= good then
+		if not spent and math.abs(left) <= good * pace then
 			loops[buck.press].lit = true
 		end
 	end
@@ -302,19 +326,19 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 	return {
 		root = root,
 		pads = pads,
-		scroll = function(tick, bucks, coming, ends, rolled)
+		scroll = function(pos, pace, bucks, coming, ends, rolled)
 			for _, loop in loops do
 				loop.lit = false
 			end
 			local seen: { [Buck]: boolean } = {}
 			for _, buck in bucks do
 				seen[buck] = true
-				place(buck, buck.tick - tick, rolled)
+				place(buck, buck.tick - pos, pace, rolled)
 			end
 			if coming then
 				for _, buck in coming do
 					seen[buck] = true
-					place(buck, ends + buck.tick - tick, rolled)
+					place(buck, ends + buck.tick - pos, pace, rolled)
 				end
 			end
 			for buck, disc in discs do
@@ -372,6 +396,25 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		steps = function(done)
 			for i, pip in pips do
 				pip.BackgroundColor3 = if i <= done then Colors.gold else Colors.ink
+			end
+		end,
+		streak = function(count, bonus)
+			if count == shownStreak then
+				return
+			end
+			shownStreak = count
+			local isHot = count >= BullRide.HOT
+			local color = if bonus >= BullRide.MOST then HOTTEST else HOT
+			hot.Visible, extra.Visible = isHot, bonus > 0
+			hot.Text = string.format("HOT STREAK\nx%d", count)
+			extra.Text = string.format("+%d%% XP", math.round(bonus * 100))
+			hot.TextColor3 = color
+			extra.TextColor3 = if isHot then color else Colors.white
+			edge.Color = if isHot then color else Colors.white
+			-- Both jump with every buck.
+			for _, scale in { hotScale, extraScale } do
+				scale.Scale = if count == BullRide.HOT then 1.5 else 1.2
+				Theme.tween(scale, 0.2, { Scale = 1 })
 			end
 		end,
 		destroy = function()
