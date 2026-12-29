@@ -88,7 +88,7 @@ local UIArt = {
 	Portal = {
 		World_0 = { id = "110457260684150", size = Vector2.new(512, 512) }, -- World_<id>: the look through the portal
 		World_1 = { id = "131176966063220", size = Vector2.new(512, 512) },
-		World_2 = { id = "80028113066724", size = Vector2.new(512, 512) },
+		World_2 = { id = "101932418022986", size = Vector2.new(512, 512) },
 		World_3 = { id = "124592157628843", size = Vector2.new(512, 512) },
 		Arch = { id = "106288758131408", size = Vector2.new(640, 640) },
 		ArchOff = { id = "102015414241995", size = Vector2.new(640, 640) }, -- for a closed world
@@ -119,7 +119,7 @@ local UIArt = {
 		Farm4K_10 = { id = "122746359690836", size = Vector2.new(960, 720) },
 		Farm4K_11 = { id = "119336134009569", size = Vector2.new(960, 720) },
 		Farm4K_12 = { id = "75664852549654", size = Vector2.new(960, 720) },
-		Blades = { id = "129171759659396", size = Vector2.new(512, 512) }, -- of the windmill in it
+		Blades = { id = "129171759659396", size = Vector2.new(1024, 1024) }, -- of the windmill in it
 		Chicken = { id = "76930793220802", size = Vector2.new(1024, 512) }, -- walking, 4 x 2 pictures
 		Sign_1 = { id = "74821145326220", size = Vector2.new(768, 320) }, -- left and right half, for large screens
 		Sign_2 = { id = "116583298041176", size = Vector2.new(768, 320) },
@@ -140,10 +140,10 @@ local UIArt = {
 		World_1_2 = { id = "133561407402550", size = Vector2.new(704, 704) },
 		World_1_3 = { id = "126104056537567", size = Vector2.new(704, 704) },
 		World_1_4 = { id = "109698217540929", size = Vector2.new(704, 704) },
-		World_2_1 = { id = "", size = Vector2.new(704, 704) },
-		World_2_2 = { id = "", size = Vector2.new(704, 704) },
-		World_2_3 = { id = "", size = Vector2.new(704, 704) },
-		World_2_4 = { id = "", size = Vector2.new(704, 704) },
+		World_2_1 = { id = "89824625406417", size = Vector2.new(704, 704) },
+		World_2_2 = { id = "73136723002173", size = Vector2.new(704, 704) },
+		World_2_3 = { id = "81810679351459", size = Vector2.new(704, 704) },
+		World_2_4 = { id = "103273346184818", size = Vector2.new(704, 704) },
 	} :: { [string]: Picture },
 }
 
