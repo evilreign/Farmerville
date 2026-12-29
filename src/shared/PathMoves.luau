@@ -10,11 +10,14 @@
 --   comes by or somebody stands on it (client/DecorClips.luau). At rest there is only the picture, so
 --   no line shows between two tiles. Where cells overlap, each row of scales is only in one of them. At
 --   the round end of a curved path only the rows that are all on it rise.
+--   A tile that is turned so that no row fits has its scales the way it lies itself: every tile that can be
+--   seen lights up.
 --
 -- It also works out how far along the path every dragon tile is, from one end to the other, so
 -- that its embers light up in order (Run). Every player sees the same: it goes by the server's clock.
 -- The scales always point the way of the picture, but the path can run any way over it. So each tile has
 -- the clip in which its rows rise the way the path runs there (Run.clip).
+-- Tiles that lie on each other light up together, and so do those side by side across a wide path (Run.together).
 --
 --   PathMoves.plan(paths, shapes, group, close)   fills `moves` and `run` of the shapes
 --   PathMoves.alone(id)          the moves of a path that touches nothing
@@ -34,12 +37,14 @@ type Face = PathFaces.Face
 type Shape = { frame: Frame, faces: { Face }?, more: { Face }, moves: Moves?, run: Run?, curved: string?, [string]: any }
 
 -- `cell`: where the whole model stands. `rows`: which rows of it show, from the back; nil = all.
+-- `over`: how much higher than others it lies, as it can reach over them.
 -- `shown`: the cell is there all the time, without the picture.
 -- `spots`: where each part turns or swims; a part that isn't in it is hidden.
-export type Moves = { cell: Frame?, rows: { boolean }?, shown: boolean?, spots: { [string]: Frame } }
+export type Moves = { cell: Frame?, rows: { boolean }?, over: number?, shown: boolean?, spots: { [string]: Frame } }
 -- `at`: studs from the start of the path to the middle (x, z). The path comes along `from` and goes on
 -- along `to`. `open`: the faces of the tile that aren't under another kind; nil = all. `clip`: see CLIPS.
-export type Run = { at: number, x: number, z: number, from: { PathFaces.Point }, to: { PathFaces.Point }, open: { Face }?, clip: string }
+-- `together`: all of it is at `at`, like the tiles around it.
+export type Run = { at: number, x: number, z: number, from: { PathFaces.Point }, to: { PathFaces.Point }, open: { Face }?, clip: string, together: boolean? }
 
 local SIZE = 8 -- studs along a side of these paths
 local HALF = SIZE / 2
@@ -86,6 +91,15 @@ local RUNS = "path_dragon"
 local CLIPS = { ahead = "Path_Dragon_Idle", back = "Path_Dragon_Back", across = "Path_Dragon_Across" }
 PathMoves.CLIPS = CLIPS
 local ALONG = 0.5 -- the least share of its way that a path runs along the picture, for a clip that does too
+
+-- Tiles are on each other if they share this many square studs: less for two that lie the same way, as
+-- tiles always overlap a little in a bend.
+local ON, ON_TURNED = 8, 16
+local ABREAST = 4 -- studs along the path between two that lie side by side across it, at most
+
+local FEW = 4 -- rows: with fewer free ones in the picture, a tile has its scales where and how it lies itself
+local ROUND = 0.9 -- square studs of a row that may reach over a round corner
+local OWN = 0.3 -- the share of a row that no other scales may be in, where no row is free
 
 local ENOUGH = 0.05 -- square studs that may be missing
 
@@ -207,38 +221,48 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 	end
 	local takenMap: Map, rowsTaken: Map = {}, {}
 
-	local function rowFace(x: number, z: number, n: number): Face
-		local depth = SIZE / kind.rows
-		local wx, wz = outOf(frame, x, z + HALF - (n - 0.5) * depth)
-		return PathFaces.square(wx, wz, frame.yaw, SIZE, depth)
+	local depth = SIZE / math.max(kind.rows, 1)
+	local function rowFace(x: number, z: number, n: number, within: Frame?): Face
+		local base = within or frame
+		local wx, wz = outOf(base, x, z + HALF - (n - 0.5) * depth)
+		return PathFaces.square(wx, wz, base.yaw, SIZE, depth)
 	end
-	local function try(i: number, at: Place, part: boolean?): boolean
+	-- The most rows that hang together, so that one sheet of embers lies under them.
+	local function longest(free: { boolean }): number
+		local from, best, size = 1, 1, 0
+		for n = 1, kind.rows do
+			if not free[n] then
+				from = n + 1
+			elseif n - from + 1 > size then
+				best, size = from, n - from + 1
+			end
+		end
+		for n = 1, kind.rows do
+			free[n] = n >= best and n < best + size
+		end
+		return size
+	end
+	-- The rows of a model at (x, z) that have room, and how many.
+	local function room(x: number, z: number, share: number, over: number?, within: Frame?): ({ boolean }, number)
+		local free = {}
+		for n = 1, kind.rows do
+			local face = rowFace(x, z, n, within)
+			-- Beside a round corner the ends of a row may reach over it a little.
+			free[n] = (covered(face, cover) or over and rest(face, cover) < over) and rest(face, rowsTaken) > SIZE * depth * share - ENOUGH
+		end
+		return free, longest(free)
+	end
+	local function try(i: number, at: Place): boolean
 		local wx, wz = outOf(frame, at.x, at.z)
 		local face = PathFaces.square(wx, wz, frame.yaw, SIZE, SIZE)
-		if not part and not covered(face, cover) then
+		if not covered(face, cover) then
 			return false
 		end
 		local rows: { boolean }? = nil
-		if part or rest(face, takenMap) < SIZE * SIZE - ENOUGH then
-			local free, any = {}, false
-			for n = 1, kind.rows do
-				free[n] = rest(rowFace(at.x, at.z, n), rowsTaken) > SIZE * SIZE / kind.rows - ENOUGH and (not part or covered(rowFace(at.x, at.z, n), cover))
-				any = any or free[n]
-			end
-			if not any then
+		if rest(face, takenMap) < SIZE * SIZE - ENOUGH then
+			local free, size = room(at.x, at.z, 1)
+			if size == 0 then
 				return false
-			end
-			-- Rows that hang together, so that one sheet of embers lies under them.
-			local from, best, size = 1, 1, 0
-			for n = 1, kind.rows do
-				if not free[n] then
-					from = n + 1
-				elseif n - from + 1 > size then
-					from, best, size = from, from, n - from + 1
-				end
-			end
-			for n = 1, kind.rows do
-				free[n] = n >= best and n < best + size
 			end
 			rows = free
 		end
@@ -254,7 +278,7 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 	end
 
 	-- Models that can stay where their path is, then the others round theirs.
-	local waiting = {}
+	local waiting, left = {}, {}
 	for _, i in if kind.rows > 0 then group else {} do
 		local p = paths[i]
 		local x, z = into(frame, p.x, p.z)
@@ -273,10 +297,40 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 				break
 			end
 		end
-		local home = (shapes[i] :: Shape).curved and places(x, z, 0, 0, kind.stepX, kind.stepZ, 1)[1]
-		if not found and not (home and try(i, home, true)) then
-			(shapes[i] :: Shape).moves = { cell = nil, rows = nil, spots = {} }
+		if not found then
+			table.insert(left, i)
 		end
+	end
+	-- Where no whole model fits: as many rows as do, in the picture or else the way the tile lies.
+	for _, i in left do
+		local p = paths[i]
+		local x, z = into(frame, p.x, p.z)
+		local best: Moves, most = { cell = nil, rows = nil, spots = {} }, 0
+		local within, bestX, bestZ = frame, 0, 0
+		local over = if (shapes[i] :: Shape).curved then ROUND else nil
+		local turned = not sameTurn(p.yaw, frame.yaw)
+		for _, at in places(x, z, 0, 0, kind.stepX, kind.stepZ, if turned then 1 else 2) do
+			local free, size = room(at.x, at.z, 1, over)
+			if size > most then
+				local wx, wz = outOf(frame, at.x, at.z)
+				best, most = { cell = { x = wx, z = wz, yaw = frame.yaw }, rows = free, spots = {} }, size
+				bestX, bestZ = at.x, at.z
+			end
+		end
+		if most < FEW then
+			local own = { x = p.x, z = p.z, yaw = p.yaw }
+			local free, size = room(0, 0, OWN, over, own)
+			if size > most then
+				best, most = { cell = own, rows = free, over = 0.012 * (1 + i % 4), spots = {} }, size
+				within, bestX, bestZ = own, 0, 0
+			end
+		end
+		for n = 1, kind.rows do
+			if best.rows and best.rows[n] then
+				put(rowsTaken, rowFace(bestX, bestZ, n, within))
+			end
+		end
+		(shapes[i] :: Shape).moves = best
 	end
 
 	-- Part by part: first those that can stay where they are in their model, then the nearest free
@@ -319,7 +373,7 @@ local function place(paths: { Record }, shapes: { [number]: Shape? }, group: { n
 end
 
 -- How far everything in `group` is from `start`, along the paths, and what it is reached from.
-local function distances(paths: { Record }, close: { [number]: { number } }, inside: { [number]: boolean }, group: { number }, start: number): ({ [number]: number }, { [number]: number })
+local function distances(paths: { Record }, close: { [number]: { number } }, inside: { [number]: boolean }, group: { number }, start: number, on: { [number]: { [number]: boolean } }): ({ [number]: number }, { [number]: number })
 	local far: { [number]: number } = { [start] = 0 }
 	local from: { [number]: number } = {}
 	local done: { [number]: boolean } = {}
@@ -337,7 +391,7 @@ local function distances(paths: { Record }, close: { [number]: { number } }, ins
 		local p = paths[best]
 		for _, j in close[best] do
 			if inside[j] and not done[j] then
-				local d = far[best] + math.sqrt((paths[j].x - p.x) ^ 2 + (paths[j].z - p.z) ^ 2)
+				local d = far[best] + (if on[best][j] then 0 else math.sqrt((paths[j].x - p.x) ^ 2 + (paths[j].z - p.z) ^ 2))
 				if not far[j] or d < far[j] - 1e-6 then
 					far[j], from[j] = d, best
 				end
@@ -351,8 +405,24 @@ local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { nu
 	for _, i in group do
 		inside[i] = true
 	end
+	-- Which lie on each other.
+	local on: { [number]: { [number]: boolean } } = {}
+	for _, i in group do
+		on[i] = {}
+	end
+	for _, i in group do
+		for _, j in close[i] do
+			if inside[j] and i < j then
+				local shared = SIZE * SIZE - PathFaces.areaOf(PathFaces.without({ tile(paths[i]) }, tile(paths[j])))
+				local turn = paths[i].yaw - paths[j].yaw
+				if shared > (if math.abs(math.sin(2 * turn)) < 0.01 then ON else ON_TURNED) - ENOUGH then
+					on[i][j], on[j][i] = true, true
+				end
+			end
+		end
+	end
 	local function farthest(start: number): number
-		local far = distances(paths, close, inside, group, start)
+		local far = distances(paths, close, inside, group, start, on)
 		local best = start
 		for _, i in group do
 			if far[i] > far[best] + 1e-3 then
@@ -374,7 +444,7 @@ local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { nu
 	local one = farthest(group[1])
 	local other = farthest(one)
 	one, other = math.min(one, other), math.max(one, other)
-	local far, from = distances(paths, close, inside, group, one)
+	local far, from = distances(paths, close, inside, group, one, on)
 	local function along(reached: { [number]: number }): number
 		local sum = 0
 		for i, j in reached do
@@ -384,10 +454,53 @@ local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { nu
 		return sum
 	end
 	if other ~= one then
-		local far2, from2 = distances(paths, close, inside, group, other)
+		local far2, from2 = distances(paths, close, inside, group, other, on)
 		if along(from2) > along(from) + 1e-3 then
 			far, from = far2, from2
 		end
+	end
+	-- Those that light up together. In a wide path or a yard, four tiles all touch each other; of these
+	-- the ones that are about as far along are side by side.
+	local set: { [number]: number } = {}
+	for _, i in group do
+		set[i] = i
+	end
+	local function first(i: number): number
+		while set[i] ~= i do
+			i = set[i]
+		end
+		return i
+	end
+	local function touch(i: number, j: number): boolean
+		return table.find(close[i], j) ~= nil
+	end
+	local function four(i: number, j: number): boolean
+		local both = {}
+		for _, k in close[i] do
+			if inside[k] and k ~= j and touch(j, k) then
+				for _, other in both do
+					if touch(k, other) then
+						return true
+					end
+				end
+				table.insert(both, k)
+			end
+		end
+		return false
+	end
+	for _, i in group do
+		for _, j in close[i] do
+			if inside[j] and i < j and (on[i][j] or math.abs(far[i] - far[j]) < ABREAST and four(i, j)) then
+				local a, b = first(i), first(j)
+				set[math.max(a, b)] = math.min(a, b)
+			end
+		end
+	end
+	local start: { [number]: number }, count: { [number]: number } = {}, {}
+	for _, i in group do
+		local s = first(i)
+		start[s] = math.min(start[s] or math.huge, far[i])
+		count[s] = (count[s] or 0) + 1
 	end
 	for _, i in group do
 		to[i] = {}
@@ -412,17 +525,24 @@ local function runs(paths: { Record }, shapes: { [number]: Shape? }, group: { nu
 			end
 		end
 		local size = math.sqrt(wayX * wayX + wayZ * wayZ)
-		local share = if size > 0.01 then (wayX * aheadX + wayZ * aheadZ) / size else 0
+		local cell = shape.moves and shape.moves.cell
+		local yaw = if cell then cell.yaw else frame.yaw
+		local share = if size > 0.01 then -(wayX * math.sin(yaw) + wayZ * math.cos(yaw)) / size else 0
 		local clip = if share > ALONG then CLIPS.ahead elseif share < -ALONG then CLIPS.back else CLIPS.across
-		shape.run = { at = far[i], x = p.x, z = p.z, from = before, to = ahead, open = shape.faces, clip = clip }
+		local s = first(i)
+		local together = count[s] > 1
+		if together then
+			clip = CLIPS.across -- all rows at once
+		end
+		shape.run = { at = if together then start[s] else far[i], x = p.x, z = p.z, from = before, to = ahead, open = shape.faces, clip = clip, together = together }
 	end
 end
 
 function PathMoves.plan(paths: { Record }, shapes: { [number]: any }, group: { number }, close: { [number]: { number } })
+	place(paths, shapes, group)
 	if paths[group[1]].id == RUNS then
 		runs(paths, shapes, group, close)
 	end
-	place(paths, shapes, group)
 end
 
 function PathMoves.alone(id: string): Moves
@@ -444,6 +564,9 @@ function PathMoves.runAt(run: Run, x: number, z: number, whole: boolean?): numbe
 		if not seen then
 			return nil
 		end
+	end
+	if run.together then
+		return run.at
 	end
 	local dx, dz = x - run.x, z - run.z
 	local back, ahead = 0, 0

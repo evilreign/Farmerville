@@ -58,7 +58,7 @@ local LIFT = 34 -- how far over a finger the thing hangs
 local KEYS = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }
 
 type Handlers = { place: (string) -> (), placeAnimal: (string) -> (), away: () -> boolean }
-type Slot = { button: TextButton, scale: UIScale, holder: Frame, fade: Frame, count: Frame, countText: TextLabel }
+type Slot = { button: TextButton, scale: UIScale, holder: Frame, fade: Frame, count: Frame, countText: TextLabel, gauge: Frame, level: Frame }
 
 local player: Player = nil :: any
 local handlers: Handlers = nil :: any
@@ -151,6 +151,15 @@ local function countOf(ref: string): number
 		return if rec and not rec.placed then 1 else 0
 	end
 	return 1
+end
+
+-- The water in the bucket and how much fits, also while the bucket isn't out.
+local function bucketWater(): (number, number)
+	local capacity = tonumber(player:GetAttribute("BucketCapacity")) or 0
+	if capacity <= 0 then
+		capacity = Water.BUCKETS[State.current.upgrades.bucket].capacity
+	end
+	return math.clamp(tonumber(player:GetAttribute("BucketWater")) or 0, 0, capacity), capacity
 end
 
 local function nameOf(ref: string): string
@@ -301,9 +310,27 @@ local function setTip()
 	local slot = if ref then slots[hovered :: number] else nil
 	tip.Visible = slot ~= nil and slot.button.Visible
 	if slot and ref then
-		tipText.Text = nameOf(ref)
+		local text = nameOf(ref)
+		if ref == "bucket" then
+			local water, capacity = bucketWater()
+			text ..= string.format(": %s / %s water", Util.commas(math.floor(water + 0.5)), Util.commas(capacity))
+		end
+		tipText.Text = text
 		tip.Position = UDim2.fromOffset(slot.button.Position.X.Offset, -8)
 	end
+end
+
+-- How full the bucket is, on its slot. On its own, because it changes all the time at a well.
+local function paintWater()
+	local water, capacity = bucketWater()
+	for i, slot in slots do
+		if shown[i] == "bucket" then
+			slot.countText.Text = Util.compact(math.floor(water + 0.5))
+			slot.level.Size = UDim2.fromScale(1, water / capacity)
+			slot.level.Visible = water > 0
+		end
+	end
+	setTip()
 end
 
 local function refresh()
@@ -339,7 +366,8 @@ local function refresh()
 			ItemDrag.noSource(slot.button)
 		end
 		local kind = if ref then Config.split(ref) else nil
-		slot.count.Visible = kind == "item" or kind == "good" or kind == "crate"
+		slot.count.Visible = kind == "item" or kind == "good" or kind == "crate" or kind == "bucket"
+		slot.gauge.Visible = kind == "bucket"
 		slot.countText.Text = "x" .. Util.compact(n)
 		-- Ran out, or being dragged: still its slot, but there is nothing in it.
 		local faded = ref ~= nil and (not here or (dragged ~= nil and dragged.ref == ref))
@@ -361,7 +389,7 @@ local function refresh()
 	bar.Position = UDim2.new(0, middle / C.currentScale, 1, -BOTTOM / C.currentScale)
 	gui.DisplayOrder = if inventory or dragged then ORDER_OPEN else ORDER
 	bar.Visible = barShown()
-	setTip()
+	paintWater()
 end
 
 local queued = false
@@ -659,6 +687,31 @@ local function makeSlot(i: number): Slot
 	local _, number = chip(button, "Number", { Position = UDim2.fromOffset(2, 2) })
 	number.Text = tostring(i)
 	local count, countText = chip(button, "Count", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, -2) })
+	-- For the bucket: a glass on the right, over the number, that the water rises in.
+	local gauge = C.frame({
+		Name = "Gauge",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -5, 0, 5),
+		Size = UDim2.fromOffset(9, 33),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.Colors.paperTop,
+		ZIndex = 5,
+		Visible = false,
+		Parent = button,
+	})
+	Theme.corner(gauge, 3)
+	Theme.stroke(gauge, Theme.Colors.woodEdge, 1.5, 0)
+	local level = C.frame({
+		Name = "Level",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.Colors.skyDark,
+		ZIndex = 5,
+		Parent = gauge,
+	})
+	Theme.corner(level, 3)
 	button.Activated:Connect(function()
 		if not ItemDrag.wasDrag() then
 			useSlot(i)
@@ -674,7 +727,7 @@ local function makeSlot(i: number): Slot
 			setTip()
 		end
 	end)
-	return { button = button, scale = scale, holder = holder, fade = fade, count = count, countText = countText }
+	return { button = button, scale = scale, holder = holder, fade = fade, count = count, countText = countText, gauge = gauge, level = level }
 end
 
 function Hotbar.start(localPlayer: Player?, with: Handlers)
@@ -718,6 +771,9 @@ function Hotbar.start(localPlayer: Player?, with: Handlers)
 		refreshSoon()
 	end
 	State.Changed:Connect(takeState)
+	for _, name in { "BucketWater", "BucketCapacity" } do
+		player:GetAttributeChangedSignal(name):Connect(paintWater)
+	end
 	saved = State.current.hotbar
 	HotbarShown.Changed:Connect(refreshSoon)
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshSoon)

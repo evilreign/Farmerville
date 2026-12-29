@@ -53,6 +53,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ch
 local Animals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Animals"))
 local FaceFrames = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Chase"):WaitForChild("FaceFrames"))
 local restWorld = require(script.Parent.BoneRest)
+local InTheWay = require(script.Parent.InTheWay)
 
 local Cinematic = {}
 
@@ -68,7 +69,7 @@ local TUNING = {
 	fovRange = { 4, 110 }, -- 4: the long lens on a small animal's eye
 	fwdEase = 4.5, -- how quickly the travel basis turns
 	bank = { gain = 0.09, max = math.rad(11), ease = 4 }, -- roll into turns
-	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 1.2, grassPitch = { 38, 1.5, 3, 50, 0.6 } }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
+	collision = { padding = 0.6, minDistance = 0.8, easeOut = 3, easeIn = 30, groundClearance = 4.5, lowClearance = 0.5, grassClearance = 3.2, solidSize = 90, hideSize = 90, blockSize = 400, keepHidden = 1.2, fenceFade = 0.25, grassPitch = { 38, 1.5, 3, 50, 0.6 } }, -- never lower than this above the ground under the camera (grass hides lower shots). Only terrain and parts at least solidSize across (Size.Magnitude: buildings, cliffs) pull the camera in; anything smaller (trees, rocks, fences, props) between the camera and the player or animal is hidden locally instead, up to hideSize. On the lines from the camera to the player and the animal, anything up to blockSize (a big fallen log, a wall) is hidden too, as are other animals, characters and see-through barriers of any size. Low shots (Shot.low) may go down to lowClearance: they hide the props in their view instead. Terrain grass can't be hidden from a script, so over it they stay grassClearance up, above the blades, and look down
 	springs = {
 		punch = { freq = 2.6, damp = 0.38 }, -- FOV punches (degrees, kicked)
 		zoom = { freq = 3.4, damp = 0.42 }, -- crash / snap zooms (degrees, target driven, overshoots)
@@ -1915,8 +1916,25 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		return v
 	end
+	-- Fences have a rule of their own (hideFences): the boxes and balls used
+	-- for props took out panels beside and behind the player that covered
+	-- nothing, in plain sight (Alex, 29 Dec).
+	local fence: { [BasePart]: boolean } = {}
+	local function isFence(part: BasePart): boolean
+		local v = fence[part]
+		if v == nil then
+			v = false
+			local model = part:FindFirstAncestorOfClass("Model")
+			while model and not v do
+				v = model:GetAttribute("FenceLength") ~= nil
+				model = model:FindFirstAncestorOfClass("Model")
+			end
+			fence[part] = v
+		end
+		return v
+	end
 	local function markHidden(part: BasePart)
-		if not isPerson(part) and not isLandmark(part) then
+		if not isPerson(part) and not isLandmark(part) and not isFence(part) then
 			hideNow[part] = true
 		end
 	end
@@ -1925,6 +1943,7 @@ function Cinematic.new(scene: Types.Scene): Cine
 	-- camera every half second; tested by hand against the same view boxes
 	-- and sight lines.
 	local blind: { BasePart } = {}
+	local fences: { BasePart } = {}
 	do
 		local skip: { [Instance]: boolean } = {}
 		for _, f in filter do
@@ -1934,7 +1953,9 @@ function Cinematic.new(scene: Types.Scene): Cine
 			end
 		end
 		for _, d in workspace:GetDescendants() do
-			if d:IsA("BasePart") and not d.CanQuery and not skip[d] and not d:IsA("Terrain") and d.Transparency < 1 and d.Size.Magnitude < TUNING.collision.hideSize then
+			if d:IsA("BasePart") and d.Transparency < 1 and not skip[d] and isFence(d) then
+				table.insert(fences, d)
+			elseif d:IsA("BasePart") and not d.CanQuery and not skip[d] and not d:IsA("Terrain") and d.Transparency < 1 and d.Size.Magnitude < TUNING.collision.hideSize then
 				table.insert(blind, d)
 			end
 		end
@@ -2050,9 +2071,51 @@ function Cinematic.new(scene: Types.Scene): Cine
 		end
 		table.clear(hideNow)
 	end
+	-- Fences: hidden only while they really cover the player or the animal
+	-- (InTheWay). On a hard cut (`cut`) they change with the picture, so
+	-- nobody sees it; in the middle of a shot they fade.
+	local fenceShown: { [BasePart]: { was: number, gone: number, wanted: number } } = {}
+	local function hideFences(from: Vector3, look: Vector3, targets: { Vector3 }, dt: number, cut: boolean)
+		local k = TUNING.collision
+		local now = os.clock()
+		for _, part in fences do
+			local e = fenceShown[part]
+			if (part.Position - from).Magnitude < 90 and InTheWay.covers(part.CFrame, part.Size, from, look, targets) then
+				if not e then
+					e = { was = part.LocalTransparencyModifier, gone = 0, wanted = now }
+					fenceShown[part] = e
+				end
+				e.wanted = now
+			end
+			if e then
+				local goal = if e.wanted == now or (not cut and now - e.wanted < k.keepHidden) then 1 else 0
+				local step = if cut then 1 else dt / k.fenceFade
+				e.gone = if goal > e.gone then math.min(goal, e.gone + step) else math.max(goal, e.gone - step)
+				part.LocalTransparencyModifier = lerp(e.was, 1, e.gone)
+				if e.gone <= 0 then
+					fenceShown[part] = nil
+				end
+			end
+		end
+	end
+	-- Would a fence have to go for this view?
+	local function fenceCovers(from: Vector3, look: Vector3, targets: { Vector3 }): boolean
+		for _, part in fences do
+			if (part.Position - from).Magnitude < 90 and InTheWay.covers(part.CFrame, part.Size, from, look, targets) then
+				return true
+			end
+		end
+		return false
+	end
 	local function showScenery()
 		table.clear(hideNow)
 		applyHidden(true)
+		for part, e in fenceShown do
+			pcall(function()
+				part.LocalTransparencyModifier = e.was
+			end)
+		end
+		table.clear(fenceShown)
 	end
 
 	-- Collision rays see every part (collidable or not) except what we hide.
@@ -2485,6 +2548,16 @@ function Cinematic.new(scene: Types.Scene): Cine
 			snap = true
 			sinceCut = 0
 		end
+		-- From the air down to a wide seen through a fence (a chase in a pen):
+		-- cut, so the fence is gone with the new picture instead of fading out
+		-- on the way down.
+		if pv and blendT == 0 and activeName == "standoffWide" and fenceCovers(o.pos, cfNew.LookVector, { c.p, c.pEyes.Position, c.ac, c.aEyes.Position }) then
+			pv = nil
+			prev = nil
+			blendT = 1
+			snap = true
+			sinceCut = 0
+		end
 		if pv and blendT < 1 then
 			blendT = math.min(1, blendT + dt * (0.5 + 0.5 * math.min(ts, 1)) / blendLen)
 			local a = smootherstep(blendT)
@@ -2575,6 +2648,8 @@ function Cinematic.new(scene: Types.Scene): Cine
 			blindOnLine(pos, target)
 		end
 		applyHidden()
+		-- From high above, the player shows over a fence even right beside it.
+		hideFences(pos, b.cf.LookVector, if activeName == "walkAerial" then {} else targets, dt, snap)
 		snap = false
 		-- Lifted off the ground (resolveCollision keeps it groundClearance up):
 		-- keep looking at what the shot looked at, not over its head.

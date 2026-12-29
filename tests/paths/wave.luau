@@ -5,7 +5,8 @@
 --    Nor are scales ever half see-through: that can flash dark.
 -- 2. A scale that is up can be seen, from its first move until it is flat again.
 -- 3. The rows rise in the order in which the lights run, whichever way the path goes over its picture.
--- 4. Embers lie only under rows that show.
+-- 4. Every tile lights up, and those that lie on each other do it together.
+-- 5. Embers lie only under rows that show.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -203,6 +204,7 @@ loaded["src/client/Chase/AnimationLibrary"] = { contentId = function(name)
 end }
 local PathLayers = run("src/shared/PathLayers")
 local PathShape = run("src/shared/PathShape")
+local PathFaces = run("src/shared/PathFaces")
 local PathMoves = run("src/shared/PathMoves")
 local PathSurface = run("src/shared/Models/PathSurface")
 
@@ -256,7 +258,7 @@ local function build(p, shape)
 	return m
 end
 
-type Seen = { flashes: number, half: number, unseen: number, late: number, bare: number, rows: number }
+type Seen = { asleep: number, apart: number, flashes: number, half: number, unseen: number, late: number, bare: number, rows: number }
 local function visible(part): number
 	local tween = tweens[keyOf(part)]
 	if tween then
@@ -288,6 +290,18 @@ scene("tiles that overlap", line(0, -1, 0, 5))
 scene("round a corner", { at(0, 0), at(8, 0), at(16, 0), at(16, 8), at(16, 16), at(16, 24) })
 scene("there and back", { at(0, 0), at(0, -8), at(0, -16), at(8, -16), at(16, -16), at(16, -8), at(16, 0) })
 scene("a crossing", { at(0, 0), at(0, 8), at(0, -8), at(0, 16), at(8, 0), at(-8, 0) })
+scene("on top of each other", { at(0, 0), at(3, 0), at(5, 3), at(2, 5) })
+scene("on top of each other and turned", { at(0, 0), at(3, 1, 20), at(5, 4, 50), at(-6, 3, 75) })
+scene("a turned bend", { at(0, 20), at(6.86, 18.79, 20), at(12.86, 15.3, 40), at(17.3, 10, 60), at(19.7, 3.4, 80) })
+do
+	local yard = {}
+	for x = 0, 3 do
+		for z = 0, 3 do
+			table.insert(yard, at(x * 8, z * 8))
+		end
+	end
+	scene("a yard", yard)
+end
 scene("somebody on it", line(0, -1, 0), 2)
 
 local function play(paths, step: number?, curved: boolean): Seen
@@ -300,9 +314,38 @@ local function play(paths, step: number?, curved: boolean): Seen
 	for i, p in paths do
 		table.insert(models, build(p, shapes[i]))
 	end
+	-- Which tiles have scales that rise, and do those on each other rise as one?
+	local asleep, apart = 0, 0
+	for i, shape in shapes do
+		local rows = 0
+		for row = 0, 7 do
+			rows += if models[i]:FindFirstChild("PathScale" .. row .. "A"):GetAttribute(PathSurface.LIFTS) then 1 else 0
+		end
+		-- Each has some, unless the ones on it have taken all its room.
+		local free = { PathFaces.square(paths[i].x, paths[i].z, paths[i].yaw, 8, 8) }
+		for j, other in shapes do
+			local cell = other.moves.cell
+			if j ~= i and cell then
+				for row = 1, 8 do
+					if not other.moves.rows or other.moves.rows[row] then
+						local q = CFrame.new(cell.x, 0, cell.z) * CFrame.Angles(0, cell.yaw, 0) * Vector3.new(0, 0, 4.5 - row)
+						free = PathFaces.without(free, PathFaces.square(q.X, q.Z, cell.yaw, 8, 1))
+					end
+				end
+			end
+		end
+		asleep += if rows == 0 and PathFaces.areaOf(free) > 24 then 1 else 0
+		for j = i + 1, #paths do
+			local shared = 64 - PathFaces.areaOf(PathFaces.without({ PathFaces.square(paths[i].x, paths[i].z, paths[i].yaw, 8, 8) }, PathFaces.square(paths[j].x, paths[j].z, paths[j].yaw, 8, 8)))
+			if shared > 16 then
+				local a, b = models[i], models[j]
+				apart += if a:GetAttribute(PathSurface.RUN) == b:GetAttribute(PathSurface.RUN) and a:GetAttribute("Idle") == b:GetAttribute("Idle") then 0 else 1
+			end
+		end
+	end
 	loaded["src/client/DecorClips"] = nil
 	run("src/client/DecorClips").start()
-	local seen = { flashes = 0, half = 0, unseen = 0, late = 0, bare = 0, rows = 0 }
+	local seen = { asleep = asleep, apart = apart, flashes = 0, half = 0, unseen = 0, late = 0, bare = 0, rows = 0 }
 	local peaks = {}
 	local list = {}
 	for i, m in models do
@@ -369,7 +412,7 @@ local function play(paths, step: number?, curved: boolean): Seen
 				continue
 			end
 			local time = track.TimePosition
-			if track.full == 0 then
+			if time < 11.6 or track.full == 0.01 then
 				continue -- between two waves
 			end
 			for _, part in one.scales do
@@ -409,6 +452,8 @@ for n = 1, #scenes do
 end
 for _, one in scenes do
 	local seen = play(one.paths, one.step, one.curved)
+	check(one.name .. ": every tile lights up", seen.asleep == 0, seen.asleep .. " don't")
+	check(one.name .. ": tiles on each other light up together", seen.apart == 0, seen.apart .. " pairs don't")
 	check(one.name .. ": no orange flash", seen.flashes == 0, seen.flashes .. " frames")
 	check(one.name .. ": never half see-through", seen.half == 0, seen.half)
 	check(one.name .. ": embers only under rows that show", seen.bare == 0, seen.bare)
@@ -416,6 +461,22 @@ for _, one in scenes do
 	-- Across a tile all its rows rise at once, so half a tile (4 studs) is the most that one can be off.
 	check(one.name .. ": rows rise with the lights", seen.rows > 0 and seen.late < 4 * PathMoves.WAVE.pace + 0.1, string.format("%d halves of rows, %.2f s off at most", seen.rows, seen.late))
 end
+-- The see-through preview of a tile that you place is only the picture.
+do
+	local p = at(0, 0)
+	local m = build(p, PathShape.join({ p }, PathLayers.lifts({ p }))[1])
+	PathSurface.alone(m, p.id, 8)
+	local before = 1 - m:FindFirstChild("Ember").Transparency
+	PathSurface.still(m)
+	local shows = 0
+	for _, part in m:GetChildren() do
+		shows += if part:IsA("BasePart") and part.Name ~= "Surface" and part.Transparency < 1 then 1 else 0
+	end
+	local surface = m:FindFirstChild("Surface")
+	check("the preview while placing is the picture, without embers", before > 0 and shows == 0 and surface ~= nil and surface.Transparency == 0
+		and surface.CFrame.Position.Magnitude < 1, shows)
+end
+
 if failed > 0 then
 	error(failed .. " checks failed")
 end

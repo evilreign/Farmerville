@@ -7,6 +7,7 @@ local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local BarnWalls = require(Shared.BarnWalls)
+local PathSurface = require(Shared.Models.PathSurface)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
@@ -494,6 +495,12 @@ end
 -- Makes a model into a see-through, non-interactive preview with a Highlight.
 -- shown: only to look at. It isn't see-through then and has nothing but an outline.
 function Placement.makeGhost(model: Model, shown: boolean?): (Model, Highlight)
+	PathSurface.still(model)
+	for _, d in model:GetChildren() do -- several that are moved together
+		if d:IsA("Model") then
+			PathSurface.still(d)
+		end
+	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CanCollide = false

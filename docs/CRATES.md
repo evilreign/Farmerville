@@ -98,7 +98,10 @@ Paths of one kind that touch are one path, at any angle:
   finds places for their parts in the shape. Cogs, koi and lily pads lie on the picture; the bodies of those models never show, because a
   model beside the picture leaves lines. Dragon scales only come as a full square: it lies over the picture
   where one is free, and `client/DecorClips.luau` shows it only while the scales are up (the wave, or somebody on it). At rest there is
-  only the picture. On a bend at a slant the scales can't rise.
+  only the picture. Where fewer than four rows
+  fit in the picture (a turned or stacked tile), a tile has its scales where and how it lies itself, a little higher than the others.
+- Dragon tiles that lie on each other, or side by side across a wide path, light up at the same moment (`Run.together`). Tiles laid edge to
+  edge follow each other in order. The preview while placing is only the picture (`PathSurface.still`).
 - In a picture nothing may end at the edge in every row: `path_sheets.py` lets bricks and scales run over it (`OPEN`).
 - A dragon scale path lights up from one end to the other, into every arm of a crossing. The server gives each ember its distance along the
   path (`PathRun`), and `client/DecorClips.luau` lights them by the server's clock. The clip `Path_Dragon_Idle` has its wave at

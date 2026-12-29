@@ -161,6 +161,7 @@ but without the player animations. (Game Settings > Avatar > R15 if needed.)
 | `src/server/Services/ChaseService.luau` | Wild animals, player stats, the chase requests, the animal's run for other players |
 | `src/client/Chase/Controller.luau` | The timeline. Moves the player and animal and drives everything else |
 | `src/client/Chase/Cinematic.luau` | Camera shots, blends, shake, FOV and slow-motion beats |
+| `src/client/Chase/InTheWay.luau` | Which fences really cover what the camera shows |
 | `src/client/Chase/Effects/` | Western film look: sepia grades, film grain and scratches, letterbox and the eye-strip close-up, heat shimmer, lens flares, blowing dust, tumbleweed, dust explosions |
 | `src/client/Chase/Scout.luau` | The sign over a wild animal with its Speed and Strength beside yours |
 | `src/client/Chase/QteUI/` | WANTED poster, the tug gauge (braided rope, brass knot, pocket watch), the brace prompts, the wooden result sign |
@@ -188,6 +189,12 @@ Each chase picks one of three shot sets for the camera, so two chases don't
 look the same. It also picks one of two sprint styles. The tug cuts between
 a side-on two-shot, a low shot down the rope over your shoulder, and one from
 beside the animal looking back at you; every lunge cuts to a new angle.
+
+Props between the camera and you or the animal are hidden on your screen while
+they are in the way. Fences follow a stricter rule (`Chase/InTheWay.luau`): a
+panel goes only when it really covers you or the animal, never in the shot from
+above, and it changes on a camera cut where it can.
+`lune run tests/chase_fences/check.luau` plays the opening in fenced pens.
 
 ## Animations
 

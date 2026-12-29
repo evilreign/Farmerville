@@ -511,10 +511,22 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 		local group = groups[g]
 		local names = table.create(#group)
 		for n, i in group do
-			-- A gap that was filled can depend on a path further on.
+			-- Evened out steps, filled gaps and round corners can depend on a path further on, so all
+			-- that is drawn counts, not only what is right beside it.
 			local shape = out[i] :: Shape
-			local filled = shape.more[#shape.more]
-			names[n] = string.format("%s #%d %d %s %s", around[i], #shape.lines, #shape.more, if filled then string.format("%.2f %.2f", filled[1].x, filled[1].z) else "", shape.curved or "")
+			local words = { around[i], shape.curved or "" }
+			for _, l in shape.lines do
+				table.insert(words, string.format("%.3f %.3f %.3f %.3f %s", l.x1, l.z1, l.x2, l.z2, l.other or ""))
+			end
+			for _, faces in { shape.faces or {}, shape.more } do
+				table.insert(words, "#" .. #faces)
+				for _, face in faces do
+					for _, p in face do
+						table.insert(words, string.format("%.3f %.3f", p.x, p.z))
+					end
+				end
+			end
+			names[n] = table.concat(words, " ")
 		end
 		local mark = "group " .. table.concat(names, "/")
 		local before: any = known and known[mark]

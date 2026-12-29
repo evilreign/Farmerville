@@ -652,6 +652,27 @@ do
 	AnimalPanel.show(animal("Chicken_White", "Pecker", 2.5, { Food = 6, Water = 2, Grow = 100 }))
 	check("animal: a big one of the same kind can", find(root, "Ride") ~= nil)
 	AnimalPanel.hide()
+
+	-- The bar of its item: by how much has grown, whatever the pace is.
+	local before = serverTime
+	local grow = load("src/shared/AnimalInfo").derive("Chicken_White", 1).growSeconds
+	local function bar(part: number, water: number, at: number): (number, string)
+		serverTime = at
+		AnimalPanel.show(animal("Chicken_White", "Peck", 1, { Food = 6, Water = water, Grow = grow * part }))
+		local harvest = find(root, "Harvest")
+		local full, time = harvest.Track.Fill.Size.X.Scale, harvest.Time.Text
+		AnimalPanel.hide()
+		return full, time
+	end
+	local usual, usualTime = bar(0.5, 2, 300)
+	local morning, morningTime = bar(0.5, 2, 1)
+	local thirsty, thirstyTime = bar(0.5, 0, 300)
+	check("animal: its item's bar is half full halfway, at any pace", math.abs(usual - 0.5) < 0.01 and math.abs(morning - 0.5) < 0.01 and math.abs(thirsty - 0.5) < 0.01, usual .. " " .. morning .. " " .. thirsty)
+	check("animal: and the time left stays above it", usualTime ~= morningTime and usualTime ~= thirstyTime, usualTime .. " " .. morningTime .. " " .. thirstyTime)
+	local full, ready = bar(1, 2, 300)
+	check("animal: a full bar when it is ready", full == 1 and ready == "Ready!", ready)
+	check("animal: an empty one at the start", bar(0, 2, 300) < 0.01)
+	serverTime = before
 end
 
 local AnimalPlacer = load("src/client/Build/AnimalPlacer")
@@ -929,21 +950,30 @@ do
 		table.clear(asked)
 		press("Go1")
 		check(name .. ": advertises in the first place", asked[1] == "ShowGood" and lastArgs.key == "komodo_scale" and lastArgs.slot == 1, asked[1])
-		orders.shown = "komodo_scale"
-		closed(name)
-		Trading.openOrders()
-		root = playerGui.FV_Windows
-		check(name .. ": says so", find(root, "Go1").Text == "Advertised!" and not find(root, "Go1").Active and not find(root, "Go2").Active)
+		-- The new state isn't here yet: the next item still leaves the first place alone.
+		check(name .. ": says so", find(root, "Go1").Text == "Take out" and find(root, "Running1").Visible and not find(root, "Running2").Visible and not find(root, "Go2").Active)
 		press("cheetah_fur:Big:Gold")
+		check(name .. ": the second item goes to the free place", find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Advertise" and find(root, "Go2").Active)
 		look(name .. "_second", screen, { "FV_Windows" })
-		press("Go2")
-		check(name .. ": and in the second", lastArgs.key == "cheetah_fur:Big:Gold" and lastArgs.slot == 2 and find(root, "Go1").Text == "Advertised!")
 		press("komodo_scale")
-		check(name .. ": never the same in both", find(root, "Go1").Text == "Advertised!" and find(root, "Go2").Active)
+		press("Slot1")
+		press("tortoise_egg")
+		press("cheetah_fur:Big:Gold")
+		press("Go2")
+		check(name .. ": and is advertised there", lastArgs.key == "cheetah_fur:Big:Gold" and lastArgs.slot == 2 and find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Take out")
+		orders.shown, orders.shown2 = "komodo_scale", "cheetah_fur"
 		closed(name)
-		orders.shown2 = "cheetah_fur"
 		windows(name .. "_both", screen, Trading.openOrders)
-		check(name .. ": both", find(root, "Go2").Text == "Advertised!" and string.find(find(root, "Hint").Text, good.label("cheetah_fur"), 1, true) ~= nil)
+		root = playerGui.FV_Windows
+		check(name .. ": both", find(root, "Go2").Text == "Take out" and string.find(find(root, "Hint").Text, good.label("cheetah_fur"), 1, true) ~= nil)
+		table.clear(asked)
+		press("cow_milk")
+		check(name .. ": a third one replaces neither", #asked == 0 and find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Take out" and string.find(find(root, "Hint").Text, good.label("komodo_scale"), 1, true) ~= nil)
+		press("Go1")
+		check(name .. ": takes the first one out", asked[1] == "HideGood" and lastArgs.slot == 1 and find(root, "Go1").Text == "Advertise" and not find(root, "Go1").Active and find(find(root, "Slot1"), "Empty").Visible and find(root, "Go2").Text == "Take out", asked[1])
+		press("cow_milk")
+		press("Go1")
+		check(name .. ": and another one in", lastArgs.key == "cow_milk" and lastArgs.slot == 1 and find(root, "Go1").Text == "Take out")
 		closed(name)
 	end
 	orders.shown, orders.shown2, orders.slots = nil, nil, 1
