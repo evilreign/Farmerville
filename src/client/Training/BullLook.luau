@@ -138,6 +138,7 @@ local function follow(index: number, rig: BullRig.Rig)
 		guest.nextLook = os.clock() + 0.1
 		if hasFallen(character) then
 			guest.fell = true
+			rig:heat(0)
 			rig:stop("Bull_Ride", 0.6)
 			return
 		end
