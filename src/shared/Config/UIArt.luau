@@ -107,7 +107,7 @@ local UIArt = {
 		Farm_2 = { id = "84966424036985", size = Vector2.new(1024, 576) },
 		Farm_3 = { id = "135046149640904", size = Vector2.new(1024, 576) },
 		Farm_4 = { id = "80523108351804", size = Vector2.new(1024, 576) },
-		Farm4K_1 = { id = "", size = Vector2.new(960, 720) }, -- 4 x 3, for larger ones: also sharper on a 1080p screen
+		Farm4K_1 = { id = "134039963685816", size = Vector2.new(960, 720) }, -- 4 x 3, for larger ones: also sharper on a 1080p screen
 		Farm4K_2 = { id = "", size = Vector2.new(960, 720) },
 		Farm4K_3 = { id = "", size = Vector2.new(960, 720) },
 		Farm4K_4 = { id = "", size = Vector2.new(960, 720) },
