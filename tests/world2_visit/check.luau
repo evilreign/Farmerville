@@ -85,7 +85,7 @@ local function load(path: string): any
 	return luau.load(luau.compile(fs.readFile(path)), { debugName = path, environment = env :: any })()
 end
 
-local usePortal, provider: any
+local usePortal: any, provider: any
 modules.Net = {
 	register = function(_, f)
 		usePortal = f
@@ -109,6 +109,7 @@ end }
 local Travel = load("src/server/Services/TravelService.luau")
 local Worlds = modules.Worlds
 Travel.start()
+local travelTo = usePortal -- the rocket registers its own request in its place
 
 local function player(name: string, perks: boolean): any
 	local root: any = { Parent = true, CFrame = Travel.spots(0).portal, Size = roblox.Vector3.new(2, 2, 1), IsA = function()
@@ -139,7 +140,7 @@ local function shown(who: any): any
 end
 
 local boss, plain, cheat = player("boss", true), player("Boss", false), player("Somebody", true)
-check("World 2 is still locked", Worlds.get(2).open == false)
+Worlds.get(2).open = false -- as it was at first, for admins alone; at the end as it is now
 
 -- An older place, without the cave
 check("no ground: an admin can't go either", usePortal(boss, { worldId = 2 }).ok == false and Travel.worldOf(boss) == 0)
@@ -383,6 +384,19 @@ loadRocket()
 check("when World 3 opens it says Fly", prompt.ActionText == "Fly", prompt.ActionText)
 hold(plain)
 check("...and takes a player there", Travel.worldOf(plain) == 3 and launches[#launches].info.trip == true and not plain:GetAttribute("InRocket"), told[#told])
+
+-- World 2 open to everyone, as it is now
+Travel.spots = spots
+Worlds.get(3).open, Worlds.get(2).open = false, true
+local someone = player("Somebody else", false)
+result = travelTo(someone, { worldId = 2 })
+check("a player who hasn't linked it hears that there is a way", not result.ok and result.error == Worlds.get(2).unlockHint and shown(someone)["2"] == false, result.error)
+unlocks[someone.Name] = { mine = true, world2 = true }
+check("linked, their portals go there", shown(someone)["2"] and travelTo(someone, { worldId = 2 }).ok and Travel.worldOf(someone) == 2)
+check("...into the hub", layout.zoneAt(someone.root.CFrame.Position) == 0)
+result = travelTo(someone, { worldId = 0 })
+check("and home again", result.ok and Travel.worldOf(someone) == 0, result.error)
+check("tickets are sold there", Travel.isReady(2))
 
 print(if failed == 0 then "all good" else failed .. " failed")
 if failed > 0 then

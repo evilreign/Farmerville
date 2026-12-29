@@ -941,6 +941,22 @@ function AnimalInfo.bodyOf(variant: string): string
 	return if OWN_BODY[variant] then variant else AnimalInfo.speciesOf(variant)
 end
 
+-- "RainbowBlack" -> "Rainbow Black", "BlackAndGold" -> "Black and Gold": a colour as players read it.
+function AnimalInfo.colourName(colour: string): string
+	local spaced = string.gsub(colour, "(%l)(%u)", "%1 %2")
+	return (string.gsub(spaced, " And ", " and "))
+end
+
+-- A saved name. Colours of two words were once run together ("RainbowBlack Caihong"): an
+-- animal still called that gets its proper name, one a player chose stays.
+function AnimalInfo.savedName(name: string, variant: string): string
+	local species, colour = string.match(variant, "^([^_]+)_(.+)$")
+	if species and colour and AnimalInfo.colourName(colour) ~= colour and name == colour .. " " .. AnimalInfo.speciesName(species) then
+		return AnimalInfo.label(variant)
+	end
+	return name
+end
+
 -- "Horse_Bay" -> "Bay Horse", the name an animal has until the player renames
 -- it. With a size, the class comes first: "Big Bay Horse". A gold or diamond one
 -- has lost its colour: "Big Gold Horse".
@@ -951,7 +967,7 @@ function AnimalInfo.label(variant: string, size: number?, finishId: string?): st
 	if finish then
 		name = finish.name .. " " .. (if OWN_BODY[variant] then AnimalInfo.LABELS[variant] else AnimalInfo.speciesName(AnimalInfo.speciesOf(variant)))
 	else
-		name = AnimalInfo.LABELS[variant] or if species and colour then colour .. " " .. AnimalInfo.speciesName(species) else AnimalInfo.speciesName(variant)
+		name = AnimalInfo.LABELS[variant] or if species and colour then AnimalInfo.colourName(colour) .. " " .. AnimalInfo.speciesName(species) else AnimalInfo.speciesName(variant)
 	end
 	return AnimalInfo.withClass(name, size or 1)
 end

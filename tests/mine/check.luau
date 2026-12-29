@@ -593,7 +593,7 @@ end
 local cave = layouts[2]
 local world2 = Worlds.get(2)
 
-check(world2.open == false, "World 2 is still closed to players")
+world2.open = false -- first as it was before it opened
 local guest = person(false)
 local ok, why = ask(guest, "DigMine")
 check(not ok and not state(guest).mineOpen and next(saves[guest].unlocks) == nil, "until it opens nobody can dig: " .. why)
