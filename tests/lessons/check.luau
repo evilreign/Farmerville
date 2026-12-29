@@ -545,8 +545,14 @@ do
 	check("the server rides along", ask("TrainStep", { token = b.token, tick = mine.tick, inputs = inputs }).ok)
 	local pace = station.attributes.RidePace
 	local pos = (began + 3 + mine.tick / 30 - station.attributes.RideBegan - 3) * 30 * pace
-	check("and which bucks were ridden", station.attributes.RideMarks == "111", station.attributes.RideMarks)
+	check("and how each buck went", string.match(station.attributes.RideMarks, "^3:%a%-?%d+,%a%-?%d+,%a%-?%d+$") ~= nil and not string.find(station.attributes.RideMarks, "[ewm]"), station.attributes.RideMarks)
 	check("watchers see it speed up, from where it is", math.abs(pace - 1.15) < 1e-9 and math.abs(pos - mine.pos) < 1.5, `{pace}, {pos} and {mine.pos}`)
+	-- A rider whose word comes in late: what watchers see waits for it.
+	b = begin("strength")
+	began = station.attributes.RideBegan
+	pass(3 + 40 / 30 + 0.3)
+	ask("TrainStep", { token = b.token, tick = 40, inputs = {} })
+	check("watchers see a ride as late as word of it comes", math.abs(station.attributes.RideBegan - began - 0.3) < 0.01, station.attributes.RideBegan - began)
 end
 
 print(if failed == 0 then "All good" else failed .. " failed")

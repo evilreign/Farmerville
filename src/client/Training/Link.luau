@@ -32,7 +32,7 @@ local Signal = require(script.Parent.Parent.Signal)
 local Link = {}
 
 local QUICK = 12 -- steps between two messages when something was earned...
-local SLOW = 60 -- ...and when nothing was
+local SLOW = 60 -- ...and when nothing was. How a buck of the bull went is sent at once: others watch it
 local ANSWER_SECONDS = 6 -- for a pause. After that the game goes on without the answer
 
 export type Link = {
@@ -58,6 +58,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 	local queue: { number } = {}
 	local inputs: { number } = {}
 	local sentTick, sentShare = 0, 0
+	local sentAt: number? = sim.at -- a ride: the next buck to judge, when the server last heard
 	local sending, broken = false, false
 	-- Pauses, in and out. They go one at a time and in order, and no steps go meanwhile.
 	local asked, answered = 0, 0
@@ -68,7 +69,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 	local function message(): { [string]: any }
 		local out = { token = token, tick = sim.tick, inputs = inputs }
 		inputs = {}
-		sentTick, sentShare = sim.tick, sim.share
+		sentTick, sentShare, sentAt = sim.tick, sim.share, sim.at
 		return out
 	end
 
@@ -110,7 +111,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			sim:step(input)
 			local waited = sim.tick - sentTick
 			-- The last step goes with finish().
-			if not sending and not settling and answered == asked and not broken and not sim.done and waited >= (if sim.share > sentShare then QUICK else SLOW) then
+			if not sending and not settling and answered == asked and not broken and not sim.done and (sim.at ~= sentAt or waited >= (if sim.share > sentShare then QUICK else SLOW)) then
 				task.spawn(send)
 			end
 		end,
@@ -132,7 +133,7 @@ function Link.new(kind: string, round: { token: number, seed: number, tier: numb
 			last.auto, last.again = true, true
 			token, coming = following.token, nil
 			sim = (Games :: any).follow(kind, sim, following.seed, round.tier)
-			sentTick, sentShare = 0, 0
+			sentTick, sentShare, sentAt = 0, 0, sim.at
 			self.sim, self.nextSeed = sim, nil
 			task.spawn(function()
 				while sending or answered < asked do

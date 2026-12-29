@@ -56,7 +56,7 @@ type Round = {
 	pauses: number, -- so far
 	next: { token: number, seed: number },
 	told: { pace: number, began: number }?, -- a ride: what watchers were told last
-	marked: number, -- a ride: how many of its bucks watchers know about
+	marks: { string }, -- a ride: how its last few bucks went
 	paid: number, -- share of the full XP paid so far
 	total: number, -- XP, multipliers included
 	levelsGained: number,
@@ -135,7 +135,8 @@ end
 local function tellRide(round: Round)
 	local sim = round.sim
 	local pace = 1 + sim:bonus()
-	local began = round.began + (sim.tick - sim.pos / pace) * Config.TICK
+	-- What it hears from the rider is this late, and watchers go by what it has heard.
+	local began = round.began + round.late + (sim.tick - sim.pos / pace) * Config.TICK
 	local told = round.told
 	if told and told.pace == pace and math.abs(told.began - began) <= LATE_CHANGE then
 		return
@@ -145,19 +146,13 @@ local function tellRide(round: Round)
 	round.station:SetAttribute("RideBegan", workspace:GetServerTimeNow() + began - os.clock() - Config.COUNTDOWN)
 end
 
--- And how each buck so far went, which shows over the rider (client Training/WatchArrows):
--- "1101" is two ridden, one missed and one ridden.
+-- And how its last few bucks went, which shows over the rider (client Training/WatchArrows):
+-- "7:p1,g-4,m8" is seven judged so far, the last of them a miss. The letter is the first one of
+-- BullRide's event (perfect, good, early, wrong, missed), the number how far past the buck the
+-- press was, in ticks at normal speed.
+local LAST_MARKS = 5
 local function tellMarks(round: Round)
-	local sim = round.sim
-	if sim.at - 1 == round.marked then
-		return
-	end
-	round.marked = sim.at - 1
-	local marks = table.create(round.marked)
-	for i = 1, round.marked do
-		marks[i] = if (sim.bucks[i].quality or 0) > 0 then "1" else "0"
-	end
-	round.station:SetAttribute("RideMarks", table.concat(marks))
+	round.station:SetAttribute("RideMarks", (round.sim.at - 1) .. ":" .. table.concat(round.marks, ","))
 end
 
 -- `began` is when its first step is due, by os.clock().
@@ -174,7 +169,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		pausedAt = nil,
 		pauses = 0,
 		told = nil,
-		marked = 0,
+		marks = {},
 		next = ticket(this.seed),
 		paid = 0,
 		total = 0,
@@ -270,9 +265,11 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 		return false
 	end
 	local late = math.max(0, played)
-	if round.kind == "speed" and math.abs(late - round.late) > LATE_CHANGE then
+	if math.abs(late - round.late) > LATE_CHANGE then
 		round.late = late
-		tellRace(player, round)
+		if round.kind == "speed" then
+			tellRace(player, round)
+		end
 	end
 	local last = sim.tick
 	for i = 1, #inputs, 2 do
@@ -283,6 +280,7 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 		last = at
 	end
 	local i = 1
+	local judged = false
 	while sim.tick < to and not sim.done do
 		local input: number? = nil
 		if inputs[i] == sim.tick + 1 then
@@ -290,9 +288,22 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 			i += 2
 		end
 		sim:step(input)
+		if round.kind == "strength" then
+			for _, event in sim.events do
+				if event.buck then
+					judged = true
+					table.insert(round.marks, string.sub(event.kind, 1, 1) .. math.round(sim.pos - event.buck.tick))
+					if #round.marks > LAST_MARKS then
+						table.remove(round.marks, 1)
+					end
+				end
+			end
+		end
 	end
 	if round.kind == "strength" then
-		tellMarks(round)
+		if judged then
+			tellMarks(round)
+		end
 		if not sim.done then
 			tellRide(round) -- a streak or a mistake has changed its speed
 		end

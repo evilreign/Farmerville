@@ -2,12 +2,16 @@
 -- The arrows over other players while they ride a bull, for everyone who watches.
 --
 --   WatchArrows.ride(pad) -> ride      over a bull (BullLook)
---       ride.show(sim, pos, marks)     every frame: the arrows to come drop towards the rider, and
---                                      each one bursts as its buck lands. Under them a star for
---                                      every buck they rode and an X for every one they missed
+--       ride.show(sim, pos, marks)     every frame. As on the rider's own screen, each arrow falls
+--                                      into the loop of its button and fills it as the buck lands.
+--                                      It bursts where it was when they pressed, so how far off that
+--                                      was shows, and over the loop it says how it went. What was
+--                                      missed turns grey and falls on. Under the loops is a star
+--                                      for each of the last bucks they rode and an X for a miss
 --       ride.destroy()
+--   marks: what the server says of the bucks so far (tellMarks in TrainingService)
 --
--- The pictures are the discs of the ride's own screen (Ride in Shared/Config/UIArt.luau).
+-- The pictures are the discs and loops of the ride's own screen (Ride in Shared/Config/UIArt.luau).
 -- They are as large as things in the world, so they shrink with distance.
 
 local Players = game:GetService("Players")
@@ -26,15 +30,51 @@ local WatchArrows = {}
 
 WatchArrows.SEE = 130 -- studs from the camera
 
-local RIDE_DISCS = { [BullRide.LEFT] = "DiscLeft", [BullRide.RIGHT] = "DiscRight", [BullRide.UP] = "DiscUp", [BullRide.DOWN] = "DiscDown" }
+-- By button, as BullRide numbers them; place is from the left, as on the rider's screen.
+local BUTTONS = {
+	[BullRide.LEFT] = { name = "Left", place = 1 },
+	[BullRide.RIGHT] = { name = "Right", place = 4 },
+	[BullRide.UP] = { name = "Up", place = 3 },
+	[BullRide.DOWN] = { name = "Down", place = 2 },
+}
 
 -- Over a bull, in studs: the board, and how high its middle is above the mat.
-local RIDE_SIZE, RIDE_UP = Vector2.new(5, 8.5), 14.6
-local TOP, BOTTOM = 0.12, 0.66 -- of its height: where an arrow appears, and where it is as the buck lands
-local DISC = 0.33 -- of its height
-local BURST = 7 -- ticks
-local MARKS, MARK_Y, MARK_SIZE = 5, 0.93, 0.11 -- the last few bucks
+local SIZE, UP = Vector2.new(10, 9), 14.9
+-- All of these are parts of its height.
+local TOP, LOOP_Y = 0.1, 0.7 -- where an arrow appears, and where the loops are
+local LOOP, DISC = 0.26, 0.23
+local GONE = 14 -- ticks past its loop that a missed one is drawn
+local BURST = 0.25 -- seconds
+local RATING_Y, RATING_SECONDS = LOOP_Y - 0.2, 0.7
+local MARKS, MARK_Y, MARK_SIZE = 5, 0.94, 0.09 -- the last few bucks
 local GREEN, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(232, 82, 66)
+local SPENT = Color3.fromRGB(120, 116, 112) -- an arrow that was missed
+
+local HIT, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
+local RATINGS: { [string]: { text: string, color: Color3, hit: boolean } } = {
+	p = { text = "Perfect!", color = Color3.fromRGB(255, 222, 96), hit = true },
+	g = { text = "Good!", color = HIT, hit = true },
+	e = { text = "Early!", color = BAD, hit = false },
+	w = { text = "Wrong!", color = BAD, hit = false },
+	m = { text = "Missed!", color = BAD, hit = false },
+}
+
+export type Mark = { how: string, off: number }
+-- "7:p1,g-4" -> the marks of bucks 6 and 7
+function WatchArrows.read(marks: string): { [number]: Mark }
+	local out: { [number]: Mark } = {}
+	local count, list = string.match(marks, "^(%d+):(.*)$")
+	if count and list then
+		local all = string.split(list, ",")
+		for i, each in all do
+			local how, off = string.match(each, "^(%a)(%-?%d+)$")
+			if how and off and RATINGS[how] then
+				out[(tonumber(count) :: number) - #all + i] = { how = how, off = tonumber(off) :: number }
+			end
+		end
+	end
+	return out
+end
 
 local function board(name: string, adornee: Instance, size: UDim2): BillboardGui
 	local gui = Instance.new("BillboardGui")
@@ -48,10 +88,15 @@ local function board(name: string, adornee: Instance, size: UDim2): BillboardGui
 	return gui
 end
 
-local function disc(parent: Instance, name: string, size: number): ImageLabel?
-	return Art.icon(parent, (UIArt.Ride :: any)[name], {
+local function placeX(button: number): number
+	return (BUTTONS[button].place - 0.5) / 4
+end
+
+local function picture(parent: Instance, name: string, button: number, size: number): ImageLabel?
+	return Art.icon(parent, (UIArt.Ride :: any)[name .. BUTTONS[button].name], {
+		Name = name,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(placeX(button), LOOP_Y),
 		Size = UDim2.fromScale(size, size),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	})
@@ -62,10 +107,16 @@ export type Ride = { show: (sim: BullRide.Sim, pos: number, marks: string) -> ()
 function WatchArrows.ride(pad: CFrame): Ride
 	local spot = Instance.new("Attachment")
 	spot.Name = "FV_WatchRide"
-	spot.WorldPosition = pad.Position + Vector3.new(0, RIDE_UP, 0)
+	spot.WorldPosition = pad.Position + Vector3.new(0, UP, 0)
 	spot.Parent = Workspace.Terrain
-	local gui = board("FV_WatchRide", spot, UDim2.fromScale(RIDE_SIZE.X, RIDE_SIZE.Y))
+	local gui = board("FV_WatchRide", spot, UDim2.fromScale(SIZE.X, SIZE.Y))
 	local discs: { [number]: ImageLabel } = {} -- by buck
+	local told: { [number]: boolean } = {} -- the bucks whose rating has shown
+	local first = true
+	local ratings: { [number]: TextLabel } = {} -- by button
+	for button in BUTTONS do
+		picture(gui, "Loop", button, LOOP)
+	end
 
 	local dots: { TextLabel } = {}
 	for i = 1, MARKS do
@@ -77,7 +128,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 			TextColor3 = Theme.Colors.white,
 			BackgroundTransparency = 0,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5 + (i - (MARKS + 1) / 2) * 0.2, MARK_Y),
+			Position = UDim2.fromScale(0.5 + (i - (MARKS + 1) / 2) * 0.1, MARK_Y),
 			Size = UDim2.fromScale(MARK_SIZE, MARK_SIZE),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			Visible = false,
@@ -86,15 +137,87 @@ function WatchArrows.ride(pad: CFrame): Ride
 		Theme.corner(dot, 999)
 		dots[i] = dot
 	end
-	local shownMarks = ""
 
+	local function rate(button: number, how: string)
+		local old = ratings[button]
+		if old then
+			old:Destroy()
+		end
+		local label = C.label({
+			Name = "Rating",
+			Text = RATINGS[how].text,
+			TextScaled = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			FontFace = Theme.Fonts.headingHeavy,
+			TextColor3 = RATINGS[how].color,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(placeX(button), RATING_Y),
+			Size = UDim2.fromScale(0.25, 0.09),
+			ZIndex = 200,
+			Parent = gui,
+		})
+		Theme.textStroke(label, Theme.Colors.ink, 2, 0)
+		ratings[button] = label
+		task.delay(RATING_SECONDS, function()
+			if ratings[button] == label then
+				ratings[button] = nil
+				label:Destroy()
+			end
+		end)
+	end
+
+	-- The last few that have shown, so that a mark never comes before its arrow gets there.
+	local function count(judged: { [number]: Mark })
+		local last = 0
+		for i in judged do
+			if told[i] then
+				last = math.max(last, i)
+			end
+		end
+		for i, dot in dots do
+			local mark = judged[last - MARKS + i]
+			dot.Visible = mark ~= nil
+			if mark then
+				local hit = RATINGS[mark.how].hit
+				dot.Text = if hit then "★" else "X"
+				dot.BackgroundColor3 = if hit then GREEN else RED
+			end
+		end
+	end
+
+	local readFrom, judged = "", {} :: { [number]: Mark }
 	return {
 		show = function(sim, pos, marks)
+			if marks ~= readFrom then
+				readFrom, judged = marks, WatchArrows.read(marks)
+			end
 			local fall = sim.tier.gap * BullRide.FALL
+			local new = false
 			for i, buck in sim.bucks do
 				local left = buck.tick - pos
+				local mark = judged[i]
+				-- Word of an early press can be here before the arrow is where it was.
+				if mark and not told[i] and -left >= mark.off then
+					told[i] = true
+					new = true
+					local label = discs[i]
+					if not first and left > -GONE * 2 then -- not what was over before they came to watch
+						rate(buck.press, mark.how)
+					end
+					if label and RATINGS[mark.how].hit then
+						discs[i] = nil
+						-- Back to where it was as they pressed, if word of it took longer.
+						label.Position = UDim2.fromScale(placeX(buck.press), LOOP_Y + (LOOP_Y - TOP) * mark.off / fall)
+						Theme.tween(label, BURST, { Size = UDim2.fromScale(DISC * 1.5, DISC * 1.5), ImageTransparency = 1 })
+						task.delay(BURST, function()
+							label:Destroy()
+						end)
+					elseif label then
+						label.ImageColor3 = SPENT
+					end
+				end
 				local label = discs[i]
-				if left > fall or left < -BURST then
+				if left > fall or left < -GONE or (mark and told[i] and RATINGS[mark.how].hit) then
 					if label then
 						label:Destroy()
 						discs[i] = nil
@@ -102,31 +225,25 @@ function WatchArrows.ride(pad: CFrame): Ride
 					continue
 				end
 				if not label then
-					local new = disc(gui, RIDE_DISCS[buck.press], DISC)
-					if not new then
+					local made = picture(gui, "Disc", buck.press, DISC)
+					if not made then
 						continue
 					end
-					label = new
-					discs[i] = new
+					made.ZIndex = 100 - i
+					label = made
+					discs[i] = made
 				end
-				local far = math.max(left / fall, 0)
-				local burst = math.max(-left / BURST, 0)
+				local far = left / fall
 				-- Small and pale at first, so that the one that is due stands out.
-				local size = DISC * (0.55 + 0.45 * (1 - far)) * (1 + 0.45 * burst)
-				label.Position = UDim2.fromScale(0.5, BOTTOM + (TOP - BOTTOM) * far)
+				local up = math.clamp(far, 0, 1)
+				local size = DISC * (1 - 0.4 * up)
+				label.Position = UDim2.fromScale(placeX(buck.press), LOOP_Y + (TOP - LOOP_Y) * far)
 				label.Size = UDim2.fromScale(size, size)
-				label.ImageTransparency = if burst > 0 then burst else 0.45 * far
-				label.ZIndex = 100 - i
+				label.ImageTransparency = if left < 0 then left / -GONE else 0.4 * up
 			end
-			if marks ~= shownMarks then
-				shownMarks = marks
-				local from = math.max(0, #marks - MARKS)
-				for i, dot in dots do
-					local mark = string.sub(marks, from + i, from + i)
-					dot.Visible = mark ~= ""
-					dot.Text = if mark == "1" then "★" else "X"
-					dot.BackgroundColor3 = if mark == "1" then GREEN else RED
-				end
+			first = false
+			if new then
+				count(judged)
 			end
 		end,
 		destroy = function()

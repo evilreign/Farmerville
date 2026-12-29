@@ -5,7 +5,8 @@
 --    smoothed), a watcher sees what was hit. No arrows show over a racer.
 -- 3. What they pass stays up for a while, also over the line on Auto and after the finish.
 -- 4. The obstacles of a few racers show, and nothing is left behind afterwards.
--- 5. Over a bull, each arrow is the button to press and bursts as the buck lands.
+-- 5. Over a bull, each arrow falls into the loop of its button as the buck lands, bursts where it
+--    was when they pressed, and it says how it went, also when word of that is early or late.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -119,7 +120,7 @@ local stubs: { [string]: any } = {
 		end
 		return label
 	end },
-	["src/client/UI/Theme"] = { Colors = {}, corner = function() end, tween = function() end },
+	["src/client/UI/Theme"] = { Colors = {}, Fonts = {}, corner = function() end, tween = function() end, textStroke = function() end },
 }
 local loaded: { [string]: any } = {}
 local function node(path: string)
@@ -416,60 +417,136 @@ end
 
 -- 5 -----------------------------------------------------------------------------
 do
-	for t in alive do
-		if t.ClassName == "ImageLabel" then
-			alive[t] = nil
-		end
-	end
-	local sim = BullRide.new(12, 4)
-	local ride = WatchArrows.ride(CFrame.new(5, 2, 5))
-	local wrong, seenBucks, late = 0, 0, 0
+	local PLACES = { [BullRide.LEFT] = 0.125, [BullRide.DOWN] = 0.375, [BullRide.UP] = 0.625, [BullRide.RIGHT] = 0.875 }
 	local DISCS = { UIArt.Ride.DiscLeft, UIArt.Ride.DiscRight, UIArt.Ride.DiscUp, UIArt.Ride.DiscDown }
-	local most = 0
-	for pos = -90, sim.stepEnds[BullRide.STEPS] + 20 do
-		ride.show(sim, pos, "")
-		local n = 0
+	local LOOPS = { UIArt.Ride.LoopLeft, UIArt.Ride.LoopRight, UIArt.Ride.LoopUp, UIArt.Ride.LoopDown }
+	local function pictures(name: string): { any }
+		local out = {}
 		for t in alive do
-			if t.ClassName == "ImageLabel" and t.Parent then
-				n += 1
+			if t.ClassName == "ImageLabel" and t.Name == name then
+				table.insert(out, t)
 			end
 		end
-		most = math.max(most, n)
-		for _, buck in sim.bucks do
-			if buck.tick == pos then
-				seenBucks += 1
-				local lowest
-				for t in alive do
-					if t.ClassName == "ImageLabel" and math.abs(t.Position.Y.Scale - 0.66) < 1e-6 and (not lowest or t.ZIndex < lowest.ZIndex) then
-						lowest = t
+		return out
+	end
+	local function near(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-6
+	end
+	-- How late the server's word is on the watcher's screen, in ticks: behind what is shown, or ahead of it.
+	for _, delay in { -4, 0, 5 } do
+		local sim, seen = BullRide.new(12, 4), BullRide.new(12, 4)
+		local ride = WatchArrows.ride(CFrame.new(5, 2, 5))
+		local loops = {}
+		for _, loop in pictures("Loop") do
+			for button, art in LOOPS do
+				if loop.picture == art then
+					loops[button] = loop
+				end
+			end
+		end
+		local aligned, landed, most, misplaced, late = 0, 0, 0, 0, 0
+		local marks, sent = {}, {} :: { { at: number, text: string } }
+		local said: { [any]: boolean } = {}
+		local words = {}
+		local expected = {}
+		local text = ""
+		local last = {} -- where each disc was the frame before
+		for frameNo = 1, 1200 do
+			-- The rider: some presses are off, one in six is wrong or left out.
+			local buck = sim.bucks[sim.at]
+			local input = nil
+			if buck and not sim.done then
+				local n = sim.at
+				local off = ({ 0, 3, -4, 5, -11, 99 })[n % 6 + 1]
+				if n % 6 ~= 5 and -sim:left(buck) + 1 >= off then
+					input = if n % 12 == 6 then buck.press % 4 + 1 else buck.press
+				end
+			end
+			sim:step(input)
+			for _, event in sim.events do
+				if event.buck then
+					table.insert(marks, string.sub(event.kind, 1, 1) .. math.round(sim.pos - event.buck.tick))
+					table.insert(expected, event.kind)
+					local from = math.max(1, #marks - 4)
+					table.insert(sent, { at = frameNo + delay, text = (sim.at - 1) .. ":" .. table.concat(marks, ",", from) })
+				end
+			end
+			while sent[1] and sent[1].at <= frameNo do
+				text = (table.remove(sent, 1) :: any).text
+			end
+			ride.show(seen, sim.pos, text)
+			local discs = pictures("Disc")
+			local falling = 0
+			for _, d in discs do
+				for button, art in DISCS do
+					if d.picture == art and not near(d.Position.X.Scale, loops[button].Position.X.Scale) then
+						misplaced += 1
 					end
 				end
-				if not lowest then
-					late += 1
-				elseif lowest.picture ~= DISCS[buck.press] then
-					wrong += 1
+				if last[d] ~= d.Position.Y.Scale then
+					falling += 1
+				end
+				last[d] = d.Position.Y.Scale
+			end
+			most = math.max(most, falling)
+			for t in alive do
+				if t.Name == "Rating" and not said[t] then
+					said[t] = true
+					table.insert(words, string.lower(string.sub(t.Text, 1, 1)))
 				end
 			end
+			if sim.done then
+				break
+			end
 		end
-	end
-	check("a disc is there as each buck lands", seenBucks == 20 and late == 0, seenBucks)
-	check("with the arrow of the button to press", wrong == 0, wrong)
-	check("two or three at a time", most >= 2 and most <= 4, most)
-	ride.show(sim, 0, "1101011")
-	local said = {}
-	for t in alive do
-		if t.ClassName == "TextLabel" and t.Visible then
-			table.insert(said, { x = t.Position.X.Scale, text = t.Text })
+		ride.destroy()
+		for _, d in pictures("Disc") do
+			d:Destroy()
 		end
+		for _, d in pictures("Loop") do
+			d:Destroy()
+		end
+		for t in alive do
+			if t.ClassName == "TextLabel" then
+				alive[t] = nil
+			end
+		end
+		local right = 0
+		for i, word in words do
+			if word == string.sub(expected[i], 1, 1) then
+				right += 1
+			end
+		end
+		local name = `word {delay} ticks late: `
+		check(name .. "every arrow falls in the column of its loop", misplaced == 0, misplaced)
+		check(name .. "it says how each one went", right >= #expected - 1 and #expected >= 5 and #words <= #expected, `{right} of {#expected}`)
+		check(name .. "two or three arrows at a time", most >= 2 and most <= 4, most)
 	end
-	table.sort(said, function(a, b)
-		return a.x < b.x
-	end)
-	local line = ""
-	for _, s in said do
-		line ..= if s.text == "X" then "0" else "1"
+	-- An arrow fills its loop as the buck lands, and bursts where it was when they pressed.
+	local sim = BullRide.new(12, 4)
+	local ride = WatchArrows.ride(CFrame.new())
+	local buck = sim.bucks[1]
+	local function first()
+		for _, d in pictures("Disc") do
+			if d.picture == DISCS[buck.press] and near(d.Position.X.Scale, PLACES[buck.press]) then
+				return d
+			end
+		end
+		return nil :: any
 	end
-	check("and the last five bucks under them", line == "01011", line)
+	local loopY = pictures("Loop")[1].Position.Y.Scale
+	ride.show(sim, buck.tick - 5, "")
+	check("an arrow is above its loop before", first().Position.Y.Scale < loopY)
+	ride.show(sim, buck.tick, "")
+	check("in it as the buck lands", near(first().Position.Y.Scale, loopY))
+	ride.show(sim, buck.tick + 5, "")
+	local label = first()
+	check("and below it after", label.Position.Y.Scale > loopY)
+	ride.show(sim, buck.tick + 6, "1:p0")
+	check("a perfect press bursts in the middle of the loop, also when word of it is late", near(label.Position.Y.Scale, loopY))
+	local read = WatchArrows.read("7:p1,g-4,m8")
+	check("the marks are of the right bucks", read[5].how == "p" and read[6].off == -4 and read[7].how == "m" and read[8] == nil and read[4] == nil)
+	check("nonsense is nothing", next(WatchArrows.read("1101")) == nil and next(WatchArrows.read("")) == nil)
 	ride.destroy()
 end
 
