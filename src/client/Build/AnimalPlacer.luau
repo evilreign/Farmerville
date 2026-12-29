@@ -136,6 +136,7 @@ local send: (confirmed: boolean, weak: boolean?) -> ()
 
 -- "No fence here!" with the choice to go ahead. `weak`: the name of the fence that is
 -- there, when it can't hold this animal.
+-- The 10 minutes in its texts are FarmAnimalService.STRAY_SECONDS.
 local function warnUnsafe(weak: string?)
 	local s = session
 	local maid = Maid.new()
@@ -176,12 +177,12 @@ local function warnUnsafe(weak: string?)
 	Theme.list(body, Enum.FillDirection.Vertical, 14)
 	C.label({
 		Text = if weak then string.format(
-			"A %s can't hold %s. It can walk out and run away, and then you'll have to win the chase again to get it back. It needs a %s.",
+			"A %s can't hold %s. It can walk out and run away. Catch it within 10 minutes, or it's gone for good. It needs a %s.",
 			weak,
 			s.record.name,
 			Catalog.fenceNeed(AnimalInfo.speciesOf(s.record.variant))
 		) else string.format(
-			"Animals can run away if they're not enclosed, so you could lose %s! If it leaves your land, you'll have to win the chase again to get it back.",
+			"Animals can run away if they're not enclosed, so you could lose %s! If it leaves your land, catch it within 10 minutes, or it's gone for good.",
 			s.record.name
 		),
 		FontFace = Fonts.bodyBold,
