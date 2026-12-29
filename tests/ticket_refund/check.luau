@@ -322,6 +322,9 @@ do
 	check("up from World 2 they get in for nothing, and may not catch", TicketService.trySpend(up, 1, 9) and upData.coins == 1e6 and upData.tickets["1_9"] == 1 and up.attributes.NoCatch == true and up.attributes.TripZone == 0)
 	check("  through all the zones, and no orders for them", TicketService.trySpend(up, 1, 8) and up.attributes.TicketsZone9 == 1 and upData.unlockedZone == 3)
 	TicketService.endTrip(up)
+	check("  also when old positions make it look as if they left for a moment", TicketService.trySpend(up, 1, 9) and up.attributes.NoCatch == true)
+	TicketService.release(up) -- the pass runs out
+	TicketService.load(up)
 	check("  until they are in the hub: then the gates want tickets again", up.attributes.NoCatch == nil and TicketService.trySpend(up, 1, 1) and up.attributes.NoCatch == nil and up.attributes.TripZone > 0 and upData.coins == 1e6 - Worlds.zone(1, 1).price)
 	TicketService.visit(boss, 1, 9)
 	check("  an admin may catch all the same", TicketService.trySpend(boss, 1, 9) and boss.attributes.NoCatch == nil)

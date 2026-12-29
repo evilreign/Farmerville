@@ -281,9 +281,6 @@ function TicketService.trySpend(player: any, worldId: number, zoneId: number): (
 	if pass and worldId == pass.worldId and zoneId <= pass.zone and os.clock() < pass.till then
 		local trip = trips[player]
 		trips[player] = { worldId = worldId, covers = pass.zone, used = trip and trip.used, visit = pass.visit }
-		if pass.visit then
-			passes[player] = nil -- for this once: back at the first gate they pay like anyone
-		end
 		syncAttributes(player, data)
 		return true, nil
 	end
