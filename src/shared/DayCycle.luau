@@ -8,6 +8,7 @@
 --   DayCycle.morningLeft(seconds) -> number      seconds that the morning bonus still lasts, or 0
 --   DayCycle.pace(seconds) -> number             how fast items grow then: MORNING_PACE, or 1
 --   DayCycle.growTime(growth, seconds) -> number how long `growth` seconds of usual growing take from then
+--   DayCycle.grown(time, seconds) -> number      the other way around: how much grows in `time` seconds from then
 --
 -- What it looks like: client/DayNight.luau. Check: lune run tests/day_cycle/check.luau
 local DayCycle = {}
@@ -68,6 +69,18 @@ function DayCycle.growTime(growth: number, seconds: number): number
 		end
 		growth -= needed * pace
 		at = (at + needed) % DayCycle.LENGTH
+	end
+	return total
+end
+
+function DayCycle.grown(time: number, seconds: number): number
+	local at, total = seconds % DayCycle.LENGTH, 0
+	while time > 0 do
+		local pace = DayCycle.pace(at)
+		local stretch = math.min(time, (if pace > 1 then DayCycle.MORNING else DayCycle.LENGTH) - at)
+		total += stretch * pace
+		time -= stretch
+		at = (at + stretch) % DayCycle.LENGTH
 	end
 	return total
 end

@@ -649,6 +649,27 @@ do
 	AnimalPanel.show(animal("Chicken_White", "Pecker", 2.5, { Food = 6, Water = 2, Grow = 100 }))
 	check("animal: a big one of the same kind can", find(root, "Ride") ~= nil)
 	AnimalPanel.hide()
+
+	-- The bar of its item: by how much has grown, whatever the pace is.
+	local before = serverTime
+	local grow = load("src/shared/AnimalInfo").derive("Chicken_White", 1).growSeconds
+	local function bar(part: number, water: number, at: number): (number, string)
+		serverTime = at
+		AnimalPanel.show(animal("Chicken_White", "Peck", 1, { Food = 6, Water = water, Grow = grow * part }))
+		local harvest = find(root, "Harvest")
+		local full, time = harvest.Track.Fill.Size.X.Scale, harvest.Time.Text
+		AnimalPanel.hide()
+		return full, time
+	end
+	local usual, usualTime = bar(0.5, 2, 300)
+	local morning, morningTime = bar(0.5, 2, 1)
+	local thirsty, thirstyTime = bar(0.5, 0, 300)
+	check("animal: its item's bar is half full halfway, at any pace", math.abs(usual - 0.5) < 0.01 and math.abs(morning - 0.5) < 0.01 and math.abs(thirsty - 0.5) < 0.01, usual .. " " .. morning .. " " .. thirsty)
+	check("animal: and the time left stays above it", usualTime ~= morningTime and usualTime ~= thirstyTime, usualTime .. " " .. morningTime .. " " .. thirstyTime)
+	local full, ready = bar(1, 2, 300)
+	check("animal: a full bar when it is ready", full == 1 and ready == "Ready!", ready)
+	check("animal: an empty one at the start", bar(0, 2, 300) < 0.01)
+	serverTime = before
 end
 
 local AnimalPlacer = load("src/client/Build/AnimalPlacer")

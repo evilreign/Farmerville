@@ -56,6 +56,14 @@ check("nothing left to grow takes no time", DayCycle.growTime(0, 0) == 0 and Day
 check("all in the morning", near(DayCycle.growTime(80, 0), 40))
 check("partly in the morning", near(DayCycle.growTime(180, 0), 120))
 check("into the next morning", near(DayCycle.growTime(180, 800), 140))
+check("how much grows is that the other way around", (function()
+	for _, start in { 0, 30, 59, 60, 500, 880 } do
+		if not near(DayCycle.grown(DayCycle.growTime(1410, start), start), 1410) then
+			return false
+		end
+	end
+	return DayCycle.grown(0, 30) == 0
+end)())
 check("as long as growing second by second", (function()
 	for _, start in { 0, 30, 59, 60, 500, 880 } do
 		local grown, seconds = 0, 0
