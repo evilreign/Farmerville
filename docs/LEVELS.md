@@ -108,10 +108,10 @@ the bull gives a minute against the race of the same tier, with Auto on and the 
 
 | Right | 70% | 85% | 90% | 95% | All |
 |---|---|---|---|---|---|
-| Bull against race | 0.81 to 0.85 | 0.91 to 0.99 | 1.00 to 1.09 | 1.10 to 1.22 | 1.26 to 1.40 |
-| The same without the streak | 0.67 to 0.71 | 0.62 to 0.68 | 0.60 to 0.66 | 0.58 to 0.64 | 0.56 to 0.62 |
+| Bull against race | 0.84 to 0.89 | 0.96 to 1.05 | 1.04 to 1.10 | 1.17 to 1.25 | 1.35 to 1.45 |
+| The same without the streak | 0.70 to 0.75 | 0.65 to 0.71 | 0.64 to 0.68 | 0.62 to 0.66 | 0.60 to 0.65 |
 
-`lune run tests/bull_ride/balance.luau` plays them and checks this. Run it when the rules or `value`s of either change. Before the streak a bull gave 110 to 128% of the race,
+`lune run tests/bull_ride/balance.luau` plays them and checks this. Its racer doesn't go after the boosts between two rows; one who gets them all earns a few percent more in the race. Run it when the rules or `value`s of either change. Before the streak a bull gave 110 to 128% of the race,
 so a rider who misses often now gets about a third less Strength XP a minute than then. The hours in this file were simulated before that and have not been worked out again.
 
 `Levels.WORLD2_TIERS` switches the dearer levels past 300 on, now that runs and bulls 19 to 36 are in the game.

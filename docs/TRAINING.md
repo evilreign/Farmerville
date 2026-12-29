@@ -42,7 +42,9 @@ One long run (910 studs, 22 to 35 seconds) against a rooster on the right. A and
 Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
 farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
 one and the game says to go around. From the fourth course on something rolls across the track. Golden pickups are a burst of speed, and so is
-a last-moment jump over a hurdle. Each jump kicks out to the left or the right at random (`Train_Hurdle`, `Train_Hurdle_R`). The obstacles are only on the racer's own screen, so everyone can
+a last-moment jump over a hurdle. There are about 20 pickups in a race, some in a row beside mud and most halfway between
+two rows (`LOOSE_CORN`), where you can always get to them. All of them together are 15% of the XP (`CORN_SHARE`), however many there are, and their bursts are short
+(`BOOST_TICKS`), so that a flawless race takes as long as it did with half as many. `lune run tests/race_boosts/check.luau` checks both on every course. Each jump kicks out to the left or the right at random (`Train_Hurdle`, `Train_Hurdle_R`). The obstacles are only on the racer's own screen, so everyone can
 race at once.
 
 A pistol shot starts the race and a goofy chase tune plays until the finish, faster on the home stretch, the last third. On

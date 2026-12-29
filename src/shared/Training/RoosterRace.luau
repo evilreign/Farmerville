@@ -32,7 +32,8 @@ RoosterRace.JUMP_TICKS = 19
 RoosterRace.JUMP_CLEAR_FROM = 2 -- in the air enough to clear things from this step of the jump...
 RoosterRace.JUMP_CLEAR_TO = 17 -- ...to this one
 RoosterRace.PERFECT_TICKS = 6 -- jumped at most this many steps before the hurdle
-RoosterRace.BOOST_TICKS = 32
+RoosterRace.LOOSE_CORN = 0.75 -- how often there is one between two rows as well
+RoosterRace.BOOST_TICKS = 12 -- short, for there are many: all of them make a race as quick as half as many of 32 did
 RoosterRace.BOOST = 1.32
 RoosterRace.PERFECT_BOOST_TICKS = 15
 RoosterRace.SAFE_TICKS = 24 -- after a tumble nothing can trip you for this long
@@ -47,7 +48,7 @@ RoosterRace.JUMP = 3
 
 -- Shares of a round's XP; they add up to 1.
 RoosterRace.ROW_SHARE = 0.6 -- all the rows together
-RoosterRace.CORN_SHARE = 0.15
+RoosterRace.CORN_SHARE = 0.15 -- all the corn together, however much there is
 RoosterRace.PERFECT_SHARE = 0.1 -- for a last-moment jump over 6 hurdles in 10
 RoosterRace.FINISH_SHARE = 0.05
 RoosterRace.WIN_SHARE = 0.1
@@ -157,6 +158,14 @@ end
 -- you would see it late: those next to it are a normal gap away.
 local CLOSEST, FURTHEST = 0.9, 1.25 -- of the tier's gap
 local ON_BOARDS = 2 -- studs onto a bridge from its foot
+local function nextTo(ways: { number }, lane: number): boolean
+	for _, way in ways do
+		if math.abs(way - lane) <= 1 then
+			return true
+		end
+	end
+	return false
+end
 function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	local tier = RoosterRace.TIERS[tierIndex]
 	local rng = Random.new(seed)
@@ -186,6 +195,8 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	-- and, where things roll at all, something that swings.
 	local turn = rng:NextInteger(0, 2)
 	local bridge = Bridges.after(from) -- the next one to come
+	-- The lanes that lead through the row before (all of them when you jump it), and where it was.
+	local before: { number }?, beforeAt = nil, 0
 	while s < RoosterRace.DISTANCE - RoosterRace.LAST_ROW do
 		local top = false
 		if bridge and from + s > bridge.s - tier.gap * CLOSEST then
@@ -203,6 +214,23 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			elseif row == 3 then mixed
 			else roll
 		local free = rng:NextInteger(1, 3)
+		local ways = if roll < bales then { free }
+			elseif roll < hurdles then { 1, 2, 3 }
+			elseif roll < mixed then { free, 6 - free - (free % 3 + 1) }
+			elseif roll < corn then { free }
+			else {} -- a roller: which side is free depends on when you get there
+		-- Loose corn halfway between two rows, at most a lane from a way through each, so
+		-- that you can get every one.
+		if before and rng:NextNumber() < RoosterRace.LOOSE_CORN then
+			local lanes = {}
+			for lane = 1, 3 do
+				if lane == 2 or nextTo(before, lane) and nextTo(ways, lane) then -- the middle is next to every lane
+					table.insert(lanes, lane)
+				end
+			end
+			add((beforeAt + s) / 2, lanes[rng:NextInteger(1, #lanes)], "corn", 0)
+		end
+		before, beforeAt = ways, s
 		if roll < bales then -- blocked in every lane but one
 			for lane = 1, 3 do
 				if lane ~= free then
@@ -223,9 +251,6 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			add(s, free % 3 + 1, "mud", row)
 		else
 			add(s, 2, "roller", row, rng:NextNumber(0, 4), top)
-		end
-		if roll < mixed and rng:NextNumber() < 0.3 then
-			add(s + tier.gap * 0.5, rng:NextInteger(1, 3), "corn", 0)
 		end
 		s += tier.gap * rng:NextNumber(CLOSEST, FURTHEST)
 	end
