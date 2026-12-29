@@ -490,7 +490,9 @@ def export(pack, models):
     bpy.ops.object.select_all(action="DESELECT")
     for i, name in enumerate(sorted(models)):
         for o in models[name]:
-            o.location.x = (i + (len(models) == 1)) * (GROUND_HALF * 2 + 6)      # one alone stands beside the middle: Assets.splitPacks turns it by that
+            o.location.x = i * (GROUND_HALF * 2 + 6)
+            if len(models) == 1:                             # one alone stands straight beside the middle, along +X: Assets.splitPacks turns it by that
+                o.location = (GROUND_HALF * 2 + 6, -LENGTH / 2, 0)
             o.select_set(True)
         print(name, len(models[name]), "parts", sum(SA.tri_count(o) for o in models[name]), "tris")
     bpy.context.scene.name = "W2Pack_" + pack
