@@ -847,7 +847,7 @@ end
 -- The order board, with the longest names of items there are.
 local Trading = load("src/client/UI/TradingUI")
 local wanted = { "komodo_scale", "tortoise_egg", "cheetah_fur", "cow_milk", "zebra_hair", "tree_frog_slime" }
-local orders = { window = 1, endsAt = os.time() + 200, list = {} }
+local orders = { window = 1, endsAt = os.time() + 200, list = {}, slots = 1 }
 for i = 1, 10 do
 	local items = {}
 	for j = 1, 3 do
@@ -877,6 +877,50 @@ for name, screen in { orders = PC, orders_phone = PHONE, orders_small_phone = SM
 	local much, little = find(first, "Amount").Text, find(last, "Amount").Text
 	check(name .. ": prices", string.match(much, "^%d+%.?%d*M$") ~= nil and string.match(find(first, "More").Text, "^%+%d+%.?%d*M more") ~= nil and little == "999,999", much .. " and " .. little)
 	closed(name)
+end
+
+-- Advertising: one place, and the second one from World 2 on.
+do
+	local goods, good = State.current.goods, load("src/shared/Config/Goods")
+	State.current.goods = { komodo_scale = 3, ["cheetah_fur:Big:Gold"] = 1, cow_milk = 1200, tortoise_egg = 2 }
+	for name, screen in { advertise = PC, advertise_phone = PHONE, advertise_small_phone = SMALL, advertise_upright_phone = UPRIGHT } do
+		orders.shown, orders.shown2, orders.slots = nil, nil, 1
+		windows(name .. "_locked", screen, Trading.openOrders)
+		local root = playerGui.FV_Windows
+		local function press(what: string)
+			fire(find(root, what), "Activated")
+		end
+		check(name .. ": the second place is locked", find(find(root, "Slot2"), "Lock").Visible and not find(find(root, "Slot1"), "Lock").Visible and find(root, "Go2").Text == "Unlocks in World 2" and not find(root, "Go2").Active)
+		press("Slot2")
+		press("komodo_scale")
+		check(name .. ": an item goes to the first place", find(root, "Go1").Active and find(find(root, "Slot2"), "Empty").Visible == false)
+		closed(name)
+		orders.slots = 2
+		Trading.openOrders()
+		root = playerGui.FV_Windows
+		press("komodo_scale")
+		table.clear(asked)
+		press("Go1")
+		check(name .. ": advertises in the first place", asked[1] == "ShowGood" and lastArgs.key == "komodo_scale" and lastArgs.slot == 1, asked[1])
+		orders.shown = "komodo_scale"
+		closed(name)
+		Trading.openOrders()
+		root = playerGui.FV_Windows
+		check(name .. ": says so", find(root, "Go1").Text == "Advertised!" and not find(root, "Go1").Active and not find(root, "Go2").Active)
+		press("cheetah_fur:Big:Gold")
+		look(name .. "_second", screen, { "FV_Windows" })
+		press("Go2")
+		check(name .. ": and in the second", lastArgs.key == "cheetah_fur:Big:Gold" and lastArgs.slot == 2 and find(root, "Go1").Text == "Advertised!")
+		press("komodo_scale")
+		check(name .. ": never the same in both", find(root, "Go1").Text == "Advertised!" and find(root, "Go2").Active)
+		closed(name)
+		orders.shown2 = "cheetah_fur"
+		windows(name .. "_both", screen, Trading.openOrders)
+		check(name .. ": both", find(root, "Go2").Text == "Advertised!" and string.find(find(root, "Hint").Text, good.label("cheetah_fur"), 1, true) ~= nil)
+		closed(name)
+	end
+	orders.shown, orders.shown2, orders.slots = nil, nil, 1
+	State.current.goods = goods
 end
 
 -- Hank's menu, and choosing animals to sell there.
