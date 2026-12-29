@@ -1,7 +1,7 @@
 -- The Farmerville countryside village (round 3).
 --
 -- Runs after Terrain.build and Nature.build, before the market and the plots.
--- Everything here dresses the six winding dirt paths (WorldLayout.PATHS,
+-- Everything here dresses the winding dirt paths (WorldLayout.PATHS,
 -- painted into the terrain by Terrain.luau), the market lane ring and the
 -- countryside between the market and the farm plots:
 --
@@ -11,10 +11,12 @@
 --   * Plot fronts: a sandy connector from each path start to the claim edge
 --     (~26 studs), a timber farm gate with a "Plot N" sign just outside the
 --     claim, a mailbox.
---   * About a dozen filler buildings with no gameplay purpose (cottages,
---     windmill, shed, greenhouse, well, hay barn, orchard, vegetable garden,
---     beehive garden), each facing a path and linked to it by a
---     stepping-stone footpath. Buildings are sized for a 5-stud Roblox
+--   * About a dozen filler buildings with no gameplay purpose. The low ones
+--     (vegetable garden, greenhouse, beehive garden, well) stand between the market
+--     and the plots, each facing a path and linked to it by a stepping-stone
+--     footpath. The tall ones (cottages, windmill, hay barn, orchard, shed) stand
+--     behind the gaps between the farms, out of the farms' view of each other
+--     (WorldLayout.GAP_SPOTS). Buildings are sized for a 5-stud Roblox
 --     player (a cottage door is about 8 studs tall): see BUILDING_SCALE.
 --   * Trees, bushes, flowers, rocks and lamps come from imported assets via
 --     Shared.Util.Assets. If an asset category is not imported yet, nothing
@@ -43,6 +45,8 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Assets = require(Shared.Util.Assets)
 local WL = require(Shared.Config.WorldLayout)
+local LongCourse = require(Shared.Training.LongCourse)
+local TrainingLayout = require(Shared.Config.TrainingLayout)
 local PlotSign = require(script.Parent.PlotSign)
 
 local Village = {}
@@ -63,6 +67,7 @@ local UP = Vector3.yAxis
 local SEED = 52817
 -- Scales the amount of small path dressing (plants, props, edge stones).
 local DENSITY = 1
+local RACE_CLEAR = TrainingLayout.RAIL_OFFSET + 6 -- studs from the middle of the chicken race's course to a building
 
 local MAT = {
 	Smooth = Enum.Material.SmoothPlastic,
@@ -394,6 +399,9 @@ local function plant(category: string, pos: Vector3, height: number, rng: Random
 	-- Plot claims (+ margin and front approach) and the market (+ margin)
 	-- never get nature.
 	if WL.inKeepOut(x, z, r) then
+		return nil
+	end
+	if category ~= "Flowers" and TrainingLayout.nearArena(x, z) then
 		return nil
 	end
 	if category == "Trees" and WL.distanceToPath(x, z, 40) < 4 then
@@ -1050,7 +1058,9 @@ local function plotGate(plot, _path, rng: Random)
 	local new = PlotSign.ready()
 	local gate: Model
 	if new then -- assets/blender/plot_gate.py
-		gate = PlotSign.spawn(gcf, plot.id, F.gates)
+		-- Half a turn, as PlotSign.swap left the gates in the published place: after each
+		-- bake they had to be turned round by hand.
+		gate = PlotSign.spawn(gcf * ANG(0, pi, 0), plot.id, F.gates)
 		HALFW = 11 -- flowers grow along its wings, so it needs none of ours
 	elseif ranch then
 		-- The ranch gate made in Blender (assets/blender/market.py,
@@ -1924,7 +1934,7 @@ function Village.build(parent: Instance?): Folder
 						local a = baseAng + (if k % 2 == 0 then 1 else -1) * (pi / 3 + floor(k / 2) * pi / 6)
 						local x, z = e.X + cos(a) * r, e.Y + sin(a) * r
 						local dp = WL.distanceToPath(x, z, 60)
-						if dp > 1.2 and dp < 5 and clearAt(x, z, 1.2, nil) and occFree(x, z, 1.6) then
+						if dp > 1.2 and dp < 5 and clearAt(x, z, 1.2, nil) and occFree(x, z, 1.6) and not WL.hidesArrow(x, z, 7) then
 							if not placedSign then
 								signpost(gp(x, z), arrows, rng)
 								placedSign = true
@@ -1959,7 +1969,7 @@ function Village.build(parent: Instance?): Folder
 		local rng = Random.new(SEED + 4)
 		local SPACING = 70
 		local function lampOK(x: number, z: number): boolean
-			if not clearAt(x, z, 1.2, 0.4) or not occFree(x, z, 1.4) then
+			if not clearAt(x, z, 1.2, 0.4) or not occFree(x, z, 1.4) or WL.hidesArrow(x, z, 5) then
 				return false
 			end
 			for _, l in lamps do
@@ -2107,10 +2117,9 @@ function Village.build(parent: Instance?): Folder
 			end
 		end
 
-		local plan = {
-			"windmill", "cottage", "orchard", "cottage", "vegetables", "greenhouse",
-			"haybarn", "beehives", "well", "shed", "cottage",
-		}
+		-- Behind the gaps between the farms, one each, and near the paths.
+		local behind = { "windmill", "cottage", "orchard", "cottage", "haybarn", "cottage", "shed" }
+		local plan = { "vegetables", "greenhouse", "beehives", "well" }
 		-- Candidate grid in the band between the market and the plots.
 		local candidates = {}
 		local STEP = 10
@@ -2137,6 +2146,11 @@ function Village.build(parent: Instance?): Folder
 		local placedList = {}
 		local function siteOK(c, kind): boolean
 			local rad0 = kind.radius
+			-- Not on the way of the chicken race (Shared/Training/LongCourse).
+			local _, offset = LongCourse.nearest(c.x, c.z)
+			if abs(offset) < rad0 + RACE_CLEAR then
+				return false
+			end
 			if c.dPlot < rad0 + 12 or c.dPath < rad0 + 6 then
 				return false
 			end
@@ -2161,7 +2175,7 @@ function Village.build(parent: Instance?): Folder
 
 		local function placeStructure(kindName: string, c): Model?
 			local kind = KINDS[kindName]
-			local np = nearestPathPoint(c.x, c.z)
+			local np = if c.behind then V2(0, 0) else nearestPathPoint(c.x, c.z)
 			if not np then
 				return nil
 			end
@@ -2241,13 +2255,17 @@ function Village.build(parent: Instance?): Folder
 			-- Stepping-stone footpath from the front to the path edge.
 			local frontPt = cf * V3(0, 0, -(kind.hz + 2.5))
 			local dir2 = V2(np.X - frontPt.X, np.Y - frontPt.Z)
-			if dir2.Magnitude > 1 then
+			if dir2.Magnitude > 1 and not c.behind then
 				local target = np - dir2.Unit * (WL.PATH_WIDTH / 2 - 0.5)
 				footpath(frontPt, target)
 			end
 			return m
 		end
 
+		for i, spot in WL.GAP_SPOTS do
+			placeStructure(behind[(i - 1) % #behind + 1], { x = spot.x, z = spot.z, behind = true })
+			Build.throttle(2)
+		end
 		for _, kindName in plan do
 			local kind = KINDS[kindName]
 			local best, bestScore = nil, math.huge
@@ -2262,9 +2280,6 @@ function Village.build(parent: Instance?): Folder
 						if p.kind == kindName and dd < 260 then
 							score += (260 - dd) * 0.3
 						end
-					end
-					if kindName == "windmill" then
-						score -= ground(c.x, c.z) * 6
 					end
 					if score < bestScore then
 						best, bestScore = c, score
