@@ -35,7 +35,7 @@ nearest "!" say why, and the card says what to do about it.
 |---|---|---|---|---|
 | Meadow Grain Mix | Common | 200 | 100 | Zones 1–2 |
 | Mossy Palm Hay | Uncommon | 2,200 | 175 | Zones 1–4 |
-| Lagoon Temple Pellets | Rare | 40,000 | 250 | Zones 1–6 |
+| Lagoon Lily Pellets | Rare | 40,000 | 250 | Zones 1–6 |
 | Baobab Harvest Medley | Epic | 280,000 | 350 | Zones 1–8 |
 | Red Rock Harvest Feast | Legendary | 1,800,000 | 475 | Zones 1–10 |
 | Gem Tunnel Ambrosia | Mythic | 6,700,000 | 650 | Zones 1–12 |

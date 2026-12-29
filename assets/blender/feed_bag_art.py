@@ -31,7 +31,7 @@ STYLES = {
     "Uncommon": dict(cloth=(96, 168, 78), band=(246, 240, 190), ink=(44, 122, 54), dark=(24, 72, 36), thread=(252, 246, 206),
                      tape=(240, 226, 160), weave=0.032, rough=0.16, name=("MOSSY", "PALM HAY")),
     "Rare": dict(cloth=(44, 124, 208), band=(228, 242, 252), ink=(26, 88, 172), dark=(14, 44, 98), thread=(236, 246, 255),
-                 tape=(214, 230, 244), weave=0.03, rough=0.12, name=("LAGOON", "TEMPLE PELLETS")),
+                 tape=(214, 230, 244), weave=0.03, rough=0.12, name=("LAGOON", "LILY PELLETS")),
     "Epic": dict(cloth=(122, 62, 190), band=(250, 198, 92), ink=(104, 42, 170), dark=(56, 18, 100), thread=(255, 220, 140),
                  tape=(250, 204, 104), weave=0.028, rough=0.09, name=("BAOBAB", "HARVEST MEDLEY")),
     "Legendary": dict(cloth=(250, 180, 40), band=(168, 44, 34), ink=(168, 44, 34), dark=(98, 34, 20), thread=(255, 240, 190),
@@ -230,11 +230,15 @@ def art_rare(p, x, z, s):
     p.poly([(x + 0.38, z + 0.05), (x + 0.24, z + 0.05), (x + 0.17, z - 0.25), (x + 0.27, z - 0.25)], (168, 188, 208))
     p.rect(x - 0.42, z + 0.03, x + 0.42, z + 0.09, d, 0.03)
     p.rect(x - 0.405, z + 0.043, x + 0.405, z + 0.077, (236, 244, 250), 0.02)
-    for v, c in ((-0.075, (70, 178, 220)), (-0.15, (34, 120, 206))):    # the lagoon's waves on it
-        half = 0.315 + (v + 0.05) * 0.36
-        top_ = [(-half + 2 * half * i / 60, v + 0.03 * math.sin(2 * math.pi * 3 * i / 60 + v * 30)) for i in range(61)]
-        p.line([(x + a, z + b) for a, b in top_], 0.046, d)
-        p.line([(x + a, z + b) for a, b in top_], 0.03, c)
+    p.poly([(x + a, z - 0.215 + b) for a, b in oval(0.41, 0.06)], (62, 168, 222), d, 0.012)      # it stands in the lagoon
+    for a, b in ((-0.12, -0.25), (0.14, -0.235)):
+        p.line([(x + a - 0.05, z + b), (x + a + 0.05, z + b)], 0.01, (176, 228, 248))
+    for q in (-1, 1):                                            # among lily pads
+        pad = [(0.13 * math.cos(math.radians(t)), 0.042 * math.sin(math.radians(t))) for t in range(-60, 271, 10)] + [(0, 0)]
+        p.poly([(x + q * (0.29 + a), z - 0.19 + b) for a, b in pad], (96, 184, 84), d, 0.01)
+    for g, L, c in ((-72, 0.17, (244, 128, 176)), (72, 0.17, (244, 128, 176)), (-46, 0.2, (250, 158, 196)), (46, 0.2, (250, 158, 196)),
+                    (-22, 0.215, (255, 188, 214)), (22, 0.215, (255, 188, 214)), (0, 0.2, (255, 222, 234))):
+        p.poly(spin(grain(L, 0.085), x, z - 0.215, g), c, d, 0.009)                    # and a water lily
 
 
 def art_epic(p, x, z, s):
