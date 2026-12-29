@@ -105,7 +105,7 @@ Paths of one kind that touch are one path, at any angle:
   `PathMoves.WAVE`: change both together. Where the path runs against the scales of the picture, or across them, the tile plays
   `Path_Dragon_Back` or `Path_Dragon_Across` instead (`PathMoves.CLIPS`), so that its rows rise in the order of the lights.
 - The embers under the scales (`Ember`, or `Glow` where only some rows show) are a bright sheet over the picture. They may only
-  show while closed or lifted scales lie over them, never fade: a half see-through square is an orange flash.
+  show while closed or lifted scales lie over them, never fade: a half see-through square is an orange flash. The scales themselves come and go at once too: half see-through they can flash dark.
 - `client/PathReady.luau` hides the paths of a kind until their pictures are loaded.
 - All paths lie at one height. Where different kinds overlap, the lower one is cut away under the upper one: Roblox draws a `Texture`
   nearer to the camera than it is, more so from afar, so of two that lie over each other the wrong one can show. A new or moved path
