@@ -38,6 +38,10 @@
 --                         again and the portal in World 2 isn't linked
 --   AdminRestart { everywhere }  this server restarts, or every server that is as old or
 --                         older, and everyone comes back on the newest version (RestartService)
+--   AdminListSaves {}     your saves: which there are, what is in them and which one you play
+--   AdminUseSave { slot, fresh? }  keeps the farm you play as it is and joins you again in save
+--                         `slot`, a new farm if that is empty. fresh: throws away what is in it
+--                         first, never for save 1 (PlayerData.useSave)
 --   AdminMatchStats { on }  whether chases use the animal's stats for yours. Sets
 --                         your Player attribute MatchAnimalStats; off to start
 --   AdminSetBattles { on }  whether walking up to animals starts a chase for you.
@@ -65,11 +69,13 @@ local Animals = require(ReplicatedStorage.Shared.Animals)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
+local Trading = require(ReplicatedStorage.Shared.Config.Trading)
 local TrainingConfig = require(ReplicatedStorage.Shared.Training.Config)
 local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
 local AdminList = require(script.Parent.AdminList)
 local ChaseService = require(script.Parent.ChaseService)
 local FarmAnimalService = require(script.Parent.FarmAnimalService)
+local LeadService = require(script.Parent.LeadService)
 local LevelService = require(script.Parent.LevelService)
 local MineService = require(script.Parent.MineService)
 local Net = require(script.Parent.Net)
@@ -386,6 +392,46 @@ local function buryMine(player: any)
 end
 
 -------------------------------------------------------------------------------
+-- Saves
+-------------------------------------------------------------------------------
+local function listSaves(player: any)
+	if not PlayerData.keepsSaves() then
+		return Net.fail("Nothing is saved here, so there are no other saves.")
+	end
+	local saves, current = PlayerData.listSaves(player)
+	if not saves then
+		return Net.fail("Your saves couldn't be read. Try again in a moment.")
+	end
+	return { ok = true, noStateChange = true, saves = saves, current = current }
+end
+
+local function useSave(player: any, payload: any)
+	local slot = Net.check.int(payload.slot, 1, PlayerData.SAVES)
+	if not slot or (payload.fresh ~= nil and type(payload.fresh) ~= "boolean") then
+		return Net.fail("Bad request.")
+	elseif player:GetAttribute("MovingOn") then
+		return Net.fail("You're already on your way.")
+	elseif player:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) == true then
+		return Net.fail("Finish your training first!")
+	elseif player:GetAttribute(Trading.ATTRIBUTE) then
+		return Net.fail("Finish your trade first.")
+	end
+	local blocked = TravelService.blocked(player)
+	if blocked then
+		return Net.fail(blocked)
+	end
+	LeadService.bringHome(player) -- the animal on their lasso belongs to the farm they leave
+	player:SetAttribute("MovingOn", true) -- covers their screen
+	local why = PlayerData.useSave(player, slot, payload.fresh == true)
+	if why then
+		player:SetAttribute("MovingOn", nil)
+		return Net.fail(why)
+	end
+	task.spawn(RestartService.rejoin, player, string.format("Save %d is ready. Join again to play it!", slot))
+	return { ok = true, noStateChange = true }
+end
+
+-------------------------------------------------------------------------------
 -- To another player
 -------------------------------------------------------------------------------
 local BESIDE = 5 -- studs from them, more when they ride
@@ -672,6 +718,8 @@ function AdminService.start()
 	register("AdminReplayTutorial", replayTutorial)
 	register("AdminBuryMine", buryMine)
 	register("AdminRestart", restart)
+	register("AdminListSaves", listSaves)
+	register("AdminUseSave", useSave)
 	Net.addStateProvider(function(player, state)
 		state.isAdmin = AdminList.isAdmin(player)
 		state.adminPanel = AdminList.isListed(player)

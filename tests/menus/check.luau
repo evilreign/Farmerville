@@ -1118,6 +1118,53 @@ end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")
 do
+	-- The saves: the one you play, one with a farm in it and three empty ones
+	local page = find(admin, "Page6")
+	local function press(row: string, name: string)
+		fire(find(find(page, row), name), "Activated")
+	end
+	local function answer(name: string)
+		fire(find(playerGui.FV_Windows, name), "Activated")
+	end
+	answers.AdminListSaves = { ok = true, current = 1, saves = { { used = true, coins = 1284500, animals = 143, rebirths = 12, land = 5 }, { used = true, coins = 50, animals = 1, rebirths = 0, land = 1 }, { used = false }, { used = false }, { used = false } } }
+	answers.AdminUseSave = { ok = true }
+	for name, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
+		on(screen)
+		fire(admin.Root, ".AbsoluteSize")
+		fire(find(admin, "Tab6"), "Activated")
+		look("admin_saves_" .. name, screen, { "FV_Admin" })
+	end
+	on(PC)
+	fire(admin.Root, ".AbsoluteSize")
+	check("admin saves: only a save that isn't the first and isn't empty can be started over", find(find(page, "Save1"), "Over") == nil and find(find(page, "Save2"), "Over") ~= nil and find(find(page, "Save3"), "Over") == nil)
+	table.clear(asked)
+	press("Save1", "Play")
+	check("admin saves: the one you play does nothing", #asked == 0)
+	press("Save2", "Play")
+	look("admin_saves_play", PC, { "FV_Windows" })
+	answer("No")
+	check("admin saves: asks first", #asked == 0)
+	press("Save2", "Play")
+	answer("Yes")
+	check("admin saves: then opens it", #asked == 1 and asked[1] == "AdminUseSave" and lastArgs.slot == 2 and not lastArgs.fresh, table.concat(asked, " "))
+	press("Save3", "Play")
+	look("admin_saves_new", PC, { "FV_Windows" })
+	answer("Yes")
+	check("admin saves: an empty one too", lastArgs.slot == 3 and not lastArgs.fresh)
+	press("Save2", "Over")
+	look("admin_saves_over", PC, { "FV_Windows" })
+	table.clear(asked)
+	answer("No")
+	check("admin saves: starting over asks first", #asked == 0)
+	press("Save2", "Over")
+	answer("Yes")
+	check("admin saves: and then does it", #asked == 1 and lastArgs.slot == 2 and lastArgs.fresh == true)
+	answers.AdminListSaves = { ok = false, error = "Your saves couldn't be read. Try again in a moment." }
+	fire(find(admin, "Tab6"), "Activated")
+	look("admin_saves_error", PC, { "FV_Admin" })
+	check("admin saves: says when they can't be read", find(page, "Save1") == nil)
+end
+do
 	-- Any animal, in any look, at exactly the size that was typed
 	local page, list = find(admin, "Page3"), find(admin, "Page5")
 	local function press(name: string, root: any?)
