@@ -772,6 +772,18 @@ return {
 		Struggle = "rbxassetid://106601513921426",
 		Walk = "rbxassetid://92907386808564",
 	},
+	Pteranodon = {
+		Blink = "rbxassetid://117712186323406",
+		Exhausted = "rbxassetid://130437312488529",
+		Flee = "rbxassetid://86049766952827",
+		Graze = "rbxassetid://121310992496610",
+		Idle = "rbxassetid://133170558470251",
+		Run = "rbxassetid://121054987239670",
+		Squint = "rbxassetid://101427629364984",
+		Startle = "rbxassetid://119837794080260",
+		Struggle = "rbxassetid://88417423507298",
+		Walk = "rbxassetid://71858817916213",
+	},
 	Pulmonoscorpius = {
 		Blink = "rbxassetid://134230004829823",
 		Exhausted = "rbxassetid://131693531840300",
