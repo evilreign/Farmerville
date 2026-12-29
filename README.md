@@ -52,7 +52,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
 | **P** | Shop (empty for now) |
-| **N**, or News beside your coins | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
+| **N**, or News above Shop | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
 | **T** | Trade with somebody in the server |
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
@@ -101,7 +101,7 @@ Players listed in `src/server/Admins.luau` get an **Admin** button in the top-ri
 - **Space units**: 1 unit = a 4 x 4 stud square, which players see as 1 Sq Ft (`Util.sqFt`, `Util.feet`). Fence pens, barn floors and barn pens all report units. A closed pen holds twice the ground in it (`FarmPens.SPACE_MULTIPLIER`), like each floor of the barn (`BarnPen.SPACE_MULTIPLIER`): 24 x 24 studs is 72 Sq Ft.
 - **Shops** (`src/shared/Config/Shops.luau`): decorations and paths (only in crates: 8 of them, restocked by chance every 10 minutes, see [docs/CRATES.md](docs/CRATES.md)), fencing (6 tiers), six water troughs with buckets and wells, Golden Grain Food Co. (six food troughs and six kinds of animal feed) and Dusty's Training Gear.
 - **Upgrades** (`docs/UPGRADES.md`): Dusty's stall in the market sells lassos and boots that make training faster, and Marina's sells buckets and wells next to the troughs. Land and barns come with rebirths, or for coins with `Progression.BY_REBIRTH = false`. The Rebirth button opens the rebirth menu.
-- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 12,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Troughs hold 200 to 8,000 and only work inside a closed fence.
+- **Water** (`src/shared/Config/Water.luau`, `src/server/Services/WaterService.luau`): hold **E** at the well beside your barn to fill your bucket (100 to 12,000; click the well to upgrade it so it fills sooner), then hold **E** at a trough to pour it in. Other players' troughs work too, to help them out. Troughs hold 200 to 8,000 and only work inside a closed fence.
 - **Food** (`docs/FEED.md`): bags of feed, Common to Mythic, are carried in your arms, torn open and poured into food troughs. Animals eat feed of their own tier or better.
 - **Levels and rebirth** (`docs/LEVELS.md`): Speed and Strength level up with XP from training, up to a limit that each rebirth raises.
 - **Trading** (`docs/TRADING.md`): two players in a server swap animals, goods and items. Both see both offers and both accept.

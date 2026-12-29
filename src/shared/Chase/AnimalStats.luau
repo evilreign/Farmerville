@@ -799,6 +799,46 @@ AnimalStats.SPECIES = {
 		},
 	},
 	-- World 2, zone 7 (Bone Canyon)
+	Velociraptor = {
+		cinematic = {
+			displayName = "Wild Velociraptor",
+			dustColor = Color3.fromRGB(202, 170, 124),
+			buck = 0.65,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Its name means swift thief",
+		},
+	},
+	Pachycephalosaurus = {
+		cinematic = {
+			displayName = "Wild Pachycephalosaurus",
+			dustColor = Color3.fromRGB(196, 160, 116),
+			buck = 0.8,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "Thick-headed, and proud of it",
+		},
+	},
+	Utahraptor = {
+		cinematic = {
+			displayName = "Wild Utahraptor",
+			dustColor = Color3.fromRGB(198, 156, 110),
+			buck = 0.8,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "The biggest raptor ever found",
+		},
+	},
+	Stegosaurus = {
+		cinematic = {
+			displayName = "Wild Stegosaurus",
+			dustColor = Color3.fromRGB(188, 152, 108),
+			buck = 0.9,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Small brain, big spikes",
+		},
+	},
 	-- World 2, zone 8 (Lava Fields)
 	FireSalamander = {
 		cinematic = {

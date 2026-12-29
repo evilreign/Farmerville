@@ -145,7 +145,8 @@ Placed fence sections run along their model's local X axis; the two ends are
 
 There are no water actions (a better well is `BuyUpgrade { id = "well", tier }`). Filling and pouring use the `WaterPrompt`
 ProximityPrompt on the barn's `WellSpot` and on each trough's Root, and the
-server (`WaterService`) moves the water while the owner holds E. Numbers are in
+server (`WaterService`) moves the water while the owner holds E. Every trough also has a
+`HelpPrompt` (attribute `Helps`), with which any other player pours their own bucket into it. Numbers are in
 `src/shared/Config/Water.luau`.
 
 - The barn's `Well` model carries `WellTier` (1 to 5).
@@ -155,7 +156,8 @@ server (`WaterService`) moves the water while the owner holds E. Numbers are in
   `CantReach`: the names of those animals, or "" outside any fence.
 - The Player carries `BucketWater` and `BucketCapacity` (0 until the bucket is out).
 - Prompts are tagged `FV_WaterPrompt` with `OwnerUserId`; the client hides
-  everyone else's.
+  everyone else's, and its own `HelpPrompt`s. It also sets the hold time of a `HelpPrompt`, and
+  whether it shows, by the helper's bucket.
 - Server code takes water with `WaterService.troughs(player)` and
   `WaterService.drink(player, uid, amount)`.
 - Storing a trough throws away the water in it.

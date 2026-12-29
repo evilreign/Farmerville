@@ -1462,7 +1462,7 @@ do
 	State.current.levels = { speed = level, strength = level }
 	State.current.rebirth = { count = 2, ready = false }
 	State.current.isStudio = false
-	for name, screen in { hud = PC, hud_phone = PHONE, hud_upright_phone = UPRIGHT } do
+	for name, screen in { hud = PC, hud_phone = PHONE, hud_small_phone = SMALL, hud_upright_phone = UPRIGHT } do
 		on(screen)
 		local old = playerGui:FindFirstChild("FV_Hud")
 		if old then
@@ -1752,8 +1752,12 @@ do
 		return playerGui
 	end
 	services.ProximityPromptService.PromptShown, services.ProximityPromptService.PromptHidden = signal("PromptShown"), signal("PromptHidden")
+	services.ProximityPromptService.PromptButtonHoldBegan, services.ProximityPromptService.PromptButtonHoldEnded = signal("HoldBegan"), signal("HoldEnded")
 	services.CollectionService.GetInstanceAddedSignal = function()
 		return signal("Tagged")
+	end
+	services.CollectionService.GetInstanceRemovedSignal = function()
+		return signal("Untagged")
 	end
 	camera.WorldToViewportPoint = function()
 		return Vector3.new(700, 300, 20)
@@ -1855,9 +1859,6 @@ do
 		part.Name, part.Position, part.Parent = "Root", Vector3.new(x * 10, 0, 0), blocked
 		blocked.PrimaryPart = part
 		blocked:AddTag(tag)
-	end
-	services.CollectionService.GetInstanceRemovedSignal = function()
-		return signal("Untagged")
 	end
 	services.CollectionService.GetTagged = function()
 		return { near, far }

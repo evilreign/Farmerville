@@ -122,7 +122,7 @@ Worlds.LIST = {
 			{ id = 4, name = "Zone 4", price = 120000000, open = true, blurb = "Glowcap Forest" },
 			{ id = 5, name = "Zone 5", price = 300000000, open = true, blurb = "Crystal Caverns" },
 			{ id = 6, name = "Zone 6", price = 600000000, open = true, blurb = "Frozen Vault" },
-			{ id = 7, name = "Zone 7", price = 1300000000, open = false, blurb = "Bone Canyon" },
+			{ id = 7, name = "Zone 7", price = 1300000000, open = true, blurb = "Bone Canyon" },
 			{ id = 8, name = "Zone 8", price = 2600000000, open = true, blurb = "Lava Fields" },
 			{ id = 9, name = "Zone 9", price = 6000000000, open = true, blurb = "Golden City" },
 		},

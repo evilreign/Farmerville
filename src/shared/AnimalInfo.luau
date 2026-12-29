@@ -711,6 +711,38 @@ AnimalInfo.SPECIES = {
 		growSeconds = 1185,
 	},
 	-- World 2, zone 7 (Bone Canyon)
+	Velociraptor = {
+		space = 18,
+		maxWater = 90,
+		maxFood = 100,
+		waterPerHour = 26,
+		foodPerHour = 20,
+		growSeconds = 1200,
+	},
+	Pachycephalosaurus = {
+		space = 34,
+		maxWater = 160,
+		maxFood = 175,
+		waterPerHour = 44,
+		foodPerHour = 35,
+		growSeconds = 1230,
+	},
+	Utahraptor = {
+		space = 40,
+		maxWater = 185,
+		maxFood = 205,
+		waterPerHour = 50,
+		foodPerHour = 41,
+		growSeconds = 1245,
+	},
+	Stegosaurus = {
+		space = 48,
+		maxWater = 230,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1260,
+	},
 	-- World 2, zone 8 (Lava Fields)
 	FireSalamander = {
 		space = 26,
