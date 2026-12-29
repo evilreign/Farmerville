@@ -109,9 +109,9 @@ Worlds.LIST = {
 		id = 2,
 		name = "World 2 Agartha",
 		subtitle = "Inner Earth",
-		theme = "Unexplored",
-		blurb = "Nobody has mapped this one yet.",
-		open = false,
+		theme = "Caves",
+		blurb = "A lost mine deep under the earth, with animals nobody has seen for ages.",
+		open = true,
 		color = Color3.fromRGB(232, 140, 72),
 		zones = {
 			-- One animal earns back the way to its zone in about 15 minutes, rebirth bonus included (docs/ORDERS.md).

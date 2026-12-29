@@ -179,55 +179,88 @@ def masonry(s, x0, x1, top, gap=lambda z: 0.0, d=8.0, H=5.0, yaw=0.0):
 # The wall
 # ---------------------------------------------------------------------------
 
+OPEN_HALF, OPEN_SPRING = 13.0, 12.0                          # the way through, which stays clear: 26 studs wide, 25 high in the middle
+
+
+def crack(kit, pts, w, y=-4.75):
+    """A long crack in the wall's face, wide at the hole and running out to nothing."""
+    n = len(pts) - 1
+    p = [V(x, 0, z) for x, z in pts]
+    sides = []
+    for i, q in enumerate(p):
+        d = (p[min(i + 1, n)] - p[max(i - 1, 0)]).normalized()
+        o = V(-d.z, 0, d.x) * (w * (1 - i / n) ** 0.8 / 2 + 0.03)
+        sides.append((q + o, q - o))
+    for (a, b), (c, d) in zip(sides, sides[1:]):
+        kit.prism([(v.x, v.z) for v in (a, b, d, c)], y, -3.6, "break_glow", axis="Y")
+
+
 def breach(s):
-    """The landmark: the old wall with the hole the miners blew in it, shored up with timber."""
+    """The landmark: the old wall and the ragged hole the miners blew in it. It is narrow and deep, so the lost world shows only as a
+    bright green light until you squeeze through; pale raw stone all round it and glowing cracks in the wall point to it from afar."""
     k, rng = s.k, s.rng
     top = lambda x: 46 - 0.0035 * x * x - (5 if x > 27 else 0) - (4 if -20 < x < -9 else 0)
-    gap = lambda z: 27.0 * math.sqrt(max(0.0, 1 - max(0, (z - 13) / 20.5) ** 2))
+    gap = lambda z: 15.0 * math.sqrt(max(0.0, 1 - (max(0, z - OPEN_SPRING) / 15.5) ** 2))
     masonry(s, -42, 42, top, gap)
-    for i in range(10):                                      # the torn edge: raw chunks still stuck in it
-        a = math.pi * (i + 0.5) / 10
-        z = 13 + 20.5 * math.sin(a) if 0.1 < a < 3.04 else 6
-        x = -math.cos(a) * 29.6
-        r = rng.uniform(5.2, 7.0)
-        rock(s, (r * 1.15, 7.0, r), (x, 0, z - r * 0.25), "break_rock_bare" if i % 3 else "break_fresh", tilt=0.0, bevel=0.10)
-    for e in (-1, 1):
-        rock(s, (8.4, 10.5, 9.0), (e * 31.6, 0, 0), "break_rock_bare", yaw=0.0, bevel=0.10)
-        rock(s, (6.4, 9.0, 6.6), (e * 30.4, 0.4, 8.0), "break_rock_bare", bevel=0.10)
+    # the torn edge, three rows deep: raw pale chunks where it broke, bare rock behind
+    H, S = OPEN_HALF, OPEN_SPRING
+    for y, out, n, size, keys in ((-6.4, 2.2, 9, 5.4, ("break_fresh", "break_fresh", "break_rock_bare")), (0.5, 1.4, 8, 6.4, ("break_rock_bare",)), (7.0, 2.4, 9, 5.8, ("break_rock_bare", "break_rock"))):
+        for i in range(n):
+            a = math.pi * (i + 0.5 + rng.uniform(-0.12, 0.12)) / n
+            r = size * rng.uniform(0.82, 1.2)
+            q = H + out + rng.uniform(-0.3, 1.4)
+            rock(s, (r * 1.1, 7.6, r), (-math.cos(a) * q, y, S + math.sin(a) * q - r / 2), keys[i % len(keys)], bevel=0.08)
+        for e in (-1, 1):
+            z = 0.0
+            for h in (7.2, 6.0):
+                w = rng.uniform(5.6, 7.0)
+                rock(s, (w, 8.0, h), (e * (H + w / 2 + rng.uniform(0.0, 0.7)), y, z), keys[(e > 0) + (z > 0)] if len(keys) > 2 else keys[0], yaw=0.0, bevel=0.09)
+                z += h - 0.8
+    for v in k.bm.verts:                                      # nothing reaches into the way through
+        c = v.co
+        r = math.hypot(c.x, max(c.z - S, 0.0))
+        if r < H:
+            q = H / max(r, 1e-3)
+            c.x *= q
+            c.z = S + (c.z - S) * q if c.z > S else c.z
+    # the cracks: the light of the lost world shines through them
+    g = s.part("GlowGreen")
+    for pts, w in (([(-15.5, 15.5), (-19.0, 18.6), (-20.6, 22.8), (-25.4, 25.6), (-27.0, 31.0)], 1.5), ([(-10.5, 24.6), (-12.6, 28.6), (-11.4, 32.0), (-14.8, 37.0)], 1.3),
+                   ([(-1.6, 28.4), (-3.4, 31.0), (-2.2, 34.0)], 1.0), ([(9.4, 25.4), (12.8, 28.8), (12.0, 33.0), (17.4, 38.0)], 1.4), ([(15.4, 16.6), (19.4, 18.4), (21.0, 23.4), (25.8, 26.6), (26.4, 32.6)], 1.5),
+                   ([(-18.6, 8.6), (-22.0, 10.8), (-25.6, 9.6), (-29.6, 12.2)], 1.1), ([(18.8, 7.6), (22.4, 9.0), (25.6, 12.4), (30.2, 12.0)], 1.1)):
+        crack(g, pts, w)
     # the carvings: a hunter on the left, a horned one on the right, both looking at the opening
     for e, animal, key, u in ((-1, THEROPOD, "break_red", 1.25), (1, CERATOPS, "break_teal", 1.32)):
         k.box((13.2, 1.2, 11.2), (e * 35.2, -4.2, 21.4), "break_panel", 0.25)
         for z in (15.5, 27.3):
             k.box((14.2, 1.7, 0.95), (e * 35.2, -4.3, z), "break_gold", 0.2)
         carving(k, animal, (e * 35.2, -4.8, 17.4), u, key, flip=e)
-    M = Matrix.Translation((0, -4.3, 40.2))                    # the sun over the way in
+    M = Matrix.Translation((0, -4.3, 39.4))                    # the sun over the way in
     k.lathe([(3.3, 0), (3.1, 0.6), (2.4, 0.95), (0, 1.1)], 20, "break_gold", M=M @ FRONT)
     for i in range(12):
         a = TAU * i / 12
         d, o, L = V(math.cos(a), 0, math.sin(a)), V(-math.sin(a), 0, math.cos(a)), (5.5 if i % 2 else 6.3) * (0.8 if abs(math.sin(a)) > 0.8 else 1)
         q = [d * 3.7 + o * 0.62, d * 3.7 - o * 0.62, d * L]
         k.prism([(p.x, p.z) for p in q], -0.6, 0.2, "break_red" if i % 2 else "break_gold", axis="Y", M=M)
-    # timber shoring, front and back
-    for y in (-6.0, 6.0):
-        for e in (-1, 1):
-            k.beam((e * 25.0, y, 0), (e * 24.2, y, 30.2), 1.7, 1.7, (0, -1, 0), "break_timber_v", 0.16)
-            k.beam((e * 24.2, y, 21.0), (e * 15.6, y, 29.6), 1.15, 1.2, (0, -1, 0), "break_timber", 0.1)
-            k.box((3.4, 3.0, 1.1), (e * 25.0, y, 0.55), "break_iron", 0.15)
-            k.box((2.2, 2.2, 1.3), (e * 24.2, y, 28.4), "break_iron", 0.12)
-            k.beam((e * 25.2, y * 1.02, 4.5), (e * 33.4, y * 1.25, 0.2), 0.9, 0.9, (0, -1, 0), "break_timber", 0.08)
-        k.beam((-27.4, y, 31.0), (27.4, y, 31.0), 1.9, 1.9, (0, -1, 0), "break_timber", 0.16)
-    for x in (-18, -6, 6, 18):
-        k.beam((x, -7.2, 32.3), (x, 7.2, 32.3), 1.0, 0.7, (0, 0, 1), "break_timber", 0.08)
-    for x in (-19.5, 19.5):
-        lantern(s, x, -6.0, 24.2, 1.05, 3.0)
-    for x, y, r in ((-37, -8.2, 5.0), (-31.4, -9.6, 3.4), (36, -8.6, 5.4), (30.6, -9.4, 3.0), (40.4, -7.6, 3.6), (-35, 8.0, 4.8), (34, 8.4, 5.0), (-29.6, 8.2, 3.0)):
+    # props the miners set against the loose wall, with a lantern on each side of the hole
+    for e in (-1, 1):
+        k.beam((e * 22.6, -14.6, 0.0), (e * 21.0, -4.6, 19.0), 1.6, 1.6, (1, 0, 0), "break_timber_v", 0.16)
+        k.beam((e * 29.0, -13.0, 0.0), (e * 27.6, -4.6, 13.4), 1.3, 1.3, (1, 0, 0), "break_timber_v", 0.14)
+        k.beam((e * 18.6, -4.9, 19.6), (e * 30.0, -4.9, 13.2), 1.7, 1.2, (0, -1, 0), "break_timber", 0.14)
+        k.box((3.2, 3.6, 1.0), (e * 22.6, -14.4, 0.5), "break_iron", 0.15)
+        k.beam((e * 21.6, -8.6, 13.0), (e * 18.6, -11.4, 13.4), 0.8, 0.8, (0, 0, 1), "break_timber", 0.08)
+        lantern(s, e * 18.8, -11.2, 8.6, 1.05, 1.4)
+    # what the blast threw out into the mine: a fan of raw blocks on both sides, clear of the trail
+    for x, y, w, d, h, a, t, key in ((-19.4, -13.2, 5.8, 4.4, 4.2, 0.5, 0.12, "break_fresh"), (18.2, -14.6, 5.2, 4.2, 4.0, -0.4, -0.10, "break_fresh"), (-26.0, -18.4, 4.4, 3.8, 3.4, 1.0, 0.2, "break_block"),
+                                     (25.8, -18.0, 4.8, 3.8, 3.6, 0.7, -0.16, "break_block"), (33.2, -11.8, 6.0, 4.2, 4.0, -0.5, 0.09, "break_block"), (-34.0, -11.2, 6.2, 4.2, 4.0, 0.4, 0.09, "break_block_b")):
+        k.box((w, d, h), (0, 0, 0), key, 0.3, M=Matrix.Translation((x, y, h * 0.47)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(t, 4, "Y"))
+    for x, y, r in ((-37, -8.2, 5.0), (37, -8.6, 5.4), (-15.8, -17.2, 2.8), (15.2, -19.0, 2.4), (-35, 8.0, 4.8), (34, 8.4, 5.0), (-24.6, 9.2, 5.0), (25.2, 9.0, 4.6)):
         rock(s, (r * 1.3, r * 1.1, r * 0.72), (x, y, 0), "break_rock")
-    for x, y, a in ((-33.6, -11.6, 0.4), (32.6, -12.2, -0.5)):    # whole blocks that fell out
-        k.box((6.4, 4.2, 4.0), (0, 0, 0), "break_block", 0.34, M=Matrix.Translation((x, y, 1.9)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(0.09, 4, "Y"))
-    for x, y, z, L in ((-38, -0.5, 40, 5.2), (-26, 0.5, 44, 4.6), (12, 0, 45, 5.0), (24, 1, 44, 4.4), (38, -0.5, 35.4, 5.2), (-40, 9.0, 0.1, 5.0), (39, 10.0, 0.1, 5.2), (-27.4, 12.0, 0.1, 4.0), (28.4, 11.6, 0.1, 4.2)):
+    for x, y, z, L in ((-38, -0.5, 40, 5.2), (-26, 0.5, 44, 4.6), (12, 0, 45, 5.0), (24, 1, 44, 4.4), (38, -0.5, 35.4, 5.2), (-40, 9.0, 0.1, 5.0), (39, 10.0, 0.1, 5.2),
+                       (-17.4, 12.0, 0.1, 5.4), (17.8, 12.2, 0.1, 5.6), (-16.8, -10.6, 12.6, 3.8), (16.2, -10.4, 13.4, 3.8), (-15.4, -14.6, 0.1, 3.8), (15.0, -15.4, 0.1, 3.6)):   # green finds its way out through the hole
         fern(s, (x, y, z), 9, L, L * 0.42, inner=4)
-    for x, z, L in ((-29.5, 41.0, 8.0), (29.8, 38.0, 8.6), (-40.0, 34.0, 7.0)):
-        s.hang(x, -4.6, z, L, 4.6)
+    for x, y, z, L in ((-29.5, -4.6, 41.0, 8.0), (29.8, -4.6, 38.0, 8.6), (-40.0, -4.6, 34.0, 7.0), (-9.6, -9.6, 25.0, 6.4), (8.6, -9.8, 25.4, 5.4), (0.6, 10.2, 28.6, 5.0)):
+        s.hang(x, y, z, L, 4.6)
 
 
 def wall_a(s):

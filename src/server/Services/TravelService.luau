@@ -32,6 +32,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Ground = require(Shared.Util.Ground)
+local Sitting = require(Shared.Util.Sitting)
 local WorldLayout = require(Config.WorldLayout)
 local Worlds = require(Config.Worlds)
 
@@ -219,7 +220,7 @@ function TravelService.travel(player: any, worldId: number, to: CFrame?): (boole
 	TravelService.leaving(player, worldId)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.Sit = false
+		Sitting.standUp(humanoid)
 	end
 	character:PivotTo(Ground.characterCFrame(character, arrival.Position, arrival.LookVector))
 	return true, nil

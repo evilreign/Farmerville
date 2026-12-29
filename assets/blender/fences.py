@@ -45,11 +45,11 @@ U.NEW_CELLS = {  # market cell to replace -> (name, painter, params)
     "bricks": ("mortar", MT.cell_grad, (132, 124, 116)),
 }
 
-HEIGHT = [5, 5, 6, 7, 8, 9]  # Catalog.luau
+HEIGHT = [5, 5, 6, 7, 8, 9, 9, 10, 10]  # Catalog.luau; tiers 7 to 9 are in fences_w2.py
 PANELS = [2.0, 2.8, 4.0, 5.66, 6.7, 8.0]
 GATES = [4.0, 5.66, 8.0]
-INSET = [0.2, 0.2, 0.45, 0.42, 0.36, 0.3]  # panel ends, from the middle of the post
-HINGE = [0.44, 0.38, 0.66, 0.64, 0.64, 0.64]  # leaf's hinge, from the middle of the post
+INSET = [0.2, 0.2, 0.45, 0.42, 0.36, 0.3, 0.3, 0.42, 0.45]  # panel ends, from the middle of the post
+HINGE = [0.44, 0.38, 0.66, 0.64, 0.64, 0.64, 0.6, 0.66, 0.66]  # leaf's hinge, from the middle of the post
 CLEAR = 0.25  # under a gate
 
 
@@ -509,32 +509,38 @@ def gate(tier, L):
     return make
 
 
+def models_for(tiers):
+    for i in tiers:
+        U.MODELS["Fence_T%d_Post" % (i + 1)] = POSTS[i]
+        for k, L in enumerate(PANELS):
+            U.MODELS["Fence_T%d_Panel%d" % (i + 1, k + 1)] = lambda i=i, L=L: PANEL[i](L)
+        for k, L in enumerate(GATES):
+            U.MODELS["Fence_T%d_Gate%d" % (i + 1, k + 1)] = gate(i, L)
+
+
 U.MODELS = {}
-for i in range(6):
-    U.MODELS["Fence_T%d_Post" % (i + 1)] = POSTS[i]
-    for k, L in enumerate(PANELS):
-        U.MODELS["Fence_T%d_Panel%d" % (i + 1, k + 1)] = lambda i=i, L=L: PANEL[i](L)
-    for k, L in enumerate(GATES):
-        U.MODELS["Fence_T%d_Gate%d" % (i + 1, k + 1)] = gate(i, L)
+models_for(range(6))
+PACKS = [os.path.join(K.ROOT, "Shops", name) for name in ("FarmPack_Fences.glb", "FarmPack_FencesW2.glb")]
 
 
 def write_shapes():
     """The size and middle of every mesh, in the game's axes (X along the fence, Y up)."""
     import json
-    d = open(U.OUT, "rb").read()
-    js = json.loads(d[20:20 + int.from_bytes(d[12:16], "little")])
     models = {}
-    for n in js["nodes"]:
-        name, part = n["name"].split("__")
-        acc = js["accessors"][js["meshes"][n["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
-        lo, hi = acc["min"], acc["max"]  # the row offset is on the node, so these are the model's own
-        models.setdefault(name, {})[part] = [(a + b) / 2 for a, b in zip(lo, hi)] + [b - a for a, b in zip(lo, hi)]
+    for pack in PACKS:
+        d = open(pack, "rb").read()
+        js = json.loads(d[20:20 + int.from_bytes(d[12:16], "little")])
+        for n in js["nodes"]:
+            name, part = n["name"].split("__")
+            acc = js["accessors"][js["meshes"][n["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
+            lo, hi = acc["min"], acc["max"]  # the row offset is on the node, so these are the model's own
+            models.setdefault(name, {})[part] = [(a + b) / 2 for a, b in zip(lo, hi)] + [b - a for a, b in zip(lo, hi)]
 
     def num(v):
         return ("%.3f" % v).rstrip("0").rstrip(".").replace("-0", "0") if abs(v) < 5e-4 else ("%.3f" % v).rstrip("0").rstrip(".")
 
-    out = ["--!strict", "-- Written by assets/blender/fences.py. Don't edit by hand.",
-           "-- Every mesh in FarmPack_Fences: { middle x, y, z, size x, y, z } in studs, with X", "-- along the section, the ground at Y = 0 and the section's middle at X = 0.", "return {",
+    out = ["--!strict", "-- Written by assets/blender/fences.py and fences_w2.py. Don't edit by hand.",
+           "-- Every mesh in FarmPack_Fences and FarmPack_FencesW2: { middle x, y, z, size x, y, z } in studs, with X", "-- along the section, the ground at Y = 0 and the section's middle at X = 0.", "return {",
            "\tPANELS = { %s }," % ", ".join("%g" % v for v in PANELS), "\tGATES = { %s }," % ", ".join("%g" % v for v in GATES),
            "\tINSET = { %s }, -- a panel's ends, from the middle of the post" % ", ".join("%g" % v for v in INSET),
            "\tHINGE = { %s }, -- a leaf's hinge, from the middle of the post" % ", ".join("%g" % v for v in HINGE),
@@ -592,7 +598,21 @@ def layout(kind, place):
                 put("Fence_T%d_Panel6" % t, R @ M(8 * i + 4))
         put("Fence_T%d_Post" % t, R @ M(8 * n, s=0.97))  # slimmer, as in the game
 
-    if kind == "gates":
+    new = [t for t in range(7, 10) if "Fence_T%d_Post" % t in parts]
+    if new and kind == "gates":
+        for k, t in enumerate(new):
+            run(t, -27.5 + 19.5 * k, 0, 0, 2, 0, 0)
+    elif new and kind == "close":
+        for k, t in enumerate(new):
+            run(t, -14.6 + 10.6 * k, 0, 0, 1, None)
+    elif new:
+        for k, t in enumerate(new):
+            x, y = -29 + 21 * k, -4
+            run(t, x, y, 0, 2, 0, 75)
+            run(t, x + 16, y, 90, 2, None, 0, False)
+            run(t, x, y + 16, 0, 2, None)
+            run(t, x, y, 90, 2, None, 0, False)
+    elif kind == "gates":
         for t in range(1, 7):
             run(t, -25 + 26 * ((t - 1) % 2), 12 - 12 * ((t - 1) // 2), 0, 3, 1)
     elif kind in ("close_a", "close_b"):
@@ -613,6 +633,22 @@ def look(o):
     """Neon and glass, roughly as the game shows them."""
     import bpy
     part = o.name.split("__")[1]
+    for kind, rgb in {"GlowTeal": (70, 255, 214), "GlowAmber": (255, 150, 40), "GlowFire": (255, 92, 30), "GemAmber": (255, 140, 30), "GemRuby": (255, 50, 40)}.items():
+        if kind in part:
+            m = _looks.get(kind)
+            if not m:
+                m = _looks[kind] = bpy.data.materials.new(kind)
+                m.use_nodes = True
+                b = m.node_tree.nodes["Principled BSDF"]
+                b.inputs["Base Color"].default_value = b.inputs["Emission Color"].default_value = U.srgb(rgb)
+                b.inputs["Emission Strength"].default_value = 1.6 if "Glow" in kind else 0.35
+                b.inputs["Roughness"].default_value = 0.1
+                if "Gem" in kind:
+                    b.inputs["Alpha"].default_value = 0.8
+            o.data = o.data.copy()
+            o.data.materials.clear()
+            o.data.materials.append(m)
+            return
     colour = (150, 110, 255) if "Glow" in part else None
     if "GlowCyan" in part:
         colour = (90, 225, 255)

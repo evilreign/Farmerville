@@ -12,12 +12,14 @@ from world2_deep_common import *
 ICE = dict(c0=(84, 150, 212), c1=(152, 208, 242), c2=(240, 252, 255), z0=0.0, tone=0.42)
 ROCK = dict(c0=(96, 116, 166), c1=(180, 200, 230), band=(122, 134, 188), pale=(214, 230, 246), top=(240, 248, 255))
 B.PAINTS.update({
+    "fr_throat": ("throat", dict(y0=-7.0, y1=-3.6, c0=(84, 104, 154), c1=(136, 158, 200))),
     "fr_rock": ("strata", dict(**ROCK, moss=0.60)), "fr_bare": ("strata", dict(**ROCK, moss=1.9)),
     "fr_shard": ("facet", dict(**ICE, z1=24.0)), "fr_shard_deep": ("facet", dict(ICE, c0=(74, 118, 200), c1=(132, 178, 236), z1=24.0)),
 })
+B.FINISH["fr_throat"] = B.FINISH["throat"]
 for _k in ("fr_shard", "fr_shard_deep"):
     B.FINISH[_k] = dict(ao_amt=0.25, edge_amt=0.4, edge_r=0.2)
-FROSTED = {"dk_rock": "fr_rock", "dk_bare": "fr_bare", "dk_frost": "fr_rock", "dk_moss": "frost_snow", "deep_snow": "frost_snow",
+FROSTED = {"dk_throat": "fr_throat", "dk_rock": "fr_rock", "dk_bare": "fr_bare", "dk_frost": "fr_rock", "dk_moss": "frost_snow", "deep_snow": "frost_snow",
            "dk_gemviolet": "fr_shard_deep", "dk_gemcyan": "fr_shard", "deep_pink": "fr_shard"}
 
 
@@ -40,7 +42,7 @@ def bank(s, items, tris=420):
 
 def mouth_a(s):
     """A tunnel between great leaning blades of ice."""
-    H, S = JP.tunnel(s, "deep_a")
+    H, S = JP.tunnel(s, "deep_a", "dk_throat")
     lo, hi = D.mound(s, H, S)
     D.drape(s, lo, 0.8, 1.7)
     D.drape(s, hi, 0.9, 1.9)
@@ -57,7 +59,7 @@ def mouth_a(s):
 
 def mouth_b(s):
     """A tunnel under a frozen spring: ice that ran over the arch and down both sides, under a thick quilt of snow."""
-    H, S = JP.tunnel(s, "deep_b")
+    H, S = JP.tunnel(s, "deep_b", "dk_throat")
     lo, hi = D.mound(s, H, S)
     D.drape(s, hi, 0.9, 1.7, tongues=2)
 

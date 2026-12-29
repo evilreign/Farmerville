@@ -50,10 +50,10 @@ end
 
 -- Each species' rarity, by the zone it is caught in: a new one every two zones. It decides
 -- both the plainest feed it eats and the plainest fence that holds it (Catalog.fenceFor).
--- Zones 10 to 18 are World 2's; from 11 on they all have the best rarity there is.
-local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6 }
+-- Zones 10 to 18 are World 2's. The best feed is Mythic, and every animal past that eats it too.
+local ZONE_TIERS = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9 }
 local open = OpenZones.of(Animals.ZONES)
-local topTier = 1 -- the best feed any animal needs that players can get to
+local topTier = 1 -- the rarest animals that players can get to
 local tierOf: { [string]: number } = {}
 for zone, list in Animals.ZONES do
 	for _, species in list do
@@ -95,7 +95,7 @@ end
 -- tier below. `units` is what one bag holds.
 export type Bag = {
 	id: string,
-	tier: number, -- the rarity's order: 1 Common .. 6 Mythic
+	tier: number, -- the rarity's order: 1 Common .. 6 Mythic, the last one with a feed of its own
 	rarity: string,
 	name: string,
 	price: number,
@@ -136,21 +136,27 @@ for tier, b in bags do
 	Feed.BAGS_BY_ID[bag.id] = bag
 end
 
+-- How rare an animal is: 1 Common .. 9 Divine. Its fence goes by this (Catalog.fenceFor).
 function Feed.tierOfSpecies(species: string): number
 	return tierOf[species] or 1
 end
 
--- The rarity of an animal, by name: "Common" .. "Mythic".
-function Feed.rarityOfSpecies(species: string): string
-	return Feed.BAGS[Feed.tierOfSpecies(species)].rarity
+-- The plainest feed it eats: of its own rarity, or the best there is.
+function Feed.feedTierOfSpecies(species: string): number
+	return math.min(Feed.tierOfSpecies(species), #Feed.BAGS)
 end
 
--- Is there an animal yet that needs feed this good? If not, its card in the shop says so.
+-- The rarity of an animal, by name: "Common" .. "Divine".
+function Feed.rarityOfSpecies(species: string): string
+	return Rarity.LIST[Feed.tierOfSpecies(species)].name
+end
+
+-- Is there an animal yet that needs a feed or fence this good? If not, its card in the shop says so.
 function Feed.isNeeded(tier: number): boolean
 	return tier <= topTier
 end
 
--- The last zone whose animals a bag of this tier feeds. It feeds every zone before it too.
+-- The last zone whose animals are of this rarity or a plainer one. A fence of this tier holds them.
 function Feed.lastZone(tier: number): number
 	local last = 1
 	for zone in open do
@@ -159,6 +165,11 @@ function Feed.lastZone(tier: number): number
 		end
 	end
 	return last
+end
+
+-- The last zone whose animals a bag of this tier feeds. It feeds every zone before it too.
+function Feed.lastFedZone(tier: number): number
+	return Feed.lastZone(if tier >= #Feed.BAGS then #Rarity.LIST else tier)
 end
 
 Feed.TROUGH_REACH = Water.TROUGH_REACH

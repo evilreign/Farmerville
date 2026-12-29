@@ -59,7 +59,7 @@ return {
 	Garden_Sundial_Idle = 72987575451215,
 	Garden_Greenhouse_Idle = 93528120984719,
 	Garden_Shed_Idle = 92083428461273,
-	Garden_Maple_Idle = 129815272658128,
+	Garden_Maple_Idle = 106897875963895,
 	Garden_Spirit_Idle = 81345619373114,
 	Water_RainbowKoi_Idle = 84094439623228,
 	Water_KoiPond_Idle = 86153428119093,
