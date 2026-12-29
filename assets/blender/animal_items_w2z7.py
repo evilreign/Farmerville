@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import animal_items as A  # noqa: E402
+import animal_items_fur as F  # noqa: E402
 import animal_items_w2z2 as S  # noqa: E402
 import animal_items_w2z3 as D  # noqa: E402
 import buildings as B  # noqa: E402
@@ -34,6 +35,11 @@ smin, step, mix, cone_, oval_ = Z.smin, Z.smoothstep, Z.mix, Z.sd_roundcone, Z.s
 join, touch, flat, col = S.join, S.touch, S.flat, S.col
 
 PAINTS = {
+    "w7_orange": sol((206, 84, 30), (240, 124, 50)),
+    "w7_yellow": sol((236, 180, 34), (255, 216, 74)),
+    "w7_feather": S.hair((160, 100, 60), (204, 144, 96)),
+    "w7_feather_d": S.hair((78, 50, 38), (118, 80, 58)),
+    "w7_feather_l": S.hair((222, 210, 180), (250, 242, 220)),
     "w7_line": sol((58, 38, 30), (72, 48, 38)),
     "w7_raptoregg": ("blotch", dict(c0=(132, 200, 194), c1=(168, 222, 210), scale=1.3, at=0.5, soft=0.3)),
     "w7_domeegg": ("blotch", dict(c0=(255, 246, 226), c1=(250, 234, 206), scale=1.5, at=0.5, soft=0.3)),
@@ -161,15 +167,15 @@ def rgb8(c):
 # The five
 # ---------------------------------------------------------------------------
 
-RAPTOR = dict(hide=col(196, 150, 94), back=col(152, 104, 60), belly=col(238, 218, 178), band=col(96, 60, 36), mask=col(82, 50, 32), lid=(150, 106, 66), limb=(166, 122, 78))
+RAPTOR = dict(hide=col(190, 138, 102), back=col(150, 94, 70), belly=col(238, 218, 184), band=col(120, 68, 52), mask=col(98, 54, 44), lid=(142, 84, 66), limb=(166, 114, 86))
 
 
 # Skulls, as in the species' scripts: (a, b of the middle line, half width, height over it, depth under it, squareness)
 RAPTOR_SKULL = [(-0.06, 0.05, 0.085, 0.08, 0.1), (0.05, 0.05, 0.14, 0.115, 0.16, 2.3), (0.17, 0.045, 0.164, 0.13, 0.17, 2.5), (0.28, 0.035, 0.154, 0.13, 0.165, 2.5),
-    (0.39, 0.02, 0.12, 0.122, 0.145, 2.4), (0.48, 0.005, 0.088, 0.106, 0.125, 2.4), (0.62, 0.0, 0.07, 0.083, 0.105, 2.5), (0.78, 0.0, 0.063, 0.074, 0.09, 2.5),
-    (0.92, 0.002, 0.063, 0.09, 0.085, 2.3), (1.0, -0.005, 0.05, 0.066, 0.075), (1.045, -0.02, 0.024, 0.03, 0.042)]
-RAPTOR_JAW = [(0.06, -0.11, 0.09, 0.05, 0.06), (0.25, -0.12, 0.118, 0.06, 0.095), (0.45, -0.12, 0.092, 0.05, 0.09), (0.7, -0.105, 0.067, 0.04, 0.083),
-    (0.9, -0.09, 0.057, 0.04, 0.078), (0.98, -0.085, 0.043, 0.03, 0.062), (1.02, -0.085, 0.022, 0.02, 0.032)]
+    (0.39, 0.02, 0.135, 0.14, 0.155, 2.4), (0.48, 0.01, 0.115, 0.134, 0.145, 2.4), (0.62, 0.0, 0.1, 0.122, 0.13, 2.5), (0.78, 0.0, 0.092, 0.112, 0.115, 2.5),
+    (0.92, -0.002, 0.086, 0.106, 0.1, 2.3), (1.0, -0.01, 0.067, 0.082, 0.085), (1.045, -0.02, 0.035, 0.042, 0.05)]
+RAPTOR_JAW = [(0.06, -0.11, 0.09, 0.05, 0.06), (0.25, -0.12, 0.118, 0.06, 0.095), (0.45, -0.12, 0.108, 0.05, 0.095), (0.7, -0.11, 0.09, 0.04, 0.09),
+    (0.9, -0.1, 0.077, 0.04, 0.085), (0.98, -0.095, 0.058, 0.03, 0.07), (1.02, -0.095, 0.03, 0.02, 0.036)]
 
 
 def velociraptor_egg(k, rng):
@@ -206,7 +212,7 @@ def velociraptor_egg(k, rng):
         k_ = mix(flat(P, c["hide"]), c["back"], step(0.1, 0.95, up) * (1 - limb))
         k_ = mix(k_, c["belly"], step(-0.1, -0.7, up - 0.5 * N[:, 1] * 0 + 0.4 * N[:, 1] * (s > 3.6)) * (1 - limb))
         band = step(0.4, 0.62, 0.5 + 0.5 * np.cos(spine.far(P) * TAU / 0.3 + 2)) * step(-0.75, -0.2, up) * (s < 4.4) * (1 - limb)
-        k_ = mix(k_, c["band"], 0.95 * band)
+        k_ = mix(k_, c["band"], 0.6 * band)
         k_ = mix(k_, c["back"], 0.7 * step(0.5, 0.15, P[:, 2]))
         h = (b + 0.04) / 0.16
         f = mix(flat(P, c["hide"]), c["back"], step(0.2, 1.1, h))
@@ -214,10 +220,10 @@ def velociraptor_egg(k, rng):
         m = np.exp(-((b - 0.055 + 0.12 * np.maximum(a - 0.3, 0)) / 0.07) ** 4) * step(0.72, 0.5, a) * step(-0.12, 0.1, a)
         f = mix(f, c["mask"], 0.85 * m)
         return mix(k_, f, step(0.14, 0.02, face(H)) * step(-0.16, 0.0, a))
-    S.sculpt(k, body, (-1.35, -0.75, -0.1), (1.45, 1.85, 2.4), 0.047, paint, 0.435, lambda P: np.maximum(0.55 * step(0.1, 0.0, face(head.loc(P))), 0.3 * (spine.along(P) < 2.2)))
-    head.eyes(k, face, 0.27, 0.06, 0.112, c["lid"], (1, 0.5, 0.0), 0.2)
+    S.sculpt(k, body, (-1.35, -0.75, -0.1), (1.45, 1.85, 2.4), 0.047, paint, 0.42, lambda P: np.maximum(0.55 * step(0.1, 0.0, face(head.loc(P))), 0.3 * (spine.along(P) < 2.2)))
+    head.eyes(k, face, 0.27, 0.06, 0.112, c["lid"], (1, 0.5, 0.0), 0.2, "w7_orange")
     head.mouth(k, face, [(0.22, -0.155), (0.4, -0.15), (0.6, -0.12), (0.8, -0.092), (0.94, -0.082), (1.0, -0.08)], 0.014)
-    head.nostrils(k, face, 0.94, 0.035, 0.024)
+    head.nostrils(k, face, 0.94, 0.045, 0.024)
     for s in (-1, 1):
         w = Vector((s * 0.63, -0.4, 0.94))
         for dz, L in ((0.09, 0.22), (0.0, 0.28), (-0.09, 0.24)):  # three fingers round the egg
@@ -407,7 +413,7 @@ def pachycephalosaurus_egg(k, rng):
     A.egg(k, 1.0, "w7_domeegg", M @ Matrix.Translation((0, 0, 0.02)), 24, 14)
 
 
-UTAH = dict(hide=col(180, 96, 58), back=col(112, 54, 36), belly=col(232, 198, 156), band=col(56, 31, 26), lid=(128, 66, 44), mouth=(120, 40, 40), tongue=(206, 104, 100))
+UTAH = dict(hide=col(180, 118, 76), back=col(116, 74, 52), belly=col(236, 226, 200), band=col(58, 42, 40), snout=col(104, 114, 136), chin=col(160, 164, 170), lid=(84, 84, 96), mouth=(120, 40, 40), tongue=(206, 104, 100))
 
 
 def utahraptor_tooth(k, rng):
@@ -424,10 +430,9 @@ def utahraptor_tooth(k, rng):
     def upper(H):
         m = np.stack([np.abs(H[:, 0]), H[:, 1], H[:, 2]], 1)
         f = np.array((0.84, 1, 1))
-        d = smin(oval_(m, (0, 0.4, 0.04), (0.38, 0.5, 0.34)), cone_(m / f, (0, 0.72, 0.05), (0, 1.5, 0.03), 0.33, 0.29) * 0.86, 0.14)
-        d = smin(d, Z.sd_roundbox(m, (0, 1.56, 0.02), (0.225, 0.37, 0.28), 0.14), 0.1)
-        d = smin(d, oval_(m, (0, 1.62, 0.28), (0.12, 0.24, 0.07)), 0.08)
-        d = smin(d, cone_(m, (0.24, 0.8, 0.32), (0.14, 1.25, 0.31), 0.07, 0.04), 0.05)
+        d = smin(oval_(m, (0, 0.4, 0.04), (0.38, 0.5, 0.34)), cone_(m / f, (0, 0.72, 0.05), (0, 1.5, 0.0), 0.33, 0.24) * 0.86, 0.14)
+        d = smin(d, Z.sd_roundbox(m, (0, 1.56, -0.03), (0.205, 0.37, 0.225), 0.14), 0.1)
+        d = smin(d, cone_(m, (0.24, 0.8, 0.29), (0.14, 1.25, 0.22), 0.07, 0.04), 0.05)
         d = smin(d, cone_(m, (0.34, 0.3, 0.29), (0.28, 0.88, 0.33), 0.095, 0.075), 0.05)
         d = smin(d, cone_(m, (0.29, 0.34, -0.14), (0.19, 1.0, -0.13), 0.14, 0.1), 0.1)
         return smin(d, cone_(m, (0.17, 0.9, -0.14), (0.12, 1.75, -0.15), 0.08, 0.08), 0.06)
@@ -465,14 +470,36 @@ def utahraptor_tooth(k, rng):
         f = mix(flat(P, c["hide"]), c["back"], step(0.05, 0.32, b))
         f = mix(f, c["belly"], step(-0.22, -0.42, b))
         eye_ = np.exp(-(((a - 0.52) / 0.34) ** 2 + ((b - 0.14) / 0.12) ** 2) ** 2)
-        f = mix(f, c["band"], 0.8 * eye_)
-        f = mix(f, c["band"], 0.6 * step(0.24, 0.36, b) * step(0.3, 0.7, a) * step(1.9, 1.2, a))
+        g = mix(flat(P, c["snout"]), c["chin"], step(-0.2, -0.4, b))
+        f = mix(f, g, step(0.62, 0.86, a + 0.12 * (b < -0.2)))  # the bare, scaly snout
+        f = mix(f, c["band"], 0.75 * eye_)
         inside = (np.abs(x) < 0.17) * (a > 0.55) * np.maximum((N @ np.array(head.way(0, 0, 1)) > 0.55) * (lower(np.stack([x, a, b], 1)) < 0.03), (N @ np.array(head.way(0, 0, 1)) < -0.7) * (upper(np.stack([x, a, b], 1)) < 0.03))
         f = mix(f, np.array(c["mouth"]) / 255, inside * 1.0)
         return mix(n, f, step(0.2, 0.04, face(head.loc(P))) * step(-0.1, 0.15, a))
-    S.sculpt(k, whole, (-1.35, -1.6, -0.1), (1.4, 1.35, 2.75), 0.05, paint, 0.5, lambda P: 0.5 * step(0.1, 0.0, face(head.loc(P))))
-    head.eyes(k, lambda H: upper(H), 0.56, 0.115, 0.115, c["lid"], (1, 0.5, 0.0), 0.3)
-    head.nostrils(k, upper, 1.74, 0.13, 0.036, 1.6)
+    S.sculpt(k, whole, (-1.35, -1.6, -0.1), (1.4, 1.35, 2.75), 0.05, paint, 0.33, lambda P: 0.5 * step(0.1, 0.0, face(head.loc(P))))
+    head.eyes(k, lambda H: upper(H), 0.56, 0.115, 0.115, c["lid"], (1, 0.5, 0.0), 0.3, "w7_yellow")
+    head.nostrils(k, upper, 1.74, 0.05, 0.036, 1.6)
+    # long feathers that follow the body, brown with dark ones between, cream down the throat
+    def slope(q):
+        at = np.array(q) + np.concatenate([np.eye(3), -np.eye(3)]) * 0.03
+        g = trunk(at)
+        return Vector(g[:3] - g[3:]).normalized()
+    for row, (z, n, L) in enumerate(((1.9, 13, 0.4), (1.68, 16, 0.44), (1.45, 18, 0.46), (1.22, 19, 0.46), (1.0, 22, 0.44), (0.77, 23, 0.38))):
+        for i in range(n):
+            q = TAU * (i + 0.5 * (row % 2)) / n
+            d = Vector((math.cos(q), math.sin(q), 0))
+            p = touch(trunk, Vector((0.05, 0.28, z)) + d * 1.6, -d)
+            if float(face(head.loc(np.array(p)[None]))[0]) * head.size < 0.05 or (z < 1.5 and p.y < 0 and abs(p.x + 0.02) < 0.24):
+                continue
+            L_ = L * rng.uniform(0.92, 1.1)
+            pts, nrm = [], slope(p)
+            for t in range(5):  # down over the body, a little further off it at the tip
+                pts.append(p + nrm * (-0.03 + 0.022 * t))
+                p = p + (Vector((0, 0, -1)) + nrm * nrm.z).normalized() * L_ / 4
+                nrm = slope(p)
+                p = p - nrm * float(trunk(np.array(p)[None])[0])
+            key = "w7_feather_l" if d.y < -0.62 else "w7_feather_d" if (i * 2 + row) % 5 == 0 else "w7_feather"
+            F.blade(k, pts, 0.135, slope(pts[2]), key, 0.24, ((0, 0.6), (0.3, 1.0), (0.6, 0.95), (0.85, 0.6), (1, 0.08)))
     # the inside of the mouth, the tongue and a few strong teeth
     D.tint(k, D.tube(k, [head.out(0, a, b) for a, b in ((0.42, -0.34), (0.75, -0.42), (1.05, -0.5))], [0.13, 0.12, 0.06], 10), c["mouth"])
     D.tint(k, D.tube(k, [head.out(0, a, b) for a, b in ((0.7, -0.5), (1.0, -0.565), (1.3, -0.625), (1.5, -0.65))], [0.05, 0.062, 0.062, 0.035], 10), c["tongue"])
@@ -507,7 +534,7 @@ def utahraptor_tooth(k, rng):
         q = TAU * i / 24
         z = 1.44 - 0.12 * math.cos(q) - 0.02
         way = Vector((math.sin(q), -math.cos(q), 0))
-        cord.append(touch(trunk, Vector((0.04, 0.36, z)) + way * 1.4, -way, 0.025))
+        cord.append(touch(trunk, Vector((0.04, 0.36, z)) + way * 1.4, -way, 0.07))
     cord[0] = cord[24] = root + Vector((0, 0.0, 0.2))
     k.tube(cord[:-1], 0.036, "w7_cord", 8, closed=True)
 
@@ -591,10 +618,24 @@ MODELS = {
     "Good_PteranodonSkin": pteranodon_skin,
     "Good_VelociraptorEgg": velociraptor_egg,
 }
+MODELS = {name: F.fitted(make) for name, make in MODELS.items()}
+
+
+PLAIN_BAKE = B.bake_object
+
+
+def bake_object(o, name, size, others):
+    (F.bake_object if "lock" in o.data.attributes else PLAIN_BAKE)(o, name, size, others)
+    for extra in ("tint", D.LAYER):  # only the painting needed them
+        if extra in o.data.attributes:
+            o.data.attributes.remove(o.data.attributes[extra])
+
+
+B.bake_object = bake_object
 
 
 def main():
-    A.MODELS = MODELS
+    F.MODELS = A.MODELS = MODELS
     A.OUT_DIR = "/tmp/goods_w2z7" if A.DRAFT else A.OUT_DIR
     A.OUT = os.path.join(A.OUT_DIR, "FarmPack_GoodsW2Z7.glb")
     A.TEXTURE = "animal_items_w2z7_draft" if A.DRAFT else "animal_items_w2z7"
