@@ -12,7 +12,8 @@
 --   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
 --       before a player changes world, also by the Home and Market buttons
 --   TravelService.onTeleport(fn)   fn(player), just before any of these teleports, also one
---       within the same world (My Farm or Market from Farmerville)
+--       within the same world (My Farm or Market from Farmerville), but not for a rider there,
+--       who stays on their animal (RideService.travel)
 --   TravelService.leaving(player, toWorldId)    fires both for other teleports
 --   TravelService.addBlocker(fn)   fn(player) -> message? says why a player can't
 --       teleport now (ChaseService: in the middle of a chase)

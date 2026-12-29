@@ -692,6 +692,12 @@ function Riding.start(player: Player, taken: () -> boolean)
 		player:Move(heading.LookVector * r.pace, false)
 		oneJump(r, dt)
 	end)
+	player:GetAttributeChangedSignal(Rules.FACING):Connect(function()
+		local facing = player:GetAttribute(Rules.FACING) :: Vector2?
+		if current and current.place == 0 and facing then
+			current.yaw, current.pace = facing.X, 0
+		end
+	end)
 	RunService.Heartbeat:Connect(bobAll)
 	Players.PlayerRemoving:Connect(function(who)
 		mounts[who] = nil

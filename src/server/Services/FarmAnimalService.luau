@@ -3182,7 +3182,8 @@ function FarmAnimalService.start()
 	end)
 	table.insert(ChaseService.catchHandlers, caught)
 	LeadService.setHome(bringIn)
-	-- One out on the leash goes home when its owner teleports or respawns, also from under
+	-- One out on the leash goes home when its owner teleports or respawns (not when they ride it
+	-- to My Farm or the Market: RideService.travel), also from under
 	-- them: they are about to be put somewhere else.
 	local function endWalk(player: any)
 		RideService.getOff(player, false)
