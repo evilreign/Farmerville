@@ -41,6 +41,7 @@
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     changelogSeen = number        -- the newest version whose changes they have seen (Config/Changelog.luau)
+--     settings = { [id] = value }   -- what they changed in the settings menu (Config/Settings.luau)
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
 --                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
@@ -88,6 +89,7 @@ local Hotbar = require(Config.Hotbar)
 local Levels = require(Config.Levels)
 local Orders = require(Config.Orders)
 local Progression = require(Config.Progression)
+local Settings = require(Config.Settings)
 local Tutorial = require(Config.Tutorial)
 local Upgrades = require(Config.Upgrades)
 local Water = require(Config.Water)
@@ -221,6 +223,7 @@ function PlayerData.defaultData()
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 		changelogSeen = Changelog.LATEST, -- a new player has not missed anything
+		settings = Settings.fresh(),
 		trades = {},
 		unlocks = {},
 	}
@@ -527,6 +530,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.buildLesson = raw.buildLesson == true
 	data.changelogSeen = if finite(raw.changelogSeen) then raw.changelogSeen elseif isNew then Changelog.LATEST else 0
+	data.settings = Settings.clean(raw.settings)
 	data.trades = cleanTrades(raw.trades)
 	data.unlocks = Worlds.cleanUnlocks(raw.unlocks)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
@@ -767,6 +771,7 @@ function PlayerData.serialize(data: any)
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		changelogSeen = data.changelogSeen,
+		settings = Settings.toSave(data.settings),
 		trades = cleanTrades(data.trades),
 		unlocks = Worlds.cleanUnlocks(data.unlocks),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts

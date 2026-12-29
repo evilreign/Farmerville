@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared.Config.World1Layout)
 local SoundIds = require(Shared.Chase.SoundIds)
 local Chase = require(script.Parent.Chase.Controller)
+local SoundMix = require(script.Parent.SoundMix)
 local Training = require(script.Parent.Training.Controller)
 
 local Music = {}
@@ -40,6 +41,7 @@ local function get(name: string): Sound?
 		sound.SoundId = "rbxassetid://" .. id
 		sound.Volume = 0
 		sound.Looped = true
+		SoundMix.music(sound)
 		sound.Parent = SoundService
 		sounds[name] = sound
 	end

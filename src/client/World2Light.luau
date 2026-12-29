@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World2Layout"))
 
 local Signal = require(script.Parent.Signal)
+local SunShadows = require(script.Parent.SunShadows)
 
 local World2Light = {}
 
@@ -172,6 +173,7 @@ function World2Light.start()
 				end
 				saved = nil
 				on = false
+				SunShadows.cave(false)
 				World2Light.Left:Fire()
 			end
 			return
@@ -186,11 +188,12 @@ function World2Light.start()
 		if not saved then
 			saved = {}
 			on = true
-			keep(Lighting, { "Ambient", "OutdoorAmbient", "Brightness", "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" })
+			SunShadows.cave(true)
+			keep(Lighting, { "Ambient", "OutdoorAmbient", "Brightness", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" })
 			keep(air, { "Density", "Color", "Decay", "Haze", "Glare" })
 			keep(color, { "TintColor" })
 			keep(rays, { "Intensity" })
-			set(Lighting, { Brightness = 1.1, GlobalShadows = false, EnvironmentDiffuseScale = 0.25, EnvironmentSpecularScale = 0.25 })
+			set(Lighting, { Brightness = 1.1, EnvironmentDiffuseScale = 0.25, EnvironmentSpecularScale = 0.25 })
 			set(rays, { Intensity = 0 })
 		end
 		local look = lookAt(looks, Layout.toLocal((camera :: Camera).CFrame.Position).Z)

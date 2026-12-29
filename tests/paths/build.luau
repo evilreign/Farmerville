@@ -122,6 +122,24 @@ end
 
 
 local PathLayers = load("src/shared/PathLayers")
+local PathShape = load("src/shared/PathShape")
+-- All that is drawn of a path, in words.
+local function drawn(shape: any): string
+	local words = {}
+	for _, l in shape.lines do
+		table.insert(words, string.format("%.3f %.3f %.3f %.3f %s", l.x1, l.z1, l.x2, l.z2, l.other or ""))
+	end
+	for _, faces in { shape.faces or {}, shape.more } do
+		table.insert(words, "/")
+		for _, face in faces do
+			for _, p in face do
+				table.insert(words, string.format("%.3f %.3f", p.x, p.z))
+			end
+			table.insert(words, ";")
+		end
+	end
+	return table.concat(words, ",")
+end
 local Progression = load("src/shared/Config/Progression")
 local Catalog = load("src/shared/Config/Catalog")
 local PlotService = load("src/server/Services/PlotService")
@@ -313,6 +331,21 @@ for run = 1, 40 do
 		for uid, p in again do
 			if math.abs(p.y + p.lift - height(state, uid)) > 2e-3 then
 				bad("a loaded farm would look different")
+			end
+		end
+		-- What was kept from earlier changes gives the same picture as working it all out again.
+		if step % 4 == 0 then
+			local recs, lifts = {}, {}
+			for _, rec in state.data.items do
+				if again[rec.uid] then
+					table.insert(recs, rec)
+					table.insert(lifts, again[rec.uid].lift)
+				end
+			end
+			for i, shape in PathShape.join(recs, lifts) do
+				if drawn(shape) ~= drawn(rawget(state.models[recs[i].uid], "shape")) then
+					bad("an old outline is kept for " .. recs[i].id)
+				end
 			end
 		end
 	end

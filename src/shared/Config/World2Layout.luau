@@ -92,6 +92,7 @@ World2Layout.PORTAL_CLEAR_RADIUS = 12
 -- player gets. Whoever comes by the mine starts inside it and walks out.
 World2Layout.ENTRY = { mouth = 40, dark = 76, last = 59, halfWidth = 6, clearRadius = 18 }
 World2Layout.ENTRY_ARRIVAL_CFRAME = place(0, 53, 0, -46)
+World2Layout.ENTRY_BACK = World2Layout.toWorld(0, 4, 57) -- where the prompt is that takes them back up
 local ENTRY_ROOM, ENTRY_END = 10, 80 -- the level slot in the rock that the tunnel lies in
 
 export type Seller = { zone: number, x: number, z: number, cframe: CFrame }

@@ -40,6 +40,7 @@ local RideGates = require(script.Parent.RideGates)
 local Harvest = require(script.Parent.Harvest)
 local TouchTap = require(script.Parent.TouchTap)
 local PhoneMode = require(script.Parent.PhoneMode)
+local Settings = require(script.Parent.Settings)
 local NeedBubbles = require(script.Parent.NeedBubbles)
 local TroughSigns = require(script.Parent.TroughSigns)
 local Notifications = require(script.Parent.UI.Notifications)
@@ -56,6 +57,7 @@ local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local RebirthMenu = require(script.Parent.UI.RebirthMenu)
 local ShopMenu = require(script.Parent.UI.ShopMenu)
 local ChangelogMenu = require(script.Parent.UI.ChangelogMenu)
+local SettingsMenu = require(script.Parent.UI.SettingsMenu)
 local EmoteMenu = require(script.Parent.UI.EmoteMenu)
 local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
@@ -430,6 +432,15 @@ function App.start(player: Player?)
 			end
 			ChangelogMenu.toggle()
 		end,
+		onSettings = function()
+			if Training.isPlaying() then
+				return
+			end
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			SettingsMenu.toggle()
+		end,
 		onEmotes = toggleEmotes,
 		onTrade = toggleTrade,
 		onDevCoins = devCoins,
@@ -606,6 +617,11 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			ChangelogMenu.toggle()
+		elseif key == Enum.KeyCode.L then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			SettingsMenu.toggle()
 		elseif key == Enum.KeyCode.C then
 			toggleEmotes()
 		end
@@ -701,6 +717,7 @@ function App.start(player: Player?)
 	RideGates.start(localPlayer)
 	HopOn.start(localPlayer)
 	PhoneMode.start(Chase.isBusy)
+	Settings.start()
 	require(script.Parent.Chase.Watch).start()
 	Scout.start()
 	World1.start(localPlayer)

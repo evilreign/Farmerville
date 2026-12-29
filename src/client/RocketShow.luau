@@ -30,6 +30,7 @@ local LevelUp = require(script.Parent.LevelUp)
 local Loading = require(script.Parent.Loading)
 local Net = require(script.Parent.Net) :: any
 local Shots = require(script.Parent.RocketShots)
+local SoundMix = require(script.Parent.SoundMix)
 
 local RocketShow = {}
 
@@ -223,6 +224,7 @@ local function play(id: number?, own: boolean, court: CFrame, from: number): () 
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance = if own then 1000 else 40
 	sound.RollOffMaxDistance = if own then 10000 else 320
+	SoundMix.effect(sound)
 	sound.Parent = holder
 	holder.Parent = workspace
 	sound.TimePosition = from
