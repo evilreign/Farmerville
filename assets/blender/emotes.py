@@ -212,7 +212,7 @@ def film(out, part="0/1", seconds=8.0):
     bpy.ops.mesh.primitive_plane_add(size=200)
     bpy.context.object.data.materials.append(material("86B25A", 0.9))
     farmers = [farmer() for _ in clips]
-    for i in range(k, int(seconds * FPS), n):
+    for i in range(k, int(float(seconds) * FPS), n):
         for j, clip in enumerate(clips):
             t = i / FPS
             if not clip.loop:
