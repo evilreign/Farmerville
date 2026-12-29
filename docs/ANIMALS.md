@@ -735,7 +735,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   animal and run `sortImported()`. It has no clips and never counts as a colour (`Animals.list` leaves it out).
   The facets are worked out in space, as even triangles round the whole animal, so they can't stretch and don't depend on
   the mesh or its UVs. Dark markings are deeper blue; `STRIPED` lists the animals whose stripes keep their own edges.
-  The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
+  The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `8`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
   packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2` to `5`) and run
