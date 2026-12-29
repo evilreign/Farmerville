@@ -40,7 +40,7 @@ nearest "!" say why, and the card says what to do about it.
 | Legendary | 1,800,000 | 475 | Zones 1–10 |
 | Mythic | 6,700,000 | 650 | every zone, also the rarer ones |
 
-There is a new feed every two zones, up to Mythic from the second zone of World 2 on. That world is closed, so no animal needs Mythic feed yet, and its card
+There is a new feed every two zones, up to Mythic from the second zone of World 2 on. While no open zone has an animal that needs a feed, its card
 in the shop says so (`Feed.isNeeded`).
 
 Prices come from what the animals pay (`Feed.PAYOUTS_PER_BAG`). A bag costs 0.77 times what the first animal of its

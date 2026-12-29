@@ -54,10 +54,11 @@ for zoneId, list in Animals.ZONES do
 	end
 end
 
+-- math.huge for an animal that is in no zone yet: nobody has its item, so no order asks for it.
 local function zoneOf(good: Goods.Good): number
 	local zoneId = math.huge
 	for _, species in good.species do
-		zoneId = math.min(zoneId, zoneOfSpecies[species] or 1)
+		zoneId = math.min(zoneId, zoneOfSpecies[species] or math.huge)
 	end
 	return zoneId
 end
