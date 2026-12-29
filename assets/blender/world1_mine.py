@@ -24,13 +24,17 @@ import world2_mine as M2
 V, TAU = B.V, math.tau
 sol = P.sol
 HALF, TALL = 6.2, 12.6                                       # the doorway: half its width, and its height
-FRONT_Y = -9.0                                               # its timbers stand here; the dark begins at DARK_Y
-DARK_Y = 1.0
+FRONT_Y = -9.0                                               # its timbers stand here
+DARK_Y = 38.0                                                # the tunnel behind them ends in the black here
+DOWN_Y, SLOPE = 0.0, 0.2                                     # where its floor starts to go down, and how steeply
+FRAMES = (-3.6, 4.6, 12.0, 18.6, 24.2, 28.8, 32.6)
+SHADES = (24.0, 29.0, 33.8)
 
 B.PAINTS.update({
     "soil_a": sol((150, 82, 56), (204, 126, 84), 0.35), "soil_b": sol((136, 74, 54), (188, 112, 78), 0.35),
     "soil_c": sol((164, 92, 60), (216, 140, 94), 0.35), "soil_fresh": sol((122, 68, 52), (172, 104, 76), 0.4),
-    "mine_inside": sol((58, 40, 36), (92, 66, 54), 0.4),
+    "mine_way": ("sunrock", dict(c0=(98, 58, 50), c1=(164, 104, 82), band=(82, 50, 48), g0=(138, 88, 68), g1=(186, 128, 100), moss=1.9)),
+    "mine_path": sol((132, 82, 60), (172, 114, 82), 0.35), "mine_ember": sol((226, 158, 84), (246, 186, 110)), "mine_ember_far": sol((150, 98, 50), (172, 116, 62)),
 })
 for _k in ("soil_a", "soil_b", "soil_c", "soil_fresh"):      # loose earth has no worn, pale edges
     B.FINISH[_k] = dict(edge_amt=0.0)
@@ -68,6 +72,102 @@ for _k in ("tool_wood", "tool_grip", "tool_end", "tool_iron", "tool_pick", "tool
     B.FINISH[_k] = dict(ao_dist=0.3, ao_amt=0.6, edge_amt=0.3, edge_r=0.035, top=0.08)
 
 
+def light(y):
+    """How bright things are y studs from the doorway's frame."""
+    t = min(1, max(0, (y - 9.0) / 42.0))
+    return 1 - 0.88 * t * t * (3 - 2 * t)
+
+
+def dim(key, y):
+    """The paint `key` as dark as it is y studs in."""
+    step = round(light(y) * 20)
+    if step >= 20:
+        return key
+    name = "%s_deep%d" % (key, step)
+    if name not in B.PAINTS:
+        kind, spec = B.PAINTS[key]
+        B.PAINTS[name] = (kind, {k: tuple(c * step / 20 for c in v) if isinstance(v, tuple) else v for k, v in spec.items()})
+        if key in B.FINISH:
+            B.FINISH[name] = B.FINISH[key]
+    return name
+
+
+def drop(y):
+    """How far the tunnel's floor has gone down, y in the model's own studs."""
+    t = max(0.0, y - DOWN_Y)
+    return SLOPE * (t * t / 12 if t < 6 else t - 3)
+
+
+class DownKit(B.Kit):
+    """A kit whose pieces are laid out along a level tunnel, and follow its floor down when they are done."""
+    inside = False
+
+    def to_object(self, name):
+        o = super().to_object(name)
+        if self.inside:                                      # each face looks at the point 5 studs over the rails beside it
+            for f in o.data.polygons:
+                if f.normal.dot(V(0, f.center.y, 5) - f.center) < 0:
+                    f.flip()
+        for v in o.data.vertices:
+            v.co.z -= drop(v.co.y)
+        o.data.update()
+        return o
+
+
+def way_in(s):
+    """The tunnel behind the doorway. It goes down into the rock and fades to black: its paints get darker section by section, it
+    narrows, its frames stand closer and closer, and see-through black sheets (Shade1 to Shade3) hang before the black end (Void)."""
+    s.below = True
+    t = s.kits["Throat"] = DownKit("Throat")
+    t.inside = True
+    f = s.kits["Frames"] = DownKit("Frames")
+    narrow = lambda y: 1 - 0.22 * (y - FRONT_Y) / (DARK_Y - FRONT_Y)
+    into = lambda y: y - FRONT_Y
+    shape = [(-1.02, 0), (-1.07, 0.26), (-1.08, 0.55), (-1.05, 0.84), (-0.82, 1.0), (-0.4, 1.04), (0, 1.07), (0.4, 1.04), (0.82, 1.0), (1.05, 0.84), (1.08, 0.55), (1.07, 0.26), (1.02, 0)]
+    n = 22
+    ys = [FRONT_Y + 0.6 + (DARK_Y + 0.6 - FRONT_Y - 0.6) * i / n for i in range(n + 1)]
+    rings = []
+    for i, y in enumerate(ys):
+        q, r = narrow(y), 0.0 if i == 0 else 0.36
+        rings.append([V(x * HALF * q + (s.rng.uniform(-r, r) if z else 0), y + (s.rng.uniform(-r, r) if z and 0 < i < n else 0), z * TALL * q + (s.rng.uniform(-r, r) if z else 0.14)) for x, z in shape])
+    for i in range(n):
+        y = into((ys[i] + ys[i + 1]) / 2)
+        t.loft([rings[i], rings[i + 1]], dim("mine_way", y), caps=False, closed=False)
+        t.loft([[rings[j][0], rings[j][-1]] for j in (i, i + 1)], dim("mine_path", y), caps=False, closed=False)
+    for i, y in enumerate(FRAMES):
+        q = narrow(y)
+        x, top, d = HALF * q - 0.5, TALL * q * 0.92, into(y)
+        for e in (-1, 1):
+            M2.post(f, e * x, y, 0, top, 1.3 * q, dim("mine_timber_v", d))
+            M2.baulk(f, (e * x, y, top - 2.8 * q), (e * (x - 2.5 * q), y, top + 0.1), 0.8 * q, 0.9 * q, key=dim("mine_dark", d), ends=False)
+        M2.baulk(f, (-x - 0.8, y, top + 0.5), (x + 0.8, y, top + 0.5), 1.35 * q, 1.4 * q, key=dim("mine_timber", d), ends=False)
+    for i, y in enumerate((1.6, 9.0, 16.0, 22.0, 27.4)):     # boulders the pickaxe went round
+        q, e = narrow(y), 1 if i % 2 else -1
+        s.rock((3.4 * q, 4.4 * q, (5.0, 6.6, 4.2)[i % 3] * q), (e * HALF * q * 1.12, y, 0), dim("rrock_bare", into(y)), yaw=0.3 * e, kit=f)
+    y = -1.0
+    while y < DARK_Y:                                        # the track goes on into the dark
+        f.box((6.0 * narrow(y), 1.15, 0.34), (0.1 * math.sin(y * 3.1), y, 0.24), dim("mine_dark", into(y)), 0.08)
+        y += 2.5
+    y = -2.0
+    while y < DARK_Y:
+        to = min(DARK_Y, y + 2.6)
+        for e in (-1, 1):
+            f.box((0.52, to - y + 0.06, 0.12), (e * M2.RAIL, (y + to) / 2, 0.42), dim("mine_rust", into(y)), 0.0)
+            f.box((0.28, to - y + 0.06, 0.34), (e * M2.RAIL, (y + to) / 2, 0.62), dim("mine_steel", into(y)), 0.0)
+        y = to
+    for part, at, e, paint in (("Ember1", 0, -1, "mine_ember"), ("Ember2", 3, 1, "mine_ember_far")):   # dim lanterns, few and far between
+        y, g = FRAMES[at] - 0.9, s.kits.setdefault(part, DownKit(part))
+        q, d = narrow(y), into(y)
+        x, z = e * (HALF * q - 2.6), TALL * q * 0.92 - 3.3
+        f.tube([(x, y, z + 3.4), (x, y, z + 2.4)], 0.09, dim("mine_iron", d), 5)
+        f.lathe([(0.7, 0), (0.6, 0.4)], 10, dim("mine_dark", d), at=(x, y, z))
+        g.lathe([(0.46, 0.4), (0.58, 0.8), (0.58, 1.3), (0.45, 1.7)], 10, paint, at=(x, y, z))
+        f.lathe([(0.7, 1.7), (0.5, 2.1), (0, 2.5)], 10, dim("mine_dark", d), at=(x, y, z))
+    for i, y in enumerate(SHADES):
+        s.part("Shade%d" % (i + 1)).box((HALF * 2.2, 0.1, TALL * 1.2), (0, y, TALL * 0.6 - drop(y)), "blackpaint", 0.0)
+    s.part("Void").box((HALF * 2.2, 0.3, TALL * 1.2), (0, DARK_Y, TALL * 0.6 - drop(DARK_Y)), "blackpaint", 0.0)
+
+
 def mound(k, x, y, rx, ry, h, key, seed, z=0.0, lean=(0.0, 0.0), sides=30, rings=9, rough=0.20):
     """A heap of loose earth: a soft dome with an uneven rim and lumps in it."""
     out = []
@@ -100,16 +200,13 @@ def entrance(s):
     for e in (-1, 1):                                        # and beside its posts, so no sky shows past them
         s.rock((5.6, 7.0, 8.4), (e * 9.4, -2.6, 0), "rrock_bare", yaw=0.0, bevel=0.10)
         s.rock((6.4, 7.4, 8.0), (e * 9.2, -2.2, 7.6), "rrock", yaw=0.0, bevel=0.10)
-    s.rock((30, 6.0, 17.0), (0, 5.4, 0), "rrock_bare", yaw=0.0, bevel=0.06)
-    # the way in: walls, roof and floor of dark rock, with two more frames to give it depth
-    t = s.kits["Throat"] = W1.InsideKit("Throat")
-    ring = lambda y, q: [V(-HALF * q, y, 0), V(-HALF * q, y, TALL * 0.8), V(-HALF * 0.72 * q, y, TALL * q), V(HALF * 0.72 * q, y, TALL * q), V(HALF * q, y, TALL * 0.8), V(HALF * q, y, 0)]
-    t.loft([ring(FRONT_Y + 0.6, 1.04), ring(-5.0, 0.99), ring(DARK_Y + 0.4, 0.95)], "mine_inside", caps=False)
-    s.part("Void").box((HALF * 1.96, 0.3, TALL * 0.99), (0, DARK_Y, TALL * 0.495), "blackpaint", 0.0)
-    for y, q in ((-4.6, 0.93),):
+    for e in (-1, 1):                                        # behind it, on both sides of the way in and over it
+        s.rock((9.0, 6.0, 17.0), (e * 11.6, 5.4, 0), "rrock_bare", yaw=0.0, bevel=0.06)
+    for y, top in ((10.0, 11.0), (17.0, 8.6)):
+        s.rock((22, 9.0, 7.0), (0, y, top + 3.4), "rrock_bare", yaw=0.0, bevel=0.06)
         for e in (-1, 1):
-            M2.post(k, e * (HALF * q - 0.4), y, 0, TALL - 1.4, 1.3, "mine_dark_v")
-        M2.baulk(k, (-HALF * q, y, TALL - 1.0), (HALF * q, y, TALL - 1.0), 1.3, 1.4, key="mine_dark", ends=False)
+            s.rock((7.0, 9.0, top + 4.0), (e * 11.4, y, 0), "rrock_bare", yaw=0.0, bevel=0.06)
+    way_in(s)
     # the front frame
     for e in (-1, 1):
         M2.post(k, e * (HALF + 0.9), FRONT_Y - 0.6, 0, TALL + 0.4, 2.0, bands=(2.2, TALL - 2.0))

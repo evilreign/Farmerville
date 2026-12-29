@@ -1,12 +1,12 @@
 --!strict
 -- The building hammer and build mode go together: taking it out (key 1) starts build
 -- mode, putting it away or taking something else in hand ends it. Build mode started
--- another way, such as with B or by clicking a fence, takes the hammer out too.
+-- another way, such as with B or by clicking a fence, takes the hammer out too. It works anywhere:
+-- away from the farm BuildMode only shows what the player has.
 --   Hammer.start(player, mayBuild)   mayBuild() is false while something else is going on
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildMode = require(script.Parent.BuildMode)
-local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Window = require(script.Parent.Parent.UI.Window)
 local Model = require(ReplicatedStorage:WaitForChild("Shared").Models.Hammer)
 
@@ -46,12 +46,8 @@ function Hammer.start(player: Player, mayBuild: () -> boolean)
 			return
 		end
 		if mayBuild() then
-			if BuildMode.isHome() then
-				Window.close()
-				BuildMode.enter()
-			else
-				Notifications.show("The hammer is for building on your own farm. Press My Farm to go home.", "info")
-			end
+			Window.close()
+			BuildMode.enter()
 		end
 		if not BuildMode.active then
 			putAway()

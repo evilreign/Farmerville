@@ -103,6 +103,8 @@ local snapping = true -- kept when build mode closes
 
 local BARN_STAYS = "The barn can't be moved."
 local HOME_RANGE = 260 -- studs from the middle of your plot
+local HOME_AGAIN = 245 -- and this near to be back, so that it doesn't go to and fro at the edge
+local NOT_HERE = { sign = "Only on your own farm", notice = "You can only place it on your own farm. Press My Farm to go home." }
 
 local session: any = nil
 
@@ -172,10 +174,10 @@ local function did(what: string)
 	end
 end
 
--- Not a thing to touch now: during practice, the player's own.
+-- Not a thing to touch now: during practice, the player's own, and from too far off everything.
 local function isOff(model: Model): boolean
 	local practice = session.practice
-	return practice ~= nil and not practice:owns(model)
+	return session.away or (practice ~= nil and not practice:owns(model))
 end
 
 -- What a click goes through: during practice, everything of the player's own.
@@ -199,6 +201,12 @@ end
 local function itemsFolder(): Instance?
 	local plot = State.plotModel()
 	return plot and plot:FindFirstChild("Items")
+end
+
+-- Your barn or your items. Nil while the farm isn't there, as it is too far off.
+local function onPlot(name: string): Instance?
+	local plot = session.plotModel
+	return plot and plot:FindFirstChild(name)
 end
 
 local function refreshPlot()
@@ -242,6 +250,7 @@ end
 
 -- Once each time you play: a finger now moves the item, not the camera.
 local told = false
+local toldAway = false
 local function tellFingers()
 	if not told and not session.practice then -- the lesson says it itself
 		told = true
@@ -257,13 +266,14 @@ local function dropAim()
 	s.aimPoint = nil
 end
 
-local function setGhost(model: Model?)
+-- shown: only to look at, so not see-through.
+local function setGhost(model: Model?, shown: boolean?)
 	clearGhost()
 	if not model then
 		return
 	end
 	local s = session
-	local ghost, highlight = Placement.makeGhost(model)
+	local ghost, highlight = Placement.makeGhost(model, shown)
 	s.ghost = ghost
 	s.ghostHighlight = highlight
 	s.ghostSize = Placement.modelSize(ghost)
@@ -377,7 +387,7 @@ local function rotateSelected(degrees: number)
 			yaw = Placement.yawOf(newCF, s.plotCF),
 			length = model:GetAttribute("FenceLength"),
 			ends = FenceTool.ends(items, model),
-			barn = s.plotModel:FindFirstChild("Barn"),
+			barn = onPlot("Barn"),
 			items = items,
 			step = snapStep(),
 			reach = 2,
@@ -439,6 +449,24 @@ local function toggleGate(gate: boolean)
 	s.busy = false
 	if result.ok and session == s then
 		deselect() -- the server swaps the model for another one
+	end
+end
+
+-- Round corners and bends for all your paths, or straight ones again.
+local function toggleCurves()
+	local s = session
+	if not s or s.busy or s.practice then
+		return
+	end
+	s.busy = true
+	local on = not State.current.curvedPaths
+	local result = call("SetCurvedPaths", { on = on })
+	s.busy = false
+	if result.ok then
+		notify(if on then "Curved paths are on: your corners and bends are round now." else "Curved paths are off.", "success")
+		if session == s and s.mode == "select" then
+			deselect()
+		end
 	end
 end
 
@@ -570,6 +598,9 @@ showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean
 				end })
 			end
 		end
+	end
+	if not s.practice and PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+		table.insert(buttons, { text = if State.current.curvedPaths then "Straight" else "Curved", key = "X", icon = icons.Path, emoji = "〰️", fn = toggleCurves })
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
@@ -766,7 +797,8 @@ local function pickItem(itemId: string)
 	clearGhost()
 	dropAim()
 	s.itemId = itemId
-	if item.category == "Fence" then
+	-- Away from the farm nothing is drawn or placed: one section of a fence is there to look at.
+	if item.category == "Fence" and not s.away then
 		s.mode = "fence"
 		s.fence = FenceTool.new({
 			itemId = itemId,
@@ -778,7 +810,7 @@ local function pickItem(itemId: string)
 			snapStep = snapStep,
 			itemsFolder = itemsFolder,
 			barn = function(): Instance?
-				return s.plotModel:FindFirstChild("Barn")
+				return onPlot("Barn")
 			end,
 			notify = notify,
 			count = countOf,
@@ -787,9 +819,9 @@ local function pickItem(itemId: string)
 		showHeld("fence", itemId)
 	else
 		s.mode = "place"
-		local ok, model = pcall(Models.build, itemId)
+		local ok, model = pcall(if item.category == "Fence" then Models.buildFence else Models.build, itemId, if item.category == "Fence" then Catalog.FENCE_SECTION_LENGTH else nil)
 		if ok and model then
-			setGhost(model)
+			setGhost(model, s.away)
 		else
 			warn("[BuildMode] could not build", itemId, model)
 			deselectAndMode("select")
@@ -833,12 +865,16 @@ end
 ---------------------------------------------------------------------------
 local function currentRay(): Ray?
 	local s = session
-	if s.padMode or s.touchMode then
+	if s.padMode or s.touchMode or (s.away and s.mode == "place") then
 		if s.mode == "select" then
 			local camera = workspace.CurrentCamera
 			return camera and Placement.screenRay(camera.ViewportSize / 2, true)
 		end
-		return PadAim.ray(s.groundY, if s.moving then s.moving.pen and s.moving.pen.models or { s.moving.model } else nil, s.aimPoint and s.aimPoint * workspace.CurrentCamera.ViewportSize, s.touchMode and s.mode == "fence")
+		local at = s.aimPoint and s.aimPoint * workspace.CurrentCamera.ViewportSize
+		if not s.padMode and not s.touchMode then
+			at = UserInputService:GetMouseLocation()
+		end
+		return PadAim.ray(s.groundY, if s.moving then s.moving.pen and s.moving.pen.models or { s.moving.model } else nil, at, s.touchMode and s.mode == "fence")
 	end
 	return Placement.screenRay(UserInputService:GetMouseLocation(), true)
 end
@@ -872,6 +908,41 @@ end
 
 local keepTurning: () -> ()
 
+-- How far the player is from the middle of their plot. Nil while that isn't known yet.
+local function fromHome(): (number?, BasePart?)
+	local plotCF = Placement.plotFrame(State.current.plotId)
+	local character = Context.player and Context.player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return if plotCF and root then (root.Position - plotCF.Position).Magnitude else nil, root
+end
+
+-- Away from the farm the hammer only shows what the player has.
+local function lookAway()
+	local s = session
+	local distance, root = fromHome()
+	if not distance or not root then
+		return
+	end
+	local away = distance > (if s.away then HOME_AGAIN else HOME_RANGE)
+	if away then
+		s.groundY = root.Position.Y - 3 -- where the player stands
+	end
+	if away == s.away or s.busy then
+		return
+	end
+	s.away = away
+	if away then
+		deselect()
+	else
+		refreshPlot()
+	end
+	if s.mode == "place" or (s.mode == "fence" and not s.fence:hasStart()) then
+		local yaw = s.yaw
+		pickItem(s.itemId)
+		s.yaw = yaw
+	end
+end
+
 local function update()
 	local s = session
 	if not s then
@@ -879,6 +950,7 @@ local function update()
 	end
 	setTouchMode(lastInputIsTouch(s.touchMode))
 	setPadMode(PadAim.isOn(s.padMode))
+	lookAway()
 	-- keep the selection valid
 	if s.selected and not s.selected.model.Parent then
 		deselect()
@@ -905,7 +977,7 @@ local function update()
 		local paths = {}
 		if isPath then
 			exclude = exclude or {}
-			local items = s.plotModel:FindFirstChild("Items")
+			local items = onPlot("Items")
 			for _, model in if items then items:GetChildren() else {} do
 				local id = model:GetAttribute("ItemId") or ""
 				if PathLayers.isPath(id) then
@@ -926,8 +998,8 @@ local function update()
 				yaw = s.yaw,
 				length = s.moving.length,
 				ends = s.moving.ends,
-				barn = s.plotModel:FindFirstChild("Barn"),
-				items = s.plotModel:FindFirstChild("Items"),
+				barn = onPlot("Barn"),
+				items = onPlot("Items"),
 				step = snapStep(),
 				reach = if s.touchMode then 3 else 2,
 				plotCF = s.plotCF,
@@ -964,12 +1036,13 @@ local function update()
 			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
 			-- It stands where the player points, also where it can't be put: there it is red.
 			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
-			s.refusal = if s.moving and s.moving.pen
-				then s.moving.pen:refusal(cf, s.landSize)
+			s.refusal = if s.away
+				then NOT_HERE
+				elseif s.moving and s.moving.pen then s.moving.pen:refusal(cf, s.landSize)
 				else Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
 			s.valid = s.refusal == nil
 			showRefusal(if s.refusal then s.refusal.sign else nil)
-			Placement.setGhostValid(s.ghostHighlight, s.valid)
+			Placement.setGhostValid(s.ghostHighlight, s.valid, s.away and s.mode == "place")
 		end
 	elseif s.mode == "fence" then
 		if s.fence then
@@ -1094,7 +1167,9 @@ local function confirm()
 			end
 		end
 	elseif s.mode == "fence" then
-		if s.fence then
+		if s.away then
+			notify(NOT_HERE.notice, "error")
+		elseif s.fence then
 			s.fence:click()
 			if s.practice and countOf(s.itemId) <= 0 then
 				deselectAndMode("select")
@@ -1406,7 +1481,9 @@ local function worldClick(position: Vector2, isViewportPoint: boolean)
 	if BuildMode.onClick and BuildMode.onClick(viewportPos, result and result.Instance, not isViewportPoint) then
 		return
 	end
-	if model and plot == s.plotModel and plot ~= nil and isFixed(model) then
+	if s.away then
+		deselect()
+	elseif model and plot == s.plotModel and plot ~= nil and isFixed(model) then
 		deselect()
 		notify(BARN_STAYS)
 	elseif model and plot == s.plotModel and plot ~= nil then
@@ -1421,10 +1498,8 @@ end
 ---------------------------------------------------------------------------
 -- Is the player at their own farm? Also true while that isn't known yet.
 function BuildMode.isHome(): boolean
-	local plotCF = Placement.plotFrame(State.current.plotId)
-	local character = Context.player and Context.player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	return not plotCF or not hrp or (hrp.Position - plotCF.Position).Magnitude <= HOME_RANGE
+	local distance = fromHome()
+	return not distance or distance <= HOME_RANGE
 end
 
 function BuildMode.enter(itemId: string?)
@@ -1462,6 +1537,7 @@ function BuildMode.enter(itemId: string?)
 		touchMode = lastInputIsTouch(),
 		padMode = PadAim.isOn(),
 		prompts = true,
+		away = not BuildMode.isHome(), -- from the farm: only for looking at what you have
 		groupBoxes = {}, -- round the fences that "Store all" asks about
 		actions = {}, -- of the selected item, by the gamepad's button
 		aimPoint = nil,
@@ -1511,6 +1587,7 @@ function BuildMode.enter(itemId: string?)
 			end
 		end,
 		onSnap = toggleSnap,
+		onCurves = toggleCurves,
 		onExit = function()
 			BuildMode.exit()
 		end,
@@ -1545,7 +1622,7 @@ function BuildMode.enter(itemId: string?)
 	end)
 
 	refreshPlot()
-	if not s.plotModel then
+	if not s.plotModel and not s.away then
 		-- StreamingEnabled: ask for the plot to stream in
 		task.spawn(function()
 			local player = Context.player
@@ -1563,9 +1640,9 @@ function BuildMode.enter(itemId: string?)
 		end)
 	end
 
-	-- far from home? say how to get there
-	if not BuildMode.isHome() then
-		notify("Build mode works on your own farm. Press My Farm to go home.", "info")
+	if s.away and not toldAway then
+		toldAway = true
+		notify("Have a look at your items! You can only place them on your own farm.", "info")
 	end
 
 	maid:give(RunService.RenderStepped:Connect(function()

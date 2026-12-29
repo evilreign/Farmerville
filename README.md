@@ -44,7 +44,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **I** | Inventory: click an item to place it (this starts build mode), or type in the search bar to find it |
 | **1** to **9** (or click or tap the slot) | Use what is in that slot of the bar at the bottom: hold it, or start placing it. The same again puts it away. On a gamepad **LB** and **RB** go through what can be held |
 | Drag something from the inventory to the bar | Keeps it in that slot, also the next time you play. Drag a slot to another to swap them, or off the bar to put it back in the inventory. On a touch screen, hold it for a moment first; a swipe still scrolls. Check: `lune run tests/hotbar/check.luau` |
-| The hammer, in slot **1** until you move it | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm it goes back by itself |
+| The hammer, in slot **1** until you move it | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm you can look at your items with it, but not place them (`lune run tests/build_touch/away.luau`) |
 | **B** | Build mode on/off (takes the hammer out and puts it away) |
 | In build mode: the board at the bottom | Click an item to place it. The buttons on top of the board show one kind of item: fences, troughs, paths, garden or decorations |
 | Click something you placed on your farm | Build mode with it selected. A trough is left alone while you hold a bucket or a bag of feed, and the barn shows its sign instead |
@@ -68,6 +68,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **G** | Snap on (every 4 studs) or off (anywhere) |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
 | **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. The ones in red go: a fence that still has to keep an animal in stays, so an old pen can go when a newer one stands round it. When the fence you clicked is one of those, the button turns into **Pick up all**, which puts the animals behind it in the inventory and then asks about the fences again. Check: `lune run tests/move_pen/server.luau` |
+| **Curved**, on the Paths tab or a path you selected | Gives all the paths of your farm round corners and bends, or straight ones again (**Straight**). It is saved, and everyone sees it. `src/shared/PathCurves.luau`; check: `lune run tests/paths/curved.luau` |
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |

@@ -29,6 +29,7 @@
 --                              -- first; the ones that were free are not in it (TicketService)
 --     autoTickets = boolean    -- buy a missing ticket when walking through a gate. Saves
 --                              -- without it are from when a ticket covered the zones before it too
+--     curvedPaths = boolean    -- the paths of the farm have round corners and bends (Shared/PathCurves.luau)
 --     unlockedZone = number    -- the furthest zone they have had a ticket for, counted on through the worlds, 0 = none (TicketService).
 --                              -- Orders ask for items up to there. Older saves have deepestZone
 --     orders = { window, list = { { buyer, items = { { key, count } }, pay, done } }, shown? }
@@ -211,6 +212,7 @@ function PlayerData.defaultData()
 		tickets = table.clone(Worlds.STARTING_TICKETS),
 		ticketsPaid = {},
 		autoTickets = false,
+		curvedPaths = false,
 		unlockedZone = 0,
 		orders = Orders.clean(nil),
 		crates = {},
@@ -476,6 +478,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	data.upgrades = Upgrades.clean(raw.upgrades)
 	data.tickets = Worlds.cleanTickets(raw.tickets)
 	data.ticketsPaid = Worlds.cleanPaid(raw.ticketsPaid, data.tickets)
+	data.curvedPaths = raw.curvedPaths == true
 	if type(raw.autoTickets) == "boolean" then
 		data.autoTickets = raw.autoTickets
 	else
@@ -737,6 +740,7 @@ function PlayerData.serialize(data: any)
 		tickets = table.clone(data.tickets),
 		ticketsPaid = Worlds.cleanPaid(data.ticketsPaid, data.tickets),
 		autoTickets = data.autoTickets,
+		curvedPaths = data.curvedPaths,
 		unlockedZone = data.unlockedZone,
 		orders = Orders.clean(data.orders),
 		crates = cleanCrates(data.crates),

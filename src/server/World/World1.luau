@@ -769,41 +769,87 @@ end
 
 -- The abandoned mine, buried. It is one model for everybody: each player's own computer takes
 -- away what they have dug out (tag W1_Mine, client/AbandonedMine.luau).
-local SIGN_TILT = math.rad(5.5) -- in world1_mine.py
-local function buildMine()
+-- Behind its doorway a tunnel goes down into the rock and fades to black: sheets one sees through
+-- hang before the black end. The numbers are those in world1_mine.py, in studs into the rock.
+local SIGN_TILT = math.rad(5.5)
+local MINE_TALL, MINE_DARK, MINE_SLOPE = 12.6, 38, 0.2
+local MINE_SHADES = { Void = 0, Shade1 = 0.6, Shade2 = 0.5, Shade3 = 0.4 } -- how much you see through them
+local MINE_LAMPS = { Ember1 = Color3.fromRGB(255, 186, 104), Ember2 = Color3.fromRGB(176, 112, 54) }
+
+-- How far the tunnel's floor has gone down.
+local function mineDrop(deep: number): number
+	local d = math.max(0, deep)
+	return MINE_SLOPE * (if d < 6 then d * d / 12 else d - 3)
+end
+
+-- The tunnel's room in the hill behind the end wall, which is solid ground. Only air is filled in, so
+-- doing it again changes nothing.
+local function digMine(floor: number)
 	local spot = Layout.MINE
-	take(spot.x, spot.z + 4, 24)
-	take(spot.x, spot.z + 24, 24)
-	-- The end wall goes on beside it.
-	put(new("W1_RedCliff_A"), "Cliffs", spot.x + 36, spot.z - 4, 0, 0.95, 0.4)
-	put(new("W1_RedRock"), "Cliffs", spot.x - 22.5, spot.z + 3, 0, 1.5, 0.4)
+	local terrain = workspace:FindFirstChildOfClass("Terrain") or (workspace :: any).Terrain
+	for deep = 3, MINE_DARK + 1, 4 do
+		local tall = MINE_TALL + 5
+		local at = Layout.toWorld(spot.x, 0, spot.z - deep)
+		terrain:FillBlock(CFrame.new(at.X, floor - mineDrop(deep) - 2.5 + tall / 2, at.Z), Vector3.new(20, tall, 4), M.Air)
+	end
+end
+
+local function standMine()
+	local spot = Layout.MINE
+	local floor = groundY(spot.x, spot.z + 26)
 	local model = put(new("W1_AbandonedMine"), "Cliffs", spot.x, spot.z, 0, nil, 0.05)
 	if not model then
 		return
 	end
+	local deep = model:FindFirstChild("Shade1", true) ~= nil -- a model from before the tunnel went on has none
 	local void = model:FindFirstChild("Void", true)
 	if void and void:IsA("BasePart") then
-		-- put() stands it by its middle; it belongs by its doorway.
-		local off = Layout.toWorld(spot.x, 0, spot.z) - void.Position
-		model:PivotTo(model:GetPivot() + Vector3.new(off.X, 0, off.Z))
-		for _, picture in void:GetChildren() do
-			if picture:IsA("SurfaceAppearance") then
-				picture:Destroy()
-			end
+		-- put() stands it by its middle and its lowest point; it belongs by the black end of its tunnel.
+		local to = Layout.toWorld(spot.x, 0, spot.z - (if deep then MINE_DARK else 0))
+		local y = if deep then floor - 0.05 + MINE_TALL * 0.6 - mineDrop(MINE_DARK) else void.Position.Y
+		model:PivotTo(model:GetPivot() + Vector3.new(to.X, y, to.Z) - void.Position)
+	end
+	if deep then
+		digMine(floor)
+		-- Nobody walks down: they stand on this, and stop at that.
+		for name, box in { MineFloor = { Vector3.new(14, 1, 8), Vector3.new(0, -0.5, 2) }, MineStop = { Vector3.new(18, 16, 1), Vector3.new(0, 8, -2.5) } } do
+			local at = Layout.toWorld(spot.x + box[2].X, 0, spot.z + box[2].Z)
+			local part = Build.part({ Name = name, Size = box[1], CFrame = CFrame.new(at.X, floor + box[2].Y, at.Z), Transparency = 1, noShadow = true, Parent = model })
+			part.CanQuery = false
 		end
-		if void:IsA("MeshPart") then
-			void.TextureID = ""
-		end
-		void.Material = Enum.Material.Neon
-		void.Color = Color3.new(0, 0, 0)
-		void.CastShadow = false
-		void:SetAttribute("FV_Styled", true)
 	end
 	for _, d in model:GetDescendants() do
 		if not d:IsA("BasePart") then
 			continue
 		end
-		if d.Name == "Throat" then
+		local clear, shine = MINE_SHADES[d.Name], MINE_LAMPS[d.Name]
+		if clear then -- the dark: nothing lights it
+			for _, picture in d:GetChildren() do
+				if picture:IsA("SurfaceAppearance") then
+					picture:Destroy()
+				end
+			end
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+			d.Material, d.Color, d.Transparency = M.Neon, Color3.new(), clear
+			d.CastShadow = false
+			d.CanCollide = clear == 0 and not deep
+			d.CanQuery = false
+			d:SetAttribute("FV_Styled", true)
+		elseif shine then
+			Build.decor(d)
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+			d.Material, d.Color = M.Neon, shine
+			d:SetAttribute("FV_Styled", true)
+			if d.Name == "Ember1" then
+				local light = Instance.new("PointLight")
+				light.Color, light.Range, light.Brightness = shine, 15, 0.7
+				light.Parent = d
+			end
+		elseif d.Name == "Throat" or d.Name == "Frames" then
 			d.CanCollide = false -- seen from inside: its shape would fill the doorway
 		elseif string.sub(d.Name, 1, 5) == "Spoil" then
 			d.Transparency = 1 -- what is dug out comes to lie here
@@ -832,12 +878,21 @@ local function buildMine()
 		})
 		ValleyKit.label(Enum.NormalId.Back, plate, "ABANDONED MINE", "Keep out!", Color3.fromRGB(58, 38, 24))
 	end
-	local floor = groundY(spot.x, spot.z + 26)
 	for name, at in { DigSpot = spot.dig, DoorSpot = spot.door } do
 		Build.part({ Name = name, Size = Vector3.one, CFrame = CFrame.new(at + Vector3.new(0, floor, 0)), Transparency = 1, decor = true, Parent = model })
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:AddTag("W1_Mine")
+end
+
+local function buildMine()
+	local spot = Layout.MINE
+	take(spot.x, spot.z + 4, 24)
+	take(spot.x, spot.z + 24, 24)
+	-- The end wall goes on beside it.
+	put(new("W1_RedCliff_A"), "Cliffs", spot.x + 36, spot.z - 4, 0, 0.95, 0.4)
+	put(new("W1_RedRock"), "Cliffs", spot.x - 22.5, spot.z + 3, 0, 1.5, 0.4)
+	standMine()
 end
 
 local function buildCliffs(rng: Random)
@@ -1325,6 +1380,33 @@ local function plant()
 	plantHills(rng2, #Layout.ZONES - SAVANNAH + 1, Layout.VALLEY_END_Z, savannah, true)
 	plantZones(rng, 1, SAVANNAH - 1, false)
 	plantZones(rng2, SAVANNAH, #Layout.ZONES, true)
+end
+
+-- A world that was baked before the mine's tunnel went on gets the new mine, once its model is there
+-- (WorldBuilder.swapProps). How many it put up.
+function World1.ensureMine(world: Instance?): number
+	local all = world or workspace:FindFirstChild("World")
+	local valley = all and all:FindFirstChild("World1")
+	local cliffs = valley and valley:FindFirstChild("Cliffs")
+	local template = Assets.get("World1", "W1_AbandonedMine")
+	if not (cliffs and template and template:FindFirstChild("Shade1", true)) then
+		return 0
+	end
+	local old: Instance?
+	for _, model in cliffs:GetChildren() do
+		if model:HasTag("W1_Mine") then
+			if model:FindFirstChild("Shade1", true) then
+				return 0
+			end
+			old = model
+		end
+	end
+	if old then
+		old:Destroy()
+	end
+	folders.Cliffs = cliffs :: Folder
+	standMine()
+	return 1
 end
 
 -------------------------------------------------------------------------------
