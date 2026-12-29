@@ -2,9 +2,13 @@
 -- The Breakthrough: the wall where the first dinosaurs appear. (Types.luau says what every field is.)
 -- Up to the broken wall it is still the mine, and the miners' things stand where the valley is too
 -- narrow for a chase anyway. Behind it lies the lost world, open in the middle for running.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Build = require(ReplicatedStorage.Shared.Util.Build)
+local World2Layout = require(ReplicatedStorage.Shared.Config.World2Layout)
 local Types = require(script.Parent.Types)
 
-local WALL = 62 -- studs in from the gate; the valley is about 140 wide there
+local WALL = World2Layout.BREAKTHROUGH.along -- studs in from the gate; the valley is about 140 wide there
 local PI = math.pi
 
 local function build(kit: Types.Kit, zone: { top: number, bottom: number })
@@ -27,6 +31,24 @@ local function build(kit: Types.Kit, zone: { top: number, bottom: number })
 		local px, pz = spot(x, WALL)
 		kit.take(px, pz, 9)
 	end
+
+	-- The light of the lost world falls out through the hole, onto the mine's floor
+	local lightX, lightZ = spot(0, WALL + 14)
+	local glow = Build.part({
+		Name = "BreakthroughLight",
+		Size = Vector3.new(1, 1, 1),
+		CFrame = CFrame.new(kit.layout.toWorld(lightX, 18, lightZ)) * CFrame.Angles(math.rad(20), math.pi, 0), -- out to the gate, and down
+		Transparency = 1,
+		decor = true,
+		Parent = kit.folder,
+	})
+	local beam = Instance.new("SpotLight")
+	beam.Color = Color3.fromRGB(196, 255, 150)
+	beam.Range = 56
+	beam.Brightness = 3
+	beam.Angle = 95
+	beam.Shadows = false
+	beam.Parent = glow
 
 	-- What the miners left in front of it
 	stand("W2_BreakDrill", -29, 37, PI, 10)

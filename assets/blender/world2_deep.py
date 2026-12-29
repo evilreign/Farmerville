@@ -25,6 +25,8 @@ sm, sol = P.sm, P.sol
 # ---------------------------------------------------------------------------
 # Paints
 # ---------------------------------------------------------------------------
+B.FINISH["dk_throat"] = B.FINISH["throat"]
+
 
 def k_strata(N, c0=(70, 90, 126), c1=(148, 170, 206), band=(104, 102, 158), pale=(180, 202, 226), top=(120, 200, 180), moss=0.8):
     """Cave rock laid down in layers: two soft bands of colour, and glowmoss or frost where it faces up."""
@@ -59,6 +61,7 @@ B.KINDS.update(agstone=k_agstone, strata=k_strata, deeproot=k_deeproot)
 FROST = dict(c0=(84, 100, 146), c1=(158, 176, 214), top=(236, 246, 255))
 GEM = dict(z0=20.0, z1=28.5)
 B.PAINTS.update({
+    "dk_throat": ("throat", dict(y0=-7.0, y1=-3.6, c0=(58, 62, 100), c1=(96, 104, 148))),
     "dk_rock": ("strata", dict()), "dk_bare": ("strata", dict(moss=1.9)), "dk_frost": ("strata", dict(**FROST, moss=0.62)),
     "dk_root": ("deeproot", dict()),
     "dk_stone": ("agstone", dict(c0=(134, 146, 184), c1=(204, 214, 236))),
@@ -434,7 +437,7 @@ def mound(s, H, S, crown="dk_rock", moss="dk_moss"):
 def mouth_a(s):
     """A tunnel between great leaning crystals."""
     k = s.k
-    H, S = JP.tunnel(s, "deep_a")
+    H, S = JP.tunnel(s, "deep_a", "dk_throat")
     lo, hi = mound(s, H, S)
     drape(s, lo, 0.5, 1.6)
     drape(s, hi, 0.5, 1.8)
@@ -454,7 +457,7 @@ def mouth_a(s):
 def mouth_b(s):
     """A tunnel in rock under one giant arched root, with glowcaps on its back and frost on the highest stones."""
     k = s.k
-    H, S = JP.tunnel(s, "deep_b")
+    H, S = JP.tunnel(s, "deep_b", "dk_throat")
     lo, hi = mound(s, H, S, "dk_frost")
     drape(s, hi, 0.6, 1.5, "deep_snow", tongues=2)
     root(k, [(-23.4, -13.4, -1.2), (-19.4, -12.0, 0.8), (-16.0, -11.0, 5.0), (-13.6, -10.8, 11.0), (-9.8, -10.7, 17.0), (-3.6, -10.7, 20.6), (3.8, -10.6, 20.6), (9.6, -10.6, 16.8), (13.0, -10.8, 11.0), (14.6, -11.0, 5.4), (17.2, -11.8, 1.0), (21.0, -13.0, -1.2)],

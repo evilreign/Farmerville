@@ -144,9 +144,10 @@ local function mixedZone(z: number, rng: Random): Layout.Zone
 end
 
 -- The path along the valley is a mesh (assets/blender/world2_paths.py): terrain comes in
--- blocks of 4 studs, which gives a path stepped edges. Without the meshes it is terrain.
+-- blocks of 4 studs, which gives a path stepped edges. Without the meshes it is terrain. In the
+-- hub and zones 1 to 3 the same meshes bring the floor too, over the terrain.
 local PATH_SINK = 0.5 -- SINK in world2_paths.py
-local HUB_PATH_Z = -5 -- the middle of W2_Path_Hub
+local HUB_PATH_Z = -2.5 -- the middle of W2_Path_Hub
 local function hasPaths(): boolean
 	return Assets.get("World2", "W2_Path_Hub") ~= nil
 end

@@ -14,6 +14,11 @@ local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local World2Light = {}
 
 local FADE = 120 -- studs on each side of a gate
+-- Longer ones, by the zone behind the gate: studs before it, studs after it.
+local FADES: { [number]: { before: number, after: number } } = {
+	[2] = { before = 200, after = 180 },
+	[3] = { before = 150, after = 250 }, -- halfway in the hole of the Breakthrough's wall, 62 studs in
+}
 local LOOK_EVERY = 0.1
 local SHELL_GAP, SHELL_TOP, SHELL_BOTTOM = 12, 230, -40 -- studs outside the rock; highest and lowest point
 local SHELL_SHADE = 0.4 -- of the haze's colour
@@ -59,10 +64,22 @@ local function lookAt(looks: { Look }, z: number): Look
 	local zone = Layout.zoneOfZ(z)
 	local here = looks[zone.id]
 	local before, after = looks[zone.id - 1], looks[zone.id + 1]
-	if before and zone.top - z < FADE then
-		return mix(before, here, 0.5 + 0.5 * math.max(zone.top - z, 0) / FADE)
-	elseif after and z - zone.bottom < FADE then
-		return mix(after, here, 0.5 + 0.5 * math.max(z - zone.bottom, 0) / FADE)
+	local function across(from: Look, to: Look, gate: number, top: number): Look?
+		local fade = FADES[gate] or { before = FADE, after = FADE }
+		local along = (top + fade.before - z) / (fade.before + fade.after)
+		return if along > 0 and along < 1 then mix(from, to, along) else nil
+	end
+	if before then
+		local look = across(before, here, zone.id, zone.top)
+		if look then
+			return look
+		end
+	end
+	if after then
+		local look = across(here, after, zone.id + 1, zone.bottom)
+		if look then
+			return look
+		end
 	end
 	return here
 end

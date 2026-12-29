@@ -374,8 +374,8 @@ for _, folder in FOLDERS do
 				if over < 0 or over > 4 then
 					table.insert(loosePillars, string.format("%s (%.0f past the ceiling)", name, over))
 				end
-			-- The gem walls are rock themselves: their tops may run on into it.
-			elseif over > (if string.find(name, "GemWall") then 3 else 1) then
+			-- The gem walls are rock themselves: their tops may run on into it, and the roof comes down onto the Breakthrough's.
+			elseif over > (if string.find(name, "GemWall") then 3 elseif string.find(name, "BreakWall") or name == "W2_BreakBreachArch" then 16 else 1) then
 				table.insert(inRoof, string.format("%s (%.0f high, ceiling %.0f)", name, high.Y, Layout.ceilingHeight(at.X, at.Z)))
 			end
 		end
@@ -605,6 +605,20 @@ if out and string.sub(out, 1, 2) ~= "--" then
 		end
 		looks[i] = { ambient = c(s.look.ambient), haze = c(s.look.haze), density = s.look.density, tint = c(s.look.tint), floor = c(colors[s.floor.Name]), wall = c(colors[s.wall.Name]), trail = c(colors.Ground), beyond = if s.beyond then c(colors[s.beyond.floor.Name]) else nil }
 	end
-	fs.writeFile(out, serde.encode("json", { placed = placed, grid = grid, looks = looks }))
+	-- Every block of rock, for the picture's walls and ceiling: how full, and of which material.
+	local names, numbers, cells = {}, {}, buffer.create(NX * NY * NZ * 2)
+	for at, v in full do
+		local name = made[at]
+		if not numbers[name] then
+			table.insert(names, { name, colorOf[name] })
+			numbers[name] = #names
+		end
+		if at >= 0 and at < NX * NY * NZ then
+			buffer.writeu8(cells, at * 2, math.round(v * 255))
+			buffer.writeu8(cells, at * 2 + 1, numbers[name])
+		end
+	end
+	fs.writeFile((string.gsub(out, "%.json$", "") .. ".rock"), cells)
+	fs.writeFile(out, serde.encode("json", { rock = { size = { NX, NY, NZ }, low = { LOW.X, LOW.Y, LOW.Z }, materials = names }, placed = placed, grid = grid, looks = looks }))
 end
 process.exit(if failed == 0 then 0 else 1)

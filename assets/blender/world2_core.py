@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector
 import buildings as B
 import small_assets as SA
 import world1 as W1
+import world1_jungle_props as JP
 import world1_savannah_props as SP
 import world2_core_kit as CK
 from world2_core_kit import FRONT, TAU, V, polar, sm
@@ -127,6 +128,7 @@ def mouth_a(s):
     H, S = CK.tunnel(s, "core_a")
     tunnel_rocks(s, H, S)
     SP.rock_ring(s, H, S, "core_rock_warm", 7)
+    JP.clear_opening(s)
     for e in (-1, 1):
         s.rock((6.2, 5.6, 4.4), (e * (H + 5.4), -10.6, 0), "core_rock")
         s.rock((4.6, 6.6, S + 1.8), (e * (H + 2.2), -7.6, 0), "core_rock_warm", yaw=0.0)      # jambs under the ring
@@ -143,6 +145,7 @@ def mouth_b(s):
     k = s.k
     H, S = CK.tunnel(s, "core_b")
     tunnel_rocks(s, H, S)
+    JP.clear_opening(s)
     top = S + H
     n = 9
     for i in range(n):                                       # the arch, stone by stone
