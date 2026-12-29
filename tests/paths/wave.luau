@@ -267,7 +267,7 @@ end
 
 local scenes = {}
 local function scene(name: string, paths, step: number?)
-	table.insert(scenes, { name = name, paths = paths, step = step })
+	table.insert(scenes, { name = name, paths = paths, step = step, curved = false })
 end
 local function line(dx: number, dz: number, degrees: number, more: number?)
 	local out = {}
@@ -286,8 +286,8 @@ scene("there and back", { at(0, 0), at(0, -8), at(0, -16), at(8, -16), at(16, -1
 scene("a crossing", { at(0, 0), at(0, 8), at(0, -8), at(0, 16), at(8, 0), at(-8, 0) })
 scene("somebody on it", line(0, -1, 0), 2)
 
-local function play(paths, step: number?): Seen
-	local shapes = PathShape.join(paths, PathLayers.lifts(paths))
+local function play(paths, step: number?, curved: boolean): Seen
+	local shapes = PathShape.join(paths, PathLayers.lifts(paths), nil, curved)
 	models, tracks, tweens, waiting = {}, {}, {}, {}
 	now = START
 	for i, p in paths do
@@ -391,8 +391,13 @@ local function play(paths, step: number?): Seen
 	return seen
 end
 
+-- All of them with round corners too (PathCurves).
+for n = 1, #scenes do
+	local one = scenes[n]
+	table.insert(scenes, { name = one.name .. ", curved", paths = one.paths, step = one.step, curved = true })
+end
 for _, one in scenes do
-	local seen = play(one.paths, one.step)
+	local seen = play(one.paths, one.step, one.curved)
 	check(one.name .. ": no orange flash", seen.flashes == 0, seen.flashes .. " frames")
 	check(one.name .. ": embers only under rows that show", seen.bare == 0, seen.bare)
 	check(one.name .. ": scales are seen while they are up", seen.unseen == 0, seen.unseen .. " frames")
