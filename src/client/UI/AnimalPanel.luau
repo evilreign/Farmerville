@@ -346,7 +346,8 @@ function AnimalPanel.show(model: Model)
 			rideApi.setText(if ridden then "Get off" else "Ride")
 		end
 		if loose then
-			status.Text = "On the loose! Win the chase to get it back."
+			local time = tonumber(model:GetAttribute("LooseLeft"))
+			status.Text = if time then "On the loose! Gone for good in " .. Util.clock(time) .. ".\nWin the chase to get it back." else "On the loose! Win the chase to get it back."
 			status.TextColor3 = Colors.woodBad
 		elseif ridden then
 			status.Text = "You're riding it"

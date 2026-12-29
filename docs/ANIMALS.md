@@ -518,7 +518,10 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 - While you aim, the placing bar shows the server's own answer for that spot
   (`PlaceAnimal` with `check`), so it can't call a spot fine that is refused.
 - Outside a fence they roam at normal speed. One that walks off the bought land
-  is loose until its owner wins the chase again.
+  is loose until its owner wins the chase again. After 10 minutes (`STRAY_SECONDS`) it is gone for
+  good. Its owner is told when it runs off, a minute before the end, and after joining. The time
+  stands still during a chase and while the owner is offline, and starts over when it runs off
+  again. An animal on the leash or being ridden is never loose. Check: `lune run tests/stray/check.luau`
 - With no water or no food left an animal grows its item at half speed
   (`AnimalInfo.STARVED_GROWTH`) until it drinks or eats. Without both it is still half. It never
   dies or runs off from it. Its owner gets a message, at most one every five minutes for water
