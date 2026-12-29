@@ -31,6 +31,10 @@ The trees, bushes, flowers, grass, rocks and lamps are 3D meshes in `assets/` th
 
 DataStores only save in Studio if you turn on **Game Settings > Security > Enable Studio Access to API Services** (the place must be published first). Without it everything still works; progress just resets each Play.
 
+### Day and night
+
+A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for every player. `default.project.json` sets how the day looks, `src/client/DayNight.luau` how that changes at sunrise, sunset and night. Check: `lune run tests/day_cycle/check.luau`
+
 ### Controls
 
 | Key | What it does |

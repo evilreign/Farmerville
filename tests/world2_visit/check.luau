@@ -225,8 +225,8 @@ do
 				return place:FindFirstChild(name)
 			end
 		end }),
-		require = function()
-			return layout
+		require = function(module)
+			return if module.Name == "Signal" then luau.load(fs.readFile("src/client/Signal.luau"))() else layout
 		end,
 		Instance = roblox.Instance,
 		Vector3 = roblox.Vector3,

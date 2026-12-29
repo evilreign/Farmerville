@@ -2,16 +2,27 @@
 -- Light and air in World 2, the cave. Under rock there is no sky, so while this player's
 -- camera is in the cave their own Lighting changes: an even light without sun shadows (the
 -- rock overhead would leave everything black), and haze in the colour of the zone. It
--- fades from zone to zone, and goes back to the farm's daylight outside. A dark shell round the
+-- fades from zone to zone, and goes back to the light of the farm outside (DayNight.luau). A dark shell round the
 -- whole cave hides the sky where the rock hasn't come in or isn't drawn yet.
 --   World2Light.start()
+--   World2Light.isOn() -> boolean   is the cave's light on now?
+--   World2Light.Left                a signal: the light from outside was just put back
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("World2Layout"))
 
+local Signal = require(script.Parent.Signal)
+
 local World2Light = {}
+
+World2Light.Left = Signal.new()
+local on = false
+
+function World2Light.isOn(): boolean
+	return on
+end
 
 local FADE = 120 -- studs on each side of a gate
 -- Longer ones, by the zone behind the gate: studs before it, studs after it.
@@ -160,6 +171,8 @@ function World2Light.start()
 					set(entry.inst, entry.props)
 				end
 				saved = nil
+				on = false
+				World2Light.Left:Fire()
 			end
 			return
 		end
@@ -172,6 +185,7 @@ function World2Light.start()
 		local rays = Lighting:FindFirstChild("SunRays")
 		if not saved then
 			saved = {}
+			on = true
 			keep(Lighting, { "Ambient", "OutdoorAmbient", "Brightness", "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" })
 			keep(air, { "Density", "Color", "Decay", "Haze", "Glare" })
 			keep(color, { "TintColor" })

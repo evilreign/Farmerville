@@ -28,8 +28,8 @@ TOP_HAZE.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), N
 
 local maple: { { [string]: any } } = {
 	-- One lamp over the crown for the leaves, one under it for the boughs, the swing and the ground. No shadows.
-	{ name = "GoldAbove", on = "Body", at = CROWN + Vector3.new(0, 12, 0), PointLight = { Color = rgb(255, 204, 96), Range = 22, Brightness = 1.4 } },
-	{ name = "GoldBelow", on = "Body", at = CROWN - Vector3.new(0, 7, 0), PointLight = { Color = rgb(255, 196, 92), Range = 17, Brightness = 0.9 } },
+	{ name = "GoldAbove", on = "Body", at = CROWN + Vector3.new(0, 12, 0), PointLight = { Color = rgb(255, 204, 96), Range = 22, Brightness = 1.4 }, night = 0.6 },
+	{ name = "GoldBelow", on = "Body", at = CROWN - Vector3.new(0, 7, 0), PointLight = { Color = rgb(255, 196, 92), Range = 17, Brightness = 0.9 }, night = 0.45 },
 	{ name = "GoldHaze", on = "Body", at = CROWN + Vector3.new(0, 9, 0), ParticleEmitter = TOP_HAZE },
 }
 for i = 0, 4 do -- round the top, up where the crown narrows
