@@ -166,7 +166,16 @@ for farm = 1, 40 do
 	for i, shape in shapes do
 		local moves = shape and shape.moves
 		if moves and moves.cell then
-			table.insert(cells, { face = PathFaces.square(moves.cell.x, moves.cell.z, moves.cell.yaw, 8, 8), id = paths[i].id, rows = moves.rows })
+			-- Only the rows that show count for what lies under them.
+			local shown = {}
+			for row = 1, if moves.rows then 8 else 0 do
+				if moves.rows[row] then
+					local q = CFrame.new(moves.cell.x, 0, moves.cell.z) * CFrame.Angles(0, moves.cell.yaw, 0) * Vector3.new(0, 0, 4.5 - row)
+					table.insert(shown, PathFaces.square(q.X, q.Z, moves.cell.yaw, 8, 1))
+				end
+			end
+			local face = PathFaces.square(moves.cell.x, moves.cell.z, moves.cell.yaw, 8, 8)
+			table.insert(cells, { face = face, shown = if moves.rows then shown else { face }, id = paths[i].id, rows = moves.rows })
 		end
 		for name, spot in if moves then moves.spots else {} do
 			table.insert(places, { x = spot.x, z = spot.z, name = name, id = paths[i].id })
@@ -211,11 +220,13 @@ for farm = 1, 40 do
 		end
 		local cell, picture = 0, false
 		for _, c in cells do
-			edge = edge or on(c.face, x, z, 0.05) ~= on(c.face, x, z, -0.05)
-			if on(c.face, x, z, 0) then
-				cell += 1
-				if c.id ~= top then
-					off += if edge then 0 else 1
+			for _, face in c.shown do
+				edge = edge or on(face, x, z, 0.05) ~= on(face, x, z, -0.05)
+				if on(face, x, z, 0) then
+					cell += 1
+					if c.id ~= top then
+						off += if edge then 0 else 1
+					end
 				end
 			end
 		end
