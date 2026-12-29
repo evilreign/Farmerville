@@ -1,0 +1,151 @@
+-- The time of day (src/shared/DayCycle.luau, src/client/DayNight.luau, and the light in the cave).
+--   lune run tests/day_cycle/check.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+local failed = 0
+local function check(name: string, ok: boolean, detail: any?)
+	print((if ok then "ok    " else "FAIL  ") .. name .. (if detail ~= nil and not ok then "  (" .. tostring(detail) .. ")" else ""))
+	if not ok then
+		failed += 1
+	end
+end
+local function near(a: number, b: number): boolean
+	return math.abs(a - b) < 1e-3
+end
+
+local serverTime = 0
+local clouds = { Cover = 0.5, Color = roblox.Color3.fromRGB(255, 250, 242) }
+local terrain = { FindFirstChildOfClass = function()
+	return clouds
+end }
+local workspace: any = {
+	GetServerTimeNow = function()
+		return serverTime
+	end,
+	FindFirstChildOfClass = function()
+		return terrain
+	end,
+}
+local DayCycle = luau.load(fs.readFile("src/shared/DayCycle.luau"), { environment = { workspace = workspace } })()
+
+print("-- the numbers")
+check("the day lasts 10 minutes, the night half of that", DayCycle.DAY == 600 and DayCycle.NIGHT == 300)
+check("sunrise, noon, sunset, midnight", near(DayCycle.clock(0), 6) and near(DayCycle.clock(300), 12) and near(DayCycle.clock(600), 18) and near(DayCycle.clock(750), 0))
+check("the sun never jumps", (function()
+	for s = 0, DayCycle.LENGTH do
+		local step = (DayCycle.clock(s + 1) - DayCycle.clock(s)) % 24
+		if step <= 0 or step > 0.05 then
+			return false
+		end
+	end
+	return true
+end)())
+local night, glow = DayCycle.sky(12)
+check("noon is all day", night == 0 and glow == 0)
+night, glow = DayCycle.sky(0)
+check("midnight is all night", night == 1 and glow == 0)
+night, glow = DayCycle.sky(18)
+check("sunset glows", glow > 0.8 and night > 0.3 and night < 1, glow)
+
+print("-- on the screen")
+local rgb = roblox.Color3.fromRGB
+local air = { Density = 0.28, Color = rgb(206, 222, 238), Decay = rgb(176, 190, 214), Glare = 0.15, Haze = 1.35 }
+local color = { TintColor = rgb(255, 250, 240) }
+local lighting: any = {
+	Brightness = 2.6,
+	ExposureCompensation = 0.15,
+	Ambient = rgb(96, 100, 112),
+	OutdoorAmbient = rgb(150, 158, 176),
+	ColorShift_Top = rgb(255, 240, 214),
+}
+function lighting.FindFirstChild(_, name)
+	return ({ Atmosphere = air, ColorCorrection = color } :: any)[name]
+end
+local lamp: any = { Brightness = 1.4, attributes = { NightBrightness = 0.6 } }
+function lamp.IsA()
+	return true
+end
+function lamp.GetAttribute(self, name)
+	return self.attributes[name]
+end
+function lamp.SetAttribute(self, name, value)
+	self.attributes[name] = value
+end
+local cave = { on = false, left = nil :: any }
+local beat: any
+local services: any = {
+	Lighting = lighting,
+	ReplicatedStorage = { WaitForChild = function()
+		return { WaitForChild = function()
+			return "DayCycle"
+		end }
+	end },
+	RunService = { Heartbeat = { Connect = function(_, f)
+		beat = f
+	end } },
+	CollectionService = {
+		GetTagged = function()
+			return { lamp }
+		end,
+		GetInstanceAddedSignal = function()
+			return { Connect = function() end }
+		end,
+	},
+}
+local modules: any = {
+	DayCycle = DayCycle,
+	PhoneMode = { level = function()
+		return 0
+	end },
+	World2Light = {
+		isOn = function()
+			return cave.on
+		end,
+		Left = { Connect = function(_, f)
+			cave.left = f
+		end },
+	},
+}
+luau.load(fs.readFile("src/client/DayNight.luau"), {
+	environment = {
+		workspace = workspace,
+		Color3 = roblox.Color3,
+		typeof = function(v)
+			return if type(v) == "userdata" then "Color3" else type(v)
+		end,
+		script = { Parent = { PhoneMode = "PhoneMode", World2Light = "World2Light" } },
+		game = { GetService = function(_, name)
+			return services[name]
+		end },
+		require = function(name)
+			return modules[name]
+		end,
+	},
+})().start()
+
+local function at(seconds: number)
+	serverTime = 1e9 - 1e9 % DayCycle.LENGTH + seconds
+	beat(1)
+end
+at(300)
+check("noon looks as it always did", lighting.ClockTime == 12 and lighting.Brightness == 2.6 and air.Haze == 1.35 and clouds.Cover == 0.5 and lamp.Brightness == 1.4)
+at(750)
+check("midnight is dark and blue, and the golden lamp is softer", lighting.ClockTime == 0 and lighting.OutdoorAmbient.B > lighting.OutdoorAmbient.R and air.Haze == 0.7 and near(lamp.Brightness, 0.6))
+cave.on = true
+lighting.Brightness, air.Haze = 1.1, 0
+at(760)
+check("the cave keeps its own light", lighting.Brightness == 1.1 and air.Haze == 0 and near(lighting.ExposureCompensation, 0.15))
+cave.on = false
+lighting.Brightness = 2.6 -- what the cave puts back
+cave.left()
+check("and outside it is night again at once", lighting.Brightness == 2 and near(lighting.ExposureCompensation, 0.35))
+at(DayCycle.LENGTH + 300)
+check("the next noon is the same as the first", lighting.Brightness == 2.6 and air.Haze == 1.35 and near(lamp.Brightness, 1.4))
+
+if failed > 0 then
+	print(failed .. " failed")
+	process.exit(1)
+end

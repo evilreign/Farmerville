@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local UIArt = require(Config:WaitForChild("UIArt"))
+local DayCycle = require(Config.Parent:WaitForChild("DayCycle"))
 local WorldLayout = require(Config:WaitForChild("WorldLayout"))
 
 local WelcomeClouds = {}
@@ -33,6 +34,8 @@ local DRIFT, DRIFT_TIME = 45, 100
 local LIFT, LIFT_TIME = 7, 37
 local SLIDE, SLIDE_TIME = 0.008, 61 -- "Welcome to" slides over "Farmerville", as a part of the width
 local FADE = 4 -- seconds to form
+local NIGHT = Color3.fromRGB(104, 118, 168) -- the pictures hold sunlight, so at night they are shaded
+local DUSK = Color3.fromRGB(255, 214, 186)
 
 -- Printed by welcome_clouds.py: the middle (y up, from the middle of the sign) and size of each picture.
 local SIZE = Vector2.new(551.0, 184.8)
@@ -116,6 +119,11 @@ function WelcomeClouds.start()
 		RunService.RenderStepped:Connect(function()
 			sheet.CFrame = home * CFrame.new(DRIFT * wave(DRIFT_TIME), LIFT * wave(LIFT_TIME), 0)
 			top.Position = topAt + UDim2.fromScale(SLIDE * wave(SLIDE_TIME), 0)
+			local night, glow = DayCycle.sky(DayCycle.clock(DayCycle.now()))
+			local shade = Color3.new(1, 1, 1):Lerp(NIGHT, night):Lerp(DUSK, glow)
+			for _, label in labels do
+				label.ImageColor3 = shade
+			end
 		end)
 		sheet.CFrame = home
 		sheet.Parent = Workspace
