@@ -67,6 +67,11 @@ local UIArt = {
 		Sun = { id = "127488734899498", size = Vector2.new(512, 512) },
 		Moon = { id = "93323052517447", size = Vector2.new(512, 512) },
 	} :: { [string]: Picture },
+	-- The market fountain's falling water (client Fountain.luau): Roblox's own, from their lesson on waterfalls
+	-- (create.roblox.com/docs/tutorials/use-case-tutorials/vfx/create-waterfalls). With "" only drops fall.
+	Water = {
+		Stream = { id = "16808804567", size = ICON },
+	} :: { [string]: Picture },
 	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
 	Ride = {
 		DiscLeft = { id = "111828186692888", size = ICON },
