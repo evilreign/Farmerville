@@ -82,6 +82,7 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
 At the bottom of the board a player picks an item and presses **Advertise**. At least 3 of the
 next 10 orders ask for it. Any size or finish will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
+**Take out** stops it before that. An advertised item is never replaced: another one only goes to a free place.
 
 From the moment they have been in World 2 there is a second place with its own **Advertise** button, for good (`slotsOf` in
 OrderService; until then it shows a lock). It takes a different item. Each of the two gets at least 3 orders, and an order for them asks for
