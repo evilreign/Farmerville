@@ -184,4 +184,56 @@ end
 check(same and most > 1e9, string.format("a board that pays %.1f billion for one order is saved whole", most / 1e9))
 
 assert(failed == 0, failed .. " failed")
+-- What the server lets an order be made from: only items of animals that live in a zone the player
+-- unlocked. An animal without a zone has an item too, before it is in the game itself.
+do
+	local zones, zone = {}, {}
+	local listed = string.match(fs.readFile("src/shared/Animals.luau"), "\nAnimals%.ZONES = (%b{})") :: string
+	zones = luau.load("return " .. listed, { debugName = "zones" })()
+	for id, list in zones do
+		for _, species in list do
+			zone[species] = id
+		end
+	end
+	local source = fs.readFile("src/server/Services/OrderService.luau")
+	local from, to = string.find(source, "local zoneOfSpecies", 1, true), string.find(source, "-- A clean copy of the keys", 1, true)
+	local serverPools = luau.load(string.sub(source, from :: number, (to :: number) - 1) .. "\nreturn poolsFor", {
+		debugName = "poolsFor",
+		environment = {
+			Goods = Goods, Orders = Orders,
+			Animals = { ZONES = zones },
+			AnimalInfo = { speciesOf = function(variant)
+				return variant
+			end },
+			Feed = { tierOfSpecies = function()
+				return 1
+			end },
+			OpenZones = { worldOf = function(id)
+				return (id - 1) // 9 + 1, (id - 1) % 9 + 1
+			end },
+			Worlds = { zone = function(world)
+				return if world <= 2 then { open = true } else nil
+			end, get = function()
+				return { open = true }
+			end },
+		},
+	})()
+	local wrong = {}
+	for unlocked = 0, #zones do
+		local pools = serverPools({ unlockedZone = unlocked, animals = {}, goods = {}, orders = { list = {} } })
+		for what, most in { reach = math.max(1, unlocked), rarity = math.max(1, unlocked), ahead = math.max(1, unlocked) + 1 } do
+			for _, id in pools[what] do
+				local home = zone[Goods.BY_ID[id].species[1]]
+				if not home or home > most then
+					table.insert(wrong, string.format("%s with Zone %d", id, unlocked))
+				end
+			end
+		end
+		if #pools.reach == 0 then
+			table.insert(wrong, "nothing with Zone " .. unlocked)
+		end
+	end
+	check(#wrong == 0, "orders only ask for items of animals one can catch " .. table.concat(wrong, ", ", 1, math.min(3, #wrong)))
+end
+
 print("all good")
