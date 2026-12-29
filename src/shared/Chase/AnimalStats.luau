@@ -646,8 +646,158 @@ AnimalStats.SPECIES = {
 		},
 	},
 	-- World 2, zone 4 (Glowcap Forest)
+	Microraptor = {
+		cinematic = {
+			displayName = "Wild Microraptor",
+			dustColor = Color3.fromRGB(96, 120, 104),
+			buck = 0.55,
+			weave = 0.95,
+			chaseSpeedScale = 1.0,
+			tagline = "Four wings and a bad temper",
+		},
+	},
+	Psittacosaurus = {
+		cinematic = {
+			displayName = "Wild Psittacosaurus",
+			dustColor = Color3.fromRGB(110, 116, 88),
+			buck = 0.65,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "A parrot's beak and a temper to match",
+		},
+	},
+	GlowcapStag = {
+		cinematic = {
+			displayName = "Wild Glowcap Stag",
+			dustColor = Color3.fromRGB(104, 128, 110),
+			buck = 0.75,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Follow the glow",
+		},
+	},
+	Iguanodon = {
+		cinematic = {
+			displayName = "Wild Iguanodon",
+			dustColor = Color3.fromRGB(112, 112, 90),
+			buck = 0.8,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Two thumbs, both sharp",
+		},
+	},
+	Arthropleura = {
+		cinematic = {
+			displayName = "Wild Arthropleura",
+			dustColor = Color3.fromRGB(110, 96, 80),
+			buck = 0.6,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "So many legs, all of them fast",
+		},
+	},
 	-- World 2, zone 5 (Crystal Caverns)
+	Carbuncle = {
+		cinematic = {
+			displayName = "Wild Carbuncle",
+			dustColor = Color3.fromRGB(214, 196, 220),
+			buck = 0.6,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "The gem is not for sale",
+		},
+	},
+	Caihong = {
+		cinematic = {
+			displayName = "Wild Caihong",
+			dustColor = Color3.fromRGB(188, 190, 214),
+			buck = 0.55,
+			weave = 0.65,
+			chaseSpeedScale = 1.0,
+			tagline = "Blink and it's a rainbow",
+		},
+	},
+	Pulmonoscorpius = {
+		cinematic = {
+			displayName = "Wild Pulmonoscorpius",
+			dustColor = Color3.fromRGB(176, 172, 196),
+			buck = 0.6,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Mind both ends",
+		},
+	},
+	Ankylosaurus = {
+		cinematic = {
+			displayName = "Wild Ankylosaurus",
+			dustColor = Color3.fromRGB(180, 168, 186),
+			buck = 0.9,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "Built like a boulder",
+		},
+	},
+	Kosmoceratops = {
+		cinematic = {
+			displayName = "Wild Kosmoceratops",
+			dustColor = Color3.fromRGB(186, 172, 188),
+			buck = 0.85,
+			weave = 0.3,
+			chaseSpeedScale = 1.0,
+			tagline = "Fifteen horns, no patience",
+		},
+	},
 	-- World 2, zone 6 (Frozen Vault)
+	Leaellynasaura = {
+		cinematic = {
+			displayName = "Wild Leaellynasaura",
+			dustColor = Color3.fromRGB(206, 218, 230),
+			buck = 0.6,
+			weave = 0.9,
+			chaseSpeedScale = 1.0,
+			tagline = "Mostly tail, and quick with it",
+		},
+	},
+	DireWolf = {
+		cinematic = {
+			displayName = "Wild Dire Wolf",
+			dustColor = Color3.fromRGB(198, 212, 226),
+			buck = 0.85,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "Winter runs with the pack",
+		},
+	},
+	WoollyRhino = {
+		cinematic = {
+			displayName = "Wild Woolly Rhino",
+			dustColor = Color3.fromRGB(202, 214, 226),
+			buck = 1.0,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "An ice age with a horn on it",
+		},
+	},
+	Yeti = {
+		cinematic = {
+			displayName = "Wild Yeti",
+			dustColor = Color3.fromRGB(212, 222, 234),
+			buck = 0.9,
+			weave = 0.35,
+			chaseSpeedScale = 1.0,
+			tagline = "Nobody will believe you",
+		},
+	},
+	WoollyMammoth = {
+		cinematic = {
+			displayName = "Wild Woolly Mammoth",
+			dustColor = Color3.fromRGB(204, 214, 224),
+			buck = 0.9,
+			weave = 0.15,
+			chaseSpeedScale = 1.0,
+			tagline = "The ice remembers its steps",
+		},
+	},
 	-- World 2, zone 7 (Bone Canyon)
 	Velociraptor = {
 		cinematic = {
@@ -690,7 +840,107 @@ AnimalStats.SPECIES = {
 		},
 	},
 	-- World 2, zone 8 (Lava Fields)
+	FireSalamander = {
+		cinematic = {
+			displayName = "Wild Fire Salamander",
+			dustColor = Color3.fromRGB(120, 104, 96),
+			buck = 0.6,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "Born in the embers",
+		},
+	},
+	Concavenator = {
+		cinematic = {
+			displayName = "Wild Concavenator",
+			dustColor = Color3.fromRGB(134, 110, 96),
+			buck = 0.75,
+			weave = 0.6,
+			chaseSpeedScale = 1.0,
+			tagline = "The hunter with a hump",
+		},
+	},
+	Carnotaurus = {
+		cinematic = {
+			displayName = "Wild Carnotaurus",
+			dustColor = Color3.fromRGB(132, 104, 92),
+			buck = 0.85,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "All horns, hardly any arms",
+		},
+	},
+	Spinosaurus = {
+		cinematic = {
+			displayName = "Wild Spinosaurus",
+			dustColor = Color3.fromRGB(126, 108, 98),
+			buck = 0.85,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "King of the lava river",
+		},
+	},
+	TRex = {
+		cinematic = {
+			displayName = "Wild T. Rex",
+			dustColor = Color3.fromRGB(124, 102, 90),
+			buck = 0.95,
+			weave = 0.2,
+			chaseSpeedScale = 1.0,
+			tagline = "The boss of all dinosaurs",
+		},
+	},
 	-- World 2, zone 9 (Golden City)
+	Griffin = {
+		cinematic = {
+			displayName = "Wild Griffin",
+			dustColor = Color3.fromRGB(214, 184, 110),
+			buck = 0.8,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Half eagle, half lion, all pride",
+		},
+	},
+	Tsintaosaurus = {
+		cinematic = {
+			displayName = "Wild Tsintaosaurus",
+			dustColor = Color3.fromRGB(206, 178, 126),
+			buck = 0.65,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "Follow the crest",
+		},
+	},
+	Quetzalcoatlus = {
+		cinematic = {
+			displayName = "Wild Quetzalcoatlus",
+			dustColor = Color3.fromRGB(204, 176, 130),
+			buck = 0.6,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "As tall as a giraffe, and that beak",
+		},
+	},
+	Giganotosaurus = {
+		cinematic = {
+			displayName = "Wild Giganotosaurus",
+			dustColor = Color3.fromRGB(186, 146, 92),
+			buck = 0.95,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "The biggest bite in the Golden City",
+		},
+	},
+	Brachiosaurus = {
+		cinematic = {
+			displayName = "Wild Brachiosaurus",
+			dustColor = Color3.fromRGB(170, 150, 110),
+			buck = 0.7,
+			weave = 0.15,
+			chaseSpeedScale = 1.0,
+			tagline = "The ground shakes before you see it",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).

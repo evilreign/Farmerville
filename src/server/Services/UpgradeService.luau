@@ -23,6 +23,20 @@ local function tierOf(data: any, id: string): number
 	return if id == "bucket" then data.bucket.tier else data.upgrades[id]
 end
 
+-- Gives them this tier, for free, and shows it. The caller saves and pushes the state.
+function UpgradeService.setTier(player: any, line: Upgrades.Line, tier: number)
+	if line.id == "bucket" then
+		WaterService.setBucketTier(player, tier)
+		return
+	end
+	PlayerData.get(player).upgrades[line.id] = tier
+	if line.id == "well" then
+		WaterService.refreshWell(player)
+	elseif line.shop == "training" then
+		WornGearService.refresh(player)
+	end
+end
+
 local function buy(player: any, payload: any): any
 	local id = Net.check.string(payload.id, 16)
 	local line = id and Upgrades.BY_ID[id]
@@ -42,16 +56,7 @@ local function buy(player: any, payload: any): any
 		return Net.needCoins(info.cost - data.coins)
 	end
 	data.coins -= info.cost
-	if line.id == "bucket" then
-		WaterService.setBucketTier(player, nextTier)
-	else
-		data.upgrades[line.id] = nextTier
-		if line.id == "well" then
-			WaterService.refreshWell(player)
-		elseif line.shop == "training" then
-			WornGearService.refresh(player)
-		end
-	end
+	UpgradeService.setTier(player, line, nextTier)
 	return { ok = true, tier = nextTier } -- Net saves and pushes the new state
 end
 

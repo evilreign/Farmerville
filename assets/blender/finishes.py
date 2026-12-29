@@ -15,8 +15,7 @@ animal and only swaps the skin (src/shared/FinishLook.luau). For each body:
 
   gold     the painted pattern as light and dark gold, engraved: stripes, spots
            and wool still show. Metal, polished on the light parts.
-  diamond  the surface cut into flat facets, each with its own tilt and tint.
-           The pattern shows as deeper blue facets.
+  diamond  made by diamond.py. What is left of an older look here (stone, cut, diamond) is no longer used.
 
 The eyes keep their painted colour in both, or the animal looks blind. Colours of a
 species share one mesh and one UV layout, so a body needs one skin per finish.
@@ -62,7 +61,7 @@ SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2
          "Carbuncle": 16, "GlowcapStag": 16, "DireWolf": 16, "WoollyRhino": 16, "Yeti": 16, "WoollyMammoth": 16, "Griffin": 16}
 SOFT = {"Sheep"}  # its gold body has the wool smoothed from round lumps to a gently rolling fleece
 # Painted plates, dots or patches that no smoothing saves: plain gold, shaped only by the body itself.
-PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_AndrewsarchusHair", "Good_MegatheriumFur", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
+PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_GlowcapStagMilk", "Good_AndrewsarchusHair", "Good_MegatheriumFur", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
 OWN_BODY = {"Cow_Bull", "Pig_Hog", "Lion_Lioness"}  # as in AnimalInfo.luau
 TUFTS = 60
 CRUMBS = {"Warthog": 0.05}  # its mane is full of slivers this small, which would eat the facets: merge them first
@@ -106,7 +105,7 @@ def load(path):
 
 def image_of(obj):
     for node in obj.data.materials[0].node_tree.nodes:
-        if node.type == "TEX_IMAGE":
+        if node.type == "TEX_IMAGE" and node.image.colorspace_settings.name != "Non-Color":  # not a gloss map
             im = node.image
             a = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)
             return a[::-1, :, :3] * 255  # top row first
@@ -326,8 +325,8 @@ def shave(obj, most):
     bm.to_mesh(me); bm.free()
 
 
-def export_gold_body(variant):
-    """Writes assets/Animals/<body>_Gold.glb: the ordinary file with its gold skin and without tufts."""
+def export_gold_body(variant, finish="Gold"):
+    """Writes assets/Animals/<body>_<finish>.glb: the ordinary file with its gold (or diamond: diamond.py) skin and without tufts."""
     body = body_of(variant)
     raw = open(os.path.join(ANIMALS, variant + ".glb"), "rb").read()
     size = struct.unpack("<I", raw[12:16])[0]
@@ -346,7 +345,7 @@ def export_gold_body(variant):
         fixed = np.array([fixed_bone(g["nodes"][i]["name"]) for i in g["skins"][0]["joints"]])
         at = prim["attributes"]; w = read(at["WEIGHTS_0"]); w = w / w.sum(1, keepdims=True)
         softer[at["POSITION"]], softer[at["NORMAL"]] = soften(read(at["POSITION"]), tris, 1 - (w * fixed[read(at["JOINTS_0"])]).sum(1))
-    kept = tris[~tuft_faces(read(prim["attributes"]["POSITION"]), tris, SLEEK[body])]
+    kept = tris[~tuft_faces(read(prim["attributes"]["POSITION"]), tris, SLEEK.get(body, 0))]
     used, tight = np.unique(kept, return_inverse=True)
     blob, views, accs = bytearray(), [], []
     def view(data, target=None):
@@ -369,9 +368,9 @@ def export_gold_body(variant):
         turn_bones(g)
         inverse = inverse * np.tile(np.array([-1, 1, -1, 1], np.float32), 4)
     skin["inverseBindMatrices"] = accessor(skin["inverseBindMatrices"], inverse)
-    name = body + "_Gold"
+    name = body + "_" + finish
     maps = (("", "color"), ("_normal", "normal"), ("_mr", "mr"))
-    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_Gold_{k}.png"), 512 if k == "mr" else None))} for n, k in maps]
+    g["images"] = [{"name": name + n, "mimeType": "image/jpeg", "bufferView": view(jpeg(os.path.join(OUT, f"{variant}_{finish}_{k}.png"), 512 if k == "mr" else None))} for n, k in maps]
     g["textures"] = [{"source": i, "sampler": 0} for i in range(3)]
     g["materials"] = [{"name": name, "normalTexture": {"index": 1}, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}]
     g["meshes"][0]["primitives"] = [new]
@@ -848,8 +847,8 @@ def eye_faces(obj):
         eyes.append((None, np.array(at), r))
     # World 2's items: a tiny highlight (38 or 42 points) on a ball, some with a coloured ring and a pupil. Their lids stay out.
     for co, c, h in parts:
-        near = [(b, m, r) for b, m, r in parts if len(b) in (56, 80, 114, 128, 146) and r.max() < 0.17 and np.linalg.norm(m - c) < 0.13]
-        if len(co) in (38, 42) and h.max() < 0.035 and near:
+        near = [(b, m, r) for b, m, r in parts if len(b) in (56, 80, 114, 128, 146) and r.max() < 0.24 and np.linalg.norm(m - c) < max(0.13, 0.65 * r.max())]
+        if len(co) in (38, 42) and near and h.max() < max(0.035, 0.27 * max(r.max() for *_, r in near)):
             found += [co] + [b for b, *_ in near]
             eyes.append((None, c, 0))
     found += [co for co, c, h in parts if len(co) <= 62 and any(np.linalg.norm(c - e) < r * 1.3 and h.max() < r for _, e, r in eyes)]
@@ -1030,10 +1029,9 @@ def material(name, finish, jpegs=None):
     nt.links.new(tex("mr", True), split.inputs[0])
     nt.links.new(split.outputs[1], bsdf.inputs["Roughness"])
     nt.links.new(split.outputs[2], bsdf.inputs["Metallic"])
-    if finish != "Diamond":  # its facets are real, so it has no normal map
-        bump = nt.nodes.new("ShaderNodeNormalMap")
-        nt.links.new(tex("normal", True), bump.inputs["Color"])
-        nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    bump = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex("normal", True), bump.inputs["Color"])
+    nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
     return m
 
 

@@ -56,7 +56,8 @@ local Finish = { has = function(variant)
 	return variant == "Horse_Bay"
 end }
 -- AdminService is loaded with this in place of the look that nothing has here.
-local AdminService = server.real("AdminService", { ["src/shared/FinishLook"] = Finish, ["src/server/Services/TicketService"] = Tickets })
+local Upgrade: any = {}
+local AdminService = server.real("AdminService", { ["src/server/Services/UpgradeService"] = Upgrade, ["src/shared/FinishLook"] = Finish, ["src/server/Services/TicketService"] = Tickets })
 AdminService.start()
 
 local function ask(name: string, payload: any, who: any?, seconds: number?): any
@@ -108,6 +109,83 @@ check("no room at all", not result.ok and string.find(result.error, "no room", 1
 crowd = 300
 result = ask("AdminSpawnExact", { variant = "Horse_Bay", size = 2 })
 check("300 is enough", not result.ok and string.find(result.error, "already 300", 1, true) ~= nil, result.error)
+
+print("-- coins and things")
+local Gifts = server.run("src/shared/Config/AdminGifts")
+local data = server.PlayerData.get(admin)
+admin:SetAttribute(AdminList.PERKS_ON, nil)
+data.coins = 70
+check("not with their perks off", ask("AdminSetCoins", { coins = 5 }).error == "Admins only." and ask("AdminGiveItem", { kind = "item", id = "fence_t1", count = 1 }).error == "Admins only." and data.coins == 70)
+admin:SetAttribute(AdminList.PERKS_ON, true)
+result = ask("AdminSetCoins", { coins = 2500000 })
+check("exactly that many coins", result.ok and result.coins == 2500000 and data.coins == 2500000, result.error)
+result = ask("AdminSetCoins", { coins = 500, add = true })
+check("and 500 more", result.ok and data.coins == 2500500, data.coins)
+result = ask("AdminSetCoins", { coins = Gifts.MAX_COINS, add = true })
+check("adding stops at the most there can be", result.ok and data.coins == Gifts.MAX_COINS, data.coins)
+result = ask("AdminSetCoins", { coins = 0 })
+check("none at all", result.ok and data.coins == 0)
+for name, payload in { ["nothing"] = {}, ["less than none"] = { coins = -1 }, ["half"] = { coins = 1.5 }, ["endless"] = { coins = math.huge }, ["not a number"] = { coins = 0 / 0 }, ["words"] = { coins = "9" }, ["too many"] = { coins = Gifts.MAX_COINS + 1 }, ["add isn't yes or no"] = { coins = 1, add = 1 } } :: { [string]: any } do
+	check("coins refused: " .. name, not ask("AdminSetCoins", payload).ok and data.coins == 0)
+end
+-- Every single thing there is, in the save it belongs in and still there after a save
+local Catalog, Goods, Upgrades = server.run("src/shared/Config/Catalog"), server.run("src/shared/Config/Goods"), server.run("src/shared/Config/Upgrades")
+local wrong = {}
+local function give(kind: string, id: string, count: number): any
+	return AdminService._give(admin, { kind = kind, id = id, count = count })
+end
+for _, item in Catalog.ITEMS do
+	local had = data.inventory[item.id] or 0
+	if not give("item", item.id, 7).ok or data.inventory[item.id] ~= had + 7 then
+		table.insert(wrong, item.id)
+	end
+end
+for _, crate in Catalog.CRATES do
+	if not give("crate", crate.id, 2).ok or data.crates[crate.id] ~= 2 then
+		table.insert(wrong, crate.id)
+	end
+end
+for _, good in Goods.LIST do
+	for _, key in { good.id, Goods.key(good.id, "Gigantic", "Diamond") } do
+		if not give("good", key, 3).ok or data.goods[key] ~= 3 then
+			table.insert(wrong, key)
+		end
+	end
+end
+local kept = server.PlayerData.sanitize(server.PlayerData.serialize(data))
+for name in { inventory = true, crates = true, goods = true } do
+	for id, n in data[name] do
+		if kept[name][id] ~= n then
+			table.insert(wrong, name .. " after a save: " .. id)
+		end
+	end
+end
+check("every item, crate and good", #wrong == 0, table.concat(wrong, ", "))
+result = ask("AdminGiveItem", { kind = "good", id = "cow_milk:Big:Gold", count = 1 })
+check("says what it was", result.ok and result.name == "Big Gold Cow Milk" and result.count == 1, result.name)
+local tiers = {}
+Upgrade.setTier = function(player, line, tier)
+	table.insert(tiers, { player, line.id, tier })
+end
+result = ask("AdminGiveItem", { kind = "gear", id = "lasso:6", count = 1 })
+check("a lasso of any tier", result.ok and result.name == "Golden Lasso" and #tiers == 1 and tiers[1][1] == admin and tiers[1][2] == "lasso" and tiers[1][3] == 6, result.name)
+for name, payload in {
+	["no kind"] = { id = "fence_t1", count = 1 },
+	["a kind that isn't one"] = { kind = "coins", id = "fence_t1", count = 1 },
+	["an item that isn't there"] = { kind = "item", id = "fence_t99", count = 1 },
+	["a crate among the items"] = { kind = "item", id = "crate_path", count = 1 },
+	["a size that isn't one"] = { kind = "good", id = "cow_milk:Tiny", count = 1 },
+	["a tier too far"] = { kind = "gear", id = "lasso:99", count = 1 },
+	["tier 0"] = { kind = "gear", id = "lasso:0", count = 1 },
+	["a line that isn't gear"] = { kind = "gear", id = "race:2", count = 1 },
+	["none"] = { kind = "item", id = "fence_t1", count = 0 },
+	["half"] = { kind = "item", id = "fence_t1", count = 0.5 },
+	["too many"] = { kind = "item", id = "fence_t1", count = Gifts.MAX_COUNT + 1 },
+	["no count"] = { kind = "item", id = "fence_t1" },
+} :: { [string]: any } do
+	local had = data.inventory.fence_t1
+	check("refused: " .. name, not ask("AdminGiveItem", payload).ok and data.inventory.fence_t1 == had and #tiers == 1)
+end
 
 print("-- to a player")
 local floor, wallAt = 0, nil :: any

@@ -74,6 +74,26 @@ species.
 | Pachycephalosaurus | `Pachycephalosaurus_Sandy`, `Pachycephalosaurus_Blue`, `Pachycephalosaurus_Clay`, `Pachycephalosaurus_Moss` | `Pachycephalosaurus_<Clip>` |
 | Utahraptor | `Utahraptor_Brown`, `Utahraptor_Sand`, `Utahraptor_Red`, `Utahraptor_Grey` | `Utahraptor_<Clip>` |
 | Stegosaurus | `Stegosaurus_Olive`, `Stegosaurus_Slate`, `Stegosaurus_Sandy`, `Stegosaurus_Rust` | `Stegosaurus_<Clip>` |
+| Carbuncle | `Carbuncle_Ruby`, `Carbuncle_Emerald`, `Carbuncle_Sapphire`, `Carbuncle_Amethyst` | `Carbuncle_<Clip>` |
+| Caihong | `Caihong_RainbowBlack`, `Caihong_Violet`, `Caihong_Teal`, `Caihong_Rose` | `Caihong_<Clip>` |
+| Pulmonoscorpius | `Pulmonoscorpius_Black`, `Pulmonoscorpius_Amber`, `Pulmonoscorpius_Violet`, `Pulmonoscorpius_Sandy` | `Pulmonoscorpius_<Clip>` |
+| Ankylosaurus | `Ankylosaurus_Brown`, `Ankylosaurus_Slate`, `Ankylosaurus_Moss`, `Ankylosaurus_RedRock` | `Ankylosaurus_<Clip>` |
+| Kosmoceratops | `Kosmoceratops_Violet`, `Kosmoceratops_Rose`, `Kosmoceratops_Teal`, `Kosmoceratops_Sandy` | `Kosmoceratops_<Clip>` |
+| Microraptor | `Microraptor_NightBlue`, `Microraptor_ForestGreen`, `Microraptor_Rust`, `Microraptor_PaleMoss` | `Microraptor_<Clip>` |
+| Psittacosaurus | `Psittacosaurus_MossBrown`, `Psittacosaurus_LeafGreen`, `Psittacosaurus_Ochre`, `Psittacosaurus_DuskyRed` | `Psittacosaurus_<Clip>` |
+| Glowcap Stag | `GlowcapStag_MossGreen`, `GlowcapStag_MoonWhite`, `GlowcapStag_DarkBrown`, `GlowcapStag_BlueGlow` | `GlowcapStag_<Clip>` |
+| Iguanodon | `Iguanodon_FernGreen`, `Iguanodon_Brown`, `Iguanodon_Grey`, `Iguanodon_DarkStriped` | `Iguanodon_<Clip>` |
+| Arthropleura | `Arthropleura_RustBrown`, `Arthropleura_BlackAndGold`, `Arthropleura_MossGreen`, `Arthropleura_DarkRed` | `Arthropleura_<Clip>` |
+| Leaellynasaura | `Leaellynasaura_Brown`, `Leaellynasaura_Frost`, `Leaellynasaura_White`, `Leaellynasaura_Ice` | `Leaellynasaura_<Clip>` |
+| Dire wolf | `DireWolf_Grey`, `DireWolf_Rust`, `DireWolf_Black`, `DireWolf_Cream` | `DireWolf_<Clip>` |
+| Woolly rhino | `WoollyRhino_Brown`, `WoollyRhino_Ginger`, `WoollyRhino_Sandy`, `WoollyRhino_Dark` | `WoollyRhino_<Clip>` |
+| Yeti | `Yeti_Snow`, `Yeti_Smoke`, `Yeti_Rust`, `Yeti_Ice` | `Yeti_<Clip>` |
+| Woolly mammoth | `WoollyMammoth_Brown`, `WoollyMammoth_Ginger`, `WoollyMammoth_Dark`, `WoollyMammoth_Blond` | `WoollyMammoth_<Clip>` |
+| Griffin | `Griffin_Tawny`, `Griffin_White`, `Griffin_Bronze`, `Griffin_Russet` | `Griffin_<Clip>` |
+| Tsintaosaurus | `Tsintaosaurus_Cream`, `Tsintaosaurus_Rose`, `Tsintaosaurus_Jade`, `Tsintaosaurus_Brown` | `Tsintaosaurus_<Clip>` |
+| Quetzalcoatlus | `Quetzalcoatlus_Sand`, `Quetzalcoatlus_DarkGrey`, `Quetzalcoatlus_Rust`, `Quetzalcoatlus_TealCrest` | `Quetzalcoatlus_<Clip>` |
+| Giganotosaurus | `Giganotosaurus_Amber`, `Giganotosaurus_Black`, `Giganotosaurus_Jade`, `Giganotosaurus_Rust` | `Giganotosaurus_<Clip>` |
+| Brachiosaurus | `Brachiosaurus_Moss`, `Brachiosaurus_Sandy`, `Brachiosaurus_SlateBlue`, `Brachiosaurus_ClayRed` | `Brachiosaurus_<Clip>` |
 
 Clips: `Idle`, `Walk`, `Run`, `Graze` (everyday life) and `Startle`, `Flee`,
 `Struggle`, `Exhausted` (the chase: rear or jump, flat-out gallop, bucking
@@ -218,11 +238,47 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 `assets/Animals/Combined/`, the five `_Diamond.glb` files from `assets/Animals/` and `FarmPack_GoldDinosaurs1.glb` from
 `assets/Finishes/`. Their skin follows `assets/blender/DINOSAUR_SKIN.md`.
 
+### The animals of Glowcap Forest (World 2, zone 4)
+
+Microraptor, psittacosaurus, glowcap stag, iguanodon and arthropleura: import the five files of those names from
+`assets/Animals/Combined/`, `GlowcapStag_Gold.glb` from `assets/Animals/` and `FarmPack_GoldWorld2Z4.glb` from
+`assets/Finishes/`, then run `sortImported()` and `sortAssets()`. Leave their `_Diamond.glb` files out for now: Alex is
+having the diamond look redesigned. The microraptor is feathered, after recreations Alex chose. The arthropleura's shine
+comes from a gloss map (`assets/textures/Arthropleura_Gloss.png`), which is inside its file. It has
+20 broad smooth plates instead of the real 28 to 32 knobbly ones: rows of small dark gaps and bumps upset people with trypophobia.
+
+### The Frozen Vault animals (World 2, zone 6)
+
+Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, and `FarmPack_GoldWorld2Z6.glb` from
+`assets/Finishes/`. Leave their `_Diamond.glb` files out for now: Alex is having the diamond look redesigned. They have no gold bodies: without
+their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
+`assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
+
 ### The animals of Bone Canyon (World 2, zone 7)
 
 Velociraptor, pachycephalosaurus, utahraptor and stegosaurus: import the four files of those names from
 `assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. They have no diamond bodies yet
 (`HELD` in `src/shared/Config/Finishes.luau`). The zone's fifth animal, the pteranodon, comes later.
+
+### The Lava Fields animals (World 2, zone 8)
+
+Fire salamander, Concavenator, Carnotaurus, Spinosaurus and T. rex: import the five files of those names from
+`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/` (built again with all five). No diamond bodies yet: Alex is having the diamond look redesigned. They have no items yet. The dinosaurs follow
+`assets/blender/DINOSAUR_SKIN.md`. The salamander has wet, wrinkled skin with glowing cracks, without the real one's spots and pore rows; its
+normal, shine and glow maps are in `Combined/FireSalamander.glb` (`fire_finishes.py combine`, not `combine_variants.py`), and its gold comes from `fire_finishes.py` too.
+Studio leaves `EmissiveMaskContent` empty on import: `assets/textures/FireSalamander_glow.png` can be set there for a real glow (strength about 0.3).
+On the Spinosaurus and the Concavenator people sit in front of the sail or hump, and passengers find no room.
+
+### The Golden City animals (World 2, zone 9)
+
+Griffin, tsintaosaurus, quetzalcoatlus, giganotosaurus and brachiosaurus: import the five files of those names from
+`assets/Animals/Combined/`, `Griffin_Gold.glb` from `assets/Animals/`, and `FarmPack_GoldWorld2Z9.glb` from
+`assets/Finishes/`. Leave their `_Diamond.glb` files out for now: Alex is having the diamond look redesigned.
+
+No colour may be called Gold: `<Species>_Gold.glb` is the gold body, and the tools leave such a file out of `Combined/`.
+The griffin's and the quetzalcoatlus's wings are folded and have bones of their own; neither ever flies.
+The brachiosaurus has `scale = 0.96`, 17.7 studs tall: indoors it needs the Royal Stables, the only barn with a ground floor of 18.
 
 ### The Mine Entrance animals (World 2, zone 1)
 
@@ -230,8 +286,18 @@ Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in the first three zones of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in zones 1 to 6 and 8 of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
+
+### The animals of Crystal Caverns (World 2, zone 5)
+
+Carbuncle, caihong, pulmonoscorpius, ankylosaurus and kosmoceratops: import the five files of those names from
+`assets/Animals/Combined/`, `Carbuncle_Gold.glb` from `assets/Animals/` (no diamonds for now, their look is being redesigned), and
+`FarmPack_GoldWorld2Z5.glb` from `assets/Finishes/`. The caihong is feathered, after pictures Alex chose; the eyes of all
+five follow pictures of each animal (`gem_eyes.py`).
+The pulmonoscorpius is a hard shell in separate pieces with four pairs of legs; its rider sits ahead of the sting
+(`REARS` in `measure/seat.py`), and its gold and diamond come from
+`pulmonoscorpius.py --diamond`.
 
 ### See them move
 
@@ -645,8 +711,19 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
-# World 2, zone 7: velociraptor, pteranodon, pachycephalosaurus, utahraptor, stegosaurus (dino_common.py, dino_skin.py).
+# World 2, zone 5: carbuncle (red_fox.py), pulmonoscorpius (gem_common.py), caihong, ankylosaurus, kosmoceratops (dino_common.py).
+/tmp/bvenv/bin/python assets/blender/caihong.py --preview
+# World 2, zone 4: microraptor, psittacosaurus, iguanodon (dino_common.py, w2z4_mesh.py), glowcap_stag (gem_common.py) and
+# arthropleura (zone8_common.py).
+/tmp/bvenv/bin/python assets/blender/iguanodon.py --preview
+# World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
+# their Blink, except the woolly rhino's: w2z6_blink.py
+/tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
+# World 2, zone 7: velociraptor, pachycephalosaurus, utahraptor, stegosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/utahraptor.py --preview
+# World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus, spinosaurus, trex (w2z8_common.py on dino_common.py).
+# FAST=1 with --draft for a quick look; w2z8_sheets.py makes the labelled picture of each.
+/tmp/bvenv/bin/python assets/blender/carnotaurus.py --preview
 python assets/blender/combine_variants.py                 # all colours of a species in one file
 /tmp/bvenv/bin/python assets/blender/blink.py             # Blink from Squint (needs numpy, numba, pillow); --sheet=<folder> for pictures
 python assets/blender/clips_to_data.py                    # clips as data the game builds itself
@@ -662,13 +739,15 @@ changed clip needs no import: sync with Rojo and run `sortImported()`.
 `assets/blender/finishes.py` makes both looks from the ordinary files; `src/shared/FinishLook.luau`
 puts them on. All colours of a species share a body, so they share one gold and one diamond look.
 
-- **Diamond** is a body of its own, cut into flat facets, on exactly the same bones:
-  `assets/Animals/<Species>_Diamond.glb`. Import it like any animal and run `sortImported()`. It has no
-  clips and never counts as a colour (`Animals.list` leaves it out). The items are
-  `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
+- **Diamond** (`assets/blender/diamond.py`) is a skin too, but comes with its own copy of the body:
+  `assets/Animals/<Species>_Diamond.glb`, the ordinary one without the loose tufts that `SLEEK` names. Import it like any
+  animal and run `sortImported()`. It has no clips and never counts as a colour (`Animals.list` leaves it out).
+  The facets are worked out in space, as even triangles round the whole animal, so they can't stretch and don't depend on
+  the mesh or its UVs. Dark markings are deeper blue; `STRIPED` lists the animals whose stripes keep their own edges.
+  The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
-  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2`) and run
+  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2` to `4`) and run
   `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
   No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
   with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.
@@ -683,7 +762,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   animal"). Wild ones need `wild = true` in `Config/Finishes.luau` too: both are on.
   `Finishes.HELD` there keeps single species out of a finish until their look is good enough.
 
-To make one: `python3 assets/blender/finishes.py bake Goat_Brown`, then `stone Goat_Brown=Goat`.
+To make a diamond one: `python3 assets/blender/diamond.py bake Goat_White`. For gold: `python3 assets/blender/finishes.py bake Goat_Brown`.
 The top of the script lists the commands for gold and for the items.
 For 17 species (`TURNED` in `combine_variants.py`, which turns the ordinary `Combined/` files the same way) the bones in the file are turned half round their own length, because the
 ordinary animal in the place was imported that way and its clips are fitted to it. After importing one, compare each

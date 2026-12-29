@@ -20,6 +20,7 @@ local Progression = require(Shared.Config.Progression)
 local Shops = require(Shared.Config.Shops)
 local TrainingLayout = require(Shared.Config.TrainingLayout)
 local Tutorial = require(Shared.Config.Tutorial)
+local Upgrades = require(Shared.Config.Upgrades)
 local Water = require(Shared.Config.Water)
 local World1Layout = require(Shared.Config.World1Layout)
 local WorldLayout = require(Shared.Config.WorldLayout)
@@ -72,6 +73,7 @@ local player: Player
 local running = false
 local wild: Model? = nil
 local visited, atStall = 0, 0 -- stalls, seconds
+local picked: string? = nil -- the upgrade they want to buy
 local poured, fed = 0, 0 -- out of the bucket and out of bags of feed
 local bucketBefore, bagBefore, bagLeftBefore = 0, nil :: any, 0
 
@@ -282,7 +284,7 @@ local function look(step: string): (Steps.Look?, Hands.Aim)
 	local plotInfo, plot = State.plotInfo(), State.plotModel()
 
 	local at: { [string]: Vector3? } = table.clone(SPOTS) :: any
-	at.water, at.feed = shopSpot("water"), shopSpot("feed")
+	at.water, at.feed, at.training = shopSpot("water"), shopSpot("feed"), shopSpot("training")
 	local water, feed = 0, 0
 	local troughs: { water: Steps.Trough?, feed: Steps.Trough? } = {}
 	local room = { water = 0, feed = 0 } -- in the emptiest one that works, as a share of it
@@ -357,6 +359,14 @@ local function look(step: string): (Steps.Look?, Hands.Aim)
 	if #s.animals > 0 and placed + inBag == 0 then
 		at.loose = looseSpot()
 	end
+	local upgrades: { Steps.Upgrade } = {}
+	for _, line in Steps.UPGRADES do
+		local tier = s.upgrades[line.id] + 1
+		local info = Upgrades.BY_ID[line.id].tiers[tier]
+		if info then
+			table.insert(upgrades, { id = line.id, tier = tier, price = info.cost })
+		end
+	end
 	local bag = feedFor(s.animals)
 	local tickets = player:GetAttribute("TicketsZone1")
 	return {
@@ -374,6 +384,7 @@ local function look(step: string): (Steps.Look?, Hands.Aim)
 			coins = s.coins,
 			bags = bags,
 			stalls = visited,
+			upgrades = total(s.upgrades) - #Upgrades.LINES, -- each line starts at tier 1
 		},
 		inWorld1 = inWorld1,
 		nearMarket = (position - WorldLayout.MARKET_CENTER).Magnitude < MARKET_REACH,
@@ -388,6 +399,8 @@ local function look(step: string): (Steps.Look?, Hands.Aim)
 		strengthMaxed = s.levels.strength.level >= s.levels.strength.limit,
 		waterFull = troughs.water ~= nil and troughs.water.works and room.water < 1 - FULL,
 		feedFull = troughs.feed ~= nil and troughs.feed.works and room.feed < 1 - FULL,
+		upgrades = upgrades,
+		picked = picked,
 		hasTicket = type(tickets) == "number" and tickets > 0,
 		freeTicket = s.freeTicket,
 		bucketWater = tonumber(player:GetAttribute("BucketWater")) or 0,
@@ -454,7 +467,7 @@ function Guide.start(who: Player)
 		Tips.step = to
 		began, praiseUntil, why = nil, nil, nil
 		visited, atStall = 0, 0
-		walked = 0
+		walked, picked = 0, nil
 		wild = nil
 		if to == Tutorial.DONE then
 			farewellUntil = os.clock() + FAREWELL_SECONDS
@@ -485,6 +498,14 @@ function Guide.start(who: Player)
 				step = string.format("%d of %d", Tutorial.indexOf(step) or 1, #Tutorial.STEPS),
 				text = if praise then "Well done!" else view.text,
 				detail = if praise then nil else view.detail,
+				choices = if praise then nil else view.choices,
+				onPick = function(id)
+					picked = id
+				end,
+				button = if view.again and not praise then "Pick another" else nil,
+				onButton = function()
+					picked = nil
+				end,
 			})
 		else
 			TutorialCard.hide()
@@ -518,6 +539,8 @@ function Guide.start(who: Player)
 			local newest = State.current.animals[#State.current.animals]
 			note = Goals.caught(AnimalInfo.speciesOf(newest.variant), levelsNow())
 			next = Goals.special(newest.variant)
+		elseif step == "sell" and seen.counts.coins > start.coins and #State.current.animals > 0 then
+			note = Goals.orders(State.current.animals[1].variant)
 		end
 		why = if note then { note = note, left = WHY_SECONDS, after = true, next = next } else nil
 	end
@@ -540,6 +563,13 @@ function Guide.start(who: Player)
 			Pointer.set(nil)
 			Hud.setHint(nil)
 			ButtonHint.set(if press then press.button else nil, if press then press.text else nil)
+			return
+		end
+		-- What they sold it in is still open, over the note.
+		local open = if step == "sell" then Hands.next(nil, aim) else nil
+		if open then
+			TutorialCard.hide()
+			ButtonHint.set(open.button, open.text)
 			return
 		end
 		this.left -= dt
@@ -726,7 +756,7 @@ function Guide.start(who: Player)
 			PlayedBefore.close()
 			began, praiseUntil, why, toldWhy = nil, nil, nil, nil
 			visited, atStall = 0, 0
-			walked = 0
+			walked, picked = 0, nil
 			run()
 		end
 	end

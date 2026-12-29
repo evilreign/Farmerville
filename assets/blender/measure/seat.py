@@ -39,9 +39,14 @@ SHARES = {  # the middle of its back is somewhere else on these; below 0 is behi
     'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.2, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.25,
     'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
     'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
-    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'Pteranodon': 0,
+    'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
+    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25, 'Pteranodon': 0,
+    'Concavenator': 0.92,  # in front of the hump
+    'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
     'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
+LAST = {'Spinosaurus': 0.87, 'Concavenator': 0.84}  # the last place to sit, where the back goes on but not for people: a sail, a hump
+REARS = {'Pulmonoscorpius': 1.1}  # nobody sits further back than this: the sting hangs there
 GAITS = ('Idle', 'Walk', 'Run', 'Flee')
 STILL = {'Meerkat': 'Graze'}  # in place of Idle (Shared/Riding.luau): it stands up on its hind legs
 SINK = 0.05  # the middle of a leg 1 stud thick, under its skin
@@ -142,6 +147,8 @@ class Animal:
     def back(self, z, last, fits):
         """-> from, step, heights at rest: its back from where a rider's legs reach to the last passenger."""
         first = max(z - LEGS_AHEAD / max(fits * 1.1, 0.8), self.rest[:, 2].min() + 0.05)
+        while math.isnan(self.height(self.rest, first)):  # nothing there: between a scorpion's claws
+            first += 0.05
         n = min(60, max(8, math.ceil((last - first) / 0.04)))
         step = (last - first) / n
         return first, step, [self.height(self.rest, first + i * step) for i in range(n + 1)]
@@ -165,6 +172,9 @@ class Animal:
 
     def rear(self, z):
         """The last place to sit on its back: from there on it falls away, or is only a tail."""
+        if self.species in LAST:
+            hips, front = self.at('Hips')[2], self.at('Neck')[2]
+            return hips + (front - hips) * LAST[self.species]
         hips = max(z, self.at('Hips')[2])
         top = self.height(self.rest, hips)
         deep = 0.12 * top
@@ -177,7 +187,7 @@ class Animal:
             if not (h > top - 0.1 * top and self.side(q, h - deep) > 0.6 * wide):
                 break
             last, q = q, q + 0.05
-        return max(z + 0.1, last - (EDGE if last < end - 0.05 else 0))
+        return max(z + 0.1, min(last - (EDGE if last < end - 0.05 else 0), REARS.get(self.species, 99)))
 
     def side(self, z, y):
         """How far its body goes out to the side at this height and place."""

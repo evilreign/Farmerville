@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -24,6 +25,7 @@ import gem_pictures as P  # noqa: E402
 import zone6_common as Z  # noqa: E402
 
 W, H = 880, 640
+PLACE = "Gem Tunnels"
 TILES = "/tmp/gem_sheets"
 FONT = "/usr/share/fonts/opentype/inter/Inter-%s.otf"
 # File name, name on the sheet, what it was, the four colours (first: the usual one), face size, how far the face sticks out,
@@ -110,7 +112,7 @@ def main():
 	usual = colours[0]
 	tile = lambda i: f"{TILES}/{name}_{i:02d}.png"
 	labels = ["Side", "Front", "Back, three-quarter", "Face close-up", "Squint", "Next to a player", "Walking", "Running", "Mouth open"]
-	labels += [f"Colour {i + 1}: {c}" for i, c in enumerate(colours)] + ["Gold", "Diamond", "Head comparison: ours"] + [c[0] for c in COMPARE[name]]
+	labels += [f"Colour {i + 1}: {re.sub('(?<=[a-z])(?=[A-Z])', ' ', c)}" for i, c in enumerate(colours)] + ["Gold", "Diamond", "Head comparison: ours"] + [c[0] for c in COMPARE[name]]
 
 	def scene(colour=usual):
 		P.stage((W, H), samples)
@@ -185,7 +187,7 @@ def main():
 	sheet = Image.new("RGB", (W * 3 + gap * 4, top + 6 * (H + bar + gap)), (24, 28, 38))
 	d = ImageDraw.Draw(sheet)
 	d.text((gap + 10, 30), title, font=big, fill="white")
-	d.text((gap + 16, 220), f"{what[0].upper()}{what[1:]}, World 2: Gem Tunnels", font=sub, fill=(160, 215, 255))
+	d.text((gap + 16, 220), f"{what[0].upper()}{what[1:]}, World 2: {PLACE}", font=sub, fill=(160, 215, 255))
 	note = os.environ.get("NOTE")  # e.g. "HEAD STILL BEING CORRECTED"
 	if note:
 		wide = d.textlength(note, font=small)
@@ -210,4 +212,5 @@ def main():
 	sheet.save(os.path.join(folder, file + ".jpg"), quality=90)
 
 
-main()
+if __name__ == "__main__":
+	main()

@@ -688,9 +688,15 @@ function WorldBuilder.swapProps(world: Instance?): number
 	local module = modules and modules:FindFirstChild("VillageProps")
 	local signs = modules and modules:FindFirstChild("PlotSign") -- and the farms' new gates
 	local portal = modules and modules:FindFirstChild("PortalSign") -- and the arrows to the portal
+	local arena = modules and modules:FindFirstChild("ChickenArena") -- and the arena round the race track
+	local training = modules and modules:FindFirstChild("Training") -- and the path to it
+	if training then
+		(require(training) :: any).clearBlades()
+	end
 	return (if module then (require(module) :: any).swap(world) else 0)
 		+ (if signs then (require(signs) :: any).swap(world) else 0)
 		+ (if portal then (require(portal) :: any).ensure(world) else 0)
+		+ (if arena then (require(arena) :: any).ensure(world) else 0)
 end
 
 -- Adds World 1 to a world that was baked before it existed.

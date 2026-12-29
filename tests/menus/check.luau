@@ -1,5 +1,5 @@
 -- The menus that used to be white panels: the animal menu, placing an animal, the animal index,
--- the suggestion board, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
+-- the suggestion board, the changelog, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
 -- with the odds of a find, in the black bar over the chase's close-ups.
 --   lune run tests/menus/check.luau
 --   lune run tests/menus/check.luau out.json   also writes the screens for tests/build_screen/draw.js
@@ -67,6 +67,9 @@ roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, na
 end)
 roblox.implementMethod("Instance", "GetAttributeChangedSignal", function(self, name)
 	return signal(idOf(self) .. "/@" .. name)
+end)
+roblox.implementProperty("NumberValue", "Changed", function(self)
+	return signal(idOf(self) .. "/Changed")
 end)
 roblox.implementMethod("TextBox", "ReleaseFocus", function() end)
 roblox.implementMethod("TextBox", "CaptureFocus", function() end)
@@ -1118,6 +1121,146 @@ end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")
 do
+	-- The saves: the one you play, one with a farm in it and three empty ones
+	local page = find(admin, "Page6")
+	local function press(row: string, name: string)
+		fire(find(find(page, row), name), "Activated")
+	end
+	local function answer(name: string)
+		fire(find(playerGui.FV_Windows, name), "Activated")
+	end
+	answers.AdminListSaves = { ok = true, current = 1, saves = { { used = true, coins = 1284500, animals = 143, rebirths = 12, land = 5 }, { used = true, coins = 50, animals = 1, rebirths = 0, land = 1 }, { used = false }, { used = false }, { used = false } } }
+	answers.AdminUseSave = { ok = true }
+	for name, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
+		on(screen)
+		fire(admin.Root, ".AbsoluteSize")
+		fire(find(admin, "Tab6"), "Activated")
+		look("admin_saves_" .. name, screen, { "FV_Admin" })
+	end
+	on(PC)
+	fire(admin.Root, ".AbsoluteSize")
+	check("admin saves: only a save that isn't the first and isn't empty can be started over", find(find(page, "Save1"), "Over") == nil and find(find(page, "Save2"), "Over") ~= nil and find(find(page, "Save3"), "Over") == nil)
+	table.clear(asked)
+	press("Save1", "Play")
+	check("admin saves: the one you play does nothing", #asked == 0)
+	press("Save2", "Play")
+	look("admin_saves_play", PC, { "FV_Windows" })
+	answer("No")
+	check("admin saves: asks first", #asked == 0)
+	press("Save2", "Play")
+	answer("Yes")
+	check("admin saves: then opens it", #asked == 1 and asked[1] == "AdminUseSave" and lastArgs.slot == 2 and not lastArgs.fresh, table.concat(asked, " "))
+	press("Save3", "Play")
+	look("admin_saves_new", PC, { "FV_Windows" })
+	answer("Yes")
+	check("admin saves: an empty one too", lastArgs.slot == 3 and not lastArgs.fresh)
+	press("Save2", "Over")
+	look("admin_saves_over", PC, { "FV_Windows" })
+	table.clear(asked)
+	answer("No")
+	check("admin saves: starting over asks first", #asked == 0)
+	press("Save2", "Over")
+	answer("Yes")
+	check("admin saves: and then does it", #asked == 1 and lastArgs.slot == 2 and lastArgs.fresh == true)
+	answers.AdminListSaves = { ok = false, error = "Your saves couldn't be read. Try again in a moment." }
+	fire(find(admin, "Tab6"), "Activated")
+	look("admin_saves_error", PC, { "FV_Admin" })
+	check("admin saves: says when they can't be read", find(page, "Save1") == nil)
+end
+do
+	-- Coins to any amount, and any thing in the game
+	local page, list = find(admin, "Page7"), find(admin, "Page8")
+	local function press(name: string, root: any?)
+		fire(find(root or page, name), "Activated")
+	end
+	answers.AdminSetCoins = { ok = true, coins = 5 }
+	answers.AdminGiveItem = { ok = true, name = "x", count = 1 }
+	press("Tab7", admin)
+	check("admin items: the page is up", page.Visible and not list.Visible)
+	look("admin_items", PC, { "FV_Admin" })
+	local box = find(page, "CoinBox")
+	table.clear(asked)
+	press("Set coins")
+	check("admin items: nothing typed, nothing asked", #asked == 0)
+	for typed, coins in { ["5000"] = 5000, ["2.5m"] = 2500000, [" 1,234,567 "] = 1234567, ["0"] = 0, ["9000t"] = 1e15 } do
+		box.Text = typed
+		press("Set coins")
+		check(string.format("admin items: coins %q", typed), lastArgs.coins == coins and lastArgs.add == false, lastArgs.coins)
+	end
+	box.Text = "750"
+	press("Add coins")
+	check("admin items: adding", asked[#asked] == "AdminSetCoins" and lastArgs.coins == 750 and lastArgs.add == true)
+	press("Item")
+	check("admin items: the list takes its place", list.Visible and not page.Visible)
+	look("admin_items_list", PC, { "FV_Admin" })
+	local Catalog, Goods = load("src/shared/Config/Catalog"), load("src/shared/Config/Goods")
+	local missing = {}
+	local function has(id: string)
+		if not find(list, "Pick_" .. id) then
+			table.insert(missing, id)
+		end
+	end
+	for _, item in Catalog.ITEMS do
+		has("item/" .. item.id)
+	end
+	for _, crate in Catalog.CRATES do
+		has("crate/" .. crate.id)
+	end
+	for _, good in Goods.LIST do
+		has("good/" .. good.id)
+	end
+	for line, last in { bucket = 10, well = 5, lasso = 11, boots = 11 } do
+		has("gear/" .. line .. ":1")
+		has("gear/" .. line .. ":" .. last)
+	end
+	check("admin items: everything is in the list", #missing == 0, table.concat(missing, " "))
+	local search = find(list, "Search")
+	search.Text = "golden l"
+	fire(search, ".Text")
+	check("admin items: the search", find(list, "Pick_gear/lasso:6").Visible and not find(list, "Pick_item/fence_t1").Visible)
+	search.Text = ""
+	fire(search, ".Text")
+	local function given(): any
+		table.clear(asked)
+		press("Give")
+		check("admin items: asks the server once", #asked == 1 and asked[1] == "AdminGiveItem", table.concat(asked, " "))
+		return lastArgs
+	end
+	press("Pick_item/fence_t6", list)
+	check("admin items: back on the page, without sizes", page.Visible and not list.Visible and not find(page, "Sizes").Visible and find(page, "Count").Visible)
+	find(page, "CountBox").Text = "2,500" -- and straight to the button
+	local sent = given()
+	check("admin items: 2,500 fences", sent.kind == "item" and sent.id == "fence_t6" and sent.count == 2500, sent.count)
+	press("10")
+	press("More", find(page, "Count"))
+	check("admin items: 11 of them", given().count == 11)
+	press("Item")
+	press("Pick_good/cow_milk", list)
+	press("Huge")
+	press("Gold")
+	sent = given()
+	check("admin items: a huge gold milk", sent.kind == "good" and sent.id == "cow_milk:Huge:Gold", sent.id)
+	for name, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT, tiny_phone = TINY } do
+		on(screen)
+		fire(admin.Root, ".AbsoluteSize")
+		press("Tab7", admin)
+		look("admin_items_good_" .. name, screen, { "FV_Admin" })
+		local menu = find(admin, "Menu")
+		check("admin items: fits across, " .. name, menu.Size.X.Offset + 20 <= screen[1] / C.currentScale, screen[1] / C.currentScale)
+	end
+	on(PC)
+	fire(admin.Root, ".AbsoluteSize")
+	press("Item")
+	press("Pick_crate/crate_grand", list)
+	sent = given()
+	check("admin items: a crate, ordinary again", sent.kind == "crate" and sent.id == "crate_grand", sent.id)
+	press("Item")
+	press("Pick_gear/boots:11", list)
+	look("admin_items_gear", PC, { "FV_Admin" })
+	sent = given()
+	check("admin items: boots, one of them", sent.kind == "gear" and sent.id == "boots:11" and sent.count == 1 and not find(page, "Count").Visible)
+end
+do
 	-- Any animal, in any look, at exactly the size that was typed
 	local page, list = find(admin, "Page3"), find(admin, "Page5")
 	local function press(name: string, root: any?)
@@ -1233,6 +1376,64 @@ fire(admin.Root, ".AbsoluteSize")
 State.current.isAdmin = false
 send("State")
 look("admin_perks_off", PC, { "FV_Admin" })
+
+---------------------------------------------------------------------------
+-- What's new, and the HUD's button for it
+---------------------------------------------------------------------------
+do
+	local Changelog = load("src/shared/Config/Changelog")
+	local Menu = load("src/client/UI/ChangelogMenu")
+	for name, screen in { changelog = PC, changelog_phone = PHONE, changelog_small_phone = SMALL, changelog_upright_phone = UPRIGHT } do
+		on(screen)
+		State.current.changelogSeen = 0
+		table.clear(asked)
+		Menu.open()
+		look(name, screen, { "FV_Windows" })
+		local root = playerGui.FV_Windows
+		local count = 0
+		for _, update in Changelog.LIST do
+			count += if find(root, "Update" .. update.version) then 1 else 0
+		end
+		check(name .. ": every update, at most ten", count == math.min(#Changelog.LIST, 10), count)
+		check(name .. ": only the newest says NEW", find(root, "Update" .. Changelog.LATEST):FindFirstChild("New", true) ~= nil and find(root, "Update" .. Changelog.LIST[2].version):FindFirstChild("New", true) == nil)
+		check(name .. ": the server hears that it was seen", table.find(asked, "ChangelogSeen") ~= nil and State.current.changelogSeen == Changelog.LATEST)
+		fire(find(root, "Close"), "Activated")
+		check(name .. ": the red X closes it", Window.current == nil)
+	end
+	table.clear(asked)
+	Menu.toggle()
+	check("changelog: seen before, so nothing to tell the server", #asked == 0 and Window.isOpen())
+	Menu.toggle()
+	check("changelog: and N closes it again", not Window.isOpen())
+
+	local keep = stubs["src/client/UI/Hud"]
+	stubs["src/client/UI/Hud"] = nil
+	local level = { level = 12, xp = 340, needed = 900, limit = 50 }
+	State.current.levels = { speed = level, strength = level }
+	State.current.rebirth = { count = 2, ready = false }
+	State.current.isStudio = false
+	for name, screen in { hud = PC, hud_phone = PHONE, hud_upright_phone = UPRIGHT } do
+		on(screen)
+		local old = playerGui:FindFirstChild("FV_Hud")
+		if old then
+			old:Destroy()
+		end
+		local opened = 0
+		loaded["src/client/UI/Hud"] = nil
+		load("src/client/UI/Hud").init({ onNews = function()
+			opened += 1
+		end })
+		look(name, screen, { "FV_Hud" })
+		fire(find(playerGui.FV_Hud, "News"), "Activated")
+		check(name .. ": News opens it", opened == 1)
+		Menu.open()
+		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
+		Window.close()
+	end
+	playerGui.FV_Hud:Destroy()
+	stubs["src/client/UI/Hud"] = keep
+	on(PC)
+end
 
 ---------------------------------------------------------------------------
 -- The odds of a find

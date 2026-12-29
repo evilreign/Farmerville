@@ -968,6 +968,11 @@ class Animal:
 			slit = np.degrees(np.sqrt(((q @ s) / L["slit"]) ** 2 + (q @ u) ** 2))
 			c = np.tile(L["ball"], (m.sum(), 1))
 			iris = L["iris"] * (0.8 + 0.35 * smoothstep(0.3, -0.5, q @ u))[:, None]
+			if "inner" in L:  # a real iris: another colour next to the pupil, fine streaks outwards, a dark rim
+				turn = np.arctan2(q @ u, q @ s)
+				streak = 0.5 + 0.25 * np.sin(23 * turn + 2 * np.sin(5 * turn)) + 0.25 * np.sin(41 * turn + 1.3)
+				iris = mix(iris, np.asarray(L["inner"], float), 0.85 * smoothstep(0.75, 0.3, ang / L["ring"])) * (0.86 + 0.24 * streak)[:, None]
+				iris = iris * (1 - 0.6 * smoothstep(0.78, 1.0, ang / L["ring"]))[:, None]
 			c = mix(c, iris, smoothstep(L["ring"] + 4, L["ring"] - 4, ang))
 			c = mix(c, rgb(24, 17, 20), smoothstep(L["pupil"] + 3, L["pupil"] - 3, slit) * (q @ f > 0))
 			hl = unit(f + 0.42 * u + 0.22 * s * np.sign(s[1] or 1))

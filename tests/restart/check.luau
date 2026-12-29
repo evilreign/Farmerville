@@ -195,6 +195,24 @@ check("each to a new server of its own", servers[1].moved[1].options.ReservedSer
 join(servers[1], 7)
 World.run(5)
 
+print("-- one player, for another of their saves")
+do
+	local here = newServer({ version = 5 })
+	here.Restart.start()
+	local goes, stays, stuck = join(here, 1), join(here, 2), join(here, 3)
+	World.run(5)
+	World.task.spawn(here.Restart.rejoin, goes, "Join again!")
+	World.run(5)
+	check("they go by themselves, to an empty server that sends them on", #here.moved == 1 and here.moved[1].player == goes and here.moved[1].options.ReservedServerId ~= nil and here.moved[1].options.data.count == 1 and goes.kicked == nil)
+	check("the others notice nothing", stays.Parent ~= nil and stays:GetAttribute("MovingOn") == nil)
+	here.answer = function()
+		return "refused"
+	end
+	World.task.spawn(here.Restart.rejoin, stuck, "Join again!")
+	World.run(120)
+	check("somebody Roblox doesn't move has to join again", stuck.kicked == "Join again!")
+end
+
 print("-- when it goes wrong")
 local bad = newServer({ version = 5 })
 bad.Restart.start()

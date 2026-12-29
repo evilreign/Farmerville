@@ -6,6 +6,7 @@
 --   Goals.before(stat, levels), Goals.after(stat, levels, levelsGained)   a note about a minigame
 --   Goals.caught(species, levels), Goals.farewell(levels)
 --   Goals.special(variant)   what Big, Huge, Gigantic and Gold mean, shown on the animal they caught
+--   Goals.orders(variant)    what one special item does to an order, on an order of EXAMPLE coins
 --
 -- Pure logic, tested in tests/tutorial/goals.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,8 @@ local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local OpenZones = require(Shared.OpenZones)
 local Finishes = require(Shared.Config.Finishes)
+local Goods = require(Shared.Config.Goods)
+local Orders = require(Shared.Config.Orders)
 local SizeWorth = require(Shared.Config.SizeWorth)
 
 local Goals = {}
@@ -132,13 +135,45 @@ function Goals.special(variant: string): Note
 	end
 	return {
 		text = "Some animals are special!",
-		detail = "They're rare, and their items sell for more.",
+		detail = "They're rare, and multiply ANY order's pay!",
 		animals = {
 			kind("Big", SizeWorth.Big, 0.5),
 			kind("Huge", SizeWorth.Huge, 0.75),
 			kind("Gigantic", SizeWorth.Gigantic, 1),
 			kind("Gold", Finishes.times("Gold"), 0.6, "Gold"),
 		},
+	}
+end
+
+-- The number of a special item multiplies all that the order pays, also for the other items in
+-- it, and that goes for every order that asks for the item (Orders.payout).
+local EXAMPLE = 500
+function Goals.orders(variant: string): Note
+	local species = AnimalInfo.speciesOf(variant)
+	local good = Goods.forSpecies(species)
+	local function pays(name: string, share: number, class: string?, finish: string?): Goal
+		local order: any = { pay = EXAMPLE }
+		local coins = Orders.payout(order, { Goods.key((good :: any).id, class, finish) })
+		return {
+			species = species,
+			variant = variant,
+			name = name,
+			line = string.gsub(tostring(coins), "^(%d+)(%d%d%d)$", "%1,%2") .. " coins",
+			share = share,
+			finish = finish,
+		}
+	end
+	return {
+		text = "Special items multiply ANY order!",
+		detail = "One in an order multiplies all of its pay.",
+		animals = if good
+			then {
+				pays("Normal", 0.4),
+				pays("Big", 0.55, "Big"),
+				pays("Gold", 0.55, nil, "Gold"),
+				pays("Gigantic", 1, "Gigantic"),
+			}
+			else {},
 	}
 end
 

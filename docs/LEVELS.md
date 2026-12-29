@@ -15,7 +15,9 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Each rebirth gives | 1.8x XP and 1.4x coins earned, multiplied together with earlier ones, and up to the seventh more land and a bigger barn ([UPGRADES.md](UPGRADES.md)) |
 | Running speed | 16 at Speed 1, 26 at 30, 31 at 60, never past 36 (`Levels.runSpeed`) |
 
-XP stops at the limit; none is stored for later. A player who trains at the limit is told so: on the level bar and the
+XP stops at the limit; none is stored for later. A player who trains at the limit is told so: in red on the level bar,
+on a plate at the top every 20 seconds, on a sign by the Rebirth button (`src/client/RebirthGuide.luau`), which says to
+rebirth or to train the other stat first, on the
 minigame cards all the time, and in a message at most every five minutes for each stat (`tellMaxed` in LevelService). The limits were lower
 once. Players who rebirthed then keep their rebirths, levels and bonuses.
 
@@ -26,30 +28,30 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 
 The two minigames have 36 tiers each, two for every zone of World 1 and 18 for World 2: one free and 35 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round. An average race earns about 83% of it and an average ride 82%. Dusty's boots and lassos
+XP of a flawless round. An average race earns about 83% of it. The bull's hot streak ([TRAINING.md](TRAINING.md)) can bring a ride to 150%. Dusty's boots and lassos
 ([UPGRADES.md](UPGRADES.md)) multiply that by up to 240,000, in ten big steps: up to 1,000 in World 1, and five more after it. The minigame tiers
 are smaller ones that come in between (19 to 36 are in [TRAINING.md](TRAINING.md)):
 
 | Tier | Zone | Coins | Race XP, flawless | Bull XP, flawless | Bought around level |
 |---|---|---|---|---|---|
-| 1 | 1 | free | 100 | 110 |  |
-| 2 | 1 | 100 | 250 | 280 | 5 |
-| 3 | 2 | 600 | 625 | 715 | 5 to 15 |
-| 4 | 2 | 1,800 | 1,600 | 1,800 | 15 to 20 |
-| 5 | 3 | 5,000 | 3,900 | 4,500 | 30 to 40 |
-| 6 | 3 | 12,000 | 9,800 | 11,000 | just after the first rebirth |
-| 7 | 4 | 30,000 | 24,000 | 28,000 | after the first rebirth, up to 85 |
-| 8 | 4 | 80,000 | 61,000 | 73,000 | 100, around the second rebirth |
-| 9 | 5 | 200,000 | 150,000 | 180,000 | 100 to 130 |
-| 10 | 5 | 500,000 | 380,000 | 450,000 | 100 to 140 |
-| 11 | 6 | 1,500,000 | 950,000 | 1,200,000 | 150, before the third rebirth |
-| 12 | 6 | 3,000,000 | 2,400,000 | 3,000,000 | 150 to 165 |
-| 13 | 7 | 7,000,000 | 6,000,000 | 7,500,000 | around the third rebirth |
-| 14 | 7 | 14,000,000 | 14,000,000 | 18,000,000 | around the third rebirth |
-| 15 | 8 | 30,000,000 | 31,000,000 | 40,000,000 | 220 to 240 |
-| 16 | 8 | 70,000,000 | 68,000,000 | 87,000,000 | around the fourth rebirth |
-| 17 | 9 | 200,000,000 | 150,000,000 | 190,000,000 | around the fourth rebirth |
-| 18 | 9 | 500,000,000 | 330,000,000 | 420,000,000 | after the fifth rebirth |
+| 1 | 1 | free | 100 | 65 |  |
+| 2 | 1 | 100 | 250 | 165 | 5 |
+| 3 | 2 | 600 | 625 | 405 | 5 to 15 |
+| 4 | 2 | 1,800 | 1,600 | 1,050 | 15 to 20 |
+| 5 | 3 | 5,000 | 3,900 | 2,550 | 30 to 40 |
+| 6 | 3 | 12,000 | 9,800 | 6,400 | just after the first rebirth |
+| 7 | 4 | 30,000 | 24,000 | 15,500 | after the first rebirth, up to 85 |
+| 8 | 4 | 80,000 | 61,000 | 40,000 | 100, around the second rebirth |
+| 9 | 5 | 200,000 | 150,000 | 98,000 | 100 to 130 |
+| 10 | 5 | 500,000 | 380,000 | 250,000 | 100 to 140 |
+| 11 | 6 | 1,500,000 | 950,000 | 620,000 | 150, before the third rebirth |
+| 12 | 6 | 3,000,000 | 2,400,000 | 1,550,000 | 150 to 165 |
+| 13 | 7 | 7,000,000 | 6,000,000 | 3,900,000 | around the third rebirth |
+| 14 | 7 | 14,000,000 | 14,000,000 | 9,100,000 | around the third rebirth |
+| 15 | 8 | 30,000,000 | 31,000,000 | 20,000,000 | 220 to 240 |
+| 16 | 8 | 70,000,000 | 68,000,000 | 44,000,000 | around the fourth rebirth |
+| 17 | 9 | 200,000,000 | 150,000,000 | 98,000,000 | around the fourth rebirth |
+| 18 | 9 | 500,000,000 | 330,000,000 | 215,000,000 | after the fifth rebirth |
 
 Every tier of the minigames gives 2.5 times the XP of the one before (2.2 times from tier 14, because the last ones gave far too much), and boots and lassos about 4 times, then 3 from tier 7, so a
 player feels each one. The message after buying says how much (`Upgrades.xpStep`).
@@ -70,7 +72,7 @@ one of the two (`value` in Upgrades, `Levels.GROWTH`) and the other has to follo
 | 200 | 14, 6 | 1 | 2 | 3 | 47 |
 | 250 | 16, 6 | 3 | 6 | 11 | 136 |
 
-A race takes less time than a ride, so it gives less: 87 to 91% of the bull of the same tier up to the seventh, 84 to 85% up to the tenth and about 80% on the rest. For the same skill Speed and Strength then come in about equally fast, and a tier up in one beats the other.
+A bull gives 65% of the race of the same tier, because its hot streak pays up to 50% more and makes rides shorter. Speed and Strength then come in about equally fast for a good player, and a tier up in one beats the other.
 A race takes about 31 seconds against 37 on the first tier, and 22 against 28 on the last.
 
 A new player starts with no coins and one Zone 1 ticket, so all of these are earned with
@@ -98,10 +100,17 @@ The way from Zone 2 to Zone 5 is short on purpose (owner's request). Minutes to 
 
 ### Pace, by the minute
 
-Compare XP a minute, not a round (owner's request): a race takes 31 seconds on the first tier and 22 on the last, a
-ride 37 and 28. With Auto on and the same skill in both, the same tier of race and bull give about the same XP a minute: within
-6% for a good player, and the bull up to 15% ahead for an average one from tier 12 on. A bull one tier above the race gives
-about 1.35 to 1.5 times the XP a minute, even to somebody who races without a mistake and rides a little late.
+Compare XP a minute, not a round (owner's request): a race takes about 32 seconds on the first tier and 22 on the last. A ride takes 36 and 26
+without a streak, and 24 and 17 at the height of one. A bull gives 65% of the race of its tier, and the hot streak (TRAINING.md) makes up for that. This is what
+the bull gives a minute against the race of the same tier, with Auto on and the same share of bucks and rows right:
+
+| Right | 70% | 85% | 90% | 95% | All |
+|---|---|---|---|---|---|
+| Bull against race | 0.81 to 0.85 | 0.91 to 0.99 | 1.00 to 1.09 | 1.10 to 1.22 | 1.26 to 1.40 |
+| The same without the streak | 0.67 to 0.71 | 0.62 to 0.68 | 0.60 to 0.66 | 0.58 to 0.64 | 0.56 to 0.62 |
+
+`lune run tests/bull_ride/balance.luau` plays them and checks this. Run it when the rules or `value`s of either change. Before the streak a bull gave 110 to 128% of the race,
+so a rider who misses often now gets about a third less Strength XP a minute than then. The hours in this file were simulated before that and have not been worked out again.
 
 `Levels.WORLD2_TIERS` switches the dearer levels past 300 on, now that runs and bulls 19 to 36 are in the game.
 

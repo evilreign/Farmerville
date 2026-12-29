@@ -38,7 +38,7 @@ local Worlds = {}
 -- What a player has opened for themselves, saved as `unlocks` (server/Services/PlayerData).
 Worlds.UNLOCKS = {
 	mine = true, -- dug out the abandoned mine at the end of World 1 (World1Layout.MINE)
-	world2 = true, -- linked the portal in World 2's first zone (World2Layout.LINK_PORTAL_CFRAME)
+	world2 = true, -- linked the portal in World 2's hub (World2Layout.PORTAL_CFRAME)
 }
 
 -- What each tool takes to dig out the mine with. An admin with their perks on needs neither.
@@ -118,12 +118,12 @@ Worlds.LIST = {
 			{ id = 1, name = "Zone 1", price = 6000000, open = true, blurb = "Mine Entrance" },
 			{ id = 2, name = "Zone 2", price = 12000000, open = true, blurb = "Gem Tunnels" },
 			{ id = 3, name = "Zone 3", price = 24000000, open = true, blurb = "The Breakthrough" },
-			{ id = 4, name = "Zone 4", price = 48000000, open = false, blurb = "Glowcap Forest" },
-			{ id = 5, name = "Zone 5", price = 96000000, open = false, blurb = "Crystal Caverns" },
-			{ id = 6, name = "Zone 6", price = 190000000, open = false, blurb = "Frozen Vault" },
+			{ id = 4, name = "Zone 4", price = 48000000, open = true, blurb = "Glowcap Forest" },
+			{ id = 5, name = "Zone 5", price = 96000000, open = true, blurb = "Crystal Caverns" },
+			{ id = 6, name = "Zone 6", price = 190000000, open = true, blurb = "Frozen Vault" },
 			{ id = 7, name = "Zone 7", price = 380000000, open = true, blurb = "Bone Canyon" },
-			{ id = 8, name = "Zone 8", price = 770000000, open = false, blurb = "Lava Fields" },
-			{ id = 9, name = "Zone 9", price = 1500000000, open = false, blurb = "Golden City" },
+			{ id = 8, name = "Zone 8", price = 770000000, open = true, blurb = "Lava Fields" },
+			{ id = 9, name = "Zone 9", price = 1500000000, open = true, blurb = "Golden City" },
 		},
 		unlock = "world2",
 		unlockHint = "There must be a way down somewhere at the end of World 1.",

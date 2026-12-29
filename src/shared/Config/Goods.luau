@@ -127,11 +127,41 @@ add("gallimimus_skin", "Gallimimus Shed Skin", "Gallimimus", "GallimimusSkin", "
 add("plateosaurus_egg", "Plateosaurus Egg", "Plateosaurus", "PlateosaurusEgg", "egg", rgb(206, 200, 146), "All neck and tail, and all of it round the egg.")
 add("kentrosaurus_spike", "Kentrosaurus Spike", "Kentrosaurus", "KentrosaurusSpike", "ball", rgb(224, 170, 110), "It grew one too many. Lucky you.")
 -- World 2, zone 4
+add("microraptor_egg", "Microraptor Egg", "Microraptor", "MicroraptorEgg", "egg", rgb(70, 96, 160), "Four wings, one egg, no plans to share.")
+add("psittacosaurus_quill", "Psittacosaurus Quill", "Psittacosaurus", "PsittacosaurusQuill", "tuft", rgb(170, 140, 92), "It writes back.")
+add("glowcap_stag_milk", "Glowcap Stag Milk", "GlowcapStag", "GlowcapStagMilk", "bottle", rgb(150, 84, 48), "Glows in the dark. So will you.")
+add("iguanodon_egg", "Iguanodon Egg", "Iguanodon", "IguanodonEgg", "egg", rgb(104, 140, 72), "Thumbs up from the parent.")
+add("arthropleura_skin", "Arthropleura Shed Skin", "Arthropleura", "ArthropleuraSkin", "ball", rgb(116, 68, 68), "Sleeps one. Has far more legs than that.")
 -- World 2, zone 5
+add("carbuncle_fur", "Carbuncle Fur", "Carbuncle", "CarbuncleFur", "tuft", rgb(240, 210, 192), "The gem is not for sale. It checked.")
+add("caihong_feather", "Caihong Rainbow Feather", "Caihong", "CaihongFeather", "tuft", rgb(42, 112, 220), "It can't stop looking at itself.")
+add("pulmonoscorpius_shell", "Pulmonoscorpius Shell", "Pulmonoscorpius", "PulmonoscorpiusShell", "ball", rgb(76, 84, 106), "A safe place for gems. Mind the lid.")
+add("ankylosaurus_egg", "Ankylosaurus Egg", "Ankylosaurus", "AnkylosaurusEgg", "egg", rgb(200, 224, 216), "The best guarded egg in the caverns.")
+add("kosmoceratops_horn", "Kosmoceratops Horn Sheath", "Kosmoceratops", "KosmoceratopsHorn", "ball", rgb(206, 170, 120), "It only knows one tune, and it's loud.")
 -- World 2, zone 6
+add("leaellynasaura_egg", "Leaellynasaura Egg", "Leaellynasaura", "LeaellynasauraEgg", "egg", rgb(238, 230, 208), "Hatched a little early to say hello.")
+add("dire_wolf_fur", "Dire Wolf Fur", "DireWolf", "DireWolfFur", "tuft", rgb(166, 158, 146), "A very warm hat. It bites the wind.")
+add("woolly_rhino_milk", "Woolly Rhino Milk", "WoollyRhino", "WoollyRhinoMilk", "bottle", rgb(126, 82, 52), "On tap. Ask nicely first.")
+add("yeti_milk", "Yeti Milk", "Yeti", "YetiMilk", "bottle", rgb(214, 224, 238), "It swears it hasn't had any.")
+add("woolly_mammoth_wool", "Woolly Mammoth Wool", "WoollyMammoth", "WoollyMammothWool", "ball", rgb(148, 92, 56), "Brings its own knitting needles.")
 -- World 2, zone 7
+add("velociraptor_egg", "Velociraptor Egg", "Velociraptor", "VelociraptorEgg", "egg", rgb(142, 206, 198), "Nothing gets past this goalkeeper.")
+add("pteranodon_skin", "Pteranodon Shed Skin", "Pteranodon", "PteranodonSkin", "ball", rgb(196, 146, 98), "Keeps the rain off. Hold on when it's windy.")
+add("pachycephalosaurus_egg", "Pachycephalosaurus Egg", "Pachycephalosaurus", "PachycephalosaurusEgg", "egg", rgb(250, 240, 214), "Please, nobody say headbutt.")
+add("utahraptor_tooth", "Utahraptor Tooth", "Utahraptor", "UtahraptorTooth", "ball", rgb(166, 76, 44), "It lost a tooth and gained a necklace.")
+add("stegosaurus_spike", "Stegosaurus Tail Spike", "Stegosaurus", "StegosaurusSpike", "ball", rgb(222, 200, 160), "Too sharp for a teddy bear. Don't tell it.")
 -- World 2, zone 8
+add("fire_salamander_skin", "Fire Salamander Shed Skin", "FireSalamander", "FireSalamanderSkin", "ball", rgb(240, 150, 40), "A blanket that is already warm.")
+add("concavenator_scale", "Concavenator Scale", "Concavenator", "ConcavenatorScale", "ball", rgb(224, 120, 56), "Goes much faster with the wind behind it.")
+add("carnotaurus_egg", "Carnotaurus Egg", "Carnotaurus", "CarnotaurusEgg", "egg", rgb(150, 56, 44), "The only egg cup that growls.")
+add("spinosaurus_egg", "Spinosaurus Egg", "Spinosaurus", "SpinosaurusEgg", "egg", rgb(232, 236, 228), "First class, right in front of the sail.")
+add("trex_tooth", "T. Rex Tooth", "TRex", "TRexTooth", "ball", rgb(244, 232, 204), "Big tooth. Small arms. Nobody laughs.")
 -- World 2, zone 9
+add("griffin_feather", "Griffin Feather", "Griffin", "GriffinFeather", "tuft", rgb(236, 176, 62), "Solid gold, and it still tickles.")
+add("tsintaosaurus_skin", "Tsintaosaurus Crest Skin", "Tsintaosaurus", "TsintaosaurusSkin", "ball", rgb(214, 160, 76), "Every party needs a hat like this.")
+add("quetzalcoatlus_egg", "Quetzalcoatlus Egg", "Quetzalcoatlus", "QuetzalcoatlusEgg", "egg", rgb(250, 240, 214), "Special delivery. No signature needed.")
+add("giganotosaurus_tooth", "Giganotosaurus Tooth", "Giganotosaurus", "GiganotosaurusTooth", "ball", rgb(246, 234, 206), "First prize for the biggest bite.")
+add("brachiosaurus_tooth", "Brachiosaurus Tooth", "Brachiosaurus", "BrachiosaurusTooth", "ball", rgb(132, 166, 80), "It has a wobbly one coming next.")
 
 function Goods.forSpecies(species: string): Good?
 	return bySpecies[species]

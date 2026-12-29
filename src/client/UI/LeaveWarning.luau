@@ -45,6 +45,7 @@ function LeaveWarning.check(go: () -> ())
 			noText = "Stay",
 			yesText = "Leave anyway",
 			noIsGreen = true,
+			yesIsRed = true,
 			yes = go,
 		})
 	else
@@ -57,6 +58,7 @@ function LeaveWarning.check(go: () -> ())
 			noText = "Stay",
 			yesText = "Leave anyway",
 			noIsGreen = true,
+			yesIsRed = true,
 			yes = go,
 		})
 		win.maid:give(player:GetAttributeChangedSignal("World1Zone"):Connect(win.close))
