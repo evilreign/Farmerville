@@ -880,7 +880,7 @@ local function settlePaths(state: PlotState)
 		end
 	end
 	state.joined = state.joined or {}
-	local shapes = PathShape.join(paths, lifts, state.joined)
+	local shapes = PathShape.join(paths, lifts, state.joined, state.data.curvedPaths)
 	for i, rec in paths do
 		local shape = shapes[i]
 		if shape then
@@ -1125,6 +1125,7 @@ function PlotService.init()
 	Net.addStateProvider(function(player, s)
 		local st = plotOf[player]
 		s.plotId = st and st.info.id or nil
+		s.curvedPaths = st ~= nil and st.data ~= nil and st.data.curvedPaths == true
 	end)
 	LevelService.Rebirthed.Event:Connect(rebirthed)
 end
@@ -1601,6 +1602,22 @@ Net.register("Move", function(player, payload)
 	end
 	syncModel(state, rec)
 	layoutChanged(state)
+	return { ok = true }
+end)
+
+-- Payload { on = boolean }: round corners and bends for all paths of the farm (PathCurves).
+Net.register("SetCurvedPaths", function(player, payload)
+	local state, err = ownPlot(player)
+	if not state then
+		return Net.fail(err :: string)
+	elseif type(payload.on) ~= "boolean" then
+		return Net.fail("Bad request.")
+	end
+	if state.data.curvedPaths ~= payload.on then
+		state.data.curvedPaths = payload.on
+		settlePaths(state)
+		PlayerData.markDirty(player)
+	end
 	return { ok = true }
 end)
 

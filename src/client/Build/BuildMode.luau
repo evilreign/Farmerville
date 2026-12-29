@@ -442,6 +442,24 @@ local function toggleGate(gate: boolean)
 	end
 end
 
+-- Round corners and bends for all your paths, or straight ones again.
+local function toggleCurves()
+	local s = session
+	if not s or s.busy or s.practice then
+		return
+	end
+	s.busy = true
+	local on = not State.current.curvedPaths
+	local result = call("SetCurvedPaths", { on = on })
+	s.busy = false
+	if result.ok then
+		notify(if on then "Curved paths are on: your corners and bends are round now." else "Curved paths are off.", "success")
+		if session == s and s.mode == "select" then
+			deselect()
+		end
+	end
+end
+
 local beginMove: (Model) -> ()
 local beginPenMove: (Model) -> ()
 
@@ -570,6 +588,9 @@ showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean
 				end })
 			end
 		end
+	end
+	if not s.practice and PathLayers.isPath(model:GetAttribute("ItemId") or "") then
+		table.insert(buttons, { text = if State.current.curvedPaths then "Straight" else "Curved", key = "X", icon = icons.Path, emoji = "〰️", fn = toggleCurves })
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
@@ -1511,6 +1532,7 @@ function BuildMode.enter(itemId: string?)
 			end
 		end,
 		onSnap = toggleSnap,
+		onCurves = toggleCurves,
 		onExit = function()
 			BuildMode.exit()
 		end,
