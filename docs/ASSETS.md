@@ -327,8 +327,8 @@ See [ORDERS.md](ORDERS.md).
 
 ## What the animals give
 
-Nine files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
-60 models, a different one for each species:
+Fifteen files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold
+90 models, a different one for each species:
 
 | File | Models | Script in `assets/blender` |
 |---|---|---|
@@ -341,6 +341,12 @@ Nine files in `assets/Goods`, each with one texture. They are packs like the one
 | `FarmPack_GoodsW2Z1.glb` | 5, World 2 zone 1 | `animal_items_w2z1.py` |
 | `FarmPack_GoodsW2Z2.glb` | 5, World 2 zone 2 | `animal_items_w2z2.py` |
 | `FarmPack_GoodsW2Z3.glb` | 5, World 2 zone 3 | `animal_items_w2z3.py` |
+| `FarmPack_GoodsW2Z4.glb` | 5, World 2 zone 4 | `animal_items_w2z4.py` |
+| `FarmPack_GoodsW2Z5.glb` | 5, World 2 zone 5 | `animal_items_w2z5.py` |
+| `FarmPack_GoodsW2Z6.glb` | 5, World 2 zone 6 | `animal_items_w2z6.py` |
+| `FarmPack_GoodsW2Z7.glb` | 5, World 2 zone 7 | `animal_items_w2z7.py` |
+| `FarmPack_GoodsW2Z8.glb` | 5, World 2 zone 8 | `animal_items_w2z8.py` |
+| `FarmPack_GoodsW2Z9.glb` | 5, World 2 zone 9 | `animal_items_w2z9.py` |
 
 They are the pictures in the inventory's Goods tab, and what a player holds.
 
@@ -433,11 +439,24 @@ again. The script is `assets/blender/portal_sign.py`; `lune run tests/village_pr
 ## The sign to the chicken run
 
 One file, `assets/Props/FarmPack_ChickenRunSign.glb`, with one texture. It holds one model, `Prop_ChickenRunSign`: the same
-wooden arrow, saying CHICKEN RUN, with a running rooster and a checkered flag on top. `PortalSign.luau` puts up one to the left of the
-spawn, pointing at the start of the race track. Import it like the portal's sign (it prints "Put up 1 signs to the chicken run").
+wooden arrow, saying CHICKEN RUN, with a running rooster and a checkered flag on top. `PortalSign.luau` puts up one beside the market
+lane, west of the trading post, pointing at the start of the race track. Import it like the portal's sign (it prints "Put up 1 signs to the chicken run").
 
-Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, delete `ChickenRunSign_Spawn` too. The script is
+Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, give the spot a new name too, and the old sign is taken down. The script is
 `assets/blender/chicken_run_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
+
+## The arena round the chicken run
+
+One file, `assets/Props/FarmPack_ChickenArena.glb`, with two textures and eight models, `Prop_Arena...`: a gate like the farms' with a
+hanging CHICKEN RUN sign, a tower, the stands, the judges' box and the fence. `src/server/World/ChickenArena.luau` puts it up round the
+race track. Until it is imported there is none.
+
+1. **File > Import**, choose the file, keep the default settings and the names.
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props` and the arena goes up (it prints "Put up
+   the arena round the chicken run"). No new bake is needed. Save the place.
+
+Where each piece goes is `TrainingLayout.arena()`. After a change there, or a new import, delete `World.Training.ChickenArena` and run
+step 2 again. The script is `assets/blender/chicken_arena.py`; `lune run tests/village_props/check.luau` checks that it fits.
 
 ## Lasso rope
 

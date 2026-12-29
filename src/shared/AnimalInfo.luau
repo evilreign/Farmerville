@@ -629,6 +629,46 @@ AnimalInfo.SPECIES = {
 		growSeconds = 1035,
 	},
 	-- World 2, zone 5 (Crystal Caverns)
+	Carbuncle = {
+		space = 12,
+		maxWater = 65,
+		maxFood = 70,
+		waterPerHour = 20,
+		foodPerHour = 15,
+		growSeconds = 1050,
+	},
+	Caihong = {
+		space = 14,
+		maxWater = 70,
+		maxFood = 80,
+		waterPerHour = 21,
+		foodPerHour = 16,
+		growSeconds = 1065,
+	},
+	Pulmonoscorpius = {
+		space = 26,
+		maxWater = 140,
+		maxFood = 155,
+		waterPerHour = 40,
+		foodPerHour = 31,
+		growSeconds = 1080,
+	},
+	Ankylosaurus = {
+		space = 50,
+		maxWater = 235,
+		maxFood = 270,
+		waterPerHour = 62,
+		foodPerHour = 52,
+		growSeconds = 1095,
+	},
+	Kosmoceratops = {
+		space = 48,
+		maxWater = 230,
+		maxFood = 260,
+		waterPerHour = 60,
+		foodPerHour = 50,
+		growSeconds = 1110,
+	},
 	-- World 2, zone 6 (Frozen Vault)
 	Leaellynasaura = {
 		space = 11,

@@ -517,6 +517,123 @@ for _, spot in Layout.CHICKEN_RUN_SIGNS do
 end
 check(PortalSign.ensure(world) == 0, "a second time puts up no more of either")
 
+-- The arena round the chicken run (src/server/World/ChickenArena.luau).
+local Arena = load(node("src/server/World/ChickenArena"))
+local training = world:FindFirstChild("Training")
+if not training then
+	training = Instance.new("Folder")
+	training.Name = "Training"
+	training.Parent = world
+end
+check(Arena.ensure(world) == 0, "without its models there is no arena")
+for name, parts in readGlb("assets/Props/FarmPack_ChickenArena.glb") do
+	template(props, name, parts)
+end
+local function things()
+	local n = 0
+	for _, name in { "Nature", "Village" } do
+		local c = world:FindFirstChild(name)
+		n += if c then #c:GetDescendants() else 0
+	end
+	return n
+end
+local had = things()
+local plan = Training.arena()
+check(Arena.ensure(world) == #plan and #training.ChickenArena:GetChildren() == #plan, #plan .. " pieces of the arena go up")
+check(things() == had, "nothing in the village had to go for it")
+do
+	-- Each piece where Blender's own origin says: the shift is from the file.
+	local wrong, off = {}, 0
+	for i, model in training.ChickenArena:GetChildren() do
+		local seen = {}
+		for _, p in partsOf(model) do
+			if p.Name ~= "Solid" then
+				table.insert(seen, p)
+			end
+		end
+		local lo, hi = bounds(seen, plan[i].cframe)
+		local shift = Training.ARENA_SHIFT[plan[i].model]
+		local err = math.max(math.abs((lo.X + hi.X) / 2 - shift.X), math.abs((lo.Z + hi.Z) / 2 - shift.Y))
+		off = math.max(off, err)
+		if err > 0.02 then
+			wrong[plan[i].model] = true
+		end
+	end
+	check(next(wrong) == nil, string.format("every piece stands right (%.3f off)", off))
+	-- What you bump into: off the track and its fence, the farm paths, and what already stands there.
+	local track, path, course, tall = math.huge, math.huge, math.huge, math.huge
+	local entrance = math.huge
+	for i, model in training.ChickenArena:GetChildren() do
+		for _, p in model:GetChildren() do
+			if p.Name == "Solid" then
+				local cf, half = p.CFrame, p.Size / 2
+				for _, u in { -1, -0.5, 0, 0.5, 1 } do
+					for _, v in { -1, 0, 1 } do
+						local at = (cf * CFrame.new(u * half.X, 0, v * half.Z)).Position
+						track = math.min(track, Training.trackOffset(at.X, at.Z))
+						path = math.min(path, Layout.distanceToPath(at.X, at.Z))
+						local along = Course.nearest(at.X, at.Z)
+						course = math.min(course, ((Course.at(along).Position - at) * Vector3.new(1, 0, 1)).Magnitude)
+						for _, row in farm do
+							local q = (CFrame.new(row[5], 0, row[6]) * CFrame.Angles(0, math.rad(row[10]), 0)):PointToObjectSpace(at)
+							tall = math.min(tall, Vector3.new(math.max(math.abs(q.X) - row[7] / 2, 0), 0, math.max(math.abs(q.Z) - row[9] / 2, 0)).Magnitude)
+						end
+						-- The straight way in: through the gate to where you sign up and to the gap in the rail.
+						for t = 0, 1, 0.05 do
+							for _, to in { Training.RACE_SIGN_UP.Position, Training.trackAt(-12, Training.RAIL_OFFSET).Position } do
+								local from = (Training.TRACK_CFRAME * CFrame.new(Training.ARENA_GATE_X, 0, Training.ARENA_GATE_Z - 12)).Position
+								entrance = math.min(entrance, ((from:Lerp(to, t) - at) * Vector3.new(1, 0, 1)).Magnitude)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	check(track > Training.RAIL_OFFSET + Training.VERGE, string.format("the arena is %.1f from the middle of the track, outside the ground of every course", track))
+	check(path > 3, string.format("%.1f from the nearest farm path", path))
+	check(course > 30, string.format("%.1f from the racer's own course", course))
+	check(tall > 1.5, string.format("%.1f from anything that stands there", tall))
+	check(entrance > 5, string.format("%.1f clear on both sides of the way in", entrance))
+end
+check(Arena.ensure(world) == 0, "a second time builds nothing")
+do
+	-- The path to it, and a tree in front of the gate like the one in the saved world (-90, 27).
+	local nature = world:FindFirstChild("Nature")
+	if not nature then
+		nature = Instance.new("Folder")
+		nature.Name = "Nature"
+		nature.Parent = world
+	end
+	local trees = nature:FindFirstChild("Trees")
+	if not trees then
+		trees = Instance.new("Folder")
+		trees.Name = "Trees"
+		trees.Parent = nature
+	end
+	local function tree(x, z)
+		local m = Instance.new("Model")
+		m.Name = "Tree"
+		m:SetAttribute("TestPivot", CFrame.new(x, 2, z))
+		m.Parent = trees
+		return m
+	end
+	local inFront, aside = tree(-90, 27), tree(-60, 80)
+	Arena.ensure(world)
+	check(inFront.Parent == nil and aside.Parent == trees, "a tree in front of the gate goes, one further off stays")
+	local function local_(x, z)
+		return Training.TRACK_CFRAME * Vector3.new(x, 0, z)
+	end
+	local broken, paved = 0, false
+	for z = Training.ARENA_PATH_FROM + 1, Training.ARENA_PATH_TO - 1 do
+		local p = local_(Training.ARENA_GATE_X, z)
+		broken += if Training.onArenaPath(p.X, p.Z) then 0 else 1
+		paved = paved or p.Magnitude < Layout.MARKET_OUTER_RADIUS
+	end
+	check(broken == 0 and paved and Training.ARENA_PATH_HALF < 11.35 - 1.5, "the path runs unbroken from the lane through the gate to the track")
+	check(Training.ARENA_PATH_TO < -Training.TURN_RADIUS - Training.RAIL_OFFSET, "and stops at the track's fence")
+end
+
 if process.args[1] then
 	fs.writeFile(process.args[1], serde.encode("json", pictures))
 end

@@ -8,6 +8,7 @@ local BarnGate = {
 	MODEL_NAME = "BarnGate",
 	LEAF_NAME = "Leaf",
 	TAG = "FV_BarnGate",
+	RIVAL_TAG = "FV_GateRival", -- prompts on E that may be beside a gate (client/GatePrompts.luau)
 	LABEL = "Barn gate", -- of one without a Label
 	REACH = 9, -- studs from its middle that a prompt opens it
 	SWING_SECONDS = 0.6,

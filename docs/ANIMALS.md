@@ -70,6 +70,11 @@ species.
 | Gallimimus | `Gallimimus_Brown`, `Gallimimus_Grey`, `Gallimimus_Russet`, `Gallimimus_Sand` | `Gallimimus_<Clip>` |
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
+| Carbuncle | `Carbuncle_Ruby`, `Carbuncle_Emerald`, `Carbuncle_Sapphire`, `Carbuncle_Amethyst` | `Carbuncle_<Clip>` |
+| Caihong | `Caihong_RainbowBlack`, `Caihong_Violet`, `Caihong_Teal`, `Caihong_Rose` | `Caihong_<Clip>` |
+| Pulmonoscorpius | `Pulmonoscorpius_Black`, `Pulmonoscorpius_Amber`, `Pulmonoscorpius_Violet`, `Pulmonoscorpius_Sandy` | `Pulmonoscorpius_<Clip>` |
+| Ankylosaurus | `Ankylosaurus_Brown`, `Ankylosaurus_Slate`, `Ankylosaurus_Moss`, `Ankylosaurus_RedRock` | `Ankylosaurus_<Clip>` |
+| Kosmoceratops | `Kosmoceratops_Violet`, `Kosmoceratops_Rose`, `Kosmoceratops_Teal`, `Kosmoceratops_Sandy` | `Kosmoceratops_<Clip>` |
 | Microraptor | `Microraptor_NightBlue`, `Microraptor_ForestGreen`, `Microraptor_Rust`, `Microraptor_PaleMoss` | `Microraptor_<Clip>` |
 | Psittacosaurus | `Psittacosaurus_MossBrown`, `Psittacosaurus_LeafGreen`, `Psittacosaurus_Ochre`, `Psittacosaurus_DuskyRed` | `Psittacosaurus_<Clip>` |
 | Glowcap Stag | `GlowcapStag_MossGreen`, `GlowcapStag_MoonWhite`, `GlowcapStag_DarkBrown`, `GlowcapStag_BlueGlow` | `GlowcapStag_<Clip>` |
@@ -257,8 +262,18 @@ Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in zones 1 to 4, 6 and 8 of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in zones 1 to 6 and 8 of the cave (docs/WORLD2.md). While that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
+
+### The animals of Crystal Caverns (World 2, zone 5)
+
+Carbuncle, caihong, pulmonoscorpius, ankylosaurus and kosmoceratops: import the five files of those names from
+`assets/Animals/Combined/`, `Carbuncle_Gold.glb` from `assets/Animals/` (no diamonds for now, their look is being redesigned), and
+`FarmPack_GoldWorld2Z5.glb` from `assets/Finishes/`. The caihong is feathered, after pictures Alex chose; the eyes of all
+five follow pictures of each animal (`gem_eyes.py`).
+The pulmonoscorpius is a hard shell in separate pieces with four pairs of legs; its rider sits ahead of the sting
+(`REARS` in `measure/seat.py`), and its gold and diamond come from
+`pulmonoscorpius.py --diamond`.
 
 ### See them move
 
@@ -672,6 +687,8 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 /tmp/bvenv/bin/python assets/blender/irish_elk.py --preview
 # World 2, zone 3: compsognathus, protoceratops, gallimimus, plateosaurus, kentrosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/gallimimus.py --preview
+# World 2, zone 5: carbuncle (red_fox.py), pulmonoscorpius (gem_common.py), caihong, ankylosaurus, kosmoceratops (dino_common.py).
+/tmp/bvenv/bin/python assets/blender/caihong.py --preview
 # World 2, zone 4: microraptor, psittacosaurus, iguanodon (dino_common.py, w2z4_mesh.py), glowcap_stag (gem_common.py) and
 # arthropleura (zone8_common.py).
 /tmp/bvenv/bin/python assets/blender/iguanodon.py --preview
@@ -702,7 +719,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `5`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
-  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2`) and run
+  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, `FarmPack_GoldGoods`, `FarmPack_GoldGoods2` and `FarmPack_GoldGoods3`) and run
   `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
   No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
   with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.
