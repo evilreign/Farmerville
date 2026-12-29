@@ -12,7 +12,7 @@ KeyframeSequences, editable in Studio's Animation Editor.
 The rider's root is fixed to the animal, 2 studs of legs above what they sit on:
 in these poses the top of the animal's back is at y = 2.
 
-Four seats, from a narrow back to a broad one: Mount_Close, Mount_Round and Mount_Broad have a leg down
+Five seats, from a narrow back to a broad one: Mount_Close, Mount_Round, Mount_Broad and Mount_Wide have a leg down
 either side, further and further apart, and Mount_Front has both legs ahead on a back too wide to straddle. The
 game mixes the two that fit the animal best (Shared/Riding.luau); LEGS and FRONT_LIFT are also what
 assets/blender/measure/seat.py measures each animal with, so run that again after changing them.
@@ -43,7 +43,7 @@ UPRIGHT = (0.55, 0.25)  # of the tilt that the chest and the head take back
 THIGH, SHIN = 0.83, 1.02  # hip to knee, knee to ankle
 
 # Degrees: how far the leg is out to the side, the thigh ahead of straight down, the shin behind it.
-LEGS = {"Close": (5, 38, 14), "Round": (24, 40, 14), "Broad": (41, 44, 10)}
+LEGS = {"Close": (5, 38, 14), "Round": (24, 40, 14), "Broad": (41, 44, 10), "Wide": (62, 50, 0)}
 FRONT_LIFT = 0.3  # studs the game sits this one higher (Shared/Riding.luau has it too): the thighs lie on the back
 
 
@@ -137,6 +137,7 @@ def build():
     return [clip_seat("Close", legs("Close"), "Riding a narrow back, legs down against its sides."),
             clip_seat("Round", legs("Round"), "Riding a rounder back, legs round its sides."),
             clip_seat("Broad", legs("Broad"), "Riding a broad back, legs as far out as they go."),
+            clip_seat("Wide", legs("Wide"), "Riding a very broad back, legs over its sides, knees up."),
             clip_seat("Front", front, "Sitting on a back too wide to straddle, legs ahead."),
             clip_seat("Uphill", lambda breath=0.0: front(breath, UPHILL), "The same where the back goes up steeply ahead."),
             clip_seat("Downhill", lambda breath=0.0: front(breath, DOWNHILL), "The same where it goes down.")] + moves("", BOB, TILT) + moves("_Small", BOB_SMALL, TILT_SMALL)

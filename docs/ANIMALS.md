@@ -602,7 +602,7 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   ground; over the edge of the world the animal goes home before Roblox deletes what falls; and when a model is deleted
   all the same, `FarmAnimalService` makes it anew in its place on the farm. The check against flying
   (`AdminService`) puts a rider down at the height of their animal, without a message, and skips passengers.
-- The rider's clips: `Mount_Close`, `Mount_Round` and `Mount_Broad` have the legs down the sides, further and further
+- The rider's clips: `Mount_Close`, `Mount_Round`, `Mount_Broad` and `Mount_Wide` have the legs down the sides, further and further
   apart, and `Mount_Front` has them ahead on a back too wide to straddle, mixed with `Mount_Uphill` or `Mount_Downhill` where the back slopes under them (`back` in AnimalSeats). `fits` in AnimalSeats has the sizes each one
   goes up to for every animal, and `Riding.pose` mixes the two nearest. On top of that `Mount_Bob`, `Mount_Bob2`, `Mount_Sway`, `Mount_Surge`,
   `Mount_Rock`, `Mount_Roll` and `Mount_Lift` move the rider with the back, standing, walking and running: each is one sine, weighted by what

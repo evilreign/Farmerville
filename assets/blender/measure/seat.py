@@ -15,7 +15,7 @@ of its footprint, on the ground, -Z ahead.
 `behind` has the same for three places further back, up to the last one a passenger can sit on, and `back` how
 high the back is at rest all along, for the game to seat a giant's passengers on every hump and dip of it.
 
-`fits` is the size up to which a rider's legs go round it in Mount_Close, Mount_Round and Mount_Broad:
+`fits` is the size up to which a rider's legs go round it in Mount_Close, Mount_Round, Mount_Broad and Mount_Wide:
 the middle of a leg may go SINK studs under its skin, no more. Any bigger, and it takes Mount_Front.
 """
 import base64
@@ -62,6 +62,7 @@ SMALLEST = 0.1  # size to look at
 EDGE = 0.25  # the last place on its back, studs before its rump falls away
 LEGS_AHEAD = 2.4  # studs in front of a rider that their feet are in Mount_Front
 WIDEST = 2.2  # studs, half an animal that anybody can straddle
+WIDEST_YET = 3.5  # and in Mount_Wide, over the top of its sides
 CRESTED = {'Pteranodon'}  # its crest hangs over its back, and its wings stand beside it: not part of what a rider sits on or straddles
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
 
@@ -231,7 +232,7 @@ class Animal:
                 if up > 0 and out > 0:
                     worst = max(worst, up * out / math.hypot(up, out))  # about how far to the skin
             return worst
-        size, biggest = SMALLEST, WIDEST / self.half_width(z, top)
+        size, biggest = SMALLEST, (WIDEST_YET if legs == 'Wide' else WIDEST) / self.half_width(z, top)
         while size < biggest and sunk(size) <= SINK:
             size *= 1.03
         return size
@@ -305,8 +306,8 @@ def measure(name):
     for g, at in zip(gaits, places):
         top = a.height(a.rest, at)
         fits = [a.fits(legs, at, top) for legs in mount.LEGS]
-        out.append((at, min(w[1] for w in g.values()), g, [max(fits[:i + 1]) for i in range(3)]))
-    return a, z, rest, out[0][1], a.half_width(z, rest), gaits[0], out[0][3], out[1:]  # a.back(z, z + long, out[0][3][2]) goes with it
+        out.append((at, min(w[1] for w in g.values()), g, [max(fits[:i + 1]) for i in range(len(fits))]))
+    return a, z, rest, out[0][1], a.half_width(z, rest), gaits[0], out[0][3], out[1:]  # a.back(z, z + long, out[0][3][-1]) goes with it
 
 
 def row(z, low, gaits, fits, half=None):
