@@ -103,6 +103,13 @@ def noise(rng, along, across, size=(H, W), turn=0.0):
     return n / (2.2 * n.std())
 
 
+def crisp(tone, amount=1.6):
+    """Clearer edges on the finest strokes. It wraps round, so what repeats still does."""
+    near = sum(np.roll(tone, (i, j), (0, 1)) * wi * wj for i, wi in ((-1, 0.25), (0, 0.5), (1, 0.25)) for j, wj in ((-1, 0.25), (0, 0.5), (1, 0.25)))
+    wide = sum(np.roll(near, (i, j), (0, 1)) for i in (-2, 0, 2) for j in (-2, 0, 2)) / 9
+    return tone + (tone - near) * amount + (near - wide) * amount * 0.7
+
+
 def paint_slabs(rng, floor, pale, dark):
     """Few, big, flat slabs with soft thin joints, laid in rows across the path."""
     rows = 15
@@ -201,13 +208,13 @@ def floor_tile(name):
                                             (1.1, 0.26, 0.6, 0.040), (0.9, 0.2, -0.4, 0.040), (0.7, 0.14, 1.5, 0.036), (0.3, 0.12, 0.9, 0.030)):
             tone = tone + strokes(along, across, 0.09, turn) * amount
         warm = noise(rng, 5 * px, 7 * px, size)[..., None] * np.array((0.012, 0.0, -0.022))
-        c = floor * (1 + tone[..., None] + warm)
+        c = floor * (1 + crisp(tone)[..., None] + warm)
     else:                                                    # moss and short grass: tufts of blades, dark at the foot and bright at the tip
         tone = noise(rng, 8 * px, 8 * px, size) * 0.03
         for along, across, amount in ((3.2, 2.4, 0.045), (1.5, 1.0, 0.045), (1.3, 0.34, 0.060), (0.8, 0.2, 0.060), (0.42, 0.12, 0.040)):
             tone = tone + strokes(along, across, 0.2) * amount
         gold = smooth(0.05, 0.7, noise(rng, 6 * px, 5 * px, size))[..., None] * np.array((0.10, 0.02, 0.05))
-        c = floor * (1 + tone[..., None] + gold)
+        c = floor * (1 + crisp(tone, 0.8)[..., None] + gold)
     c *= floor / c.mean((0, 1))                              # as a whole it keeps the floor's own colour
     TILES[name] = c
     return c
@@ -323,6 +330,7 @@ def colours(name):
         for along, across, amount in ((40, 7, 0.030), (18, 5, 0.034), (9, 4, 0.030)):
             n = noise(rng, along, across)
             tone = tone + (smooth(0.24, 0.36, n) - smooth(0.24, 0.36, -n)) * amount
+        tone = crisp(tone)
     if name == "slabs":
         rng = np.random.default_rng(9)
         c, tone, inside = paint_slabs(rng, floor, dirt, rut), 0 * tone, inside
