@@ -8,8 +8,15 @@ long, snout half as deep as the head at the eyes, eyes 0.3 of the head behind th
 side; belly a quarter of the trunk's depth above the ground; tail 0.44 of the length; front to hind legs 0.34 of it.
 
 The body from tail tip to snout is one loft (BODY_LINE), the mouth is cut open along the lips with dino_common.py's
-cut_mouth, and the skin is smooth: soft wrinkles, a moist sheen and a few long glowing stripes (STRIPES). No scales,
-pores or spots.
+cut_mouth. The skin is an amphibian's: moist and rubbery, with irregular creases, grooves down the flanks and tail, loose
+folds at throat, neck and limbs and a leathery grain (relief()). Molten lava breaks out of it: wide jagged stripes
+(STRIPES), few and long branching cracks (cracks()) and a glow under belly and throat. The eyes are the
+real animal's: big, bulging and glossy, nearly black, with a large round pupil, a thin dark rim and fleshy lids.
+No scales, pores, warts or spots.
+
+Besides the colour it writes one normal, one shine (roughness) and one glow picture for all colours into assets/textures
+(FireSalamander_normal, _mr, _glow) and puts them into the four files. fire_finishes.py packs those together
+(combine_variants.py would leave them out) and makes the gold and the diamond.
 
 Clips (24 fps): Idle 72 (the throat pumps), Walk 34 and Run 18 (diagonal pairs, the body bending in an S), Graze 96,
 Startle 33 (rises on its front legs, tail lifted, mouth open), Flee 13, Struggle 24, Exhausted 72 (flat on its
@@ -21,11 +28,16 @@ from __future__ import annotations
 import math
 import os
 import sys
+import io
+import json
+import struct
 from collections import defaultdict
 
 import bpy  # first: it brings mathutils
 import numpy as np
 from mathutils import Matrix, Vector
+from PIL import Image
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dino_common as D  # noqa: E402
@@ -51,15 +63,32 @@ FINGERS = ((-44, 0.36), (-10, 0.45), (24, 0.46), (62, 0.36))
 TOES = ((-54, 0.34), (-24, 0.44), (4, 0.49), (33, 0.47), (66, 0.36))
 # Glowing stripes: side (0: both), radius, [(y, degrees from the top of the body)].
 STRIPES = [
-	(-1, 0.125, [(3.5, 50), (3.28, 53), (3.0, 53), (2.62, 53), (2.25, 47), (1.8, 39), (1.0, 35), (0.35, 36)]),
-	(-1, 0.125, [(-0.05, 36), (-0.7, 35), (-1.3, 30), (-1.75, 18), (-2.15, 0)]),
-	(1, 0.125, [(3.5, 50), (3.28, 53), (3.0, 53), (2.62, 53), (2.25, 47), (1.8, 39), (0.9, 35), (0.0, 36), (-0.6, 35)]),
-	(1, 0.125, [(-1.0, 33), (-1.4, 28), (-1.8, 16), (-2.15, 0)]),
-	(1, 0.12, [(-2.15, 0), (-2.9, 0), (-3.7, 0), (-4.35, 0)]),
-	(0, 0.105, [(0.95, 103), (0.4, 106), (-0.1, 106), (-0.5, 102)]),
+	(-1, 0.15, [(3.5, 50), (3.28, 53), (3.0, 53), (2.62, 53), (2.25, 47), (1.8, 39), (1.0, 35), (0.35, 36), (-0.7, 35), (-1.3, 30), (-1.75, 18), (-2.15, 0)]),
+	(1, 0.15, [(3.5, 50), (3.28, 53), (3.0, 53), (2.62, 53), (2.25, 47), (1.8, 39), (0.9, 35), (0.0, 36), (-0.6, 35), (-1.4, 28), (-1.8, 16), (-2.15, 0)]),
+	(1, 0.145, [(-2.15, 0), (-2.9, 0), (-3.7, 0), (-4.35, 0), (-4.9, 0)]),
 ]
-LEG_BANDS = {"F": (0.46, 0.5), "B": (0.48, 0.5)}  # studs from the shoulder or hip along the upper limb, and from the elbow or knee
-COSTAL = (-0.62, -0.24, 0.14, 0.52, 0.9)  # faint folds down the flanks
+# Cracks: radius at the root, [(y, degrees from the top)], branches [(where along it, sideways turn in degrees, length)].
+CRACKS = [
+	# down the flanks and tail, swept back; the two sides differ
+	(0.05, [(1.05, -36), (0.8, -62), (0.72, -88), (0.42, -122)], [(0.42, 48, 0.55)]),
+	(0.055, [(0.1, -36), (-0.12, -58), (-0.2, -84), (-0.42, -112)], [(0.35, 42, 0.5)]),
+	(0.05, [(0.72, 36), (0.6, 60), (0.3, 82), (0.12, 124)], [(0.5, -45, 0.5)]),
+	(0.05, [(-0.25, 36), (-0.4, 62), (-0.72, 80), (-0.7, 118)], [(0.3, 44, 0.45)]),
+	(0.05, [(-1.6, -22), (-1.95, -52), (-2.1, -84), (-2.45, -118)], [(0.45, 42, 0.5)]),
+	(0.045, [(-2.9, 0), (-3.1, -42), (-3.4, -78), (-3.5, -115)], [(0.5, -40, 0.35)]),
+	(0.05, [(-2.2, 0), (-2.45, 38), (-2.75, 72), (-2.85, 112)], [(0.45, -42, 0.5)]),
+	(0.04, [(-3.6, 0), (-3.85, 45), (-4.15, 85)], []),
+	# between the stripes, along the back
+	(0.045, [(1.5, -37), (1.15, -14), (0.75, 4), (0.2, -7), (-0.25, 6), (-0.75, -3)], [(0.45, 40, 0.42)]),
+	# over the head
+	(0.045, [(2.55, 53), (2.72, 28), (2.98, 9), (3.3, 14), (3.56, -4), (3.72, 6)], [(0.5, 42, 0.36)]),
+	(0.045, [(2.42, -52), (2.4, -78), (2.48, -102), (2.75, -126)], [(0.5, 44, 0.32)]),
+	(0.045, [(2.5, 53), (2.42, 82), (2.55, 106), (2.88, 128)], []),
+	(0.04, [(3.5, -50), (3.62, -58), (3.74, -48)], []),
+	(0.04, [(3.5, 50), (3.63, 60), (3.76, 62)], []),
+]
+COSTAL = (-0.98, -0.66, -0.31, 0.02, 0.35, 0.7, 1.03, 1.34)  # the grooves between its ribs
+TAIL_FOLDS = (-1.62, -1.95, -2.26, -2.6, -2.9, -3.22, -3.5, -3.8, -4.06, -4.34)
 
 
 def outline(y):
@@ -97,6 +126,52 @@ def body_w(P):
 	return {n: s[i] - s[i + 1] for i, n in enumerate(names)}
 
 
+GLOW = 0.3  # how bright the glow picture is on top of the light that falls on it
+
+
+def shine(colour, glow):
+	"""The glow picture as glTF wants it, from the painting and how much each spot glows: in colour, as in spirit_pack.py."""
+	c = colour.astype(np.float32) / 255
+	return Image.fromarray((c / np.maximum(c.max(2, keepdims=True), 0.05) * glow[..., None]).clip(0, 255).astype(np.uint8))
+
+
+def add_maps(path, normal, mr, glow):
+	"""Puts the pictures into a .glb with one material: normal (or None), roughness and metal, glow."""
+	raw = open(path, "rb").read()
+	n = int.from_bytes(raw[12:16], "little")
+	js, out = json.loads(raw[20:20 + n]), bytearray(raw[28 + n:])
+	mat = js["materials"][0]
+	name = js["images"][0]["name"]
+
+	def add(kind, img, size):
+		b = io.BytesIO()
+		img = img.convert("RGB")
+		img.resize((min(size, img.width),) * 2, Image.LANCZOS).save(b, "JPEG", quality=92, subsampling=0)
+		out.extend(b"\0" * (-len(out) % 4))
+		js["bufferViews"].append({"buffer": 0, "byteOffset": len(out), "byteLength": len(b.getvalue())})
+		out.extend(b.getvalue())
+		js["images"].append({"bufferView": len(js["bufferViews"]) - 1, "mimeType": "image/jpeg", "name": f"{name}_{kind}"})
+		js["textures"].append({"sampler": 0, "source": len(js["images"]) - 1})
+		return {"index": len(js["textures"]) - 1}
+	if normal:
+		mat["normalTexture"] = add("normal", normal, 2048)
+	if mr:
+		mat["pbrMetallicRoughness"].update(metallicRoughnessTexture=add("mr", mr, 1024), metallicFactor=1, roughnessFactor=1)
+	mat["emissiveTexture"], mat["emissiveFactor"] = add("glow", glow, 1024), [GLOW] * 3
+	out.extend(b"\0" * (-len(out) % 4))
+	js["buffers"][0]["byteLength"] = len(out)
+	head = json.dumps(js, separators=(",", ":")).encode()
+	head += b" " * (-len(head) % 4)
+	with open(path, "wb") as f:
+		f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(out)) + struct.pack("<I4s", len(head), b"JSON") + head + struct.pack("<I4s", len(out), b"BIN\0") + out)
+
+
+def ramp(colours, t):
+	"""The colour of fire at heat t (0..1)."""
+	k = np.linspace(0, 1, len(colours))
+	return np.stack([np.interp(t, k, [c[i] for c in colours]) for i in range(3)], -1)
+
+
 class FireSalamander(Zone9Animal):
 	SPECIES = "FireSalamander"
 	VARIANTS = ["Ember", "Lava", "Amber", "Blue"]
@@ -107,7 +182,7 @@ class FireSalamander(Zone9Animal):
 		"Flee": dict(duty=0.4, exc=1.6, lift=0.34, flex=45, wide=0.2, phase={"FL": 0.0, "BR": 0.04, "FR": 0.5, "BL": 0.54}),
 	}
 	VOXEL = 0.026
-	TRIS, MAX_TRIS = 6820, 9500
+	TRIS, MAX_TRIS = 6450, 9500
 	symmetric = False  # mirrored thinning folds the narrow tail over along its middle
 	TEX_RES = 768 if os.environ.get("FAST") else 2048
 	MAX_KB = 7168
@@ -115,9 +190,9 @@ class FireSalamander(Zone9Animal):
 	SIZE = ((3.2, 4.1), (8.7, 9.3), (1.55, 1.95))
 	TOE, HEEL, SOLE, SHIFT_MAX = 0.5, -0.24, 0.5, 0.12
 	START_AIR = 0  # it rises on its front legs instead of jumping
-	EYE = dict(r=0.122, sink=0.45, origin=(0.25, 3.3, 1.26), aim=(0.88, 0.12, 0.44), gaze=(0.88, 0.4, 0.16))
+	EYE = dict(r=0.145, sink=0.5, origin=(0.25, 3.3, 1.26), aim=(0.88, 0.12, 0.44), gaze=(0.88, 0.4, 0.16))
 	EYE_SEGS, LID_SEGS, EYE_UV = 18, 14, (3.4, 2.4)
-	LID = dict(open=52, low=-45, close=46, low_close=33, angry=10)
+	LID = dict(open=42, low=-38, close=38, low_close=26, angry=14)
 	WIDE = 0.25
 	HEAD_LOOK = (0, -0.35, -0.3, 2.3)
 	NECK = dict(at=(0, 2.05, 1.09), axis=(0, 1, 0.05), reach=1.3)
@@ -136,7 +211,7 @@ class FireSalamander(Zone9Animal):
 	def cut_mouth(self, V, F):
 		return close_mouth(self, *D.Dino.cut_mouth(self, V, F))
 
-	piece, tongue, once = D.Dino.piece, D.Dino.tongue, D.Dino.once
+	piece, spike, tongue, once = D.Dino.piece, D.Dino.spike, D.Dino.tongue, D.Dino.once
 
 	def __init__(self, voxel_scale=1.0):
 		self.memo, self.pieces = {}, []
@@ -146,12 +221,12 @@ class FireSalamander(Zone9Animal):
 
 	# -- anatomy --
 	def eye_mesh(self, e):
-		"""The pipeline's, with thin lids."""
+		"""The pipeline's, with thick, fleshy lids."""
 		V, F, K = super().eye_mesh(e)
 		for i, k in enumerate(K):
 			q = V[i] - e["c"]
 			if k in (Z.LID_UP, Z.LID_LOW) and _len(q[None])[0] > 1.02 * e["r"]:
-				V[i] = e["c"] + unit(q) * e["r"] * (1.075 if k == Z.LID_UP else 1.05)
+				V[i] = e["c"] + unit(q) * e["r"] * (1.16 if k == Z.LID_UP else 1.12)
 		return V, F, K
 
 	def bones(self):
@@ -221,12 +296,20 @@ class FireSalamander(Zone9Animal):
 		return out
 
 	def costal(self, P):
-		"""Depth (0..1) of the faint folds down the flanks and of the one across the throat."""
+		"""Depth (0..1) of the grooves down flanks and tail and of the fold across the throat."""
 		y, z = P[:, 1], P[:, 2]
-		lean = y + 0.1 * (z - 0.95) + 0.03 * np.sin(5 * z)
-		side = smoothstep(1.45, 1.15, z) * smoothstep(0.42, 0.68, z) * smoothstep(0.5, 0.65, np.abs(P[:, 0]))
-		g = sum(np.exp(-((lean - c) / 0.035) ** 2) for c in COSTAL) * side
-		throat = np.exp(-((y - 2.13 + 0.25 * (0.9 - z)) / 0.04) ** 2) * smoothstep(1.2, 0.9, z) * (np.abs(P[:, 0]) < 0.9)
+		slow = 0.09 * (fbm(P, 1.7, 2, 31) - 0.5)
+		lean = y + 0.12 * (z - 0.95) + slow
+		side = smoothstep(1.52, 1.2, z) * smoothstep(0.38, 0.6, z) * smoothstep(0.42, 0.6, np.abs(P[:, 0])) * smoothstep(1.06, 0.95, np.abs(P[:, 0]))
+		g = sum(np.exp(-((lean - c) / 0.036) ** 2) for c in COSTAL) * side
+		tail = np.nonzero(y < -1.4)[0]
+		if len(tail):
+			w, t, b, _ = outline(y[tail])
+			h = np.abs(z[tail] - (t + b) / 2) / ((t - b) / 2)
+			on = smoothstep(0.86, 0.45, h) * smoothstep(-4.7, -4.0, y[tail]) * (np.abs(P[tail, 0]) < 0.6)
+			at = lean[tail] - 0.1 * h * h
+			g[tail] += 0.8 * on * sum(np.exp(-((at - c) / 0.03) ** 2) for c in TAIL_FOLDS)
+		throat = sum(np.exp(-((y - c + 0.25 * (0.9 - z) + slow) / 0.04) ** 2) for c in (2.13, 1.9)) * smoothstep(1.32, 1.0, z) * (np.abs(P[:, 0]) < 0.9)
 		return g, throat
 
 	def nostril(self, P):
@@ -238,7 +321,7 @@ class FireSalamander(Zone9Animal):
 		m = np.nonzero(np.abs(d) < 0.2)[0]
 		if len(m):
 			g, throat = self.costal(P[m])
-			d[m] += 0.014 * g + 0.02 * throat + 0.008 * smoothstep(1.4, 0.4, self.nostril(P[m]))
+			d[m] += 0.012 * g + 0.018 * throat * smoothstep(1.2, 0.9, P[m, 2]) * (P[m, 1] > 2.0) + 0.008 * smoothstep(1.4, 0.4, self.nostril(P[m]))
 		return np.maximum(d, -P[:, 2])
 
 	def body_mesh(self):
@@ -390,15 +473,15 @@ class FireSalamander(Zone9Animal):
 				ob.vertex_groups[n].add([i], v, "REPLACE")
 
 	# -- skin --
-	COATS = {  # skin, its warm and light tones, belly; stripes from the edge to the core; lids, iris, its light rim
-		"Ember": dict(skin=rgb(36, 28, 27), warm=rgb(58, 39, 32), belly=rgb(66, 50, 46), edge=rgb(150, 36, 10), glow=rgb(244, 104, 18), core=rgb(255, 196, 74),
-			lid=rgb(136, 78, 50), iris=rgb(62, 34, 20), rim=rgb(206, 128, 54)),
-		"Lava": dict(skin=rgb(34, 26, 28), warm=rgb(56, 33, 33), belly=rgb(62, 45, 45), edge=rgb(96, 10, 14), glow=rgb(206, 26, 22), core=rgb(255, 112, 52),
-			lid=rgb(128, 58, 52), iris=rgb(60, 28, 20), rim=rgb(222, 116, 66)),
-		"Amber": dict(skin=rgb(38, 31, 26), warm=rgb(60, 45, 30), belly=rgb(70, 57, 46), edge=rgb(170, 88, 12), glow=rgb(248, 178, 24), core=rgb(255, 238, 132),
-			lid=rgb(140, 100, 52), iris=rgb(64, 42, 20), rim=rgb(236, 184, 80)),
-		"Blue": dict(skin=rgb(27, 29, 40), warm=rgb(34, 38, 57), belly=rgb(48, 53, 71), edge=rgb(20, 44, 150), glow=rgb(30, 128, 244), core=rgb(158, 234, 255),
-			lid=rgb(66, 90, 136), iris=rgb(50, 36, 30), rim=rgb(120, 190, 240)),
+	COATS = {  # skin, its warm tone, belly, lids; fire: from the skin's edge to the white-hot middle
+		"Ember": dict(tongue=rgb(196, 70, 44), skin=rgb(31, 27, 28), warm=rgb(50, 37, 34), belly=rgb(58, 42, 38), lid=rgb(74, 50, 42),
+			fire=(rgb(74, 7, 3), rgb(170, 24, 3), rgb(247, 88, 4), rgb(255, 184, 26), rgb(255, 246, 186))),
+		"Lava": dict(tongue=rgb(186, 52, 46), skin=rgb(29, 24, 27), warm=rgb(48, 31, 32), belly=rgb(54, 36, 37), lid=rgb(72, 40, 40),
+			fire=(rgb(62, 2, 6), rgb(132, 4, 8), rgb(222, 16, 8), rgb(255, 84, 22), rgb(255, 206, 128))),
+		"Amber": dict(tongue=rgb(198, 104, 54), skin=rgb(34, 29, 24), warm=rgb(54, 43, 30), belly=rgb(64, 50, 34), lid=rgb(80, 62, 38),
+			fire=(rgb(84, 32, 2), rgb(176, 82, 2), rgb(248, 158, 4), rgb(255, 218, 42), rgb(255, 252, 214))),
+		"Blue": dict(tongue=rgb(96, 104, 176), skin=rgb(22, 24, 34), warm=rgb(28, 33, 52), belly=rgb(32, 40, 64), lid=rgb(42, 56, 92),
+			fire=(rgb(6, 12, 92), rgb(8, 44, 190), rgb(14, 118, 255), rgb(104, 212, 255), rgb(242, 253, 255))),
 	}
 
 	def limb(self, P, region):
@@ -415,143 +498,296 @@ class FireSalamander(Zone9Animal):
 			near[m] = _len(Q[m] - b)
 		return at, near
 
-	def stripes(self, P, region):
-		"""How deep inside a glowing stripe each point lies, in studs (negative: outside)."""
-		wob = 0.05 * (fbm(P, 1.9, 2, 3) - 0.5) + 0.02 * (fbm(P, 6, 2, 4) - 0.5)
-		best = np.full(len(P), 9.0)
+	def on_body(self, y, q):
+		q = math.radians(q)
+		return self.march((0, y, float(axis(y)[0])), (math.sin(q), 0, math.cos(q)))
+
+	def snap(self, Q):
+		"""Points near the skin, moved onto it."""
+		step = 2e-3 * np.eye(3)
+		for _ in range(4):
+			g = np.stack([self.sdf(Q + e) - self.sdf(Q - e) for e in step], 1) / 4e-3
+			Q = Q - (self.sdf(Q) / np.maximum((g * g).sum(1), 0.3))[:, None] * g
+		return Q
+
+	def cracks(self):
+		"""The lava's middle lines as points on the skin, how wide it is at each, and how wide its stripe or crack is in all."""
+		rng = np.random.default_rng(23)
+		C, R, W = [], [], []
+
+		def line(pts, r0, r1, kink, width, gap=0.13):
+			"""A crack through rough points: jagged, on the skin, r0 wide (half) at the start and r1 at the end."""
+			pts = np.asarray(pts, float)
+			at = np.concatenate([[0], np.cumsum(_len(np.diff(pts, axis=0)))])
+			long = at[-1]
+			knots = np.cumsum(rng.uniform(0.6, 1.5, int(long / gap) + 2))
+			knots = np.concatenate([[0], knots / knots[-1]]) * long
+			K = self.snap(np.stack([monotone(list(at), list(pts[:, i]), knots) for i in range(3)], 1))
+			away = rng.normal(0, 1, K.shape) * kink
+			away[0] = 0
+			K = self.snap(K + away)
+			n = max(int(long / 0.012), 8)
+			u = np.linspace(0, long, n)
+			Q = self.snap(np.stack([np.interp(u, knots, K[:, i]) for i in range(3)], 1))
+			t = u / long
+			rough = np.interp(u, knots, rng.uniform(*((0.62, 1.38) if width > 0.1 else (0.85, 1.15)), len(knots)))
+			r = (r0 + (r1 - r0) * t ** 0.8) * rough
+			C.append(Q)
+			R.append(r)
+			W.append(np.full(n, width))
+			return Q
 		for side, r, pts in STRIPES:
-			ys = np.array([p[0] for p in pts])
+			ys, qs = np.array(pts, float).T
 			o = np.argsort(ys)
-			for sx in ((-1, 1) if side == 0 else (side,)):
-				y = np.linspace(ys.max(), ys.min(), 40)
-				q = np.radians(monotone(ys[o], np.array([p[1] for p in pts], float)[o], y))
-				z = axis(y)
-				C = np.array([self.march((0, y[i], z[i]), (sx * math.sin(q[i]), 0, math.cos(q[i]))) for i in range(len(y))])
-				C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
-				u = np.linspace(0, 1, 40)
-				w = r * np.interp(y, [-4.4, -2.2, -1.2, 3.5], [0.5, 0.95, 1, 1.05]) * (0.8 + 0.2 * np.minimum(1, 5 * np.minimum(u, 1 - u)))
-				best = np.minimum(best, sd_polyline(P, C, w, 0.35)[0])
-		Q = np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1)
-		for fb, L, m in (("F", FRONT, P[:, 1] > 0.3), ("B", BACK, P[:, 1] <= 0.3)):
-			pts = [np.array(L[k], float) for k in ("top", "joint", "foot")]
-			for a, b, c, w, r in ((pts[0], pts[1], LEG_BANDS[fb][0], 0.085, 0.42), (pts[1], pts[2], LEG_BANDS[fb][1], 0.08, 0.34)):
-				u = (Q - a) @ unit(b - a)
-				off = _len(Q - a - u[:, None] * unit(b - a)) - r
-				best = np.where(m, np.minimum(best, np.maximum(np.maximum(np.abs(u - c) - w, off), 0.9 - Q[:, 0])), best)
-		return -best + wob
+			y = np.linspace(ys[0], ys[-1], 60)
+			q = monotone(list(ys[o]), list(qs[o]), y)
+			Q = line([self.on_body(a, side * b) for a, b in zip(y, q)], r, r * (0.35 if ys[-1] < -4 else 0.95), 0.016, r, 0.17)
+			del Q
+		def branch(Q, t, turn, long, r):
+			i = int(t * (len(Q) - 1))
+			d = unit(Q[min(i + 12, len(Q) - 1)] - Q[max(i - 12, 0)])
+			step = 2e-3 * np.eye(3)
+			n = unit(np.array([(self.sdf(Q[i:i + 1] + e) - self.sdf(Q[i:i + 1] - e))[0] for e in step]))
+			a = math.radians(turn)
+			d = unit(math.cos(a) * d + math.sin(a) * np.cross(n, d))
+			line([Q[i] + d * long * u for u in (0, 0.33, 0.66, 1)], r, 0.009, 0.02, r)
+		for r, pts, more in CRACKS:
+			y, q = np.array(pts, float).T
+			u = np.linspace(0, 1, 14)
+			k = np.linspace(0, 1, len(y))
+			Q = line([self.on_body(a, b) for a, b in zip(np.interp(u, k, y), np.interp(u, k, q))], r, 0.009, 0.026, r)
+			for t, turn, long in more:
+				branch(Q, t, turn, long, 0.62 * r)
+		for fb, L in (("F", FRONT), ("B", BACK)):  # from the stripe over the shoulder or hip down to the foot, and one behind it
+			a, b, c = (np.array(L[k], float) for k in ("top", "joint", "foot"))
+			for sx in (-1, 1):
+				m = np.array([sx, 1, 1])
+				y0 = a[1] + 0.1 * sx
+				start = self.on_body(y0, sx * 37)
+				fore = 0.08 * sx
+				Q = line([start, (0.5 * (a + b) + (0, fore, 0.3)) * m, (b + (0.1, fore, 0.22)) * m, (0.55 * b + 0.45 * c + (0.24, 0.03, 0)) * m, (c + (0.17, 0.06, 0.05)) * m], 0.085, 0.016, 0.022, 0.085)
+				branch(Q, 0.5, -48 * sx, 0.42, 0.045)
+		R = [r * (0.4 + 0.6 * smoothstep(3.52, 2.95, q[:, 1])) if w[0] > 0.1 else r for q, r, w in zip(C, R, W)]  # a point on the brow
+		on = np.concatenate([np.arange(len(q)) < len(q) - 1 for q in C])  # joined to the next point
+		return np.concatenate(C), np.concatenate(R), np.concatenate(W), on
+
+	def lava(self, P, N):
+		"""For the stripes and for the cracks: how deep inside each point lies, in studs (negative: outside), and how wide that one is."""
+		if not hasattr(self, "lines"):
+			C, R, W, on = self.cracks()
+			self.lines = [(cKDTree(C[m]), C[m], R[m], W[m], on[m]) for m in (W > 0.1, W <= 0.1)]
+		# Torn edges: the points are moved a little before measuring, with kinks. So a stripe stays in one piece, without islands.
+		near = np.nonzero(np.min([line[0].query(P, workers=2, distance_upper_bound=0.8)[0] for line in self.lines], 0) < 0.8)[0]
+		all_, P, N = len(P), P[near], N[near]
+		bent = lambda f, seed: np.abs(2 * fbm(P, f, 2, seed) - 1) - 0.25
+		move = 0.17 * np.stack([bent(3.1, 50 + i) for i in range(3)], 1) + 0.075 * np.stack([bent(8.5, 60 + i) for i in range(3)], 1)
+		move *= (1 - 0.65 * smoothstep(2.0, 2.4, P[:, 1]))[:, None]
+		out = []
+		for (tree, C, R, W, on), share in zip(self.lines, (1, 0.35)):  # a narrow crack is jagged enough by itself
+			Q = P + share * move
+			_, i = tree.query(Q, k=6, workers=2)
+			best, wide = np.full(len(P), -9.0), np.full(len(P), 0.05)
+			for k in range(6):
+				for j in (i[:, k] - 1, i[:, k]):  # the two pieces of line that meet there
+					ok = (j >= 0) & (j < len(C) - 1)
+					j = np.clip(j, 0, len(C) - 2)
+					ok &= on[j]
+					D = C[j + 1] - C[j]
+					t = np.clip(((Q - C[j]) * D).sum(1) / np.maximum((D * D).sum(1), 1e-12), 0, 1)
+					away = Q - C[j] - t[:, None] * D
+					up = (away * N).sum(1)  # the mesh lies a little above or below the smooth surface
+					away -= (up - np.sign(up) * np.maximum(np.abs(up) - 0.06, 0))[:, None] * N
+					d = np.where(ok, R[j] + t * (R[j + 1] - R[j]) - _len(away), -9)
+					wide = np.where(d > best, W[j], wide)
+					best = np.maximum(best, d)
+			s, r = np.full(all_, -9.0), np.full(all_, 0.05)
+			s[near], r[near] = best, wide
+			out.append((s, r))
+		return out
+
+	def around(self, P):
+		"""Degrees from the top of the body."""
+		return np.degrees(np.arctan2(np.abs(P[:, 0]), P[:, 2] - axis(P[:, 1])))
 
 	def relief(self, P, region):
-		"""Height of the skin's fine relief, in studs: soft wrinkles where the body bends, and a soft leathery grain."""
+		"""Height of the skin's relief, in studs: loose folds where the body bends, irregular creases, a leathery grain."""
 		x, y, z = P[:, 0], P[:, 1], P[:, 2]
-		slow, mid = fbm(P, 1.6, 2, 5) - 0.5, fbm(P, 4.2, 2, 6) - 0.5
+		slow, mid, quick = fbm(P, 1.6, 2, 5) - 0.5, fbm(P, 4.2, 2, 6) - 0.5, fbm(P, 11, 2, 14) - 0.5
 
-		def wrinkles(at, gap, seed):
-			"""Long thin folds across `at`, each fading in and out."""
-			w = np.abs(((at + 0.55 * gap * 4 * mid + 0.3 * slow) / gap) % 1.0 - 0.5) * 2
-			return smoothstep(0.5, 1.0, w) * smoothstep(0.38, 0.62, fbm(P * np.array([1, 1.3, 1]), 2.6, 2, seed))
+		def wrinkles(at, gap, seed, some=0.36):
+			"""Long thin creases across `at`, each fading in and out."""
+			w = np.abs(((at + gap * (2.6 * mid + 0.7 * quick) + 0.5 * slow) / gap) % 1.0 - 0.5) * 2
+			return smoothstep(0.45, 1.0, w) * smoothstep(some, some + 0.22, fbm(P * np.array([1, 1.3, 1]), 2.6, 2, seed))
 		body, foot, leg = np.isin(region, ["body", "gland", "head"]), region == "foot", region == "leg"
-		low = np.where(body, smoothstep(1.48, 1.03, z), 0)
-		h = 0.004 * wrinkles(y + 0.12 * z, 0.13, 7) * low * smoothstep(-2.4, -1.4, y) * smoothstep(2.3, 1.9, y)
-		h += 0.0035 * wrinkles(y + 0.1 * z, 0.19, 8) * body * smoothstep(-1.2, -1.8, y)
-		h += 0.0035 * wrinkles(y - 0.35 * z, 0.12, 9) * body * smoothstep(1.02, 0.84, z) * smoothstep(1.7, 2.0, y) * smoothstep(3.2, 2.7, y)
+		face = smoothstep(2.35, 2.8, y) * body
+		calm = (1 - 0.6 * face) * body
+		h = 0.011 * wrinkles(y + 0.12 * z, 0.135, 7) * calm
+		h += 0.005 * wrinkles(y - 0.25 * z, 0.062, 8, 0.3) * calm
+		h += 0.007 * wrinkles(0.6 * y + z - 0.4 * np.abs(x), 0.17, 15, 0.44) * calm
+		# Loose skin round the neck and under the throat, and where the limbs join the flanks.
+		h += 0.019 * wrinkles(y - 0.3 * z, 0.15, 9, 0.28) * body * smoothstep(1.5, 1.15, z) * smoothstep(1.55, 1.85, y) * smoothstep(3.0, 2.45, y) * (1 - 0.6 * smoothstep(125, 150, self.around(P)))
+		for L in (FRONT, BACK):
+			d = _len(np.stack([np.abs(x), y, z], 1) - np.array(L["top"], float) - np.array([0.25, 0, 0]))
+			h += 0.015 * wrinkles(d, 0.105, 16, 0.3) * (body | leg) * smoothstep(0.2, 0.34, d) * smoothstep(0.72, 0.5, d)
 		at, near = self.limb(P, region)
-		h += 0.005 * wrinkles(at, 0.075, 10) * leg * (0.25 + 0.75 * smoothstep(0.42, 0.2, near))
-		h += 0.003 * wrinkles(at + 0.3 * x, 0.06, 11) * foot
-		h += 0.0018 * (fbm(P, 9, 3, 12) - 0.5) + 0.0007 * (fbm(P, 34, 2, 13) - 0.5)
+		h += 0.015 * wrinkles(at, 0.085, 10, 0.26) * leg * (0.35 + 0.65 * smoothstep(0.46, 0.2, near))
+		h += 0.005 * wrinkles(at + 0.8 * x, 0.05, 17, 0.36) * leg
+		knuckle = np.min([_len(P[:, :2] - np.array([sx * L["ground"][0], L["ground"][1] - 0.12])) for L in (FRONT, BACK) for sx in (-1, 1)], 0)
+		h += 0.011 * wrinkles(knuckle, 0.075, 11, 0.26) * foot
+		# Leather: a mesh of hair-thin creases without edges of their own, finer on the face.
+		grain = np.abs(2 * fbm(P * np.array([1, 0.8, 1]), 13, 2, 12) - 1)
+		h += 0.0034 * smoothstep(0.24, 0.0, grain) + 0.0016 * (fbm(P, 38, 2, 13) - 0.5) + 0.003 * quick
 		return -h
 
 	def paint(self, P, N, region, variant):
 		C = self.COATS[variant]
 		y, z, nz = P[:, 1], P[:, 2], N[:, 2]
 		a, b = self.head_ab(P)
-		face = np.isin(region, ["body", "head", "gland"]) & self.in_face(P)
+		trunk = np.isin(region, ["body", "head", "gland"])
+		face = trunk & self.in_face(P)
 
 		def shade():
 			L = unit((0.15, 0.45, 0.9))
 			T = L - (N @ L)[:, None] * N
-			e = 0.004
-			return np.clip((self.relief(P - e * T, region) - self.relief(P + e * T, region)) / (2 * e) * 3.2, -1, 1), self.relief(P, region)
+			e = 0.005
+			return np.clip((self.relief(P - e * T, region) - self.relief(P + e * T, region)) / (2 * e) * 2.0, -1, 1), self.relief(P, region)
 		lit, height = self.once("shade", P, shade)
 		wide, cloud, soft = (self.once(k, P, lambda f=f, s=s: fbm(P, f, 3, s) - 0.5) for k, f, s in (("wide", 0.9, 21), ("cloud", 2.6, 22), ("soft", 7, 23)))
 		col = np.tile(C["skin"], (len(P), 1))
-		col = mix(col, C["warm"], 0.75 * smoothstep(-0.12, 0.2, wide + 0.4 * cloud))
+		col = mix(col, C["warm"], 0.8 * smoothstep(-0.12, 0.2, wide + 0.5 * cloud))
 		col = mix(col, C["belly"], 0.7 * smoothstep(-0.2, -0.85, nz + 0.4 * cloud) * (region != "foot"))
-		col = col * (1 + 0.3 * cloud + 0.12 * soft)[:, None]
-		# Stripes: a hot core, a glowing body, a dark ember edge and a faint light on the skin beside them.
-		s = self.once("stripes", P, lambda: self.stripes(P, region))
-		flow = self.once("flow", P, lambda: fbm(P * np.array([1, 0.35, 1]), 5.5, 3, 25) - 0.5)
-		on = smoothstep(-0.006, 0.006, s)
-		halo = smoothstep(-0.16, 0.0, s)
-		col = mix(col, C["edge"], 0.42 * halo ** 2)
-		hot = smoothstep(0.0, 0.034, s)
-		fire = mix(np.tile(C["edge"], (len(P), 1)), C["glow"], hot)
-		fire = mix(fire, C["core"], 0.92 * smoothstep(0.03, 0.092, s + 0.05 * flow))
-		fire = fire * (1 + 0.14 * flow)[:, None]
-		# Folds and wrinkles; the stripes keep their light.
+		col = col * (1 + 0.35 * cloud + 0.2 * soft)[:, None]
+		# Folds and creases are darker, their crests catch the light: the skin shows its shape in flat light too.
 		g, throat = self.once("costal", P, lambda: self.costal(P))
-		g = g + throat
-		dark = np.clip(0.42 * g + 70 * np.maximum(-height, 0), 0, 0.6)
-		col = col * (1 + 0.55 * lit)[:, None] * (1 - dark)[:, None]
-		fire = fire * (1 + 0.16 * lit)[:, None] * (1 - 0.35 * dark)[:, None]
+		g = np.minimum(g + throat, 1)
+		crease = np.clip(0.75 * g + 52 * np.maximum(-height - 0.001, 0), 0, 0.85)
+		col = col * (1 + 0.75 * lit)[:, None] * (1 - crease)[:, None]
 		occ = self.once("occ", P, lambda: self.occlusion(P, N) * smoothstep(3.6, 3.2, y))
 		col = col * (1 - 0.45 * smoothstep(0.1, 0.9, occ))[:, None]
-		fire = fire * (1 - 0.22 * smoothstep(0.1, 0.9, occ))[:, None]
-		# Moist: broad soft light from above, and a paler sheen along the shoulders of the body.
+		# Wet: broad light from above, a sheen along the shoulders of the body, and thin glints on the crests.
 		up = N @ unit((0.0, 0.25, 0.97))
 		sheen = np.maximum(N @ unit((0.5, 0.3, 0.8)), N @ unit((-0.5, 0.3, 0.8)))
-		damp = 0.65 + 1.3 * (cloud + 0.4 * soft) + 0.5 * lit
-		wet = 0.1 * smoothstep(-0.1, 1.0, up) + 0.42 * smoothstep(0.85, 0.995, sheen) * np.clip(damp, 0.1, 1.4)
-		light = 0.35 * C["core"] + 0.65 * rgb(196, 200, 214)
-		col = mix(col, light, np.clip(wet, 0, 0.5))
-		fire = mix(fire, rgb(255, 250, 236), np.clip(0.55 * wet, 0, 0.2))
-		col = mix(col, fire, on)
+		damp = np.clip(0.55 + 1.6 * (cloud + 0.4 * soft) + 1.1 * lit, 0, 1.6)
+		wet = 0.07 * smoothstep(-0.1, 1.0, up) + 0.2 * smoothstep(0.82, 0.995, sheen) * damp + 0.2 * smoothstep(0.35, 0.95, lit) * smoothstep(-0.3, 0.6, up)
+		light = 0.25 * C["fire"][3] + 0.75 * rgb(190, 196, 212)
+		col = mix(col, light, np.clip(wet, 0, 0.42) * (1 - 0.7 * crease))
+
+		# Lava: white-yellow in the middle, orange, deep red at the torn edge, and its light on the skin round it.
+		both = self.once("lava", P, lambda: self.lava(P, N))
+		flow = self.once("flow", P, lambda: fbm(P * np.array([1, 0.35, 1]), 5.5, 3, 25) - 0.5)
+		s = np.maximum(both[0][0], both[1][0])
+		on = smoothstep(-0.004, 0.005, s)
+		heat, halo = np.zeros(len(P)), np.zeros(len(P))
+		for depth, r in both:
+			big = smoothstep(0.02, 0.13, r)
+			deep = depth / np.maximum(r, 1e-3) + 0.4 * flow
+			t = np.interp(deep, [0, 0.12, 0.42, 0.78, 1.15], [0.22, 0.44, 0.6, 0.82, 1.0])
+			heat = np.maximum(heat, np.where(depth > -0.01, np.clip(t - 0.06 * (1 - big) + 0.1 * flow, 0.16, 1), 0))
+			halo = np.maximum(halo, np.exp(np.minimum(depth, 0) / (0.05 + 0.11 * big)) * (0.62 + 0.38 * big))
+		wash = np.clip(halo * (0.82 + 0.5 * lit) * (1 - 0.35 * crease), 0, 1)
+		# Belly and throat glow from within, brightest in the folds, where the skin is thinnest.
+		q = self.once("around", P, lambda: self.around(P))
+		under = trunk * smoothstep(112, 158, q + 40 * cloud) * smoothstep(-2.4, -0.9, y) * smoothstep(3.55, 3.0, y) * (0.75 + 0.9 * wide)
+		under = np.clip(under * (0.85 + 0.25 * lit + 0.3 * np.minimum(crease, 0.4)), 0, 0.95)
+		glow = np.maximum(0.78 * wash ** 1.25, under)
+		col = col * (1 - 0.55 * glow)[:, None] + ramp(C["fire"], 0.24 + 0.4 * glow) * (glow ** 1.1)[:, None]
+		col = mix(col, ramp(C["fire"], heat), on)
 		# The face: nostrils, the lip line, the skin round the eyes.
 		col = mix(col, C["skin"] * 0.25, 0.92 * smoothstep(1.0, 0.6, self.nostril(P)) * face)
 		gap = np.abs(b - self.lip(a))
-		col = mix(col, C["skin"] * 0.35, 0.85 * smoothstep(0.028, 0.008, gap) * smoothstep(0.74, 0.86, a) * face)
+		lips = 0.85 * smoothstep(0.028, 0.008, gap) * smoothstep(0.74, 0.86, a) * face
+		col = mix(col, C["skin"] * 0.35, lips)
 		col = mix(col, light, 0.12 * smoothstep(0.03, 0.05, b - self.lip(a)) * smoothstep(0.11, 0.06, b - self.lip(a)) * smoothstep(0.86, 1.05, a) * face)
+		socket = np.zeros(len(P))
 		for e in self.eyes.values():
-			d = _len(P - e["c"]) / e["r"]
-			col = mix(col, C["skin"] * 0.45, 0.8 * smoothstep(1.4, 1.12, d) * face)
+			socket = np.maximum(socket, smoothstep(1.5, 1.15, _len(P - e["c"]) / e["r"]) * face)
+		col = mix(col, C["skin"] * 0.5, 0.85 * socket)
+		self.skin_maps = dict(height=height - 0.03 * g - 0.022 * on * smoothstep(0.0, 0.03, s) + 0.012 * np.exp(-(np.minimum(s, 0) / 0.035) ** 2) * (1 - on),
+			glow=np.maximum(on * (0.35 + 0.65 * heat), np.maximum(0.55 * glow ** 1.4, 0.8 * under ** 1.2) * (1 - on)) * (1 - lips) * (1 - socket),
+			rough=np.where(on > 0.5, 0.62, 0.3 + 0.35 * crease - 0.12 * soft))
 		return np.clip(col, 0, 1)
 
 	def eye_look(self, variant):
-		return dict(iris=self.COATS[variant]["iris"], pupil=29, ring=60, slit=1.0, ball=rgb(20, 14, 16))
+		return dict(iris=rgb(58, 34, 25), pupil=39, ring=56, slit=1.0, ball=rgb(17, 11, 10))
+
+	maps = {}
 
 	def paint_all(self, raster, variant):
-		"""The skin, then the lids in their own colour, the iris's light rim, the lining of the mouth and the tongue."""
+		"""The skin, then the lids, the dark eyes, the lining of the mouth, the tongue, and the three pictures all
+		colours share: normal, shine and glow."""
 		img = super().paint_all(raster, variant)
 		P, N, M, K, S = raster
 		C = self.COATS[variant]
+		skin = M & (K != Z.EYE)
+		H, glow, rough = np.zeros(M.shape), np.zeros(M.shape), np.full(M.shape, 0.4)
+		H[skin], glow[skin], rough[skin] = (self.skin_maps[k] for k in ("height", "glow", "rough"))
+		other = M & (K != Z.BODY)
+		H[other], glow[other] = 0, 0
 		for e in self.eyes.values():
 			lid = M & ((K == Z.LID_UP) | (K == Z.LID_LOW)) & (S == e["sx"])
 			q = P[lid] - e["c"]
 			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
 			edge = np.where(K[lid] == Z.LID_UP, lon - self.LID["open"], self.LID["low"] - lon)
 			edge = np.where(edge < -40, edge + 360, edge)
-			c = np.tile(0.65 * C["lid"] + 0.35 * C["skin"], (len(edge), 1)) * (1.08 - 0.3 * smoothstep(10, 60, edge))[:, None]
-			c = mix(c, c * 0.75, smoothstep(6, 1, np.abs(edge - 26)))
-			img[lid] = np.clip(mix(c, rgb(22, 16, 16), 0.9 * smoothstep(7, 4, edge)), 0, 1)
+			c = np.tile(C["lid"], (len(edge), 1)) * (1.1 - 0.35 * smoothstep(10, 60, edge))[:, None]
+			for at in (22, 40):
+				c = mix(c, c * 0.6, smoothstep(5, 1, np.abs(edge - at)))
+			img[lid] = np.clip(mix(c, rgb(16, 11, 11), 0.9 * smoothstep(7, 4, edge)), 0, 1)
 			ball = M & (K == Z.EYE) & (S == e["sx"])
 			q = P[ball] - e["c"]
 			q /= _len(q)[:, None]
 			ang = np.degrees(np.arccos(np.clip(q @ e["f"], -1, 1)))
 			was = img[ball]
-			keep = was.mean(1) > 0.75  # the glint
-			ring = smoothstep(3.5, 1, np.abs(ang - 32.5)) * (0.65 + 0.35 * smoothstep(0.4, -0.5, q @ e["u"]))
-			c = mix(was, C["rim"], 0.8 * ring * ~keep)
-			img[ball] = c
+			keep = was.mean(1) > 0.6  # the glint
+			c = mix(was, 0.55 * rgb(58, 34, 25) + 0.45 * C["fire"][1], 0.6 * smoothstep(6, 1, np.abs(ang - 47)) * ~keep)
+			sky = unit(0.62 * e["f"] + 0.78 * e["u"])  # wet: the sky in its upper half
+			img[ball] = mix(c, rgb(120, 128, 142), 0.3 * smoothstep(40, 12, np.degrees(np.arccos(np.clip(q @ sky, -1, 1)))) * ~keep)
+			glow[ball] = 0
+			rough[ball] = 0.12
 		m = M & (K == MOUTH)
 		if m.any():
 			a, b = self.head_ab(P[m])
 			g = np.abs(b - self.lip(a))
-			flesh = mix(rgb(92, 34, 42), rgb(204, 108, 108), smoothstep(self.LIP[0][0], 1.5, a))
+			flesh = mix(ramp(C["fire"], np.array([0.52])), rgb(96, 34, 32), smoothstep(self.LIP[0][0] + 0.05, 1.35, a))
 			img[m] = mix(flesh, C["skin"] * 0.6, 0.8 * smoothstep(0.035, 0.006, g))
+			glow[m] = 0.45 * smoothstep(1.5, 0.8, a)
 		for k, p in enumerate(self.pieces):
 			m = M & (K == PIECE + k)
 			if m.any():
 				img[m] = np.clip(p["paint"](P[m], N[m], C), 0, 1)
+		if variant == self.VARIANTS[0]:
+			full = lambda a: Z.dilate(np.where(M[..., None], a, 0), M)
+			self.maps = dict(normal=full(self.normals(raster, H) * 0.5 + 0.5), glow=full(np.repeat(glow[..., None], 3, 2)),
+				mr=full(np.stack([np.ones(M.shape), np.clip(rough, 0.05, 1), np.zeros(M.shape)], -1)))
 		return Z.dilate(np.where(M[..., None], img, 0), M)
+
+	def normals(self, raster, H):
+		"""The heights as a normal map on the mesh's own texture (green up)."""
+		P, N, M, K, _ = raster
+		step = np.median(_len((P[1:] - P[:-1])[M[1:] & M[:-1]])) * 5
+
+		def slope(ax):
+			"""Along the texture: how far the surface moves and how much it rises, from the neighbours on the same patch."""
+			dP, dH, n = np.zeros_like(P), np.zeros_like(H), np.zeros_like(H)
+			for way in (1, -1):
+				Q, G, on = (np.roll(q, -way, ax) for q in (P, H, M))
+				on = on & M & (np.linalg.norm(Q - P, axis=-1) < step)
+				dP[on] += way * (Q - P)[on]
+				dH[on] += way * (G - H)[on]
+				n += on
+			n = np.maximum(n, 1)
+			return dP / n[..., None], dH / n
+		(Px, Hx), (Py, Hy) = slope(1), slope(0)
+		dot = lambda a, b: (a * b).sum(-1)
+		T = Px - dot(Px, N)[..., None] * N
+		T /= np.maximum(np.linalg.norm(T, axis=-1), 1e-9)[..., None]
+		B = np.cross(N, T)
+		xx, yx, yy = np.maximum(dot(Px, T), 1e-6), dot(Py, T), dot(Py, B)
+		a = Hx / xx
+		b = (Hy - a * yx) / np.where(np.abs(yy) < 1e-6, 1e-6, yy)
+		out = np.stack([np.clip(-a, -1.2, 1.2), np.clip(-b * np.sign(yy), -1.2, 1.2), np.ones_like(H)], -1)
+		out[~M | (np.abs(yy) < 1e-6)] = (0, 0, 1)
+		return out / np.linalg.norm(out, axis=-1, keepdims=True)
 
 	def rasterize(self, ob, res):
 		me = ob.data
@@ -564,8 +800,40 @@ class FireSalamander(Zone9Animal):
 
 	def make_material(self, path):
 		mat = super().make_material(path)
-		mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.5  # moist
+		bsdf = mat.node_tree.nodes["Principled BSDF"]
+		bsdf.inputs["Roughness"].default_value = 0.5  # moist
+		if self.dressed:  # the drafts show the other pictures too, as in the finished files
+			nt = mat.node_tree
+
+			def tex(kind):
+				t = nt.nodes.new("ShaderNodeTexImage")
+				t.image = bpy.data.images.load(self.map_path(os.path.dirname(path), kind))
+				t.image.colorspace_settings.name = "Non-Color"
+				return t.outputs[0]
+			bump, split, glow = (nt.nodes.new("ShaderNode" + n) for n in ("NormalMap", "SeparateColor", "Mix"))
+			nt.links.new(tex("normal"), bump.inputs["Color"])
+			nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+			nt.links.new(tex("mr"), split.inputs[0])
+			nt.links.new(split.outputs[1], bsdf.inputs["Roughness"])
+			glow.data_type, glow.blend_type = "RGBA", "MULTIPLY"
+			glow.inputs[0].default_value = 1
+			nt.links.new(nt.nodes["Tex"].outputs[0], glow.inputs[6])
+			nt.links.new(tex("glow"), glow.inputs[7])
+			nt.links.new(glow.outputs[2], bsdf.inputs["Emission Color"])
+			bsdf.inputs["Emission Strength"].default_value = GLOW if "--dull" not in sys.argv else 0
 		return mat
+
+	dressed = False
+
+	def map_path(self, folder, kind):
+		return os.path.join(folder, f"{self.SPECIES}_{kind}.png")
+
+	def make_texture(self, raster, variant, folder):
+		path = super().make_texture(raster, variant, folder)
+		for kind, img in self.maps.items():
+			Image.fromarray(np.clip(img[::-1] * 255 + 0.5, 0, 255).astype(np.uint8)).save(self.map_path(folder, kind))
+		self.maps = {}
+		return path
 
 	# -- clips --
 	def body_basis(self, clip, t):
@@ -706,6 +974,10 @@ class FireSalamander(Zone9Animal):
 		paths = super().export_all()
 		for p in paths:
 			D.jpeg_images(p)
+			if os.path.basename(os.path.dirname(p)) != "Clips":
+				colour = np.asarray(Image.open(self.tex[os.path.basename(p)[:-4].split("_")[1]]).convert("RGB"))
+				maps = {k: Image.open(self.map_path(Z.OUT_TEX, k)) for k in ("normal", "mr", "glow")}
+				add_maps(p, maps["normal"], maps["mr"], shine(colour, np.asarray(maps["glow"].convert("L"))))
 		return paths
 
 	def head_view(self, name):
@@ -723,6 +995,7 @@ class FireSalamander(Zone9Animal):
 		return super().view(name)
 
 	def draft(self, args):
+		self.dressed = True
 		super().draft(args)
 		out = f"/tmp/z6/{self.SPECIES}"
 

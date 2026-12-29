@@ -79,8 +79,11 @@ class Concavenator(MeatEater):
 	MOUTH_DEPTH, MOUTH_INSET = (0.14, 0.19), 0.25
 	GAPE = 24
 	NOSTRILS = (0.17, 1.8 * BIG, 0.045 * BIG, 0.095, 0.048, 30)
-	EYE = dict(r=0.118, sink=0.7, origin=on_head(0.02, 0.69, 0.17), aim=(1, 0.12, 0.1), gaze=(0.88, 0.47, 0.03))
-	SLIT = 0.75
+	# The eye of a carcharodontosaur: small and hard, a small dark pupil in amber, under a low lid that slants down to the front.
+	EYE = dict(r=0.0885, sink=0.48, origin=on_head(0.02, 0.69, 0.17), aim=(1, 0.12, 0.1), gaze=(0.88, 0.47, 0.03))
+	PUPIL, SLIT = 21, 0.85
+	LID = dict(open=19, low=-42, close=13, low_close=30, angry=8)
+	SCOWL = 20  # degrees of that slant
 	NECK = dict(at=(0, 3.95, 5.72), axis=(0, 0.75, 0.66), reach=1.3)
 	HEAD_LOOK = (0, 0.36, -0.22, 2.6)
 	VOXEL = 0.036
@@ -109,16 +112,25 @@ class Concavenator(MeatEater):
 	# hump: the fin; band: soft bars over back and tail; cheek: the glow on brow and throat
 	COATS = {
 		"Orange": dict(hide=rgb(134, 90, 56), back=rgb(66, 42, 28), belly=rgb(196, 160, 118), leg=rgb(98, 68, 46), hump=rgb(236, 116, 24), edge=rgb(150, 44, 16), band=rgb(56, 35, 24),
-			dark=rgb(34, 22, 16), lid=rgb(126, 82, 52), iris=rgb(226, 142, 34), claw=rgb(50, 40, 34)),
+			dark=rgb(34, 22, 16), lid=rgb(88, 58, 38), iris=rgb(222, 122, 22), claw=rgb(50, 40, 34)),
 		"Red": dict(hide=rgb(124, 46, 36), back=rgb(56, 22, 20), belly=rgb(186, 134, 108), leg=rgb(84, 36, 30), hump=rgb(196, 48, 28), edge=rgb(70, 18, 18), band=rgb(42, 18, 18),
-			dark=rgb(30, 14, 14), lid=rgb(120, 50, 40), iris=rgb(228, 166, 48), claw=rgb(44, 36, 34)),
+			dark=rgb(30, 14, 14), lid=rgb(84, 37, 30), iris=rgb(224, 130, 26), claw=rgb(44, 36, 34)),
 		"Black": dict(hide=rgb(78, 60, 42), back=rgb(38, 32, 28), belly=rgb(166, 132, 78), leg=rgb(56, 45, 35), hump=rgb(222, 166, 42), edge=rgb(74, 52, 26), band=rgb(26, 23, 22),
-			dark=rgb(22, 18, 16), lid=rgb(88, 68, 44), iris=rgb(232, 178, 52), claw=rgb(38, 34, 32)),
+			dark=rgb(22, 18, 16), lid=rgb(62, 49, 34), iris=rgb(226, 134, 28), claw=rgb(38, 34, 32)),
 		"Sand": dict(hide=rgb(180, 146, 100), back=rgb(120, 86, 54), belly=rgb(222, 202, 164), leg=rgb(146, 112, 76), hump=rgb(206, 138, 74), edge=rgb(122, 72, 40), band=rgb(104, 72, 46),
-			dark=rgb(60, 42, 30), lid=rgb(168, 130, 88), iris=rgb(176, 104, 36), claw=rgb(70, 56, 44)),
+			dark=rgb(60, 42, 30), lid=rgb(120, 91, 62), iris=rgb(206, 112, 26), claw=rgb(70, 56, 44)),
 	}
 
 	# -- shape --
+	def make_eye(self, sx):
+		"""The base's, turned about its line of sight: the lids slant down to the front."""
+		e = super().make_eye(sx)
+		ahead = np.array([-sx * 0.6, 1.0, 0.0])
+		ahead = unit(ahead - (ahead @ e["f"]) * e["f"])
+		t = math.radians(self.SCOWL)
+		u = unit(math.cos(t) * e["u"] + math.sin(t) * ahead)
+		return dict(e, u=u, s=np.cross(e["f"], u))
+
 	def leg_w(self, key, own=(-0.15, 0.8)):
 		return super().leg_w(key, own)
 
@@ -215,6 +227,23 @@ class Concavenator(MeatEater):
 				A[f"Tail{i + 1}"][0] -= k * A["Hips"][0]
 
 	# -- paint --
+	def paint(self, P, N, region, variant):
+		"""The base's, with a narrow ring of dark skin round the eye, creased along the lids."""
+		col, C = super().paint(P, N, region, variant), self.COATS[variant]
+		for e in self.eyes.values():
+			q = P - e["c"]
+			d = _len(q) / e["r"]
+			m = np.nonzero((d < 3) & np.isin(region, ["head", "jaw"]))[0]
+			if not len(m):
+				continue
+			x, y = q[m] @ e["s"] / e["r"], q[m] @ e["u"] / e["r"]
+			ring = np.hypot(x / 1.25, y) + 0.3 * (fbm(P[m], 7, 2, 61) - 0.5)
+			col[m] = mix(col[m], C["dark"] * 1.35, 0.68 * smoothstep(1.65, 1.15, ring))
+			# Two short creases under the eye and one over it, running out towards the corners.
+			for r, up, least in ((1.38, -1, 0.35), (1.66, -1, 0.8), (1.5, 1, 0.6)):
+				col[m] = mix(col[m], C["dark"] * 0.5, 0.6 * smoothstep(0.09, 0.02, np.abs(ring - r)) * smoothstep(least, least + 0.5, up * y))
+		return col
+
 	def pattern(self, P, N, region, C):
 		s, h = self.along(P)
 		x, y, z = P.T

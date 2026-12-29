@@ -219,7 +219,9 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 Fire salamander, Concavenator, Carnotaurus, Spinosaurus and T. rex: import `FireSalamander.glb`, `Concavenator.glb`, `Carnotaurus.glb`,
 `Spinosaurus.glb` and `TRex.glb` from `assets/Animals/Combined/`, their `_Diamond.glb` files from `assets/Animals/` and
 `FarmPack_GoldWorld2Z8.glb` from `assets/Finishes/`. They have no items yet. The four dinosaurs follow
-`assets/blender/DINOSAUR_SKIN.md`. The salamander has long stripes and smooth skin, without the real one's spots and pore rows.
+`assets/blender/DINOSAUR_SKIN.md`. The salamander has wet, wrinkled skin with glowing cracks, without the real one's spots and pore rows; its
+normal, shine and glow maps are in `Combined/FireSalamander.glb` (`fire_finishes.py combine`, not `combine_variants.py`), and its gold comes from `fire_finishes.py` too.
+Studio leaves `EmissiveMaskContent` empty on import: `assets/textures/FireSalamander_glow.png` can be set there for a real glow (strength about 0.3).
 On the Spinosaurus and the Concavenator people sit in front of the sail or hump, and passengers find no room.
 
 ### The Mine Entrance animals (World 2, zone 1)

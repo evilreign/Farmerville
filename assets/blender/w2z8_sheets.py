@@ -2,7 +2,7 @@
 
     python assets/blender/w2z8_sheets.py OUT_FOLDER TRex [samples] [only these tiles, by number: 0,3,14]
 
-Needs the finished files: the four colours, the clips, <Species>_Diamond.glb and the baked gold (finishes.py). Tiles are kept
+Needs the finished files: the four colours, the clips and the baked gold (finishes.py). Tiles are kept
 in /tmp/lava_sheets, so one can be made again without the rest. REFS is the folder with the pictures to compare the heads with.
 """
 
@@ -34,16 +34,17 @@ REFS = os.environ.get("REFS", "/tmp/refs/crops")
 # (label, file, the part to show). None with spots, beads or pits: Alex has trypophobia.
 ANIMALS = {
 	"FireSalamander": ("Fire Salamander", "living amphibian, made giant", "Ember Lava Amber Blue", 2.7, 0.0, 0.15,
-		(("Real body shape, drawn", "salamander_side_drawing.jpg", (0, 0, 1, 0.75)),)),
+		()),
 	"Concavenator": ("Concavenator", "hunter with a hump", "Orange Red Black Sand", 3.4, 0.25, 0.3,
-		(("Skull of a relative, Acrocanthosaurus", "acro_life_skull.jpg", (0, 0.46, 1, 1)), ("Relative's body outline", "acrocanthosaurus_body_outline.jpg"))),
+		(("Acrocanthosaurus, its relative", "conc_05.jpg"),)),
 	"Carnotaurus": ("Carnotaurus", "horned hunter", "Red Orange Brown Ash", 3.9, 0.15, 0.35,
-		(("Real skull", "carno_skull.jpg"), ("Drawn alive", "carno_body_life.jpg"))),
+		(("Your picture 1", "a_carno1.jpg"), ("Your picture 2", "a_carno2.jpg"))),
 	"Spinosaurus": ("Spinosaurus", "sail-backed fish hunter", "Red Orange Swamp Blue", 5.0, 0.95, 0.35,
-		(("Scientists' reconstruction", "spino_flesh.jpg", (0, 0.39, 1, 0.71)), ("Skulls of its family, drawn", "spinosaur_skulls_compared.jpg"))),
+		(("Your picture 1", "a_spino1.jpg"), ("Your picture 2", "a_spino2.jpg"))),
 	"TRex": ("T. Rex", "king of the dinosaurs", "Black Red Ash Brown", 5.4, 0.35, 0.55,
-		(("Real skull", "trex_skull_side.jpg"), ("Copy of a real skull", "trex_skull_print.jpg"))),
+		(("Your picture 1", "a_rex1.jpg"), ("Your picture 2", "a_rex2.jpg"), ("Your picture 3", "a_rex3.jpg"))),
 }
+SKIP = {16}  # no diamonds while their look is being redesigned
 LABELS = ["Side", "Front", "Back, three-quarter", "Face close-up", "Face from the front", "Skin close-up", "Mouth open", "Squint",
 	"Next to a player", "Walking", "Running"]
 
@@ -51,7 +52,7 @@ LABELS = ["Side", "Front", "Back, three-quarter", "Face close-up", "Face from th
 def main():
 	folder, name = sys.argv[1:3]
 	samples = int(sys.argv[3]) if len(sys.argv) > 3 else 24
-	only = {int(i) for i in sys.argv[4].split(",")} if len(sys.argv) > 4 else set(range(19))
+	only = {int(i) for i in sys.argv[4].split(",")} if len(sys.argv) > 4 else set(range(19)) - SKIP
 	os.makedirs(TILES, exist_ok=True)
 	os.makedirs(folder, exist_ok=True)
 	title, what, colours, size, ahead, under, compare = ANIMALS[name]
@@ -140,12 +141,14 @@ def main():
 	# The sheet
 	big, sub, small = (ImageFont.truetype(G.FONT % w, s) for w, s in (("ExtraBold", 150), ("SemiBold", 62), ("Bold", 42)))
 	gap, bar, top = 24, 76, 330
-	sheet = Image.new("RGB", (W * 3 + gap * 4, top + 7 * (H + bar + gap)), (38, 26, 24))
+	order = [i for i in range(len(labels)) if i not in SKIP]
+	sheet = Image.new("RGB", (W * 3 + gap * 4, top + -(-len(order) // 3) * (H + bar + gap)), (38, 26, 24))
 	d = ImageDraw.Draw(sheet)
 	d.text((gap + 10, 30), title, font=big, fill="white")
 	d.text((gap + 16, 220), f"{what[0].upper()}{what[1:]}, World 2: Lava Fields", font=sub, fill=(255, 190, 140))
-	for i, label in enumerate(labels):
-		x, y = gap + (i % 3) * (W + gap), top + i // 3 * (H + bar + gap)
+	for place, i in enumerate(order):
+		label = labels[i]
+		x, y = gap + (place % 3) * (W + gap), top + place // 3 * (H + bar + gap)
 		d.rectangle((x, y, x + W - 1, y + bar - 1), fill=(92, 52, 42))
 		d.text((x + 20, y + bar / 2), label, font=small, fill="white", anchor="lm")
 		if i < 19:
