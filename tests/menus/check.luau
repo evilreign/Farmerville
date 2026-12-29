@@ -1707,6 +1707,7 @@ do
 		Window.close()
 	end
 	playerGui.FV_Hud:Destroy()
+	handlers.Heartbeat = nil
 	stubs["src/client/UI/Hud"] = keep
 	on(PC)
 end
