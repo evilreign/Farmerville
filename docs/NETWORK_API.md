@@ -92,6 +92,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
+| `ChangelogSeen` | `{}` the "What's new" menu is open: it doesn't pop up again until the next update | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
 | `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |

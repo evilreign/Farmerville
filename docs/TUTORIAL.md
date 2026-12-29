@@ -19,7 +19,8 @@ player has really done it.
 | `place` | Puts it in the barn |
 | `water` | Puts the water trough they start with in the barn, fills the bucket at the well, pours |
 | `collect` | Waits for the first item (about 30 seconds) and collects it |
-| `sell` | Sells it to Hank |
+| `sell` | Sells it to Hank. A note then says that special items multiply any order |
+| `upgrade` | Picks an upgrade on the note and buys it: a rooster, a bull, or boots or a lasso if they have the coins. Any upgrade counts |
 | `market` | Walks round the five stalls; each keeper gets one line about what they sell |
 | `buy`, `feed` | Buys a bag of feed, puts the food trough in the barn, pours |
 
@@ -35,7 +36,15 @@ Training is there to catch bigger animals, and the note says so with pictures of
 - **After the first catch**, a second note: "Some animals are special!", with the animal they caught as a Big, a Huge, a
   Gigantic and a Gold one, and up to how many times the coins its items bring (`SizeWorth.luau`, `Finishes.luau`). It
   comes after the naming screen. Who is past the first catch doesn't get it.
+- **After the first sale**: "Special items multiply ANY order!", with what an order of 500 coins pays with a normal, Big, Gold
+  and Gigantic one in it, worked out by `Orders.payout`. It is all of the pay, on every order that asks for the item.
 - **After the first catch, and as the last word**: "Keep training to catch bigger animals!" with the zones they live in.
+
+## The first upgrade
+
+The step shows the next tier of the race, the bull, the boots and the lasso (`Steps.UPGRADES`), only those the player can
+pay for now. Anything from Zone 1 sells for 260 or more, which covers the race and the bull (100 each); the test checks
+that when prices change. **Pick another** goes back to the choice (`client/UI/PickRow.luau`).
 
 ## Rules
 
@@ -105,7 +114,7 @@ turn, place, Move, cancel, Store, the fence and decoration tabs, drawing a fence
 | marker and arrow in the world | `src/client/Tutorial/Pointer.luau` |
 | rim and arrow on a button | `src/client/UI/ButtonHint.luau`, `src/client/UI/HintArrow.luau` |
 | tips in the minigames, and the pause | `src/client/Tutorial/Tips.luau`, `src/client/Training/Lesson.luau` |
-| the note | `src/client/UI/TutorialCard.luau` |
+| the note | `src/client/UI/TutorialCard.luau`, `src/client/UI/PickRow.luau` |
 | saving | `src/server/Services/TutorialService.luau` |
 | test: `lune run tests/tutorial/check.luau` | plays all of it without Roblox |
 | test: `lune run tests/tutorial/goals.luau` | the animals shown at every level |

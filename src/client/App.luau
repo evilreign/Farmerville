@@ -1,7 +1,7 @@
 -- Client bootstrap: wires the network, state, HUD, shops, build mode, flight,
 -- market/home teleports and the animator.
 -- Keys: 1 to 9 the numbered bar, with the hammer (build mode) in 1 at first, B build, I inventory (pick an item to build it), K teleport to the market, H home,
---       U rebirth menu, P shop, T trade, J animal index, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
+--       U rebirth menu, P shop, T trade, J animal index, N what's new, F fly (admins only), V fast flight (while flying), Space/Ctrl up/down while flying,
 --       X get off the animal you ride.
 --   App.start()   call once from the LocalScript
 local Players = game:GetService("Players")
@@ -22,6 +22,7 @@ local Animator = require(script.Parent.Animator)
 local AnimalPick = require(script.Parent.AnimalPick)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local BarnGates = require(script.Parent.BarnGates)
+local GatePrompts = require(script.Parent.GatePrompts)
 local CrateHands = require(script.Parent.CrateHands)
 local CrateShow = require(script.Parent.CrateShow)
 local DecorClips = require(script.Parent.DecorClips)
@@ -51,6 +52,7 @@ local FeedBag = require(script.Parent.FeedBag)
 local EnclosurePopup = require(script.Parent.UI.EnclosurePopup)
 local RebirthMenu = require(script.Parent.UI.RebirthMenu)
 local ShopMenu = require(script.Parent.UI.ShopMenu)
+local ChangelogMenu = require(script.Parent.UI.ChangelogMenu)
 local IndexWindow = require(script.Parent.UI.IndexWindow)
 local AnimalPanel = require(script.Parent.UI.AnimalPanel)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
@@ -81,6 +83,7 @@ local Training = require(script.Parent.Training.Controller)
 local LevelUp = require(script.Parent.LevelUp)
 local Music = require(script.Parent.Music)
 local RebirthGuide = require(script.Parent.RebirthGuide)
+local ChangelogGuide = require(script.Parent.ChangelogGuide)
 local TutorialGuide = require(script.Parent.Tutorial.Guide)
 local BuildLesson = require(script.Parent.Tutorial.BuildLesson)
 
@@ -403,6 +406,15 @@ function App.start(player: Player?)
 			end
 			IndexWindow.toggle()
 		end,
+		onNews = function()
+			if Training.isPlaying() then
+				return
+			end
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			ChangelogMenu.toggle()
+		end,
 		onTrade = toggleTrade,
 		onDevCoins = devCoins,
 	})
@@ -573,6 +585,11 @@ function App.start(player: Player?)
 				BuildMode.exit()
 			end
 			IndexWindow.toggle()
+		elseif key == Enum.KeyCode.N then
+			if BuildMode.active then
+				BuildMode.exit()
+			end
+			ChangelogMenu.toggle()
 		end
 		-- I (inventory) is below; F (flight) and V (fast flight) are handled by Flight
 	end)
@@ -644,6 +661,7 @@ function App.start(player: Player?)
 	RocketShow.start(localPlayer)
 	AnimalAnimator.start()
 	BarnGates.start()
+	GatePrompts.start(localPlayer)
 	Fountain.start()
 	WelcomeClouds.start()
 	Harvest.start()
@@ -668,6 +686,7 @@ function App.start(player: Player?)
 	Training.start()
 	Music.start(localPlayer)
 	RebirthGuide.start(localPlayer)
+	ChangelogGuide.start()
 	TutorialGuide.start(localPlayer)
 	BuildLesson.start()
 end

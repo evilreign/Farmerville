@@ -13,7 +13,8 @@
 --   rig:sound(name, volume, pitch?)      one of the bull's own sounds, from its head
 --   rig:mount(character) -> release      hat on, bull knows it has a rider
 --   rig:saddle(character) -> CFrame      where the rider's root goes this frame
---   rig:follow(show, tick, onBuck?, onHit?)   plays a ride's bucks and spins as they come
+--   rig:heat(bonus)                      flames while the rider is on a hot streak: BullRide's bonus
+--   rig:follow(show, pos, onBuck?, onHit?)   plays a ride's bucks and spins as they come
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -84,6 +85,8 @@ export type Rig = typeof(setmetatable(
 		stacks: { ParticleEmitter },
 		cloud: ParticleEmitter,
 		sparks: ParticleEmitter,
+		flames: { ParticleEmitter },
+		hot: number, -- the bonus they show
 		eyeLight: PointLight,
 		solid: BasePart,
 		rider: Model?,
@@ -201,6 +204,23 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 		LightEmission = 1,
 		Rate = 60,
 	})
+	-- Low on both flanks and at the back, so that they hide neither the rider nor the face.
+	local flames: { ParticleEmitter } = {}
+	for _, at in { Vector3.new(-1.05, 2.9, 0.9), Vector3.new(1.05, 2.9, 0.9), Vector3.new(0, 3.4, 2.6) } do
+		local a = Instance.new("Attachment")
+		a.Position = at - Vector3.new(0, 2.35, 0)
+		a.Parent = carriers.BullBody
+		table.insert(flames, emitter(a, "fire_main.dds", {
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 110)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 128, 32)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 20)) }),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.2) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) }),
+			Lifetime = NumberRange.new(0.35, 0.6),
+			Speed = NumberRange.new(2, 4),
+			SpreadAngle = Vector2.new(25, 25),
+			Rotation = NumberRange.new(0, 360),
+			LightEmission = 0.8,
+		}))
+	end
 	local eyes = Instance.new("PointLight")
 	eyes.Color = Color3.fromRGB(255, 40, 28)
 	eyes.Range, eyes.Brightness, eyes.Shadows = 7, 1.6, false
@@ -229,6 +249,8 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 		stacks = stacks,
 		cloud = cloud,
 		sparks = sparks,
+		flames = flames,
+		hot = 0,
 		eyeLight = eyes,
 		solid = solid,
 		rider = nil :: Model?,
@@ -399,6 +421,19 @@ end
 function BullRig.steam(self: Rig, count: number)
 	for _, e in self.nostrils do
 		e:Emit(count)
+	end
+end
+
+-- bonus: what the streak is worth (BullRide.bonus). The flames start with a hot streak and grow with it.
+function BullRig.heat(self: Rig, bonus: number)
+	if bonus == self.hot then
+		return
+	end
+	self.hot = bonus
+	local hot = bonus >= BullRide.HOT * BullRide.FASTER - 1e-6
+	for _, e in self.flames do
+		e.Enabled = hot
+		e.Rate = 10 + 50 * bonus
 	end
 end
 
@@ -593,6 +628,7 @@ function BullRig.mount(self: Rig, character: Model): Mounted
 			if self.rider == character then
 				self.rider = nil
 				self.solid.CanCollide = true
+				self:heat(0)
 				self:stop("Bull_Ride", 0.6)
 				machine(self, false)
 			end
@@ -618,30 +654,31 @@ end
 
 -- Every buck's clip starts early enough to land on its tick, and a step ends with
 -- a spin and a blast of steam. onBuck(buck, speed) is for the rider's clip, onHit(buck) for the
--- moment it lands.
-function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?, onHit: ((buck: BullRide.Buck) -> ())?)
+-- moment it lands. pos and the bucks are in ticks at normal speed; sim.pace is how fast they go by.
+function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?, onHit: ((buck: BullRide.Buck) -> ())?)
 	local sim = show.sim
+	local second = sim.pace / Config.TICK -- how far a second goes
 	while true do
 		local buck = sim.bucks[show.buck]
 		if not buck then
 			break
 		end
 		local before = sim.bucks[show.buck - 1]
-		local gap = if before and before.step == buck.step then (buck.tick - before.tick) * Config.TICK else 2
-		local speed = math.clamp(1.12 / gap, 1, 1.7) -- quick bucks need a quicker clip
-		local starts = buck.tick - BullRig.BUCK_HIT / speed / Config.TICK
-		if tick < starts then
+		local gap = if before and before.step == buck.step then (buck.tick - before.tick) / second else 2
+		local speed = math.clamp(1.12 / gap, 1, 2) -- quick bucks need a quicker clip
+		local starts = buck.tick - BullRig.BUCK_HIT / speed * second
+		if pos < starts then
 			break
 		end
 		show.buck += 1
 		-- Joining late: skip what is already over.
-		if tick < buck.tick then
+		if pos < buck.tick then
 			self:play(BUCK_CLIPS[buck.way], 0.06, speed)
 			if onBuck then
 				onBuck(buck, speed)
 			end
 			local rider = self.rider
-			task.delay((buck.tick - tick) * Config.TICK, function()
+			task.delay((buck.tick - pos) / second, function()
 				if self.rider ~= rider or not self.model.Parent then
 					return -- bucked off meanwhile
 				end
@@ -656,11 +693,11 @@ function BullRig.follow(self: Rig, show: Show, tick: number, onBuck: ((buck: Bul
 		end
 	end
 	local ends = sim.stepEnds[show.step]
-	if ends and tick >= ends then
+	if ends and pos >= ends then
 		show.step += 1
-		if tick < ends + 15 then
+		if pos < ends + 15 then
 			if show.step <= BullRide.STEPS then
-				self:play("Bull_Spin", 0.1)
+				self:play("Bull_Spin", 0.1, sim.pace)
 			end
 			-- Well after the last buck, so that the snort doesn't seem to answer the button.
 			local mine = self.model

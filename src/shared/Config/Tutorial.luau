@@ -10,7 +10,7 @@ export type Saved = {
 	replay: boolean?, -- an admin is going through it again: what they already have doesn't count
 }
 
-Tutorial.STEPS = { "race", "bull", "ticket", "catch", "place", "water", "collect", "sell", "market", "buy", "feed" }
+Tutorial.STEPS = { "race", "bull", "ticket", "catch", "place", "water", "collect", "sell", "upgrade", "market", "buy", "feed" }
 -- What comes before them: whether they have played Roblox before, and if not, how to
 -- (client/Tutorial/Basics.luau).
 Tutorial.ASK, Tutorial.BASICS = "ask", "basics"
@@ -46,12 +46,15 @@ function Tutorial.fresh(): Saved
 	return Tutorial.at(Tutorial.ASK)
 end
 
--- As it is stored. Place version 81 doesn't know what comes before the first step, and would
--- end the tutorial there: for its servers that is the first step.
+-- As it is stored. A server that still runs an older version ends the tutorial at a step it
+-- doesn't know (81: what comes before the first one; 105: "upgrade"). For those servers it is
+-- the step here, and `before` has the real one.
+local STORED: { [string]: string } = { ask = "race", basics = "race", upgrade = "sell" }
 function Tutorial.toSave(saved: Saved): any
 	local out: any = table.clone(saved)
-	if (Tutorial.indexOf(saved.step) :: number) < 1 then
-		out.step, out.before = Tutorial.STEPS[1], saved.step
+	local stored = STORED[saved.step]
+	if stored then
+		out.step, out.before = stored, saved.step
 	end
 	return out
 end
@@ -65,7 +68,7 @@ function Tutorial.clean(raw: any, isNew: boolean?): Saved
 	if type(raw) ~= "table" or not Tutorial.indexOf(raw.step) then
 		return Tutorial.at(Tutorial.DONE)
 	end
-	local before = raw.step == Tutorial.STEPS[1] and (raw.before == Tutorial.ASK or raw.before == Tutorial.BASICS)
+	local before = type(raw.before) == "string" and STORED[raw.before] == raw.step
 	return Tutorial.at(if before then raw.before else raw.step, raw.replay == true)
 end
 

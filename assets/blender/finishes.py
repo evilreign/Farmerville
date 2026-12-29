@@ -62,7 +62,7 @@ SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2
          "Carbuncle": 16, "GlowcapStag": 16, "DireWolf": 16, "WoollyRhino": 16, "Yeti": 16, "WoollyMammoth": 16, "Griffin": 16}
 SOFT = {"Sheep"}  # its gold body has the wool smoothed from round lumps to a gently rolling fleece
 # Painted plates, dots or patches that no smoothing saves: plain gold, shaped only by the body itself.
-PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_AndrewsarchusHair", "Good_MegatheriumFur", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
+PLAIN = {"Rabbit", "Armadillo", "GiantTortoise", "Ostrich", "Sheep", "Good_GlowcapStagMilk", "Good_AndrewsarchusHair", "Good_MegatheriumFur", "Good_ArmadilloMilk", "Good_JaguarMilk", "Good_TortoiseEgg", "Good_SheepWool", "Good_CrocodileTooth"}
 OWN_BODY = {"Cow_Bull", "Pig_Hog", "Lion_Lioness"}  # as in AnimalInfo.luau
 TUFTS = 60
 CRUMBS = {"Warthog": 0.05}  # its mane is full of slivers this small, which would eat the facets: merge them first
@@ -106,7 +106,7 @@ def load(path):
 
 def image_of(obj):
     for node in obj.data.materials[0].node_tree.nodes:
-        if node.type == "TEX_IMAGE":
+        if node.type == "TEX_IMAGE" and node.image.colorspace_settings.name != "Non-Color":  # not a gloss map
             im = node.image
             a = np.array(im.pixels[:], np.float32).reshape(im.size[1], im.size[0], 4)
             return a[::-1, :, :3] * 255  # top row first
@@ -848,8 +848,8 @@ def eye_faces(obj):
         eyes.append((None, np.array(at), r))
     # World 2's items: a tiny highlight (38 or 42 points) on a ball, some with a coloured ring and a pupil. Their lids stay out.
     for co, c, h in parts:
-        near = [(b, m, r) for b, m, r in parts if len(b) in (56, 80, 114, 128, 146) and r.max() < 0.17 and np.linalg.norm(m - c) < 0.13]
-        if len(co) in (38, 42) and h.max() < 0.035 and near:
+        near = [(b, m, r) for b, m, r in parts if len(b) in (56, 80, 114, 128, 146) and r.max() < 0.24 and np.linalg.norm(m - c) < max(0.13, 0.65 * r.max())]
+        if len(co) in (38, 42) and near and h.max() < max(0.035, 0.27 * max(r.max() for *_, r in near)):
             found += [co] + [b for b, *_ in near]
             eyes.append((None, c, 0))
     found += [co for co, c, h in parts if len(co) <= 62 and any(np.linalg.norm(c - e) < r * 1.3 and h.max() < r for _, e, r in eyes)]

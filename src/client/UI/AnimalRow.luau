@@ -21,6 +21,26 @@ local CELL, GAP = 150, 10
 local PICTURE = 104
 local SMALLEST = 0.62 -- the first one's share of the picture; the last one fills it
 
+-- A line of text across a cell, smaller where the row is narrow.
+function AnimalRow.words(cell: Instance, name: string, text: string, font: Font, size: number, color: Color3, top: number)
+	local label = C.label({
+		Name = name,
+		Text = text,
+		FontFace = font,
+		TextSize = size,
+		TextColor3 = color,
+		TextWrapped = false,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(0, top),
+		Size = UDim2.new(1, 0, 0, 26),
+		TextScaled = true,
+		Parent = cell,
+	})
+	local largest = Instance.new("UITextSizeConstraint")
+	largest.MaxTextSize = size
+	largest.Parent = label
+end
+
 function AnimalRow.draw(animals: { Entry }, parent: Instance): () -> ()
 	local holder = C.frame({ Name = "Animals", Size = UDim2.fromScale(1, 1), Parent = parent })
 	Theme.list(holder, Enum.FillDirection.Horizontal, GAP, Enum.HorizontalAlignment.Center)
@@ -50,26 +70,8 @@ function AnimalRow.draw(animals: { Entry }, parent: Instance): () -> ()
 			Position = UDim2.fromScale(0.5, 1),
 			Size = UDim2.fromScale(share, share),
 		})
-		local function line(name: string, text: string, font: Font, size: number, color: Color3, top: number)
-			local label = C.label({
-				Name = name,
-				Text = text,
-				FontFace = font,
-				TextSize = size,
-				TextColor3 = color,
-				TextWrapped = false,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				Position = UDim2.fromOffset(0, top),
-				Size = UDim2.new(1, 0, 0, 26),
-				TextScaled = true, -- smaller where the row is narrow
-				Parent = cell,
-			})
-			local largest = Instance.new("UITextSizeConstraint")
-			largest.MaxTextSize = size
-			largest.Parent = label
-		end
-		line("Name", animal.name, Theme.Fonts.bodyHeavy, 22, Theme.Colors.woodText, PICTURE + 2)
-		line("Line", animal.line, Theme.Fonts.bodyBold, 20, Theme.Colors.leafDeep, PICTURE + 27)
+		AnimalRow.words(cell, "Name", animal.name, Theme.Fonts.bodyHeavy, 22, Theme.Colors.woodText, PICTURE + 2)
+		AnimalRow.words(cell, "Line", animal.line, Theme.Fonts.bodyBold, 20, Theme.Colors.leafDeep, PICTURE + 27)
 	end
 	return function()
 		Viewport.cancelGroup(GROUP)

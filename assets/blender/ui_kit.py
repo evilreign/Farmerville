@@ -425,6 +425,21 @@ def bolt():
     slab(pts, gold(), 0, 34, 9)
 
 
+def flame():
+    """The bull ride's hot streak: three tongues, each a lighter one in front of the last."""
+    def tongue(k, y):
+        right = [(0, -112), (46, -104), (78, -72), (88, -28), (74, 14), (62, 44), (52, 16), (40, 2), (38, 44), (20, 82), (-14, 116)]
+        left = [(-12, 78), (-30, 48), (-48, 22), (-60, 50), (-78, 10), (-88, -30), (-76, -74), (-44, -104)]
+        return [(x * k, y + (v + 112) * k) for x, v in right + left]
+    def smooth(pts):
+        return soften(soften(pts, 40), 6)
+    outer = smooth(tongue(1.0, -112))
+    outline(outer)
+    slab(outer, material("flame_red", "E2401C", 0.4, coat=0.4), 0, 34, 9)
+    slab(smooth(tongue(0.7, -102)), material("flame_orange", "FF8A1E", 0.4, coat=0.4), 26, 26, 8)
+    slab(smooth(tongue(0.42, -92)), material("flame_yellow", "FFD84A", 0.4, coat=0.4), 46, 22, 7)
+
+
 def coins():
     def coin(x, y, z, r):
         slab(circle(x, y, r), gold_deep(), z, 24, 8)
@@ -858,6 +873,44 @@ def trade():
     part(thumb, tan, 78, 26, 9, 4)
 
 
+def news():
+    """A poster nailed up at the sheriff's office: a red headline, a gold star and lines of print."""
+    a = 5  # how crooked it hangs
+
+    def at(pts):
+        return shifted(turned(pts, a), 0, -4)
+
+    sheet = at(wobble(168, 208, 1.6, 12))
+    ink = material("ink", "7A5230", 0.7)
+    bright = material("gold_cut", "FFC23A", 0.42, 0.3, coat=0.5)
+    outline(sheet, by=9)
+    slab(sheet, paper_edge(), 0, 14, 4)
+    slab(at(wobble(156, 196, 1.6, 12)), paper(), 8, 12, 3)
+    slab(at(rounded(0, 54, 132, 38, 7)), red_deep(), 18, 10, 3)
+    slab(at(rounded(0, 56, 124, 30, 6)), red(), 22, 14, 5)
+    for x, w in ((-34, 40), (22, 56)):  # the headline's two words
+        slab(at(rounded(x, 56, w, 9, 4)), paper(), 34, 6, 2)
+    middle = at([(0, -9)])[0]
+    points = at(star(0, -9, 46, 0.48))
+    slab(list(Polygon(points).buffer(7, 8).exterior.coords)[:-1], gold_deep(), 18, 14, 4)
+    chisel([[(q, middle) for q in points + points[:1]]], bright, 32, 20)
+    for y, w in ((-62, 118), (-79, 88)):
+        slab(at(rounded(0, y, w, 10, 4)), ink, 18, 6, 2)
+    x, y = at([(0, 90)])[0]
+    ball(x, y, 26, 13, iron())
+
+
+def ribbon():
+    """A red bandana ribbon for a word or two, stretching sideways, with a gold thread along both edges."""
+    w, h = 500, 104
+    ends = [(w / 2, h / 2), (w / 2 - 34, 0), (w / 2, -h / 2), (-w / 2, -h / 2), (-w / 2 + 34, 0), (-w / 2, h / 2)]
+    slab(soften(ends, 8), red_deep(), 0, 16, 5)
+    face = [(x * 0.972, y * 0.86) for x, y in ends]
+    slab(soften(face, 7), red(), 12, 14, 5)
+    for y in (33, -33):
+        slab(rounded(0, y, w - 84, 5, 2), gold(), 25, 5, 1.6)
+
+
 # ---------------------------------------------------------------- the bull ride
 WAYS = {"Left": 180, "Down": -90, "Up": 90, "Right": 0}
 
@@ -921,10 +974,14 @@ PIECES = {
     "Farm": (256, 256, farm),
     "Shop": (256, 256, shop, 2),
     "Trade": (256, 256, trade, 2),
+    # The changelog (src/client/UI/ChangelogMenu.luau)
+    "News": (256, 256, news, 2),
+    "Ribbon": (512, 112, ribbon),
 
     # The bull ride (Ride in UIArt.luau)
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
     **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
+    "Ride/Flame": (256, 256, flame),
 
     "Star": (256, 256, prize_star),
     "StarEmpty": (256, 256, lambda: prize_star(False)),

@@ -375,7 +375,7 @@ function WaterService.step(dt: number)
 	end
 end
 
--- The shop sold a better bucket: swap the one the player has out, water and all.
+-- The shop sold a better bucket, or an admin took any other one: swap the one the player has out, water and all.
 function WaterService.setBucketTier(player: any, tier: number)
 	local data = PlayerData.get(player)
 	if not data or not Water.BUCKETS[tier] then
@@ -383,6 +383,7 @@ function WaterService.setBucketTier(player: any, tier: number)
 	end
 	finishHold(player, false)
 	data.bucket.tier = tier
+	data.bucket.water = math.min(data.bucket.water, Water.BUCKETS[tier].capacity) -- an admin's can be smaller
 	PlayerData.markDirty(player)
 	local tool = findBucket(player)
 	if tool then

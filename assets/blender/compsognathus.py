@@ -173,6 +173,8 @@ class Compsognathus(Dino):
 		self.LO, self.HI = lo, hi
 
 	# -- checks --
+	FOREARM = 9.0  # how far from the bone the forearm's skin lies at most
+	FROM = 0.35  # the share of the forearm next to the elbow that may press on the upper arm
 	def self_check(self, clips=None, every=1):
 		"""The base takes a point for inside when the nearest triangle faces away, which goes wrong in front of a fingertip or
 		a toe: the nearest spot there is an edge between faces. So claws and fingers are tested here by winding number, and
@@ -195,7 +197,9 @@ class Compsognathus(Dino):
 		hard[hard] = self.sdf(rest[hard]) > 0.0234  # not the roots, which sit in the toe's own skin
 		elbow, wrist = (np.array(self.ARM[n]) for n in ("joint", "foot"))
 		q = np.abs(rest * (1, 0, 0)) + rest * (0, 1, 1)
-		limb = (region == "arm") & (Z.seg_t(q, elbow, wrist) > 0.35) | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 0.42) & (rest[:, 2] > 0.1)
+		t = Z.seg_t(q, elbow, wrist)
+		near = _len(q - elbow - t[:, None] * (wrist - elbow)) < self.FOREARM  # not the shoulder, which a folded arm brings close
+		limb = (region == "arm") & near & (t > self.FROM) | np.isin(region, ["leg", "foot"]) & (rest[:, 2] < 0.42) & (rest[:, 2] > 0.1)
 		idx = np.nonzero(hard | limb)[0]
 		part = lambda i: names[self.kind[i] - 100] if self.kind[i] >= 100 else str(region[i])
 		for clip in clips or [c for c in self.CLIPS if c != "Squint"]:

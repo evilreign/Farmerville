@@ -91,6 +91,9 @@ check("at every level: one to three, each harder than you and than the last", ba
 
 local special = Goals.special("Duck_Mallard")
 check("what is special", said(special.animals) == "Big Up to 1.5x, Huge Up to 2x, Gigantic Up to 3x, Gold Up to 1.75x", said(special.animals))
+local orders = Goals.orders("Duck_Mallard")
+check("what one does to an order of 500", said(orders.animals) == "Normal 500 coins, Big 750 coins, Gold 875 coins, Gigantic 1,500 coins", said(orders.animals))
+check("in few words", #orders.text <= 34 and #orders.detail <= 44, #orders.detail)
 check("in few words too", #special.text <= 34 and #special.detail <= 44, #special.detail)
 
 local long = nil
