@@ -20,21 +20,12 @@ Changelog.LIST = {
 	{
 		version = 106,
 		date = "Dec 29",
-		title = "What's new in Farmerville",
-		lines = {
-			"This board! The News button by your coins opens it any time.",
-			"The tutorial now teaches selling and upgrades too.",
-			"Bulls now pay about as much XP as the chicken run, if you keep a hot streak.",
-			"Gates are easier to open when animals or troughs are close by.",
-		},
-	},
-	{
-		version = 105,
-		date = "Dec 28",
 		title = "The Chicken Run arena",
 		lines = {
-			"The chicken run has its own western arena with a big gate.",
-			"A new arrow sign in the village shows you the way there.",
+			"The chicken run has its own western arena, and an arrow sign shows the way there.",
+			"Diamond animals and items have a sparkling new look.",
+			"The tutorial now teaches selling and upgrades too.",
+			"This board! The News button by your coins opens it any time.",
 		},
 	},
 	{
