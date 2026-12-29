@@ -467,6 +467,9 @@ local function begin(player: Player, payload: any): any
 	if player:GetAttribute("BattlesOff") == true then
 		return Net.fail("Battles are switched off for you (admin menu).")
 	end
+	if player:GetAttribute("NoCatch") and not ownerId then
+		return Net.fail("Catching takes tickets. Get them from the gate at the start.") -- TicketService.visit
+	end
 	if sessions[player] then
 		return Net.fail("You're already chasing something!")
 	end

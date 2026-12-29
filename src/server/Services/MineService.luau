@@ -16,12 +16,15 @@
 --   HoldDigTool { tool? }   "Pickaxe" or "Shovel" into the player's hand, without one put it away
 --   DigMine {}              the entrance is dug out. The client holds the prompt and shows it
 --   EnterMine {}            down into World 2
+--   LeaveMine {}            from the tunnel behind World 2's hub back up to World 1's last zone. No
+--                           ticket pays for that, so they can look round there but not catch (TicketService.visit)
 --   LinkPortal { worldId }  the portal the player stands at in that world is theirs to use
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage.Shared.Config
 local World1Layout = require(Config.World1Layout)
+local World2Layout = require(Config.World2Layout)
 local Worlds = require(Config.Worlds)
 
 local DigTool = require(ReplicatedStorage.Shared.Models.DigTool)
@@ -29,11 +32,13 @@ local DigTool = require(ReplicatedStorage.Shared.Models.DigTool)
 local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
+local TicketService = require(script.Parent.TicketService)
 local TravelService = require(script.Parent.TravelService)
 
 local MineService = {}
 
 MineService.WORLD = 2 -- where the mine leads
+MineService.FROM = 1 -- and where it starts
 MineService.REACH = 40 -- studs, from where the client's prompts are
 MineService.TOOL_SECONDS = 12 -- a tool that nobody put away goes by itself. One hold is shorter
 
@@ -134,6 +139,30 @@ Net.register("EnterMine", function(player)
 		return Net.fail(message :: string)
 	end
 	PlayerData.get(player).unlocks.visited2 = true
+	return { ok = true }
+end)
+
+Net.register("LeaveMine", function(player)
+	if not PlayerData.isLoaded(player) then
+		return Net.fail("Your farm is still loading.")
+	elseif not near(player, World2Layout.ENTRY_BACK) then
+		return Net.fail("Walk into the mine first.")
+	end
+	local unlocks = PlayerData.get(player).unlocks
+	if not unlocks.mine then
+		-- They came by portal. On their screen its other end still lies under the rocks.
+		if not AdminList.isAdmin(player) then
+			return Net.fail("The other end is still buried. Dig it out from World 1 first.")
+		end
+		unlocks.mine = true
+	end
+	local spots = TravelService.spots(MineService.FROM)
+	local ok, message = TravelService.travel(player, MineService.FROM, spots and spots.entry)
+	if not ok then
+		return Net.fail(message :: string)
+	end
+	-- Nothing has waited since they were moved, so the valley hasn't asked for their ticket yet.
+	TicketService.visit(player, MineService.FROM, #(Worlds.get(MineService.FROM) :: Worlds.World).zones)
 	return { ok = true }
 end)
 
