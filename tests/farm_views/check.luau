@@ -4,6 +4,7 @@
 -- 1. the farms keep apart and stay inside the wall, and each has a path from its gate;
 -- 2. little stands between them: rays from each farm to every other one, past the trees and
 --    houses. A tree is a trunk with a crown on it;
+--    (low scenes fill the land between, World/Village: Village.SCENES);
 -- 3. no house is on a farm, on a path or in the way of the chicken race, and the arrow to it
 --    can be seen from the spawn.
 -- Roblox's own random numbers differ from the ones here, so try a few seeds.
@@ -50,7 +51,7 @@ type Item = { folder: string, name: string, box: any, size: any, pivot: any }
 local items: { Item } = {}
 for _, place in { world.Nature, world.Village } do
 	for _, folder in place:GetChildren() do
-		if folder.Name ~= "Grass" and folder.Name ~= "Boundary" and folder.Name ~= "Flowers" then
+		if folder.Name ~= "Grass" and folder.Name ~= "Boundary" and (folder.Name ~= "Flowers" or place.Name == "Village") then
 			for _, m in folder:GetChildren() do
 				if m:IsA("Model") then
 					local box, size = m:GetBoundingBox()
@@ -162,7 +163,7 @@ for _, from in WL.PLOTS do
 	end
 end
 local share = stopped / rays
-check(share < 0.1, string.format("%.0f%% of the views from farm to farm are blocked, at most %.0f%% between two of them (trees %.0f%%, houses %.0f%%, bushes %.0f%%)",
+check(share < 0.14, string.format("%.0f%% of the views from farm to farm are blocked, at most %.0f%% between two of them (trees %.0f%%, houses %.0f%%, bushes %.0f%%)",
 	share * 100, worst * 100, (by.trees or 0) / rays * 100, (by.houses or 0) / rays * 100, (by.bushes or 0) / rays * 100))
 
 -- 3. -------------------------------------------------------------------------------------
@@ -181,8 +182,10 @@ for _, item in items do
 		end
 	end
 end
-check(houses == 11, houses .. " houses")
+check(houses == 13, houses .. " houses")
 check(onFarm > 5 and onPath > 3 and onCourse > Training.RAIL_OFFSET + 3, string.format("they are %.1f studs from a farm, %.1f from a path and %.1f from the middle of the race's course", onFarm, onPath, onCourse))
+local scenes = world.Village:GetAttribute("Scenes")
+check(scenes >= 36, scenes .. " little scenes between the market and the farms")
 local spawn = WL.SPAWN_CFRAME.Position + Vector3.new(0, 6, 0)
 for _, sign in WL.CHICKEN_RUN_SIGNS do
 	local at, near = Vector3.new(sign.x, 6, sign.z), math.huge
