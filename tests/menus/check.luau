@@ -825,8 +825,27 @@ do
 	local Rarity, AnimalCard = load("src/shared/Config/Rarity"), load("src/client/UI/AnimalCard")
 	check("animals: colors by rarity", AnimalCard.rarityColor("Frog_Green") == Rarity.get("Common").color and AnimalCard.rarityColor("Lion_Golden") == Rarity.get("Legendary").color)
 	local herd = State.current.animals
-	State.current.animals = { record("r1", "Cow_Holstein", "Holstein Cow", 1), record("r2", "Llama_White", "Llama", 1), record("r3", "Frog_Tree", "Hoppy", 1, "Gold"), record("r4", "Lion_Golden", "Leo", 1), record("r5", "TRex_Green", "Rex", 1) }
-	windows("inventory_animals_rarity", PC, Inventory.open)
+	State.current.animals = { record("r1", "Cow_Holstein", "Holstein Cow", 1.2), record("r2", "Llama_White", "Llama", 1), record("r3", "Frog_Tree", "Hoppy", 1, "Gold"), record("r4", "Lion_Golden", "Leo", 1), record("r5", "TRex_Green", "Sir Fluffington the Third", 6.02, "Diamond") }
+	for name, screen in { inventory_animals_rarity = PC, inventory_animals_phone = PHONE, inventory_animals_small_phone = SMALL, inventory_animals_upright_phone = UPRIGHT, inventory_animals_tiny_phone = TINY } do
+		windows(name, screen, Inventory.open)
+	end
+	local odds = load("src/shared/WildOdds")
+	local card = find(playerGui.FV_Windows, "Animal_r3")
+	check("animals: the odds of a chase's sign", string.find(find(card, "Odds").Text, odds.text(odds.chance("Frog_Tree", 1, "Gold")), 1, true) ~= nil, find(card, "Odds").Text)
+	for name, screen in { release = PC, release_phone = PHONE, release_upright_phone = UPRIGHT } do
+		windows(name .. "_inventory", screen, Inventory.open)
+		table.clear(asked)
+		fire(find(find(playerGui.FV_Windows, "Animal_r5"), "Release"), "Activated")
+		look(name, screen, { "FV_Windows" })
+		check(name .. ": asks first", #asked == 0 and find(playerGui.FV_Windows, "Warning") ~= nil)
+		fire(find(playerGui.FV_Windows, "No"), "Activated")
+		check(name .. ": keeping it goes back", #asked == 0 and find(playerGui.FV_Windows, "Animal_r5") ~= nil)
+		fire(find(find(playerGui.FV_Windows, "Animal_r5"), "Release"), "Activated")
+		fire(find(playerGui.FV_Windows, "Yes"), "Activated")
+		check(name .. ": lets it go", asked[1] == "ReleaseAnimal" and lastArgs.uid == "r5" and lastArgs.confirmed == true and Window.current == nil, asked[1])
+	end
+	on(PC)
+	Inventory.open()
 	State.current.animals = herd
 end
 closed("inventory")
