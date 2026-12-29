@@ -24,7 +24,7 @@ Changelog.LIST = {
 		lines = {
 			"This board! The News button by your coins opens it any time.",
 			"The tutorial now teaches selling and upgrades too.",
-			"Bull riding hot streaks are better balanced.",
+			"Bulls now pay about as much XP as the chicken run, if you keep a hot streak.",
 			"Gates are easier to open when animals or troughs are close by.",
 		},
 	},
