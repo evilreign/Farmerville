@@ -13,7 +13,7 @@
 -- A Beam runs from `at` to `to`, a second place like it.
 -- An emitter with EmitCount = n only gives a burst of n when its clip has the marker "Burst <name>".
 -- A light in a spot called like a part that glows ("Glow <part>") comes and goes with it.
--- NightBrightness on a light: its Brightness at night instead (client DayNight.luau).
+-- `night` is the Brightness of its light at night (client DayNight.luau).
 -- Anything in a spot called "Awake" is on only while somebody stands on the item.
 --
 --   DecorFx.apply(id, parts)   parts = the model's parts by name, standing at the origin
@@ -50,9 +50,6 @@ function DecorFx.apply(id: string, parts: { [string]: BasePart })
 					if k == "EmitCount" then
 						inst:SetAttribute("EmitCount", v)
 						inst.Enabled = false
-					elseif k == "NightBrightness" then
-						inst:SetAttribute(k, v)
-						inst:AddTag("NightLight")
 					else
 						inst[k] = v
 					end
@@ -69,6 +66,10 @@ function DecorFx.apply(id: string, parts: { [string]: BasePart })
 				end
 				if inst:IsA("Light") then
 					inst.Shadows = false
+					if fx.night then
+						inst:SetAttribute("NightBrightness", fx.night)
+						inst:AddTag("NightLight")
+					end
 				end
 				inst.Parent = spot
 			end
