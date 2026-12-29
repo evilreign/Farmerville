@@ -45,7 +45,7 @@ Zones 4 to 9 have none yet: their rows in `Animals.ZONES` are empty until they d
 a place into such a number, for both worlds, and `World1Service.luau` runs the animals and the gates of both. An animal is
 claimed by walking it out through the Mine Gate. While the world is closed its animals come out when the first admin walks in.
 
-Every zone needs its own ticket, as in World 1: Tilly sells World 2's at each gate, from 6 million coins in Zone 1 to 1.5 billion in Zone 9 (`Worlds.luau`). A player can
+Every zone needs its own ticket, as in World 1: Tilly sells World 2's at each gate, from 20 million coins in Zone 1 to 6 billion in Zone 9 (`Worlds.luau`). A player can
 carry three for each world, and gets back what an unused one cost. A zone goes on sale with `open = true` there, once it has animals: until then it says "Coming soon" and its gate stays shut. Admins with their perks on walk in free.
 
 Before it opens to players: items for its animals to give, and

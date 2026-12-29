@@ -170,5 +170,18 @@ pools.bag[pools.animals[1]] = 60
 local pile = play(pools)
 check(pile.most <= Orders.SAME_MAX, string.format("60 of one item: %.1f orders ready", pile.ready))
 
+-- A board is saved and read back whole, however much World 2's last items pay. One that isn't would
+-- give a new board to whoever leaves and comes back.
+local dearest = Goods.forSpecies("Brachiosaurus").id
+local board = Orders.generate(rng, { bag = { [dearest] = 60 }, animals = { dearest }, rarity = {}, reach = { dearest }, ahead = {}, zonesBack = {}, special = {}, last = {} })
+board[1].done = true
+local back = Orders.clean({ window = 5, list = board })
+local most, same = 0, back.window == 5 and #back.list == #board and back.list[1].done
+for i, order in back.list do
+	most = math.max(most, order.pay)
+	same = same and order.pay == board[i].pay
+end
+check(same and most > 1e9, string.format("a board that pays %.1f billion for one order is saved whole", most / 1e9))
+
 assert(failed == 0, failed .. " failed")
 print("all good")
