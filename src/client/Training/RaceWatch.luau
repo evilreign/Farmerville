@@ -48,12 +48,13 @@ local KEEP = 25 -- a racer who has them keeps them until another is this much ne
 -- Studs of track with obstacles on it. Together less than a lap (303), or those of two laps would mix.
 local AHEAD, BEHIND = 170, 80
 local LINGER = 3 -- seconds that they stay after the race is over, about as long as BEHIND takes to run
+local FADE, TAKEN_FADE = 1, 0.2 -- seconds that they take to fade in or out, and that corn takes when it is taken
 local LIFT = 0.05 -- over the track's own surface
 local KNOCK = 0.5 -- seconds that something takes to fall over
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 local ROLLER_RADIUS = 1.9
 
-type Thing = { model: Model, hitAt: number?, hitLane: number }
+type Thing = { model: Model, parts: { BasePart }, clear: number, hitAt: number?, hitLane: number } -- clear: 1 can't be seen, 0 all there
 -- What is on the track for one race.
 type Field = { tier: number, began: number, follow: RaceFollow.Follow, things: { [number]: Thing } }
 type Watched = {
@@ -90,18 +91,30 @@ local function clearLeftover()
 	table.clear(leftover)
 end
 
-local function clearAhead(w: Watched)
-	if w.ahead then
-		clear(w.ahead.things)
-		w.ahead = nil
+-- What is up stays for so many seconds, and then fades out.
+local function leave(w: Watched, seconds: number)
+	if w.follow and next(w.things) then
+		table.insert(leftover, { field = { tier = w.tier, began = w.began, follow = w.follow, things = w.things }, ends = os.clock() + seconds })
+		w.things = {}
 	end
 end
 
--- The race is over, or runs into the next one: what is up stays for a moment.
-local function leave(w: Watched)
-	if w.follow and next(w.things) then
-		table.insert(leftover, { field = { tier = w.tier, began = w.began, follow = w.follow, things = w.things }, ends = os.clock() + LINGER })
-		w.things = {}
+-- They won't run on into the next race after all.
+local function leaveAhead(w: Watched)
+	local ahead = w.ahead
+	if ahead then
+		w.ahead = nil
+		ahead.began = Workspace:GetServerTimeNow() - LAG -- what rolls goes on from where it waited
+		table.insert(leftover, { field = ahead, ends = os.clock() })
+	end
+end
+
+local function setClear(thing: Thing, clear_: number)
+	if thing.clear ~= clear_ then
+		thing.clear = clear_
+		for _, part in thing.parts do
+			part.LocalTransparencyModifier = clear_
+		end
 	end
 end
 
@@ -109,8 +122,8 @@ local function drop(racer: Player)
 	local w = watched[racer]
 	if w then
 		watched[racer] = nil
-		leave(w)
-		clearAhead(w)
+		leave(w, LINGER)
+		leaveAhead(w)
 		AnimalAnimator.setOverride(w.model, nil)
 		w.model:Destroy()
 	end
@@ -141,19 +154,15 @@ local function add(racer: Player, race: number, tier: number, began: number): Wa
 end
 
 -- What lies on a course, from behind the racer to a little ahead. For one that is over
--- (`from` and `to` are nil), only what is up already.
-local function showThings(w: Field, tick: number, groundY: number, from: number?, to: number?)
+-- (`from` and `to` are nil), only what is up already, until it `ends`.
+local function showThings(w: Field, tick: number, groundY: number, dt: number, from: number?, to: number?, ends: number?)
 	local follow = w.follow
 	local up = Vector3.new(0, groundY + LIFT, 0)
 	local now = os.clock()
 	for _, o in follow.course do
 		local thing: Thing? = w.things[o.index]
-		local inSight = (if from and to then o.s > from and o.s < to else thing ~= nil) and not follow.taken[o.index]
-		if not inSight then
-			if thing then
-				thing.model:Destroy()
-				w.things[o.index] = nil
-			end
+		local inSight = (if from and to then o.s > from and o.s < to else now < (ends or 0)) and not follow.taken[o.index]
+		if not thing and (not inSight or not from) then
 			continue
 		end
 		if not thing then
@@ -162,10 +171,27 @@ local function showThings(w: Field, tick: number, groundY: number, from: number?
 			if not model then
 				continue
 			end
-			thing = { model = model, hitAt = nil, hitLane = o.lane }
+			local parts: { BasePart } = {}
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					table.insert(parts, d)
+				end
+			end
+			thing = { model = model, parts = parts, clear = 0, hitAt = nil, hitLane = o.lane }
 			w.things[o.index] = thing :: Thing
+			setClear(thing :: Thing, 1)
 		end
 		local it = thing :: Thing
+		if inSight then
+			setClear(it, math.max(0, it.clear - dt / FADE))
+		else
+			setClear(it, it.clear + dt / (if follow.taken[o.index] then TAKEN_FADE else FADE))
+			if it.clear >= 1 then
+				it.model:Destroy()
+				w.things[o.index] = nil
+				continue
+			end
+		end
 		if follow.hit[o.index] and not it.hitAt then
 			it.hitAt = now
 			it.hitLane = RoosterRace.laneOf(o, RoosterRace.TIERS[w.tier], tick)
@@ -190,33 +216,33 @@ local function rootOf(racer: Player): BasePart?
 end
 
 -- Their obstacles.
-local function showRun(racer: Player, w: Watched, tick: number, groundY: number)
+local function showRun(racer: Player, w: Watched, tick: number, groundY: number, dt: number)
 	local follow = w.follow
 	local root = rootOf(racer)
 	if not follow or not root then
-		clear(w.things)
-		clearAhead(w)
+		leave(w, 0)
+		leaveAhead(w)
 		return
 	end
 	RaceFollow.step(follow, root.Position, tick, os.clock())
 	if w.full then
-		showThings({ tier = w.tier, began = w.began, follow = follow, things = w.things }, tick, groundY, follow.s - BEHIND, follow.s + AHEAD)
+		showThings({ tier = w.tier, began = w.began, follow = follow, things = w.things }, tick, groundY, dt, follow.s - BEHIND, follow.s + AHEAD)
 	else
-		clear(w.things)
+		leave(w, 0)
 	end
 	-- Over the line they may run straight on: what is there is up in good time.
 	local following = racer:GetAttribute("RaceNext")
 	local past = follow.s - RoosterRace.DISTANCE
 	if not w.full or type(following) ~= "number" or past + AHEAD <= 0 then
-		clearAhead(w)
+		leaveAhead(w)
 		return
 	end
 	if w.ahead and w.ahead.follow.seed ~= following then
-		clearAhead(w)
+		leaveAhead(w)
 	end
 	local ahead: Field = w.ahead or { tier = w.tier, began = 0, follow = RaceFollow.new(following, w.tier), things = {} }
 	w.ahead = ahead
-	showThings(ahead, 0, groundY, past - BEHIND, past + AHEAD)
+	showThings(ahead, 0, groundY, dt, past - BEHIND, past + AHEAD)
 end
 
 type Near = { w: Watched, away: number }
@@ -268,7 +294,7 @@ local function show(racer: Player, groundY: number, dt: number)
 	end
 	local seed = racer:GetAttribute("RaceSeed")
 	if type(seed) == "number" and not (now.follow and now.follow.seed == seed) then
-		leave(now)
+		leave(now, LINGER)
 		now.follow = RaceFollow.new(seed, tier, if rolling then now.follow else nil)
 		if now.ahead and now.ahead.follow.seed == seed then
 			now.things, now.ahead = now.ahead.things, nil
@@ -279,7 +305,7 @@ local function show(racer: Player, groundY: number, dt: number)
 	now.s = s + now.slide
 	now.running = not paused and s > 0 and s < RoosterRace.DISTANCE
 	now.model:PivotTo(Layout.trackAt(now.s, Layout.ROOSTER_OFFSET) + Vector3.new(0, groundY, 0))
-	showRun(racer, now, tick, groundY)
+	showRun(racer, now, tick, groundY, dt)
 end
 
 local function update(dt: number)
@@ -310,12 +336,10 @@ local function update(dt: number)
 	end
 	for i = #leftover, 1, -1 do
 		local old = leftover[i]
-		if os.clock() >= old.ends then
-			clear(old.field.things)
+		-- What rolls or falls over goes on doing so.
+		showThings(old.field, (Workspace:GetServerTimeNow() - LAG - old.field.began) / Config.TICK, ground(), dt, nil, nil, old.ends)
+		if not next(old.field.things) then
 			table.remove(leftover, i)
-		else
-			-- What rolls or falls over goes on doing so.
-			showThings(old.field, (Workspace:GetServerTimeNow() - LAG - old.field.began) / Config.TICK, ground())
 		end
 	end
 end
