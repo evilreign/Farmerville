@@ -128,6 +128,7 @@ export type Species = {
 	--   Zone 2 (Gem Tunnels)       308-352, strength 315-350  Dodo, Procoptodon, IrishElk, Andrewsarchus, Megatherium
 	--   Zone 3 (The Breakthrough)  350-402, strength 355-400  Compsognathus, Protoceratops, Gallimimus, Plateosaurus, Kentrosaurus
 	--   Zone 6 (Frozen Vault)      580-625, strength 574-630  Leaellynasaura, DireWolf, WoollyRhino, Yeti, WoollyMammoth
+	--   Zone 8 (Lava Fields)       732-778, strength 720-780  FireSalamander, Concavenator, Carnotaurus; Spinosaurus and TRex to come
 	-- The weakest animal of a zone is always stronger than the strongest one of the zone before
 	-- (Alex; tests/zone_strength). So World 2's first zone starts above 270 (docs/CHASE.md).
 	stats: { speed: number, strength: number },
@@ -994,6 +995,39 @@ Animals.SPECIES = {
 	},
 	-- World 2, zone 7 (Bone Canyon)
 	-- World 2, zone 8 (Lava Fields)
+	FireSalamander = {
+		walkSpeed = 1.23,
+		runSpeed = 4.03,
+		fleeSpeed = 7.38,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 738, strength = 720 },
+		eyes = { left = Vector3.new(-0.68, 1.2, 0.301), right = Vector3.new(0.68, 1.2, 0.301), radius = 0.145, restLeft = Vector3.new(-0.68, 0.333, -1.192), restRight = Vector3.new(0.68, 0.333, -1.192) },
+		neck = { centre = Vector3.new(0, -0.151, -0.004), axis = Vector3.new(0, 1, 0.023), radius = 0.670, noose = 0.682, across = true, wide = 0.75, restCentre = Vector3.new(0, -0.008, 0.151), restAxis = Vector3.new(0, 0.05, -0.999) },
+		clipIds = {},
+	},
+	Concavenator = {
+		walkSpeed = 4.98,
+		runSpeed = 17.81,
+		fleeSpeed = 30.14,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 762, strength = 735 },
+		eyes = { left = Vector3.new(-0.351, 0.898, 0.379), right = Vector3.new(0.351, 0.898, 0.379), radius = 0.0885, restLeft = Vector3.new(-0.351, 0.367, -0.903), restRight = Vector3.new(0.351, 0.367, -0.903) },
+		neck = { centre = Vector3.new(0, -0.596, -0.589), axis = Vector3.new(0, 0.742, 0.67), radius = 0.685, noose = 0.754, restCentre = Vector3.new(0, -0.581, 0.603), restAxis = Vector3.new(0, 0.661, -0.751), base = { bone = "Neck", restCentre = Vector3.new(0.005, 0.144, -0.673), restAxis = Vector3.new(0.000, 0.473, -0.881), noose = 0.877, wide = 0.79, head = Vector3.new(0.009, -0.103, -1.364), headRadius = 0.738, land = 1.3 } },
+		clipIds = {},
+	},
+	Carnotaurus = {
+		walkSpeed = 4.47,
+		runSpeed = 18.92,
+		fleeSpeed = 31.35,
+		scale = 1,
+		yawOffset = 0,
+		stats = { speed = 778, strength = 750 },
+		eyes = { left = Vector3.new(-0.515, 1.72, 0.469), right = Vector3.new(0.515, 1.72, 0.469), radius = 0.115, restLeft = Vector3.new(-0.515, 0.514, -1.708), restRight = Vector3.new(0.515, 0.514, -1.708) },
+		neck = { centre = Vector3.new(0, -0.914, -0.59), axis = Vector3.new(0, 0.716, 0.699), radius = 1.430, noose = 1.573, restCentre = Vector3.new(0, -0.613, 0.899), restAxis = Vector3.new(0, 0.717, -0.697), base = { bone = "Neck2", restCentre = Vector3.new(0.000, -0.120, -0.095), restAxis = Vector3.new(0.000, 0.444, -0.896), noose = 1.370, wide = 0.78, head = Vector3.new(0.004, -0.062, -1.574), headRadius = 1.157, land = 0.5 } },
+		clipIds = {},
+	},
 	-- World 2, zone 9 (Golden City)
 } :: { [string]: Species }
 
@@ -1047,7 +1081,7 @@ Animals.ZONES = {
 	-- Zone 16, Bone Canyon
 	{},
 	-- Zone 17, Lava Fields
-	{},
+	{ "FireSalamander", "Concavenator", "Carnotaurus" },
 	-- Zone 18, Golden City
 	{},
 } :: { { string } }
