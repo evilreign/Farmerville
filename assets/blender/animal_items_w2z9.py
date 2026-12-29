@@ -49,6 +49,7 @@ PAINTS = {
     "w9_claw": sol((62, 48, 40), (86, 68, 56)),
     "w9_egg": sol((236, 222, 192), (255, 247, 226), 1.5),
     "w9_tongue": sol((206, 96, 92), (232, 128, 118)),
+    "w9_yellow": sol((226, 172, 30), (250, 208, 62)),
     "w9_ivory": sol((236, 218, 178), (255, 248, 226), 2),
 }
 B.PAINTS.update(PAINTS)
@@ -220,22 +221,21 @@ def quetzalcoatlus_egg(k, rng):
         loc, sc = into(head)
 
         def face(H):
-            skull = oval_(H, (0, 0.03, 0.0), (0.155, 0.21, 0.165))
+            skull = oval_(H, (0, 0.02, 0.02), (0.17, 0.215, 0.19))
             q = H * np.array((1.25, 1, 1))
             beak = cone_(q, (0, -0.12, -0.02), (0, -1.36, -0.08), 0.15, 0.03)
-            crest = oval_(H, (0, -0.1, 0.17), (0.05, 0.27, 0.17), G.Z.rot_x(-12))
-            return join(0.05, join(0.12, skull, beak), crest)
+            return join(0.12, skull, beak)
         neck = curve([(0, 0.12, 1.28), (0, -0.1, 1.5), (0, -0.17, 1.9), (0, -0.21, 2.28), (0, -0.28, 2.56)], 3)
 
         def whole(P):
             m = both(P)
             d = join(0.18, oval_(P, (0, 0.12, 1.25), (0.27, 0.3, 0.24)), oval_(P, (0, 0.4, 1.12), (0.2, 0.28, 0.2)))
-            d = smin(d, tube_(P, neck, np.interp(np.linspace(0, 1, len(neck)), (0, 0.4, 1), (0.21, 0.135, 0.13))), 0.12)
+            d = smin(d, tube_(P, neck, np.interp(np.linspace(0, 1, len(neck)), (0, 0.4, 1), (0.22, 0.155, 0.155))), 0.12)
             arm = tube_(m, curve([(0.17, 0.02, 1.32), (0.34, 0.2, 1.0), (0.31, -0.04, 0.52), (0.34, -0.1, 0.07)], 3), np.interp(range(10), (0, 3, 6, 9), (0.14, 0.115, 0.092, 0.075)))
             leg = join(0.03, tube_(m, curve([(0.13, 0.45, 1.06), (0.2, 0.36, 0.68), (0.19, 0.52, 0.32), (0.19, 0.55, 0.07)], 3), np.interp(range(10), (0, 3, 6, 9), (0.17, 0.12, 0.085, 0.075))), cone_(m, (0.19, 0.56, 0.07), (0.2, 0.3, 0.05), 0.075, 0.07))
             tail = cone_(P, (0, 0.55, 1.08), (0, 0.8, 0.98), 0.1, 0.03)
             return np.maximum(smin(join(0.06, d, arm, leg, tail), face(loc(P)) * sc, 0.09), -P[:, 2])
-        sand, cream, brown, rust = col(222, 178, 116), col(255, 240, 206), col(150, 104, 66), col(206, 104, 48)
+        sand, cream, brown, rust = col(202, 158, 112), col(246, 234, 212), col(136, 94, 66), col(136, 94, 66)
 
         def paint(P, N):
             c = mix(flat(P, sand), cream, step(0.15, -0.5, N[:, 2] + 0.5 * N[:, 1]))
@@ -244,21 +244,25 @@ def quetzalcoatlus_egg(k, rng):
             c = mix(c, brown, 0.7 * step(0.7, 0.3, P[:, 2]))
             H = loc(P)
             x, y, z = H.T
-            f = mix(flat(P, cream), sand, step(-0.06, 0.06, z + 0.06 * y))
+            f = mix(flat(P, cream), sand, step(0.07, 0.13, z + 0.1 * y))
             f = mix(f, col(142, 118, 104), step(-0.32, -0.46, y))
             f = mix(f, col(92, 74, 68), step(-0.8, -1.15, y))
-            f = mix(f, rust, step(0.1, 0.17, z + 0.1 * (y + 0.1)) * step(-0.5, -0.36, y))
+            f = mix(f, rust, 0.8 * step(0.12, 0.18, z) * step(-0.3, -0.2, y))
             f = mix(f, brown, 0.7 * step(0.07, 0.2, y) * step(-0.1, 0.05, z))
             return mix(c, f, step(0.06, 0.0, face(H)) * step(0.22, 0.1, y))
         sculpt(k, whole, (-0.7, -2.3, -0.1), (0.7, 1.05, 3.3), 0.036, paint, share=0.33, keep=lambda P: 0.3 * step(0.05, 0.0, face(loc(P))))
         with placed(k, head):
             for s in (-1, 1):
-                look(k, face, s, -0.045, 0.03, 0.072, (164, 112, 66), ahead=0.55)
+                look(k, face, s, -0.045, 0.045, 0.07, (150, 106, 72), ahead=0.55, iris="w9_yellow")
                 line(k, [touch(face, (s * 0.5, y, z), (-s, 0, 0), 0.0) for y, z in ((0.03, -0.09), (-0.12, -0.085), (-0.4, -0.072), (-0.8, -0.08), (-1.3, -0.09))], 0.011, "w9_line")
                 nostril(k, face, (s * 0.5, -0.36, 0.015), (-s, 0, 0), (0.008, 0.05, 0.012))
+            horn = [(t, 0.15 * (1 - t) ** 1.25 + 0.004) for t in (0, 0.2, 0.4, 0.6, 0.8, 1)]  # a pointed fin at the root of the beak
+            rings = [[(math.cos(a) * r * 0.48, -0.33 - 0.09 * t + math.sin(a) * r, 0.02 + 0.4 * t) for a in [TAU * i / 14 for i in range(14)]] for t, r in horn]
+            for i, v in enumerate(k.loft(rings, "z3_hide")):
+                D.draw(k, v, D.mix((30, 78, 168), (64, 142, 226), (i // 14) / 5))
         for s in (-1, 1):  # the long wing finger, folded up and back with its skin
             pts = [(s * 0.37, -0.06, 0.5, 0.05, 0.07, 0.07), (s * 0.47, 0.13, 0.76, 0.06, 0.085, 0.17), (s * 0.475, 0.42, 1.1, 0.06, 0.08, 0.24), (s * 0.4, 0.74, 1.42, 0.045, 0.06, 0.16), (s * 0.27, 1.02, 1.68, 0.025, 0.03, 0.04)]
-            D.Hide(k, pts, lambda q, h, a, p: D.mix((236, 196, 132), (138, 92, 58), step(-0.1, 0.45, h)), 3, 10, ups=[(0, -0.7, 0.7)] * 5)
+            D.Hide(k, pts, lambda q, h, a, p: D.mix((204, 150, 112), (122, 78, 58), step(-0.1, 0.45, h)), 3, 10, ups=[(0, -0.7, 0.7)] * 5)
             for d in (-34, 0, 34):
                 toe(k, (s * 0.34, -0.11), -90 + d, 0.15, 0.045, (166, 118, 76))
             for d in (-24, 0, 24):
@@ -357,6 +361,8 @@ def giganotosaurus_tooth(k, rng):
             b = mix(flat(P, pale), hide, step(-0.3, -0.12, l[:, 2]))
             j = np.where(up[:, None], a, b)
             c = mix(c, j, step(0.05, -0.15, C(P)[:, 1] + 0.05) * (P[:, 2] > 1.15))
+            socket = np.linalg.norm(u[:, 1:] - np.array((-0.31, 0.19)), axis=1)
+            c = mix(c, col(62, 40, 32), 0.9 * step(0.19, 0.12, socket) * up * step(0.1, 0.16, np.abs(P[:, 0])))
             wet = np.where(up, step(-0.55, -0.8, nu[:, 2]) * step(0.06, 0.04, u[:, 2]) * (u[:, 1] < -0.05), step(0.01, -0.01, oval_(l, (0, -0.56, 0.02), (0.135, 0.47, 0.135))))
             inside = step(0.1, 0.0, np.linalg.norm((C(P) - np.array((0, -0.24, 0.02))) / np.array((1, 1.0, 1.6)), axis=1) - 0.12) * step(-0.1, -0.5, (N @ np.array((hinge @ turned(0, -28)).to_3x3()))[:, 1])
             return mix(c, col(176, 70, 64), np.maximum(wet, inside))
@@ -364,21 +370,33 @@ def giganotosaurus_tooth(k, rng):
         to = np.array(upper)
         with placed(k, upper):
             for s in (-1, 1):
-                look(k, lambda Q: whole(Q @ to[:3, :3].T + to[:3, 3]), s, -0.31, 0.2, 0.1, (112, 72, 42), ahead=0.25, up=0.05, sunk=0.16, slant=0.75)
+                look(k, lambda Q: whole(Q @ to[:3, :3].T + to[:3, 3]), s, -0.31, 0.19, 0.082, (70, 46, 34), ahead=0.25, up=0.05, sunk=0.16, slant=0.75, iris="w9_yellow")
+                for y, h, r in ((-0.1, 0.2, 0.06), (-0.27, 0.27, 0.07), (-0.43, 0.17, 0.055)):  # jagged horns over the eye
+                    thorn(k, (s * 0.18, y, 0.35), (s * 0.23, y + 0.07, 0.4 + h), r, (88, 54, 34), (0, -0.02, 0))
                 nostril(k, skull, (s * 0.6, -1.03, 0.17), (-s, 0, 0), (0.014, 0.045, 0.026))
-                for y, h in ((-1.02, 0.12), (-0.82, 0.17), (-0.6, 0.15), (-0.4, 0.11)):
-                    fang(k, (s * (0.135 if y > -0.9 else 0.095), y, 0.04), -h, 0.05)
+                for y, h in ((-1.05, 0.13), (-0.93, 0.21), (-0.79, 0.14), (-0.65, 0.19)):
+                    fang(k, (s * (0.135 if y > -0.9 else 0.095), y, 0.05), -h, 0.036)
         with placed(k, lower):
             for s in (-1, 1):
-                for y, h in ((-0.98, 0.1), (-0.42, 0.11), (-0.22, 0.09)):
-                    fang(k, (s * (0.155 if y > -0.9 else 0.1), y, -0.05), h, 0.045)
+                for y, h in ((-1.02, 0.1), (-0.9, 0.15), (-0.48, 0.12)):
+                    fang(k, (s * (0.155 if y > -0.9 else 0.1), y, -0.05), h, 0.034)
             blob(k, (0, -0.4, -0.08), (0.1, 0.3, 0.05), "w9_tongue", 14, 8)
         # the handles, before and behind
         for pts in ([(0, -0.3, 0.86), (0, -0.78, 0.74), (0, -1.12, 0.92), (0, -1.08, 1.2), (0, -0.86, 1.3)], [(0, 0.3, 0.86), (0, 0.7, 0.76), (0, 0.96, 1.06), (0, 0.86, 1.46), (0, 0.45, 1.56)]):
             p = curve(pts, 7)
             n = len(p) - 1
             k.tube(p, [0.05 + 0.025 * math.sin(math.pi * i / n) for i in range(n + 1)], "w9_gold", 10)
+        for z, tall in ((1.16, 0.24), (1.7, 0.26)):  # single spikes down the back of the neck
+            p = Vector(touch(whole, (0, 0.95, z), (0, -1, 0), -0.05))
+            thorn(k, p, p + Vector((0, 0.85, 0.5)).normalized() * (tall + 0.05), 0.07, (88, 54, 34))
         great_tooth(k, lower @ Vector((0, -0.68, -0.16)))
+
+
+def thorn(k, a, b, r, colour, bend=(0, 0, 0)):
+    """One pointed horn or spike from a to b."""
+    a, b = Vector(a), Vector(b)
+    pts = [a, a.lerp(b, 0.5) + Vector(bend), b]
+    D.tint(k, D.tube(k, pts, [r, r * 0.62, r * 0.08], 8), colour)
 
 
 def fang(k, at, h, r):
@@ -389,12 +407,12 @@ def fang(k, at, h, r):
 
 def great_tooth(k, at):
     """The tooth of a hunter that slices: a blade, bent back a little, brown at the root."""
-    line_ = curve([(0, 0, 0), (0, -0.05, 0.5), (0, -0.03, 1.0), (0, 0.13, 1.55)], 7)
+    line_ = curve([(0, 0, 0), (0, -0.13, 0.5), (0, -0.15, 1.0), (0, 0.06, 1.55)], 7)
     n, sides, rings = len(line_) - 1, 20, []
     for i, p in enumerate(line_):
         t = i / n
         f = 1 - 0.1 * abs(t - 0.3) if t < 0.3 else (1 - ((t - 0.3) / 0.7) ** 1.9) + 0.02
-        rings.append([at + p + Vector((math.cos(a) * 0.12 * f, math.copysign(abs(math.sin(a)) ** 1.15, math.sin(a)) * 0.215 * f, 0)) for a in [TAU * j / sides for j in range(sides)]])
+        rings.append([at + p + Vector((math.cos(a) * 0.105 * f, math.copysign(abs(math.sin(a)) ** 1.15, math.sin(a)) * 0.185 * f, 0)) for a in [TAU * j / sides for j in range(sides)]])
     for i, v in enumerate(k.loft(rings, "z3_hide")):
         t = (i // sides) / n
         D.draw(k, v, D.mix(D.mix((166, 106, 58), (226, 184, 122), step(0.1, 0.36, t)), (255, 248, 226), step(0.34, 0.5, t)))
