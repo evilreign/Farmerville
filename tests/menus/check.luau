@@ -1472,6 +1472,7 @@ do
 		end
 		local opened = 0
 		loaded["src/client/UI/Hud"] = nil
+		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
 		load("src/client/UI/Hud").init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
@@ -1482,6 +1483,14 @@ do
 		check(name .. ": News opens it", opened == 1)
 		fire(find(playerGui.FV_Hud, "Emotes"), "Activated")
 		check(name .. ": and Emotes the emotes", opened == 11)
+		local button = find(playerGui.FV_Hud, "Emotes")
+		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == (screen == PC) and not find(button, "PadHint").Visible)
+		lastInput = Enum.UserInputType.Gamepad1
+		send("input/LastInputTypeChanged", lastInput)
+		check(name .. ": or the gamepad's button", find(button, "PadHint").Visible and not (button:FindFirstChild("KeyHint") and button.KeyHint.Visible))
+		look(name .. "_gamepad", screen, { "FV_Hud" })
+		lastInput = Enum.UserInputType.MouseMovement
+		send("input/LastInputTypeChanged", lastInput)
 		Menu.open()
 		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
 		Window.close()
@@ -1510,6 +1519,12 @@ do
 	for name, screen in { emotes = PC, emotes_phone = PHONE, emotes_small_phone = SMALL, emotes_upright_phone = UPRIGHT } do
 		on(screen)
 		current = "disco"
+		lastInput = Enum.UserInputType.Gamepad1
+		Menu.toggle()
+		check(name .. ": a gamepad starts on the first card", services.GuiService.SelectedObject == find(playerGui.FV_Windows, "wave"))
+		bound.FV_Emotes(nil, Enum.UserInputState.Begin)
+		check(name .. ": and B closes it", not Window.isOpen())
+		lastInput = Enum.UserInputType.MouseMovement
 		Menu.toggle()
 		look(name, screen, { "FV_WindowDim", "FV_Windows" })
 		local root = playerGui.FV_Windows

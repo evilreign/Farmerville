@@ -1,9 +1,9 @@
 --!strict
--- Where the HUD's buttons go. The dock is on the left; Rebirth, News, Shop and Trade are on
--- the right. All sizes are in the HUD's own units (Components.screen).
+-- Where the HUD's buttons go. The dock is on the left; Rebirth, News, Shop, Trade and Emotes
+-- are on the right. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
---   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade }
+--   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade, emotes, emotesIn }
 --   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
@@ -65,33 +65,54 @@ function DockLayout.rebirthSignScale(width: number, height: number): number
 	return math.clamp((width / 2 - DockLayout.RIGHT_CLEAR - middle) / DockLayout.SIGN_WIDTH, 0.7, 1)
 end
 
-export type Right = { scale: number, rebirth: number, news: number, shop: number, trade: number }
+-- emotesIn: how far left of the column Emotes is; 0: in it.
+-- (There it may touch the "Time to rebirth!" sign, but that is only up in a minigame, and Emotes isn't then.)
+export type Right = { scale: number, rebirth: number, news: number, shop: number, trade: number, emotes: number, emotesIn: number }
 
 local ADMIN_BOTTOM = 60 -- the Admin button in the corner, with some room
 local RIGHT_SMALLEST = 0.7
 local RIGHT_GAP = 6 -- between two of them on a screen that is short of room
+local THUMB = 42 -- pixels: no smaller than this for the sake of a fifth button in the column
 
 -- The column on the right: its scale, and how far down the middle of each button is. News is
 -- always right above Shop. On a computer the column goes down from Rebirth: the list of players
--- is above. On a touch screen Rebirth is under Shop, and all four stay between the Admin button
--- and Roblox's jump button, which is so many pixels large. ui: how many pixels one of the HUD's
--- units is (Components.currentScale).
+-- is above. On a touch screen Rebirth is under Shop, and all stay between the Admin button
+-- and Roblox's jump button, which is so many pixels large. Emotes is the last one; on a phone too
+-- low for five it stands left of Trade. ui: how many pixels one of the HUD's units is
+-- (Components.currentScale).
 function DockLayout.right(touch: boolean, width: number, height: number, ui: number): Right
 	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
 	local scale, middle = DockLayout.RIGHT_SCALE, height * DockLayout.REBIRTH_AT
 	if not touch then
+		-- The top stays where four large ones would start, clear of the list of players.
+		local large = button * scale
+		local top = math.min(middle - large / 2, height - BOTTOM - large * 4 - DockLayout.GAP * 3)
+		scale = math.min(scale, (height - BOTTOM - top - DockLayout.GAP * 4) / (button * 5))
 		local step = button * scale + DockLayout.GAP
-		middle = math.min(middle, height - BOTTOM - button * scale / 2 - step * 3) -- a low window
-		return { scale = scale, rebirth = middle, news = middle + step, shop = middle + step * 2, trade = middle + step * 3 }
+		middle = top + button * scale / 2
+		return { scale = scale, rebirth = middle, news = middle + step, shop = middle + step * 2, trade = middle + step * 3, emotes = middle + step * 4, emotesIn = 0 }
 	end
 	local jump = (if math.min(width, height) * ui <= 500 then 90 else 210) / ui
 	local room = height - jump - ADMIN_BOTTOM
-	scale = math.clamp((room - RIGHT_GAP * 3) / (button * 4), RIGHT_SMALLEST, scale)
-	local gap = math.clamp((room - button * scale * 4) / 3, 0, DockLayout.GAP)
+	local function largest(count: number): number
+		return (room - RIGHT_GAP * (count - 1)) / (button * count)
+	end
+	local count = if largest(5) * button * ui >= THUMB then 5 else 4
+	scale = math.clamp(largest(count), RIGHT_SMALLEST, scale)
+	local gap = math.clamp((room - button * scale * count) / (count - 1), 0, DockLayout.GAP)
 	local step, half = button * scale + gap, button * scale / 2
 	middle = math.max(middle + step / 4, ADMIN_BOTTOM + half + step * 2) -- a little lower: clear of the notes above, and of the bull ride below
-	middle = math.min(middle, height - jump - half - step)
-	return { scale = scale, rebirth = middle, news = middle - step * 2, shop = middle - step, trade = middle + step }
+	middle = math.min(middle, height - jump - half - step * (count - 3))
+	local beside = count == 4
+	return {
+		scale = scale,
+		rebirth = middle,
+		news = middle - step * 2,
+		shop = middle - step,
+		trade = middle + step,
+		emotes = middle + step * (if beside then 1 else 2),
+		emotesIn = if beside then step else 0,
+	}
 end
 
 export type Note = { middle: number, top: number, width: number }
