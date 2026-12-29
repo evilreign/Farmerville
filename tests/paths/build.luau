@@ -317,7 +317,7 @@ for run = 1, 40 do
 		end
 	end
 end
--- Curved mode: what is drawn changes and comes back, nothing on the farm moves.
+-- Curved tiles: what is drawn changes and comes back, nothing on the farm moves.
 do
 	local function looks(): (string, number)
 		local out, curved = {}, 0
@@ -334,11 +334,25 @@ do
 		return table.concat(out, "\n"), curved
 	end
 	local before, none = looks()
-	assert(not handlers.SetCurvedPaths(player, { on = 1 }).ok)
-	assert(handlers.SetCurvedPaths(player, { on = true }).ok)
+	assert(not handlers.SetCurvedPath(player, { uid = "nothing", on = true }).ok)
+	local uids = {}
+	for uid, rec in state.records do
+		if PathLayers.isPath(rec.id) then
+			table.insert(uids, uid)
+			assert(not handlers.SetCurvedPath(player, { uid = uid }).ok)
+			assert(handlers.SetCurvedPath(player, { uid = uid, on = true }).ok and rec.curved)
+		end
+	end
 	local round, some = looks()
-	assert(handlers.SetCurvedPaths(player, { on = false }).ok)
-	check("curved mode on and off again", none == 0 and some > 0 and round ~= before and looks() == before, some .. " paths with a round corner")
+	for _, uid in uids do
+		assert(handlers.SetCurvedPath(player, { uid = uid, on = false }).ok and state.records[uid].curved == nil)
+	end
+	local result = handlers.Place(player, { itemId = "path_dirt", cframe = at(-30, 0, -30), curved = true })
+	check("a tile can be placed curved", result.ok and state.records[result.uid].curved == true)
+	assert(handlers.Move(player, { uid = result.uid, cframe = at(-30, 0, -20) }).ok)
+	check("and stays so when it is moved", state.records[result.uid].curved == true)
+	assert(handlers.Store(player, { uid = result.uid }).ok)
+	check("tiles curved and straight again", none == 0 and some > 0 and round ~= before and looks() == before, some .. " paths with a round corner")
 end
 check("building at random", #wrong == 0, if #wrong > 0 then #wrong .. " wrong, " .. wrong[1] else steps .. " steps")
 

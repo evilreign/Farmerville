@@ -291,7 +291,10 @@ scene("a crossing", { at(0, 0), at(0, 8), at(0, -8), at(0, 16), at(8, 0), at(-8,
 scene("somebody on it", line(0, -1, 0), 2)
 
 local function play(paths, step: number?, curved: boolean): Seen
-	local shapes = PathShape.join(paths, PathLayers.lifts(paths), nil, curved)
+	for _, p in paths do
+		p.curved = curved
+	end
+	local shapes = PathShape.join(paths, PathLayers.lifts(paths))
 	models, tracks, tweens, waiting = {}, {}, {}, {}
 	now = START
 	for i, p in paths do

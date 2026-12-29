@@ -2,12 +2,12 @@
 -- Tabs on top of it pick a kind of item. Next to them a computer shows the few keys
 -- that matter right now; a touch screen has buttons to turn and place on the right.
 --   local ui = BuildUI.create(callbacks)
---     callbacks: snap (on to start with?), touch, pad, onSelectTool, onPickItem(itemId),
---                onSnap, onCurves (round paths on or off), onExit, onTurn(1 or -1), onTurnHeld(1 or -1, input), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
+--     callbacks: snap, curves (on to start with?), touch, pad, onSelectTool, onPickItem(itemId),
+--                onSnap, onCurves (are the paths you place round?), onExit, onTurn(1 or -1), onTurnHeld(1 or -1, input), onConfirm, onCancel, inventory() -> { [id] = n }, keepTabs?
 --                (keepTabs: also the tabs of what has run out),
 --                onTab(id), onHelp (the "?" button)
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
---   ui:setSnap(on)  ui:setTouch(bool)  ui:setPad(bool)  ui:setHelpShown(bool)  ui:destroy()
+--   ui:setSnap(on)  ui:setCurves(on)  ui:setTouch(bool)  ui:setPad(bool)  ui:setHelpShown(bool)  ui:destroy()
 --   ui:showAll()                every kind of item, from the first one
 --   ui:nextItem(1 or -1) -> itemId?   the one after or before the item in hand
 --   ui:setActions(buttons?, pad?)   touch and gamepad: what can be done with the selected item, in the
@@ -260,6 +260,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	Theme.list(buttons, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
 	self.buttonsFrame = buttons
 	self.snap = callbacks.snap
+	self.curved = callbacks.curves == true
 
 	local slotsFrame = C.scroll({
 		Name = "Slots",
@@ -416,7 +417,7 @@ function BuildUI:showCurves()
 	local held = Catalog.get(self.itemId or "")
 	local holding = self.mode == "place" and held ~= nil and groupOf(held) == "Path"
 	self.curves.button.Visible = not practice and (chosenGroup == "Path" or holding)
-	self.curves.api.setStyle(if State.current.curvedPaths then "woodOn" else "wood")
+	self.curves.api.setStyle(if self.curved then "woodOn" else "wood")
 end
 
 function BuildUI:arrange()
@@ -660,6 +661,11 @@ function BuildUI:setSnap(on: boolean)
 	self.snap = on
 	self.snapApi.setText(if on then "Snap on" else "Snap off")
 	self.snapApi.setStyle(if on then "woodOn" else "wood")
+end
+
+function BuildUI:setCurves(on: boolean)
+	self.curved = on
+	self:showCurves()
 end
 
 function BuildUI:setTouch(on: boolean)

@@ -1,7 +1,9 @@
 --!strict
 -- Curved paths: takes the corners off the outline that PathShape works out. Pure logic.
 --
---   PathCurves.round(paths, shapes, groupOf, kindOf, sizeOf)   changes the shapes of all paths
+--   PathCurves.round(paths, shapes, groupOf, kindOf, sizeOf)   changes the shapes round every path with
+--                                `curved`. A corner that sticks out is round if its own path is, and the
+--                                inside of a bend if the path in the bend is. All others stay as they are
 --   PathCurves.pieces(face)      a face as few right-angled pieces (see Piece)
 --
 -- The outline of a shape is a ring of straight sides. A corner that sticks out is cut off along an arc and
@@ -16,7 +18,7 @@ local PathLayers = require(script.Parent.PathLayers)
 
 local PathCurves = {}
 
-type Record = PathLayers.Record
+type Record = { id: string, x: number, y: number, z: number, yaw: number, curved: boolean? }
 type Point = PathFaces.Point
 type Face = PathFaces.Face
 type Line = { x1: number, z1: number, x2: number, z2: number, nx: number, nz: number, other: string? }
@@ -32,6 +34,7 @@ local FLAT = math.rad(8) -- a turn smaller than this stays
 local STRAIGHT = math.rad(1.5) -- and this is no turn at all
 local OFF = 0.1 -- how far the straight bits of an arc may be off
 local LINK = 0.15
+local AT = 0.2 -- a corner of a path this near is there
 local NEAR = 24
 local THIN = PathFaces.THIN
 
@@ -195,6 +198,49 @@ function PathCurves.round(paths: { Record }, shapes: { [number]: Shape? }, group
 		return if other then kindOf(other) else nil
 	end
 	local sides = sidesOf(paths, shapes, groupOf, beside)
+	-- Is it round in the corner at (x, z), between two paths?
+	local function isRound(x: number, z: number, turn: number, last: number, first: number): boolean
+		if turn < 0 then
+			return paths[last].curved == true and paths[first].curved == true
+		end
+		-- The path in the bend has none of the two sides; without one, a path that ends there decides.
+		local bend, bendRound, ends, endRound = false, false, false, false
+		for i, p in paths do
+			local reach = sizeOf(p.id) / 2 + AT
+			if not shapes[i] or math.abs(p.x - x) > 2 * reach or math.abs(p.z - z) > 2 * reach or math.round(p.y * 10) ~= math.round(paths[last].y * 10) then
+				continue
+			end
+			local dx, dz, c, s = x - p.x, z - p.z, math.cos(p.yaw), math.sin(p.yaw)
+			local lx, lz = math.abs(dx * c - dz * s), math.abs(dx * s + dz * c)
+			if lx > reach or lz > reach then
+				continue
+			elseif i == last or i == first then
+				if lx > reach - 2 * AT and lz > reach - 2 * AT then
+					ends, endRound = true, endRound or p.curved == true
+				end
+			elseif groupOf(i) == groupOf(last) and groupOf(i) == groupOf(first) then
+				bend, bendRound = true, bendRound or p.curved == true
+			end
+		end
+		if bend then
+			return bendRound
+		elseif ends then
+			return endRound
+		end
+		return paths[last].curved == true or paths[first].curved == true
+	end
+	-- How far a side goes from one of its ends along curved paths only.
+	local function reachOf(side: Side, fromEnd: boolean): number
+		local sum, bits = 0, side.bits
+		for n = 1, #bits do
+			local bit = bits[if fromEnd then #bits - n + 1 else n]
+			if not paths[bit.owner].curved then
+				break
+			end
+			sum += lengthOf(bit.line)
+		end
+		return sum
+	end
 	local turns: { Turn } = {}
 	for _, a in sides do
 		local b = a.to
@@ -241,14 +287,23 @@ function PathCurves.round(paths: { Record }, shapes: { [number]: Shape? }, group
 			end
 		end
 	end
+	for _, c in turns do
+		if not isRound(c.x, c.z, c.turn, c.a.bits[#c.a.bits].owner, c.b.bits[1].owner) then
+			c.want = 0
+		end
+	end
 	for _, side in sides do
 		local from, to = byStart[side], byEnd[side]
 		local all = (if from then from.want else 0) + (if to then to.want else 0)
 		local share = math.min(1, side.length / math.max(all, 1e-6))
+		-- A straight path keeps its sides, so that it fits a round one next to it.
 		side.cutFrom, side.cutTo = if from then from.want * share else 0, if to then to.want * share else 0
 	end
 	for _, c in turns do
 		c.size = math.min(c.a.cutTo, c.b.cutFrom)
+		if c.turn < 0 and c.size > 0 then
+			c.size = math.min(c.size, reachOf(c.a, true), reachOf(c.b, false))
+		end
 	end
 
 	local function square(i: number): Face

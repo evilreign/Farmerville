@@ -100,6 +100,7 @@ local TURN_GRID = 15 -- degrees: the smallest step
 local TURN_REPEAT = 0.15 -- seconds between two of those, for what only turns in steps
 
 local snapping = true -- kept when build mode closes
+local placingCurved = false -- too
 
 local BARN_STAYS = "The barn can't be moved."
 local HOME_RANGE = 260 -- studs from the middle of your plot
@@ -452,21 +453,38 @@ local function toggleGate(gate: boolean)
 	end
 end
 
--- Round corners and bends for all your paths, or straight ones again.
+-- The switch by the paths: are the ones you place from now on round?
 local function toggleCurves()
+	local s = session
+	if not s or s.practice then
+		return
+	end
+	placingCurved = not placingCurved
+	s.ui:setCurves(placingCurved)
+	notify(if placingCurved then "The path tiles you place now are curved." else "The path tiles you place now are straight.", "info")
+end
+
+local function isSelected(s: any, model: Model): boolean
+	return session == s and s.selected ~= nil and s.selected.model == model
+end
+
+-- Round corners and bends for one path on the farm, or straight ones again.
+local function curveTile(model: Model, on: boolean)
 	local s = session
 	if not s or s.busy or s.practice then
 		return
 	end
 	s.busy = true
-	local on = not State.current.curvedPaths
-	local result = call("SetCurvedPaths", { on = on })
+	local result = call("SetCurvedPath", { uid = model:GetAttribute("Uid"), on = on })
 	s.busy = false
-	if result.ok then
-		notify(if on then "Curved paths are on: your corners and bends are round now." else "Curved paths are off.", "success")
-		if session == s and s.mode == "select" then
-			deselect()
-		end
+	if not result.ok then
+		return
+	end
+	if on and not result.round then
+		notify("This tile is curved now. It has no corner here, so you'll see it at a bend or an end.", "info")
+	end
+	if isSelected(s, model) then
+		deselect()
 	end
 end
 
@@ -476,10 +494,6 @@ local beginPenMove: (Model) -> ()
 -- sure: the fences that the next press of "Store all" stores. stuck: "Pick up all" stands there
 -- instead, for animals that have to go first.
 local showActionBar: (Model, { sure: { Model }?, stuck: boolean? }?) -> ()
-
-local function isSelected(s: any, model: Model): boolean
-	return session == s and s.selected ~= nil and s.selected.model == model
-end
 
 -- "Store all": the first press asks the server which fences can go, shows them and asks, the
 -- second one stores them. Those that still have to hold an animal stay.
@@ -600,7 +614,10 @@ showActionBar = function(model: Model, asked: { sure: { Model }?, stuck: boolean
 		end
 	end
 	if not s.practice and PathLayers.isPath(model:GetAttribute("ItemId") or "") then
-		table.insert(buttons, { text = if State.current.curvedPaths then "Straight" else "Curved", key = "X", icon = icons.Path, emoji = "〰️", fn = toggleCurves })
+		local curved = model:GetAttribute("Curved") == true
+		table.insert(buttons, { text = if curved then "Straight" else "Curved", key = "X", icon = icons.Path, emoji = "〰️", fn = function()
+			curveTile(model, not curved)
+		end })
 	end
 	if isFence then
 		local isGate = model:GetAttribute("Gate") ~= nil
@@ -1134,7 +1151,7 @@ local function confirm()
 		end
 		s.busy = true
 		local cf = s.lastCF
-		local result = call("Place", { itemId = itemId, cframe = cf })
+		local result = call("Place", { itemId = itemId, cframe = cf, curved = placingCurved and PathLayers.isPath(itemId) or nil })
 		s.busy = false
 		if result.ok then
 			pcall(sparkleAt, cf.Position)
@@ -1570,6 +1587,7 @@ function BuildMode.enter(itemId: string?)
 		end,
 		onPickItem = pickItem,
 		snap = snapping,
+		curves = placingCurved,
 		touch = s.touchMode,
 		pad = s.padMode,
 		inventory = function()
