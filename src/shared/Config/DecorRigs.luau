@@ -10,6 +10,7 @@
 --   awake   the clip that plays while somebody stands on it
 --   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)
 --   shines  parts whose picture shines (EmissiveStrength): { asleep, lit by the marker Light <part> }
+--   seat    { part, the top of its board from where the part turns }: players can sit there
 export type Rig = {
 	height: number,
 	sink: number?,
@@ -21,6 +22,7 @@ export type Rig = {
 	awake: string?,
 	hides: { string }?,
 	shines: { [string]: { number } }?,
+	seat: { any }?,
 }
 
 return {
@@ -203,17 +205,18 @@ return {
 		},
 	},
 	deco_golden_maple = {
-		height = 21.468,
+		height = 25.847,
 		idle = "Garden_Maple_Idle",
 		hides = { "MapleLeafA", "MapleLeafB", "MapleLeafC", "MapleLeafD", "MapleLeafE", "MapleLeafF" },
+		seat = { "MapleSwing", Vector3.new(0, -10, 0) },
 		joints = {
-			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-5.334, 9.4, -1.192) },
-			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-4.334, 11.5, -4.992) },
-			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(4.866, 12, -3.592) },
-			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.066, 11, -6.192) },
-			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-6.134, 12.4, 1.808) },
-			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.466, 11.6, 2.608) },
-			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.534, 11.8, 5.608) },
+			{ "MapleSwing", "HumanoidRootPart", Vector3.new(-6, 12.5, -1.2) },
+			{ "MapleLeafA", "HumanoidRootPart", Vector3.new(-3.4, 15, -5.2) },
+			{ "MapleLeafB", "HumanoidRootPart", Vector3.new(5.2, 15.4, -4) },
+			{ "MapleLeafC", "HumanoidRootPart", Vector3.new(1.4, 15.2, -6.2) },
+			{ "MapleLeafD", "HumanoidRootPart", Vector3.new(-5.8, 15.6, 2.6) },
+			{ "MapleLeafE", "HumanoidRootPart", Vector3.new(5.6, 15, 3) },
+			{ "MapleLeafF", "HumanoidRootPart", Vector3.new(-1.6, 15.2, 5.6) },
 		},
 	},
 	deco_greenhouse = {
@@ -503,6 +506,9 @@ return {
 			{ "FlyCL", "FlyC", Vector3.new(-2, 2, -0.695) },
 			{ "FlyCR", "FlyC", Vector3.new(-2, 2, -0.695) },
 		},
+	},
+	land_grass_mound = {
+		height = 2.924,
 	},
 	land_gravel_yard = {
 		height = 0.705,
