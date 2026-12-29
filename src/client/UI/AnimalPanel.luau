@@ -72,6 +72,16 @@ function AnimalPanel.hide()
 	end
 end
 
+-- The bar under a row's text. Returns the part of it that fills up.
+local function bar(row: Instance, color: Color3): Frame
+	local track = C.frame({ Name = "Track", Position = UDim2.fromOffset(2, 24), Size = UDim2.new(1, -4, 0, 13), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = row })
+	Theme.corner(track, 999)
+	Theme.stroke(track, Colors.woodEdge, 2, 0)
+	local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), Parent = track })
+	Theme.corner(fill, 999)
+	return fill
+end
+
 -- "Hunger   82 / 100   -20 per hour" over a bar.
 local function meter(parent: Instance, name: string, color: Color3, order: number)
 	local row = C.frame({ Name = name, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order, Parent = parent })
@@ -89,11 +99,7 @@ local function meter(parent: Instance, name: string, color: Color3, order: numbe
 		Size = UDim2.new(0.85, 0, 0, 22),
 		Parent = row,
 	})
-	local track = C.frame({ Name = "Track", Position = UDim2.fromOffset(2, 24), Size = UDim2.new(1, -4, 0, 13), BackgroundTransparency = 0, BackgroundColor3 = Colors.paperInset, Parent = row })
-	Theme.corner(track, 999)
-	Theme.stroke(track, Colors.woodEdge, 2, 0)
-	local fill = C.frame({ Name = "Fill", BackgroundTransparency = 0, BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), Parent = track })
-	Theme.corner(fill, 999)
+	local fill = bar(row, color)
 	return function(amount: number, full: number, perHour: number)
 		local share = if full > 0 then math.clamp(amount / full, 0, 1) else 0
 		fill.Size = UDim2.fromScale(share, 1)
@@ -183,8 +189,9 @@ function AnimalPanel.show(model: Model)
 	local setFood = meter(body, "Hunger", Colors.gold, 2)
 	local setWater = meter(body, "Thirst", Colors.sky, 3)
 
-	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 4, Visible = info.product ~= nil, Parent = body })
-	C.label({ Text = product .. " in", FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -70, 1, 0), Parent = harvest })
+	-- How far its item has grown, over a bar that is full when it can be collected.
+	local harvest = C.frame({ Name = "Harvest", Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 4, Visible = info.product ~= nil, Parent = body })
+	C.label({ Text = product .. " in", FontFace = Fonts.western, TextSize = 16, TextColor3 = Colors.woodText, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -70, 0, 22), Parent = harvest })
 	local harvestText = C.label({
 		Name = "Time",
 		Text = "",
@@ -194,9 +201,10 @@ function AnimalPanel.show(model: Model)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.6, 0, 1, 0),
+		Size = UDim2.new(0.6, 0, 0, 22),
 		Parent = harvest,
 	})
+	local harvestFill = bar(harvest, Colors.leaf)
 	local status = C.label({
 		Name = "Status",
 		Text = "",
@@ -338,8 +346,11 @@ function AnimalPanel.show(model: Model)
 		setFood(math.max(0, attr(model, "Food") - foodRate * since / 3600), info.maxFood, foodRate)
 		setWater(math.max(0, attr(model, "Water") - waterRate * since / 3600), info.maxWater, waterRate)
 		local water, food = attr(model, "Water"), attr(model, "Food")
-		local growth = (info.growSeconds - attr(model, "Grow")) / AnimalInfo.growthPace(water, food)
-		local left = DayCycle.growTime(growth, DayCycle.now() - since) - since
+		local pace, synced = AnimalInfo.growthPace(water, food), DayCycle.now() - since
+		local left = DayCycle.growTime((info.growSeconds - attr(model, "Grow")) / pace, synced) - since
+		-- By how much has grown, not by the time left: that jumps when the pace changes.
+		local grown = attr(model, "Grow") + DayCycle.grown(since, synced) * pace
+		harvestFill.Size = UDim2.fromScale(if left <= 0 then 1 else math.clamp(grown / info.growSeconds, 0, 1), 1)
 		harvestText.Text = if left <= 0 then "Ready!" else Util.clock(left)
 		collectButton.Visible = Harvest.isReady(model)
 		local leashed = model:GetAttribute("Leashed") == true
