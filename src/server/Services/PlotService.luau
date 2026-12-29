@@ -44,6 +44,7 @@ local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local TravelService = require(script.Parent.TravelService)
+local RideService = require(script.Parent.RideService)
 local PlotSign = require(script.Parent.Parent.World.PlotSign)
 
 local PlotService = {}
@@ -1149,10 +1150,25 @@ local function moveCharacter(player: any, cf: CFrame): boolean
 	if typeof(character) ~= "Instance" or not character:IsA("Model") then
 		return false
 	end
-	TravelService.leaving(player, Worlds.HOME) -- every spot below is in the farm world
 	local groundPoint = cf.Position - Vector3.new(0, 3, 0)
+	-- Within the farm world a rider stays on, so TravelService.onTeleport, which ends the ride, isn't
+	-- told. Animals can't leave it, so from elsewhere nobody rides.
+	if TravelService.worldOf(player) == Worlds.HOME and RideService.travel(player, cf.Rotation + groundPoint) then
+		return true
+	end
+	TravelService.leaving(player, Worlds.HOME) -- every spot below is in the farm world
 	character:PivotTo(Ground.characterCFrame(character, groundPoint, cf.LookVector))
 	return true
+end
+
+-- TravelService.loadAhead, also for who sits behind this player on their animal.
+local function loadAhead(player: any, position: Vector3): (boolean, string?)
+	for _, guest in RideService.guestsOf(player) do
+		task.spawn(pcall, function()
+			(guest :: any):RequestStreamAroundAsync(position, TravelService.STREAM_TIMEOUT)
+		end)
+	end
+	return TravelService.loadAhead(player, position)
 end
 
 local function moveCharacterHome(player: any)
@@ -1933,7 +1949,7 @@ Net.register("TeleportHome", function(player)
 	if why then
 		return Net.fail(why)
 	end
-	local ok, message = TravelService.loadAhead(player, frontSpawnCFrame(state).Position)
+	local ok, message = loadAhead(player, frontSpawnCFrame(state).Position)
 	if not ok then
 		return Net.fail(message :: string)
 	end
@@ -2026,7 +2042,7 @@ Net.register("TeleportToShop", function(player, payload)
 	if why then
 		return Net.fail(why)
 	end
-	local ok, message = TravelService.loadAhead(player, cf.Position)
+	local ok, message = loadAhead(player, cf.Position)
 	if not ok then
 		return Net.fail(message :: string)
 	end

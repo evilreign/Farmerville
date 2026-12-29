@@ -7,6 +7,11 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
 local World = {}
+-- Lune's own CFrame.lookAt looks the other way.
+local CFrame = setmetatable({ lookAt = function(at: any, to: any): any
+	local way = to - at
+	return roblox.CFrame.new(at) * roblox.CFrame.Angles(0, math.atan2(-way.X, -way.Z), 0)
+end }, { __index = roblox.CFrame })
 World.vector = roblox.Vector3.new
 
 -------------------------------------------------------------------------------
@@ -378,7 +383,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 					Random = random,
 					Vector2 = roblox.Vector2,
 					Vector3 = roblox.Vector3,
-					CFrame = roblox.CFrame,
+					CFrame = CFrame,
 					Color3 = roblox.Color3,
 					ColorSequence = roblox.ColorSequence,
 					ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
@@ -535,6 +540,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 	server.PlayerData = PlayerData
 	server.LeadService = run("src/server/Services/LeadService")
 	server.FarmAnimalService = run("src/server/Services/FarmAnimalService")
+	server.RideService = run("src/server/Services/RideService")
 	server.TravelService = run("src/server/Services/TravelService")
 	server.Animals = Animals
 	server.portal = run("src/shared/Config/World1Layout").ARRIVAL_CFRAME
