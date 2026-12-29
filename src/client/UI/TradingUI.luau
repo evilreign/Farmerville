@@ -15,7 +15,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Finishes = require(Shared.Config.Finishes)
 local Goods = require(Shared.Config.Goods)
 local Orders = require(Shared.Config.Orders)
-local Worlds = require(Shared.Config.Worlds)
+local UIArt = require(Shared.Config.UIArt)
 local Good = require(Shared.Models.Good)
 
 local Theme = require(script.Parent.Theme)
@@ -67,7 +67,7 @@ local UPRIGHT_NOTE: Note = { columns = 2, row = 274, top = 46, line = 40, buyer 
 
 local function layoutFor(room: Vector2): Layout
 	if room.X < 960 then
-		return { id = "upright", size = Vector2.new(720, 1240), upright = true, tight = false, shelfScrolls = room.Y < 800, header = 258, shelf = 204, note = UPRIGHT_NOTE }
+		return { id = "upright", size = Vector2.new(720, 1240), upright = true, tight = false, shelfScrolls = room.Y < 800, header = 204, shelf = 286, note = UPRIGHT_NOTE }
 	end
 	local tight = room.X < 1130
 	local low = room.Y < 500
@@ -438,8 +438,8 @@ local function confirmFillAll(win: any, board: Frame, onDone: () -> ())
 		end)
 		heading.Text = string.format("Fill %s?", plural(#fills, "order"))
 		warning.Text = if #keys > 0
-			then "Warning: this uses your best special items (Big, Huge, Gigantic, Gold and Diamond) to get the highest payout. You'll hand in:"
-			else "This gets you the highest payout. It won't use any special items."
+			then "Careful, partner! This uses your best special items (Big, Huge, Gigantic, Gold and Diamond) to earn the most coins. You'll hand in:"
+			else "This earns you the most coins. It won't use any special items."
 		warning.TextColor3 = if #keys > 0 then Colors.woodBad else Colors.woodTextDim
 		limit.MaxSize = Vector2.new(620, if #keys > 0 then 440 else 210)
 		list.Visible = #keys > 0
@@ -668,40 +668,12 @@ local function bestOrder(list: { Orders.Order }): number
 	return best
 end
 
--- The worlds whose animals the one board covers. A world without orders yet is locked, and so is one
--- this player hasn't found the way to.
-local function worldTabs(board: Frame, layout: Layout)
-	local position = if layout.upright then UDim2.fromOffset(34, 126) elseif layout.tight then UDim2.fromOffset(184, 14) else UDim2.fromOffset(if State.current.adminPanel then 234 else 276, 14)
-	local gap, letter = if layout.tight then 4 else 6, if layout.tight then 8.4 else 9 -- letter: room for one, in pixels
-	local row = C.frame({ Name = "Worlds", Position = position, Size = UDim2.fromOffset(406, 46), ZIndex = 2, Parent = board })
-	Theme.list(row, Enum.FillDirection.Horizontal, gap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	for _, world in Worlds.LIST do
-		if world.id == Worlds.HOME then
-			continue
-		end
-		local ready = table.find(Orders.WORLDS, world.id) ~= nil and (not world.unlock or State.current.unlocks[world.unlock] == true)
-		local _, api = C.button({
-			Name = "World" .. world.id,
-			text = if ready then world.name else world.name .. "\nlocked",
-			style = if ready then "woodOn" else "wood",
-			font = Fonts.western,
-			textSize = if layout.tight then 14 else 15,
-			Size = UDim2.fromOffset(math.max(76, math.ceil(#world.name * letter) + 5), 46), -- fits a longer name in Worlds.luau,
-			LayoutOrder = world.id,
-			ZIndex = 2,
-			Parent = row,
-			onClick = function() end, -- there is only one board so far
-		})
-		api.setEnabled(ready)
-	end
-end
-
 -- The rule about bigger items, and gold and diamond ones once those are in the
 -- game or the player's bag, across the board above the notes.
 local function biggerBanner(board: Frame, layout: Layout)
 	-- Upright the rule stands above the sizes.
 	local upright = layout.upright
-	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(if upright then 24 else 34, if upright then 180 else 64), Size = UDim2.new(1, if upright then -48 else -68, 0, if upright then 70 else 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
+	local banner = C.frame({ Name = "BiggerBanner", Position = UDim2.fromOffset(if upright then 24 else 34, if upright then 126 else 64), Size = UDim2.new(1, if upright then -48 else -68, 0, if upright then 70 else 38), BackgroundTransparency = 0, BackgroundColor3 = Colors.woodEdge, ZIndex = 2, Parent = board })
 	Theme.corner(banner, 10)
 	local tags = banner
 	if upright then
@@ -757,23 +729,35 @@ local function ownedGoods(): { string }
 	return keys
 end
 
--- The shelf under the board: pick an item you own and advertise it.
+-- The shelf under the board: pick an item you own and advertise it. There are two places for one, each
+-- with its own button; the second is locked until the player has been in World 2.
+type Place = {
+	frame: TextButton,
+	stroke: UIStroke,
+	empty: TextLabel,
+	lock: Frame,
+	go: any, -- the button's api
+	chosen: string?, -- a key; Hank advertises its good, whatever the size or finish
+	pictureKey: string?,
+	picture: ViewportFrame?,
+	sending: boolean,
+}
+local function shownAt(slot: number): string?
+	local orders = State.current.orders
+	return if slot == 1 then orders.shown else orders.shown2
+end
+
 local function advertiseShelf(win: any, parent: Instance, position: UDim2, size: UDim2, upright: boolean): () -> ()
-	-- Upright the slot comes first, with the words beside it and the items and button below.
+	-- Upright the words come first, with the two places below them and the items at the bottom.
 	local shelf = paper({ Name = "Advertise", Position = position, Size = size, Parent = parent })
-	C.label({ Name = "Heading", Text = "Advertise an item", FontFace = Fonts.western, TextSize = if upright then 24 else 20, TextColor3 = Colors.woodText, TextWrapped = false, Position = UDim2.fromOffset(if upright then 118 else 16, 10), Size = UDim2.fromOffset(260, if upright then 30 else 26), Parent = shelf })
-	local hint = C.label({ Name = "Hint", FontFace = Fonts.bodyBold, TextSize = if upright then 18 else 15, TextColor3 = Colors.woodTextDim, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(if upright then 118 else 16, if upright then 42 else 38), Size = if upright then UDim2.new(1, -134, 0, 64) else UDim2.fromOffset(270, 72), Parent = shelf })
+	C.label({ Name = "Heading", Text = "Advertise an item", FontFace = Fonts.western, TextSize = if upright then 24 else 20, TextColor3 = Colors.woodText, TextWrapped = false, Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(260, if upright then 30 else 26), Parent = shelf })
+	local hint = C.label({ Name = "Hint", FontFace = Fonts.bodyBold, TextSize = if upright then 18 else 15, TextColor3 = Colors.woodTextDim, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, if upright then 40 else 38), Size = if upright then UDim2.new(1, -32, 0, 46) else UDim2.fromOffset(270, 72), Parent = shelf })
 
-	local slot = C.frame({ Name = "Slot", Position = UDim2.fromOffset(if upright then 16 else 300, 14), Size = UDim2.fromOffset(88, 88), BackgroundTransparency = 0, BackgroundColor3 = rgb(222, 198, 152), Parent = shelf })
-	Theme.corner(slot, 12)
-	Theme.stroke(slot, Colors.woodEdge, 2.5, 0)
-	local slotText = centred({ Name = "Empty", Text = "Pick an item", FontFace = Fonts.bodyBold, TextSize = 15, TextColor3 = Colors.woodTextDim, Size = UDim2.fromScale(1, 1), Parent = slot })
-
-	local left, top = if upright then 12 else 402, if upright then 110 else 14
+	local left, top = if upright then 12 else 730, if upright then 192 else 14
 	local list = C.scroll({
 		Name = "Owned",
 		Position = UDim2.fromOffset(left, top),
-		Size = UDim2.new(1, -left - 190, 0, 88),
+		Size = UDim2.new(1, -left - 12, 0, 88),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
@@ -782,47 +766,108 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 	})
 	Theme.padding(list, 4)
 	Theme.list(list, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
-	local none = C.label({ Name = "None", Text = "You have no items yet. Collect some from your animals first.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(left + 8, top), Size = UDim2.new(1, -left - 8 - 190, 0, 88), Parent = shelf })
+	local none = C.label({ Name = "None", Text = "You have no items yet. Collect some from your animals first.", FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodTextDim, Position = UDim2.fromOffset(left + 8, top), Size = UDim2.new(1, -left - 20, 0, 88), Parent = shelf })
 
-	local chosen: string? = State.current.orders.shown -- a key; Hank advertises its good, whatever the size or finish
-	local sending = false
+	local places: { Place } = {}
+	local active = 1 -- the place that a picked item goes to
 	local refresh: () -> ()
-	local _, go = C.button({
-		Name = "Go",
-		style = "woodOn",
-		font = Fonts.western,
-		textSize = 18,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0, top + 44),
-		Size = UDim2.fromOffset(160, 56),
-		Parent = shelf,
-		onClick = function()
-			local key = chosen
-			if sending or not key then
+	-- On to a place that has nothing advertised yet, if there is one.
+	local function moveOn()
+		for slot = 1, State.current.orders.slots do
+			if not shownAt(slot) then
+				active = slot
 				return
 			end
-			sending = true
-			refresh()
-			local result = Net.call("ShowGood", { key = key })
-			sending = false
+		end
+	end
+	moveOn()
+
+	local function advertise(slot: number)
+		local place = places[slot]
+		local key = place.chosen
+		if place.sending or not key then
+			return
+		end
+		place.sending = true
+		active = slot
+		refresh()
+		local result = Net.call("ShowGood", { key = key, slot = slot })
+		place.sending = false
+		if result.ok then
+			Notifications.show(string.format("Hank is advertising your %s. The next orders will ask for it.", Goods.label(idOf(key))), "success")
+		end
+		if not win.closed then
 			if result.ok then
-				Notifications.show(string.format("Hank is advertising your %s. The next orders will ask for it.", Goods.label(idOf(key))), "success")
+				moveOn()
 			end
-			if not win.closed then
+			refresh()
+		end
+	end
+
+	for slot = 1, 2 do
+		-- Half the shelf each upright, side by side after the words otherwise.
+		local x = if upright then UDim.new((slot - 1) / 2, if slot == 1 then 16 else 6) else UDim.new(0, if slot == 1 then 300 else 516)
+		local y = if upright then 94 else 14
+		local frame = C.make("TextButton", { Name = "Slot" .. slot, Text = "", AutoButtonColor = false, BorderSizePixel = 0, Position = UDim2.new(x, UDim.new(0, y)), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = rgb(222, 198, 152), Parent = shelf }) :: TextButton
+		Theme.corner(frame, 12)
+		local stroke = Theme.stroke(frame, Colors.woodEdge, 2.5, 0)
+		local empty = centred({ Name = "Empty", Text = "Pick an item", FontFace = Fonts.bodyBold, TextSize = 15, TextColor3 = Colors.woodTextDim, Size = UDim2.fromScale(1, 1), Parent = frame })
+		local lock = C.frame({ Name = "Lock", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = frame })
+		C.icon(lock, UIArt.Portal.Lock, "🔒", 44, 48)
+		local _, go = C.button({
+			Name = "Go" .. slot,
+			style = "woodOn",
+			font = Fonts.western,
+			textSize = if upright then 18 else 16,
+			Position = UDim2.new(x + UDim.new(0, 94), UDim.new(0, y + 16)),
+			Size = if upright then UDim2.new(0.5, -116, 0, 56) else UDim2.fromOffset(110, 56),
+			Parent = shelf,
+			onClick = function()
+				advertise(slot)
+			end,
+		})
+		places[slot] = { frame = frame, stroke = stroke, empty = empty, lock = lock, go = go, chosen = shownAt(slot), pictureKey = nil, picture = nil, sending = false }
+		frame.Activated:Connect(function()
+			if slot <= State.current.orders.slots then
+				active = slot
 				refresh()
 			end
-		end,
-	})
+		end)
+	end
+
+	-- An item that already is in the other place stays there.
+	local function pick(key: string)
+		local other = places[3 - active]
+		if other.chosen and idOf(other.chosen) == idOf(key) then
+			active = 3 - active
+		end
+		places[active].chosen = key
+		refresh()
+	end
 
 	local tiles: { [string]: { button: TextButton, api: any, count: TextLabel } } = {}
-	local slotKey: string? = nil
-	local slotPicture: ViewportFrame? = nil
 	function refresh()
-		local shown = State.current.orders.shown
+		local slots = State.current.orders.slots
 		local keys = ownedGoods()
 		local owned: { [string]: boolean } = {}
-		for i, key in keys do
+		for _, key in keys do
 			owned[key] = true
+		end
+		for slot, place in places do
+			local chosen = place.chosen
+			if chosen and not owned[chosen] then
+				-- Another one of the same good, or only its picture while Hank still advertises it.
+				local id = idOf(chosen)
+				place.chosen = if id == shownAt(slot) then id else nil
+				for _, key in keys do
+					if idOf(key) == id then
+						place.chosen = key
+						break
+					end
+				end
+			end
+		end
+		for i, key in keys do
 			local tile = tiles[key]
 			if not tile then
 				-- A special one has the inventory's badges beside its picture, and is as wide as they need.
@@ -834,8 +879,7 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 					Size = UDim2.fromOffset(if special then 160 else 72, 72),
 					Parent = list,
 					onClick = function()
-						chosen = key
-						refresh()
+						pick(key)
 					end,
 				})
 				picture(button, win, key, 60, { Position = UDim2.fromOffset(6, 2) })
@@ -853,7 +897,7 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 			end
 			tile.button.LayoutOrder = i
 			tile.count.Text = Util.compact(State.current.goods[key])
-			tile.api.setStyle(if key == chosen then "woodOn" else "wood")
+			tile.api.setStyle(if key == places[1].chosen or key == places[2].chosen then "woodOn" else "wood")
 		end
 		for key, tile in tiles do
 			if not owned[key] then
@@ -861,39 +905,43 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 				tiles[key] = nil
 			end
 		end
-		if chosen and not owned[chosen] then
-			-- Another one of the same good, or only its picture while Hank still advertises it.
-			local id = idOf(chosen)
-			chosen = if id == shown then id else nil
-			for _, key in keys do
-				if idOf(key) == id then
-					chosen = key
-					break
+		none.Visible = #keys == 0
+
+		for slot, place in places do
+			local chosen = place.chosen
+			local open = slot <= slots
+			local advertised = chosen ~= nil and idOf(chosen) == shownAt(slot)
+			if chosen ~= place.pictureKey then
+				place.pictureKey = chosen
+				if place.picture then
+					place.picture:Destroy()
+					place.picture = nil
+				end
+				if chosen then
+					place.picture = picture(place.frame, win, chosen, 80, { Position = UDim2.fromOffset(4, 4), spin = true })
 				end
 			end
+			place.empty.Visible = open and chosen == nil
+			place.lock.Visible = not open
+			-- With two places, the one that the next item goes to stands out.
+			local on = slots > 1 and slot == active
+			place.stroke.Color = if on then GOLD_BOTTOM else Colors.woodEdge
+			place.stroke.Thickness = if on then 4 else 2.5
+			place.go.setText(if not open then "Unlocks in World 2" elseif place.sending then "..." elseif advertised then "Advertised!" else "Advertise")
+			place.go.setEnabled(open and chosen ~= nil and not advertised and not place.sending)
 		end
+
+		local chosen = places[active].chosen
 		local id = if chosen then idOf(chosen) else nil
-		local advertised = id ~= nil and id == shown
-		none.Visible = #keys == 0
-		if chosen ~= slotKey then
-			slotKey = chosen
-			if slotPicture then
-				slotPicture:Destroy()
-				slotPicture = nil
-			end
-			if chosen then
-				slotPicture = picture(slot, win, chosen, 80, { Position = UDim2.fromOffset(4, 4), spin = true })
-			end
-		end
-		slotText.Visible = chosen == nil
+		local shown, shown2 = shownAt(1), shownAt(2)
 		local times = if chosen then Orders.multiplier({ chosen }) else 1
-		hint.Text = if advertised
-			then string.format("Hank is telling everyone about your %s!", Goods.label(id :: string))
+		hint.Text = if shown and shown2
+			then string.format("Hank is advertising your %s and %s! Many of those orders will ask for both.", Goods.label(shown), Goods.label(shown2))
+			elseif id and id == shownAt(active) then string.format("Hank is telling everyone about your %s!", Goods.label(id))
 			elseif chosen and times > 1 then string.format("At least %d of the next orders will ask for %s. Your %s one fits, for %s the pay.", Orders.SHOWN_MIN, Goods.label(id :: string), modifierText(chosen), timesText(times))
 			elseif chosen then string.format("At least %d of the next orders will ask for %s. You keep the item.", Orders.SHOWN_MIN, Goods.label(chosen))
+			elseif slots > 1 and (shown or shown2) then "Pick a second item. Many of the orders for your two items will ask for both."
 			else string.format("At least %d of the next orders will ask for it. You keep the item.", Orders.SHOWN_MIN)
-		go.setText(if sending then "..." elseif advertised then "Advertised!" else "Advertise")
-		go.setEnabled(chosen ~= nil and not advertised and not sending)
 	end
 	refresh()
 	return refresh
@@ -907,7 +955,7 @@ function TradingUI.openOrders(anchor: BasePart?)
 		width = layout.size.X,
 		height = layout.size.Y,
 		build = function(win)
-			local board = woodenWindow(win, "Order Board")
+			local board = woodenWindow(win, "Orders")
 			stayNear(win, anchor)
 			-- Turning the phone needs the other layout.
 			win.maid:give(win.holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -918,7 +966,6 @@ function TradingUI.openOrders(anchor: BasePart?)
 			if layout.tight then
 				(board:FindFirstChild("Title") :: TextLabel).TextSize = 24
 			end
-			worldTabs(board, layout)
 			biggerBanner(board, layout)
 			local clock = C.woodPill("", { Name = "Clock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -86, 0, 22), textSize = 17, ZIndex = 2, Parent = board })
 			local clockText = clock:FindFirstChild("Text") :: TextLabel
@@ -1057,7 +1104,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					sell("SellHeldGood", { key = key })
 				end
 			end)
-			local setAll, allApi = choice(column, 3, "wood", function()
+			local setAll, allApi = choice(column, 3, "woodOff", function()
 				if confirming then
 					sell("SellAllGoods", { confirmed = true })
 				else
@@ -1065,7 +1112,7 @@ function TradingUI.openMenu(anchor: BasePart?)
 					refresh()
 				end
 			end)
-			local setAnimals, animalsApi = choice(column, 4, "wood", function()
+			local setAnimals, animalsApi = choice(column, 4, "woodOff", function()
 				SellAnimals.open(anchor, function()
 					TradingUI.openMenu(anchor)
 				end)
@@ -1082,20 +1129,19 @@ function TradingUI.openMenu(anchor: BasePart?)
 				heldApi.button.Visible = not confirming
 				animalsApi.button.Visible = not confirming
 				animalsApi.setEnabled(animals > 0 and not sending)
-				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "You have no animals to sell")
+				setAnimals("Sell animals", if animals > 0 then "Choose which ones to let go" else "No animals in your inventory")
 				ordersApi.setEnabled(not sending)
 				heldApi.setEnabled(key ~= nil and not sending)
 				allApi.setEnabled(count > 0 and not sending)
-				allApi.setStyle(if confirming then "woodOff" else "wood")
 				if confirming then
 					words.Text = if ready > 0
-						then string.format("Sure about that? You could fill %s with these, and orders pay a lot more.", plural(ready, "order"))
-						else "Sure about that? Orders pay two to three times as much, if you can wait for the right one."
+						then string.format("You sure, partner? You could fill %s with these, and orders pay a lot more.", plural(ready, "order"))
+						else "You sure, partner? Orders pay two to three times as much, if you can wait for the right one."
 					setOrders("Not yet", "Keep my items")
 					setAll("Yes, sell it all", string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))))
 				else
-					words.Text = "Howdy! Orders pay best, but I'll buy anything your animals give."
-					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "2 to 3x payout")
+					words.Text = "Howdy, partner! Orders pay best, but I'll buy anything your animals make."
+					setOrders("See the orders", if ready > 0 then string.format("You can fill %s right now", plural(ready, "order")) else "2 to 3 times the coins")
 					setHeld("Sell what's in my hand", if key then string.format("%s for %s coins", Goods.label(key), Util.commas(paid(Orders.price(key)))) else "Take an item from your inventory first")
 					setAll("Sell everything", if count > 0 then string.format("%s for %s coins", plural(count, "item"), Util.commas(paid(value))) else "You have no items yet")
 				end
@@ -1110,38 +1156,46 @@ function TradingUI.openMenu(anchor: BasePart?)
 end
 
 ---------------------------------------------------------------------------
--- The show stand: your own advertised item turns on Hank's cushion. Every
--- player sees their own.
+-- The show stand: your own advertised item turns on Hank's cushion, or two of
+-- them side by side. Every player sees their own.
 ---------------------------------------------------------------------------
-local standKey: string? = nil
-local standModels: { [BasePart]: Model } = {}
+local standKeys: { string } = {}
+local standModels: { [BasePart]: { Model } } = {}
+
+local function clearStand(spot: BasePart)
+	for _, model in standModels[spot] or {} do
+		model:Destroy()
+	end
+	standModels[spot] = nil
+end
 
 local function dressStand(spot: BasePart)
-	local old = standModels[spot]
-	if old then
-		old:Destroy()
-		standModels[spot] = nil
-	end
-	if not standKey or not spot:IsDescendantOf(workspace) then
+	clearStand(spot)
+	if #standKeys == 0 or not spot:IsDescendantOf(workspace) then
 		return
 	end
-	local model = Good.build(standKey)
-	local _, size = model:GetBoundingBox()
-	model:ScaleTo(model:GetScale() * math.min(1, 2.6 / math.max(size.X, size.Z)))
-	model:PivotTo(spot.CFrame)
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
+	local room = if #standKeys > 1 then 1.4 else 2.6 -- studs for each
+	local models = {}
+	for i, key in standKeys do
+		local model = Good.build(key)
+		local _, size = model:GetBoundingBox()
+		model:ScaleTo(model:GetScale() * math.min(1, room / math.max(size.X, size.Z)))
+		model:PivotTo(spot.CFrame * CFrame.new((i - (#standKeys + 1) / 2) * 1.5, 0, 0))
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
 		end
+		model:SetAttribute("SpinAxis", Vector3.yAxis)
+		model:SetAttribute("SpinSpeed", 40)
+		model:AddTag("FV_Spin") -- turned by Animator.luau
+		model.Parent = workspace
+		models[i] = model
 	end
-	model:SetAttribute("SpinAxis", Vector3.yAxis)
-	model:SetAttribute("SpinSpeed", 40)
-	model:AddTag("FV_Spin") -- turned by Animator.luau
-	model.Parent = workspace
-	standModels[spot] = model
+	standModels[spot] = models
 end
 
 function TradingUI.start(player: Player)
@@ -1158,8 +1212,9 @@ function TradingUI.start(player: Player)
 		end
 	end)
 	State.Changed:Connect(function()
-		if State.current.orders.shown ~= standKey then
-			standKey = State.current.orders.shown
+		local keys = Orders.shownIn(State.current.orders)
+		if keys[1] ~= standKeys[1] or keys[2] ~= standKeys[2] then
+			standKeys = keys
 			for _, spot in CollectionService:GetTagged("FV_ShowSpot") do
 				dressStand(spot :: BasePart)
 			end
@@ -1169,11 +1224,7 @@ function TradingUI.start(player: Player)
 		dressStand(spot :: BasePart)
 	end)
 	CollectionService:GetInstanceRemovedSignal("FV_ShowSpot"):Connect(function(spot)
-		local model = standModels[spot :: BasePart]
-		if model then
-			model:Destroy()
-			standModels[spot :: BasePart] = nil
-		end
+		clearStand(spot :: BasePart)
 	end)
 end
 

@@ -170,6 +170,64 @@ pools.bag[pools.animals[1]] = 60
 local pile = play(pools)
 check(pile.most <= Orders.SAME_MAX, string.format("60 of one item: %.1f orders ready", pile.ready))
 
+-- One item advertised, or two: each gets its orders, and most of those are for both at once.
+for _, zones in { 1, 5 } do
+	pools = poolsFor(zones, function(_, i)
+		return i <= 2
+	end)
+	local a, b = pools.animals[#pools.animals - 1], pools.animals[#pools.animals]
+	for _, shown in { { a }, { a, b } } do
+		pools.shown = shown
+		local both, single, least, most, valid = 0, 0, math.huge, 0, true
+		local sizes = { 0, 0, 0 }
+		for _ = 1, BOARDS do
+			local list = Orders.generate(rng, pools)
+			local asked = { [a] = 0, [b] = 0 }
+			for _, order in list do
+				local has, count = {}, 0
+				for _, item in order.items do
+					has[item.key] = true
+					count += item.count
+				end
+				sizes[count] += 1 / BOARDS
+				for id in asked do
+					asked[id] += if has[id] then 1 else 0
+				end
+				both += if has[a] and has[b] then 1 else 0
+				single += if has[a] ~= has[b] then 1 else 0
+			end
+			for _, id in shown do
+				least = math.min(least, asked[id])
+				most = math.max(most, asked[id])
+			end
+			valid = valid and #list == Orders.COUNT
+		end
+		check(valid and least >= Orders.SHOWN_MIN and (zones == 1 or most <= Orders.SAME_MAX) and math.abs(sizes[1] - 4) < 0.6, string.format("%d zones, %d advertised: each in %d to %d orders, %.1f of one item", zones, #shown, least, most, sizes[1]))
+		if #shown == 2 then
+			check(both / BOARDS > 2.2, string.format("%d zones: %.1f orders for both, %.1f for one of them", zones, both / BOARDS, single / BOARDS))
+		end
+	end
+end
+-- The chance itself, without the orders that ask for one of them by accident.
+do
+	local source = fs.readFile("src/shared/Config/Orders.luau")
+	local plan = luau.load((string.match(source, "\nlocal function shownOrders%(.-\nend\n") :: string) .. "return shownOrders", { debugName = "shownOrders", environment = { Orders = Orders } })()
+	local both, all, ok = 0, 0, true
+	for _ = 1, 20000 do
+		local orders, first = plan(rng, { "a", "b" }), true
+		for _, order in orders do
+			if first then -- before either has all it can take
+				all += 1
+				both += if #order == 2 then 1 else 0
+				first = false
+			end
+		end
+		ok = ok and #orders >= 3 and #orders <= 8
+	end
+	check(ok and math.abs(both / all - 0.75) < 0.015, string.format("an order for two advertised items asks for both %.1f%% of the time", both / all * 100))
+	check(#plan(rng, {}) == 0, "nothing advertised, nothing planned")
+end
+
 -- A board is saved and read back whole, however much World 2's last items pay. One that isn't would
 -- give a new board to whoever leaves and comes back.
 local dearest = Goods.forSpecies("Brachiosaurus").id

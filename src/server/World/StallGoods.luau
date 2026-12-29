@@ -128,9 +128,10 @@ end
 
 -- The nine feeds in the middle, the six troughs above and below.
 layouts.feed = function(add)
-	local across = { 5.4, 4.3, 3.2, 2.1, 0, -2.1, -3.2, -4.3, -5.4 }
+	-- Five on one side and four on the other: the shopkeeper's hat hides the middle.
+	local across = { 5.75, 4.81, 3.87, 2.93, 1.99, -2.6, -3.65, -4.7, -5.75 }
 	for i, bag in Feed.BAGS do
-		add({ kind = "item", id = bag.id, at = shelf(2, across[i]), box = room(1.02) })
+		add({ kind = "item", id = bag.id, at = shelf(2, across[i]), box = room(0.92) })
 	end
 	for i, trough in Feed.TROUGHS do
 		local at = if i <= 2 then shelf(1, if i == 1 then 3.6 else -3.6) else shelf(3, 4.8 - (i - 3) * 3.2)

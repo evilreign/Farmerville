@@ -46,6 +46,7 @@ end
 function fakeTask.delay(s, f)
 	table.insert(sleeping, { at = clock + s, co = coroutine.create(f) })
 end
+local steps: { [string]: () -> () } = {} -- what is bound to every frame
 local function step()
 	clock += FRAME
 	local due, rest = {}, {}
@@ -55,6 +56,9 @@ local function step()
 	sleeping = rest
 	for _, s in due do
 		resume(s.co, FRAME)
+	end
+	for _, draw in table.clone(steps) do
+		resume(coroutine.create(draw), FRAME)
 	end
 end
 local function runFor(seconds: number)
@@ -138,6 +142,23 @@ local function signal()
 	}
 end
 local screen = Instance.new("Folder")
+local world = Instance.new("Workspace")
+local eye = Instance.new("Camera")
+eye.ViewportSize = roblox.Vector2.new(1280, 760)
+eye.FieldOfView = 70
+eye.CFrame = CFrame.new(5000, 20, -300) * CFrame.Angles(0, 2, 0) * CFrame.Angles(-0.2, 0, 0)
+local moves = 0
+local fakeWorld = setmetatable({ CurrentCamera = eye, world = world }, {
+	__index = {
+		BulkMoveTo = function(_, parts, places)
+			moves += 1
+			assert(#parts == #places, "as many places as parts")
+			for i, part in parts do
+				part.CFrame = places[i]
+			end
+		end,
+	},
+})
 local storage = Instance.new("Folder")
 local soundService = Instance.new("Folder")
 local loading = 0.2
@@ -149,7 +170,18 @@ local services = {
 			fakeTask.wait(loading)
 		end,
 	},
-	RunService = { RenderStepped = signal(), Heartbeat = signal() },
+	RunService = {
+		RenderStepped = signal(),
+		Heartbeat = signal(),
+		BindToRenderStep = function(_, name, _, draw)
+			assert(not steps[name], "bound twice")
+			steps[name] = draw
+		end,
+		UnbindFromRenderStep = function(_, name)
+			assert(steps[name], "not bound")
+			steps[name] = nil
+		end,
+	},
 	Debris = {
 		AddItem = function(_, item, seconds)
 			fakeTask.delay(seconds, function()
@@ -195,6 +227,7 @@ local Theme = {
 	end,
 }
 local C = {
+	currentScale = 1,
 	frame = function(props)
 		return make("Frame", props)
 	end,
@@ -204,7 +237,7 @@ local C = {
 	end,
 	glow = function(parent, _, props)
 		local holder = make("Frame", { Name = "Glow", Parent = parent })
-		for k, v in props do
+		for k, v in props or {} do
 			(holder :: any)[k] = v
 		end
 		make("Frame", { Parent = holder })
@@ -283,7 +316,7 @@ local env = {
 			return services[name]
 		end,
 	},
-	workspace = {},
+	workspace = fakeWorld,
 	task = fakeTask,
 	os = { clock = function()
 		return clock
@@ -296,6 +329,14 @@ local env = {
 for name, value in roblox do
 	env[name] = env[name] or value
 end
+-- Lune's own looks away from what it should look at.
+env.CFrame = setmetatable({
+	lookAt = function(from, to)
+		local z = (from - to).Unit
+		local x = Vector3.yAxis:Cross(z).Unit
+		return CFrame.fromMatrix(from, x, z:Cross(x), z)
+	end,
+}, { __index = CFrame })
 local function load(path: string)
 	if stubs[path] then
 		return stubs[path]
@@ -305,9 +346,10 @@ local function load(path: string)
 		own.require = function(at)
 			return load(at.path)
 		end
-		-- Two things Lune can't do itself: a pivot of one's own, and setting a reference to nil.
+		-- Three things Lune can't do itself: a pivot of one's own, setting a reference to nil, and our own workspace.
 		local source = string.gsub(fs.readFile(path .. ".luau"), "(%w+)%.WorldPivot = ([%w%.%(%)]+)", "%1:SetPivot(%2)")
 		source = string.gsub(source, "%w+%.PrimaryPart = nil", "")
+		source = string.gsub(source, "%.Parent = workspace%f[%s]", ".Parent = workspace.world")
 		loaded[path] = luau.load(source, { debugName = path, environment = own })()
 	end
 	return loaded[path]
@@ -353,12 +395,7 @@ end
 -- 2. The whole wheel
 ---------------------------------------------------------------------------
 local function viewOf()
-	for _, d in screen:GetDescendants() do
-		if d:IsA("ViewportFrame") then
-			return d
-		end
-	end
-	return nil
+	return world:FindFirstChild("FV_PrizeWheel")
 end
 local function postersOf(view)
 	local out = {}
@@ -377,12 +414,16 @@ local function mark(poster): string
 	end
 	return "?"
 end
+-- Where a part is as the camera sees it.
+local function seen(part)
+	return eye.CFrame:Inverse() * part.CFrame
+end
 local function frontOf(view)
-	local best, nearest = nil, -math.huge
+	local best, nearest = nil, math.huge
 	for _, poster in postersOf(view) do
-		local z = pivotOf(poster).Position.Z
-		if z > nearest then
-			best, nearest = poster, z
+		local far = seen(poster.Sheet).Position.Magnitude
+		if far < nearest then
+			best, nearest = poster, far
 		end
 	end
 	return best
@@ -459,6 +500,38 @@ check("a picture that never loads holds it up 2 seconds", math.abs(spinOnce("cow
 runFor(3)
 loading = 0.2
 check("nothing left on the screen", #screen:GetChildren() == 0, #screen:GetChildren())
+check("nothing left in the world", #world:GetChildren() == 0 and next(steps) == nil, #world:GetChildren())
+
+-- However the camera moves and whatever the screen, the front poster is as big in the UI
+-- and in the same spot. (Not to the pixel: a wider view makes what is near look bigger.)
+do
+	local steady, spots = true, {}
+	local home = eye.CFrame
+	for _, look in { { 1280, 760, 70, 1 }, { 1280, 760, 45, 1 }, { 844, 390, 70, 0.55 } } do
+		eye.ViewportSize, eye.FieldOfView = roblox.Vector2.new(look[1], look[2]), look[3]
+		C.currentScale = look[4]
+		local at
+		local n = 0
+		spinOnce("cow_milk:Big", "Big", nil, function(view)
+			-- `seen` first: this frame was drawn from where the camera still is.
+			local sheet = seen(frontOf(view).Sheet)
+			local pixels = look[2] / 2 / math.tan(math.rad(look[3] / 2)) / -sheet.Position.Z / look[4]
+			at = { look[2] / 2 / look[4] - sheet.Position.Y * pixels, 2.85 * 0.24 * pixels, sheet.Position.X }
+			n += 1
+			eye.CFrame = home * CFrame.Angles(0, n * 0.03, 0) * CFrame.new(n, 0, 0)
+		end)
+		steady = steady and math.abs(at[3]) < 0.02
+		table.insert(spots, at)
+		runFor(3)
+	end
+	eye.CFrame, eye.ViewportSize, eye.FieldOfView, C.currentScale = home, roblox.Vector2.new(1280, 760), 70, 1
+	local words = {}
+	for _, at in spots do
+		steady = steady and math.abs(at[1] - spots[1][1]) < 30 and math.abs(at[2] - spots[1][2]) < 40
+		table.insert(words, string.format("%.0f down, %.0f high", at[1], at[2]))
+	end
+	check("the wheel stays put on the screen", steady, table.concat(words, "; "))
+end
 check("it makes a sound", #sounds > 0)
 check("no errors", #problems == 0, problems[1])
 
@@ -524,24 +597,26 @@ if out then
 			table.insert(frames, false)
 			return
 		end
-		local f = { fov = view.Camera.FieldOfView, posters = {} }
-		for _, name in { "Wheel", "Mount" } do
-			local c = pivotOf(view:FindFirstChild(name))
-			f[name] = { round(c.Position.Y), round(math.atan2(c.LookVector.X, c.LookVector.Z)) }
-		end
-		for _, p in postersOf(view) do
+		-- Each poster and the wheel as the camera sees them: studs, and a unit is 0.24.
+		local f = { fov = eye.FieldOfView, posters = {} }
+		local function put(part)
 			local c = {}
-			for i, v in { pivotOf(p):GetComponents() } do
+			for i, v in { seen(part):GetComponents() } do
 				c[i] = round(v)
 			end
-			table.insert(f.posters, { cf = c, big = p:FindFirstChild("Band") ~= nil, finish = mark(p) })
+			return c
 		end
-		local glow = view.Parent.Glow
+		f.Wheel, f.Mount = put(view.Wheel.Spoke), put(view.Mount.Pole)
+		for _, p in postersOf(view) do
+			table.insert(f.posters, { cf = put(p.Sheet), big = p:FindFirstChild("Band") ~= nil, finish = mark(p) })
+		end
+		local glow = (screen :: any).FV_PrizeGlow.Glow
 		local c = glow.Frame.BackgroundColor3
-		f.glow = { round(glow.Size.X.Scale), c.R, c.G, c.B }
+		f.glow = { round(glow.Parent.Size.X.Offset), c.R, c.G, c.B }
 		table.insert(frames, f)
 	end
 	phone = 0
+	eye.ViewportSize = roblox.Vector2.new(900, 506)
 	table.clear(sounds)
 	local from = clock
 	local took = spinOnce(key, class, process.args[4], record)

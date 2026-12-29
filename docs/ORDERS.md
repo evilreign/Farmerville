@@ -15,9 +15,9 @@ Walk up to Hank and press **E**:
 
 ## Selling animals
 
-**Sell animals** opens the player's animals, those in the bag and those on the farm (`UI/SellAnimals.luau`). A click
+**Sell animals** opens the animals in the player's inventory (`UI/SellAnimals.luau`). A click
 puts an X on one, another click takes it off, and **Sell** in the corner sells all with an X after asking once. Animals
-on a walk, ridden or on the loose aren't there. An animal pays `ANIMAL_SHARE` (20%) of what one of its items sells
+on the farm aren't there, and the server refuses them: they go in the inventory first. An animal pays `ANIMAL_SHARE` (20%) of what one of its items sells
 for, with its size and gold or diamond counted (`Orders.animalPrice`), and no rebirth bonus. That is for making
 room, not for earning: keeping the animal gives a whole item every few minutes.
 
@@ -75,14 +75,18 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
   So an order still always pays at least twice what the same items sell for.
 - What gets handed in without asking is the least valuable first (`Orders.keysOf`): ordinary, Big,
   Gold, Huge, then the rest by price.
-- The board has a tab for each world. World 2's opens once the player has linked its portal. World 3 is locked until its id is in
-  `Orders.WORLDS`; its orders still have to be built.
+- One board has the orders of every world: there is nothing to pick a world with.
 
 ## Advertising an item
 
 At the bottom of the board a player picks an item and presses **Advertise**. At least 3 of the
 next 10 orders ask for it. Any size or finish will do. The player keeps the item, and it stands on the barrel beside
 the stall, where only they see it. It works for one refresh, then they can pick again.
+
+From the moment they have been in World 2 there is a second place with its own **Advertise** button, for good (`slotsOf` in
+OrderService; until then it shows a lock). It takes a different item. Each of the two gets at least 3 orders, and an order for them asks for
+both at once 75% of the time (`TOGETHER_CHANCE`), otherwise for one of them. Checks: `lune run tests/order_variety/check.luau`
+and `lune run tests/advertise/check.luau`.
 
 ## The delivery truck
 

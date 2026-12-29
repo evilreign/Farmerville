@@ -74,7 +74,7 @@ check("one nobody has priced yet still sells", Orders.animalPrice("Unicorn") > 0
 
 ---------------------------------------------------------------------------
 print("-- the server")
-local data: any, bagged: { string }, near, attributes = nil, {}, true, {}
+local data: any, near, attributes = nil, true, {}
 local farms: any = {}
 local player: any = { GetAttribute = function(_, name)
 	return attributes[name]
@@ -92,10 +92,6 @@ local function fail(why)
 end
 local farm = fs.readFile("src/server/Services/FarmAnimalService.luau")
 local FarmAnimalService: any = run("local FarmAnimalService = {}\n" .. (string.match(farm, "\nfunction FarmAnimalService%.keptBy%(.-\nend\n") :: string) .. "\nreturn FarmAnimalService", "farm", { farms = farms })
-function FarmAnimalService.toBag(_, rec)
-	table.insert(bagged, rec.uid)
-	rec.placed = nil
-end
 local source = fs.readFile("src/server/Services/OrderService.luau")
 local sell = run((string.match(source, "\nlocal function sellAnimals%(.-\nend\n") :: string) .. "\nreturn sellAnimals", "orders", {
 	AnimalInfo = AnimalInfo,
@@ -116,20 +112,20 @@ local sell = run((string.match(source, "\nlocal function sellAnimals%(.-\nend\n"
 	end },
 })
 local function fresh()
-	bagged, near, attributes = {}, true, {}
+	near, attributes = true, {}
 	data = { coins = 100, rebirths = 5, animals = {
-		{ uid = "a", variant = "Frog_Green", size = 1, name = "Hop", placed = { x = 0, z = 0, yaw = 0 } },
+		{ uid = "a", variant = "Frog_Green", size = 1, name = "Hop" },
 		{ uid = "b", variant = "Cow_Holstein", size = 1.8, finish = "Gold", name = "Bess" },
 		{ uid = "c", variant = "Pig_Pink", size = 1, name = "Ham", placed = { x = 0, z = 0, yaw = 0, loose = true } },
 		{ uid = "d", variant = "Duck_White", size = 1, name = "Walker", placed = { x = 0, z = 0, yaw = 0 } },
+		{ uid = "e", variant = "Duck_White", size = 1, name = "Home", placed = { x = 0, z = 0, yaw = 0 } },
 	} }
 	farms[player] = { d = { leash = {} } }
 end
 fresh()
 local cow = Orders.animalPrice("Cow", "Big", "Gold")
 local r = sell(player, { uids = { "a", "b" }, confirmed = true })
-check("two at once: gone, off the farm, paid without the rebirth bonus", r.ok and r.count == 2 and r.paid == 52 + cow and data.coins == 152 + cow and #data.animals == 2, r.paid)
-check("only the one on the farm is taken off it", table.concat(bagged, " ") == "a")
+check("two at once: gone, paid without the rebirth bonus", r.ok and r.count == 2 and r.paid == 52 + cow and data.coins == 152 + cow and #data.animals == 3, r.paid)
 check("not a second time", not sell(player, { uids = { "a" }, confirmed = true }).ok and data.coins == 152 + cow)
 local function refuses(name: string, payload: any, before: (() -> ())?)
 	fresh()
@@ -137,11 +133,12 @@ local function refuses(name: string, payload: any, before: (() -> ())?)
 		before()
 	end
 	r = sell(player, payload)
-	check("refuses " .. name, not r.ok and type(r.error) == "string" and data.coins == 100 and #data.animals == 4 and #bagged == 0, r.error)
+	check("refuses " .. name, not r.ok and type(r.error) == "string" and data.coins == 100 and #data.animals == 5, r.error)
 end
 refuses("without confirming", { uids = { "a" } })
 refuses("all when one is on the loose", { uids = { "a", "c" }, confirmed = true })
 refuses("all when one is on a walk or ridden", { uids = { "a", "d" }, confirmed = true })
+refuses("all when one is on the farm", { uids = { "a", "e" }, confirmed = true })
 refuses("the same one twice", { uids = { "a", "a" }, confirmed = true })
 refuses("somebody else's", { uids = { "a", "z" }, confirmed = true })
 refuses("none", { uids = {}, confirmed = true })

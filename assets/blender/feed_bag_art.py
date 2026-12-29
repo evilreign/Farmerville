@@ -27,17 +27,17 @@ TAPE = 0.2                              # the sewn tape along the strip's top ed
 # cloth, band, ink (ribbon), dark (outlines), thread (stitches), tape; threads = how coarse the weave is.
 STYLES = {
     "Common": dict(cloth=(216, 172, 112), band=(244, 236, 214), ink=(122, 98, 72), dark=(74, 52, 36), thread=(250, 240, 214),
-                   tape=(236, 224, 196), weave=0.034, rough=0.22, name=("BASIC", "GRAIN MIX")),
+                   tape=(236, 224, 196), weave=0.034, rough=0.22, name=("MEADOW", "GRAIN MIX")),
     "Uncommon": dict(cloth=(96, 168, 78), band=(246, 240, 190), ink=(44, 122, 54), dark=(24, 72, 36), thread=(252, 246, 206),
-                     tape=(240, 226, 160), weave=0.032, rough=0.16, name=("HEARTY", "HAY MIX")),
+                     tape=(240, 226, 160), weave=0.032, rough=0.16, name=("MOSSY", "PALM HAY")),
     "Rare": dict(cloth=(44, 124, 208), band=(228, 242, 252), ink=(26, 88, 172), dark=(14, 44, 98), thread=(236, 246, 255),
-                 tape=(214, 230, 244), weave=0.03, rough=0.12, name=("PREMIUM", "PELLETS")),
+                 tape=(214, 230, 244), weave=0.03, rough=0.12, name=("LAGOON", "LILY PELLETS")),
     "Epic": dict(cloth=(122, 62, 190), band=(250, 198, 92), ink=(104, 42, 170), dark=(56, 18, 100), thread=(255, 220, 140),
-                 tape=(250, 204, 104), weave=0.028, rough=0.09, name=("GOURMET", "HARVEST MEDLEY")),
+                 tape=(250, 204, 104), weave=0.028, rough=0.09, name=("BAOBAB", "HARVEST MEDLEY")),
     "Legendary": dict(cloth=(250, 180, 40), band=(168, 44, 34), ink=(168, 44, 34), dark=(98, 34, 20), thread=(255, 240, 190),
-                      tape=(168, 44, 34), weave=0.026, rough=0.08, name=("GOLDEN", "HARVEST FEAST")),
+                      tape=(168, 44, 34), weave=0.026, rough=0.08, name=("RED ROCK", "HARVEST FEAST")),
     "Mythic": dict(cloth=(236, 58, 128), band=(255, 226, 120), ink=(126, 44, 176), dark=(92, 14, 78), thread=(255, 240, 180),
-                   tape=(126, 44, 176), weave=0.026, rough=0.07, name=("STARFRUIT", "AMBROSIA")),
+                   tape=(126, 44, 176), weave=0.026, rough=0.07, name=("GEM TUNNEL", "AMBROSIA")),
     "Exotic": dict(cloth=(30, 172, 160), band=(212, 255, 226), ink=(16, 112, 116), dark=(10, 62, 74), thread=(226, 255, 236),
                    tape=(86, 62, 104), weave=0.026, rough=0.08, name=("GLOWCAP", "FOREST MIX")),
     "Ancient": dict(cloth=(238, 118, 36), band=(255, 240, 206), ink=(140, 66, 24), dark=(80, 40, 22), thread=(255, 240, 206),
@@ -165,34 +165,54 @@ def corn(p, x, z, deg, h, dark):
                (122, 182, 74) if s < 0 else (92, 152, 60), dark, 0.009)
 
 
+def clover(p, cx, cz, r, d):
+    for a in (90, 210, 330):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.disc(cx + ca * r * 0.8, cz + sa * r * 0.8, r * 0.72, (84, 172, 72), d, 0.009)
+    for a in (90, 210, 330):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.disc(cx + ca * r * 0.8, cz + sa * r * 0.8, r * 0.72, (84, 172, 72))
+        p.disc(cx + ca * r * 0.9, cz + sa * r * 0.9, r * 0.3, (150, 212, 116))
+
+
 def art_common(p, x, z, s):
     d = s["dark"]
     for a, h in ((-34, 0.52), (34, 0.52), (-15, 0.58)):
         wheat(p, x, z - 0.27, a, h, (244, 196, 92), (214, 152, 52), d)
     corn(p, x + 0.05, z - 0.24, 10, 0.5, d)
+    for q in (-1, 1):                                            # clover from the meadow
+        clover(p, x + q * 0.27, z - 0.17, 0.085, d)
+
+
+def frond(p, x, z, deg, L, light_, mid, dark):
+    """A palm leaf that bends over to its side."""
+    q = 1 if deg > 0 else -1
+    mids = [(x, z)]
+    for i in range(12):
+        a = math.radians(deg + q * 5.5 * i)
+        mids.append((mids[-1][0] + L / 12 * math.sin(a), mids[-1][1] + L / 12 * math.cos(a)))
+    for i in range(2, 13):
+        a, w = deg + q * 5.5 * i, L * 0.36 * math.sin(math.pi * (0.16 + 0.76 * i / 13))
+        for k in (-1, 1):
+            p.poly(spin(grain(w, w * 0.3), *mids[i], a + k * 50), light_ if k == -q else mid, dark, 0.007)
+    p.line(mids, 0.018, dark)
 
 
 def art_uncommon(p, x, z, s):
     d = s["dark"]
-    for i in range(13):                                          # hay sticking out behind the bale
-        a = -60 + i * 10
-        p.line([(x + a * 0.004, z), (x + 0.42 * math.sin(math.radians(a)), z + 0.02 + 0.24 * math.cos(math.radians(a * 0.8)))], 0.02,
-               (198, 154, 56) if i % 2 else (238, 200, 96))
-    p.poly([(x - 0.36, z - 0.25), (x + 0.36, z - 0.25), (x + 0.36, z + 0.1), (x - 0.36, z + 0.1)], (238, 196, 88), d, 0.013)
+    for a, L in ((-52, 0.4), (52, 0.4), (-14, 0.32), (14, 0.32)):          # palm leaves behind the bale
+        frond(p, x + a * 0.002, z + 0.02, a, L, (138, 200, 84), (84, 160, 72), d)
+    p.poly([(x - 0.36, z - 0.25), (x + 0.36, z - 0.25), (x + 0.36, z + 0.06), (x - 0.36, z + 0.06)], (238, 196, 88), d, 0.013)
     rng = np.random.default_rng(3)
-    for _ in range(70):
-        a, b, L = rng.uniform(-0.33, 0.27), rng.uniform(-0.225, 0.075), rng.uniform(0.05, 0.12)
+    for _ in range(64):
+        a, b, L = rng.uniform(-0.33, 0.27), rng.uniform(-0.225, 0.04), rng.uniform(0.05, 0.12)
         p.line([(x + a, z + b), (x + min(a + L, 0.345), z + b + rng.uniform(-0.02, 0.02))], 0.01, (206, 156, 54) if rng.random() < 0.6 else (252, 224, 138))
     for q in (-0.19, 0.19):
-        p.rect(x + q - 0.02, z - 0.255, x + q + 0.02, z + 0.105, (176, 70, 48))
-    for cx, cz, r in ((x + 0.02, z - 0.06, 0.1), (x + 0.25, z - 0.19, 0.06), (x - 0.27, z + 0.12, 0.06)):   # clover
-        for a in (90, 210, 330):
-            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-            p.disc(cx + ca * r * 0.8, cz + sa * r * 0.8, r * 0.72, (84, 172, 72), d, 0.009)
-        for a in (90, 210, 330):
-            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-            p.disc(cx + ca * r * 0.8, cz + sa * r * 0.8, r * 0.72, (84, 172, 72))
-            p.disc(cx + ca * r * 0.9, cz + sa * r * 0.9, r * 0.3, (150, 212, 116))
+        p.rect(x + q - 0.02, z - 0.255, x + q + 0.02, z + 0.065, (176, 70, 48))
+    low = [(-0.385 + 0.77 * i / 60, 0.0 - 0.055 * math.sin(math.pi * 3.5 * i / 60) ** 2 - 0.03 * math.sin(math.pi * i / 60 * 2) ** 2) for i in range(61)]
+    top_ = [(0.385 - 0.77 * i / 30, 0.075 + 0.025 * math.sin(math.pi * i / 30)) for i in range(31)]
+    p.poly([(x + a, z + b) for a, b in low + top_], (96, 164, 62), d, 0.012)       # moss hanging over its edge
+    p.line([(x + a * 0.9, z + b * 0.4 + 0.045) for a, b in top_], 0.02, (158, 208, 100))
 
 
 def art_rare(p, x, z, s):
@@ -210,24 +230,36 @@ def art_rare(p, x, z, s):
     p.poly([(x + 0.38, z + 0.05), (x + 0.24, z + 0.05), (x + 0.17, z - 0.25), (x + 0.27, z - 0.25)], (168, 188, 208))
     p.rect(x - 0.42, z + 0.03, x + 0.42, z + 0.09, d, 0.03)
     p.rect(x - 0.405, z + 0.043, x + 0.405, z + 0.077, (236, 244, 250), 0.02)
-    g = [(-0.09, 0.055), (0.09, 0.055), (0.14, 0.0), (0, -0.12), (-0.14, 0.0)]
-    p.poly([(x + a, z - 0.1 + b) for a, b in g], (52, 142, 228), d, 0.01)
-    p.poly([(x - 0.09, z - 0.045), (x + 0.0, z - 0.045), (x - 0.05, z - 0.1), (x - 0.14, z - 0.1)], (160, 214, 252))
-    p.poly([(x - 0.05, z - 0.1), (x + 0.05, z - 0.1), (x, z - 0.22)], (112, 188, 246))
+    p.poly([(x + a, z - 0.215 + b) for a, b in oval(0.41, 0.06)], (62, 168, 222), d, 0.012)      # it stands in the lagoon
+    for a, b in ((-0.12, -0.25), (0.14, -0.235)):
+        p.line([(x + a - 0.05, z + b), (x + a + 0.05, z + b)], 0.01, (176, 228, 248))
+    for q in (-1, 1):                                            # among lily pads
+        pad = [(0.13 * math.cos(math.radians(t)), 0.042 * math.sin(math.radians(t))) for t in range(-60, 271, 10)] + [(0, 0)]
+        p.poly([(x + q * (0.29 + a), z - 0.19 + b) for a, b in pad], (96, 184, 84), d, 0.01)
+    for g, L, c in ((-72, 0.17, (244, 128, 176)), (72, 0.17, (244, 128, 176)), (-46, 0.2, (250, 158, 196)), (46, 0.2, (250, 158, 196)),
+                    (-22, 0.215, (255, 188, 214)), (22, 0.215, (255, 188, 214)), (0, 0.2, (255, 222, 234))):
+        p.poly(spin(grain(L, 0.085), x, z - 0.215, g), c, d, 0.009)                    # and a water lily
 
 
 def art_epic(p, x, z, s):
     d = s["dark"]
-    for a, k in ((-40, 0), (-24, 1), (-54, 1)):                  # carrot with its green
-        leaf(p, x + 0.23, z + 0.09, a + 62, 0.24, 0.08, (96, 176, 70) if k else (128, 200, 88), d)
-    body = spin([(-0.085, 0.0), (-0.07, 0.05), (0.07, 0.05), (0.085, 0.0), (0.01, -0.42), (-0.01, -0.42)], x + 0.23, z + 0.08, 24)
-    p.poly(body, (246, 138, 44), d, 0.012)
-    for v, w in ((-0.08, 0.05), (-0.17, 0.04), (-0.26, 0.03)):
-        p.line(spin([(-w, v), (w * 0.2, v - 0.008)], x + 0.23, z + 0.08, 24), 0.012, (196, 90, 24))
-    p.poly(spin(oval(0.05, 0.02, 16), x - 0.32, z - 0.17, -60), (240, 200, 110), d, 0.01)
-    apple(p, x - 0.12, z - 0.02, 0.215, (222, 48, 60), (255, 176, 166), d)
-    for a, b, g in ((0.03, -0.24, 70), (0.12, -0.2, 40), (-0.3, -0.24, 100), (-0.2, -0.27, 80)):
-        p.poly(spin(grain(0.1, 0.055), x + a, z + b, g), (244, 200, 96), d, 0.009)
+    bark, shade_ = (190, 128, 92), (150, 92, 70)
+    crowns = ((-0.25, 0.14, 0.135, 0.075), (0.25, 0.14, 0.135, 0.075), (-0.1, 0.215, 0.16, 0.08), (0.12, 0.215, 0.15, 0.076))
+    for a, b, r, q in crowns:
+        p.poly([(x + a + u, z + b + v) for u, v in oval(r, q)], (92, 168, 70), d, 0.013)
+    trunk = [(-0.17, -0.25), (-0.13, -0.12), (-0.125, 0.0), (-0.24, 0.12), (-0.205, 0.145), (-0.085, 0.07), (-0.06, 0.19), (-0.02, 0.19), (0.0, 0.08),
+             (0.03, 0.19), (0.07, 0.19), (0.085, 0.07), (0.205, 0.145), (0.24, 0.12), (0.125, 0.0), (0.13, -0.12), (0.17, -0.25)]
+    p.poly([(x + a, z + b) for a, b in trunk], bark, d, 0.013)                      # the baobab's thick trunk
+    p.poly([(x + 0.045, z - 0.24), (x + 0.16, z - 0.24), (x + 0.12, z - 0.12), (x + 0.11, z - 0.01), (x + 0.06, z + 0.02)], shade_)
+    for a in (-0.07, 0.0):
+        p.line([(x + a * 1.2, z - 0.2), (x + a, z - 0.04)], 0.012, shade_)
+    for a, b, r, q in crowns:
+        p.poly([(x + a - r * 0.15 + u, z + b + q * 0.38 + v) for u, v in oval(r * 0.62, q * 0.36)], (150, 210, 96))
+    body = spin([(-0.06, 0.0), (-0.05, 0.035), (0.05, 0.035), (0.06, 0.0), (0.008, -0.27), (-0.008, -0.27)], x + 0.33, z - 0.03, 22)
+    for a in (40, 62, 84):
+        leaf(p, x + 0.33, z - 0.01, a - 40, 0.15, 0.055, (128, 200, 88), d)
+    p.poly(body, (246, 138, 44), d, 0.011)
+    apple(p, x - 0.275, z - 0.135, 0.115, (222, 48, 60), (255, 176, 166), d)
 
 
 def art_legendary(p, x, z, s):
@@ -239,12 +271,14 @@ def art_legendary(p, x, z, s):
             base = math.degrees(-t) if q > 0 else math.degrees(t)
             for k in (-26, 26):
                 p.poly(spin(grain(0.135, 0.062), cx, cz, base + k), (250, 196, 58) if k < 0 else (226, 150, 30), d, 0.009)
-    apple(p, x, z - 0.085, 0.14, (255, 204, 66), (255, 246, 196), d)
-    c = [(-0.15, 0.13), (-0.19, 0.3), (-0.085, 0.215), (0, 0.345), (0.085, 0.215), (0.19, 0.3), (0.15, 0.13)]
-    p.poly([(x + a, z + b - 0.02) for a, b in c], (250, 186, 42), d, 0.012)
-    p.rect(x - 0.15, z + 0.115, x + 0.15, z + 0.16, (190, 44, 38))
-    for a, b in ((-0.19, 0.29), (0, 0.335), (0.19, 0.29)):
-        p.disc(x + a, z + b, 0.024, (214, 50, 48), d, 0.008)
+    p.disc(x + 0.02, z + 0.1, 0.13, (255, 214, 84), d, 0.011)                       # the sun behind the red rocks
+    for pts, c, e in (([(-0.235, -0.2), (-0.17, 0.06), (-0.155, 0.12), (-0.03, 0.12), (-0.015, 0.05), (0.04, -0.2)], (206, 74, 48), (240, 118, 74)),
+                      ([(-0.03, -0.2), (0.025, -0.04), (0.035, 0.02), (0.145, 0.02), (0.16, -0.05), (0.235, -0.2)], (184, 58, 42), (226, 98, 62))):
+        p.poly([(x + a, z + b) for a, b in pts], c, d, 0.012)
+        (ax, az), (bx, bz) = pts[2], pts[3]
+        p.poly([(x + ax, z + az), (x + bx, z + bz), (x + bx + 0.008, z + bz - 0.04), (x + ax - 0.008, z + az - 0.04)], e)
+        p.line([(x + ax - 0.03, z + az - 0.13), (x + bx + 0.025, z + bz - 0.13)], 0.016, e)
+    p.poly([(x + a, z - 0.215 + b) for a, b in oval(0.27, 0.042)], (238, 178, 62), d, 0.011)
 
 
 def art_mythic(p, x, z, s):
@@ -254,6 +288,14 @@ def art_mythic(p, x, z, s):
     m = glow.img.filter(ImageFilter.GaussianBlur(0.07 * PX))
     p.img.paste(Image.new("RGB", p.img.size, (255, 206, 110)), (0, 0), m)
 
+    for a, b, g, h, c, e in ((-0.2, -0.2, -26, 0.4, (150, 84, 226), (206, 164, 255)), (0.2, -0.2, 26, 0.4, (240, 72, 150), (255, 168, 208)),
+                             (0.0, -0.2, 0, 0.53, (90, 176, 240), (188, 230, 255))):      # cut gems from the tunnels
+        w = 0.1
+        p.poly(spin([(-w * 0.8, 0), (w * 0.8, 0), (w, h * 0.7), (0, h), (-w, h * 0.7)], x + a, z + b, g), c, d, 0.013)
+        p.poly(spin([(-w * 0.8, 0), (-w * 0.2, 0), (-w * 0.25, h * 0.64), (-w, h * 0.7)], x + a, z + b, g), e)
+        p.poly(spin([(-w, h * 0.7), (-w * 0.25, h * 0.64), (0, h)], x + a, z + b, g), mixc(e, WHITE, 0.45))
+    z -= 0.1
+
     def soft(r, k):                                              # rounded five-pointed slice
         out = []
         for i in range(100):
@@ -261,15 +303,12 @@ def art_mythic(p, x, z, s):
             q = r * (k + (1 - k) * (0.5 + 0.5 * math.cos(5 * t)) ** 0.8)
             out.append((x + q * math.sin(t), z + q * math.cos(t)))
         return out
-    p.poly(soft(0.32, 0.5), (240, 150, 28), d, 0.014)
-    p.poly(soft(0.285, 0.5), (255, 206, 58))
-    p.poly(soft(0.225, 0.46), (255, 238, 150))
+    p.poly(soft(0.2, 0.5), (240, 150, 28), d, 0.014)
+    p.poly(soft(0.174, 0.5), (255, 206, 58))
+    p.poly(soft(0.135, 0.46), (255, 238, 150))
     for i in range(5):
-        a = 72 * i
-        p.line(spin([(0, 0.03), (0, 0.17)], x, z, a), 0.012, (246, 184, 60))
-        p.poly(spin(grain(0.075, 0.034), *spin([(0, 0.055)], x, z, a + 36)[0], a + 36), (150, 78, 40))
-    for a, b, r, c in ((-0.36, 0.2, 0.085, (240, 72, 150)), (0.37, 0.14, 0.07, (140, 70, 206)), (0.31, -0.22, 0.05, (240, 72, 150)),
-                       (-0.33, -0.17, 0.06, (140, 70, 206))):
+        p.poly(spin(grain(0.05, 0.024), *spin([(0, 0.03)], x, z, 72 * i + 36)[0], 72 * i + 36), (150, 78, 40))
+    for a, b, r, c in ((-0.36, 0.32, 0.07, (240, 72, 150)), (0.37, 0.3, 0.06, (140, 70, 206))):
         sparkle(p, x + a, z + b, r, c)
 
 

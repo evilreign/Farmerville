@@ -39,6 +39,7 @@ local Worlds = {}
 Worlds.UNLOCKS = {
 	mine = true, -- dug out the abandoned mine at the end of World 1 (World1Layout.MINE)
 	world2 = true, -- linked the portal in World 2's hub (World2Layout.PORTAL_CFRAME)
+	visited2 = true, -- been in World 2, portal linked or not: a second item to advertise (OrderService)
 }
 
 -- What each tool takes to dig out the mine with. An admin with their perks on needs neither.
@@ -69,7 +70,7 @@ local OLD_PRICES = {
 Worlds.TICKET_SELLER = {
 	name = "Tilly",
 	title = "Zone Tickets",
-	tagline = "Every zone needs its own ticket, good for one trip. You can carry 3.",
+	tagline = "Howdy! Each zone needs its own ticket, good for one trip. You can carry 3.",
 	accent = Color3.fromRGB(96, 156, 208),
 	figure = "NPC_Tickets", -- her mesh in Assets.NPCs
 }

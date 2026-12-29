@@ -70,7 +70,7 @@ local modules: any = {
 	AnimalStats = { get = function(variant)
 		return { cinematic = { displayName = variant } }
 	end },
-	AnimalService = { capture = function(_, variant, size, finish)
+	AnimalService = { released = {}, capture = function(_, variant, size, finish)
 		if not dataLoaded then
 			return nil
 		end
