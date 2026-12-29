@@ -74,6 +74,7 @@ local AdminGifts = require(ReplicatedStorage.Shared.Config.AdminGifts)
 local Catalog = require(ReplicatedStorage.Shared.Config.Catalog)
 local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
+local Sitting = require(ReplicatedStorage.Shared.Util.Sitting)
 local Trading = require(ReplicatedStorage.Shared.Config.Trading)
 local TrainingConfig = require(ReplicatedStorage.Shared.Training.Config)
 local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
@@ -554,7 +555,7 @@ end
 
 local function putBeside(character: Model, other: any)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.Sit = false
+	Sitting.standUp(humanoid)
 	character:PivotTo(besidePlayer(other, character))
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	root.AssemblyLinearVelocity = Vector3.zero

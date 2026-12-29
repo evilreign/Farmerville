@@ -43,6 +43,7 @@ local Animals = require(Shared.Animals)
 local AnimalNav = require(Shared.AnimalNav)
 local Riding = require(Shared.Riding)
 local Ground = require(Shared.Util.Ground)
+local Sitting = require(Shared.Util.Sitting)
 local TrainingConfig = require(Shared.Training.Config)
 
 local LevelService = require(script.Parent.LevelService)
@@ -277,7 +278,7 @@ local function getOn(player: Player, animal: Model): boolean
 	animal:SetAttribute(Riding.RIDER, player.UserId)
 	player:SetAttribute(Riding.RIDING, animal:GetAttribute("AnimalUid"))
 
-	humanoid.Sit = false
+	Sitting.standUp(humanoid)
 	character:PivotTo(rootAt)
 	-- For R15, HipHeight is from the ground to the root part's underside; R6 adds its legs.
 	humanoid.HipHeight = lift - root.Size.Y / 2 - (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else 0)
@@ -427,6 +428,7 @@ local function hopOn(player: Player, rider: Player?): string?
 		return why or "You can't ride right now."
 	end
 	RideService.hopOff(player, false)
+	Sitting.standUp(humanoid) -- from a swing
 	local up = seat.height + seat.lift + Riding.sitting(character)
 	local offset = CFrame.new(0, up - ride.lift, seat.z - ride.z)
 	local guest: Guest = {

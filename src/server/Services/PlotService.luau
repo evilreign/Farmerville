@@ -20,6 +20,7 @@ local Config = Shared.Config
 local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
 local Ground = require(Shared.Util.Ground)
+local Sitting = require(Shared.Util.Sitting)
 local Catalog = require(Config.Catalog)
 local Feed = require(Config.Feed)
 local Progression = require(Config.Progression)
@@ -843,6 +844,7 @@ end
 local function syncModel(state: PlotState, rec: any)
 	local m = state.models[rec.uid]
 	if m then
+		Sitting.clear(m)
 		m:PivotTo(recordCF(state, rec))
 	end
 end
@@ -1158,6 +1160,10 @@ local function moveCharacter(player: any, cf: CFrame): boolean
 		return true
 	end
 	TravelService.leaving(player, Worlds.HOME) -- every spot below is in the farm world
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		Sitting.standUp(humanoid)
+	end
 	character:PivotTo(Ground.characterCFrame(character, groundPoint, cf.LookVector))
 	return true
 end

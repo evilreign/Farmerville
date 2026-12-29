@@ -1694,7 +1694,7 @@ return {
 			priority = 0,
 			keys = {
 				{ t = 0, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 					MapleLeafA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 					MapleLeafB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 					MapleLeafC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
@@ -1702,112 +1702,272 @@ return {
 					MapleLeafE = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 					MapleLeafF = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
+				{ t = 0.167, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.333, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 0.5, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 0.6, markers = { "Show MapleLeafA" }, poses = {
 					MapleLeafA = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
 				} },
-				{ t = 1.45, markers = {  }, poses = {
-					MapleLeafA = { -11.143, 55, -31.571, -1.021, -1.73, -0.325, 5, 2, 1 },
+				{ t = 0.667, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
-				{ t = 1.75, markers = {  }, poses = {
-					MapleSwing = { -13, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 0.833, markers = {  }, poses = {
+					MapleSwing = { 10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.167, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.333, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.45, markers = {  }, poses = {
+					MapleLeafA = { -11.143, 55, -31.571, -1.021, -2.23, -0.325, 5, 2, 1 },
+				} },
+				{ t = 1.5, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.667, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 1.833, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.167, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 2.3, markers = {  }, poses = {
-					MapleLeafA = { 10.286, 110, 29.143, 0.943, -3.71, 0.3, 5, 2, 1 },
+					MapleLeafA = { 10.286, 110, 29.143, 0.943, -4.71, 0.3, 5, 2, 1 },
+				} },
+				{ t = 2.333, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.5, markers = {  }, poses = {
+					MapleSwing = { -10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.667, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 2.833, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 3, markers = { "Show MapleLeafB" }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 					MapleLeafB = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
 				} },
 				{ t = 3.15, markers = {  }, poses = {
-					MapleLeafA = { -9.429, 165, -26.714, -0.864, -5.69, -0.275, 5, 2, 1 },
+					MapleLeafA = { -9.429, 165, -26.714, -0.864, -7.19, -0.275, 5, 2, 1 },
+				} },
+				{ t = 3.167, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.333, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 3.5, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.667, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 3.833, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 3.85, markers = {  }, poses = {
-					MapleLeafB = { 11.143, -55, 31.571, 1.021, -1.647, 0.325, 5, 2, 1 },
+					MapleLeafB = { 11.143, -55, 31.571, 1.021, -2.297, 0.325, 5, 2, 1 },
 				} },
 				{ t = 4, markers = {  }, poses = {
-					MapleLeafA = { 8.571, 220, 24.286, 0.786, -7.67, 0.25, 5, 2, 1 },
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MapleLeafA = { 8.571, 220, 24.286, 0.786, -9.67, 0.25, 5, 2, 1 },
+				} },
+				{ t = 4.167, markers = {  }, poses = {
+					MapleSwing = { 10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.333, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.5, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 4.667, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 4.7, markers = {  }, poses = {
-					MapleLeafB = { -10.286, -110, -29.143, -0.943, -3.543, -0.3, 5, 2, 1 },
+					MapleLeafB = { -10.286, -110, -29.143, -0.943, -4.843, -0.3, 5, 2, 1 },
+				} },
+				{ t = 4.833, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 4.85, markers = {  }, poses = {
-					MapleLeafA = { -7.714, 275, -21.857, -0.707, -9.65, -0.225, 5, 2, 1 },
+					MapleLeafA = { -7.714, 275, -21.857, -0.707, -12.15, -0.225, 5, 2, 1 },
 				} },
-				{ t = 5.25, markers = {  }, poses = {
-					MapleSwing = { -13, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 5, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.167, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 5.333, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 5.4, markers = { "Show MapleLeafC" }, poses = {
 				} },
 				{ t = 5.4, markers = {  }, poses = {
 					MapleLeafC = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
 				} },
+				{ t = 5.5, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 5.55, markers = {  }, poses = {
-					MapleLeafB = { 9.429, -165, 26.714, 0.864, -5.44, 0.275, 5, 2, 1 },
+					MapleLeafB = { 9.429, -165, 26.714, 0.864, -7.39, 0.275, 5, 2, 1 },
+				} },
+				{ t = 5.667, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 5.7, markers = {  }, poses = {
-					MapleLeafA = { 6.857, 330, 19.429, 0.629, -11.88, 0.2, 5, 2, 1 },
+					MapleLeafA = { 6.857, 330, 19.429, 0.629, -14.88, 0.2, 5, 2, 1 },
+				} },
+				{ t = 5.833, markers = {  }, poses = {
+					MapleSwing = { -10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 6.1, markers = {  }, poses = {
-					MapleLeafA = { 0, 330, 0, 0.629, -11.94, 0.2, 5, 2, 1 },
+					MapleLeafA = { 0, 330, 0, 0.629, -14.94, 0.2, 5, 2, 1 },
+				} },
+				{ t = 6.167, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 6.25, markers = {  }, poses = {
-					MapleLeafC = { -11.143, 55, -31.571, -1.021, -1.547, -0.325, 5, 2, 1 },
+					MapleLeafC = { -11.143, 55, -31.571, -1.021, -2.263, -0.325, 5, 2, 1 },
+				} },
+				{ t = 6.333, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 6.4, markers = {  }, poses = {
-					MapleLeafB = { -8.571, -220, -24.286, -0.786, -7.337, -0.25, 5, 2, 1 },
+					MapleLeafB = { -8.571, -220, -24.286, -0.786, -9.937, -0.25, 5, 2, 1 },
+				} },
+				{ t = 6.5, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.667, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 6.833, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 7, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 7.1, markers = {  }, poses = {
-					MapleLeafC = { 10.286, 110, 29.143, 0.943, -3.343, 0.3, 5, 2, 1 },
+					MapleLeafC = { 10.286, 110, 29.143, 0.943, -4.777, 0.3, 5, 2, 1 },
+				} },
+				{ t = 7.167, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 7.25, markers = {  }, poses = {
-					MapleLeafB = { 7.714, -275, 21.857, 0.707, -9.233, 0.225, 5, 2, 1 },
+					MapleLeafB = { 7.714, -275, 21.857, 0.707, -12.483, 0.225, 5, 2, 1 },
+				} },
+				{ t = 7.333, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 7.5, markers = {  }, poses = {
+					MapleSwing = { 10, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 7.65, markers = { "Hide MapleLeafA" }, poses = {
 				} },
+				{ t = 7.667, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 7.7, markers = {  }, poses = {
-					MapleLeafA = { 0, 330, 0, 0.629, -11.94, 0.2, 5, 2, 1 },
+					MapleLeafA = { 0, 330, 0, 0.629, -14.94, 0.2, 5, 2, 1 },
 				} },
 				{ t = 7.8, markers = { "Show MapleLeafD" }, poses = {
 				} },
 				{ t = 7.8, markers = {  }, poses = {
 					MapleLeafD = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
 				} },
+				{ t = 7.833, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 7.85, markers = {  }, poses = {
 					MapleLeafA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 				{ t = 7.95, markers = {  }, poses = {
-					MapleLeafC = { -9.429, 165, -26.714, -0.864, -5.14, -0.275, 5, 2, 1 },
+					MapleLeafC = { -9.429, 165, -26.714, -0.864, -7.29, -0.275, 5, 2, 1 },
+				} },
+				{ t = 8, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 8.1, markers = {  }, poses = {
-					MapleLeafB = { -6.857, -330, -19.429, -0.629, -11.38, -0.2, 5, 2, 1 },
+					MapleLeafB = { -6.857, -330, -19.429, -0.629, -15.28, -0.2, 5, 2, 1 },
+				} },
+				{ t = 8.167, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 8.333, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 8.5, markers = {  }, poses = {
-					MapleLeafB = { 0, -330, 0, -0.629, -11.44, -0.2, 5, 2, 1 },
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MapleLeafB = { 0, -330, 0, -0.629, -15.34, -0.2, 5, 2, 1 },
 				} },
 				{ t = 8.65, markers = {  }, poses = {
-					MapleLeafD = { 11.143, -55, 31.571, 1.021, -1.78, 0.325, 5, 2, 1 },
+					MapleLeafD = { 11.143, -55, 31.571, 1.021, -2.33, 0.325, 5, 2, 1 },
 				} },
-				{ t = 8.75, markers = {  }, poses = {
-					MapleSwing = { -13, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 8.667, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 8.8, markers = {  }, poses = {
-					MapleLeafC = { 8.571, 220, 24.286, 0.786, -6.937, 0.25, 5, 2, 1 },
+					MapleLeafC = { 8.571, 220, 24.286, 0.786, -9.803, 0.25, 5, 2, 1 },
+				} },
+				{ t = 8.833, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.167, markers = {  }, poses = {
+					MapleSwing = { -10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.333, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 9.5, markers = {  }, poses = {
-					MapleLeafD = { -10.286, -110, -29.143, -0.943, -3.81, -0.3, 5, 2, 1 },
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MapleLeafD = { -10.286, -110, -29.143, -0.943, -4.91, -0.3, 5, 2, 1 },
 				} },
 				{ t = 9.65, markers = {  }, poses = {
-					MapleLeafC = { -7.714, 275, -21.857, -0.707, -8.733, -0.225, 5, 2, 1 },
+					MapleLeafC = { -7.714, 275, -21.857, -0.707, -12.317, -0.225, 5, 2, 1 },
+				} },
+				{ t = 9.667, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 9.833, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 10.05, markers = { "Hide MapleLeafB" }, poses = {
 				} },
 				{ t = 10.1, markers = {  }, poses = {
-					MapleLeafB = { 0, -330, 0, -0.629, -11.44, -0.2, 5, 2, 1 },
+					MapleLeafB = { 0, -330, 0, -0.629, -15.34, -0.2, 5, 2, 1 },
+				} },
+				{ t = 10.167, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 10.2, markers = { "Show MapleLeafE" }, poses = {
 					MapleLeafE = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
@@ -1815,35 +1975,69 @@ return {
 				{ t = 10.25, markers = {  }, poses = {
 					MapleLeafB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
+				{ t = 10.333, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 10.35, markers = {  }, poses = {
-					MapleLeafD = { 9.429, -165, 26.714, 0.864, -5.84, 0.275, 5, 2, 1 },
+					MapleLeafD = { 9.429, -165, 26.714, 0.864, -7.49, 0.275, 5, 2, 1 },
 				} },
 				{ t = 10.5, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
-					MapleLeafC = { 6.857, 330, 19.429, 0.629, -10.78, 0.2, 5, 2, 1 },
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MapleLeafC = { 6.857, 330, 19.429, 0.629, -15.08, 0.2, 5, 2, 1 },
+				} },
+				{ t = 10.667, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 10.833, markers = {  }, poses = {
+					MapleSwing = { 10, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 10.9, markers = {  }, poses = {
-					MapleLeafC = { 0, 330, 0, 0.629, -10.84, 0.2, 5, 2, 1 },
+					MapleLeafC = { 0, 330, 0, 0.629, -15.14, 0.2, 5, 2, 1 },
+				} },
+				{ t = 11, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 11.05, markers = {  }, poses = {
-					MapleLeafE = { -11.143, 55, -31.571, -1.021, -1.647, -0.325, 5, 2, 1 },
+					MapleLeafE = { -11.143, 55, -31.571, -1.021, -2.23, -0.325, 5, 2, 1 },
+				} },
+				{ t = 11.167, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 11.2, markers = {  }, poses = {
-					MapleLeafD = { -8.571, -220, -24.286, -0.786, -7.87, -0.25, 5, 2, 1 },
+					MapleLeafD = { -8.571, -220, -24.286, -0.786, -10.07, -0.25, 5, 2, 1 },
+				} },
+				{ t = 11.333, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.5, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.667, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 11.833, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 11.9, markers = {  }, poses = {
-					MapleLeafE = { 10.286, 110, 29.143, 0.943, -3.543, 0.3, 5, 2, 1 },
+					MapleLeafE = { 10.286, 110, 29.143, 0.943, -4.71, 0.3, 5, 2, 1 },
+				} },
+				{ t = 12, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 12.05, markers = {  }, poses = {
-					MapleLeafD = { 7.714, -275, 21.857, 0.707, -9.9, 0.225, 5, 2, 1 },
+					MapleLeafD = { 7.714, -275, 21.857, 0.707, -12.65, 0.225, 5, 2, 1 },
 				} },
-				{ t = 12.25, markers = {  }, poses = {
-					MapleSwing = { -13, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 12.167, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 12.333, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 12.45, markers = { "Hide MapleLeafC" }, poses = {
 				} },
 				{ t = 12.5, markers = {  }, poses = {
-					MapleLeafC = { 0, 330, 0, 0.629, -10.84, 0.2, 5, 2, 1 },
+					MapleSwing = { -10, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MapleLeafC = { 0, 330, 0, 0.629, -15.14, 0.2, 5, 2, 1 },
 				} },
 				{ t = 12.6, markers = { "Show MapleLeafF" }, poses = {
 					MapleLeafF = { 0, 0, 0, 0, 0, 0, 5, 0, 1 },
@@ -1851,86 +2045,204 @@ return {
 				{ t = 12.65, markers = {  }, poses = {
 					MapleLeafC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
+				{ t = 12.667, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 12.75, markers = {  }, poses = {
-					MapleLeafE = { -9.429, 165, -26.714, -0.864, -5.44, -0.275, 5, 2, 1 },
+					MapleLeafE = { -9.429, 165, -26.714, -0.864, -7.19, -0.275, 5, 2, 1 },
+				} },
+				{ t = 12.833, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 12.9, markers = {  }, poses = {
-					MapleLeafD = { -6.857, -330, -19.429, -0.629, -12.18, -0.2, 5, 2, 1 },
+					MapleLeafD = { -6.857, -330, -19.429, -0.629, -15.48, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.167, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 13.3, markers = {  }, poses = {
-					MapleLeafD = { 0, -330, 0, -0.629, -12.24, -0.2, 5, 2, 1 },
+					MapleLeafD = { 0, -330, 0, -0.629, -15.54, -0.2, 5, 2, 1 },
+				} },
+				{ t = 13.333, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 13.45, markers = {  }, poses = {
-					MapleLeafF = { 11.143, -55, 31.571, 1.021, -1.68, 0.325, 5, 2, 1 },
+					MapleLeafF = { 11.143, -55, 31.571, 1.021, -2.263, 0.325, 5, 2, 1 },
+				} },
+				{ t = 13.5, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 13.6, markers = {  }, poses = {
-					MapleLeafE = { 8.571, 220, 24.286, 0.786, -7.337, 0.25, 5, 2, 1 },
+					MapleLeafE = { 8.571, 220, 24.286, 0.786, -9.67, 0.25, 5, 2, 1 },
+				} },
+				{ t = 13.667, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 13.833, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 14, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.167, markers = {  }, poses = {
+					MapleSwing = { 10, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 14.3, markers = {  }, poses = {
-					MapleLeafF = { -10.286, -110, -29.143, -0.943, -3.61, -0.3, 5, 2, 1 },
+					MapleLeafF = { -10.286, -110, -29.143, -0.943, -4.777, -0.3, 5, 2, 1 },
+				} },
+				{ t = 14.333, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 14.45, markers = {  }, poses = {
-					MapleLeafE = { -7.714, 275, -21.857, -0.707, -9.233, -0.225, 5, 2, 1 },
+					MapleLeafE = { -7.714, 275, -21.857, -0.707, -12.15, -0.225, 5, 2, 1 },
+				} },
+				{ t = 14.5, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.667, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 14.833, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 14.85, markers = { "Hide MapleLeafD" }, poses = {
 				} },
 				{ t = 14.9, markers = {  }, poses = {
-					MapleLeafD = { 0, -330, 0, -0.629, -12.24, -0.2, 5, 2, 1 },
+					MapleLeafD = { 0, -330, 0, -0.629, -15.54, -0.2, 5, 2, 1 },
+				} },
+				{ t = 15, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 15.05, markers = {  }, poses = {
 					MapleLeafD = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 				{ t = 15.15, markers = {  }, poses = {
-					MapleLeafF = { 9.429, -165, 26.714, 0.864, -5.54, 0.275, 5, 2, 1 },
+					MapleLeafF = { 9.429, -165, 26.714, 0.864, -7.29, 0.275, 5, 2, 1 },
+				} },
+				{ t = 15.167, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 15.3, markers = {  }, poses = {
-					MapleLeafE = { 6.857, 330, 19.429, 0.629, -11.38, 0.2, 5, 2, 1 },
+					MapleLeafE = { 6.857, 330, 19.429, 0.629, -14.88, 0.2, 5, 2, 1 },
+				} },
+				{ t = 15.333, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.5, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 15.667, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 15.7, markers = {  }, poses = {
-					MapleLeafE = { 0, 330, 0, 0.629, -11.44, 0.2, 5, 2, 1 },
+					MapleLeafE = { 0, 330, 0, 0.629, -14.94, 0.2, 5, 2, 1 },
 				} },
-				{ t = 15.75, markers = {  }, poses = {
-					MapleSwing = { -13, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 15.833, markers = {  }, poses = {
+					MapleSwing = { -10, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 16, markers = {  }, poses = {
-					MapleLeafF = { -8.571, -220, -24.286, -0.786, -7.47, -0.25, 5, 2, 1 },
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+					MapleLeafF = { -8.571, -220, -24.286, -0.786, -9.803, -0.25, 5, 2, 1 },
+				} },
+				{ t = 16.167, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.333, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.5, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.667, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 16.833, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 16.85, markers = {  }, poses = {
-					MapleLeafF = { 7.714, -275, 21.857, 0.707, -9.4, 0.225, 5, 2, 1 },
+					MapleLeafF = { 7.714, -275, 21.857, 0.707, -12.317, 0.225, 5, 2, 1 },
+				} },
+				{ t = 17, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17.167, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 17.25, markers = { "Hide MapleLeafE" }, poses = {
 				} },
 				{ t = 17.3, markers = {  }, poses = {
-					MapleLeafE = { 0, 330, 0, 0.629, -11.44, 0.2, 5, 2, 1 },
+					MapleLeafE = { 0, 330, 0, 0.629, -14.94, 0.2, 5, 2, 1 },
+				} },
+				{ t = 17.333, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 17.45, markers = {  }, poses = {
 					MapleLeafE = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
 				{ t = 17.5, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+					MapleSwing = { 10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 17.667, markers = {  }, poses = {
+					MapleSwing = { 9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 17.7, markers = {  }, poses = {
-					MapleLeafF = { -6.857, -330, -19.429, -0.629, -11.58, -0.2, 5, 2, 1 },
+					MapleLeafF = { -6.857, -330, -19.429, -0.629, -15.08, -0.2, 5, 2, 1 },
+				} },
+				{ t = 17.833, markers = {  }, poses = {
+					MapleSwing = { 8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18, markers = {  }, poses = {
+					MapleSwing = { 5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 18.1, markers = {  }, poses = {
-					MapleLeafF = { 0, -330, 0, -0.629, -11.64, -0.2, 5, 2, 1 },
+					MapleLeafF = { 0, -330, 0, -0.629, -15.14, -0.2, 5, 2, 1 },
 				} },
-				{ t = 19.25, markers = {  }, poses = {
-					MapleSwing = { -13, 0, -0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 18.167, markers = {  }, poses = {
+					MapleSwing = { 3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.333, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.5, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.667, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 18.833, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.167, markers = {  }, poses = {
+					MapleSwing = { -10, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.333, markers = {  }, poses = {
+					MapleSwing = { -9.511, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
+				{ t = 19.5, markers = {  }, poses = {
+					MapleSwing = { -8.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 19.65, markers = { "Hide MapleLeafF" }, poses = {
 				} },
+				{ t = 19.667, markers = {  }, poses = {
+					MapleSwing = { -5.878, 0, 0, 0, 0, 0, 0, 0, 1 },
+				} },
 				{ t = 19.7, markers = {  }, poses = {
-					MapleLeafF = { 0, -330, 0, -0.629, -11.64, -0.2, 5, 2, 1 },
+					MapleLeafF = { 0, -330, 0, -0.629, -15.14, -0.2, 5, 2, 1 },
+				} },
+				{ t = 19.833, markers = {  }, poses = {
+					MapleSwing = { -3.09, 0, 0, 0, 0, 0, 0, 0, 1 },
 				} },
 				{ t = 19.85, markers = {  }, poses = {
 					MapleLeafF = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 				} },
-				{ t = 21, markers = {  }, poses = {
-					MapleSwing = { 13, 0, 0.8, 0, 0, 0, 5, 2, 1 },
+				{ t = 20, markers = {  }, poses = {
+					MapleSwing = { 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 					MapleLeafA = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 					MapleLeafB = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },
 					MapleLeafC = { 0, 0, 0, 0, 0, 0, 5, 2, 1 },

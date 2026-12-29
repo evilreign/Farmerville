@@ -30,7 +30,7 @@ TOP = "HumanoidRootPart"
 LINEAR, SMOOTH, HOLD = (0, 0), (5, 2), (1, 0)      # Enum.PoseEasingStyle, PoseEasingDirection
 SPEED_UP, SLOW_DOWN = (5, 0), (5, 1)
 
-# item: idle clip, joints {part: what it hangs from}, welds {part: the joint it goes with}, hides = parts that are gone until a
+# item: seat = (part, where the top of its board is, from where the part turns): somebody can sit there. idle clip, joints {part: what it hangs from}, welds {part: the joint it goes with}, hides = parts that are gone until a
 # marker shows them, shines = {part: (asleep, lit)}, how strongly its picture shines. While somebody stands on the item: step = how much faster its clip runs, awake = the clip that takes over.
 CRATE = dict(idle="Crate_Idle", joints={"CrateBody": TOP, "CrateLid": "CrateBody"}, welds={"CrateGlow": "CrateBody"})
 RIGS = {}
@@ -126,6 +126,8 @@ def read_packs():
     for path in sorted(glob.glob(PACKS)):
         d = open(path, "rb").read()
         js = json.loads(d[20:20 + int.from_bytes(d[12:16], "little")])
+        for item in {n["name"].split("__")[0] for n in js["nodes"]}:
+            out.pop(item.removeprefix("Item_"), None)              # a pack of its own replaces the one in its crate's pack
         for n in js["nodes"]:
             item, part = n["name"].split("__")
             t = n.get("translation", [0, 0, 0])
@@ -179,8 +181,9 @@ def main():
     w("--   awake   the clip that plays while somebody stands on it")
     w("--   hides   parts that are gone until a marker in the clip shows them (client/DecorClips.luau)")
     w("--   shines  parts whose picture shines (EmissiveStrength): { asleep, lit by the marker Light <part> }")
+    w("--   seat    { part, the top of its board from where the part turns }: players can sit there")
     w("export type Rig = {")
-    for f in ("height: number", "sink: number?", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?", "shines: { [string]: { number } }?"):
+    for f in ("height: number", "sink: number?", "idle: string?", "joints: { { any } }?", "welds: { { string } }?", "plain: { [string]: Color3 }?", "step: number?", "awake: string?", "hides: { string }?", "shines: { [string]: { number } }?", "seat: { any }?"):
         w("\t%s," % f)
     w("}")
     w("")
@@ -208,6 +211,9 @@ def main():
             if "shines" in rig:
                 assert all(n in parts for n in rig["shines"]), (item, rig["shines"])
                 w("\t\tshines = { %s }," % ", ".join("%s = { %s, %s }" % (n, num(a), num(b)) for n, (a, b) in rig["shines"].items()))
+            if "seat" in rig:
+                assert rig["seat"][0] in rig["joints"], (item, rig["seat"])
+                w('\t\tseat = { "%s", Vector3.new(%s) },' % (rig["seat"][0], ", ".join(num(v) for v in rig["seat"][1])))
             w("\t\tjoints = {")
             for j, up in rig["joints"].items():
                 assert j in parts, (item, j, sorted(parts))
