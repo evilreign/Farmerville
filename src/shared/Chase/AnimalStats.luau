@@ -831,6 +831,56 @@ AnimalStats.SPECIES = {
 		},
 	},
 	-- World 2, zone 9 (Golden City)
+	Griffin = {
+		cinematic = {
+			displayName = "Wild Griffin",
+			dustColor = Color3.fromRGB(214, 184, 110),
+			buck = 0.8,
+			weave = 0.8,
+			chaseSpeedScale = 1.0,
+			tagline = "Half eagle, half lion, all pride",
+		},
+	},
+	Tsintaosaurus = {
+		cinematic = {
+			displayName = "Wild Tsintaosaurus",
+			dustColor = Color3.fromRGB(206, 178, 126),
+			buck = 0.65,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "Follow the crest",
+		},
+	},
+	Quetzalcoatlus = {
+		cinematic = {
+			displayName = "Wild Quetzalcoatlus",
+			dustColor = Color3.fromRGB(204, 176, 130),
+			buck = 0.6,
+			weave = 0.7,
+			chaseSpeedScale = 1.0,
+			tagline = "As tall as a giraffe, and that beak",
+		},
+	},
+	Giganotosaurus = {
+		cinematic = {
+			displayName = "Wild Giganotosaurus",
+			dustColor = Color3.fromRGB(186, 146, 92),
+			buck = 0.95,
+			weave = 0.4,
+			chaseSpeedScale = 1.0,
+			tagline = "The biggest bite in the Golden City",
+		},
+	},
+	Brachiosaurus = {
+		cinematic = {
+			displayName = "Wild Brachiosaurus",
+			dustColor = Color3.fromRGB(170, 150, 110),
+			buck = 0.7,
+			weave = 0.15,
+			chaseSpeedScale = 1.0,
+			tagline = "The ground shakes before you see it",
+		},
+	},
 } :: { [string]: { cinematic: Cinematic } }
 
 -- Per-variant cinematic overrides (look only; stats are per species).

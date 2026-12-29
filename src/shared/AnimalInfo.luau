@@ -737,6 +737,46 @@ AnimalInfo.SPECIES = {
 		growSeconds = 1650,
 	},
 	-- World 2, zone 9 (Golden City)
+	Griffin = {
+		space = 30,
+		maxWater = 170,
+		maxFood = 185,
+		waterPerHour = 48,
+		foodPerHour = 38,
+		growSeconds = 1350,
+	},
+	Tsintaosaurus = {
+		space = 46,
+		maxWater = 225,
+		maxFood = 255,
+		waterPerHour = 59,
+		foodPerHour = 49,
+		growSeconds = 1365,
+	},
+	Quetzalcoatlus = {
+		space = 40,
+		maxWater = 190,
+		maxFood = 215,
+		waterPerHour = 52,
+		foodPerHour = 42,
+		growSeconds = 1380,
+	},
+	Giganotosaurus = {
+		space = 54,
+		maxWater = 250,
+		maxFood = 290,
+		waterPerHour = 64,
+		foodPerHour = 54,
+		growSeconds = 1395,
+	},
+	Brachiosaurus = {
+		space = 60,
+		maxWater = 280,
+		maxFood = 330,
+		waterPerHour = 70,
+		foodPerHour = 60,
+		growSeconds = 1410,
+	},
 } :: { [string]: Base }
 
 -- Variants whose name isn't "<colour> <species>".
@@ -757,6 +797,10 @@ AnimalInfo.LABELS = {
 	Lemur_Ringtail = "Ring-Tailed Lemur",
 	Gazelle_Thomson = "Thomson's Gazelle",
 	Lion_Lioness = "Lioness",
+	Quetzalcoatlus_DarkGrey = "Dark Grey Quetzalcoatlus",
+	Quetzalcoatlus_TealCrest = "Teal-Crested Quetzalcoatlus",
+	Brachiosaurus_SlateBlue = "Slate Blue Brachiosaurus",
+	Brachiosaurus_ClayRed = "Clay Red Brachiosaurus",
 } :: { [string]: string }
 
 -- Species whose name isn't their id.
