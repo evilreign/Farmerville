@@ -13,11 +13,15 @@
 --   Shine <part>               the same, but slower and longer
 --   Light <part>, Dim <part>   a part comes up slowly and stays, with the lights of that name, or
 --                              its picture shines stronger (rig.shines), until it is dimmed
+--   Heat <part>, Cool <part>   a part slowly begins to glow, or stops (rig.heats), with the lights of that name
 --   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
 --
 -- A dragon scale path lights up from one end to the other (Shared/PathMoves): its embers go by the
 -- clock instead of by the marker, and the clips of its tiles are in step with them. Its scales only
 -- show while they are up; at rest there is the picture of the path.
+--
+-- With rig.clock a clip goes by the server's clock, so that a row of them is in step. Whatever its markers
+-- would have done by then is made up for (settle).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,6 +48,7 @@ local OUT_OF_STEP, OUT_AT_REST = 0.3, 0.02
 -- the Glow markers of a clip at least a second apart.
 local GLOW = { into = 0.18, hold = 0.12, out = 0.9 }
 local SHINE = { into = 0.6, hold = 1.6, out = 1.2 }
+local OFF_CLOCK = 0.4 -- seconds that a clip with rig.clock may be off
 local LIGHT, DIM = 1.2, 2 -- seconds a Light and a Dim take
 
 local animations: { [string]: Animation } = {}
@@ -117,6 +122,41 @@ local function light(model: Model, name: string, on: boolean, seconds: number)
 	end
 end
 
+-- `since`: seconds ago that it began.
+local function heat(model: Model, name: string, on: boolean, since: number)
+	local part = model:FindFirstChild(name)
+	local rig = rigOf(model)
+	local how = rig and rig.heats and rig.heats[name]
+	if not (part and how) then
+		return
+	end
+	local seconds = if on then how.up else how.down
+	local done = math.clamp(since / seconds, 0, 1)
+	local left = TweenInfo.new(seconds * (1 - done), Enum.EasingStyle.Sine, if done > 0 then Enum.EasingDirection.Out else Enum.EasingDirection.InOut)
+	local share = TweenService:GetValue(done, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	if not on then
+		share = 1 - share
+	end
+	local function go(inst: Instance, property: string, cold: any, hot: any)
+		if done > 0 then
+			(inst :: any)[property] = if typeof(cold) == "Color3" then cold:Lerp(hot, share) else cold + (hot - cold) * share
+		end
+		TweenService:Create(inst, left, { [property] = if on then hot else cold }):Play()
+	end
+	local look = part:FindFirstChildOfClass("SurfaceAppearance")
+	if look then
+		go(look, "EmissiveStrength", how.cold, how.hot)
+		go(look, "Color", Color3.new(1, 1, 1), how.color)
+	end
+	for _, inst in spots(model, name) do
+		if inst:IsA("Light") then
+			local full = inst:GetAttribute("Full") or inst.Brightness
+			inst:SetAttribute("Full", full)
+			go(inst, "Brightness", 0, full)
+		end
+	end
+end
+
 local function marker(model: Model, what: string, name: string)
 	if what == "Glow" then
 		glow(model, name, GLOW)
@@ -124,6 +164,8 @@ local function marker(model: Model, what: string, name: string)
 		glow(model, name, SHINE)
 	elseif what == "Light" or what == "Dim" then
 		light(model, name, what == "Light", if what == "Light" then LIGHT else DIM)
+	elseif what == "Heat" or what == "Cool" then
+		heat(model, name, what == "Heat", 0)
 	elseif what == "Burst" then
 		if model:GetAttribute(PathSurface.RUN) ~= nil then
 			return -- see waves()
@@ -147,6 +189,9 @@ local function hide(model: Model)
 	for name in if rig and rig.shines then rig.shines else {} do
 		light(model, name, false, 0)
 	end
+	for name in if rig and rig.heats then rig.heats else {} do
+		heat(model, name, false, math.huge)
+	end
 	for _, name in if rig and rig.hides then rig.hides else {} do
 		marker(model, "Hide", name)
 		for _, inst in spots(model, name) do
@@ -155,6 +200,35 @@ local function hide(model: Model)
 				inst.Brightness = 0
 			end
 		end
+	end
+end
+
+-- Everything that the markers of a loop come and go with, as it is `at` seconds into its clip. The loop before
+-- counts too: something may still be cooling down.
+local function settle(model: Model, clip: string, at: number)
+	local info = ClipBuilder.info(clip)
+	if not info then
+		return
+	end
+	local shown: { [string]: string }, heats: { [string]: { on: boolean, since: number } } = {}, {}
+	for _, before in { info.length, 0 } do
+		for _, mark in ClipBuilder.marks(clip) do
+			local since = at + before - mark.t
+			local what, whom = string.match(mark.name, "^(%u%l+) (.+)$")
+			if since < 0 or not (what and whom) then
+				continue
+			elseif what == "Show" or what == "Hide" then
+				shown[whom] = what
+			elseif what == "Heat" or what == "Cool" then
+				heats[whom] = { on = what == "Heat", since = since }
+			end
+		end
+	end
+	for name, what in shown do
+		marker(model, what, name)
+	end
+	for name, last in heats do
+		heat(model, name, last.on, last.since)
 	end
 end
 
@@ -295,6 +369,9 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 			t:Destroy()
 		end
 		entry.track, entry.awake, entry.speed = nil, nil, 1
+		if (rigOf(model) or {}).clock then
+			settle(model, idle :: any, 0) -- as it stands without a clip
+		end
 		lift(model, entry, false)
 		return
 	end
@@ -307,6 +384,14 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 		end
 	end
 	local rig = rigOf(model)
+	if rig and rig.clock and track.Length > 0 then
+		local want = workspace:GetServerTimeNow() % track.Length
+		local off = math.abs(want - track.TimePosition)
+		if math.min(off, track.Length - off) > OFF_CLOCK then
+			track.TimePosition = want
+			settle(model, idle :: any, want)
+		end
+	end
 	if rig and (rig.step or rig.awake) then
 		local on = steppedOn(model)
 		if rig.step then

@@ -4,6 +4,7 @@
     python assets/blender/dino_stones.py --prints                         # all five footprints, cold
     python assets/blender/dino_stones.py --path                           # a path of four tiles beside a 5-stud figure
     python assets/blender/dino_stones.py --clip OUT.mp4 [--fps 12]        # the whole loop
+    python assets/blender/dino_stones.py --export                         # assets/Decor/FarmPack_DinoStones.glb and its two pictures
 
 How it moves, so that an ordinary Roblox clip can do it: every footprint is a stone of its own, all with the same outline and
 rim. The clip raises a sheet of lava inside the rim (it fills the print first, then the rest); while it hides
@@ -19,23 +20,18 @@ import bpy
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "animation")]
+from decor_dino_stones import COLD, COOL, DINOS, EACH, FULL, HOT, LATER, LAVA_FULL, LAVA_LOW, RISE, SINK, SPOTS, STRENGTH, SUNK, TINT, WARM  # noqa: E402  (the clip has the times)
 OUT = "/tmp/dino"
 TAU = math.tau
 
 R = 1.93                                    # a stone's radius, studs
-SPOTS = [(-1.75, -1.98), (1.75, 1.98)]      # left foot, right foot; the tile is 8 x 8 and they walk to +y
 RIM, FLAT, DEEP = 0.555, 0.465, 0.27         # heights of the rim and inside it; how deep a print is
 INNER = 0.85                                # share of the radius where the rim begins: inside it stones differ
-LAVA_LOW, LAVA_FULL = 0.08, 0.522
-HALF, PX = 2.25, 640                        # studs and pixels of a stone's picture
-TINT = (1.0, 0.27, 0.03)
-HOT = (1.0, 0.50, 0.26)                     # what the colour of a stone is multiplied by when it is hot (SurfaceAppearance.Color)
+HALF, PX = 2.25, 512                        # studs and pixels of a stone's picture
 TRIS = 2600
-DINOS = ["rex", "longneck", "duckbill", "anky", "raptor"]
 
-# The loop, seconds of one print. The stone cools on into the next one's time.
-EACH, WARM, RISE, FULL, SINK, COOL, COLD = 18.0, 6.0, 7.6, 12.0, 13.0, 14.6, 20.6
+ITEM, GROUND = "land_dino_stones", 0.2      # how far the stones reach into the ground
 
 
 def smooth(a, b, x):
@@ -326,11 +322,11 @@ def state(t):
     hot = float(smooth(WARM, FULL - 0.6, s) * (1 - smooth(COOL, COLD, s)))
     if s < COLD - EACH:
         hot = max(hot, float(1 - smooth(COOL, COLD, s + EACH)))
-    up = float(smooth(RISE, FULL, s) * (1 - smooth(SINK, 17.4, s)))
+    up = float(smooth(RISE, FULL, s) * (1 - smooth(SINK, SUNK, s)))
     return (n + (s > (FULL + SINK) / 2)) % len(DINOS), hot, LAVA_LOW + (LAVA_FULL - LAVA_LOW) * up
 
 
-STRENGTH, LAVA_STRENGTH, LATER = 11.0, 0.7, 0.7       # LATER: seconds the right foot is behind the left
+LAVA_STRENGTH = 0.7
 
 
 class Tile:
@@ -385,8 +381,75 @@ VIEW = ((0, -9.6, 9.2), (0, -0.25, 0.2), 47)
 WHEN = {"cool": 5, "warm": 9, "rise": 10.3, "full": 12.5, "crust": 15.4, "cooling": 18}
 
 
+def export():
+    """One model, all its pictures on one sheet. The shine is grey: it says how much of a place glows; the game gives it its colour."""
+    root = os.path.dirname(os.path.dirname(HERE))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sheets = {"colour": np.zeros((4 * PX, 4 * PX, 4), np.float32), "shine": np.zeros((4 * PX, 4 * PX, 4), np.float32)}
+    for a in sheets.values():
+        a[..., 3] = 1
+    everything = []
+
+    # Beside the middle along +x, as in every pack: that is how the game finds its front (Assets.splitPacks).
+    def put(o, cell, name, f, pictures, joint):
+        i, j = cell % 4, cell // 4
+        for l in o.data.uv_layers.active.data:
+            l.uv = ((l.uv[0] + i) / 4, (l.uv[1] + j) / 4)
+        for kind, im in pictures.items():
+            px = np.ones((PX, PX, 4), np.float32) if im is None else np.empty(PX * PX * 4, np.float32)
+            if im is not None:
+                im.pixels.foreach_get(px)
+            sheets[kind][j * PX:(j + 1) * PX, i * PX:(i + 1) * PX] = px.reshape(PX, PX, 4)
+        o.name = o.data.name = "Item_%s__%s" % (ITEM, name)
+        x, y = SPOTS[f]
+        o.location = (x + 4, y, GROUND + (LAVA_LOW if joint else 0))
+        everything.append(o)
+
+    for n, w in enumerate(DINOS):
+        for f in (0, 1):
+            o = build_stone(w, f)
+            put(o, n * 2 + f, "Stone%s%s" % (w.capitalize(), "LR"[f]), f, {"colour": bpy.data.images["stone_%s_%s" % (w, "LR"[f])], "shine": bpy.data.images["heat_%s_%s" % (w, "LR"[f])]}, False)
+    flow = lava_paint()
+    for f in (0, 1):
+        put(build_lava(material("l%d" % f, flow), f), 2 * len(DINOS), "Lava" + "LR"[f], f, {"colour": flow, "shine": None}, True)
+    images = {}
+    for kind, a in sheets.items():
+        im = images[kind] = bpy.data.images.new("dino_stones_" + kind, 4 * PX, 4 * PX, alpha=False)
+        im.pixels.foreach_set(a.ravel())
+        im.filepath_raw = os.path.join(root, "assets", "textures", "dino_stones_%s.png" % kind)
+        im.file_format = "PNG"
+        im.save()
+    m = bpy.data.materials.new("DinoStones")
+    m.use_nodes = True
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    p.inputs["Roughness"].default_value, p.inputs["Emission Strength"].default_value = 0.9, 1.0
+    for kind, socket in (("colour", "Base Color"), ("shine", "Emission Color")):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = images[kind]
+        nt.links.new(t.outputs["Color"], p.inputs[socket])
+    bpy.ops.object.select_all(action="DESELECT")
+    lo, hi = np.full(3, 9.0), np.full(3, -9.0)
+    for o in everything:
+        o.data.materials.clear()
+        o.data.materials.append(m)
+        o.select_set(True)
+        c = np.array([v.co for v in o.data.vertices]) + np.array(o.location)
+        lo, hi = np.minimum(lo, c.min(0)), np.maximum(hi, c.max(0))
+        o.data.calc_loop_triangles()
+        print("%-40s %d triangles" % (o.name, len(o.data.loop_triangles)))
+    print("from", lo.round(3), "to", hi.round(3))
+    assert (np.abs(np.array([lo[:2], hi[:2]]) - (4, 0)) <= 4).all() and lo[2] > -1e-4 and hi[2] <= 0.6 + GROUND, (lo, hi)
+    out = os.path.join(root, "assets", "Decor", "FarmPack_DinoStones.glb")
+    bpy.context.scene.name = "FarmPack_DinoStones"
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_normals=True, export_materials="EXPORT", export_animations=False)
+    print("exported %.1f MB" % (os.path.getsize(out) / 1e6))
+
+
 def main(args):
     os.makedirs(OUT, exist_ok=True)
+    if "--export" in args:
+        return export()
     if "--prints" in args:
         scene((720, 576), 12)
         tile = Tile()
