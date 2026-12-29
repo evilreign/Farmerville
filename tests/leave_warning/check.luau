@@ -138,6 +138,7 @@ check("in Zone 1: asks, about one ticket", not left and question.warning == "If 
 left, question = leave(3)
 check("in Zone 3: asks, about all of them", not left and question.warning == "If you leave now, your tickets are wasted.", question.last)
 check("Stay is the green button", question.noIsGreen == true)
+check("Leave anyway is the red button", question.yesIsRed == true)
 local gone = false
 LeaveWarning.check(function()
 	gone = true
