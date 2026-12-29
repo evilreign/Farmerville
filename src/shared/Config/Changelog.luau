@@ -19,6 +19,23 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 115,
+		date = "Dec 29",
+		title = "Day and night",
+		lines = {
+			"The sun sets after 10 minutes, and the moon is out for 5.",
+			"Early bird! Items come 2x as fast in the first minute of the day.",
+			"New settings: volume, less motion, shadows and lower graphics.",
+			"Visit World 1 again through the mine at the start of World 2.",
+			"Animals a little above your level are easier to catch.",
+			"Bull rides move less, and you can see other riders' hot streaks.",
+			"Click an animal to see how soon you can harvest.",
+			"The bar at the bottom shows how full your bucket is.",
+			"Take an advertised item out again at Hank's order board.",
+			"Dragon paths light up together, and feed bags name their rarity.",
+		},
+	},
+	{
 		version = 114,
 		date = "Dec 29",
 		title = "More boosts and easier paths",
