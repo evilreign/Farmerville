@@ -15,8 +15,7 @@ animal and only swaps the skin (src/shared/FinishLook.luau). For each body:
 
   gold     the painted pattern as light and dark gold, engraved: stripes, spots
            and wool still show. Metal, polished on the light parts.
-  diamond  the surface cut into flat facets, each with its own tilt and tint.
-           The pattern shows as deeper blue facets.
+  diamond  made by diamond.py. What is left of an older look here (stone, cut, diamond) is no longer used.
 
 The eyes keep their painted colour in both, or the animal looks blind. Colours of a
 species share one mesh and one UV layout, so a body needs one skin per finish.
@@ -1030,10 +1029,9 @@ def material(name, finish, jpegs=None):
     nt.links.new(tex("mr", True), split.inputs[0])
     nt.links.new(split.outputs[1], bsdf.inputs["Roughness"])
     nt.links.new(split.outputs[2], bsdf.inputs["Metallic"])
-    if finish != "Diamond":  # its facets are real, so it has no normal map
-        bump = nt.nodes.new("ShaderNodeNormalMap")
-        nt.links.new(tex("normal", True), bump.inputs["Color"])
-        nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    bump = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(tex("normal", True), bump.inputs["Color"])
+    nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
     return m
 
 

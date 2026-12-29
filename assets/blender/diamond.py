@@ -2,6 +2,8 @@
 
     python3 assets/blender/diamond.py bake Horse_Bay ...              writes assets/Animals/Horse_Diamond.glb
     python3 assets/blender/diamond.py export Horse_Bay ...            the same from the maps already in build/finishes
+    python3 assets/blender/diamond.py good FarmPack_Goods:Good_ChickenEgg ...       one item
+    python3 assets/blender/diamond.py goods FarmPack_GoodsDiamond1 Good_ChickenEgg ...   puts those items in a pack
 
 The facets don't come from the body's own triangles or its picture. A smooth shell round the whole animal is
 divided into even triangles, small on thin parts and large on wide ones, and every texel takes the facet it is
@@ -21,10 +23,11 @@ from scipy.sparse import coo_matrix  # noqa: E402
 from scipy.sparse.csgraph import dijkstra  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
-CORNERS = 400  # of the facets, over the whole animal: about twice as many facets
-CUT = [(0.0, (8, 24, 76)), (0.2, (34, 78, 164)), (0.4, (96, 146, 216)), (0.6, (166, 200, 238)), (0.8, (216, 230, 246)), (1.0, (255, 255, 255))]
+CORNERS, GOOD_CORNERS = 400, 170  # of the facets, over a whole animal or item: about twice as many facets
+CUT = [(0.0, (8, 24, 76)), (0.2, (34, 78, 164)), (0.4, (96, 146, 216)), (0.6, (166, 200, 238)), (0.8, (208, 226, 247)), (1.0, (255, 255, 255))]
 SHAVED = os.environ.get('SHAVED') != '0'  # without loose tufts and small feathers (SLEEK): each breaks a facet, and hundreds read as clustered marks
-TONE, MARKS = 0.57, 0.42
+STRIPED = {"Zebra", "Tiger", "Skunk"}  # known by their stripes: those keep their own edges
+TONE, MARKS = 0.56, 0.42
 FIRE = ((255, 160, 210), (150, 250, 225), (180, 160, 255), (255, 230, 150))
 
 
@@ -115,11 +118,19 @@ def bake(variant):
     geo = p, nn, tt, bb, mask, _, _ = F.raster(obj, n)
     radius, eyes = F.eye_spots(new, species)
     keep = F.near_eyes(p, mask, rgb, eyes, radius, species in F.RIMMED)
-    clean = F.plain(rgb, p, mask, keep) if species in F.PLAIN else F.without_spots(rgb, mask, keep) if species in F.SPOTTED | F.BUMPY else rgb
+    if species == "TreeFrog":  # its eyes are red and black, the green beside them is skin
+        keep = keep * (rgb[..., 1] < rgb[..., 0] + 25)
+    clean = F.plain(rgb, p, mask, keep) if species in F.PLAIN else F.without_spots(rgb, mask, keep) if species in (F.SPOTTED | F.BUMPY) - STRIPED else rgb
+    skin(variant, obj, n, rgb, geo, keep, clean)
+
+
+def skin(name, obj, n, rgb, geo, keep, clean, corners=CORNERS):
+    """Works out the maps of one body. `clean` is its painting without what would look like clustered marks."""
+    p, nn, tt, bb, mask, _, _ = geo
     paint, _ = F.pattern(clean, mask, keep)
     open_ = F.folds([obj], n)
 
-    co, tris = shell(obj)
+    co, tris = shell(obj, corners)
     a, b, c = corner = [co[tris[:, i]] for i in range(3)]
     flat = np.cross(b - a, c - a); area = np.linalg.norm(flat, axis=1)
     good = area > area.mean() * 1e-3
@@ -172,26 +183,31 @@ def bake(variant):
     # A marking fills whole pieces of the cut, so its edge follows the facets and no wrinkle or hair shows through.
     of, mark = face * 3 + part, up(paint)
     whole = np.bincount(of, mark, len(tris) * 3) / np.maximum(np.bincount(of, minlength=len(tris) * 3), 1)
-    mark = 0.85 * whole[of] + 0.15 * mark
+    even = 0.15 if name.split('_')[0] in STRIPED else 0.85
+    mark = even * whole[of] + (1 - even) * mark
     usual = np.median(mark)  # however dark the animal, its commonest colour gets the same light stone
     apart = np.where(mark < usual, (mark - usual) / max(usual, 0.3), (mark - usual).clip(0, 0.3))
-    tone = TONE + 0.13 * (true @ light) + MARKS * apart + 0.07 * own + 0.17 * piece * fits[:, 0] * calm
+    if name.startswith("Skunk"):  # mostly black: its white stripes are the light stone, or they would not show
+        apart = (mark - np.percentile(mark, 92)).clip(-1, 0) * 0.65
+    tone = TONE + 0.05 * (true @ light) + MARKS * apart + 0.07 * own + 0.17 * piece * fits[:, 0] * calm
     # Light bent inside a stone runs from bright to dark across each piece.
     run = rng.uniform(-1, 1, (len(tris), 3))[face, part]
     deep = (edge / high[face]).min(1) * 3
     slide = ((at - middle[face]) * F.unit(rng.normal(0, 1, (len(tris), 3)))[face]).sum(1) / np.sqrt(area)[face]
     tone += (0.16 * run * (deep - 0.4) + 0.2 * slide.clip(-0.8, 0.8)) * fits[:, 0] * calm
     # Nostrils and the line of the mouth are only painted on some animals: they stay, on the head alone.
-    body = F.corners(obj); head = {g.index for g in obj.vertex_groups if g.name in ("Head", "Jaw")}
-    on = np.array([sum(g.weight for g in v.groups if g.group in head) for v in obj.data.vertices]).clip(0, 1)
-    on = on[cKDTree(body).query(at, workers=4)[1]]
-    dark = -ndimage.gaussian_filter(F.pattern(rgb, mask, keep)[1], 1) * mask
-    least = max(0.15, np.percentile(up(dark)[on > 0.5], 97))  # more than the wrinkles of the skin
-    spots, many = ndimage.label(dark > least)
-    # Only long lines and large nostrils. Never specks: clusters of those upset people with trypophobia.
-    long = np.array([max(q[0].stop - q[0].start, q[1].stop - q[1].start) for q in ndimage.find_objects(spots)] or [0])
-    strokes = np.isin(spots, 1 + np.where(long >= 45)[0])
-    ink = up(ndimage.gaussian_filter(strokes.astype(np.float32), 0.8)) * on
+    ink = 0
+    head = {g.index for g in obj.vertex_groups if g.name in ("Head", "Jaw")}
+    if head:
+        on = np.array([sum(g.weight for g in v.groups if g.group in head) for v in obj.data.vertices]).clip(0, 1)
+        on = on[cKDTree(F.corners(obj)).query(at, workers=4)[1]]
+        dark = -ndimage.gaussian_filter(F.pattern(rgb, mask, keep)[1], 1) * mask
+        least = max(0.15, np.percentile(up(dark)[on > 0.5], 97))  # more than the wrinkles of the skin
+        spots, many = ndimage.label(dark > least)
+        # Only long lines and large nostrils. Never specks: clusters of those upset people with trypophobia.
+        long = np.array([max(q[0].stop - q[0].start, q[1].stop - q[1].start) for q in ndimage.find_objects(spots)] or [0])
+        strokes = np.isin(spots, 1 + np.where(long >= 45)[0])
+        ink = up(ndimage.gaussian_filter(strokes.astype(np.float32), 0.8)) * on
     tone = tone * (0.3 + 0.7 * fold) * (1 - 0.75 * ink)
     colour = F.ramp(CUT, np.clip(tone, 0, 1))
     chance = rng.random((len(tris), 3))[face, part]
@@ -207,24 +223,79 @@ def bake(variant):
         return F.spread_out(whole, wide).reshape(n, 2, n, 2, 3).mean((1, 3))
     full, turned = half(colour), F.unit(half(normal))
     tangent = np.stack([(turned * tt).sum(-1), (turned * bb).sum(-1), np.maximum((turned * nn).sum(-1), 0.05)], -1)
-    F.save(variant, "Diamond", rgb, mask, keep, full, F.unit(tangent), np.full((n, n), 0.3, np.float32), np.full((n, n), 0.12, np.float32))
+    F.save(name, "Diamond", rgb, mask, keep, full, F.unit(tangent), np.full((n, n), 0.3, np.float32), np.full((n, n), 0.15, np.float32))
     sides_ = np.stack([np.linalg.norm(corner[(k + 1) % 3] - corner[k], axis=1) for k in range(3)], 1)
-    print(variant, len(tris), "facets, longest side / shortest:", *np.percentile(sides_.max(1) / sides_.min(1), [50, 95]).round(2), flush=True)
+    print(name, len(tris), "facets, longest side / shortest:", *np.percentile(sides_.max(1) / sides_.min(1), [50, 95]).round(2), flush=True)
 
 
-def material(variant):
-    m = F.material(variant, "Diamond")
-    nt = m.node_tree
-    bsdf = next(k for k in nt.nodes if k.type == "BSDF_PRINCIPLED")
-    tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = bpy.data.images.load(os.path.join(F.OUT, f"{variant}_Diamond_normal.png"))
-    tex.image.colorspace_settings.name = "Non-Color"
-    bump = nt.nodes.new("ShaderNodeNormalMap")
-    nt.links.new(tex.outputs[0], bump.inputs["Color"]); nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
-    return m
+def good(pack, name):
+    """One item, on a picture of its own: in the pack its share would be too small for clean facets."""
+    F.clear()
+    obj = next(o for o in F.load(os.path.join(F.ROOT, "assets", "Goods", pack + ".glb"))[1] if o.name.split("__")[0] == name)
+    rgb = F.image_of(obj)
+    F.without_beads(obj)
+    flags, eyes = F.eye_faces(obj)
+    for q, e in zip(obj.data.polygons, flags):
+        q.material_index = int(e)  # welding may drop a face, and this stays with the others
+    F.weld(obj)
+    me = obj.data
+    eye = np.array([q.material_index == 1 for q in me.polygons])
+    tris = np.array([q.loop_indices[:] for q in me.polygons])
+    uv = np.array([d.uv[:] for d in me.uv_layers.active.data])[tris]
+    F.unwrap(obj, np.where(eye, 2.5, 1.0))
+    n = 512
+    geo = F.raster(obj, n); mask, face = geo[4], geo[5][geo[4]]
+    # The painting comes over through the old UVs, exactly: a pupil lies too close on its eye to go by nearness.
+    a, b, c = (F.corners(obj)[np.array([q.vertices[k] for q in me.polygons])][face] for k in range(3))
+    x, y, z = b - a, c - a, geo[0][mask] - a
+    xx, xy, yy, zx, zy = ((g * h).sum(1) for g, h in ((x, x), (x, y), (y, y), (z, x), (z, y)))
+    under = np.maximum(xx * yy - xy * xy, 1e-18)
+    v, w = ((yy * zx - xy * zy) / under).clip(0, 1), ((xx * zy - xy * zx) / under).clip(0, 1)
+    spot = uv[face, 0] * (1 - v - w)[:, None] + uv[face, 1] * v[:, None] + uv[face, 2] * w[:, None]
+    old = rgb; h = old.shape[0]
+    at = [(1 - spot[:, 1]) * h - 0.5, spot[:, 0] * h - 0.5]
+    rgb, keep = np.zeros((n, n, 3), np.float32), np.zeros((n, n), np.float32)
+    rgb[mask] = np.stack([ndimage.map_coordinates(old[..., k], at, order=1, mode="nearest") for k in range(3)], 1)
+    keep[mask] = eye[face]
+    clean = F.plain(rgb, geo[0], mask, keep) if name in F.PLAIN else F.without_spots(rgb, mask, keep) if name in F.SPOTTED | F.BUMPY else rgb
+    skin(name, obj, n, rgb, geo, keep, clean, GOOD_CORNERS)
+    for q in obj.data.polygons:
+        q.material_index = 0
+    obj.name = obj.data.name = name + "_Diamond"
+    obj.parent = None
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(F.OUT, name + "_Diamond.blend"))
+
+
+def goods(out, names):
+    """Writes assets/Goods/<out>.glb from items that good() made."""
+    F.clear()
+    objs = []
+    for name in names:
+        with bpy.data.libraries.load(os.path.join(F.OUT, name + "_Diamond.blend")) as (_, dst):
+            dst.objects = [name + "_Diamond"]
+        o = dst.objects[0]
+        bpy.context.collection.objects.link(o)
+        m = F.material(name, "Diamond", os.path.join(F.OUT, "jpg")); m.name = name + "_Diamond"
+        o.data.materials.clear(); o.data.materials.append(m)
+        o.location.x += len(objs) * 6
+        o.name = o.data.name = name + "_Diamond__Body"
+        objs.append(o)
+    bpy.context.scene.name = out
+    path = os.path.join(F.ROOT, "assets", "Goods", out + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_normals=True,
+                              export_materials="EXPORT", export_image_format="AUTO", export_animations=False)
+    print("exported", path, len(objs), os.path.getsize(path) // 1024, "KB", flush=True)
 
 
 if __name__ == "__main__":
-    for v in sys.argv[2:]:
-        if sys.argv[1] == "bake":
-            bake(v)
-        F.export_gold_body(v, "Diamond")
+    what, args = sys.argv[1], sys.argv[2:]
+    if what == "good":
+        for a in args:
+            good(*a.split(":"))
+    elif what == "goods":
+        goods(args[0], args[1:])
+    else:
+        for v in args:
+            if what == "bake":
+                bake(v)
+            F.export_gold_body(v, "Diamond")
