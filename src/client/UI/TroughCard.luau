@@ -20,7 +20,7 @@ local TroughCard = {}
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
-local WIDTH = 280
+local WIDTH = 300
 local SMALLEST = 0.9 -- on a phone it isn't scaled down as far as the menus: its text is small already
 local GAP = 10 -- pixels between the card and the trough
 local EDGE = 8 -- and between it and the edge of the screen
@@ -113,10 +113,10 @@ function TroughCard.create(parent: Instance)
 
 	local function feedRow(bag: Feed.Bag, order: number)
 		local line = row("Feed_" .. bag.rarity, 17, order)
-		local left = C.frame({ Name = "Left", Size = UDim2.new(1, -38, 1, 0), Parent = line })
-		Theme.list(left, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-		words({ Name = "FeedName", Text = bag.name, FontFace = Fonts.bodyBold, TextSize = 14, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 1, Parent = left })
-		words({ Name = "Rarity", Text = bag.rarity, FontFace = Fonts.bodyHeavy, TextSize = 14, TextColor3 = C.rarityTextColor(bag.rarity, Colors.paperBottom), TextWrapped = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 2, Parent = left })
+		-- The rarity in its name has its color.
+		local color = C.rarityTextColor(bag.rarity, Colors.paperBottom)
+		local name = string.gsub(bag.name, bag.rarity, string.format('<font color="#%s">%%0</font>', color:ToHex()))
+		words({ Name = "FeedName", Text = name, RichText = true, FontFace = Fonts.bodyBold, TextSize = 14, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -40, 1, 0), Parent = line })
 		feedTexts[bag.id] = words({ Name = "Amount", Text = "", FontFace = Fonts.number, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 38, 1, 0), Parent = line })
 	end
 

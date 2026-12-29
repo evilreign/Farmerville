@@ -69,6 +69,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage.Shared
 local Animals = require(Shared.Animals)
 local AnimalInfo = require(Shared.AnimalInfo)
+local DayCycle = require(Shared.DayCycle)
 local PenWalk = require(Shared.PenWalk)
 local AnimalNav = require(Shared.AnimalNav)
 local AnimalHerd = require(Shared.AnimalHerd)
@@ -2688,13 +2689,14 @@ local function appetiteOf(player: any): number
 	return 1 - Upgrades.BY_ID.pasture.tiers[tier].value / 100
 end
 
--- Once a second for every animal at home on its farm.
-function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetite: number?)
+-- Once a second for every animal at home on its farm. `pace`: how fast items grow now (DayCycle.pace).
+function FarmAnimalService.advance(rec: any, info: any, seconds: number, appetite: number?, pace: number?)
 	local perHour = (appetite or 1) / 3600
-	local eating = AnimalInfo.eatingSeconds(info, rec.grow, AnimalInfo.growthPace(rec.water, rec.food), seconds)
+	local fast = pace or 1
+	local eating = AnimalInfo.eatingSeconds(info, rec.grow, fast * AnimalInfo.growthPace(rec.water, rec.food), seconds)
 	rec.water = math.max(0, rec.water - info.waterPerHour * seconds * perHour)
 	rec.food = math.max(0, rec.food - info.foodPerHour * eating * perHour)
-	rec.grow = math.min(info.growSeconds, rec.grow + seconds * AnimalInfo.growthPace(rec.water, rec.food))
+	rec.grow = math.min(info.growSeconds, rec.grow + seconds * fast * AnimalInfo.growthPace(rec.water, rec.food))
 end
 
 -- Lets the time since the farm was last saved pass for these animals, before they start
@@ -2815,6 +2817,7 @@ local function clockLoop()
 		if sync then
 			sinceSync = 0
 		end
+		local pace = DayCycle.pace(DayCycle.now())
 		for player, farm in farms do
 			local appetite = appetiteOf(player)
 			local troughs = {}
@@ -2828,7 +2831,7 @@ local function clockLoop()
 				if a.alive then
 					local growing = a.rec.grow < a.info.growSeconds
 					local had = { [WATER] = a.rec.water > 0, [FOOD] = a.rec.food > 0 }
-					FarmAnimalService.advance(a.rec, a.info, dt, appetite)
+					FarmAnimalService.advance(a.rec, a.info, dt, appetite, pace)
 					for need, before in had do
 						if before and a.rec[need.stat] <= 0 then
 							a.model:SetAttribute(need.attribute, 0)

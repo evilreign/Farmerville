@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local DayCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DayCycle"))
+local UIArt = require(ReplicatedStorage.Shared.Config.UIArt)
 local PhoneMode = require(script.Parent.PhoneMode)
 local World2Light = require(script.Parent.World2Light)
 
@@ -61,6 +62,22 @@ local function find(name: string): Instance?
 	return Lighting:FindFirstChild(name)
 end
 
+local SUN_SIZE, MOON_SIZE = 24, 18 -- degrees across, with the glow round them
+
+local function hangSunAndMoon()
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if not sky then
+		return
+	end
+	local sun, moon = UIArt.Sky.Sun.id, UIArt.Sky.Moon.id
+	if sun ~= "" then
+		sky.SunTextureId, sky.SunAngularSize = "rbxassetid://" .. sun, SUN_SIZE
+	end
+	if moon ~= "" then
+		sky.MoonTextureId, sky.MoonAngularSize = "rbxassetid://" .. moon, MOON_SIZE
+	end
+end
+
 local started = false
 
 function DayNight.start()
@@ -68,6 +85,7 @@ function DayNight.start()
 		return
 	end
 	started = true
+	hangSunAndMoon()
 
 	local day: { [string]: Props } = {} -- as it was before the first change
 	local night, glow = 0, 0

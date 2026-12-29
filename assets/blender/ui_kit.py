@@ -11,6 +11,7 @@ import os
 import sys
 
 import bpy
+from mathutils import Vector
 from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
@@ -983,6 +984,111 @@ def ride_loop(turn):
     slab(way_arrow(turn, 40), ropes[2], 0, 16, 5)
 
 
+def early_bird():
+    """The morning bonus: a robin that has caught its worm, in front of the rising sun (client UI/MorningBonus.luau)."""
+    sky = circle(0, 0, 112, 96)
+    inside = circle(0, 0, 105, 96)
+    outline(sky, by=8, z=-50)
+    slab(sky, material("dawn", "FFAE5C", 0.8), -40, 20, 4)
+    for i in range(12):
+        a = [math.radians(30 * i + d) for d in (-7.5, 7.5)]
+        slab(cut([(0, -34)] + [(260 * math.cos(t), -34 + 260 * math.sin(t)) for t in a], inside), material("ray", "FFD678", 0.8), -24, 6, 1.5)
+    slab(cut(circle(0, -34, 82, 64), inside), material("sun", "FFF0B0", 0.7), -20, 12, 4)
+    slab(cut(circle(0, -196, 138, 96), inside), material("hill", "6DB04A", 0.7, grain=(3, 3), dark="569539", bump=0.15), -12, 24, 7)
+
+    feather, wing = material("feather", "A8744A", 0.6), material("wing", "7A4C28", 0.6)
+    body = soften([(-92, 6), (-52, 20), (-22, 60), (12, 82), (46, 68), (58, 36), (50, -12), (22, -52), (-22, -56), (-56, -26)], 34)
+    breast = soften([(20, 44), (56, 32), (50, -12), (22, -51), (-18, -54), (-2, -18), (10, 8)], 22)
+    beak = soften([(44, 66), (106, 44), (46, 24)], 5)
+    legs = [rounded(x, -64, 11, 46, 5) for x in (-10, 16)]
+    # The worm hangs from the beak in an S.
+    line = [(82 + 12 * math.sin(t / 24 * math.pi * 2), 56 - 96 * t / 24) for t in range(25)]
+    worm = list(LineString(line).buffer(9.5, 12).exterior.coords)[:-1]
+    outline(body, beak, worm, *legs, by=5, z=8)
+    for leg in legs:
+        slab(leg, gold_deep(), 24, 14, 3)
+    slab(body, feather, 20, 40, 13, 8)
+    slab(cut(breast, body), material("breast", "F0562B", 0.5, coat=0.2), 46, 22, 8)
+    slab(soften([(-84, 8), (-24, 34), (8, 12), (-6, -22), (-44, -22)], 20), wing, 54, 20, 8)
+    slab(beak, gold(), 40, 22, 3.5)
+    ball(30, 54, 68, 12, material("eye", "1B120C", 0.12, coat=1.0))
+    ball(34, 59, 78, 4, material("glint", "FFFFFF", 0.2))
+    slab(worm, material("worm", "F58BA0", 0.35, coat=0.5), 58, 18, 6)
+
+
+def shine(r, color, strength, solid, fall):
+    """A flat round light: full strength up to `solid` of its radius, and then fading out to its edge."""
+    m = bpy.data.materials.new("shine")
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    co, length = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeVectorMath")
+    length.operation = "LENGTH"
+    span = t.nodes.new("ShaderNodeMapRange")
+    span.inputs["From Min"].default_value, span.inputs["From Max"].default_value = solid * r / K, r / K
+    span.inputs["To Min"].default_value, span.inputs["To Max"].default_value = 1, 0
+    power = t.nodes.new("ShaderNodeMath")
+    power.operation = "POWER"
+    power.inputs[1].default_value = fall
+    scale = t.nodes.new("ShaderNodeMath")
+    scale.operation = "MULTIPLY"
+    scale.inputs[1].default_value = strength
+    clear, glow, both, out = (t.nodes.new("ShaderNode" + n) for n in ("BsdfTransparent", "Emission", "MixShader", "OutputMaterial"))
+    glow.inputs["Color"].default_value = rgb(color)
+    t.links.new(co.outputs["Object"], length.inputs[0])
+    t.links.new(length.outputs["Value"], span.inputs["Value"])
+    t.links.new(span.outputs[0], power.inputs[0])
+    t.links.new(power.outputs[0], scale.inputs[0])
+    t.links.new(scale.outputs[0], both.inputs[0])
+    t.links.new(clear.outputs[0], both.inputs[1])
+    t.links.new(glow.outputs[0], both.inputs[2])
+    t.links.new(both.outputs[0], out.inputs[0])
+    bpy.ops.mesh.primitive_plane_add(size=2 * r / K)
+    o = bpy.context.object
+    o.data.materials.append(m)
+    return o
+
+
+def sun():
+    """The sun in the sky (client DayNight.luau): a warm disc in a wide glow."""
+    shine(128, "FFC65A", 0.75, 0.38, 2.4).location.z = 0
+    shine(60, "FFD873", 1, 0.93, 1).location.z = 0.1
+    shine(55, "FFF6CF", 1, 0.55, 1.2).location.z = 0.2
+
+
+def moon():
+    """The full moon in the sky (client DayNight.luau), with craters and dark seas."""
+    shine(128, "9DB6F2", 0.42, 0.55, 2.2).location.z = -1.2
+    m = bpy.data.materials.new("moon")
+    m.use_nodes = True
+    t = m.node_tree
+    p = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+    p.inputs["Roughness"].default_value = 1
+    p.inputs["Emission Strength"].default_value = 0.35
+    co = t.nodes.new("ShaderNodeTexCoord")
+    noise = t.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 2.1, 2
+    ramp = t.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.42, rgb("A9B0C6")
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.56, rgb("F3EFDD")
+    t.links.new(co.outputs["Object"], noise.inputs[0])
+    t.links.new(noise.outputs[0], ramp.inputs[0])
+    t.links.new(ramp.outputs[0], p.inputs["Base Color"])
+    t.links.new(ramp.outputs[0], p.inputs["Emission Color"])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=0.78)
+    o = bpy.context.object
+    o.data.materials.append(m)
+    bpy.ops.object.shade_smooth()
+    # Craters: a bowl with a raised rim, pressed into the side that faces us.
+    for x, y, r in ((-0.3, 0.34, 0.17), (0.26, 0.4, 0.1), (0.36, -0.02, 0.2), (-0.12, -0.08, 0.11), (-0.46, -0.12, 0.13), (0.08, -0.46, 0.17), (-0.32, -0.44, 0.09), (0.02, 0.6, 0.08), (0.56, 0.3, 0.09), (0.48, -0.38, 0.1), (-0.02, 0.2, 0.06), (-0.6, 0.18, 0.08)):
+        at = Vector((x, y, math.sqrt(0.78 ** 2 - x * x - y * y)))
+        for v in o.data.vertices:
+            d = (v.co - at).length / r
+            if d < 1.35:
+                push = -0.3 * r * (1 - d * d) if d < 0.9 else 0.09 * r * (1 - abs(d - 1.05) / 0.3)
+                v.co += v.co.normalized() * push
+
+
 PIECES = {
     # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
@@ -1010,6 +1116,11 @@ PIECES = {
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
     **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
     "Ride/Flame": (256, 256, flame),
+
+    # The sky and the morning bonus
+    "Sky/Sun": (256, 256, sun, 2),
+    "Sky/Moon": (256, 256, moon, 2),
+    "EarlyBird": (256, 256, early_bird, 2),
 
     "Star": (256, 256, prize_star),
     "StarEmpty": (256, 256, lambda: prize_star(False)),

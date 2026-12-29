@@ -29,6 +29,7 @@ local UIArt = {
 		Boot = { id = "127189552274320", size = ICON },
 		Farm = { id = "80527241255305", size = ICON },
 		RebirthFarm = { id = "124892489399924", size = Vector2.new(944, 944) }, -- the "Time to rebirth!" screen's picture
+		EarlyBird = { id = "", size = Vector2.new(512, 512) }, -- the morning bonus
 		Star = { id = "132417963972917", size = ICON }, -- the result card of the training minigames
 		StarEmpty = { id = "72453081027198", size = ICON },
 		Dumbbell = { id = "99583695440621", size = ICON },
@@ -62,6 +63,9 @@ local UIArt = {
 		Welcome = { id = "88550912416678", size = Vector2.new(1024, 205) },
 		Farme = { id = "120001013879511", size = Vector2.new(1024, 407) },
 		Rville = { id = "87326661339496", size = Vector2.new(1024, 372) },
+		-- In the sky itself (client DayNight.luau); Roblox's own sun and moon until they have an id
+		Sun = { id = "", size = Vector2.new(512, 512) },
+		Moon = { id = "", size = Vector2.new(512, 512) },
 	} :: { [string]: Picture },
 	-- The bull ride (assets/UI/Ride): the discs the bull flings and the rope loops they fall into
 	Ride = {

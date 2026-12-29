@@ -57,7 +57,7 @@ local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
 
 -- Presses a second it takes to beat a pull (and the lunges' braced slips) in
 -- about TUG_TARGET seconds. An even match: 4.5 a second. It climbs smoothly with the part of
--- your reach the animal is above you: a quarter -> 6.2, half -> 8.4, three quarters -> 11,
+-- your reach the animal is above you: a quarter -> 4.9, half -> 6.2, three quarters -> 9,
 -- all of it -> 14. Who braces every lunge and uses all the time gets by with about
 -- 2.5 a second less, so 11.5 there. Most people press a key 5 to 7 times a second, fast ones 8
 -- and the very fastest 10 to 12.
@@ -67,22 +67,25 @@ end
 
 -- How many levels above yours an animal is nearly impossible to catch, for a player with
 -- `level` in that stat (Alex, 29 Dec): 5 up to level 25, 10 at 50, 15 at 100, 20 at 150,
--- 27.5 at 300, and one more for every 20 levels after that, without end.
+-- 30 at 300, and one more for every 15 levels after that, without end.
 function Difficulty.reach(level: number): number
 	return 5
 		+ clamp(level - 25, 0, 25) / 5
 		+ clamp(level - 50, 0, 100) / 10
-		+ math.max(level - 150, 0) / 20
+		+ math.max(level - 150, 0) / 15
 end
 
 -- How one stat compares with the animal's: 1 is an even match, 1 / (1 + AT_REACH) an animal
--- a whole reach above you. Below you it is how many times its level you have.
+-- a whole reach above you. It goes with the square of the part of your reach, so the first half
+-- of it is worth a try and only the last bit is nearly impossible (Alex, 29 Dec: "a little bit
+-- less tight"). Below you it is how many times its level you have.
 local AT_REACH = 0.4
 local function edge(player: number, animal: number): number
 	if animal <= player then
 		return math.min(player / math.max(animal, 0.01), 4)
 	end
-	return 1 / (1 + AT_REACH * math.min((animal - player) / Difficulty.reach(player), Config.OUTMATCHED))
+	local part = (animal - player) / Difficulty.reach(player)
+	return 1 / (1 + AT_REACH * math.min(part * part, 2)) -- nobody wins from about 1.1 on
 end
 
 local function outmatched(player: number, animal: number): boolean
@@ -133,10 +136,12 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 
 	-- 0..1 difficulty score from both stats (log scale, even match = 0.5). While one stat
 	-- is under the animal's, spare in the other doesn't lower it: the sign says "Nearly
-	-- impossible" from about two thirds of your reach above you in either.
+	-- impossible" where an average player wins about one in twenty: four fifths of your reach above
+	-- you in one, seven tenths in both. Two gaps count as the root of their squares, which is how
+	-- the chances of winning add up.
 	local bySpeed = -0.35 * (math.log(sr) / math.log(2)) * (if slowS then 2.5 else 0.6)
 	local byStrength = -0.35 * (math.log(tr) / math.log(2)) * (if slowT then 2.5 else 0.5)
-	local s = 0.5 + (if slowS or slowT then math.max(bySpeed, 0) + math.max(byStrength, 0) else bySpeed + byStrength)
+	local s = 0.5 + (if slowS or slowT then math.sqrt(math.max(bySpeed, 0) ^ 2 + math.max(byStrength, 0) ^ 2) else bySpeed + byStrength)
 	s = clamp(s, 0, 1)
 	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 

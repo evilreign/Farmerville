@@ -4,6 +4,7 @@
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
 --   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade, emotes, emotesIn, settings, settingsIn }
+--   DockLayout.corner(touch, width, height, ui) -> { right, bottom }
 --   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
@@ -66,9 +67,17 @@ function DockLayout.rebirthSignScale(width: number, height: number): number
 end
 
 -- emotesIn: how far left of the column Emotes is; 0: in it.
--- settings, settingsIn: the same for Settings, which is always left of Emotes.
+-- settings, settingsIn: the same for Settings, which is left of Emotes. On a computer with a narrow
+-- window it is a row higher, left of Trade: the morning bonus's sign needs the room beside Emotes.
 -- (There they may touch the "Time to rebirth!" sign, but that is only up in a minigame, and they aren't then.)
 export type Right = { scale: number, rebirth: number, news: number, shop: number, trade: number, emotes: number, emotesIn: number, settings: number, settingsIn: number }
+
+-- The morning bonus's sign, at most so large.
+DockLayout.CORNER_WIDTH, DockLayout.CORNER_HEIGHT = 140, 56
+DockLayout.CORNER_BOTTOM = BOTTOM -- on a computer
+local CORNER_GAP = 20 -- from it to the buttons: the rims of both are in between
+local CORNER_WORDS = 360 -- how wide its words can get
+local HALF_BAR = 300 -- pixels: half of the numbered bar on a computer
 
 local ADMIN_BOTTOM = 60 -- the Admin button in the corner, with some room
 local RIGHT_SMALLEST = 0.7
@@ -91,7 +100,19 @@ function DockLayout.right(touch: boolean, width: number, height: number, ui: num
 		scale = math.min(scale, (height - BOTTOM - top - DockLayout.GAP * 4) / (button * 5))
 		local step = button * scale + DockLayout.GAP
 		middle = top + button * scale / 2
-		return { scale = scale, rebirth = middle, news = middle + step, shop = middle + step * 2, trade = middle + step * 3, emotes = middle + step * 4, emotesIn = 0, settings = middle + step * 4, settingsIn = step }
+		local sign = DockLayout.EDGE + step + button * scale + CORNER_GAP + DockLayout.CORNER_WIDTH
+		local narrow = width - sign < width / 2 + HALF_BAR / ui
+		return {
+			scale = scale,
+			rebirth = middle,
+			news = middle + step,
+			shop = middle + step * 2,
+			trade = middle + step * 3,
+			emotes = middle + step * 4,
+			emotesIn = 0,
+			settings = middle + step * (if narrow then 3 else 4),
+			settingsIn = step,
+		}
 	end
 	local jump = (if math.min(width, height) * ui <= 500 then 90 else 210) / ui
 	local room = height - jump - ADMIN_BOTTOM
@@ -117,6 +138,33 @@ function DockLayout.right(touch: boolean, width: number, height: number, ui: num
 		settings = last,
 		settingsIn = if beside then step * 2 else step,
 	}
+end
+
+local PHONE_LIFT, TABLET_LIFT = 94, 100 -- pixels: over the jump button; over the numbered bar
+local TABLET_JUMP = 178 -- pixels from the right edge to the left of the jump button
+local OVER_MIDDLE = 110 -- over the buttons above the numbered bar, which reach far on a narrow screen
+
+export type Corner = { right: number, bottom: number } -- from those edges of the screen to the sign
+
+-- As far into the bottom right corner as there is nothing else: left of the buttons
+-- on the right, and on a touch screen above the numbered bar and clear of the jump button.
+function DockLayout.corner(touch: boolean, width: number, height: number, ui: number): Corner
+	local column = DockLayout.right(touch, width, height, ui)
+	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
+	local function leftOf(inwards: number): number
+		return DockLayout.EDGE + inwards + button * column.scale + CORNER_GAP
+	end
+	local right = leftOf(if column.settings == column.emotes then column.settingsIn else column.emotesIn)
+	if not touch then
+		return { right = right, bottom = DockLayout.CORNER_BOTTOM }
+	elseif math.min(width, height) * ui > 500 then
+		return { right = math.max(right, TABLET_JUMP / ui), bottom = TABLET_LIFT / ui }
+	end
+	local bottom = PHONE_LIFT / ui + if height > width then OVER_MIDDLE else 0
+	if right + CORNER_WORDS > width then -- too narrow for that: over Settings
+		return { right = leftOf(column.emotesIn), bottom = math.max(bottom, height - column.settings + button * column.scale / 2 + 8) }
+	end
+	return { right = right, bottom = bottom }
 end
 
 export type Note = { middle: number, top: number, width: number }
