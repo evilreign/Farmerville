@@ -14,6 +14,7 @@ less than its does, for the frill's sake.
 Modelled 13 studs long, 6.9 high at the frill, 3.5 at the hips, 6.4 wide from horn tip to horn tip.
 """
 
+import gem_eyes
 from protoceratops import *
 
 TILT = 22
@@ -426,6 +427,10 @@ class Kosmoceratops(Protoceratops):
 					print("  WRONG " + bad[-1], flush=True)
 		print(f"  horns, frill and hooves looked at; the frill's horns come no nearer than {least['horns']:.2f} studs to neck and back", flush=True)
 		return bad
+
+
+	def paint_all(self, raster, variant):
+		return gem_eyes.paint(self, super().paint_all(raster, variant), raster, iris=rgb(100, 48, 30), pupil=26, ring=50, rim=0.8)
 
 
 if __name__ == "__main__":

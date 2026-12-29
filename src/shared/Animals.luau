@@ -843,8 +843,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 555, strength = 521 },
-		eyes = { left = Vector3.new(-0.119, 0.472, 0.094), right = Vector3.new(0.119, 0.472, 0.094), radius = 0.051, restLeft = Vector3.new(-0.119, 0.063, -0.477), restRight = Vector3.new(0.119, 0.063, -0.477) },
-		neck = { centre = Vector3.new(0, -0.348, -0.278), axis = Vector3.new(0, 0.548, 0.837), radius = 0.145, noose = 0.140, restCentre = Vector3.new(0, -0.255, 0.365), restAxis = Vector3.new(0, 0.8, -0.6), base = { bone = "Neck", restCentre = Vector3.new(0.002, 0.064, -0.245), restAxis = Vector3.new(0.000, 0.411, -0.912), noose = 0.181, wide = 0.84, head = Vector3.new(0.000, -0.028, -0.694), headRadius = 0.305, land = 1.5 } },
+		eyes = { left = Vector3.new(-0.121, 0.474, 0.089), right = Vector3.new(0.121, 0.474, 0.089), radius = 0.056, restLeft = Vector3.new(-0.121, 0.063, -0.478), restRight = Vector3.new(0.121, 0.063, -0.478) },
+		neck = { centre = Vector3.new(0, -0.336, -0.284), axis = Vector3.new(0, 0.556, 0.831), radius = 0.171, noose = 0.189, restCentre = Vector3.new(0, -0.265, 0.351), restAxis = Vector3.new(0, 0.8, -0.6), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.074, -0.240), restAxis = Vector3.new(0.000, 0.412, -0.911), noose = 0.184, wide = 0.80, head = Vector3.new(0.003, -0.033, -0.599), headRadius = 0.293, land = 1.5 } },
 		clipIds = {},
 	},
 	Pulmonoscorpius = {
@@ -865,8 +865,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 518, strength = 547 },
-		eyes = { left = Vector3.new(-0.89, 1.242, 0.131), right = Vector3.new(0.89, 1.242, 0.131), radius = 0.108, restLeft = Vector3.new(-0.89, -0.126, -1.242), restRight = Vector3.new(0.89, -0.126, -1.242) },
-		neck = { centre = Vector3.new(0, -0.799, -0.065), axis = Vector3.new(0, 0.988, 0.156), radius = 1.026, noose = 1.052, across = true, wide = 0.80, restCentre = Vector3.new(0, 0.1, 0.795), restAxis = Vector3.new(0, -0.05, -0.999) },
+		eyes = { left = Vector3.new(-0.871, 1.241, 0.13), right = Vector3.new(0.871, 1.241, 0.13), radius = 0.108, restLeft = Vector3.new(-0.871, -0.126, -1.241), restRight = Vector3.new(0.871, -0.126, -1.241) },
+		neck = { centre = Vector3.new(0, -0.81, 0.002), axis = Vector3.new(0, 0.988, 0.156), radius = 1.255, noose = 1.209, across = true, wide = 0.75, restCentre = Vector3.new(0, 0.168, 0.792), restAxis = Vector3.new(0, -0.05, -0.999) },
 		clipIds = {},
 	},
 	Kosmoceratops = {

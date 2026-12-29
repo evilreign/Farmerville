@@ -32,6 +32,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gem_eyes  # noqa: E402
 import skin_detail as S  # noqa: E402
 import zone6_common as Z  # noqa: E402
 from fur_tufts import grow  # noqa: E402
@@ -298,7 +299,7 @@ class Carbuncle(FOX.RedFox):
 		super().unwrap(ob)
 		self.kind = kind
 
-	COMMON = dict(nose=rgb(52, 36, 40), lip=rgb(66, 44, 48), liner=rgb(40, 26, 28), iris=rgb(88, 48, 29))
+	COMMON = dict(nose=rgb(52, 36, 40), lip=rgb(66, 44, 48), liner=rgb(40, 26, 28), iris=rgb(56, 32, 22))
 	COATS = {
 		"Ruby": dict(COMMON, coat=rgb(236, 202, 180), back=rgb(210, 158, 142), dark=rgb(134, 62, 66), pale=rgb(253, 244, 234), inner=rgb(248, 214, 204), hollow=rgb(206, 132, 128), lid=rgb(204, 142, 128),
 			gem=(rgb(84, 2, 20), rgb(206, 14, 44), rgb(255, 104, 104))),
@@ -471,8 +472,10 @@ class Carbuncle(FOX.RedFox):
 		C = self.COATS[variant]
 		return dict(iris=C["iris"], pupil=33, slit=0.9, ring=74, ball=rgb(30, 19, 18), lid=0.9, lid_rgb=C["lid"])
 
-	def paint_kit_ball(self, *_):
-		"""No band of lid on the ball: the rims are modelled."""
+	def paint_kit_ball(self, col, p, k, m, e, L):
+		"""A fennec's eye. No band of lid on the ball: the rims are modelled."""
+		q = p[m] - e["c"]
+		col[m] = gem_eyes.ball(q / Z._len(q)[:, None], e, L["iris"], pupil=36, ring=72, slit=0.85, rim=0.8, glow=0.2, white=L["ball"])
 
 	# -- tufts --
 	def tuft_sites(self, P, N):

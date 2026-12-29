@@ -44,6 +44,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 from scipy.ndimage import gaussian_filter, map_coordinates  # noqa: E402
 
 import gem_common  # noqa: E402
+import gem_eyes  # noqa: E402
 import zone6_common as Z  # noqa: E402
 from dino_common import fbm, jpeg_images  # noqa: E402
 from zone6_common import (FPS, SIDES, TAU, Rx, Ry, Rz, _len, assign, find_action, ground_speed, mix, pulse, rgb,  # noqa: E402
@@ -482,16 +483,14 @@ class Pulmonoscorpius(gem_common.GemAnimal):
 		K = raster[3][raster[2]]
 		self.now = K[K != Z.EYE]
 		img = Z.Animal.paint_all(self, raster, variant)
-		# A slim lighter ring round the pupil in the nearly black iris, so that the pupil still reads in Squint.
+		# A scorpion's eye: a glossy black bead. The band of lid that the kit painted on the ball stays.
 		P, _, M, K, S = raster
 		for e in self.eyes.values():
 			m = M & (K == Z.EYE) & (S == e["sx"])
 			q = unit_rows(P[m] - e["c"])
-			ang = np.degrees(np.arccos(np.clip(q @ e["f"], -1, 1)))
 			lon = np.degrees(np.arctan2(q @ e["u"], q @ e["f"]))
-			c = img[m]
-			ring = np.exp(-((ang - 33) / 1.9) ** 2) * (lon < self.face["open"]) * (lon > self.face["low"]) * (c.max(1) < 0.4)
-			img[m] = mix(c, rgb(122, 98, 84), 0.75 * ring)
+			open_ = smoothstep(-1, 1, self.face["open"] - lon) * smoothstep(-1, 1, lon - self.face["low"])
+			img[m] = mix(img[m], gem_eyes.ball(q, e), open_)
 		return Z.dilate(np.where(M[..., None], img, 0), M)
 
 	def regions(self, P):
