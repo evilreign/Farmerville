@@ -222,9 +222,10 @@ Compsognathus, protoceratops, gallimimus, plateosaurus and kentrosaurus: import 
 ### The Frozen Vault animals (World 2, zone 6)
 
 Leaellynasaura, dire wolf, woolly rhino, yeti and woolly mammoth: import `Leaellynasaura.glb`, `DireWolf.glb`, `WoollyRhino.glb`,
-`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, their five `_Diamond.glb` and five `_Gold.glb`
-bodies from `assets/Animals/`, and `FarmPack_GoldWorld2Z6.glb` from `assets/Finishes/`.
-Pictures of their gold, and the leaellynasaura's gold and diamond: `assets/blender/w2z6_finishes.py`.
+`Yeti.glb` and `WoollyMammoth.glb` from `assets/Animals/Combined/`, their five `_Diamond.glb`
+bodies from `assets/Animals/`, and `FarmPack_GoldWorld2Z6.glb` from `assets/Finishes/`. They have no gold bodies: without
+their fur and markings they can't be recognised. Their gold is a skin on the ordinary furry body, made with
+`assets/blender/w2z6_finishes.py` (dark markings stay dark gold, and the fur is less polished so that it doesn't glitter).
 
 ### The Mine Entrance animals (World 2, zone 1)
 
