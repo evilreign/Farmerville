@@ -33,12 +33,16 @@ local BullLook = {}
 
 local AWAKE = 220 -- studs from the camera; further away they stand still
 local SEE = 60 -- closer than this to the yard you get the camera shot of a change
+-- Seconds that somebody else's ride is shown behind what the server last said, so that how a press
+-- went has mostly got here by the time its arrow is in the loop.
+local LAG = 0.2
+local SETTLE = 6 -- how fast a jump in where the ride should be dies away
 local SNORT_EVERY = NumberRange.new(5, 11)
 
 local player = Players.LocalPlayer
 local rng = Random.new()
 
-type Guest = { userId: number, began: number, seed: number, show: BullRig.Show, character: Model?, mounted: BullRig.Mounted?, arrows: WatchArrows.Ride?, fell: boolean, nextLook: number }
+type Guest = { userId: number, began: number, seed: number, show: BullRig.Show, character: Model?, mounted: BullRig.Mounted?, arrows: WatchArrows.Ride?, fell: boolean, nextLook: number, pos: number?, told: number, pace: number, slide: number }
 
 local rigs: { BullRig.Rig } = {}
 local guests: { [number]: Guest } = {}
@@ -104,7 +108,7 @@ local function hasFallen(character: Model): boolean
 	return false
 end
 
-local function follow(index: number, rig: BullRig.Rig)
+local function follow(index: number, rig: BullRig.Rig, dt: number)
 	local part = station(index)
 	local userId = part and part:GetAttribute("Rider")
 	local began = part and part:GetAttribute("RideBegan")
@@ -128,7 +132,7 @@ local function follow(index: number, rig: BullRig.Rig)
 		if type(seed) ~= "number" or type(tier) ~= "number" or not BullRide.TIERS[tier] then
 			return
 		end
-		local new: Guest = { userId = userId, began = began, seed = seed, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, arrows = nil, fell = false, nextLook = 0 }
+		local new: Guest = { userId = userId, began = began, seed = seed, show = BullRig.newShow(BullRide.new(seed, tier, again)), character = nil, mounted = nil, arrows = nil, fell = false, nextLook = 0, pos = nil, told = began, pace = 1, slide = 0 }
 		guest = new
 		guests[index] = new
 	end
@@ -156,11 +160,20 @@ local function follow(index: number, rig: BullRig.Rig)
 			return
 		end
 	end
-	local now = math.min(Workspace:GetServerTimeNow(), tonumber((part :: BasePart):GetAttribute("RidePaused")) or math.huge)
+	local now = math.min(Workspace:GetServerTimeNow() - LAG, tonumber((part :: BasePart):GetAttribute("RidePaused")) or math.huge)
 	local pace = tonumber((part :: BasePart):GetAttribute("RidePace")) or 1
 	guest.show.sim.pace = pace
 	rig:heat(pace - 1)
-	local pos = (now - began - Config.COUNTDOWN) / Config.TICK * pace
+	-- Word of another speed or of a delay moves it a little: the arrows glide there.
+	local due = (now - began - Config.COUNTDOWN) / Config.TICK * pace
+	local before = guest.pos
+	if before and (guest.told ~= began or guest.pace ~= pace) then
+		guest.slide = before + dt / Config.TICK * guest.pace - due
+	end
+	guest.told, guest.pace = began, pace
+	guest.slide *= math.exp(-SETTLE * dt)
+	local pos = due + guest.slide
+	guest.pos = pos
 	rig:follow(guest.show, pos)
 	root.CFrame = rig:saddle(character)
 
@@ -182,7 +195,7 @@ end
 -------------------------------------------------------------------------------
 -- Every frame
 -------------------------------------------------------------------------------
-local function update()
+local function update(dt: number)
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
@@ -206,7 +219,7 @@ local function update()
 			end
 			continue
 		end
-		follow(index, rig)
+		follow(index, rig, dt)
 		if now >= (nextSnort[index] or 0) then
 			if nextSnort[index] and now > rig.busyUntil and not rig.rider then
 				rig:snort()

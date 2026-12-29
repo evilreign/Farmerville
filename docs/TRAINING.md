@@ -233,9 +233,11 @@ course and start time on the racer as Player attributes (`Race`, `RaceTier`, `Ra
 each screen works out how far the rooster is with `RoosterRace.roosterAt`. The start time is
 corrected when the racer's steps come in late, so the rooster keeps its real distance to them.
 
-Over a bull that somebody else rides, the arrows to come drop towards the rider and burst as each buck lands
-(`WatchArrows.luau`). They follow from the ride's seed and speed. The row under them has a star for a buck that was ridden and an X
-for a missed one. It comes from the server (`RideMarks` on the station) with the rider's steps, so up to two seconds later.
+Over a bull that somebody else rides are the rider's four loops, and each arrow falls into its loop and fills it as the buck lands
+(`WatchArrows.luau`). The arrows follow from the ride's seed and speed. An arrow bursts where it was when the rider pressed,
+so you see how far off that was, and it says Perfect, Good, Early, Wrong or Missed. What was missed turns grey and falls on. How it went comes from the
+server (`RideMarks` on the station), which hears of each buck as soon as it is judged (`Link.luau`). `RideBegan` allows for the time that takes,
+and watchers see the ride another 0.2 seconds later (`LAG` in `BullLook.luau`), so an arrow and its result go together.
 You don't see these while you ride yourself. `lune run tests/watch_runs/check.luau` checks all of it.
 
 ## How a round is checked
