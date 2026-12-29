@@ -9,6 +9,7 @@
 --   Controller.start()     once, from App
 --   Controller.isActive()  a card or a round is on screen
 --   Controller.isPlaying()  a round is on screen
+--   Controller.training()   the stat of the round on screen, or nil
 --   Controller.hasCard()    the card before a round, or the one with its result, is open
 --   Controller.leave()     as if you pressed Leave, and closes the card; yields until it's over
 
@@ -42,6 +43,7 @@ local Controller = {}
 
 local player = Players.LocalPlayer
 local playing = false
+local current: Config.Kind? = nil -- while playing: which game
 local closeCard: (() -> ())? = nil
 local leaveRound: (() -> ())? = nil -- while playing: what the Leave button does
 local started = false
@@ -80,6 +82,10 @@ end
 -- A round is on: nothing else may move the player or open a window.
 function Controller.isPlaying(): boolean
 	return playing
+end
+
+function Controller.training(): Config.Kind?
+	return if playing then current else nil
 end
 
 function Controller.hasCard(): boolean
@@ -212,7 +218,7 @@ play = function(part, kind, station)
 	end
 	setCard(nil)
 	Building.stop()
-	playing = true
+	playing, current = true, kind
 	ProximityPromptService.Enabled = false
 	-- The tool bar sits where Auto and Leave go.
 	local tools = HotbarShown.get()

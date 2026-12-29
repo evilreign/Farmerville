@@ -65,6 +65,11 @@ WorldLayout.PORTAL_SIGNS = {
 	{ name = "Spawn", x = -7.7, z = 73.6 },
 	{ name = "Opposite", x = -2, z = -73 },
 }
+-- The one that points at the chicken run's start: across the lane from the market, to the left of the
+-- spawn, beside the trading post and not in front of its counter.
+WorldLayout.CHICKEN_RUN_SIGNS = {
+	{ name = "Spawn", x = -33, z = 67.5 },
+}
 
 -- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of
 -- the spawn, turned a little towards it. On the ground, LookVector = front.

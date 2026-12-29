@@ -8,6 +8,7 @@
 -- 5. The server, stepping the same presses, gets the same ride.
 -- 6. In the tutorial the bull, the discs and the camera stand still for each tip, and a press
 --    just after one is as good as ever.
+-- 7. Every buck in a row makes the bull faster and pays more, up to 50%; a mistake puts both back.
 -- With a folder and a screen size it also writes what is on the screen, for a picture:
 --   lune run tests/bull_ride/check.luau /tmp/shots 1280 760
 local fs = require("@lune/fs")
@@ -455,14 +456,14 @@ if folder then
 		local sim = r.link.sim
 		local buck = sim.bucks[sim.at]
 		-- Rides well, but for the seventh buck.
-		if buck and sim.tick == buck.tick + (if sim.at % 3 == 2 then 4 else 0) and sim.at ~= 7 and judged ~= sim.at then
+		if buck and sim:left(buck) <= (if sim.at % 3 == 2 then -4 else 0) and sim.at ~= 7 and judged ~= sim.at then
 			judged = sim.at
 			press(buck.press)
 		end
 		r.step()
 		if frame > 60 * 3 and frame % 2 == 0 then
 			count += 1
-			fs.writeFile(string.format("%s/%04d.json", folder, count), serde.encode("json", { tick = sim.tick, at = sim.at, bucks = sim.bucks, stepEnds = sim.stepEnds, screens = dump(playerGui).children }))
+			fs.writeFile(string.format("%s/%04d.json", folder, count), serde.encode("json", { tick = sim.pos, at = sim.at, bucks = sim.bucks, stepEnds = sim.stepEnds, screens = dump(playerGui).children }))
 		end
 	end
 	print("wrote", count)
@@ -481,7 +482,7 @@ for _, t in { 1, 9, 18 } do
 	local judged = 0
 	while not sim.done do
 		local buck = sim.bucks[sim.at]
-		if buck and sim.tick == buck.tick and judged ~= sim.at then
+		if buck and sim:left(buck) <= 0 and judged ~= sim.at then
 			-- Halfway through the tick of the buck: the disc is in its button.
 			judged = sim.at
 			opposite = opposite and buck.press == OPPOSITE[buck.way]
@@ -518,7 +519,7 @@ do
 	local function kindOf(before: number, button: (buck: any) -> number): string?
 		local sim = BullRide.new(5, 1)
 		local buck = sim.bucks[1]
-		while sim.tick < buck.tick - before - 1 do
+		while sim:left(buck) > before + 1 do
 			sim:step(nil)
 		end
 		sim:step(button(buck))
@@ -547,7 +548,7 @@ do
 		for i, how in order do
 			local buck = sim.bucks[i]
 			while buck.quality == nil do
-				if sim.tick >= buck.tick + plan[how] - 1 and pressedAt ~= i then
+				if sim:left(buck) <= 1 - plan[how] and pressedAt ~= i then
 					pressedAt = i
 					press(if how == "wrong" then buck.way else buck.press)
 				end
@@ -599,7 +600,7 @@ do
 		local function late(by: number)
 			return function(sim)
 				local buck = sim.bucks[sim.at]
-				return if buck and sim.tick + 1 == buck.tick + by then buck.press else nil
+				return if buck and sim:left(buck) <= 1 - by then buck.press else nil
 			end
 		end
 		local best = perMinute(late(0))
@@ -614,6 +615,83 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- 7: a streak speeds the bull up and pays more
+---------------------------------------------------------------------------
+for _, t in { 1, 18, 36 } do
+	-- skip: the buck to miss, if any
+	local function play(sim: any, skip: number?): any
+		local seen = { bonus = {}, slowest = math.huge, fastest = 0, last = 0, hit = 0 }
+		while not sim.done do
+			local buck, at = sim.bucks[sim.at], sim.at
+			sim:step(if buck and sim:left(buck) <= 1 and at ~= skip then buck.press else nil)
+			if sim.at > at then
+				table.insert(seen.bonus, sim:bonus())
+			end
+			seen.fastest = math.max(seen.fastest, sim.pace)
+		end
+		return seen
+	end
+	local first = BullRide.new(7, t)
+	local seen = play(first)
+	local up = true
+	for i, bonus in seen.bonus do
+		up = up and math.abs(bonus - math.min(0.5, i * 0.05)) < 1e-9
+	end
+	check(`tier {t}: each buck in a row adds 5% speed, up to 50%`, up and #seen.bonus == 20 and seen.fastest == 1.5, seen.fastest)
+	check(`tier {t}: a flawless first ride pays extra, and keeps three stars`, first.share > 1.2 and first.share < 1.5 and math.abs(first:result().share - 1) < 1e-9, first.share)
+	local second = BullRide.carryOn(first, 8, t)
+	play(second)
+	check(`tier {t}: on Auto the next one pays 50% extra, and never more`, math.abs(second.share - 1.5) < 1e-9 and second.perfects == 20, second.share)
+	check(`tier {t}: and takes two thirds of the time`, second.tick < first.stepEnds[5] * 0.72, second.tick)
+	local slip = BullRide.carryOn(first, 8, t)
+	local after = play(slip, 6)
+	check(`tier {t}: a mistake takes it all back`, after.bonus[5] == 0.5 and after.bonus[6] == 0 and math.abs(after.bonus[7] - 0.05) < 1e-9 and slip.won and slip.share < 1.4, slip.share)
+	-- At full speed a press may be as far off as ever, and never counts for the buck before.
+	local worst = math.huge
+	for seed = 1, 40 do
+		local sim = BullRide.new(seed, t)
+		sim.pace = 1.5
+		for _, buck in sim.bucks do
+			worst = math.min(worst, sim:lead(buck) - sim.tier.good)
+		end
+	end
+	check(`tier {t}: at full speed there is room between two bucks`, worst >= 1, worst)
+end
+tier = 1
+do
+	table.clear(playerGui.children)
+	local r = ride(false)
+	local sim = r.link.sim
+	local top = nil
+	local ok, hidden = true, true
+	while sim.at <= 14 do
+		local buck, at = sim.bucks[sim.at], sim.at
+		if sim:left(buck) <= 0 and at ~= 13 then
+			press(buck.press)
+		end
+		r.step()
+		if not top then
+			for _, c in r.hud.children do
+				if c:FindFirstChild("HotStreak") then
+					top = c
+				end
+			end
+		end
+		if sim.at > at then
+			local hot, extra = top:FindFirstChild("HotStreak"), top:FindFirstChild("ExtraXp")
+			if at == 13 then
+				hidden = not hot.Visible and not extra.Visible
+			elseif at < 13 then
+				ok = ok and hot.Visible == (at >= 3) and extra.Visible and extra.Text == `+{math.min(50, at * 5)}% XP` and (at < 3 or hot.Text == `<font size="32">x{at}</font>\nHOT STREAK` and hot:FindFirstChild("Icon") ~= nil)
+			end
+		end
+	end
+	check("the hot streak shows from the third buck in a row, with the extra XP", ok)
+	check("and goes with a mistake", hidden)
+	playerGui:FindFirstChild("BullRide"):Destroy()
+end
+
+---------------------------------------------------------------------------
 -- 3 and 5: three rides on Auto, the second one falling off
 ---------------------------------------------------------------------------
 do
@@ -624,7 +702,7 @@ do
 	local before: { [any]: number } = {}
 	while rides <= 3 do
 		local buck = sim.bucks[sim.at]
-		if rides ~= 2 and buck and sim.tick == buck.tick and judged ~= sim.at then
+		if rides ~= 2 and buck and sim:left(buck) <= 0 and judged ~= sim.at then
 			judged = sim.at
 			press(buck.press)
 		end
@@ -711,7 +789,7 @@ for _, t in { 1, 9, 18 } do
 		end
 		local buck = sim.bucks[sim.at]
 		-- Misses the third.
-		if buck and sim.tick == buck.tick and judged ~= sim.at and pauses[#pauses] ~= true then
+		if buck and sim:left(buck) <= 0 and judged ~= sim.at and pauses[#pauses] ~= true then
 			judged = sim.at
 			if sim.at ~= 3 then
 				press(buck.press)
