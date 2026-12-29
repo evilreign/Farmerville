@@ -19,6 +19,23 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 113,
+		date = "Dec 29",
+		title = "Pteranodons and faster running",
+		lines = {
+			"Pteranodons join Bone Canyon, and Griffins have bigger wings.",
+			"The higher your Speed level, the faster you run everywhere.",
+			"Reach World 2 to advertise two items. One order can want both!",
+			"Animals tab: see rarity and odds, and release any you don't need.",
+			"Animals far above your level are much harder to catch now!",
+			"Gates open when you walk up, and animals keep off your paths.",
+			"New feed for Exotic, Ancient and Divine animals. Those you own switch when picked up.",
+			"Curve your paths tile by tile: pick a tile and press Curved.",
+			"Bull rides count hits in a row and show your arrows to others.",
+			"Sort your goods by price, rarity, name or newest.",
+		},
+	},
+	{
 		version = 111,
 		date = "Dec 29",
 		title = "World 2 is open!",
@@ -28,7 +45,7 @@ Changelog.LIST = {
 			"World 1 now fits 7 farms, with clearer views and more scenery.",
 			"Curved paths! Press Curved when you build for round corners.",
 			"Wave and dance! Press C or the Emotes button on the right.",
-			"Watch others race and ride bulls, with their arrows above them.",
+			"Watch others race and ride bulls.",
 			"Your mount comes along to My Farm and Market, and riders no longer slide around.",
 			"Help your neighbors: pour your bucket into their water troughs.",
 			"Take out your hammer anywhere to look at your items.",
