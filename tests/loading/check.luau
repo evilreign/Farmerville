@@ -133,8 +133,8 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 			return nil, nil
 		end },
 		-- as if every picture was uploaded, but for `drop`
-		UIArt = luau.load(luau.compile((string.gsub(fs.readFile("src/shared/Config/UIArt.luau"), "([%w_]+) = { id = \"\"", function(name)
-			return if name == drop then nil else name .. ' = { id = "1"'
+		UIArt = luau.load(luau.compile((string.gsub(fs.readFile("src/shared/Config/UIArt.luau"), "([%w_]+) = { id = \"%d*\"", function(name)
+			return name .. (if name == drop then ' = { id = ""' else ' = { id = "1"')
 		end))), { environment = setmetatable({ Vector2 = any(), Rect = any() } :: any, { __index = getfenv() }) })(),
 	} :: any
 	w.state = modules.State
