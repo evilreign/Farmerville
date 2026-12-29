@@ -38,7 +38,7 @@ nearest "!" say why, and the card says what to do about it.
 | Rare | 40,000 | 250 | Zones 1–6 |
 | Epic | 280,000 | 350 | Zones 1–8 |
 | Legendary | 1,800,000 | 475 | Zones 1–10 |
-| Mythic | 6,700,000 | 650 | every zone |
+| Mythic | 6,700,000 | 650 | every zone, also the rarer ones |
 
 There is a new feed every two zones, up to Mythic from the second zone of World 2 on. While no open zone has an animal that needs a feed, its card
 in the shop says so (`Feed.isNeeded`).
@@ -51,7 +51,10 @@ From Zone 3 up, the first animal of each rarity spends 0.4 to 1.3% of its earnin
 1.7%. In Zones 1 and 2 it is under 0.2%. In the simulation a player always has the coins for the first bag when they
 catch the first animal of a rarity.
 
-The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). Water has no rarity.
+The same rarity decides which fence an animal needs (`Feed.tierOfSpecies`, `Catalog.fenceFor`). It goes on every two
+zones through World 2: Exotic (its zones 4 and 5), Ancient (6 and 7) and Divine (8 and 9). Those three have a fence of their
+own but no feed: they eat Mythic (`Feed.feedTierOfSpecies`). Animals that stood on a farm before those fences existed
+stay held by the Starlight one until they are picked up (`placed.oldFence`). Test: `tests/rarity_fences`. Water has no rarity.
 
 An animal goes to a trough at 25% below full, like for water, and eats the plainest feed there
 that it can eat. With no food left its item grows at half speed. It never dies.

@@ -6,6 +6,7 @@ Zone 6 Sunken Temple (overgrown temple stone with gold and jade).
 """
 import math
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -114,12 +115,39 @@ def torchfire(kit, c, r):
         kit.lathe([(0.3 * q * r, 0), (0.72 * q * r, 0.34 * h * r), (0.46 * q * r, 0.66 * h * r), (0.0, h * r)], 8, "flame", at=tuple(c0))
 
 
-def tunnel(s, tag):
-    """The inside of an animal tunnel, exactly as W1_CaveMouth's, with this tunnel's own colours in the dark."""
+def lining(s, paint):
+    """The rock inside a World 2 tunnel, in the paint of the rocks round it (kind "throat"). Its front edge turns outwards behind those
+    rocks, so no rim of it sticks out of them, and the cave's own floor runs in as far as the dark."""
     H, S = W1.CAVE_HALF, W1.CAVE_SPRING
     t = s.kits["Throat"] = W1.InsideKit("Throat")
-    t.loft([W1.arch(y, H * q, S * q) for y, q in ((-9.6, 1.06), (-7, 1.0), (-3, 0.98), (2, 0.97), (9, 0.95))], "throat", caps=False)
-    t.loft([W1.arch(9.0, H * 0.95, S * 0.95), W1.arch(9.05, 0.2, 0.2)], "throat", caps=False)
+    t.loft([W1.arch(-6.2, H * 1.42, S)] + [W1.arch(y, H * q, S * q) for y, q in ((-6.7, 1.03), (-6.2, 1.0), (-3, 0.98), (2, 0.97), (9, 0.95))], paint, caps=False)
+    t.loft([W1.arch(9.0, H * 0.95, S * 0.95), W1.arch(9.05, 0.2, 0.2)], paint, caps=False)
+    bmesh.ops.delete(t.bm, geom=[f for f in t.bm.faces if all(v.co.z < 0.1 for v in f.verts)], context="FACES")
+    return H, S
+
+
+def clear_opening(s, gap=0.3):
+    """Push any rock that strayed into a tunnel's opening back to its edge. Call it before the things that do stand in the opening."""
+    H, S = W1.CAVE_HALF + gap, W1.CAVE_SPRING
+    for v in s.k.bm.verts:
+        c = v.co
+        r = math.hypot(c.x, max(c.z - S, 0.0))
+        if r < H and c.y < 9:
+            q = H / max(r, 1e-3)
+            c.x *= q
+            if c.z > S:
+                c.z = S + (c.z - S) * q
+
+
+def tunnel(s, tag, rock=None):
+    """The inside of an animal tunnel, exactly as W1_CaveMouth's, with this tunnel's own colours in the dark. rock: see `lining`."""
+    H, S = W1.CAVE_HALF, W1.CAVE_SPRING
+    if rock:
+        lining(s, rock)
+    else:
+        t = s.kits["Throat"] = W1.InsideKit("Throat")
+        t.loft([W1.arch(y, H * q, S * q) for y, q in ((-9.6, 1.06), (-7, 1.0), (-3, 0.98), (2, 0.97), (9, 0.95))], "throat", caps=False)
+        t.loft([W1.arch(9.0, H * 0.95, S * 0.95), W1.arch(9.05, 0.2, 0.2)], "throat", caps=False)
 
     def voids():
         out = W1.void_discs()

@@ -62,9 +62,9 @@ def k_mossrock(N, moss=0.72, scale=0.18):
     return N.mix(m, N.mix(rim, col, srgb((124, 150, 110))), mcol)
 
 
-def k_throat(N, y0=-9.0, y1=-3.5):
+def k_throat(N, y0=-9.0, y1=-3.5, c0=(84, 80, 118), c1=(120, 114, 154)):
     """Tunnel lining: rock at the mouth, pure black further in."""
-    return N.mix(N.maprange(N.y, y0, y1), B.k_solid(N, (84, 80, 118), (120, 114, 154), 0.3), srgb((3, 2, 7)))
+    return N.mix(N.maprange(N.y, y0, y1), B.k_solid(N, c0, c1, 0.3), srgb((3, 2, 7)))
 
 
 def k_shroom(N, c0, c1):

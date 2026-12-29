@@ -54,7 +54,7 @@ local function disc(gui: BillboardGui, color: Color3, order: number): Frame
 end
 
 local function foodDisc(gui: BillboardGui, variant: string): Frame
-	local bag = Feed.BAGS[Feed.tierOfSpecies(AnimalInfo.speciesOf(variant))]
+	local bag = Feed.BAGS[Feed.feedTierOfSpecies(AnimalInfo.speciesOf(variant))]
 	local frame = disc(gui, bag.colors[1], 1)
 	Viewport.create(frame, function()
 		return Models.build(bag.id)

@@ -11,7 +11,7 @@
 --     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
---     animals = { { uid, variant, size, finish?, name, water, food, grow, placed = { x, z, yaw, loose?, strayed?, up? }? } }
+--     animals = { { uid, variant, size, finish?, name, water, food, grow, placed = { x, z, yaw, loose?, strayed?, up?, oldFence? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again; strayed = the
 --                             -- seconds it has been loose, gone for good at FarmAnimalService.STRAY_SECONDS; up = on the barn's loft
@@ -264,7 +264,7 @@ local function cleanAnimal(rec: any)
 	local needs = AnimalInfo.derive(rec.variant, size)
 	local placed = nil
 	if type(rec.placed) == "table" and finite(rec.placed.x) and finite(rec.placed.z) then
-		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0, loose = rec.placed.loose == true or nil, strayed = if rec.placed.loose == true and finite(rec.placed.strayed) then math.max(0, rec.placed.strayed) else nil, up = rec.placed.up == true or nil }
+		placed = { x = rec.placed.x, z = rec.placed.z, yaw = if finite(rec.placed.yaw) then rec.placed.yaw else 0, loose = rec.placed.loose == true or nil, strayed = if rec.placed.loose == true and finite(rec.placed.strayed) then math.max(0, rec.placed.strayed) else nil, up = rec.placed.up == true or nil, oldFence = rec.placed.oldFence == true or nil }
 	end
 	return {
 		uid = rec.uid,
@@ -451,6 +451,14 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 			if animal and not seen[animal.uid] then
 				seen[animal.uid] = true
 				table.insert(data.animals, animal)
+			end
+		end
+	end
+	if raw.nineFences ~= true then
+		-- From before the fences past Mythic: what stands on the farm stays held by the fence it has.
+		for _, animal in data.animals do
+			if animal.placed and Feed.tierOfSpecies(AnimalInfo.speciesOf(animal.variant)) > Catalog.OLD_BEST_FENCE then
+				animal.placed.oldFence = true
 			end
 		end
 	end
@@ -706,7 +714,7 @@ function PlayerData.serialize(data: any)
 			water = rec.water,
 			food = rec.food,
 			grow = rec.grow,
-			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose, strayed = rec.placed.strayed, up = rec.placed.up } or nil,
+			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose, strayed = rec.placed.strayed, up = rec.placed.up, oldFence = rec.placed.oldFence } or nil,
 		})
 	end
 	local function copyIndex(caught: AnimalIndex.Caught): AnimalIndex.Caught
@@ -729,6 +737,7 @@ function PlayerData.serialize(data: any)
 		bucket = { tier = data.bucket.tier, water = data.bucket.water },
 		feedOpen = table.clone(data.feedOpen),
 		animals = animals,
+		nineFences = true, -- made since there are fences past Mythic
 		goods = table.clone(data.goods),
 		levels = { speed = table.clone(data.levels.speed), strength = table.clone(data.levels.strength), scale = data.levels.scale },
 		index = copyIndex(data.index),

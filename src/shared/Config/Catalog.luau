@@ -14,6 +14,7 @@
 -- when placed with no rotation. Models are built to fit inside it, with the
 -- model pivot at the bottom centre.
 
+local OpenZones = require(script.Parent.Parent.OpenZones)
 local Feed = require(script.Parent.Feed)
 local Rarity = require(script.Parent.Rarity)
 local Water = require(script.Parent.Water)
@@ -50,9 +51,12 @@ end
 -- price is only what a pen costs. Set against the coins in hand (not only the income) of a
 -- player who catches the first animal that needs that fence, in Zone 3, 5, 7, 9 and 11:
 -- 8 sections, a 16 x 16 stud pen for one or two animals, cost about what they have then, or
--- a few minutes more. The second fence stays close to the first (owner's request).
+-- a few minutes more. The last three are for Zones 13, 15 and 17 (World 2's 4, 6 and 8): 8 sections
+-- cost about as much as the tickets on the way there (tests/rarity_fences). The second fence stays close to the first (owner's request).
 ---------------------------------------------------------------------------
 Catalog.FENCE_SECTION_LENGTH = 8
+-- The best fence, for any animal, before the ones past Mythic (FarmAnimalService, tierOf).
+Catalog.OLD_BEST_FENCE = 6
 
 local fences = {
 	{ "fence_t1", "Split-Rail Fence", "Common", 25, 5, "Rough-hewn oak rails. Holds Common animals." },
@@ -60,8 +64,22 @@ local fences = {
 	{ "fence_t3", "Fieldstone & Timber Wall", "Rare", 12000, 6, "Mortared fieldstone base with timber rails. Holds animals up to Rare." },
 	{ "fence_t4", "Wrought Iron Fence", "Epic", 100000, 7, "Forged iron bars with stone pillars. Holds animals up to Epic." },
 	{ "fence_t5", "Gilded Royal Fence", "Legendary", 1000000, 8, "Marble pillars and gold-trimmed ironwork. Holds animals up to Legendary." },
-	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 10000000, 9, "Glowing crystal pylons joined by light. Holds any animal." },
+	{ "fence_t6", "Starlight Crystal Fence", "Mythic", 10000000, 9, "Glowing crystal pylons joined by light. Holds animals up to Mythic." },
+	{ "fence_t7", "Glowcap Grove Fence", "Exotic", 40000000, 9, "Twisted roots under big glowing mushrooms. Holds animals up to Exotic." },
+	{ "fence_t8", "Amber Tusk Fence", "Ancient", 150000000, 10, "Mammoth tusks around blocks of glowing amber. Holds animals up to Ancient." },
+	{ "fence_t9", "Eternal Sun Fence", "Divine", 600000000, 10, "Obsidian and gold with a sun in every section. Holds any animal." },
 }
+
+-- " Zones 1 to 6.", for the zones that players can get to; "" for a fence whose animals aren't there yet.
+local function fenceZones(tier: number): string
+	if tier == #fences or not Feed.isNeeded(tier) then
+		return ""
+	end
+	local last = Feed.lastZone(tier)
+	local world = OpenZones.worldOf(last)
+	return if world > 1 then " Every zone up to " .. OpenZones.label(last) .. "." elseif last > 2 then " Zones 1 to " .. last .. "." else " Zones 1 and " .. last .. "."
+end
+
 for i, f in fences do
 	add({
 		id = f[1],
@@ -72,7 +90,7 @@ for i, f in fences do
 		placeable = true,
 		size = Vector3.new(Catalog.FENCE_SECTION_LENGTH, f[5], 1.2),
 		-- Which zones those are goes by Feed, like all that has to do with an animal's rarity.
-		description = f[6] .. (if i < #fences then (if Feed.lastZone(i) > 2 then " Zones 1 to " else " Zones 1 and ") .. Feed.lastZone(i) .. "." else ""),
+		description = f[6] .. fenceZones(i),
 		stats = { tier = i, supportsRarity = f[3], height = f[5] },
 	})
 end

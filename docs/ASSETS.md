@@ -381,15 +381,15 @@ The script is `assets/blender/order_truck.py`. [ORDERS.md](ORDERS.md) says what 
 
 ## The players' fences and gates
 
-One file, `assets/Shops/FarmPack_Fences.glb`, with one texture. It is a pack like the ones above
-and holds 60 models: for each of the six fences a post, six lengths of panel and three lengths of
-gate.
+Two files, each with one texture: `assets/Shops/FarmPack_Fences.glb` (Common to Mythic, 60 models) and
+`assets/Shops/FarmPack_FencesW2.glb` (Exotic, Ancient and Divine, 30 models). They are packs like the ones
+above and hold for each fence a post, six lengths of panel and three lengths of gate.
 
-1. Import it (scale 1, keep the names).
+1. Import them (scale 1, keep the names).
 2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Fences`.
 
-It doesn't need a bake. Until then the fences and gates are built from parts. The script is
-`assets/blender/fences.py`. It also writes `src/shared/Models/FenceShapes.luau`, the size and place
+It doesn't need a bake. Until then the fences and gates are built from parts. The scripts are
+`assets/blender/fences.py` and `fences_w2.py`. Each also writes `src/shared/Models/FenceShapes.luau`, the size and place
 of every mesh, which `FenceMesh.luau` uses to put a section of any length together. So after
 changing a fence, commit both files and import the pack again.
 
