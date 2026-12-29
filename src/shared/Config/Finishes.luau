@@ -42,7 +42,7 @@ Finishes.LIST = {
 Finishes.HELD = {
 	Gold = {}, -- { Rabbit = true } holds back gold rabbits
 	-- Bone Canyon: no diamond bodies yet, the look of diamond animals is being redesigned.
-	Diamond = { Velociraptor = true, Pachycephalosaurus = true, Utahraptor = true, Stegosaurus = true },
+	Diamond = { Velociraptor = true, Pteranodon = true, Pachycephalosaurus = true, Utahraptor = true, Stegosaurus = true },
 } :: { [string]: { [string]: boolean } }
 
 local byId: { [string]: Finish } = {}

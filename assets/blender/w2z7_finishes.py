@@ -24,7 +24,7 @@ import dino_skin  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
 PACK = "FarmPack_GoldWorld2Z7"
-USUAL = {"Velociraptor": "Tan", "Utahraptor": "Brown", "Pachycephalosaurus": "Sandy", "Stegosaurus": "Olive"}
+USUAL = {"Velociraptor": "Tan", "Utahraptor": "Brown", "Pachycephalosaurus": "Sandy", "Stegosaurus": "Olive", "Pteranodon": "Red"}
 SMOOTH = 1.7  # how far the painting is smoothed, in scales
 WRINKLE, FOLD = 1.6, 2.4  # how deep they are engraved, before finishes.py takes its share for SPOTTED
 F.SPOTTED |= set(USUAL)
