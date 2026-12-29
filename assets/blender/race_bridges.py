@@ -344,6 +344,48 @@ def shape(o, s):
     o.data.update()
 
 
+def as_exported(own):
+    """Gives the master the places on the texture that the bridges in the exported pack have. Unwrapping it again can lay the
+    pieces out another way, and then a new look's texture wouldn't fit the bridges that are already in the game."""
+    from mathutils.kdtree import KDTree
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(SA.ROOT, "World1", "W1Pack_%s.glb" % PACK))
+    new = [o for o in bpy.data.objects if o not in before]
+    corners = []                                                 # (middle of the triangle, its corners, their places)
+    for o in new:
+        if o.type == "MESH" and "Bridge_1__" in o.name:
+            mesh = o.data
+            mesh.calc_loop_triangles()
+            uv = mesh.uv_layers[0].data
+            shift = Matrix.Translation(-o.matrix_world.translation) @ o.matrix_world
+            for t in mesh.loop_triangles:
+                pts = [shift @ mesh.vertices[v].co for v in t.vertices]
+                corners.append((sum(pts, Vector()) / 3, pts, [uv[i].uv.copy() for i in t.loops], shift.to_3x3() @ t.normal))
+    tree = KDTree(len(corners))
+    for i, c in enumerate(corners):
+        tree.insert(c[0], i)
+    tree.balance()
+    worst = 0.0
+    for o in own:
+        bent = o.copy()
+        bent.data = o.data.copy()
+        bent.name = "W1_Race_Bridge_1__" + ("Deck" if o.name.startswith("Deck") else "Rest")
+        shape(bent, SPOTS[0])
+        bent.data.calc_loop_triangles()
+        layer = o.data.uv_layers.active.data
+        for t in bent.data.loop_triangles:
+            pts = [bent.data.vertices[v].co for v in t.vertices]
+            near = tree.find_n(sum(pts, Vector()) / 3, 6)
+            _, i, d = min(near, key=lambda n: n[2] + 0.5 * (1 - corners[n[1]][3].dot(t.normal)))
+            worst = max(worst, d)
+            for loop, p in zip(t.loops, pts):
+                layer[loop].uv = min(zip(corners[i][1], corners[i][2]), key=lambda c: (c[0] - p).length)[1]
+        bpy.data.objects.remove(bent)
+    for o in new:
+        bpy.data.objects.remove(o)
+    assert worst < 0.02, "the bridges have changed since the pack was made: %.3f" % worst
+
+
 WP.PROPS[PACK] = {"Race_Bridge_%d" % (i + 1): None for i in range(len(SPOTS))}
 
 
