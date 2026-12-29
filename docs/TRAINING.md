@@ -235,7 +235,8 @@ corrected when the racer's steps come in late, so the rooster keeps its real dis
 
 Over a bull that somebody else rides are the rider's four loops, and each arrow falls into its loop and fills it as the buck lands
 (`WatchArrows.luau`). The arrows follow from the ride's seed and speed. An arrow bursts where it was when the rider pressed,
-so you see how far off that was, and it says Perfect, Good, Early, Wrong or Missed. What was missed turns grey and falls on. How it went comes from the
+so you see how far off that was, and it says Perfect, Good, Early, Wrong or Missed. What was missed turns grey and falls on. Under the loops
+are four places for the bucks of the step, each with a star or an X that stays put until the next step begins. How it went comes from the
 server (`RideMarks` on the station), which hears of each buck as soon as it is judged (`Link.luau`). `RideBegan` allows for the time that takes,
 and watchers see the ride another 0.2 seconds later (`LAG` in `BullLook.luau`), so an arrow and its result go together.
 You don't see these while you ride yourself. `lune run tests/watch_runs/check.luau` checks all of it.
