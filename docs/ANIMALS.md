@@ -640,6 +640,11 @@ change a name, a description or which animal gives what. The growing time is `gr
   the same prize wheel at any size: half its posters show the gold or diamond good and half the ordinary
   one. A big gold one rolls for its size and its finish apart, so its wheel has four kinds of poster, each
   equally likely. No poster changes while it turns.
+- The prize wheel is a small model in `workspace` that is put in front of the camera just before every
+  picture is drawn. It used to hang in a `ViewportFrame`, and that was not smooth: parts that move in one
+  [cost unpredictable amounts](https://devforum.roblox.com/t/moving-parts-in-viewportframes-causes-expensive-fast-cluster-invalidation/4677196),
+  and Roblox [draws those frames less often](https://devforum.roblox.com/t/viewportframes-lower-frame-rate-at-any-graphical-setting/1890028)
+  when a place is busy. The words, the ring and the paper are still UI.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.

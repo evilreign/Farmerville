@@ -220,6 +220,7 @@ local function show(from: Vector3, key: string)
 
 	-- Up with a bounce, a slow turn, then over to the player.
 	local t, rise = 0, 0.35
+	local scale = 0.05
 	while t < rise + moment.hang + FLY_SECONDS do
 		t += RunService.Heartbeat:Wait()
 		local up = math.min(t / rise, 1)
@@ -230,7 +231,11 @@ local function show(from: Vector3, key: string)
 		if fly > 0 and root then
 			at = at:Lerp(root.Position, fly * fly)
 		end
-		model:ScaleTo(math.max(0.05, bounce * (1 - 0.85 * fly * fly)) * full)
+		local now = math.max(0.05, bounce * (1 - 0.85 * fly * fly))
+		if now ~= scale then -- it does not change while it turns, and resizing is dear
+			scale = now
+			model:ScaleTo(scale * full)
+		end
 		model:PivotTo(CFrame.new(at) * CFrame.Angles(0, t * (if special then 4 else 3), 0))
 	end
 	model:Destroy()
