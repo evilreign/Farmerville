@@ -28,6 +28,10 @@
 -- How they behave:
 --   * Animals put on the barn's loft floor live up there: they wander the
 --     loft (not the stair opening) and use the troughs on the loft.
+--   * They keep off paths (Shared/PathGround.luau). Half of their walks don't go over one. The
+--     others cross it quickly and only stop on the far side, and one that finds itself on a path
+--     walks off at once. On the way to food, water or a gate they may always cross. Where there is
+--     no way off, as in a pen that is all path, they live on it as if it were grass.
 --   * Inside a closed fence or the barn: a slow wander. They never cross a
 --     fence or go out of a barn door; they walk up to it and turn round. Where a pen is
 --     joined to the barn (Shared/FarmPens.luau) they go in and out through its gate, if they fit. At THIRSTY of full or less they walk to a
@@ -71,6 +75,7 @@ local AnimalHerd = require(Shared.AnimalHerd)
 local BarnGate = require(Shared.BarnGate)
 local BarnPen = require(Shared.BarnPen)
 local FarmPens = require(Shared.FarmPens)
+local PathGround = require(Shared.PathGround)
 local PenGroup = require(Shared.PenGroup)
 local Catalog = require(Shared.Config.Catalog)
 local Feed = require(Shared.Config.Feed)
@@ -123,6 +128,11 @@ FarmAnimalService.VISIT_EVEN = 0.1 -- twice as many when the other side has this
 FarmAnimalService.VISIT_MOST = 4 -- at most so many times as many, or as few
 FarmAnimalService.VISITORS = 2 -- on their way through the gates of one farm at once, other than to eat or drink
 FarmAnimalService.WALK_CHOICES = 3 -- ways it looks at for every walk in a pen, to take the one that ends furthest from the others
+-- Paths: see wanderStep.
+FarmAnimalService.AVOID_CHANCE = 0.5 -- of its walks don't go over a path; the others cross it
+FarmAnimalService.CROSS_PACE = 1.5 -- speed over a path, of the normal walk
+FarmAnimalService.CROSS_REACH = 30 -- studs it goes at most to get to the far side, and twice its own length on top
+FarmAnimalService.CROSS_RETRY = 20 -- seconds of living on a path that it can't get off, before it tries again
 FarmAnimalService.ESCAPE_AFTER = NumberRange.new(30, 75) -- seconds behind a fence that is too weak, for one that was put there anyway
 FarmAnimalService.ESCAPE_WARNED = NumberRange.new(120, 180) -- the same after joining, or when the fences were changed
 FarmAnimalService.STRAY_SECONDS = 600 -- loose for this long: gone for good
@@ -167,6 +177,7 @@ type Animal = {
 	reach: { [string]: boolean }, -- by trough: whether it can get there (lookAtTroughs)
 	near: { [string]: boolean }, -- by need: it is low on it, and can get to some (seeNear)
 	stuck: number, -- times in a row it found no room to walk
+	paved: number, -- until then it doesn't mind paths: there was no way off them
 	fedAt: number, -- when it last stopped eating or drinking
 	noWay: number, -- times in a row it couldn't get to the water or food
 	leash: {}?, -- on the leash: a new table for every walk
@@ -189,6 +200,7 @@ local folder: Folder? = nil
 local farms: { [any]: { [string]: Animal } } = {}
 local layouts: { [any]: Layout } = {}
 local barns: { [any]: Barn } = {}
+local grounds: { [any]: { of: any, low: PathGround.Ground, loft: PathGround.Ground } } = {}
 local pensBefore: { [any]: FarmPens.Farm } = {} -- as they were at the last change
 local rng = Random.new()
 
@@ -556,6 +568,25 @@ local function tightSide(a: Animal): number
 	return a.side - AnimalNav.PADDING + TIGHT
 end
 
+-- The paths on the floor it is on, or nil when none is about that close.
+local function pathsNear(a: Animal, p: Vector2, radius: number): PathGround.Ground?
+	local paved = PlotService.pathsOf(a.player)
+	if not paved then
+		return nil
+	end
+	local known = grounds[a.player]
+	if not known or known.of ~= paved then
+		known = { of = paved, low = PathGround.new(paved.low), loft = PathGround.new(paved.loft) }
+		grounds[a.player] = known
+	end
+	local ground = if a.up then known.loft else known.low
+	return if PathGround.near(ground, p, radius) then ground else nil
+end
+
+local function crossPace(a: Animal): number
+	return paceOf(a, "Walk", false) * FarmAnimalService.CROSS_PACE
+end
+
 -- Turns on the spot (it only turns while it walks, so it creeps a little). A
 -- big animal takes longer to come round.
 local function swing(a: Animal, heading: number): boolean
@@ -602,8 +633,19 @@ end
 
 -- Walks from corner to corner. It turns on the spot where it can't swing round while
 -- it sets off.
-local function follow(a: Animal, route: { Vector2 }, walls: { PenWalk.Wall }, speed: number): boolean
+local function follow(a: Animal, route: { Vector2 }, walls: { PenWalk.Wall }, pace: number): boolean
 	for i, corner in route do
+		local speed = pace
+		local from = positionOf(a)
+		local way = corner - from
+		local paths = if os.clock() >= a.paved then pathsNear(a, from, way.Magnitude + a.spine) else nil
+		if paths and way.Magnitude > 0.3 then
+			-- Does any of it go over a path?
+			local body = { side = tightSide(a), spine = way.Magnitude / 2 + a.spine }
+			if PathGround.on(paths, from + way / 2, math.atan2(way.Y, way.X), body) then
+				speed = math.max(pace, crossPace(a))
+			end
+		end
 		if not letPass(a, corner, speed, i == #route) then
 			return false
 		end
@@ -1021,13 +1063,22 @@ end
 -- One bit of everyday life: graze, stand, or walk a little way.
 local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	local longest = if penned then 18 else 40
+	local body: PathGround.Body = { side = tightSide(a), spine = a.spine }
+	local far = math.max(longest, FarmAnimalService.CROSS_REACH + a.spine * 2)
+	local paths = if a.fled or os.clock() < a.paved then nil else pathsNear(a, p, far + a.spine)
+	local onPath = false
+	if paths then
+		longest = far
+		local _, faces = positionOf(a)
+		onPath = PathGround.on(paths, p, -faces - math.pi / 2, body)
+	end
 	local others = AnimalHerd.near(a.model, longest)
 	local roll = rng:NextNumber()
 	local crowded = AnimalHerd.crowded(a.model, others)
 	local fed = os.clock() - a.fedAt < FarmAnimalService.FED_SECONDS
 	-- One that stands in another gets out of there soon, whatever it takes.
 	local ease = if crowded then a.stuck * 4 else a.stuck
-	if a.leaving or crowded or (penned and atGate(a, p)) then
+	if a.leaving or crowded or onPath or (penned and atGate(a, p)) then
 		roll = 0.5 -- walk on
 	end
 	if roll < (if penned then 0.25 else 0.12) then
@@ -1040,7 +1091,7 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 		return
 	end
 
-	local to = if penned and not crowded then visitTo(a, p) else nil
+	local to = if penned and not crowded and not onPath then visitTo(a, p) else nil
 	if to then
 		a.bound = to
 		local through = visit(a, p, to)
@@ -1058,7 +1109,12 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	-- One that just came through a gate or left a trough goes further, to make room there.
 	local want = if penned then rng:NextNumber(if a.leaving then 12 else 6, 18) else rng:NextNumber(14, 40)
 	local _, yaw = positionOf(a)
-	local options: PenWalk.LegOptions = {
+	-- How it takes the paths on this walk: "avoid", "cross", or "ignore" when there is no other way.
+	local manner = if not paths then "ignore" elseif rng:NextNumber() < FarmAnimalService.AVOID_CHANCE then "avoid" else "cross"
+	local kept = false -- did a path rule out any of the ways it looked at?
+	local short = false -- does this way end where a path begins?
+	local options: PenWalk.LegOptions
+	options = {
 		facing = -yaw - math.pi / 2,
 		side = a.side,
 		spine = a.spine,
@@ -1070,16 +1126,54 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 				-- The nearest edge of the land.
 				ahead = if math.abs(p.X) > math.abs(p.Y) then (if p.X > 0 then 0 else math.pi) else math.pi / 2 * (if p.Y > 0 then 1 else -1)
 			end
-			return ahead + rng:NextNumber(-1, 1) * (if try <= 3 then 0.9 else math.pi), want
+			local h = ahead + rng:NextNumber(-1, 1) * (if try <= 3 then 0.9 else math.pi)
+			short = false
+			options.speed = speed
+			if not paths or manner == "ignore" then
+				return h, want
+			end
+			local studs, cut, crosses = PathGround.leg(paths, p, h, want, longest, body, manner == "cross")
+			short = cut
+			if crosses then
+				options.speed = math.max(speed, crossPace(a))
+			end
+			return h, math.max(studs or 0, 1.5) -- limit() turns down what is too short
 		end,
 		least = 1.5,
 		margin = AnimalNav.PADDING,
 		stuck = a.stuck,
 		limit = function(h, t)
-			return AnimalHerd.limit(a.model, others, worldHeading(a, h), t, speed, ease)
+			if paths and manner ~= "ignore" then
+				-- Something else may be in the way before the far side.
+				local studs = PathGround.leg(paths, p, h, t, t, body, manner == "cross")
+				if not studs or studs < 1.5 then
+					kept = true
+					return 0
+				end
+				t = studs
+			end
+			local free = AnimalHerd.limit(a.model, others, worldHeading(a, h), t, options.speed, ease)
+			if paths and manner ~= "ignore" and free >= 1.5 and free < t - 0.01 then
+				local studs = PathGround.leg(paths, p, h, free, free, body, manner == "cross") or 0
+				kept = kept or studs < 1.5
+				-- A shorter walk is in others' way at another place.
+				return if studs < 1.5 then 0 elseif studs < free - 0.01 then AnimalHerd.limit(a.model, others, worldHeading(a, h), studs, options.speed, ease) else free
+			end
+			return free
 		end,
 	}
 	local heading, travel, blocked = PenWalk.leg(walls, p, options)
+	if not heading and kept and manner == "avoid" then
+		manner = "cross"
+		heading, travel, blocked = PenWalk.leg(walls, p, options)
+	end
+	if not heading and kept then
+		-- No way off, or nothing but paths around it.
+		manner = "ignore"
+		a.paved = os.clock() + FarmAnimalService.CROSS_RETRY
+		heading, travel, blocked = PenWalk.leg(walls, p, options)
+	end
+	local pace, atPath = options.speed, short
 	if penned and heading and not crowded then
 		-- They spread out: of a few ways to go, the one that ends furthest from the others
 		-- and not right at a fence.
@@ -1090,6 +1184,7 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 			local room = if h then roomAt(walls, ends, p + direction(h) * t) else 0
 			if h and room > most then
 				heading, travel, blocked, most = h, t, b, room
+				pace, atPath = options.speed, short
 			end
 		end
 	end
@@ -1106,8 +1201,8 @@ local function wanderStep(a: Animal, p: Vector2, penned: boolean)
 	a.leaving = false
 
 	local target = p + direction(heading) * travel
-	if walk(a, target, gait, speed) and blocked then
-		-- Up against a fence: look at it for a moment, then turn round.
+	if walk(a, target, gait, pace) and (blocked or atPath) then
+		-- Up against a fence, or at a path it doesn't cross: look at it for a moment, then turn round.
 		a.heading = heading + math.pi + rng:NextNumber(-0.7, 0.7)
 		rest(a, rng:NextNumber(0.4, 1.4))
 	end
@@ -2137,6 +2232,7 @@ local function putOut(player: any, plot: any, rec: any): Animal?
 		reach = {},
 		near = {},
 		stuck = 0,
+		paved = 0,
 		fedAt = -math.huge,
 		noWay = 0,
 		bound = nil,
@@ -3145,6 +3241,7 @@ function FarmAnimalService.release(player: any)
 	farms[player] = nil
 	layouts[player] = nil
 	barns[player] = nil
+	grounds[player] = nil
 	pensBefore[player] = nil :: any
 end
 
@@ -3174,6 +3271,7 @@ function FarmAnimalService.start()
 			a.places = {}
 			a.been = {}
 			a.noWay = 0
+			a.paved = 0
 		end
 	end)
 	PlayerData.onClosing(function()

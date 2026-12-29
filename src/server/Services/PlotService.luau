@@ -32,6 +32,7 @@ local FenceGraph = require(Shared.FenceGraph)
 local PenGates = require(Shared.PenGates)
 local FarmPens = require(Shared.FarmPens)
 local PenWalk = require(Shared.PenWalk)
+local PathFaces = require(Shared.PathFaces)
 local PathLayers = require(Shared.PathLayers)
 local PathShape = require(Shared.PathShape)
 local PathSurface = require(Shared.Models.PathSurface)
@@ -88,6 +89,9 @@ local FLAG_COLORS = {
 	Color3.fromRGB(246, 186, 206),
 }
 
+-- The shapes of the paths on the ground, and of those on the barn's loft, in plot-local XZ.
+export type Paved = { low: { PathShape.Face }, loft: { PathShape.Face } }
+
 type PlotState = {
 	info: any,
 	model: Model,
@@ -104,6 +108,7 @@ type PlotState = {
 	pens: FarmPens.Farm?, -- cached, nil after a change
 	laid: { [string]: PathLayers.Laid }?, -- where the paths lay after the last change
 	joined: PathShape.Known?, -- what PathShape keeps between changes
+	paved: Paved?, -- where paths show, a new table after every change
 }
 
 local plots: { PlotState } = {}
@@ -856,6 +861,7 @@ end
 local function settlePaths(state: PlotState)
 	if not state.data then
 		state.laid = nil
+		state.paved = nil
 		return
 	end
 	local items = state.data.items
@@ -883,9 +889,15 @@ local function settlePaths(state: PlotState)
 	end
 	state.joined = state.joined or {}
 	local shapes = PathShape.join(paths, lifts, state.joined, state.data.curvedPaths)
+	local paved: Paved = { low = {}, loft = {} }
 	for i, rec in paths do
 		local shape = shapes[i]
 		if shape then
+			local size = PathShape.sizeOf(rec.id)
+			local list = if laid[rec.uid].floor == "loft" then paved.loft else paved.low
+			for _, face in shape.faces or { PathFaces.square(rec.x, rec.z, rec.yaw, size, size) } do
+				table.insert(list, face)
+			end
 			local model = state.models[rec.uid]
 			PathSurface.apply(model, rec.id, shape, rec, model:GetPivot())
 		else
@@ -893,6 +905,7 @@ local function settlePaths(state: PlotState)
 		end
 	end
 	state.laid = laid
+	state.paved = paved
 end
 
 -- Moved together with what stands on them, as with the barn: settlePaths then only looks at
@@ -1862,6 +1875,12 @@ end)
 function PlotService.pensOf(player: any): FarmPens.Farm?
 	local state = plotOf[player]
 	return if state then pensOf(state) else nil
+end
+
+-- Where the paths on the player's plot show, or nil without a plot. The same table until they change.
+function PlotService.pathsOf(player: any): Paved?
+	local state = plotOf[player]
+	return if state then state.paved else nil
 end
 
 -- The player's fences { id, a, b }, or an empty list without a plot.
