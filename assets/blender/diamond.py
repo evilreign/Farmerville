@@ -20,14 +20,15 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from scipy import ndimage  # noqa: E402
 from scipy.sparse import coo_matrix  # noqa: E402
-from scipy.sparse.csgraph import dijkstra  # noqa: E402
+from scipy.sparse.csgraph import connected_components, dijkstra  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
 CORNERS, GOOD_CORNERS = 400, 170  # of the facets, over a whole animal or item: about twice as many facets
 CUT = [(0.0, (8, 24, 76)), (0.2, (34, 78, 164)), (0.4, (96, 146, 216)), (0.6, (166, 200, 238)), (0.8, (208, 226, 247)), (1.0, (255, 255, 255))]
 SHAVED = os.environ.get('SHAVED') != '0'  # without loose tufts and small feathers (SLEEK): each breaks a facet, and hundreds read as clustered marks
 F.SLEEK = {**F.SLEEK, "Leaellynasaura": 16}  # its gold keeps the fur, but in diamond that hides the facets
-KEPT = {"Griffin": (7, 14)}  # loose pieces of so many faces that stay on: its long flight feathers
+KEPT = {"Griffin": (5, 7, 10, 14)}  # loose pieces of so many faces that stay on: the feathers of its wings, which close the open wing
+SMALL = 1.2  # studs: pieces shorter than this go all the same (the Griffin's pointed neck feathers)
 STRIPED = {"Zebra", "Tiger", "Skunk"}  # known by their stripes: those keep their own edges
 TONE, MARKS = 0.56, 0.42
 FIRE = ((255, 160, 210), (150, 250, 225), (180, 160, 255), (255, 230, 150))
@@ -100,12 +101,24 @@ def evened(x, ends, times):
     return x
 
 
+def long(co, tris):
+    """Which triangles belong to a piece at least SMALL studs long."""
+    _, i = np.unique(co.round(4), axis=0, return_inverse=True)
+    t = i.ravel()[tris]
+    links = np.concatenate([t[:, :2], t[:, 1:]])
+    n, part = connected_components(coo_matrix((np.ones(len(links)), (links[:, 0], links[:, 1])), (i.max() + 1,) * 2), directed=False)
+    of = part[t]
+    lo, hi = np.full((n, 3), np.inf), np.full((n, 3), -np.inf)
+    np.minimum.at(lo, of, co[tris]); np.maximum.at(hi, of, co[tris])
+    return (np.linalg.norm(hi - lo, axis=1) >= SMALL)[of[:, 0]]
+
+
 def tufts(species):
     """finishes.py's tuft_faces, but for the pieces that this animal keeps."""
     def of(co, tris, most):
         gone = plain_tufts(co, tris, most)
         for k in KEPT.get(species, ()):
-            gone &= ~(plain_tufts(co, tris, k) & ~plain_tufts(co, tris, k - 1))
+            gone &= ~(plain_tufts(co, tris, k) & ~plain_tufts(co, tris, k - 1) & long(co, tris))
         return gone
     return of
 

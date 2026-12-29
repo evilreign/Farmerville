@@ -73,13 +73,15 @@ mouth_z = lambda y: np.interp(y, MOUTH[:, 0], MOUTH[:, 1])
 
 # Folded, seen from the side (y, z): shoulder, elbow, wrist, end of the hand.
 W_S, W_E, W_W, W_T = (np.array(p) for p in ((0.42, 2.95), (-0.38, 2.64), (0.76, 2.86), (-0.12, 3.03)))
-WING_SIZE, WING_UP = 1.38, 13.0  # the folded wing as drawn below is made this much bigger from the shoulder on, and its tip raised by so many degrees
+WING_SIZE, WING_UP = 2.05, 20.0  # the folded wing as drawn below is made this much bigger from the shoulder on, and its tip raised by so many degrees
+
+WING_DEEP = WING_SIZE / 1.38  # its layers lie this much further apart, so that large feathers do not cut through each other
 
 
-def grown(q):
+def grown(q, size=WING_SIZE, up=WING_UP):
 	"""Where a point of the wing as drawn (y, z in the side view) ends up."""
-	c, s = math.cos(math.radians(WING_UP)), math.sin(math.radians(WING_UP))
-	y, z = WING_SIZE * (np.asarray(q, float) - W_S)
+	c, s = math.cos(math.radians(up)), math.sin(math.radians(up))
+	y, z = size * (np.asarray(q, float) - W_S)
 	return W_S + np.array((y * c + z * s, z * c - y * s))
 
 
@@ -92,7 +94,7 @@ for _r, _names in enumerate((("P0", "P1"), ("S0", "S1"), ("C0", "C1", "C2", "C3"
 	for _i, _n in enumerate(_names):
 		SPRITES[_n] = (_r, _i * 4 // len(_names), 4 // len(_names))
 OUTLINE = dict(  # half widths along a feather: (share of its length, share of its width)
-	P=((0, 0.45), (0.3, 0.95), (0.68, 0.9), (0.9, 0.5), (1, 0)), S=((0, 0.5), (0.35, 1), (0.75, 1), (0.93, 0.62), (1, 0)),
+	P=((0, 0.45), (0.3, 0.9), (0.72, 1), (0.92, 0.74), (1, 0)), S=((0, 0.5), (0.35, 1), (0.75, 1), (0.93, 0.62), (1, 0)),
 	C=((0, 0.6), (0.5, 1), (0.85, 0.74), (1, 0)), M=((0, 0.6), (0.5, 1), (0.85, 0.74), (1, 0)), B=((0, 0), (0.38, 1), (1, 0)))
 
 
@@ -296,7 +298,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 	PLUMES = 330  # and of feathers in front
 	WIDE = 0.25
 	UV_ANGLE = 66
-	SIZE = ((2.2, 3.3), (10.3, 11.4), (7.2, 7.9))
+	SIZE = ((2.2, 3.9), (12.5, 13.6), (7.4, 8.3))
 	CAT, GAIT = SHAPE, gaits()
 	SLIDE = 0.18
 	CLIPS = cat_legs.clips(GAIT, {"Idle": 72, "Graze": 96, "Startle": 42, "Struggle": 28, "Exhausted": 72})
@@ -345,12 +347,17 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		d = [np.subtract(B[f"Tail{i + 1}"][1], B[f"Tail{i + 1}"][0]) for i in range(n)]
 		self.down0 = [math.degrees(math.atan2(-v[2], -v[1])) for v in d]
 		for s, sx in SIDES.items():
-			p = lambda q, x: (sx * x, *(float(v) for v in grown(q)))
-			B[f"Wing{s}_Upper"] = (p(W_S, 0.4), p(W_E, 0.54), "Chest")
-			B[f"Wing{s}_Lower"] = (p(W_E, 0.54), p(W_W, 0.56), f"Wing{s}_Upper")
-			B[f"Wing{s}_Hand"] = (p(W_W, 0.56), p(W_T, 0.5), f"Wing{s}_Lower")
+			def bone(a, xa, b, xb, parent):
+				"""Its joint moves with the size of the wing. The way it points stays that of the first wings (1.38, 13): the clips
+				in Roblox are turns measured from it, so they fit wings of any size and needn't be uploaded again."""
+				a0, b0 = (np.array((sx * x, *grown(q, 1.38, 13.0))) for q, x in ((a, xa), (b, xb)))
+				head = np.array((sx * xa, *grown(a)))
+				return tuple(map(float, head)), tuple(map(float, head + WING_DEEP * (b0 - a0))), parent
+			B[f"Wing{s}_Upper"] = bone(W_S, 0.4, W_E, 0.54, "Chest")
+			B[f"Wing{s}_Lower"] = bone(W_E, 0.54, W_W, 0.56, f"Wing{s}_Upper")
+			B[f"Wing{s}_Hand"] = bone(W_W, 0.56, W_T, 0.5, f"Wing{s}_Lower")
 			for i in range(1, 4):
-				B[f"Wing{s}_Fan{i}"] = (p(W_W, 0.56), p(W_W + 0.6 * (W_T - W_W) - (0, 0.08 * i), 0.54), f"Wing{s}_Lower")
+				B[f"Wing{s}_Fan{i}"] = bone(W_W, 0.56, W_W + 0.6 * (W_T - W_W) - (0, 0.08 * i), 0.54, f"Wing{s}_Lower")
 		return {n: (tuple(v * self.K for v in h), tuple(v * self.K for v in t), p) for n, (h, t, p) in B.items()}
 
 	tail_pose = cougar.Cougar.tail_pose
@@ -582,7 +589,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 
 	# -- drawn by hand: the wings --
 	def wing_x(self, y, z):
-		"""How far out the inside of the folded wing lies: a leaning plane, but never closer to the body than a gap."""
+		"""How far out the inside of the folded wing lies: a plane, but never closer to the body than a gap."""
 		if not hasattr(self, "_wing"):
 			Y, Zs, X = np.linspace(-4.2, 1.2, 109), np.linspace(1.9, 4.9, 61), np.linspace(1.1, 0, 111)
 			G = np.stack(np.meshgrid(Y, Zs, X, indexing="ij"), -1).reshape(-1, 3)[:, [2, 0, 1]] * self.K
@@ -598,13 +605,13 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		i, j = fy.astype(int), fz.astype(int)
 		a, b = fy - i, fz - j
 		body = (B[i, j] * (1 - a) + B[i + 1, j] * a) * (1 - b) + (B[i, j + 1] * (1 - a) + B[i + 1, j + 1] * a) * b
-		plane = 0.5 - 0.2 * np.clip(z - 2.75, -0.6, 0.6) - 0.05 * np.clip(-y - 0.8, 0, 2)
+		plane = 0.47 - 0.03 * np.clip(z - 2.75, -0.6, 0.6)  # nearly upright: the feathers turn about an axis straight out of it, and stay in one closed sheet
 		return np.maximum(plane, body + 0.03)
 
-	def quill(self, root, ang, L, W, layer, name, tilt=0.018, bend=0.0, under=True, sink=0.0):
+	def quill(self, root, ang, L, W, layer, name, tilt=0.018, bend=0.0, under=True, sink=0.0, prof=None):
 		"""One feather of the right wing: root (y, z), its direction in the side view (degrees), length, width, how far out it lies.
 		bend: degrees it curves by its tip; sink: how much deeper its root lies. Gives (vertices, normals, faces, texture coordinates)."""
-		prof = OUTLINE[name[0]]
+		prof = prof or OUTLINE[name[0]]
 		s = np.array([p[0] for p in prof])
 		h = np.array([p[1] for p in prof]) * W / 2
 		a = np.radians(ang + bend * s ** 1.5)
@@ -613,7 +620,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		n = np.stack([-d[:, 1], d[:, 0]], 1)  # upwards across it: the wing points back, so this looks down
 		n = -n
 		V, T = [], []
-		put = lambda q, off: np.array((float(self.wing_x(*grown(q))) + layer + off, *grown(q)))
+		put = lambda q, off: np.array((float(self.wing_x(*grown(q))) + WING_DEEP * (layer + off), *grown(q)))
 		m = len(s) - 1
 		for i in range(m):
 			for v in (-1, 0, 1):
@@ -668,10 +675,10 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		V = []
 		for k, h in ((1.0, 0.0), (0.72, 0.72), (0.0, 1.0)):
 			for p in (mid + (ring - mid) * k if k else [mid]):
-				V.append(np.array((float(self.wing_x(*grown(p))) + layer + thick * h, *grown(p))))
+				V.append(np.array((float(self.wing_x(*grown(p))) + WING_DEEP * (layer + thick * h), *grown(p))))
 		n14 = 14
 		F = [(i, (i + 1) % n14, n14 + (i + 1) % n14, n14 + i) for i in range(n14)] + [(n14 + i, n14 + (i + 1) % n14, 28) for i in range(n14)]
-		V.append(np.array((float(self.wing_x(*grown(mid))) + layer - 0.01, *grown(mid))))
+		V.append(np.array((float(self.wing_x(*grown(mid))) + WING_DEEP * layer - 0.01, *grown(mid))))
 		F += [((i + 1) % n14, i, 29) for i in range(n14)]
 		V = np.array(V)
 		A = np.cross(V[F[0][1]] - V[F[0][0]], V[F[0][3]] - V[F[0][0]])
@@ -684,8 +691,8 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		rng = random.Random(4)
 		jit = lambda a: rng.uniform(-a, a)
 		pads = [(*self.pad(W_S + (0.02, 0), W_E, 0.17, 0.2, 0.2, 0.0, 0.05), {"Upper": 1}),
-			(*self.pad(W_W - (0.12, 0.03), W_E + (0.06, 0.13), 0.25, 0.25, 0.72, 0.095, 0.11), {"Lower": 1}),
-			(*self.pad(W_W - (0.02, 0.0), W_T, 0.16, 0.11, 0.0, 0.03, 0.05), {"Hand": 1})]
+			(*self.pad(W_W - (0.12, 0.03), W_E + (0.06, 0.13), 0.25, 0.25, 0.72, 0.13, 0.11), {"Lower": 1}),
+			(*self.pad(W_W - (0.02, 0.0), W_T, 0.16, 0.11, 0.9, 0.03, 0.05), {"Hand": 1})]
 		Q = []
 
 		def lay(tip, ang, L, W, layer, name, w, bend=0.0, sink=0.0):
@@ -699,26 +706,27 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 		def spread(x):
 			j = min(int(x), 3)
 			return {fan[j]: 1 - (x - j), fan[j + 1]: x - j}
-		n = 9
+		n = 14  # so many and so wide that they still overlap when the wing is wide open: no gaps between them (Alex)
 		for i in range(n):  # primaries, from the wrist to the tip of the hand: each a step longer, the last ends in the wing's point
 			t = i / (n - 1)
 			root = W_W + (W_T - W_W) * (0.12 + 0.8 * t) + (0, -0.05)
 			tip = np.array((-1.8 - 0.62 * t ** 0.85, 2.6 + 0.2 * t))
 			d = tip - root
-			Q.append((self.quill(root, math.degrees(math.atan2(d[1], d[0])) % 360 + 1.5, float(np.linalg.norm(d)), 0.31 - 0.03 * t, 0.012 + 0.0035 * i, f"P{i % 2}", bend=-3), spread(4 * (i + 1) / n)))
+			Q.append((self.quill(root, math.degrees(math.atan2(d[1], d[0])) % 360 + 1.5, float(np.linalg.norm(d)), 0.5 - 0.04 * t if i < n - 2 else 0.36, 0.012 + 0.0018 * i, f"P{i % 2}", tilt=0.009, bend=-3,
+				prof=None if i < n - 2 else ((0, 0.6), (0.3, 1), (0.68, 0.95), (0.9, 0.55), (1, 0))), spread(4 * t)))  # the last two make the folded wing's point
 		# Everything on the forearm is laid out by its tips: even rows, the upper feather over the lower, each row over the next.
 		n = 10
 		for i in range(n):  # secondaries
 			t = i / (n - 1)
-			lay((-1.08 - 0.8 * t ** 0.9, 2.27 + 0.58 * t), 198 - 16 * t, 1.0 + 1.0 * t, 0.36, 0.05 + 0.007 * i, f"S{i % 2}", {"Lower": 1}, -5)
-		for name, n, y0, y1, z0, z1, L, W, layer, a0, a1 in (("C", 9, -0.84, -1.2, 2.3, 2.93, 0.8, 0.27, 0.098, 203, 184), ("M", 8, -0.6, -0.84, 2.35, 2.96, 0.78, 0.25, 0.135, 206, 186)):
+			lay((-1.08 - 0.8 * t ** 0.9, 2.27 + 0.58 * t), 198 - 16 * t, 1.0 + 1.0 * t, 0.36, 0.057 + 0.005 * i, f"S{i % 2}", {"Lower": 1}, -5)
+		for name, n, y0, y1, z0, z1, L, W, layer, a0, a1 in (("C", 9, -0.84, -1.2, 2.3, 2.93, 0.8, 0.27, 0.133, 203, 184), ("M", 8, -0.6, -0.84, 2.35, 2.96, 0.78, 0.25, 0.17, 206, 186)):
 			for i in range(n):
 				t = i / (n - 1)
-				lay((y0 + (y1 - y0) * t + jit(0.008), z0 + (z1 - z0) * t), a0 + (a1 - a0) * t + jit(0.6), L, W, layer + 0.0045 * i, f"{name}{rng.randrange(4 if name == 'C' else 2)}", {"Lower": 1}, -5, 0.05)
+				lay((y0 + (y1 - y0) * t + jit(0.008), z0 + (z1 - z0) * t), a0 + (a1 - a0) * t + jit(0.6), L, W, layer + 0.0045 * i, f"{name}{rng.randrange(4 if name == 'C' else 2)}", {"Lower": 1}, -5, 0.02)
 		for i in range(7):  # coverts of the hand, under the secondaries while it is folded
 			t = i / 6
-			root = W_W + (W_T - W_W) * (0.1 + 0.85 * t) + (0, -0.12 + 0.12 * t)
-			Q.append((self.quill(root, 186 - 4 * t, 1.0 - 0.35 * t, 0.22, 0.044 + 0.001 * i, f"C{rng.randrange(4)}", bend=-4), spread(2 + 2 * t)))
+			root = W_W + (W_T - W_W) * (0.04 + 0.9 * t) + (0, -0.02 + 0.02 * t)  # well under the pad: they fan out less than it when the wing opens
+			Q.append((self.quill(root, 186 - 4 * t, 1.0 - 0.35 * t, 0.22, 0.05 + 0.001 * i, f"C{rng.randrange(4)}", bend=-4), spread(2 + 2 * t)))
 		for i in range(6):  # the shoulder's own feathers, over the root of the wing
 			t = i / 5
 			root = np.array((0.62 - 0.42 * t, 3.04 - 0.02 * t))
@@ -1108,7 +1116,7 @@ class Griffin(cat_legs.CatLegs, Zone9Animal, GemAnimal):
 			x, y, z = q.T
 			crease = self.occlusion(p, n)
 			f = np.where(kind == PAD, 1.0, self.feathered(q))
-			f = np.where(np.isin(r, ("leg", "paw", "tail", "tuft")), 0, f)
+			f = np.where(np.isin(r, ("leg", "paw", "tail", "tuft")) & (kind != PAD), 0, f)
 			hair = flat(self.fur(q, r), n)
 			hair = flat(hair + 0.5 * (Z.noise3(q * 3.1)[:, None] - 0.5) * np.cross(n, hair), n)
 			st = 0.6 * strands(q, hair, 0.011, 0.15) + 0.55 * strands(q, hair, 0.026, 0.27)
