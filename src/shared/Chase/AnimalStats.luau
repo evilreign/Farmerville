@@ -809,6 +809,16 @@ AnimalStats.SPECIES = {
 			tagline = "Its name means swift thief",
 		},
 	},
+	Pteranodon = {
+		cinematic = {
+			displayName = "Wild Pteranodon",
+			dustColor = Color3.fromRGB(206, 178, 134),
+			buck = 0.6,
+			weave = 0.5,
+			chaseSpeedScale = 1.0,
+			tagline = "All that beak, and not one tooth",
+		},
+	},
 	Pachycephalosaurus = {
 		cinematic = {
 			displayName = "Wild Pachycephalosaurus",

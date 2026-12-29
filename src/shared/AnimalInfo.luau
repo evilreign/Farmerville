@@ -719,6 +719,14 @@ AnimalInfo.SPECIES = {
 		foodPerHour = 20,
 		growSeconds = 1200,
 	},
+	Pteranodon = {
+		space = 22,
+		maxWater = 115,
+		maxFood = 125,
+		waterPerHour = 32,
+		foodPerHour = 25,
+		growSeconds = 1215,
+	},
 	Pachycephalosaurus = {
 		space = 34,
 		maxWater = 160,

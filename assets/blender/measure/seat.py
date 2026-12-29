@@ -48,7 +48,8 @@ SHARES = {  # somewhere else on these; below 0 is behind the hips
     'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
     'Concavenator': 0.92,  # in front of the hump
     'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
-    'Yeti': -0.25, 'Pteranodon': 0,
+    'Yeti': -0.25,
+    'Pteranodon': 0.05,  # behind the tip of its crest, and behind the skin between arm and hip
     # Birds: their back is behind the hips.
     'Dodo': -0.3, 'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
@@ -61,7 +62,7 @@ SMALLEST = 0.1  # size to look at
 EDGE = 0.25  # the last place on its back, studs before its rump falls away
 LEGS_AHEAD = 2.4  # studs in front of a rider that their feet are in Mount_Front
 WIDEST = 2.2  # studs, half an animal that anybody can straddle
-CRESTED = {'Pteranodon'}  # its crest hangs over its back: not part of what a rider sits on or puts their legs over
+CRESTED = {'Pteranodon'}  # its crest hangs over its back, and its wings stand beside it: not part of what a rider sits on or straddles
 SKIP = {'BabyCrocodile', 'Anaconda', 'KingCobra'}  # not in the game, and no back to sit on
 
 
@@ -119,10 +120,12 @@ class Animal:
         self.size = hi - lo
         self.rest = self.game(P)
         self.backs = m['I']  # the triangles that can be its back
+        self.trunk = self.rest  # what a rider's legs go round
         if self.species in CRESTED:
             bone = np.array(m['jn'])[m['J'][np.arange(len(P)), m['W'].argmax(1)]]
             crest = (bone == 'Head') & (self.rest[:, 2] > self.at('Head')[2] + 0.15)
             self.backs = m['I'][~crest[m['I']].all(1)]
+            self.trunk = self.rest[~np.char.startswith(bone.astype(str), 'Wing') & ~np.char.startswith(bone.astype(str), 'LegF')]
 
     def game(self, P):
         return P @ self.to[:3, :3].T + self.to[:3, 3]
@@ -173,7 +176,7 @@ class Animal:
 
     def half_width(self, z, y):
         """Half its width at z, from y down to a leg's length under it."""
-        P = self.rest
+        P = self.trunk
         near = (abs(P[:, 2] - z) < 0.12 * self.size[2]) & (P[:, 1] < y) & (P[:, 1] > y - 1.6)
         return float(abs(P[near, 0]).max()) if near.any() else 0.0
 

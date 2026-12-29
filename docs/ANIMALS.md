@@ -71,6 +71,7 @@ species.
 | Plateosaurus | `Plateosaurus_Olive`, `Plateosaurus_Green`, `Plateosaurus_Umber`, `Plateosaurus_Blue` | `Plateosaurus_<Clip>` |
 | Kentrosaurus | `Kentrosaurus_Olive`, `Kentrosaurus_Ochre`, `Kentrosaurus_Grey`, `Kentrosaurus_Forest` | `Kentrosaurus_<Clip>` |
 | Velociraptor | `Velociraptor_Tan`, `Velociraptor_Olive`, `Velociraptor_Slate`, `Velociraptor_Rust` | `Velociraptor_<Clip>` |
+| Pteranodon | `Pteranodon_Red`, `Pteranodon_Blue`, `Pteranodon_Yellow`, `Pteranodon_Black` | `Pteranodon_<Clip>` |
 | Pachycephalosaurus | `Pachycephalosaurus_Sandy`, `Pachycephalosaurus_Blue`, `Pachycephalosaurus_Clay`, `Pachycephalosaurus_Moss` | `Pachycephalosaurus_<Clip>` |
 | Utahraptor | `Utahraptor_Brown`, `Utahraptor_Sand`, `Utahraptor_Red`, `Utahraptor_Grey` | `Utahraptor_<Clip>` |
 | Stegosaurus | `Stegosaurus_Olive`, `Stegosaurus_Slate`, `Stegosaurus_Sandy`, `Stegosaurus_Rust` | `Stegosaurus_<Clip>` |
@@ -257,8 +258,10 @@ their fur and markings they can't be recognised. Their gold is a skin on the ord
 
 ### The animals of Bone Canyon (World 2, zone 7)
 
-Velociraptor, pachycephalosaurus, utahraptor and stegosaurus: import the four files of those names from
-`assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. Import their `_Diamond.glb` bodies from `assets/Animals/` too. The zone's fifth animal, the pteranodon, comes later.
+Velociraptor, pteranodon (a flying reptile, not a dinosaur), pachycephalosaurus, utahraptor and stegosaurus: import the five
+files of those names from `assets/Animals/Combined/` and `FarmPack_GoldWorld2Z7.glb` from `assets/Finishes/`. Import the `_Diamond.glb`
+bodies of the four dinosaurs from `assets/Animals/` too; the pteranodon has none yet (`HELD` in `src/shared/Config/Finishes.luau`).
+The pteranodon walks on its feet and hands with its wings folded, and its wing blades stay upright while the arms swing below them.
 
 ### The Lava Fields animals (World 2, zone 8)
 
@@ -731,7 +734,7 @@ python assets/blender/name_animal_roots.py                # name each file's roo
 # World 2, zone 6: leaellynasaura (dino_common.py), dire_wolf, woolly_rhino, yeti, woolly_mammoth (gem_common.py). blink.py makes
 # their Blink, except the woolly rhino's: w2z6_blink.py
 /tmp/bvenv/bin/python assets/blender/dire_wolf.py --preview
-# World 2, zone 7: velociraptor, pachycephalosaurus, utahraptor, stegosaurus (dino_common.py, dino_skin.py).
+# World 2, zone 7: velociraptor, pteranodon, pachycephalosaurus, utahraptor, stegosaurus (dino_common.py, dino_skin.py).
 /tmp/bvenv/bin/python assets/blender/utahraptor.py --preview
 # World 2, zone 8: fire_salamander (zone6_common.py), concavenator, carnotaurus, spinosaurus, trex (w2z8_common.py on dino_common.py).
 # FAST=1 with --draft for a quick look; w2z8_sheets.py makes the labelled picture of each.
