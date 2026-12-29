@@ -693,7 +693,7 @@ do
 end
 
 ---------------------------------------------------------------------------
--- 3 and 5: three rides on Auto, the second one falling off
+-- 3 and 5: two rides on Auto, the second one falling off, which ends it
 ---------------------------------------------------------------------------
 do
 	local r = ride(true)
@@ -701,7 +701,7 @@ do
 	local rides, judged = 1, 0
 	local early, jump, gained = 0, 0, {}
 	local before: { [any]: number } = {}
-	while rides <= 3 do
+	while rides <= 2 and not sim.done or sim.won do
 		local buck = sim.bucks[sim.at]
 		if rides ~= 2 and buck and sim:left(buck) <= 0 and judged ~= sim.at then
 			judged = sim.at
@@ -741,13 +741,17 @@ do
 	end
 	check("Auto: the next ride's discs are on their way before it starts", early >= 1, early)
 	check("Auto: and don't jump as it does", jump == 0)
-	check("Auto: rides on after a fall", gained[1].won and not gained[2].won and gained[3].won)
-	local same = #server.done == 3
+	gained[2] = sim
+	for _ = 1, 300 do
+		r.step()
+	end
+	check("Auto: a fall ends it", gained[1].won and rides == 2 and not sim.won and r.link.sim == sim)
+	check("Auto: and asking for the next ride gets nowhere", not r.link.again())
+	local same = #server.done == 1
 	for i, s in server.done do
 		same = same and s.done and s.won == gained[i].won and s.share == gained[i].share and s.held == gained[i].held
 	end
-	check("the server gets the same three rides", same)
-	playerGui:FindFirstChild("BullRide"):Destroy()
+	check("the server gets the first ride as it was", same)
 end
 
 ---------------------------------------------------------------------------

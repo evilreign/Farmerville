@@ -152,6 +152,7 @@ end
 -- press was, in ticks at normal speed.
 local LAST_MARKS = 5
 local function tellMarks(round: Round)
+	round.station:SetAttribute("RideStreak", round.sim.streak) -- bucks in a row, those of the rides before on Auto too
 	round.station:SetAttribute("RideMarks", (round.sim.at - 1) .. ":" .. table.concat(round.marks, ","))
 end
 
@@ -181,6 +182,7 @@ local function start(player: Player, kind: Config.Kind, station: BasePart, tier:
 		-- Everyone else's screen makes the bull buck from these. A new RideBegan with a new
 		-- RideSeed is a new ride, so it comes after what describes it.
 		station:SetAttribute("RideMarks", "")
+		station:SetAttribute("RideStreak", sim.streak)
 		station:SetAttribute("RideAgain", again) -- it carries on from the last one (auto)
 		station:SetAttribute("RideSeed", this.seed)
 		station:SetAttribute("RideTier", tier)
@@ -357,7 +359,7 @@ local function finish(player: Player, payload: any): any
 		return Net.fail("That round stopped early. You keep what you earned.")
 	end
 	local result = round.sim:result()
-	if payload.again == true and isUp(player) then
+	if payload.again == true and isUp(player) and (round.kind ~= "strength" or round.sim.won) then
 		-- Auto: the player is already in the next round. It was due the moment this one
 		-- ended, not when word of that got here.
 		local now = os.clock()
