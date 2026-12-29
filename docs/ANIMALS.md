@@ -285,7 +285,7 @@ Skunk, red fox, bighorn sheep, wolverine and cougar: import `Skunk.glb`, `RedFox
 `assets/Animals/Combined/`, and their `_Gold.glb` and `_Diamond.glb` bodies from `assets/Animals/`. They have no
 items yet.
 
-World 2's animals live in zones 1 to 6 and 8 of the cave (docs/WORLD2.md). While that world is closed, players don't
+World 2's animals live in all nine zones of the cave (docs/WORLD2.md). If that world is closed, players don't
 hear of them: the index, the training goals and the feed cards leave them out (`src/shared/OpenZones.luau`).
 
 ### The animals of Crystal Caverns (World 2, zone 5)
