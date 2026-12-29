@@ -52,6 +52,7 @@ DataStores only save in Studio if you turn on **Game Settings > Security > Enabl
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
 | **P** | Shop (empty for now) |
+| **N**, or News beside your coins | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
 | **T** | Trade with somebody in the server |
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |

@@ -1,5 +1,5 @@
 -- The menus that used to be white panels: the animal menu, placing an animal, the animal index,
--- the suggestion board, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
+-- the suggestion board, the changelog, the Admin menu, the inventory's cards, the naming screen and the card of a trough. And the sign
 -- with the odds of a find, in the black bar over the chase's close-ups.
 --   lune run tests/menus/check.luau
 --   lune run tests/menus/check.luau out.json   also writes the screens for tests/build_screen/draw.js
@@ -67,6 +67,9 @@ roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, na
 end)
 roblox.implementMethod("Instance", "GetAttributeChangedSignal", function(self, name)
 	return signal(idOf(self) .. "/@" .. name)
+end)
+roblox.implementProperty("NumberValue", "Changed", function(self)
+	return signal(idOf(self) .. "/Changed")
 end)
 roblox.implementMethod("TextBox", "ReleaseFocus", function() end)
 roblox.implementMethod("TextBox", "CaptureFocus", function() end)
@@ -1373,6 +1376,64 @@ fire(admin.Root, ".AbsoluteSize")
 State.current.isAdmin = false
 send("State")
 look("admin_perks_off", PC, { "FV_Admin" })
+
+---------------------------------------------------------------------------
+-- What's new, and the HUD's button for it
+---------------------------------------------------------------------------
+do
+	local Changelog = load("src/shared/Config/Changelog")
+	local Menu = load("src/client/UI/ChangelogMenu")
+	for name, screen in { changelog = PC, changelog_phone = PHONE, changelog_small_phone = SMALL, changelog_upright_phone = UPRIGHT } do
+		on(screen)
+		State.current.changelogSeen = 0
+		table.clear(asked)
+		Menu.open()
+		look(name, screen, { "FV_Windows" })
+		local root = playerGui.FV_Windows
+		local count = 0
+		for _, update in Changelog.LIST do
+			count += if find(root, "Update" .. update.version) then 1 else 0
+		end
+		check(name .. ": every update, at most ten", count == math.min(#Changelog.LIST, 10), count)
+		check(name .. ": only the newest says NEW", find(root, "Update" .. Changelog.LATEST):FindFirstChild("New", true) ~= nil and find(root, "Update" .. Changelog.LIST[2].version):FindFirstChild("New", true) == nil)
+		check(name .. ": the server hears that it was seen", table.find(asked, "ChangelogSeen") ~= nil and State.current.changelogSeen == Changelog.LATEST)
+		fire(find(root, "Close"), "Activated")
+		check(name .. ": the red X closes it", Window.current == nil)
+	end
+	table.clear(asked)
+	Menu.toggle()
+	check("changelog: seen before, so nothing to tell the server", #asked == 0 and Window.isOpen())
+	Menu.toggle()
+	check("changelog: and N closes it again", not Window.isOpen())
+
+	local keep = stubs["src/client/UI/Hud"]
+	stubs["src/client/UI/Hud"] = nil
+	local level = { level = 12, xp = 340, needed = 900, limit = 50 }
+	State.current.levels = { speed = level, strength = level }
+	State.current.rebirth = { count = 2, ready = false }
+	State.current.isStudio = false
+	for name, screen in { hud = PC, hud_phone = PHONE, hud_upright_phone = UPRIGHT } do
+		on(screen)
+		local old = playerGui:FindFirstChild("FV_Hud")
+		if old then
+			old:Destroy()
+		end
+		local opened = 0
+		loaded["src/client/UI/Hud"] = nil
+		load("src/client/UI/Hud").init({ onNews = function()
+			opened += 1
+		end })
+		look(name, screen, { "FV_Hud" })
+		fire(find(playerGui.FV_Hud, "News"), "Activated")
+		check(name .. ": News opens it", opened == 1)
+		Menu.open()
+		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
+		Window.close()
+	end
+	playerGui.FV_Hud:Destroy()
+	stubs["src/client/UI/Hud"] = keep
+	on(PC)
+end
 
 ---------------------------------------------------------------------------
 -- The odds of a find
