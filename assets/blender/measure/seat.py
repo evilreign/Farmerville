@@ -34,16 +34,23 @@ from glb import GLB, quat_mat
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 FILES = os.path.join(ROOT, 'assets', 'Animals', 'Combined')
 CLIPS = os.path.join(ROOT, 'src', 'server', 'AnimalClipData')
-SHARE = 0.3
-SHARES = {  # the middle of its back is somewhere else on these; below 0 is behind the hips
-    'Horse': 0.2, 'Zebra': 0.2, 'Donkey': 0.15, 'Llama': 0.2, 'Goat': 0.15, 'Gazelle': 0.1, 'Warthog': 0.15, 'Hyena': 0.25,
-    'Pig': 0.2, 'Sloth': 0.2, 'Armadillo': 0.4, 'Gorilla': 0.35, 'Buffalo': 0.5, 'Kentrosaurus': 0.1, 'Protoceratops': 0.15,
-    'Baboon': 0.1, 'Macaque': 0.1, 'Lemur': 0.1, 'Koala': 0.1, 'Meerkat': 0.1, 'Rabbit': 0.1,
+SHARE = 0.6
+SHARES = {  # somewhere else on these; below 0 is behind the hips
+    # The neck rises sooner, and a rider's hands would be in it.
+    'Horse': 0.42, 'Zebra': 0.38, 'Donkey': 0.32, 'Llama': 0.3, 'Gazelle': 0.25, 'Giraffe': 0.55, 'GlowcapStag': 0.35, 'IrishElk': 0.35,
+    'Goat': 0.4, 'Procoptodon': 0.25, 'Gorilla': 0.35, 'Griffin': 0.3, 'Brachiosaurus': 0.3, 'Quetzalcoatlus': 0.3,
+    'Psittacosaurus': 0.45, 'Leaellynasaura': 0.35, 'Microraptor': 0.35, 'Velociraptor': 0.3, 'Utahraptor': 0.5, 'Carbuncle': 0.45, 'Compsognathus': 0.45,
+    # A big head, horns or a frill right in front of them.
+    'Baboon': 0.3, 'Macaque': 0.35, 'Lemur': 0.35, 'Koala': 0.3, 'Meerkat': 0.35, 'Rabbit': 0.3, 'Frog': 0.3, 'TreeFrog': 0.45,
+    'Protoceratops': 0.35, 'Kosmoceratops': 0.5, 'BighornSheep': 0.45, 'RedFox': 0.45, 'Sloth': 0.4, 'Lion': 0.55,
+    'Buffalo': 0.5,  # on top of its hump
+    'Kentrosaurus': 0.1, 'Stegosaurus': 0.3,  # behind the spikes on its shoulders, between two plates
     'Pulmonoscorpius': 0.79,  # ahead of the sting over its back
-    'Dodo': -0.3, 'Procoptodon': 0.1, 'IrishElk': 0.1, 'GlowcapStag': 0.1, 'Yeti': -0.25, 'Pteranodon': 0,
     'Concavenator': 0.92,  # in front of the hump
     'Spinosaurus': 0.92,  # at the root of the neck, in front of the sail
-    'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
+    'Yeti': -0.25, 'Pteranodon': 0,
+    # Birds: their back is behind the hips.
+    'Dodo': -0.3, 'Ostrich': -0.3, 'Emu': -0.5, 'Flamingo': -0.5, 'Chicken': -1, 'Turkey': -0.5, 'Vulture': -0.3, 'Duck': -0.4, 'Toucan': -0.7,
 }
 LAST = {'Spinosaurus': 0.87, 'Concavenator': 0.84}  # the last place to sit, where the back goes on but not for people: a sail, a hump
 REARS = {'Pulmonoscorpius': 1.1}  # nobody sits further back than this: the sting hangs there
