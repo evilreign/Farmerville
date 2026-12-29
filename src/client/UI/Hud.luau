@@ -1,5 +1,5 @@
--- The always-on HUD: coins with the Emotes button beside them, Speed and Strength levels (LevelBars), the button dock (Inventory /
--- Market / My Farm / Animal Index), Rebirth, News, Shop and Trade on the right side, a "Flying" indicator and Studio dev tools. All of it is
+-- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
+-- Market / My Farm / Animal Index), Rebirth, News, Shop, Trade and Emotes on the right side, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
@@ -16,6 +16,7 @@
 -- (CoreUISafeInsets). The dock is one column. On a touch screen DockLayout keeps it
 -- that way; a short window on a computer wraps it into a second column. A new button
 -- is one hudButton line in init.
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -25,6 +26,8 @@ local Art = require(script.Parent.Art)
 local DockLayout = require(script.Parent.DockLayout)
 local HintArrow = require(script.Parent.HintArrow)
 local LevelBars = require(script.Parent.LevelBars)
+local PadAim = require(script.Parent.Parent.Build.PadAim)
+local Context = require(script.Parent.Parent.Context)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
@@ -139,6 +142,39 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 	end
 	dock[id] = entry
 	return entry
+end
+
+-- While a gamepad is used, its button takes the place of the key on this one. The picture is
+-- Roblox's own, so it is the right one for the gamepad they hold.
+local function padHint(button: TextButton, code: Enum.KeyCode, words: string)
+	local key = button:FindFirstChild("KeyHint") :: Frame?
+	local got, image = pcall(function()
+		return UserInputService:GetImageForKeyCode(code)
+	end)
+	local props = { Name = "PadHint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -8), ZIndex = 3, Visible = false, Parent = button }
+	local hint: GuiObject
+	if got and type(image) == "string" and image ~= "" then
+		hint = C.frame(props)
+		hint.Size = UDim2.fromOffset(38, 38)
+		hint.BackgroundColor3 = Colors.woodEdge
+		hint.BackgroundTransparency = 0
+		Theme.corner(hint, 999)
+		C.make("ImageLabel", { Name = "Picture", Image = image, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), ZIndex = 4, Parent = hint })
+	else
+		hint = C.keyHint(words, props)
+	end
+	local function show()
+		local console, tv = pcall(function()
+			return GuiService:IsTenFootInterface()
+		end)
+		local pad = PadAim.isOn(console and tv)
+		hint.Visible = pad
+		if key then
+			key.Visible = not pad
+		end
+	end
+	UserInputService.LastInputTypeChanged:Connect(show)
+	show()
 end
 
 function Hud.init(handlers: { [string]: any })
@@ -261,26 +297,6 @@ function Hud.init(handlers: { [string]: any })
 	LevelBars.star(coinRow, 3)
 	local setLevelsBeside = LevelBars.mount(topLeft, 2)
 
-	-- The wave and the dances: only the picture, so it fits on a phone too.
-	local emotes = C.button({
-		Name = "Emotes",
-		text = "",
-		style = "wood",
-		radius = 14,
-		Size = UDim2.fromOffset(56, 56),
-		LayoutOrder = 4,
-		Parent = coinRow,
-		onClick = function()
-			if handlers.onEmotes then
-				handlers.onEmotes()
-			end
-		end,
-	})
-	C.icon(emotes, UIArt.Emotes.Emotes, "👋", 28, 48)
-	if not isTouch() then
-		C.keyHint("C", { Name = "KeyHint", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 6, 0, -6), ZIndex = 3, Parent = emotes })
-	end
-
 	---------------------------------------------------------------------------
 	-- Dev button (Studio only)
 	---------------------------------------------------------------------------
@@ -291,7 +307,7 @@ function Hud.init(handlers: { [string]: any })
 		font = Fonts.western,
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 5,
+		LayoutOrder = 4,
 		Parent = coinRow,
 	})
 	devButton.Visible = false
@@ -370,11 +386,11 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth, News, Shop and Trade (the middle of the right side)
+	-- Rebirth, News, Shop, Trade and Emotes (the middle of the right side)
 	---------------------------------------------------------------------------
 	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
 	local spots: { [string]: { frame: Frame, scale: UIScale } } = {}
-	local function rightButton(at: string, id: string, picture: UIArt.Picture, emoji: string, key: string, onClick: () -> ())
+	local function rightButton(at: string, id: string, picture: UIArt.Picture, emoji: string, key: string, onClick: () -> ()): DockButton
 		local spot = C.frame({
 			Name = id .. "Spot",
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -384,12 +400,21 @@ function Hud.init(handlers: { [string]: any })
 		local spotScale = Instance.new("UIScale")
 		spotScale.Parent = spot
 		spots[at] = { frame = spot, scale = spotScale }
-		hudButton(spot, id, if picture.id ~= "" then picture else emoji, id, key, 1, onClick)
+		return hudButton(spot, id, if picture.id ~= "" then picture else emoji, id, key, 1, onClick)
 	end
 	rightButton("rebirth", "Rebirth", UIArt.Icons.Rebirth, "🔄", "U", call("onRebirth"))
 	rightButton("news", "News", UIArt.Icons.News, "📰", "N", call("onNews"))
 	rightButton("shop", "Shop", UIArt.Icons.Shop, "🛒", "P", call("onShop"))
 	rightButton("trade", "Trade", UIArt.Icons.Trade, "🤝", "T", call("onTrade"))
+	local emotes = rightButton("emotes", "Emotes", UIArt.Emotes.Emotes, "👋", "C", call("onEmotes"))
+	padHint(emotes.button, Enum.KeyCode.DPadDown, "D-pad down")
+	-- Nobody can dance in a race or on a bull, and on a small phone it would be near what you press there.
+	local player = Context.player
+	local function showEmotes()
+		spots.emotes.frame.Visible = player:GetAttribute("InMinigame") ~= true
+	end
+	player:GetAttributeChangedSignal("InMinigame"):Connect(showEmotes)
+	showEmotes()
 	local function arrangeRight()
 		local screen = gui.AbsoluteSize / C.currentScale
 		if screen.Y <= 1 then
@@ -397,7 +422,7 @@ function Hud.init(handlers: { [string]: any })
 		end
 		local layout: any = DockLayout.right(touch, screen.X, screen.Y, C.currentScale)
 		for at, spot in spots do
-			spot.frame.Position = UDim2.new(1, -DockLayout.EDGE, 0, layout[at])
+			spot.frame.Position = UDim2.new(1, -DockLayout.EDGE - (if at == "emotes" then layout.emotesIn else 0), 0, layout[at])
 			spot.scale.Scale = layout.scale
 		end
 	end

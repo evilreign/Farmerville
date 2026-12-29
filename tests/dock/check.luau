@@ -39,8 +39,9 @@ for _, s in SCREENS do
 		and r.news - half >= 59.9 -- the Admin button ends at 50
 		and r.shop - r.news >= half * 2 + 3 and r.rebirth - r.shop >= half * 2 + 3 and r.trade - r.rebirth >= half * 2 + 3
 		and half * 2 * ui >= (if x < 600 then 32 else 42) -- for a thumb
-		and (r.trade + half) * ui <= y - taken - (if math.min(x, y) <= 500 then 90 else 210) + 0.1 -- Roblox's jump button
-	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s; on the right %.0f px", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above", half * 2 * ui))
+		and r.emotes - (if r.emotesIn == 0 then r.trade else r.rebirth) >= half * 2 + 3 and (r.emotesIn == 0 or r.emotesIn >= half * 2 + 3)
+		and (r.emotes + half) * ui <= y - taken - (if math.min(x, y) <= 500 then 90 else 210) + 0.1 -- Roblox's jump button
+	print(string.format("%s%s: buttons %.0f px, bottom %.0f of %.0f, levels %s; on the right %.0f px, Emotes %s", if ok then "ok    " else "FAIL  ", name, pixels, bottom, height, if l.beside then "beside" else "above", half * 2 * ui, if r.emotesIn == 0 then "in the column" else "beside Trade"))
 	if not ok then
 		failed += 1
 	end
@@ -85,8 +86,9 @@ for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 10
 	local ui = math.clamp(math.min(s[1] / 1280, s[2] / 760), 0.55, 1.25)
 	checkNote(string.format("computer %d x %d", s[1], s[2]), s[1] / ui, (s[2] - 58) / ui, false, ui)
 	local r = Layout.right(false, s[1] / ui, (s[2] - 58) / ui, ui)
-	if r.trade + Layout.COMPUTER_BUTTON * r.scale / 2 > (s[2] - 58) / ui - 8 then
-		print("FAIL  Trade is off the screen")
+	print(string.format("      on the right %.0f px, from %.0f to %.0f", Layout.COMPUTER_BUTTON * r.scale * ui, (r.rebirth - Layout.COMPUTER_BUTTON * r.scale / 2) * ui, (r.emotes + Layout.COMPUTER_BUTTON * r.scale / 2) * ui))
+	if r.emotes + Layout.COMPUTER_BUTTON * r.scale / 2 > (s[2] - 58) / ui - 7.9 then
+		print("FAIL  Emotes is off the screen")
 		failed += 1
 	end
 end
