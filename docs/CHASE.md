@@ -75,25 +75,26 @@ else can chase the animal at once, also while it is still running. Rejoining doe
 
   | Your level | up to 25 | 50 | 100 | 150 | 200 | 300 | 450 | 600 | 850 |
   |---|---|---|---|---|---|---|---|---|---|
-  | Reach | 5 | 10 | 15 | 20 | 22.5 | 27.5 | 35 | 42.5 | 55 |
+  | Reach | 5 | 10 | 15 | 20 | 23.3 | 30 | 40 | 50 | 66.7 |
 
-  In between it goes in straight lines, and from 150 on it is one more for every 20 levels, without end.
+  In between it goes in straight lines, and from 150 on it is one more for every 15 levels, without end.
+  Inside the reach the difficulty goes with the square of the part of it, so the first half is worth a try and only the end is nearly impossible.
 - **Your Strength against the animal's strength** sets how hard it pulls. Each
   haul moves the knot the same amount, so a stronger animal needs faster
-  mashing: 4.5 hauls a second at an even match, 6.2 when it is a quarter of your reach above
-  you, 8.4 at half, 11 at three quarters and 14 at all of it. Who braces every lunge and uses all the time gets by with about 2.5 less.
+  mashing: 4.5 hauls a second at an even match, 4.9 when it is a quarter of your reach above
+  you, 6.2 at half, 9 at three quarters and 14 at all of it. Who braces every lunge and uses all the time gets by with about 2.5 less.
   Hauls faster than 14 a second don't count.
 - **Your Speed against the animal's speed** sets its lunges: how often they
   come (every 2.1 s at an even match, down to 0.9 s), how long you have to
-  brace (0.85 s, 0.43 s at half your reach, 0.24 s at all of it, down to 0.2 s), how much rope a missed brace costs, and the
+  brace (0.85 s, 0.6 s at half your reach, 0.24 s at all of it, down to 0.2 s), how much rope a missed brace costs, and the
   time limit (10 s, 4.6 s at your whole reach, from 4 s to 14 s).
 - **A stat well above the animal's helps the other one** if that is close, by up to 19% (`compensate`), fading out to
   nothing at your whole reach.
 - **Below you nothing depends on the reach**: there it is still how many times the animal's level you have.
 - Most people press a key 5 to 7 times a second and the fastest 10 to 12; telling left from right takes most 0.35 to 0.45 s and the fastest
-  about 0.25. In a simulation with both stats equally far above you, an average player wins nearly always at a quarter of the
-  reach and almost never at half. A fast one still wins most at half and none at three quarters, and at the whole reach nobody does.
-  From about two thirds the sign says "Nearly impossible". Phones get 0.05 s more to brace,
+  about 0.25. In a simulation with both stats equally far above you, an average player wins nearly always at half the
+  reach, about half the time at 0.63 and almost never at 0.7. A fast one still wins most at 0.7 and hardly any at 0.8, and at the whole reach nobody does.
+  The sign says "Nearly impossible" from 0.7 of the reach in both stats, or 0.8 in one, where an average player wins about one in twenty. Phones get 0.05 s more to brace,
   because a thumb has to travel. Check: `lune run tests/chase_edge/check.luau`.
 
 With a player at the first level limit, 50: zones 1 and 2 and the Emu and Cow are easy to fair, the Horse (12 faster)

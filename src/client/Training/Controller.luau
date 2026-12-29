@@ -256,11 +256,17 @@ play = function(part, kind, station)
 		end
 	end, leave)
 	local reply: any
+	local thrown = false
 	while true do
 		local _, _, before = body()
 		local home = if before then before.CFrame else CFrame.identity
 		reply = round(kind, station, stay)
 		if not reply or not auto[kind] then
+			break
+		end
+		if kind == "strength" and not reply.result.won then
+			thrown = true -- bucked off: that ends Auto, and they have to walk up and start again
+			auto[kind] = false
 			break
 		end
 		-- Auto: straight into the next one.
@@ -285,7 +291,11 @@ play = function(part, kind, station)
 	ProximityPromptService.Enabled = true
 	leaveRound = nil
 	playing = false
-	if reply then
+	if thrown then
+		levelBar.destroy()
+		HotbarShown.set(tools)
+		Notifications.show(if reply.total > 0 then string.format("Bucked off! Auto is off. %s", TrainingUI.gainText(reply.total)) else "Bucked off! Auto is off.", "info")
+	elseif reply then
 		local title, line = (Games :: any)[kind].describe(reply.result)
 		levelBar.lower()
 		-- The bar stays with the card: the last XP comes in just before it opens.

@@ -56,7 +56,7 @@ local function needed(chase: any): number
 	return math.huge
 end
 
-for _, want in { { 1, 5 }, { 25, 5 }, { 50, 10 }, { 100, 15 }, { 150, 20 }, { 300, 27.5 } } do
+for _, want in { { 1, 5 }, { 25, 5 }, { 50, 10 }, { 100, 15 }, { 150, 20 }, { 300, 30 } } do
 	check("reach at level " .. want[1], math.abs(Difficulty.reach(want[1]) - want[2]) < 1e-6, Difficulty.reach(want[1]))
 end
 local grows = true
@@ -79,11 +79,11 @@ for _, level in { 10, 24, 49, 99, 149, 300, 600, 1200 } do
 		local where = string.format(", level %d, other stat %gx", level, spare)
 		local harder, smooth = true, true
 		local before = nil :: any
-		for step = 0, 40 do
-			local pull, speed = at(step / 40, "strength", spare), at(step / 40, "speed", spare)
+		for step = 0, 400 do -- small steps, so a steep part doesn't look like a jump
+			local pull, speed = at(step / 400, "strength", spare), at(step / 400, "speed", spare)
 			if before then
 				harder = harder and pull.needRate >= before.pull.needRate and speed.braceWindow <= before.speed.braceWindow and speed.slip >= before.speed.slip
-				smooth = smooth and pull.needRate - before.pull.needRate < 0.8 and before.speed.braceWindow - speed.braceWindow < 0.05
+				smooth = smooth and pull.needRate - before.pull.needRate < 0.15 and before.speed.braceWindow - speed.braceWindow < 0.01
 			end
 			before = { pull = pull, speed = speed }
 		end
@@ -95,6 +95,11 @@ for _, level in { 10, 24, 49, 99, 149, 300, 600, 1200 } do
 		check("a whole reach faster: 0.25 s to brace is too slow" .. where, not wins(fast, 10, 0.25), fast.braceWindow)
 		check("the sign says nearly impossible" .. where, fast.label == "Brutal" and strong.label == "Brutal")
 	end
+	-- The sign tells the truth for an average player, who hauls 6 times a second and braces in 0.4 s.
+	local half = Difficulty.compute(level, level, level + reach / 2, level + reach / 2)
+	check("half the reach in both can be won, level " .. level, wins(half, 6, 0.4) and half.label ~= "Brutal", half.score)
+	local most = Difficulty.compute(level, level, level + 0.8 * reach, level + 0.8 * reach)
+	check("0.8 of the reach in both can't, and the sign says so, level " .. level, not wins(most, 7, 0.35) and most.label == "Brutal", most.score)
 	check("it can be tried almost up to twice the reach, level " .. level, at(1.99, "strength", 1).possible and at(1.99, "speed", 1).possible)
 	local strong, fast = at(2.1, "strength", 1), at(2.1, "speed", 1)
 	check("and not above it, level " .. level, not strong.possible and strong.tooStrong and not strong.tooFast and not fast.possible and fast.tooFast)

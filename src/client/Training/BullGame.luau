@@ -7,10 +7,9 @@
 -- The rider's root is fixed to the saddle. How far they have slipped is a blend of
 -- four clips: Ride_Sit, then Ride_Slip1, 2 and 3 further and further down the side.
 --
--- With Auto on, the end of a ride is the start of the next one: the same bull bucks on
--- and the rider pulls themselves back up, or never left the saddle.
+-- With Auto on, riding one out is the start of the next one: the same bull bucks on. Falling
+-- off ends it, Auto or not (Controller).
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -24,6 +23,7 @@ local BullUI = require(script.Parent.BullUI)
 local Input = require(script.Parent.Input)
 local Lesson = require(script.Parent.Lesson)
 local Link = require(script.Parent.Link)
+local Motion = require(script.Parent.Motion)
 local Session = require(script.Parent.Session)
 local TrainingUI = require(script.Parent.TrainingUI)
 
@@ -37,7 +37,6 @@ local DISC_TIP = 24
 local GRIP_TIP = 3 -- ticks after a missed buck that the tip about it comes
 local FALL_SECONDS = 0.55 -- from the saddle to the mat: Thud in Ride_Fall
 local LANDS = CFrame.new(4.1, 0.46, -1.2) -- on the mat, on the side they slip down
-local REMOUNT = 0.45 -- how long a bucked-off rider takes back into the saddle on Auto
 local WIN_OUTRO, FALL_OUTRO = 2.1, 2.5
 -- In front of the bull and on the side the rider slips down, so both faces show.
 local EYE, AIM = Vector3.new(6, 7.4, -13.5), Vector3.new(0, 4.7, -0.3)
@@ -105,7 +104,6 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	local clock, behind = 0, 0
 	local count = Config.COUNTDOWN + 1
 	local over = 0
-	local hanging = 0 -- how far down the side they still are after a fall on Auto
 	local auto = false -- the next ride has taken over from this one
 	local rolled = 0 -- how long, at normal speed, were the rides before this one
 	local coming: BullRide.Sim? = nil -- on Auto, the ride after this one: its discs are on their way before it starts
@@ -114,8 +112,6 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	local knock, knockSpeed = Vector3.zero, Vector3.zero
 	local pan = 1 -- how much the camera drifts; dies away when the ride is over
 	local view = session.camera.CFrame
-	local calm = GuiService.ReducedMotionEnabled -- their device setting
-	local strong = if calm then 0.2 else 0.85 + tier * 0.05
 	local fellFrom: CFrame? = nil
 	local landed, hatOff = false, false
 
@@ -123,13 +119,13 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		local track = session:track(BullRig.WHIP_CLIPS[buck.way])
 		if track then
 			-- Hanging off the side there is less of the rider to throw about.
-			track:Play(0.06, math.max(0.15, 1 - sim.slip * 1.1), speed)
+			track:Play(0.06, math.max(0.15, 1 - sim.slip * 1.1) * Motion.now().bull, speed)
 			track.TimePosition = 0
 		end
 	end
 
 	local function shaken(buck: BullRide.Buck)
-		knockSpeed += KNOCKS[buck.way] * KNOCK * strong
+		knockSpeed += KNOCKS[buck.way] * KNOCK * Motion.now().knock
 		kick = math.max(kick, 0.6)
 	end
 
@@ -150,12 +146,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 				TrainingUI.pop(hud.root, string.format("Step %d of %d!", event.step or 0, BullRide.STEPS), GREAT, 0.24, 0.9)
 			end
 		elseif auto then
-			if kind == "fall" then
-				rig:sound("BullMooLong", 1)
-				kick = 1
-				hanging = 1
-			end
-			TrainingUI.pop(hud.root, if kind == "win" then "YOU TAMED IT! AGAIN!" else "BACK ON! AGAIN!", if kind == "win" then GREAT else GOOD, 0.24, 0.9)
+			TrainingUI.pop(hud.root, "YOU TAMED IT! AGAIN!", GREAT, 0.24, 0.9)
 		elseif kind == "win" then
 			TrainingUI.pop(hud.root, "YOU TAMED IT!", GREAT, 0.24, 1.4)
 			session:play("Ride_Win", 0.15)
@@ -214,7 +205,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 				behind -= Config.TICK
 				link.step()
 				local events = table.clone(sim.events)
-				auto = sim.done and link.again()
+				auto = sim.won and link.again()
 				for _, event in events do
 					handle(event)
 				end
@@ -253,8 +244,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			end
 		else
 			session.root.CFrame = rig:saddle(session.character)
-			hanging = math.max(0, hanging - dt / REMOUNT)
-			hang(math.max(sim.slip, hanging))
+			hang(sim.slip)
 			if sim.won and not hatOff and over > 0.2 then
 				hatOff = true
 				mounted.hatOff()
@@ -276,6 +266,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		hud.grip(sim.slip)
 
 		-- The camera ---------------------------------------------------------------
+		local motion = Motion.now()
 		kick *= math.exp(-4 * dt)
 		local step = math.min(dt, 1 / 30)
 		knockSpeed += (-knock * SPRING - knockSpeed * DAMPING) * step
@@ -283,7 +274,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		if sim.done then
 			pan *= math.exp(-2 * dt)
 		end
-		local drift = pan * (if calm then 0.3 else 1)
+		local drift = pan * motion.drift
 		local close = if sim.done then 0.26 else 0.05 + sim.slip * 0.14
 		local aim = if sim.done then AIM else RIDE_AIM
 		if fellFrom then
@@ -296,11 +287,11 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		eye += Vector3.new(0, 0.9 * drift * math.sin(clock * 0.37), 0)
 		view = view:Lerp(CFrame.lookAt(pad * eye, pad * aim), 1 - math.exp(-6 * dt))
 		-- On top of the smooth view, so that the smoothing doesn't swallow it.
-		local shake = strong * ((if clock >= Config.COUNTDOWN and not sim.done then 0.05 + sim.slip * 0.06 else 0) + kick * 0.3)
+		local shake = motion.knock * ((if clock >= Config.COUNTDOWN and not sim.done then 0.05 + sim.slip * 0.06 else 0) + kick * 0.3)
 		local n = clock * 11
 		session.camera.CFrame = view
 			* CFrame.new(knock * 0.8 + Vector3.new(math.noise(n, 1.5), math.noise(n, 7.5), 0) * shake)
-			* CFrame.Angles(math.rad(knock.Y * 3 + math.noise(n, 13.5) * shake * 5), math.rad(-knock.X * 3), math.rad(sim.slip * 5 - knock.X * 5 + math.noise(n, 21.5) * shake * 6))
+			* CFrame.Angles(math.rad(knock.Y * 3 + math.noise(n, 13.5) * shake * 5), math.rad(-knock.X * 3), math.rad(sim.slip * 5 * motion.tilt - knock.X * 5 + math.noise(n, 21.5) * shake * 6))
 		session.camera.Focus = CFrame.new(session.root.Position)
 		return over >= (if sim.won then WIN_OUTRO else FALL_OUTRO)
 	end)

@@ -2,15 +2,16 @@
 -- The arrows over other players while they ride a bull, for everyone who watches.
 --
 --   WatchArrows.ride(pad) -> ride      over a bull (BullLook)
---       ride.show(sim, pos, marks)     every frame. As on the rider's own screen, each arrow falls
+--       ride.show(sim, pos, marks, streak)   every frame. As on the rider's own screen, each arrow falls
 --                                      into the loop of its button and fills it as the buck lands.
 --                                      It bursts where it was when they pressed, so how far off that
 --                                      was shows, and over the loop it says how it went. What was
 --                                      missed turns grey and falls on. Under the loops are four
 --                                      places for the bucks of this step: a star for one they rode,
---                                      an X for a miss. Each stays put until the next step begins
+--                                      an X for a miss. Each stays put until the next step begins.
+--                                      A hot streak shows under those, with how many in a row
 --       ride.destroy()
---   marks: what the server says of the bucks so far (tellMarks in TrainingService)
+--   marks, streak: what the server says of the bucks so far (tellMarks in TrainingService)
 --
 -- The pictures are the discs and loops of the ride's own screen (Ride in Shared/Config/UIArt.luau).
 -- They are as large as things in the world, so they shrink with distance.
@@ -39,9 +40,11 @@ local BUTTONS = {
 	[BullRide.DOWN] = { name = "Down", place = 2 },
 }
 
--- Over a bull, in studs: the board, and how high its middle is above the mat.
-local SIZE, UP = Vector2.new(10, 9), 14.9
--- All of these are parts of its height.
+-- Over a bull, in studs: the board for the arrows, the line for the hot streak below it, and how
+-- high the bottom of that is above the mat, just over the rider's head.
+local SIZE, STREAK_HIGH, UP = Vector2.new(10, 9), 1.5, 10.4
+local HIGH = SIZE.Y + STREAK_HIGH
+-- All of these are parts of the board's height.
 local TOP, LOOP_Y = 0.1, 0.7 -- where an arrow appears, and where the loops are
 local LOOP, DISC = 0.26, 0.23
 local GONE = 14 -- ticks past its loop that a missed one is drawn
@@ -49,6 +52,7 @@ local BURST = 0.25 -- seconds
 local RATING_Y, RATING_SECONDS = LOOP_Y - 0.2, 0.7
 local MARKS, MARK_Y, MARK_SIZE = BullRide.BUCKS, 0.94, 0.09 -- one place for each buck of a step
 local GREEN, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(232, 82, 66)
+local HOT = Color3.fromRGB(255, 160, 50)
 local SPENT = Color3.fromRGB(120, 116, 112) -- an arrow that was missed
 
 local HIT, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
@@ -103,20 +107,36 @@ local function picture(parent: Instance, name: string, button: number, size: num
 	})
 end
 
-export type Ride = { show: (sim: BullRide.Sim, pos: number, marks: string) -> (), destroy: () -> () }
+export type Ride = { show: (sim: BullRide.Sim, pos: number, marks: string, streak: number) -> (), destroy: () -> () }
 
 function WatchArrows.ride(pad: CFrame): Ride
 	local spot = Instance.new("Attachment")
 	spot.Name = "FV_WatchRide"
-	spot.WorldPosition = pad.Position + Vector3.new(0, UP, 0)
+	spot.WorldPosition = pad.Position + Vector3.new(0, UP + HIGH / 2, 0)
 	spot.Parent = Workspace.Terrain
-	local gui = board("FV_WatchRide", spot, UDim2.fromScale(SIZE.X, SIZE.Y))
+	local gui = board("FV_WatchRide", spot, UDim2.fromScale(SIZE.X, HIGH))
+	local stage = C.frame({ Name = "Board", Size = UDim2.fromScale(1, SIZE.Y / HIGH), Parent = gui })
+	local row = C.frame({ Name = "Streak", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, STREAK_HIGH / HIGH), Visible = false, Parent = gui })
+	Art.icon(row, UIArt.Ride.Flame, { Name = "Flame", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.13, 0.5), Size = UDim2.fromScale(1, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY })
+	local streakText = C.label({
+		Name = "Count",
+		Text = "",
+		TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = Theme.Fonts.headingHeavy,
+		TextColor3 = HOT,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0.22, 0.5),
+		Size = UDim2.fromScale(0.76, 0.7),
+		Parent = row,
+	})
+	Theme.textStroke(streakText, Theme.Colors.ink, 2, 0)
 	local discs: { [number]: ImageLabel } = {} -- by buck
 	local told: { [number]: boolean } = {} -- the bucks whose rating has shown
 	local first = true
 	local ratings: { [number]: TextLabel } = {} -- by button
 	for button in BUTTONS do
-		picture(gui, "Loop", button, LOOP)
+		picture(stage, "Loop", button, LOOP)
 	end
 
 	local dots: { TextLabel } = {}
@@ -133,7 +153,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 			Size = UDim2.fromScale(MARK_SIZE, MARK_SIZE),
 			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundColor3 = Theme.Colors.ink,
-			Parent = gui,
+			Parent = stage,
 		})
 		Theme.corner(dot, 999)
 		dots[i] = dot
@@ -155,7 +175,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 			Position = UDim2.fromScale(placeX(button), RATING_Y),
 			Size = UDim2.fromScale(0.25, 0.09),
 			ZIndex = 200,
-			Parent = gui,
+			Parent = stage,
 		})
 		Theme.textStroke(label, Theme.Colors.ink, 2, 0)
 		ratings[button] = label
@@ -184,9 +204,10 @@ function WatchArrows.ride(pad: CFrame): Ride
 		end
 	end
 
+	local shownStreak = 0
 	local readFrom, judged = "", {} :: { [number]: Mark }
 	return {
-		show = function(sim, pos, marks)
+		show = function(sim, pos, marks, streak)
 			if marks ~= readFrom then
 				readFrom, judged = marks, WatchArrows.read(marks)
 			end
@@ -224,7 +245,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 					continue
 				end
 				if not label then
-					local made = picture(gui, "Disc", buck.press, DISC)
+					local made = picture(stage, "Disc", buck.press, DISC)
 					if not made then
 						continue
 					end
@@ -243,6 +264,17 @@ function WatchArrows.ride(pad: CFrame): Ride
 			first = false
 			if new then
 				count(judged)
+			end
+			-- Not before the arrow it counts has got there.
+			for i in judged do
+				if not told[i] then
+					return
+				end
+			end
+			if streak ~= shownStreak then
+				shownStreak = streak
+				row.Visible = streak >= BullRide.HOT
+				streakText.Text = string.format("%d HOT STREAK", streak)
 			end
 		end,
 		destroy = function()
