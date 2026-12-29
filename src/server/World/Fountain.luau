@@ -72,11 +72,11 @@ local function finish(f: Model)
 	for i = 0, 3 do
 		-- the lanterns stand on every other pier; the lights under water shine between the horses
 		local lamp_, pool = (67.5 + 90 * i) / 180 * math.pi, i * math.pi / 2
-		light(Vector3.new(math.cos(lamp_) * 10.6, 4.8, -math.sin(lamp_) * 10.6), rgb(255, 206, 136), 16, 1.6, 0)
-		light(Vector3.new(math.cos(pool) * 6.8, 2, -math.sin(pool) * 6.8), rgb(110, 226, 255), 14, 2.2, 0)
+		light(Vector3.new(math.cos(lamp_) * 10.6, 4.8, -math.sin(lamp_) * 10.6), rgb(255, 206, 136), 16, 0.6, 0)
+		light(Vector3.new(math.cos(pool) * 6.8, 2, -math.sin(pool) * 6.8), rgb(110, 226, 255), 14, 0.8, 0)
 	end
-	light(Vector3.new(0, 10.8, 0), rgb(140, 232, 255), 14, 1.8, 0)
-	light(Vector3.new(0, 15.4, 3), rgb(255, 214, 140), 12, 2, 0)
+	light(Vector3.new(0, 10.8, 0), rgb(140, 232, 255), 14, 0.6, 0)
+	light(Vector3.new(0, 15.4, 3), rgb(255, 214, 140), 12, 0.7, 0)
 end
 
 function Fountain.place(folder: Instance)
