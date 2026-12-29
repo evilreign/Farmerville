@@ -26,7 +26,6 @@ local Art = require(script.Parent.Art)
 local DockLayout = require(script.Parent.DockLayout)
 local HintArrow = require(script.Parent.HintArrow)
 local LevelBars = require(script.Parent.LevelBars)
-local MorningBonus = require(script.Parent.MorningBonus)
 local PadAim = require(script.Parent.Parent.Build.PadAim)
 local Context = require(script.Parent.Parent.Context)
 local State = require(script.Parent.Parent.State)
@@ -296,7 +295,6 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	LevelBars.star(coinRow, 3)
-	MorningBonus.mount(coinRow, 4, root)
 	local setLevelsBeside = LevelBars.mount(topLeft, 2)
 
 	---------------------------------------------------------------------------
@@ -309,7 +307,7 @@ function Hud.init(handlers: { [string]: any })
 		font = Fonts.western,
 		Size = UDim2.fromOffset(170, 32),
 		textSize = 14,
-		LayoutOrder = 5,
+		LayoutOrder = 4,
 		Parent = coinRow,
 	})
 	devButton.Visible = false

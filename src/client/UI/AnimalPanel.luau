@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local MorningBonus = require(script.Parent.MorningBonus)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
@@ -150,6 +151,9 @@ function AnimalPanel.show(model: Model)
 	})
 	local sign = title :: TextLabel
 	maid:give(holder)
+	if not touch then
+		maid:give(MorningBonus.keepAbove(holder, 16))
+	end
 	C.freeMouse(holder)
 	Theme.list(body, Enum.FillDirection.Vertical, 6)
 

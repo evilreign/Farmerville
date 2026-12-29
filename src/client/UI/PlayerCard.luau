@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local MorningBonus = require(script.Parent.MorningBonus)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
@@ -102,6 +103,9 @@ function PlayerCard.show(other: any)
 		Parent = root,
 	})
 	maid:give(holder)
+	if not touch then
+		maid:give(MorningBonus.keepAbove(holder, 16))
+	end
 	C.freeMouse(holder)
 	Theme.list(body, Enum.FillDirection.Vertical, 8)
 	C.label({ Name = "Account", Text = "@" .. other.Name, FontFace = Fonts.bodyBold, TextSize = 17, TextColor3 = Colors.woodTextDim, TextXAlignment = CENTER, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, Parent = body })

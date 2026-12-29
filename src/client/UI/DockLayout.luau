@@ -4,6 +4,7 @@
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
 --   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, news, shop, trade, emotes, emotesIn }
+--   DockLayout.corner(touch, width, height, ui) -> { right, bottom }
 --   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
@@ -113,6 +114,29 @@ function DockLayout.right(touch: boolean, width: number, height: number, ui: num
 		emotes = middle + step * (if beside then 1 else 2),
 		emotesIn = if beside then step else 0,
 	}
+end
+
+-- The morning bonus's sign, at most so large.
+DockLayout.CORNER_WIDTH, DockLayout.CORNER_HEIGHT = 140, 56
+DockLayout.CORNER_BOTTOM = BOTTOM -- on a computer
+local PHONE_LIFT, TABLET_LIFT = 94, 100 -- pixels: over the jump button; over the numbered bar
+local TABLET_JUMP = 178 -- pixels from the right edge to the left of the jump button
+local OVER_MIDDLE = 110 -- over the buttons above the numbered bar, which reach far on a narrow screen
+
+export type Corner = { right: number, bottom: number } -- from those edges of the screen to the sign
+
+-- As far into the bottom right corner as there is nothing else: left of the column of
+-- buttons, and on a touch screen above the numbered bar and clear of the jump button.
+function DockLayout.corner(touch: boolean, width: number, height: number, ui: number): Corner
+	local column = DockLayout.right(touch, width, height, ui)
+	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
+	local right = DockLayout.EDGE + column.emotesIn + button * column.scale + 20 -- the rims of both are in between
+	if not touch then
+		return { right = right, bottom = DockLayout.CORNER_BOTTOM }
+	elseif math.min(width, height) * ui > 500 then
+		return { right = math.max(right, TABLET_JUMP / ui), bottom = TABLET_LIFT / ui }
+	end
+	return { right = right, bottom = PHONE_LIFT / ui + if height > width then OVER_MIDDLE else 0 }
 end
 
 export type Note = { middle: number, top: number, width: number }

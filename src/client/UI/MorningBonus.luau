@@ -1,8 +1,11 @@
 --!strict
--- The morning bonus in the corner of the screen, beside the coins: a sign with an early bird
--- and the seconds left, only there while the bonus lasts (Shared/DayCycle.luau). Pointing at
--- it, or tapping it, says what it does.
---   MorningBonus.mount(row, layoutOrder, root)   row: where the sign goes; root: where the words go
+-- The morning bonus in the bottom right corner: a sign with an early bird and the seconds
+-- left, only there while the bonus lasts (Shared/DayCycle.luau). Pointing at it, or tapping
+-- it, says what it does. Those words lie over everything else on the screen.
+--   MorningBonus.start(mayShow)     mayShow() -> boolean: is that corner free now?
+--   MorningBonus.keepAbove(panel, bottom) -> stop
+--       for a panel in the same corner: it stands `bottom` over the edge of the screen, and
+--       above the sign while that is there. A computer only: on a touch screen they don't meet.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,6 +14,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local DayCycle = require(Shared.DayCycle)
 local UIArt = require(Shared.Config.UIArt)
 
+local Signal = require(script.Parent.Parent.Signal)
 local Bubble = require(script.Parent.Bubble)
 local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
@@ -21,20 +25,44 @@ local MorningBonus = {}
 
 MorningBonus.WORDS = string.format("The early bird gets the worm!\nYour animals make items %dx as fast\nfor the first minute of the morning.", DayCycle.MORNING_PACE)
 
-local HEIGHT, ICON = 56, 46
+local ICON = 46
+local GAP = 8 -- from the sign to what is above it
+local ORDER, WORDS_ORDER = 11, 55 -- the words: over the windows, the messages and the minigames
 local WORDS_SHOWN = 6 -- seconds, after a tap
 
-function MorningBonus.mount(row: Instance, layoutOrder: number, root: Instance)
+local shown, changed = false, Signal.new()
+
+function MorningBonus.keepAbove(panel: GuiObject, bottom: number): () -> ()
+	local x = panel.Position.X
+	local function place()
+		panel.Position = UDim2.new(x, UDim.new(1, -(if shown then math.max(bottom, DockLayout.CORNER_BOTTOM + DockLayout.CORNER_HEIGHT + GAP) else bottom)))
+	end
+	place()
+	local connection = changed:Connect(place)
+	return function()
+		connection:Disconnect()
+	end
+end
+
+local started = false
+
+function MorningBonus.start(mayShow: () -> boolean)
+	if started then
+		return
+	end
+	started = true
+	local gui, root = C.screen("FV_MorningBonus", ORDER)
+	local _, wordsRoot = C.screen("FV_MorningWords", WORDS_ORDER)
 	local sign = C.make("TextButton", {
 		Name = "MorningBonus",
 		Text = "",
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, HEIGHT),
-		LayoutOrder = layoutOrder,
+		Size = UDim2.fromOffset(0, DockLayout.CORNER_HEIGHT),
+		AnchorPoint = Vector2.new(1, 1),
 		Visible = false,
-		Parent = row,
+		Parent = root,
 	})
 	Theme.woodSign(sign, 999)
 	Theme.padding(sign, 0, 16, 0, 5)
@@ -57,11 +85,24 @@ function MorningBonus.mount(row: Instance, layoutOrder: number, root: Instance)
 		Name = "MorningWords",
 		text = MorningBonus.WORDS,
 		maxWidth = 330,
-		Position = UDim2.fromOffset(DockLayout.LEFT, DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP),
-		ZIndex = 20,
+		AnchorPoint = Vector2.new(1, 1),
 		Visible = false,
-		Parent = root,
+		Parent = wordsRoot,
 	}).frame
+
+	local function arrange()
+		local screen = gui.AbsoluteSize / C.currentScale
+		if screen.Y <= 1 then
+			return -- not laid out yet
+		end
+		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		local at = DockLayout.corner(touch, screen.X, screen.Y, C.currentScale)
+		sign.Position = UDim2.new(1, -at.right, 1, -at.bottom)
+		words.Position = UDim2.new(1, -at.right, 1, -at.bottom - DockLayout.CORNER_HEIGHT - GAP)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
+	root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
+	arrange()
 
 	local pointedAt, tappedFor = false, 0
 	local function show()
@@ -88,10 +129,15 @@ function MorningBonus.mount(row: Instance, layoutOrder: number, root: Instance)
 
 	local function refresh()
 		local left = DayCycle.morningLeft(DayCycle.now())
-		sign.Visible = left > 0
+		local on = left > 0 and mayShow()
+		sign.Visible = on
 		time.Text = Util.clock(left)
-		if left <= 0 then
+		if not on then
 			pointedAt, tappedFor = false, 0
+		end
+		if on ~= shown then
+			shown = on
+			changed:Fire()
 		end
 		show()
 	end
