@@ -42,10 +42,7 @@ do
 			table.remove(deferred, 1)()
 		end
 	end
-	local BuildMode = { active = false, Changed = signal(), home = true, plot = true }
-	function BuildMode.isHome()
-		return BuildMode.home
-	end
+	local BuildMode = { active = false, Changed = signal(), plot = true }
 	function BuildMode.enter()
 		if not BuildMode.active and BuildMode.plot then
 			BuildMode.active = true
@@ -87,10 +84,8 @@ do
 	function player:FindFirstChildOfClass()
 		return backpack
 	end
-	local notices, may = 0, true
-	local ui = { Notifications = { show = function()
-		notices += 1
-	end }, Window = { close = function() end } }
+	local may = true
+	local ui = { Window = { close = function() end } }
 	load("src/client/Build/Hammer.luau", {
 		game = { GetService = function()
 			return { WaitForChild = function()
@@ -125,11 +120,11 @@ do
 	BuildMode.enter()
 	is("build mode swaps the bucket for the hammer", hammer, true)
 	BuildMode.exit()
-	BuildMode.home = false
 	humanoid:EquipTool(hammer)
-	is("away from the farm it goes back, with one notice", nil, false)
-	check("one notice", notices == 1, notices)
-	BuildMode.home, may = true, false
+	is("away from the farm it works too", hammer, true)
+	BuildMode.exit()
+	settle()
+	may = false
 	humanoid:EquipTool(hammer)
 	is("in a race or a chase it goes back", nil, false)
 	may, BuildMode.plot = true, false

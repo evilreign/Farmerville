@@ -49,6 +49,7 @@ export type PlayerState = {
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsPaid: { [string]: { number } }, -- what they cost, without the free ones. The last is refunded first
 	freeTicket: boolean, -- can't pay to get into Zone 1: the World 1 Zone 1 ticket is free
+	curvedPaths: boolean, -- the paths of their farm have round corners and bends
 	autoTickets: boolean, -- buy a missing zone ticket when walking through its gate
 	ticketsOnSale: { [string]: boolean }, -- by Worlds.ticketKey: the zone is open and built
 	worlds: { [string]: boolean }, -- world id (as a string) -> the portal can go there
@@ -121,6 +122,7 @@ State.current = {
 	tickets = {},
 	ticketsPaid = {},
 	freeTicket = false,
+	curvedPaths = false,
 	autoTickets = false,
 	ticketsOnSale = {},
 	worlds = {},
@@ -168,6 +170,7 @@ local function sanitize(raw: any): PlayerState
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsPaid = if type(s.ticketsPaid) == "table" then s.ticketsPaid else {},
 		freeTicket = s.freeTicket == true,
+		curvedPaths = s.curvedPaths == true,
 		autoTickets = s.autoTickets == true,
 		ticketsOnSale = if type(s.ticketsOnSale) == "table" then s.ticketsOnSale else {},
 		worlds = if type(s.worlds) == "table" then s.worlds else {},

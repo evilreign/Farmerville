@@ -162,7 +162,7 @@ local function build(kit: Types.Kit, zone)
 	end
 	stand(HOUSES, false)
 	stand(SCENES, true)
-	Rocket.build(kit, zone)
+	Rocket.build(kit)
 
 	for _, pair in PAIRS do
 		local z = zone.top - pair[1]
