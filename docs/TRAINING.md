@@ -20,7 +20,7 @@ rider who is a little late, or falls now and then, still earns a fair part (`GOO
 
 Every buck you ride in a row makes the bull 5% faster and pays 5% more XP, up to 50% of both after ten. An early, wrong or
 missed press puts both back to normal. How far off a press may be stays the same in time, whatever the speed. With Auto on
-the streak goes on from ride to ride. From three in a row the screen says HOT STREAK, the grip bar's edge turns orange and flames come off
+the streak goes on from ride to ride. The number left of the steps counts the bucks in a row, and goes back to 0 with a mistake. From three on it says HOT STREAK with a flame beside it, the grip bar's edge turns orange and flames come off
 the bull, which everybody sees. The numbers are `FASTER`, `MOST` and `HOT` in `BullRide.luau`. The stars on the result card don't count the extra.
 
 Every upgrade is a new bull. The first ones are plain ranch and rodeo bulls (a barrel, a straw bale, a tractor, a

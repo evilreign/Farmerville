@@ -672,22 +672,23 @@ do
 		r.step()
 		if not top then
 			for _, c in r.hud.children do
-				if c:FindFirstChild("HotStreak") then
+				if c:FindFirstChild("Streak") then
 					top = c
 				end
 			end
 		end
 		if sim.at > at then
-			local hot, extra = top:FindFirstChild("HotStreak"), top:FindFirstChild("ExtraXp")
+			local row, extra = top:FindFirstChild("Streak"), top:FindFirstChild("ExtraXp")
+			local count, words, fire = row:FindFirstChild("Count").Text, row:FindFirstChild("Caption").Text, row:FindFirstChild("Flame").Visible
 			if at == 13 then
-				hidden = not hot.Visible and not extra.Visible
+				hidden = count == "0" and words == "IN A ROW" and not fire and not extra.Visible
 			elseif at < 13 then
-				ok = ok and hot.Visible == (at >= 3) and extra.Visible and extra.Text == `+{math.min(50, at * 5)}% XP` and (at < 3 or hot.Text == `<font size="32">x{at}</font>\nHOT STREAK` and hot:FindFirstChild("Icon") ~= nil)
+				ok = ok and count == tostring(at) and fire == (at >= 3) and words == (if at >= 3 then "HOT STREAK" else "IN A ROW") and extra.Visible and extra.Text == `+{math.min(50, at * 5)}% XP`
 			end
 		end
 	end
-	check("the hot streak shows from the third buck in a row, with the extra XP", ok)
-	check("and goes with a mistake", hidden)
+	check("the number counts every buck in a row, and the hot streak shows from the third", ok)
+	check("a mistake puts it back to 0", hidden)
 	playerGui:FindFirstChild("BullRide"):Destroy()
 end
 
