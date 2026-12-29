@@ -23,6 +23,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dino_eyes import paint_eyes  # noqa: E402
+from velociraptor import join_lips  # noqa: E402
 from zone4_common import strokes  # noqa: E402
 from dino_common import (MOUTH, PIECE, SIDES, TAU, Dino, Z, _len, bands, cone, const_w, defaultdict, ell, fbm, main, math, mix, rgb, rot_x, sd_roundbox, seg_t, smooth_path, smoothstep, tube, two_legs, unit)  # noqa: E402
 
@@ -299,6 +300,9 @@ class Utahraptor(Dino):
 		me.from_pydata(V[keep].tolist(), [], [tuple(int(new[i]) for i in f) for f in F])
 		ob.data = me
 		return ob
+
+	def cut_mouth(self, V, F):
+		return join_lips(self, *super().cut_mouth(V, F))
 
 	def detail(self, P):
 		"""Hands and feet are thin and keep more of their triangles, and so do the crook of the elbow, the shin and the heel,

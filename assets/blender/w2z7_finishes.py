@@ -24,7 +24,7 @@ import dino_skin  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
 PACK = "FarmPack_GoldWorld2Z7"
-USUAL = {"Velociraptor": "Tan", "Utahraptor": "Brown", "Pachycephalosaurus": "Sandy", "Stegosaurus": "Olive", "Pteranodon": "Red"}
+USUAL = {"Velociraptor": "Tan", "Utahraptor": "Brown", "Pachycephalosaurus": "Sandy", "Stegosaurus": "Olive"}
 SMOOTH = 1.7  # how far the painting is smoothed, in scales
 WRINKLE, FOLD = 1.6, 2.4  # how deep they are engraved, before finishes.py takes its share for SPOTTED
 F.SPOTTED |= set(USUAL)
@@ -45,7 +45,7 @@ def eye_spots(new, species):
 	return eye["r"], [c + gaze * (np.sign(c[0]), 1, 1) * eye["r"] * 0.8 for c in middle]
 
 
-def near_eyes(p, mask, paint, eyes, radius):
+def near_eyes(p, mask, paint, eyes, radius, rimmed=False):
 	"""1 on the eyeballs and nowhere else: scales kept round them would be a dark net on the metal."""
 	d = np.min([np.linalg.norm(p - e, axis=-1) for e in now["eyes"]], 0) / radius
 	return (np.clip((1.025 - d) / 0.015, 0, 1) * mask).astype(np.float32)

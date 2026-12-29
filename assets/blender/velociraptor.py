@@ -36,9 +36,27 @@ def closed_skin(V, F):
 	return [tuple(f) for f in F[count[twin.ravel()] == 1].tolist()]
 
 
+def join_lips(dino, V, F, skin):
+	"""Where the lip line runs round a loose triangle, cut_mouth() of dino_common.py also splits points beside it, and a hole opens
+	behind the corner of the mouth: those become one again here, and move with the cheek (head_w)."""
+	rim, first, whole = {tuple(p) for p in dino.rim}, {}, {}
+	for i in range(skin):
+		at = tuple(V[i])
+		if at in first and at not in rim:
+			whole[i] = first[at]
+			for k in (i, first[at]):
+				dino.fixed.pop(k, None)
+		first.setdefault(at, i)
+	if whole:
+		print(f"mouth: {len(whole)} points beside the lip line joined again")
+		F = [f for f in (tuple(whole.get(i, i) for i in f) for f in F) if len(set(f)) == len(f)]
+	return V, F, skin
+
+
 def fit_lining(dino, V, F, skin):
 	"""Fits the lining of the mouth (what cut_mouth() of dino_common.py gives) into a thin beak or chin: its floor stays inside
 	the lower jaw, and all of it faces the hollow, also at the tip, where the lip line bends down."""
+	V, F, skin = join_lips(dino, V, F, skin)
 	n, thin = len(dino.rim), 0.014 * dino.HEAD_LONG
 	for i in range(skin + 6 * n, skin + 10 * n):  # five rings of the palate, then five of the floor; the first ones are the lips
 		a, b = (float(v[0]) for v in dino.head_ab(V[i][None]))

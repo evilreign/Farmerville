@@ -179,6 +179,8 @@ def skin(arm, species):
 	way = np.array(Vector((1, 0.1, 0.22)).normalized())
 	trunk = points(("Hips", "Spine", "Chest", "FlankR"))
 	near = trunk[abs(trunk[:, 1] - y) < np.ptp(co[:, 1]) * 0.03]
+	if species == "Stegosaurus":  # not the plates along its back
+		near = near[near[:, 2] < 5]
 	at = near[(near @ way).argmax()]
 	wide = W2.kind(species).SCALE * 38
 	Z.camera(at + way * wide * 4, at, lens=36 * 4)
@@ -267,7 +269,7 @@ def draw_tiles(name, samples, only):
 				bpy.context.view_layer.update()
 				co = points()
 				front, high = co[:, 1].max(), co[co[:, 1] > co[:, 1].max() - 0.12 * np.ptp(co[:, 1])]
-				size = 0.17 * np.ptp(co[:, 1])
+				size = (0.62 if name == "Pteranodon" else 0.17) * np.ptp(co[:, 1])  # its beak and crest are most of it
 				fit((1, 0.5, 0.15), 0.8, co[(co[:, 1] > front - size) & (co[:, 2] > high[:, 2].min() - 0.05)])
 			else:
 				fit(THREE)
