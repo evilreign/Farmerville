@@ -38,6 +38,7 @@
 --     hotbar = { ["1"] = ref }       -- the numbered bar's slots (Shared/Config/Hotbar.luau)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
+--     changelogSeen = number        -- the newest version whose changes they have seen (Config/Changelog.luau)
 --     trades = { [trade id] = { gave = Bundle, got = Bundle, with = name } }   -- trades whose
 --                              -- outcome isn't settled yet: neither side has these things until then
 --                              -- (TradeService). Bundle = { animals = {}, goods = {}, items = {}, coins = 0 }
@@ -75,6 +76,7 @@ local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
 local Animals = require(Shared.Animals)
 local Catalog = require(Config.Catalog)
+local Changelog = require(Config.Changelog)
 local OpenZones = require(Shared.OpenZones)
 local PathLayers = require(Shared.PathLayers)
 local Feed = require(Config.Feed)
@@ -215,6 +217,7 @@ function PlayerData.defaultData()
 		hotbar = {},
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
+		changelogSeen = Changelog.LATEST, -- a new player has not missed anything
 		trades = {},
 		unlocks = {},
 	}
@@ -503,6 +506,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
 	data.buildLesson = raw.buildLesson == true
+	data.changelogSeen = if finite(raw.changelogSeen) then raw.changelogSeen elseif isNew then Changelog.LATEST else 0
 	data.trades = cleanTrades(raw.trades)
 	data.unlocks = Worlds.cleanUnlocks(raw.unlocks)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
@@ -739,6 +743,7 @@ function PlayerData.serialize(data: any)
 		hotbar = Hotbar.clean(data.hotbar),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
+		changelogSeen = data.changelogSeen,
 		trades = cleanTrades(data.trades),
 		unlocks = Worlds.cleanUnlocks(data.unlocks),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts

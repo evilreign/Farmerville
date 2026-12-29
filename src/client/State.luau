@@ -8,6 +8,7 @@ local Progression = require(Shared.Config.Progression)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local AnimalIndex = require(Shared.AnimalIndex)
 local AnimalInfo = require(Shared.AnimalInfo)
+local Changelog = require(Shared.Config.Changelog)
 local Hotbar = require(Shared.Config.Hotbar)
 local Levels = require(Shared.Config.Levels)
 local Orders = require(Shared.Config.Orders)
@@ -63,6 +64,7 @@ export type PlayerState = {
 	adminPanel: boolean, -- sees the Admin button, also with the perks turned off
 	tutorial: Tutorial.Saved, -- how far the player is in it
 	buildLesson: boolean, -- has had the lesson in build mode
+	changelogSeen: number, -- the newest version whose changes they have seen
 }
 
 local State = {}
@@ -134,6 +136,7 @@ State.current = {
 	adminPanel = false,
 	tutorial = Tutorial.clean(nil),
 	buildLesson = false,
+	changelogSeen = Changelog.LATEST,
 } :: PlayerState
 
 State.Changed = Signal.new()
@@ -188,6 +191,7 @@ local function sanitize(raw: any): PlayerState
 		adminPanel = s.adminPanel == true,
 		tutorial = Tutorial.clean(s.tutorial),
 		buildLesson = s.buildLesson == true,
+		changelogSeen = tonumber(s.changelogSeen) or Changelog.LATEST,
 	}
 end
 

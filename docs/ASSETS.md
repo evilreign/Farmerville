@@ -509,6 +509,8 @@ in `src/client/UI/Components.luau`, and `src/client/UI/Art.luau`.
 Build mode has 13 of the icons (`Hammer` to `Path` in `UIArt.luau`). Its screen is `src/client/Build/BuildUI.luau`.
 `lune run tests/build_screen/check.luau` checks it on common screens, and `tests/build_screen/draw.js` draws it.
 
+`News` (the button and the sign) and `Ribbon` (behind NEW) belong to the changelog, `src/client/UI/ChangelogMenu.luau`.
+
 The world portal's menu has its own pictures in `assets/UI/Portal`, made with
 `python assets/blender/portal_menu.py` out of the game's own models. Their ids go in the `Portal`
 group of the same file. All eleven are needed: until then the portals are drawn in code.
