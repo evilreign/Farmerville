@@ -127,6 +127,17 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		end
 	end
 
+	-- The rider's part of a move, as long as it lasts.
+	local moving: { move: BullRide.Move, track: AnimationTrack, of: BullRide.Sim }? = nil
+	local function throw(move: BullRide.Move, speed: number)
+		local track = session:track(BullRig.moveClip("Ride", move))
+		if track then
+			track:Play(0.08, math.max(0.15, 1 - sim.slip * 1.1) * Motion.now().bull, speed)
+			track.TimePosition = 0
+			moving = { move = move, track = track, of = sim }
+		end
+	end
+
 	local function shaken(buck: BullRide.Buck)
 		knockSpeed += KNOCKS[buck.way] * KNOCK * Motion.now().knock * (if buck.move then COMBO_KNOCK else 1)
 		kick = math.max(kick, 0.6)
@@ -164,6 +175,10 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			TrainingUI.pop(hud.root, "BUCKED OFF!", BAD, 0.24, 1.3)
 			for _, track in holds do
 				track:Stop(0.1)
+			end
+			if moving then
+				moving.track:Stop(0.05)
+				moving = nil
 			end
 			session:play("Ride_Fall", 0.05)
 		end
@@ -237,7 +252,11 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		-- The bull, and the rider on it ----------------------------------------
 		local pos = sim.pos + (if sim.done then 0 else behind / Config.TICK * sim.pace)
 		if clock >= Config.COUNTDOWN and not fellFrom then
-			rig:follow(show, pos, whip, shaken, announce)
+			rig:follow(show, pos, whip, shaken, announce, throw)
+			local now = moving
+			if now and now.track.IsPlaying then
+				now.track:AdjustSpeed(rig:moveSpeed(now.of, now.move))
+			end
 		end
 		if fellFrom then
 			local t = math.min(over / FALL_SECONDS, 1)

@@ -11,11 +11,17 @@ Bull_* clips move the bull's Motor6Ds; Ride_* clips move the rider. The rider's 
 Ride_ pose is where the body is *relative to the bull*. Everything about slipping off is in the clips: Ride_Slip1..3
 are further and further down the bull's right side, and the game blends between them.
 
+Bull_Move_* and Ride_Move_* are the bull's moves (src/shared/Training/BullStyles.luau says which bucks land when, and is
+read here). One beat is BEAT seconds and the first buck lands at LEAD; the game plays a clip faster or slower to fit. The
+_M ones are the mirror images.
+
 A buck and its Ride_Whip are the same length, and both land on the Hit marker at BUCK_HIT seconds.
 """
 
+import functools
 import math
 import os
+import re
 import sys
 
 import chase_r15 as rig
@@ -118,6 +124,7 @@ def rider(lt=(0,) * 6, ut=(0, 0, 0), hd=(0, 0, 0), legs=None, hat=(0.86, 0.5, -0
     return p
 
 
+@functools.lru_cache(maxsize=None)
 def sit(lean=0.0, up=0.0, twist=0.0, side=0.0, nod=0.0, back=0.0):
     """In the saddle. lean + = back; side + = to the rider's right."""
     return rider(lt=(lean * 0.5 - 4, twist * 0.4, -side * 0.5, side * 0.006, up, back), ut=(lean * 0.5 - 6, twist * 0.6, -side * 0.5),
@@ -294,9 +301,162 @@ def bull_clips():
     return out
 
 
+# ---------------------------------------------------------------------------
+# Moves: a few bucks in one go
+# ---------------------------------------------------------------------------
+BEAT, LEAD, SETTLE = 0.5, 0.45, 0.55     # BullRig.luau has the first two too
+STYLES = os.path.join(rig.ROOT, "src", "shared", "Training", "BullStyles.luau")
+
+
+def move_list():
+    """{id: (ways, beats, may be mirrored)}, from the game's own list. Ways are as the player sees them, L R U D."""
+    text = open(STYLES, encoding="utf-8").read()
+    out = {}
+    for name, ways, beats, mirror in re.findall(r"^\t(\w+) = \{ says = [^\n]*?ways = \{ ([^}]*) \}, beats = \{ ([^}]*) \}, mirror = (\w+)", text, re.M):
+        out[name] = (ways.split(", "), [float(b) for b in beats.split(",")], mirror == "true")
+    return out
+
+
+# How the bull stands as each buck of a move lands. L is the player's left, which is the bull's own right: the camera
+# looks it in the face. k: how hard.
+def bull_hit(way, k=1.0, roll=1.0, swing=1.0):
+    if way == "U":
+        return dict(piston=(0, 0, 0, 0, 0.5 * k, 0), body=(25 * k, 0, 0), head=(16 * k, 0, 0), jaw=(-24, 0, 0), tail=(-30, 0, 0))
+    if way == "D":
+        return dict(piston=(0, 0, 0, 0, 0.44 * k + max(0, k - 1), 0), body=(-25 * k, 0, 0), head=(-20 * k, 0, 0), jaw=(-10, 0, 0), tail=(46, 0, 0))
+    s = -1 if way == "L" else 1
+    return dict(piston=(0, 0, 0, -s * 0.25 * roll, 0.34 * k, 0), body=(4, 0, s * 23 * k * roll),
+                turn=(0, s * 24 * k * swing, 0), head=(-6, s * 18 * k, 0), jaw=(-16, 0, 0), tail=(10, 0, -s * 34))
+
+
+def rider_hit(way, k=1.0):
+    """lean, up, twist, side, nod, back: a beat behind the bull, as in whips()."""
+    return {"U": (-34 * k, 0.08, 0, 0, 14, 0.1), "D": (min(32, 30 * k), 0.28, 0, 0, -16, -0.05), "L": (-4, 0.22, 16 * k, 30 * k, 6, 0), "R": (-4, 0.22, -16 * k, -30 * k, 6, 0)}[way]
+
+
+def turned(kw, degrees):
+    """The same pose with the whole bull turned on its pole."""
+    out = dict(kw)
+    t = list(full(out.get("turn", (0,) * 6)))
+    t[1] += degrees
+    out["turn"] = tuple(t)
+    return out
+
+
+def flip(kw):
+    out = {}
+    for j, v in kw.items():
+        v = full(v)
+        out[j] = (v[0], -v[1], -v[2], -v[3], v[4], v[5])
+    return out
+
+
+def flip_rider(v):
+    lean, up, twist, side, nod, back = v
+    return (lean, up, -twist, -side, nod, back)
+
+
+def move_keys(name, ways, beats):
+    """([(t, bull pose, ease, markers)], [(t, rider's sit, ease, markers)]), not mirrored."""
+    at = [LEAD + b * BEAT for b in beats]
+    end = at[-1] + SETTLE
+    low = dict(piston=(0, 0, 0, 0, -0.2, 0), body=(-4, 0, 0), head=(-12, 0, 0), jaw=(-6, 0, 0))     # crouched, about to go
+    b, r = [(0, {}, EASE_SMOOTH, [])], [(0, (0,) * 6, EASE_SMOOTH, [])]
+
+    def hit(i, pose, ride, ease=EASE_SETTLE):
+        b.append((at[i], pose, ease, ["Hit"]))
+        r.append((at[i] + 0.05, ride, ease, ["Hit"]))
+
+    def between(t, pose, ride, ease=EASE_ACCEL):
+        b.append((t, pose, ease, []))
+        r.append((t + 0.04, ride, ease, []))
+
+    mid = lambda i: (at[i] + at[i + 1]) / 2
+    if name == "kick":            # both hind legs, twice, the second one higher
+        between(0.24, dict(piston=(0, 0, 0, 0, 0.1, 0), body=(9, 0, 0), head=(10, 0, 0), tail=(-14, 0, 0)), (-12, 0, 0, 0, 0, 0))
+        hit(0, bull_hit("D", 1.0), rider_hit("D", 0.85))
+        between(mid(0), dict(piston=(0, 0, 0, 0, -0.2, 0), body=(4, 0, 0), head=(8, 0, 0), tail=(-10, 0, 0)), (-10, 0, 0, 0, 6, 0))
+        hit(1, bull_hit("D", 1.35), rider_hit("D", 1.15))
+    elif name == "sway":          # slow and wide, like a boat
+        between(0.22, dict(body=(0, 0, 8), turn=(0, 6, 0), head=(-4, 6, 0)), (0, 0, -5, -8, 0, 0))
+        hit(0, bull_hit("L", 0.9, roll=1.3, swing=0.6), rider_hit("L", 1.0))
+        hit(1, bull_hit("R", 0.95, roll=1.35, swing=0.6), rider_hit("R", 1.05))
+    elif name == "buck":          # as high as it goes
+        between(0.24, dict(low, body=(-12, 0, 0), piston=(0, 0, 0, 0, -0.3, 0)), (10, 0, 0, 0, 0, 0))
+        hit(0, bull_hit("U", 1.3), rider_hit("U", 1.0))
+        hit(1, bull_hit("D", 1.3), rider_hit("D", 1.1))
+        hit(2, bull_hit("U", 1.4), rider_hit("U", 1.0))
+    elif name == "stop":          # two swings, then it digs in and stands there quivering, and kicks after all
+        between(0.24, dict(body=(0, 0, 7), turn=(0, 8, 0)), (0, 0, -6, -9, 0, 0))
+        hit(0, bull_hit("L"), rider_hit("L"))
+        hit(1, bull_hit("R"), rider_hit("R"))
+        dug = lambda q: dict(piston=(0, 0, 0, 0, -0.32, -0.3), body=(-9, 0, q), head=(-16, q * 2, 0), jaw=(-4, 0, 0), tail=(-6, 0, q * 4))
+        gap = at[2] - at[1]
+        between(at[1] + gap * 0.28, dug(0), (-30, 0.06, 0, 0, 16, 0), EASE_LINEAR)
+        for i, q in enumerate((1.6, -1.6, 1.6)):
+            b.append((at[1] + gap * (0.38 + 0.1 * i), dug(q), EASE_LINEAR if i < 2 else EASE_ACCEL, []))
+        r.append((at[1] + gap * 0.62, (-14, 0.02, 0, 0, -6, 0), EASE_ACCEL, []))
+        hit(2, bull_hit("D", 1.4), rider_hit("D", 1.2))
+    elif name == "shake":         # like a wet dog: from its pole, the head the other way
+        between(0.24, dict(low, turn=(0, 10, 0)), (0, 0, -6, -6, 0, 0))
+        for i, way in enumerate(ways):
+            k = 0.85 + 0.12 * i
+            pose = bull_hit(way, k, roll=0.6, swing=1.35)
+            s = -1 if way == "L" else 1
+            pose["head"] = (-14, -s * 26, s * 14)
+            hit(i, pose, tuple(x * f for x, f in zip(rider_hit(way, 0.8), (1, 0.6, 1.4, 1, 1, 1))))
+    elif name in ("spin", "twister"):   # once round on its pole, a buck at each quarter; the twister snaps back
+        between(0.24, dict(low, turn=(0, -16, 0)), (0, 0, 8, 6, 0, 0))
+        angle = [60, 160, 260, 360] if name == "spin" else [60, 150, 240, 330, 200]
+        for i, way in enumerate(ways):
+            pose = turned(bull_hit(way, 0.8, roll=0.7, swing=0.0), angle[i])
+            v = list(full(pose["body"]))
+            v[2] += 9 if i < 3 else 0                                  # leans into the turn
+            pose["body"] = tuple(v)
+            ride = list(rider_hit(way, 0.75))
+            ride[3] -= 8 if i < 3 else 0                               # and the rider is flung out of it
+            hit(i, pose, tuple(ride), EASE_SMOOTH if i < len(ways) - 1 else EASE_SETTLE)
+        rest = 360 if name == "spin" else 0
+        if name == "twister":
+            b.append((at[-1] + 0.26, turned(dict(piston=(0, 0, 0, 0, 0.1, 0), body=(3, 0, -8)), 80), EASE_SETTLE, []))
+        b.append((end, dict(turn=(0, rest, 0)), EASE_SMOOTH, []))
+        r.append((end, (0,) * 6, EASE_SMOOTH, []))
+        return b, r
+    elif name == "stampede":      # gallops on the spot: surges out to one side, rears, the other side, rears
+        surge = lambda pose, z: dict(pose, piston=tuple(x + y for x, y in zip(full(pose["piston"]), (0, 0, 0, 0, 0, z))))
+        between(0.24, dict(low, piston=(0, 0, 0, 0, -0.2, 0.35)), (-10, 0, 0, 0, 0, 0))
+        for i, way in enumerate(ways):
+            hit(i, surge(bull_hit(way, 1.0 if way != "U" else 1.1), -0.5 if way != "U" else 0.3), rider_hit(way, 0.95))
+            if i == 1:
+                between(mid(1), dict(low, piston=(0, 0, 0, 0, -0.25, 0.2)), (6, 0, 0, 0, 0, 0))
+    b.append((at[-1] + 0.26, dict(piston=(0, 0, 0, 0, -0.08, 0), body=(-4 if ways[-1] == "U" else 5, 0, 0), head=(-6 if ways[-1] == "U" else 8, 0, 0)), EASE_SMOOTH, []))
+    b.append((end, {}, EASE_SMOOTH, []))
+    r.append((at[-1] + 0.32, (-8 if ways[-1] == "U" else 8, 0.02, 0, 0, 0, 0), EASE_SMOOTH, []))
+    r.append((end + 0.05, (0,) * 6, EASE_SMOOTH, []))
+    return b, r
+
+
+def move_clips():
+    bulls, riders = [], []
+    for name, (ways, beats, mirror) in move_list().items():
+        b, r = move_keys(name, ways, beats)
+        for m in (False, True) if mirror else (False,):
+            called = name.capitalize() + ("_M" if m else "")
+            bulls.append(bull("Bull_Move_" + called, [K(round(t, 3), B(**(flip(p) if m else p)), e, markers=k, joint_ease={"turn": EASE_LINEAR} if name in ("spin", "twister") else None) for t, p, e, k in b], priority="Action3",
+                              note="The bull's %s%s: a buck lands at each Hit." % (name, ", mirrored" if m else "")))
+            riders.append(Clip("Ride_Move_" + called, [K(round(t, 3), sit(*(flip_rider(v) if m else v)), e, markers=k) for t, v, e, k in r], priority="Action3",
+                               floor=False, note="The rider through the bull's %s%s." % (name, ", mirrored" if m else "")))
+    bulls.append(bull("Bull_Warn", [
+        K(0, B()), K(0.16, B(head=(12, 0, 0), jaw=(-6, 0, 0), tail=(-14, 0, 0))), K(0.34, B(head=(-24, 8, 0), jaw=(-22, 0, 0), tail=(34, 0, 16)), markers=["Steam"]),
+        K(0.46, B(head=(-20, -10, 5), jaw=(-18, 0, 0), tail=(30, 0, -16))), K(0.58, B(head=(-22, 8, -5), jaw=(-16, 0, 0), tail=(26, 0, 12))), K(0.85, B())],
+        joints=["BullHead", "BullJaw", "BullTail"], priority="Action4", note="A move is coming: tosses its head down and snorts, over whatever the body is doing."))
+    return riders, bulls
+
+
 def build():
-    riders = [clip_sit(), clip_slip(1), clip_slip(2), clip_slip(3)] + whips() + [clip_fall(), clip_win()]
-    return riders, bull_clips()
+    move_riders, move_bulls = move_clips()
+    riders = [clip_sit(), clip_slip(1), clip_slip(2), clip_slip(3)] + whips() + [clip_fall(), clip_win()] + move_riders
+    return riders, bull_clips() + move_bulls
 
 
 def main():
