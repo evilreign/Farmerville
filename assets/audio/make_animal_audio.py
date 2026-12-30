@@ -2,7 +2,10 @@
 (recordings/animals, listed in recordings/SOURCES.md), and where each one is in it for the game
 (src/shared/Config/AnimalVoices.luau). Needs numpy and ffmpeg.
 
-    python assets/audio/make_animal_audio.py [folder for separate listening copies]
+    python assets/audio/make_animal_audio.py Sheep Goat     only these; without names: those that have no file yet
+
+An uploaded species is best left alone: even the same sounds come out as a slightly different file,
+and the upload script would send it again.
 
 To add a species: its recordings, a block in ANIMALS, a line in SoundIds.luau (id 0), run this,
 then tools/upload_clips_and_sounds.ps1.
@@ -13,12 +16,12 @@ what is below that many Hz, "high" what is above, "clean" is how much hiss to ta
 says so when a take is still loud there, which would sound cut off.
 """
 import os
+import re
 import subprocess
 import sys
 
 import numpy as np
 
-import make_standoff_audio as base
 from make_standoff_audio import SR, fade, fft_filter, to_ogg, write_wav
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +46,9 @@ def cut(name, start, end, pitch=1.0, low=150, high=None, clean=12, tail=0.22):
         rms = lambda y: np.sqrt(np.mean(y ** 2)) + 1e-9
         loud = max(rms(x[k: k + 960]) for k in range(0, len(x) - 960, 480))
         left = 20 * np.log10(rms(x[-n:][n // 4: n // 2]) / loud)
+        there = np.nonzero(np.abs(x) > 1e-7)[0][-1]  # where the recording itself is over, if that is sooner
+        if there < len(x) - n // 2:
+            left = max(left, 20 * np.log10(rms(x[max(0, there - 960): there]) / loud))
         if left > -13 and tail < 0.5:
             print("  %s %.2f-%.2f may sound cut off: still %.0f dB after its end" % (name, start, end, left))
         x = x.copy()
@@ -94,6 +100,21 @@ def feet(every, steps, seconds, pitch, seed, flaps=0.0, claws=0.0, hop=0.0):
     if flaps:
         at = r.uniform(0.1, 0.5)
         parts.append((0.01, flaps, fade(cut("wings", at, at + min(every * steps, 1.2), 1.1, low=500, high=4000, clean=0, tail=0), 0.05, 0.15)))
+    return fade(lay(every * steps + 0.15, *parts), 0.004, 0.1)
+
+
+def hooves(every, steps, pitch, seed, second=0.07):
+    """Small hooves in tall grass, without the thump under them. They come in pairs, `second` apart."""
+    r = np.random.default_rng(seed)
+    parts = []
+    for i in range(steps):
+        at = 0.01 + i * every + r.uniform(0, every * 0.08)
+        for late, loud in ((0, 1), (second, 0.7)):
+            a, b = ((3.54, 3.63), (3.68, 3.78), (7.11, 7.20), (7.82, 7.91))[r.integers(4)]
+            y = cut("hooves_grass", a, b, pitch * r.uniform(0.94, 1.06), low=350, high=4500, clean=0, tail=0)
+            y = y * np.interp(np.arange(len(y)) / len(y), [0, 0.1, 0.45, 1], [0, 1, 0.5, 0])
+            parts.append((at + late, loud * r.uniform(0.7, 1), y))
+            parts.append((at + late, 0.35 * loud, rustle(r, 0.09, 0.9)))
     return fade(lay(every * steps + 0.15, *parts), 0.004, 0.1)
 
 
@@ -168,31 +189,74 @@ ANIMALS = {
         "eat": [M("duck_eating", 5.0, 5.6, 0.85), M("duck_eating", 12.0, 12.6, 0.85), M("duck_eating", 20.0, 20.6, 0.85)],
         "drink": [M("rabbit_drinking", 8.0, 8.7), M("rabbit_drinking", 20.0, 20.7)],
     },
+    # Zone 2
+    "Sheep": {
+        "idle": [T("sheep_nz", 1.50, 2.78), T("sheep_nz", 3.42, 4.19), T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_dairy", 0.02, 1.20, tail=0.12)],
+        "run": [lambda: hooves(0.27, 4, 1.35, 21), lambda: hooves(0.27, 4, 1.45, 22), lambda: hooves(0.25, 4, 1.4, 23)],
+        "chase": [T("sheep_bleat", 6.72, 7.72), T("sheep_bleat", 22.98, 24.01), T("sheep_shetland", 0.22, 1.66, 1.08), T("sheep_dairy", 0.02, 1.20, 1.12, tail=0.12)],
+        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12), T("sheep_nz", 1.50, 2.78, 1.18)],
+        "eat": [M("rabbit_eating", 12.6, 13.2, 0.8), M("rabbit_eating", 14.6, 15.2, 0.8), M("rabbit_eating", 30.0, 30.6, 0.8)],
+        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.8), M("rabbit_drinking", 20.0, 20.7, 0.8)],
+    },
+    "Goat": {
+        "idle": [T("goat1", 0.09, 0.67), T("goat_buck", 0.12, 0.84, tail=0.15), T("goat_mini", 0.48, 0.93), T("goat_kid", 0.33, 0.75), T("goat_kid", 3.32, 3.63)],
+        "run": [lambda: hooves(0.25, 4, 1.5, 24, 0.06), lambda: hooves(0.25, 4, 1.6, 25, 0.06), lambda: hooves(0.23, 5, 1.55, 26, 0.06)],
+        "chase": [T("goat_kid", 1.44, 2.10), T("goat_buck", 0.12, 0.84, 1.1, tail=0.15), T("goat1", 0.09, 0.67, 1.12), T("goat_kid", 4.95, 5.39, 1.08)],
+        "struggle": [T("goat_kid", 4.95, 5.39), T("goat_kid", 6.17, 6.70), T("goat1", 0.09, 0.67, 1.25)],
+        "eat": [M("rabbit_eating", 14.6, 15.1, 0.88), M("rabbit_eating", 30.0, 30.5, 0.88), M("rabbit_eating", 12.6, 13.1, 0.88)],
+        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.88), M("rabbit_drinking", 14.0, 14.6, 0.88)],
+    },
+    "Pig": {
+        "idle": [T("pig1", 0.07, 0.78, low=90), T("pig2", 0.05, 0.66, low=90), T("pig3", 0.05, 0.27, low=90, tail=0.1), T("pig_angry", 3.39, 3.73, low=90), T("pig_angry", 4.82, 5.25, low=90)],
+        "run": [lambda: hooves(0.24, 4, 1.25, 27), lambda: hooves(0.24, 4, 1.35, 28), lambda: hooves(0.22, 5, 1.3, 29)],
+        "chase": [T("pig_squeal", 3.12, 4.36, tail=0.15), T("pig_squeal", 4.52, 5.58, tail=0.12), T("pig_angry", 1.58, 1.97, low=90), T("pig_squeal", 6.22, 7.03, tail=0.14)],
+        "struggle": [T("pig_squeal", 5.70, 6.09, tail=0.12), T("pig_angry", 2.31, 3.18, low=90), T("pig_fair", 0.13, 2.35)],
+        "eat": [M("pig_squeal", 0.92, 1.15, low=90), M("pig_squeal", 2.05, 2.3, low=90), M("rabbit_eating", 12.6, 13.2, 0.7)],
+        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.72), M("rabbit_drinking", 20.0, 20.7, 0.72)],
+    },
+    "Llama": {
+        "idle": [T("alpaca_hum", 5.82, 6.40, high=3200, clean=20), T("alpaca_hum", 8.05, 8.71, high=3200, clean=20), T("alpaca_hum", 2.55, 3.03, high=3200, clean=20), T("alpaca_farm", 0.24, 0.50, low=250, clean=20)],
+        "run": [lambda: hooves(0.32, 3, 1.1, 30, 0.09), lambda: hooves(0.32, 3, 1.18, 31, 0.09), lambda: hooves(0.3, 4, 1.12, 32, 0.09)],
+        "chase": [T("alpaca_farm", 1.61, 2.47, low=250, clean=20), T("alpaca_farm", 4.28, 4.57, low=250, clean=20), T("alpaca_farm", 6.50, 6.80, 1.05, low=250, clean=20)],
+        "struggle": [T("alpaca_farm", 5.44, 5.90, low=250, clean=20), T("alpaca_farm", 1.61, 2.47, 1.12, low=250, clean=20), T("alpaca_farm", 0.24, 0.50, 1.15, low=250, clean=20)],
+        "eat": [M("rabbit_eating", 12.6, 13.2, 0.7), M("rabbit_eating", 30.0, 30.6, 0.7), M("rabbit_eating", 14.6, 15.2, 0.72)],
+        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.72), M("rabbit_drinking", 14.0, 14.7, 0.72)],
+    },
+    "Donkey": {
+        "idle": [T("donkey1", 0.10, 1.42), T("donkey_breath", 2.55, 3.10), T("donkey_breath", 6.52, 7.88), T("donkey4", 0.52, 1.46, tail=0.12), T("donkey1", 5.52, 7.22)],
+        "run": [lambda: hooves(0.33, 3, 0.95, 33, 0.09), lambda: hooves(0.33, 3, 1.02, 34, 0.09), lambda: hooves(0.3, 4, 0.98, 35, 0.09)],
+        "chase": [T("donkey2", 0.33, 1.45, tail=0.1), T("donkey2", 4.15, 5.00, tail=0.1), T("donkey2", 5.60, 6.30, tail=0.1), T("donkey3", 3.38, 4.27, tail=0.1)],
+        "struggle": [T("donkey3", 3.98, 4.84, tail=0.12), T("donkey3", 2.20, 2.78, tail=0.2), T("donkey2", 5.60, 6.30, 1.1, tail=0.1)],
+        "eat": [M("rabbit_eating", 12.6, 13.2, 0.62), M("rabbit_eating", 14.6, 15.2, 0.62), M("rabbit_eating", 30.0, 30.6, 0.62)],
+        "drink": [M("rabbit_drinking", 8.0, 8.8, 0.65), M("rabbit_drinking", 20.0, 20.8, 0.65)],
+    },
 }
 
 
 def main():
-    separate = sys.argv[1] if len(sys.argv) > 1 else None
+    have = {}
+    if os.path.exists(OUT):
+        have = {m[2]: m[1] for m in re.finditer(r"^(\t(\w+) = \{\n.*?^\t\},)$", open(OUT).read(), re.S | re.M)}
+    make_these = sys.argv[1:] or [s for s in ANIMALS if s not in have]
     lines = ["--!strict",
              "-- Made by assets/audio/make_animal_audio.py; change it there. Where each sound of an animal is",
              "-- in its file, in seconds: { from, to }. The files' ids are in Shared/Chase/SoundIds.luau, by species.",
              "return {"]
     for species, kinds in ANIMALS.items():
+        if species not in make_these:
+            if species in have:
+                lines.append(have[species])
+            continue
         gap = np.zeros(int(GAP * SR))
         whole, at = [gap], len(gap)
         lines.append("\t%s = {" % species)
         for kind in KINDS:
             places = []
-            for i, make in enumerate(kinds[kind]):
+            for make in kinds[kind]:
                 x = level(make(), LOUD[kind])
                 places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
                 whole += [x, gap]
                 at += len(x) + len(gap)
-                if separate:
-                    os.makedirs(separate, exist_ok=True)
-                    base.OUT, keep = separate, base.OUT
-                    write_wav("%s_%s_%d.wav" % (species, kind, i + 1), x)
-                    base.OUT = keep
             lines.append("\t\t%s = { %s }," % (kind, ", ".join(places)))
         lines.append("\t},")
         wav = write_wav("animal_%s.wav" % species.lower(), np.concatenate(whole))
