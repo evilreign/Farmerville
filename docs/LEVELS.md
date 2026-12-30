@@ -143,6 +143,7 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 World 2 should take twice as long as World 1 (owner's request). In the simulation a normal player digs out the mine after 5.3 hours, first
 catches a Zone 9 animal of World 2 after 16.7 and has every animal of both worlds after 17.3 (casual: 6.8, 21.0 and 21.8). Runs and bulls 35
 come at about 17 hours and the last ones after that, the last boots and lassos at 12.1 to 12.6, so none are missing for World 2.
+Those hours are from before the changes since then and the higher prices of runs and bulls 20 to 36: a newer simulation has the table in [UPGRADES.md](UPGRADES.md).
 
 Minutes from the first catch in the zone before to the first catch in World 2's zones, average of twelve runs. The ones that take longest have a
 rebirth and all its levels in them. The level costs from 300 up (`Levels.GROWTH`) are set to even these out:
