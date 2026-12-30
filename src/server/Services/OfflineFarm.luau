@@ -3,8 +3,9 @@
 -- animals got hungry and thirsty and used up what was in their troughs. The speeds are
 -- AnimalInfo.OFFLINE_GROWTH and OFFLINE_APPETITE. Only numbers, no Roblox services.
 --
---   OfflineFarm.run(animals, seconds)   changes the animals' records, and calls `take` on
---                                       their troughs for all they ate and drank
+--   OfflineFarm.run(animals, seconds, playing?)   changes the animals' records, and calls `take` on
+--                                       their troughs for all they ate and drank. playing: the
+--                                       owner was in another world, so everything goes at full speed
 --   OfflineFarm.report(animals)         what to tell the owner about how many are hungry or
 --                                       thirsty, or nil when none are
 
@@ -44,7 +45,9 @@ local function after(level: number, max: number, used: number, troughs: { Take }
 	return math.clamp(level, 0, max)
 end
 
-function OfflineFarm.run(animals: { Resident }, seconds: number)
+function OfflineFarm.run(animals: { Resident }, seconds: number, playing: boolean?)
+	local appetite = if playing then 1 else AnimalInfo.OFFLINE_APPETITE
+	local speed = if playing then 1 else AnimalInfo.OFFLINE_GROWTH
 	local left = seconds
 	local steps = 0
 	local long = math.max(SHORT_STEP, (seconds - SHORT_STEP * SHORT_STEPS) / LONG_STEPS)
@@ -54,12 +57,12 @@ function OfflineFarm.run(animals: { Resident }, seconds: number)
 		left -= dt
 		for _, a in animals do
 			local rec, info = a.rec, a.info
-			local perHour = AnimalInfo.OFFLINE_APPETITE * a.appetite / 3600
-			local growth = AnimalInfo.OFFLINE_GROWTH * AnimalInfo.growthPace(rec.water, rec.food)
+			local perHour = appetite * a.appetite / 3600
+			local growth = speed * AnimalInfo.growthPace(rec.water, rec.food)
 			local eating = AnimalInfo.eatingSeconds(info, rec.grow, growth, dt)
 			rec.water = after(rec.water, info.maxWater, info.waterPerHour * dt * perHour, a.water)
 			rec.food = after(rec.food, info.maxFood, info.foodPerHour * eating * perHour, a.food)
-			rec.grow = math.min(info.growSeconds, rec.grow + dt * AnimalInfo.OFFLINE_GROWTH * AnimalInfo.growthPace(rec.water, rec.food))
+			rec.grow = math.min(info.growSeconds, rec.grow + dt * speed * AnimalInfo.growthPace(rec.water, rec.food))
 		end
 	end
 end

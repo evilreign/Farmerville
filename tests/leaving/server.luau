@@ -156,6 +156,10 @@ end
 function Thing.SetAttribute(self, name, value)
 	self.attributes[name] = value
 end
+function Thing.GetJoinData(self)
+	return { TeleportData = self.joinData }
+end
+function Thing.RequestStreamAroundAsync() end
 function Thing.GetPivot(self)
 	return self.pivot
 end
@@ -203,12 +207,13 @@ local configs: { [string]: boolean } = {}
 for _, file in fs.readDir("src/shared/Config") do
 	configs[file] = true
 end
-local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "ReleaseService", "LeashService", "RideService", "BarnGateService", "LevelService", "TravelService", "OfflineFarm", "GoodsService", "TradeService" }
+local REAL = { "PlayerData", "AnimalService", "LeadService", "FarmAnimalService", "ReleaseService", "LeashService", "RideService", "BarnGateService", "LevelService", "TravelService", "PlaceTravel", "OfflineFarm", "GoodsService", "TradeService" }
 local ids = 0
 
 -- `swap`: other files to run in place of these, by path. `root`: the folder with the src of
 -- another version of the game, for a server that runs that one.
-function World.newServer(store: any, swap: { [string]: string }?, root: string?): any
+-- `before`: gets the server and `run` when its scripts are still to start, to change what they find.
+function World.newServer(store: any, swap: { [string]: string }?, root: string?, before: ((any, (string) -> any) -> ())?): any
 	local server: any = { told = {}, named = {}, trade = {}, requests = {}, removed = 0, loose = 0, dead = false }
 	local loaded: { [string]: any } = {}
 	local tagged: { [string]: { [any]: boolean } } = {}
@@ -258,7 +263,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 			ids += 1
 			return string.format("%010d-test", ids)
 		end },
-		RunService = { Heartbeat = heartbeat },
+		RunService = { Heartbeat = heartbeat, IsStudio = function()
+			return false
+		end },
 		CollectionService = {
 			AddTag = function(_, one, tag)
 				tagged[tag] = tagged[tag] or {}
@@ -450,7 +457,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 
 	loaded["src/server/WorldBuilder"] = { isBaked = function()
 		return false
-	end, build = function() end }
+	end, build = function() end, keepOwnWorlds = function() end }
 	loaded["src/server/Services/AdminList"] = { isListed = function()
 		return false
 	end, isAdmin = function()
@@ -536,6 +543,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		loaded["src/server/Services/" .. name] = setmetatable({ fillHandlers = {} }, { __index = anything })
 	end
 
+	if before then
+		before(server, run)
+	end
 	run("src/server/init.server")
 	server.PlayerData = PlayerData
 	server.LeadService = run("src/server/Services/LeadService")
@@ -575,8 +585,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?)
 		one:PivotTo(roblox.CFrame.new(0, 3, 0))
 		player.Character = one
 	end
-	function server.join(userId: number): any
+	function server.join(userId: number, data: any?): any
 		local player = thing("Player" .. userId)
+		player.joinData = data
 		player.UserId, player.Parent, player.CharacterRemoving, player.CharacterAdded = userId, Players, signal(), signal()
 		player.DisplayName = player.Name
 		function player.Kick(_, why)

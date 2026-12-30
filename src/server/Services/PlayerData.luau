@@ -11,10 +11,11 @@
 --     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
---     animals = { { uid, variant, size, finish?, name, water, food, grow, placed = { x, z, yaw, loose?, strayed?, up?, oldFence?, oldFeed? }? } }
+--     animals = { { uid, variant, size, finish?, name, water, food, grow, homeward?, placed = { x, z, yaw, loose?, strayed?, up?, oldFence?, oldFeed? }? } }
 --                             -- see Shared/AnimalInfo.luau; placed is plot-local, nil = in the bag,
 --                             -- loose = it ran off the farm and has to be caught again; strayed = the
---                             -- seconds it has been loose, gone for good at FarmAnimalService.STRAY_SECONDS; up = on the barn's loft
+--                             -- seconds it has been loose, gone for good at FarmAnimalService.STRAY_SECONDS; up = on the barn's loft;
+--                             -- homeward = on its way to their barn from a world in another place (LeadService.welcome)
 --     goods = { [key] = count }  -- what the animals gave (Shared/Config/Goods.luau); kept by a rebirth
 --     goodsAt = { [key] = os.time() }  -- when the last one of each was collected
 --     index = { [variant] = { [size section] = number caught } }   -- Shared/AnimalIndex.luau. Real catches only
@@ -48,6 +49,8 @@
 --     unlocks = { [name] = true }   -- Worlds.UNLOCKS: "mine" is dug out, "world2" can be reached by portal, "visited2" has been there
 --     savedAt = number         -- os.time() of the save. In a loaded profile it is awaySince,
 --                              -- until FarmAnimalService has caught the farm up from then on
+--     tripSeconds = number     -- how much of the time since then they were in a world in another place
+--                              -- (Config/Places.luau): for the farm that is not being away
 --   }
 --
 -- One server at a time: `session = { id, open }` in the save says which visit to a server
@@ -88,6 +91,7 @@ local Goods = require(Config.Goods)
 local Hotbar = require(Config.Hotbar)
 local Levels = require(Config.Levels)
 local Orders = require(Config.Orders)
+local Places = require(Config.Places)
 local Progression = require(Config.Progression)
 local Settings = require(Config.Settings)
 local Tutorial = require(Config.Tutorial)
@@ -278,6 +282,7 @@ local function cleanAnimal(rec: any)
 		water = math.clamp(if finite(rec.water) then rec.water else AnimalInfo.START_WATER, 0, needs.maxWater),
 		food = math.clamp(if finite(rec.food) then rec.food else AnimalInfo.START_FOOD, 0, needs.maxFood),
 		grow = if finite(rec.grow) then math.max(0, rec.grow) else 0,
+		homeward = if rec.homeward == true and not placed then true else nil,
 		placed = placed,
 	}
 end
@@ -297,6 +302,7 @@ local function cleanBundle(raw: any): Bundle
 		local animal = cleanAnimal(rec)
 		if animal then
 			animal.placed = nil
+			animal.homeward = nil
 			table.insert(out.animals, animal)
 		end
 	end
@@ -534,6 +540,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	data.trades = cleanTrades(raw.trades)
 	data.unlocks = Worlds.cleanUnlocks(raw.unlocks)
 	data.awaySince = if finite(raw.savedAt) then raw.savedAt else nil
+	data.tripSeconds = if finite(raw.tripSeconds) then math.max(0, raw.tripSeconds) else nil
 	return data
 end
 
@@ -655,6 +662,9 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 		profile.loadedAt = os.clock()
 		profile.data = PlayerData.sanitize(raw, AdminList.isListed(player))
 		profile.canSave = loaded
+		if not Places.holds(Worlds.HOME) then
+			profile.data.tripSince = os.time() -- their farm waits in another place
+		end
 		loading -= 1
 		if not loaded and not storeUnavailable then
 			warn("[PlayerData] could not load data for " .. key .. "; this session will not be saved")
@@ -705,6 +715,7 @@ end
 
 -- A plain copy of the data as stored.
 function PlayerData.serialize(data: any)
+	local trip = (data.tripSeconds or 0) + (if data.tripSince then math.max(0, os.time() - data.tripSince) else 0)
 	local inv = {}
 	for id, count in data.inventory do
 		if count > 0 then
@@ -726,6 +737,7 @@ function PlayerData.serialize(data: any)
 			water = rec.water,
 			food = rec.food,
 			grow = rec.grow,
+			homeward = rec.homeward,
 			placed = rec.placed and { x = rec.placed.x, z = rec.placed.z, yaw = rec.placed.yaw, loose = rec.placed.loose, strayed = rec.placed.strayed, up = rec.placed.up, oldFence = rec.placed.oldFence, oldFeed = rec.placed.oldFeed } or nil,
 		})
 	end
@@ -775,6 +787,7 @@ function PlayerData.serialize(data: any)
 		trades = cleanTrades(data.trades),
 		unlocks = Worlds.cleanUnlocks(data.unlocks),
 		savedAt = data.awaySince or os.time(), -- not caught up yet: that time still counts
+		tripSeconds = if trip > 0 then trip else nil,
 	}
 end
 
@@ -924,6 +937,7 @@ local function changeTo(player: any, p: Profile, ds: any, slot: number, fresh: b
 			return "That save couldn't be read, so nothing was changed."
 		end
 		target.savedAt = os.time() -- no time has passed there
+		target.tripSeconds = nil
 	else
 		target = PlayerData.serialize(PlayerData.defaultData())
 		target.fresh = true -- load() makes a new player of it

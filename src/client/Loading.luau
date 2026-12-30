@@ -3,16 +3,23 @@
 -- "Gameplay Paused" screen and things without their pictures.
 --   Loading.start(player)              once, first of all: joining, respawning and being brought
 --       to an admin
+--   Loading.fromOtherPlace()           they came by portal or button from a world in another place
 --   Loading.travel(text, to, go, worldId?)   -> go()'s result, or nil when already on the way.
 --       go() asks the server for the teleport. `to` is where it ends: with the ground there
 --       loaded already, the screen is only covered if the server takes long. nil: always covered.
 --       worldId: a trip through a portal to that world, which has its own look (LoadingScreen)
+-- A world in another place (Shared/Config/Places.luau) is a Roblox teleport: the screen stays
+-- covered until the player is gone, and src/first covers it again over there.
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TeleportService = game:GetService("TeleportService")
+
 local Cave = require(ReplicatedStorage.Shared.Config.World2Layout)
 local LoadingScreen = require(ReplicatedStorage.Shared.LoadingScreen)
+local Places = require(ReplicatedStorage.Shared.Config.Places)
+local Worlds = require(ReplicatedStorage.Shared.Config.Worlds)
 local State = require(script.Parent.State)
 local Bubble = require(script.Parent.UI.Bubble)
 local C = require(script.Parent.UI.Components)
@@ -177,6 +184,9 @@ function Loading.travel(text: string, to: Vector3?, go: () -> any, worldId: numb
 		release = LoadingScreen.hold(text, COVER, worldId)
 		task.wait(COVER)
 	end
+	if release then
+		LoadingScreen.keepOver()
+	end
 	local ok, result = pcall(go)
 	asking = false
 	if release then
@@ -220,7 +230,7 @@ local function respawned(character: Model)
 	if not root or LoadingScreen.isShown() or (groundAt(root.Position) and not player.GameplayPaused) then
 		return
 	end
-	local release = LoadingScreen.hold("Back to the farm...", 0)
+	local release = LoadingScreen.hold(if Places.holds(Worlds.HOME) then "Back to the farm..." else "Back to the start...", 0)
 	task.wait(0.5) -- the server moves them from the market to their farm
 	settle(TRAVEL_LIMIT)
 	release()
@@ -249,6 +259,32 @@ local function brought()
 	settle(TRAVEL_LIMIT)
 	release()
 	travelling = false
+end
+
+-- The server takes them to another place by itself, for one: joined a friend in a world they can't
+-- be in yet. In every other trip Loading.travel has the screen covered already.
+local CHANGING = "ChangingPlace" -- server PlaceTravel
+local function changing()
+	local worldId = player:GetAttribute(CHANGING)
+	local world = Worlds.get(worldId)
+	if not world or travelling then
+		return
+	end
+	travelling = true
+	local release = LoadingScreen.hold("Traveling to " .. world.name .. "...", COVER, if worldId ~= Worlds.HOME then worldId else nil)
+	task.delay(COVER, LoadingScreen.keepOver)
+	while player:GetAttribute(CHANGING) do
+		task.wait(0.1)
+	end
+	release()
+	travelling = false
+end
+
+function Loading.fromOtherPlace(): boolean
+	local ok, data = pcall(function()
+		return TeleportService:GetLocalPlayerTeleportData()
+	end)
+	return ok and type(data) == "table" and type(data.trip) == "table"
 end
 
 -- Walking or flying into land that isn't there yet still pauses the player. A small sign
@@ -282,6 +318,8 @@ function Loading.start(localPlayer: Player)
 	task.spawn(watchPauses)
 	player.CharacterAdded:Connect(respawned)
 	player:GetAttributeChangedSignal(BROUGHT):Connect(brought)
+	player:GetAttributeChangedSignal(CHANGING):Connect(changing)
+	task.spawn(changing)
 end
 
 return Loading

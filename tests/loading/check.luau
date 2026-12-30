@@ -110,6 +110,7 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 				beat = nil
 			end }
 		end } },
+		TeleportService = { GetLocalPlayerTeleportData = function() end, SetTeleportGui = function() end },
 		GuiService = { SetGameplayPausedNotificationEnabled = function(_, on)
 			w.robloxSign = on
 		end },
@@ -119,6 +120,10 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 		end },
 	} :: any
 	local modules = {
+		Places = { holds = function()
+			return true
+		end },
+		Worlds = { HOME = 0, get = function() end },
 		World2Layout = { contains = function(at)
 			return at.X > 9000
 		end },

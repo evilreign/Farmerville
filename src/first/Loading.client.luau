@@ -4,6 +4,7 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
 
 local LONGEST = 45 -- seconds; it comes down by itself if the game's own scripts never get to it
 
@@ -12,8 +13,18 @@ pcall(function()
 	GuiService:SetGameplayPausedNotificationEnabled(false)
 end)
 
-local LoadingScreen = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LoadingScreen")) :: any
-local release = LoadingScreen.hold("Welcome to Farmerville!", 0)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LoadingScreen = require(Shared:WaitForChild("LoadingScreen")) :: any
+local Config = Shared:WaitForChild("Config")
+-- A world in a place of its own comes with the look of the portal to it.
+local here = (require(Config:WaitForChild("Places")) :: any).here()
+local world = if here then (require(Config:WaitForChild("Worlds")) :: any).get(here) else nil
+local release = LoadingScreen.hold(if world then "Traveling to " .. world.name .. "..." else "Welcome to Farmerville!", 0, here)
+-- The picture that came along from the other place has done its work.
+local brought = TeleportService:GetArrivingTeleportGui()
+if brought then
+	brought:Destroy()
+end
 LoadingScreen.joining = release
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 task.delay(LONGEST, release)

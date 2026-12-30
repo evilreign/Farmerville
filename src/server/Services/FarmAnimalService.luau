@@ -2704,7 +2704,8 @@ end
 local function catchUp(player: any, plot: any, home: { Animal })
 	local data = PlayerData.get(player)
 	local since = data.awaySince
-	data.awaySince = nil
+	local trip = data.tripSeconds or 0
+	data.awaySince, data.tripSeconds = nil, nil
 	local seconds = if since then os.time() - since else 0
 	if seconds <= 0 or #home == 0 then
 		return
@@ -2735,7 +2736,10 @@ local function catchUp(player: any, plot: any, home: { Animal })
 		end
 		table.insert(residents, { rec = a.rec, info = a.info, appetite = appetite, water = water, food = food })
 	end
-	OfflineFarm.run(residents, seconds)
+	-- While they were catching animals in another place the farm went on as if they were here.
+	trip = math.min(trip, seconds)
+	OfflineFarm.run(residents, trip, true)
+	OfflineFarm.run(residents, seconds - trip)
 	for _, a in home do
 		syncStats(a)
 	end
