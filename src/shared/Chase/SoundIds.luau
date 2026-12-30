@@ -30,4 +30,9 @@ return {
 	Chicken = 140088354793832, -- assets/audio/animal_chicken.ogg: all of the chicken's sounds in one file (Config/AnimalVoices.luau)
 	Rabbit = 88555445444271, -- assets/audio/animal_rabbit.ogg: all of the rabbit's sounds in one file (Config/AnimalVoices.luau)
 	Turkey = 107545073683900, -- assets/audio/animal_turkey.ogg: all of the turkey's sounds in one file (Config/AnimalVoices.luau)
+	Sheep = 0, -- assets/audio/animal_sheep.ogg: all of the sheep's sounds in one file (Config/AnimalVoices.luau)
+	Goat = 0, -- assets/audio/animal_goat.ogg: all of the goat's sounds in one file (Config/AnimalVoices.luau)
+	Pig = 0, -- assets/audio/animal_pig.ogg: all of the pig's sounds in one file (Config/AnimalVoices.luau)
+	Llama = 0, -- assets/audio/animal_llama.ogg: all of the llama's sounds in one file (Config/AnimalVoices.luau)
+	Donkey = 0, -- assets/audio/animal_donkey.ogg: all of the donkey's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }

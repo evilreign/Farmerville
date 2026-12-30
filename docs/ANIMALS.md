@@ -698,7 +698,8 @@ upload and one download each. A species without a file, or whose id in `SoundIds
 - They follow the Sounds volume in the settings.
 - **Adding a species**: put free recordings in `assets/audio/recordings/animals` and list them in
   `recordings/SOURCES.md`, add a block to `assets/audio/make_animal_audio.py` and a line with id 0 to
-  `SoundIds.luau`, run the script, then `tools/upload_clips_and_sounds.ps1`.
+  `SoundIds.luau`, run the script (it only makes species that have no sounds yet, or the ones you name),
+  then `tools/upload_clips_and_sounds.ps1`.
 
 Check: `lune run tests/animal_sounds/check.luau`
 

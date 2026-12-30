@@ -29,8 +29,8 @@ for species, kinds in Voices do
 	end
 	check(species .. " has two or more of each kind, apart in the file", fine)
 end
-for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey" } do
-	check(species .. " of Zone 1 is in", Voices[species] ~= nil)
+for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey" } do
+	check(species .. " has its sounds", Voices[species] ~= nil)
 end
 
 -- The game around it, with a clock of our own.
