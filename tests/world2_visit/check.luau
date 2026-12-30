@@ -58,6 +58,7 @@ end }, TeleportService = { TeleportInitFailed = { Connect = function() end } } }
 local function load(path: string): any
 	local env = {
 		script = node("", (string.gsub(path, "%.luau$", ""))),
+		task = { spawn = function() end }, -- PlaceTravel tells the other servers that this one is open
 		game = { GetService = function(_, name)
 			return services[name]
 		end },
