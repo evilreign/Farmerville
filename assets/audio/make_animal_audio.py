@@ -308,12 +308,11 @@ ANIMALS = {
         "eat": [M("rabbit_eating", 14.6, 15.1, 0.95), M("rabbit_eating", 30.0, 30.5, 0.95), M("rabbit_eating", 12.6, 13.1, 0.95)],
         "drink": [M("rabbit_drinking", 8.0, 8.6, 1.0), M("rabbit_drinking", 14.0, 14.6, 1.0)],
     },
-    # The one koala that needs no credit is far away and in wind, so a bison, higher, stands in for the loud bellows.
     "Koala": {
-        "idle": [T("koala", 0.40, 2.75, low=850, high=3500, clean=24), T("koala", 3.80, 6.45, low=850, high=3500, clean=24), T("bison", 20.45, 21.85, 1.3, low=100), T("bison", 23.05, 24.75, 1.3, low=100)],
+        "idle": [T("koala_grunts", 1.12, 2.78, low=80, tail=0.12), T("koala_grunts", 2.88, 4.50, low=80, tail=0.12), T("koala1", 0.42, 1.66, low=80, high=2300), T("koala2", 14.98, 16.08, low=70), T("koala2", 28.28, 29.92, low=70)],
         "run": [lambda: feet(0.3, 3, 0.09, 0.8, 57, claws=0.1), lambda: feet(0.3, 3, 0.09, 0.87, 58, claws=0.1), lambda: feet(0.27, 4, 0.09, 0.83, 59, claws=0.1)],
-        "chase": [T("bison", 6.10, 7.35, 1.4, low=120), T("bison", 9.62, 10.80, 1.4, low=120), T("bison", 26.15, 27.95, 1.4, low=120)],
-        "struggle": [T("bison", 9.62, 10.80, 1.5, low=120), T("bison", 6.10, 7.35, 1.5, low=120)],
+        "chase": [T("koala2", 2.14, 4.10, low=120), T("koala2", 4.10, 6.22, low=120), T("koala1", 5.10, 6.04, 1.1, low=80, high=2300), T("koala1", 6.10, 7.12, 1.1, low=80, high=2300)],
+        "struggle": [T("koala2", 2.90, 4.10, 1.1, low=120), T("koala2", 8.30, 8.62, 1.05, low=120), T("koala2", 4.90, 6.22, 1.12, low=120)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.85), M("rabbit_eating", 14.6, 15.2, 0.85), M("rabbit_eating", 30.0, 30.6, 0.85)],
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.85), M("rabbit_drinking", 20.0, 20.7, 0.85)],
     },

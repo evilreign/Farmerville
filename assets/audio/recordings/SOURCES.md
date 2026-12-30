@@ -1,6 +1,6 @@
 # Recordings used in the bull's sounds and the race's starting shot
 
-All are Creative Commons 0 (free for any use, no credit needed). Keep it that way: Alex doesn't want to have to credit makers in the game. Each licence was read on the page linked here.
+All are Creative Commons 0 (free for any use, no credit needed), except those marked **CC BY 4.0**: the game's Credits page must name them. Never use a non-commercial (NC) or no-derivatives (ND) recording. Each licence was read on the page linked here.
 
 | File | From | Used in |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `horse_snort2.mp3` | "G38-16-Four Horse Snorts" by craigsmith: https://freesound.org/people/craigsmith/sounds/437111/ | the horse |
 | `buffalo_water.mp3` | "Bovines - Water Buffalo" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ | the buffalo |
 | `buffalo_milking.mp3` | "romanian_buffalo_milking, 3 s from 6 s" by jtol: https://freesound.org/people/jtol/sounds/488952/ | the buffalo |
-| `bison.mp3` | "Bison bellowing - Yellowstone National Park" (from the National Park Service, public domain) by Nivatius: https://freesound.org/people/Nivatius/sounds/519594/ | the buffalo and koala |
+| `bison.mp3` | "Bison bellowing - Yellowstone National Park" (from the National Park Service, public domain) by Nivatius: https://freesound.org/people/Nivatius/sounds/519594/ | the buffalo |
 | `cow_close.mp3` | "Cow moo #2", 3.7 s from 6.5 s, by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513558/ | the cow |
 | `cow_field.mp3` | "Cow moo #8" by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513565/ | the cow |
 | `cow_eating.mp3` | "Cow Eating Calf Feed", first 20 s, by manofham: https://freesound.org/people/manofham/sounds/700381/ | the cow and buffalo eating |
@@ -94,6 +94,8 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `toucan_keelbill.mp3` | "Toucans - Keel-billed Toucan" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/845715/ | the toucan |
 | `toucan_close.mp3` | "Toucan screaming in the Amazon Forest (Venezuela)", first 40 s, by felix.blume: https://freesound.org/people/felix.blume/sounds/376669/ | the toucan |
 | `toucan_chestnut.mp3` | "111013__soundbytez__chesnut-mandibled-toucan", first 14 s, by agarwalkunal: https://freesound.org/people/agarwalkunal/sounds/163115/ | the toucan |
-| `koala.mp3` | Koala on iNaturalist: https://static.inaturalist.org/sounds/1677939.m4a (GBIF 5890178420) | the koala |
+| `koala_grunts.mp3` | "Grunting koala" by Cobi Calyx on iNaturalist: https://www.inaturalist.org/observations/252689328 (sound 1255660, GBIF 4987543023). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
+| `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://www.inaturalist.org/observations/196230531 (sound 873636, GBIF 4510473570). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
+| `koala2.mp3` | Koala, 32 s from 16 s, by Ben Fisher on iNaturalist: https://www.inaturalist.org/observations/254893210 (sound 1266133, GBIF 5008017958). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
 | `lemur_group.mp3` | "Primates - Ring-tail Lemurs; Group Vocalizations" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874273/ | the lemur |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |
