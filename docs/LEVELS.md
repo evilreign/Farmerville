@@ -7,7 +7,7 @@ the chase compares it with the animal's (docs/CHASE.md). All the numbers are in
 | Rule | Number |
 |---|---|
 | Level 1 to 2 | 15 XP |
-| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 13% more up to 30, 9% up to 100, 7.9% up to 175, 7.5% up to 250, 2.6% up to 300, 9% up to 350, 7.5% up to 400, 5.5% up to 510, 3.6% up to 575, 5.8% up to 640, 1.2% up to 700, 3.6% up to 850, 0.9% up to 1,300 and 0.6% after that, without end |
+| Each level after | 25.5% more than the one before up to level 15 (15, 19, 24, 30, ...), then 13% more up to 30, 9% up to 100, 7.9% up to 175, 7.5% up to 250, 2.6% up to 300, 6.5% up to 350, 4.5% up to 510, 4% up to 700, 3% up to 850, 0.9% up to 1,300 and 0.6% after that, without end |
 | Level limit | 50, then 100, 175, 250, 350, 450, 575, 700 and so on, one for each rebirth. The step grows by 25 every two rebirths (owner's request). Rebirthing puts both stats back to level 1 |
 | Rebirth needs | both stats at the limit; no coin price |
 | Rebirth resets | both levels and their XP |
@@ -140,19 +140,19 @@ The animals' stats (`Animals.SPECIES`) are levels too:
 | 7 | 700 | World 2 zones 6 and 7. The Fire Salamander is hard, the Concavenator nearly impossible, the rest of zone 8 out of reach |
 | 8 | 850 | World 2 zones 8 and 9, where the Griffin and Brachiosaurus are hard |
 
-World 2 should take twice as long as World 1 (owner's request). In the simulation a normal player digs out the mine after 5.3 hours, first
-catches a Zone 9 animal of World 2 after 16.7 and has every animal of both worlds after 17.3 (casual: 6.8, 21.0 and 21.8). Runs and bulls 35
-come at about 17 hours and the last ones after that, the last boots and lassos at 12.1 to 12.6, so none are missing for World 2.
-Those hours are from before the changes since then and the higher prices of runs and bulls 20 to 36: a newer simulation has the table in [UPGRADES.md](UPGRADES.md).
+World 2 should take twice as long as World 1 (owner's request, who later found its XP too slow when it had crept up to about 18 to 20 hours, with
+harder chases and dearer fences and runs). In the simulation a normal player digs out the mine after 5.1 hours, first catches a Zone 9 animal of
+World 2 after 14.5 and has every animal of both worlds after 15.5, so World 2 takes 10.4 (casual: 6.7, 18.4 and 19.7). The last runs and
+bulls come after that, the last boots and lassos at 11.1 to 11.4, so none are missing for World 2.
 
-Minutes from the first catch in the zone before to the first catch in World 2's zones, average of twelve runs. The ones that take longest have a
-rebirth and all its levels in them. The level costs from 300 up (`Levels.GROWTH`) are set to even these out:
+Minutes from the first catch in the zone before to the first catch in World 2's zones, average of twelve runs (four for the row before). The level
+costs from 300 up (`Levels.GROWTH`) are set to keep these even:
 
 | Zone | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|
-| Normal player | 74 | 91 | 129 | 69 | 117 | 75 | 129 |
-| Normal player before that | 74 | 83 | 119 | 65 | 117 | 67 | 173 |
-| Casual player | 94 | 112 | 151 | 87 | 141 | 93 | 169 |
+| Normal player | 83 | 62 | 81 | 68 | 76 | 81 | 79 |
+| Normal player before that | 111 | 132 | 146 | 112 | 179 | 148 | 158 |
+| Casual player | 94 | 82 | 102 | 85 | 90 | 111 | 98 |
 
 Zones 1 and 2 come almost together: a player who can dig out the mine can also catch the first animals of Zone 2.
 
