@@ -39,7 +39,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `hen_squawk.mp3` | "Chicken squawk" by Zajjman: https://freesound.org/people/Zajjman/sounds/349177/ | the chicken in a chase |
 | `scurry.mp3` | "Small Animal Scurrying Through Leaves" by Yin_Yang_Jake007: https://freesound.org/people/Yin_Yang_Jake007/sounds/415203/ | all running |
 | `pigeon_feet.mp3` | "pigeon footsteps on parquet floor" by 5ro4: https://freesound.org/people/5ro4/sounds/611105/ | the birds running |
-| `sheep_nz.mp3` | "Sheep Baa" by emilyws: https://freesound.org/people/emilyws/sounds/414541/ | the sheep |
+| `sheep_farm.mp3` | "Sheep #5" and "Sheep #1" by BigSoundBank: https://bigsoundbank.com/sheep-5-s2347.html and https://bigsoundbank.com/sheep-1-s2343.html (from the npm package `@storytype/sounds-earshot` 1.6.1) | the sheep |
 | `sheep_shetland.mp3` | "Ewe Shetland Sheep Baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/692900/ | the sheep |
 | `sheep_norway.mp3` | "Sheep baaing 5" by michaelperfect: https://freesound.org/people/michaelperfect/sounds/710300/ | the sheep |
 | `sheep_dairy.mp3` | "Ewe baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/677221/ | the sheep |

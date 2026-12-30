@@ -191,10 +191,10 @@ ANIMALS = {
     },
     # Zone 2
     "Sheep": {
-        "idle": [T("sheep_nz", 1.50, 2.78), T("sheep_nz", 3.42, 4.19), T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_dairy", 0.02, 1.20, tail=0.12)],
+        "idle": [T("sheep_farm", 0.02, 0.63, tail=0.1), T("sheep_bleat", 22.98, 24.01, 0.93), T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_dairy", 0.02, 1.20, tail=0.12)],
         "run": [lambda: hooves(0.27, 4, 1.35, 21), lambda: hooves(0.27, 4, 1.45, 22), lambda: hooves(0.25, 4, 1.4, 23)],
         "chase": [T("sheep_bleat", 6.72, 7.72), T("sheep_bleat", 22.98, 24.01), T("sheep_shetland", 0.22, 1.66, 1.08), T("sheep_dairy", 0.02, 1.20, 1.12, tail=0.12)],
-        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12), T("sheep_nz", 1.50, 2.78, 1.18)],
+        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12), T("sheep_farm", 0.02, 0.63, 1.15, tail=0.1)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.8), M("rabbit_eating", 14.6, 15.2, 0.8), M("rabbit_eating", 30.0, 30.6, 0.8)],
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.8), M("rabbit_drinking", 20.0, 20.7, 0.8)],
     },
@@ -223,7 +223,7 @@ ANIMALS = {
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.72), M("rabbit_drinking", 14.0, 14.7, 0.72)],
     },
     "Donkey": {
-        "idle": [T("donkey1", 0.10, 1.42), T("donkey_breath", 2.55, 3.10), T("donkey_breath", 6.52, 7.88), T("donkey4", 0.52, 1.46, tail=0.12), T("donkey1", 5.52, 7.22)],
+        "idle": [T("donkey1", 0.10, 1.42), T("donkey_breath", 2.55, 3.10, low=400), T("donkey_breath", 6.52, 7.88, low=400), T("donkey4", 0.52, 1.46, tail=0.12), T("donkey1", 5.52, 7.22)],
         "run": [lambda: hooves(0.33, 3, 0.95, 33, 0.09), lambda: hooves(0.33, 3, 1.02, 34, 0.09), lambda: hooves(0.3, 4, 0.98, 35, 0.09)],
         "chase": [T("donkey2", 0.33, 1.45, tail=0.1), T("donkey2", 4.15, 5.00, tail=0.1), T("donkey2", 5.60, 6.30, tail=0.1), T("donkey3", 3.38, 4.27, tail=0.1)],
         "struggle": [T("donkey3", 3.98, 4.84, tail=0.12), T("donkey3", 2.20, 2.78, tail=0.2), T("donkey2", 5.60, 6.30, 1.1, tail=0.1)],
