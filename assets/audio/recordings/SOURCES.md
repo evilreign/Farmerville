@@ -60,4 +60,4 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 
 # Made with ElevenLabs (`animals/eleven/`)
 
-Not recordings of the animal: made on 2026-12-30 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
+Not recordings of the animal: made on 2026-12-30 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. Every prompt names the animal, after checking that it really makes that sound, and takes recognised as another animal were left out. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
