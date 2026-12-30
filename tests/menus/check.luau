@@ -975,6 +975,26 @@ do
 		press("Go1")
 		check(name .. ": and another one in", lastArgs.key == "cow_milk" and lastArgs.slot == 1 and find(root, "Go1").Text == "Take out")
 		closed(name)
+		-- A Big and a Diamond one of the same good.
+		local usualGoods = State.current.goods
+		State.current.goods = { ["komodo_scale:Gigantic:Diamond"] = 1, ["komodo_scale:Gigantic:Gold"] = 1, komodo_scale = 3 }
+		orders.shown, orders.shown2 = nil, nil
+		Trading.openOrders()
+		root = playerGui.FV_Windows
+		press("komodo_scale:Gigantic:Diamond")
+		press("Go1")
+		press("komodo_scale:Gigantic:Gold")
+		check(name .. ": another kind of the same item goes beside it", find(root, "Go1").Text == "Take out" and find(root, "Go2").Active and find(root, "Go2").Text == "Advertise")
+		press("Go2")
+		check(name .. ": and is advertised too", lastArgs.key == "komodo_scale:Gigantic:Gold" and lastArgs.slot == 2 and find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Take out")
+		closed(name)
+		orders.shown, orders.shown2 = "komodo_scale:Gigantic:Diamond", "komodo_scale:Gigantic:Gold"
+		State.current.goods = { ["komodo_scale:Gigantic:Gold"] = 1, komodo_scale = 3 }
+		windows(name .. "_same", screen, Trading.openOrders)
+		root = playerGui.FV_Windows
+		check(name .. ": both stay, also when one is handed in", find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Take out" and string.find(find(root, "Hint").Text, "Gigantic Diamond and Gigantic Gold Komodo Dragon Scale", 1, true) ~= nil, find(root, "Hint").Text)
+		closed(name)
+		State.current.goods = usualGoods
 	end
 	orders.shown, orders.shown2, orders.slots = nil, nil, 1
 	State.current.goods = goods

@@ -125,27 +125,27 @@ check("an admin with their perks on: places", service.slots(nil, data) == 2)
 admin = false
 
 player(5)
-check("the first place", service.show(nil, { key = "duck_feather:Big", slot = 1 }).ok and data.orders.shown == "duck_feather")
+check("the first place", service.show(nil, { key = "duck_feather:Big", slot = 1 }).ok and data.orders.shown == "duck_feather:Big")
 check("no place given is the first", service.show(nil, { key = "cow_milk" }).ok and data.orders.shown == "cow_milk" and data.orders.shown2 == nil)
 local result = service.show(nil, { key = "duck_feather:Big", slot = 2 })
 check("no second one before World 2", not result.ok and data.orders.shown2 == nil, result.message)
 player(9, { "visited2" })
-check("the second place", service.show(nil, { key = "cow_milk", slot = 1 }).ok and service.show(nil, { key = "duck_feather:Big", slot = 2 }).ok and data.orders.shown == "cow_milk" and data.orders.shown2 == "duck_feather")
+check("the second place", service.show(nil, { key = "cow_milk", slot = 1 }).ok and service.show(nil, { key = "duck_feather:Big", slot = 2 }).ok and data.orders.shown == "cow_milk" and data.orders.shown2 == "duck_feather:Big")
 for _, slot in { 0, 3, 1.5, "2" } :: { any } do
 	check("no place " .. tostring(slot), not service.show(nil, { key = "cow_milk", slot = slot }).ok)
 end
-check("not the same in both", not service.show(nil, { key = "cow_milk", slot = 2 }).ok and not service.show(nil, { key = "duck_feather:Big", slot = 1 }).ok and data.orders.shown2 == "duck_feather")
+check("not the same in both", not service.show(nil, { key = "cow_milk", slot = 2 }).ok and not service.show(nil, { key = "duck_feather:Big", slot = 1 }).ok and data.orders.shown2 == "duck_feather:Big")
 check("only what they have", not service.show(nil, { key = "rabbit_hair", slot = 2 }).ok and not service.show(nil, { key = "nonsense", slot = 2 }).ok)
 
 for _, slot in { 0, 3, "1" } :: { any } do
 	check("nothing to take out of place " .. tostring(slot), not service.hide(nil, { slot = slot }).ok)
 end
-check("the first one out, the second stays", service.hide(nil, { slot = 1 }).ok and data.orders.shown == nil and data.orders.shown2 == "duck_feather" and data.goods.cow_milk == 2)
+check("the first one out, the second stays", service.hide(nil, { slot = 1 }).ok and data.orders.shown == nil and data.orders.shown2 == "duck_feather:Big" and data.goods.cow_milk == 2)
 check("the second one out", service.hide(nil, { slot = 2 }).ok and data.orders.shown2 == nil and service.hide(nil, { slot = 2 }).ok)
 check("and back in", service.show(nil, { key = "cow_milk", slot = 1 }).ok and service.show(nil, { key = "duck_feather:Big", slot = 2 }).ok)
 
 local saved = Orders.clean(serde.decode("json", serde.encode("json", data.orders)))
-check("both are saved", saved.shown == "cow_milk" and saved.shown2 == "duck_feather" and table.concat(Orders.shownIn(saved), " ") == "cow_milk duck_feather")
+check("both are saved", saved.shown == "cow_milk" and saved.shown2 == "duck_feather:Big" and table.concat(Orders.shownIn(saved), " ") == "cow_milk duck_feather:Big")
 saved = Orders.clean({ shown = "cow_milk", shown2 = "cow_milk" })
 check("a damaged save has none twice", saved.shown == "cow_milk" and saved.shown2 == nil and Orders.clean({ shown2 = 5 }).shown2 == nil)
 check("only the second", table.concat(Orders.shownIn({ shown2 = "duck_feather" }), " ") == "duck_feather")
@@ -160,6 +160,33 @@ check("nothing advertised, nothing said", told == nil)
 data.orders.shown = "cow_milk"
 service.refreshAll({ 1 })
 check("what they hear about one", told ~= nil and string.find(told, "3 new orders", 1, true) ~= nil and not string.find(told, "both", 1, true), told)
+
+-- Two kinds of the same good.
+due = false
+player(9, { "visited2" })
+data.goods = { ["cow_milk:Diamond"] = 1, ["cow_milk:Big"] = 1 }
+check("a Diamond and a Big one of the same good", service.show(nil, { key = "cow_milk:Diamond", slot = 1 }).ok and service.show(nil, { key = "cow_milk:Big", slot = 2 }).ok and table.concat(Orders.shownIn(Orders.clean(data.orders)), " ") == "cow_milk:Diamond cow_milk:Big")
+check("not the very same one twice", not service.show(nil, { key = "cow_milk:Diamond", slot = 2 }).ok and data.orders.shown2 == "cow_milk:Big")
+check("not a kind they don't have", not service.show(nil, { key = "cow_milk:Huge", slot = 2 }).ok and not service.show(nil, { key = "cow_milk", slot = 2 }).ok)
+nextBoard = { { "cow_milk" }, { "cow_milk", "rabbit_hair" }, { "cow_milk" } }
+local held = data.goods
+due = true
+local make = board
+board = function(items)
+	local list = make(items)
+	list[1].items[1].count, list[2].items[1].count = 2, 2
+	return list
+end
+service.refreshAll({ 1 })
+check("what they hear about those", told ~= nil and string.find(told, "3 new orders want your Cow Milk. 2 of them want two.", 1, true) ~= nil, told)
+-- An order for two takes the one and the other, and both count for the pay.
+local two = { buyer = "B", items = { { key = "cow_milk", count = 2 } }, pay = 100, done = false }
+local keys = Orders.pick(two, held)
+check("an order for two takes both", keys ~= nil and table.concat(keys, " ") == "cow_milk:Big cow_milk:Diamond" and Orders.payout(two, keys) == 425, keys and Orders.payout(two, keys))
+local fills = Orders.fillAll({ two, { buyer = "C", items = { { key = "cow_milk", count = 1 } }, pay = 90, done = false } }, held)
+check("Fill Orders gives the big order both", #fills == 1 and fills[1].index == 1 and #fills[1].keys == 2 and fills[1].keys[1] ~= fills[1].keys[2])
+local one = { buyer = "D", items = { { key = "cow_milk", count = 1 } }, pay = 100, done = false }
+check("an order for one takes the cheaper one unless they pick", (Orders.pick(one, held) :: any)[1] == "cow_milk:Big")
 
 near = false
 check("only at Hank's", not service.hide(nil, { slot = 1 }).ok and not service.show(nil, { key = "cow_milk" }).ok)
