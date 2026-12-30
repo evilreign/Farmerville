@@ -12,6 +12,8 @@
 --   LeadService.bringHome(player)              the same, on any other way out: it goes to their farm
 --   LeadService.setHome(place)                 place(player, record) -> bool: puts a claimed animal in
 --             their barn, false when there is no room (FarmAnimalService). Then it stays in the bag
+--   LeadService.welcome(player)                puts the animals in their barn that were sent home
+--             from a world in another place, once their farm is here (init.server)
 --   LeadService.release(player)                lets it go: it turns wild again where it stands
 --   LeadService.letGo(player) -> (ok, message?)  the player chose to (the LetGoAnimal action)
 --
@@ -30,6 +32,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
+local Places = require(Shared:WaitForChild("Config"):WaitForChild("Places"))
+local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local Valleys = require(Shared:WaitForChild("Valleys"))
@@ -207,6 +211,34 @@ function LeadService.lead(player: Player, animal: Model, variant: string, size: 
 	end)
 end
 
+local function intoBarn(player: Player, record: any, name: string)
+	local ok, placed = false, false :: any
+	if placeAtHome then
+		ok, placed = pcall(placeAtHome, player, record)
+		if not ok then
+			warn("[Farmerville] Lasso: couldn't put an animal in the barn:", placed)
+		end
+	end
+	if ok and placed then
+		Net.pushState(player)
+		Net.notify(player, "Your " .. name .. " went home! It's in your barn.", "success")
+	else
+		Net.notify(player, "Your " .. name .. " went home! It didn't fit in your barn, so it's in your inventory.", "success")
+	end
+end
+
+function LeadService.welcome(player: Player)
+	local data = PlayerData.get(player)
+	for _, record in if data then table.clone(data.animals) else {} do
+		if record.homeward then
+			record.homeward = nil
+			PlayerData.markDirty(player)
+			intoBarn(player, record, AnimalInfo.withClass(AnimalStats.get(record.variant, record.finish).cinematic.displayName, record.size))
+			Net.fireClaimed(player, record) -- they couldn't name it when it left
+		end
+	end
+end
+
 -- Into the bag, or with `home` into their barn if it fits, and the naming screen opens on
 -- the player's screen. The lead ends first, so one animal can't be claimed twice.
 function LeadService.claim(player: Player, animal: Model?, variant: string?, size: number?, home: boolean?): AnimalInfo.AnimalRecord?
@@ -224,24 +256,18 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 	if record then
 		local name = AnimalStats.get(variant, finish).cinematic.displayName
 		name = AnimalInfo.withClass(name, s)
-		if home then
-			local ok, placed = false, false :: any
-			if placeAtHome then
-				ok, placed = pcall(placeAtHome, player, record)
-				if not ok then
-					warn("[Farmerville] Lasso: couldn't put an animal in the barn:", placed)
-				end
-			end
-			if ok and placed then
-				Net.pushState(player)
-				Net.notify(player, "Your " .. name .. " went home! It's in your barn.", "success")
-			else
-				Net.notify(player, "Your " .. name .. " went home! It didn't fit in your barn, so it's in your inventory.", "success")
-			end
+		if home and not Places.holds(Worlds.HOME) then
+			-- Their barn is in another place. welcome() does the rest when they get there.
+			record.homeward = true
+			Net.notify(player, "Your " .. name .. " is on its way to your farm!", "success")
+		elseif home then
+			intoBarn(player, record, name)
 		else
 			Net.notify(player, "You wrangled the " .. name .. "! It's in your inventory." .. (if lead then " The portal takes you home to your farm." else ""), "success")
 		end
-		Net.fireClaimed(player, record)
+		if not record.homeward then
+			Net.fireClaimed(player, record)
+		end
 	end
 	if lead and animal and animal.Parent and hooks then
 		if record then

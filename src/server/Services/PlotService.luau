@@ -23,6 +23,7 @@ local Ground = require(Shared.Util.Ground)
 local Sitting = require(Shared.Util.Sitting)
 local Catalog = require(Config.Catalog)
 local Feed = require(Config.Feed)
+local Places = require(Config.Places)
 local Progression = require(Config.Progression)
 local WorldLayout = require(Config.WorldLayout)
 local Worlds = require(Config.Worlds)
@@ -45,6 +46,7 @@ local PenGroup = require(Shared.PenGroup)
 
 local LevelService = require(script.Parent.LevelService)
 local Net = require(script.Parent.Net)
+local PlaceTravel = require(script.Parent.PlaceTravel)
 local PlayerData = require(script.Parent.PlayerData)
 local TravelService = require(script.Parent.TravelService)
 local RideService = require(script.Parent.RideService)
@@ -1108,6 +1110,10 @@ function PlotService.init()
 	end
 	folder = Build.folder("Plots")
 	plotsFolder = folder
+	if not Places.holds(Worlds.HOME) then
+		folder.Parent = Workspace -- no farms in this place: everyone is without a plot
+		return
+	end
 	-- The sandy strip that used to run under each gate, and the rocks along
 	-- it, are gone (owner's request); a world baked before that still has
 	-- them, so clear them here.
@@ -1195,10 +1201,20 @@ local function loadAhead(player: any, position: Vector3): (boolean, string?)
 	return TravelService.loadAhead(player, position)
 end
 
+-- Who comes from another place for a shop (TeleportToShop) stands there first, not on their farm.
+local toShop: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
+local SHOP_SPOT = "shop_"
+
 local function moveCharacterHome(player: any)
 	local state = plotOf[player]
 	if not state then
 		return false
+	end
+	local shopId = toShop[player]
+	toShop[player] = nil
+	local shop = if shopId then PlotService.shopTeleportCFrame(shopId) else nil
+	if shop then
+		return moveCharacter(player, shop)
 	end
 	return moveCharacter(player, frontSpawnCFrame(state))
 end
@@ -1241,10 +1257,14 @@ function PlotService.claim(player: any): number?
 			break
 		end
 	end
-	if not state then
+	if not state and not Places.holds(Worlds.HOME) then
+		return nil
+	elseif not state then
 		Net.notify(player, "All farms are taken, but you can still explore!", "info")
 		return nil
 	end
+	local trip = PlaceTravel.arrival(player)
+	toShop[player] = if trip and trip.spot then string.match(trip.spot, "^" .. SHOP_SPOT .. "(.+)$") else nil
 	state.owner = player
 	state.data = data
 	plotOf[player] = state
@@ -2030,7 +2050,16 @@ Net.register("SetGate", function(player, payload)
 	return { ok = true }
 end)
 
+-- My Farm and Market from a world in a place of its own.
+local function toFarmPlace(player: any, spot: string?): any
+	local ok, message = TravelService.travel(player, Worlds.HOME, spot)
+	return if ok then { ok = true, noStateChange = true } else Net.fail(message :: string)
+end
+
 Net.register("TeleportHome", function(player)
+	if not Places.holds(Worlds.HOME) then
+		return toFarmPlace(player)
+	end
 	local state, err = ownPlot(player)
 	if not state then
 		return Net.fail(err :: string)
@@ -2123,6 +2152,9 @@ Net.register("TeleportToShop", function(player, payload)
 	local shopId = Net.check.string(payload.shopId, 32)
 	if not shopId then
 		return Net.fail("Bad request.")
+	end
+	if not Places.holds(Worlds.HOME) then
+		return toFarmPlace(player, SHOP_SPOT .. shopId)
 	end
 	local cf = PlotService.shopTeleportCFrame(shopId)
 	if not cf then

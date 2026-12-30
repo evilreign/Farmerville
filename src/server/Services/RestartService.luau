@@ -1,4 +1,5 @@
--- RestartService: an admin restarts this server, or every one that is as old or older, and
+-- RestartService: an admin restarts this server, or every one that is as old or older (and all of
+-- the worlds' other places, Config/Places.luau), and
 -- everybody in it comes back on the newest published version of the game.
 --
 --   RestartService.isStopover() / runStopover()   first of all on every server, see below
@@ -213,7 +214,7 @@ function RestartService.ask(everywhere: boolean): any
 	end
 	if everywhere then
 		local ok, err = pcall(function()
-			MessagingService:PublishAsync(TOPIC, { version = game.PlaceVersion })
+			MessagingService:PublishAsync(TOPIC, { version = game.PlaceVersion, place = game.PlaceId })
 		end)
 		if not ok then
 			warn("[RestartService] publishing failed:", err)
@@ -246,7 +247,11 @@ function RestartService.start()
 			local ok, err = pcall(function()
 				MessagingService:SubscribeAsync(TOPIC, function(message)
 					local data = message.Data
-					if type(data) == "table" and Net.check.finite(data.version) and game.PlaceVersion <= data.version then
+					if type(data) ~= "table" or not Net.check.finite(data.version) then
+						return
+					end
+					-- Each of our places counts its own versions, so from another one there is nothing to compare.
+					if (data.place ~= nil and data.place ~= game.PlaceId) or game.PlaceVersion <= data.version then
 						restart()
 					end
 				end)

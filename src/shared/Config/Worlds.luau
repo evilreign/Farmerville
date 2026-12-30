@@ -2,7 +2,7 @@
 -- The worlds behind the portal, their zones and the tickets that open them.
 --
 -- World 0 is the farm world (the market and the plots). The other worlds are
--- areas of the same place, reached through the portal. Every zone has its own
+-- reached through the portal, each in a place of its own (Config/Places.luau). Every zone has its own
 -- ticket, good for one trip, and a seller at its gate. The way to a zone leads
 -- through the ones before it, so it costs their tickets too (TicketService).
 --
@@ -31,6 +31,7 @@ export type World = {
 	-- once the world is open. nil = nothing. The hint says how to get it.
 	unlock: string?,
 	unlockHint: string?,
+	wayIn: string?, -- another of Worlds.UNLOCKS that gets them there, but not through the portals
 }
 
 local Worlds = {}
@@ -128,6 +129,7 @@ Worlds.LIST = {
 			{ id = 9, name = "Zone 9", price = 6000000000, open = true, blurb = "Golden City" },
 		},
 		unlock = "world2",
+		wayIn = "mine",
 		unlockHint = "There must be a way down somewhere at the end of World 1.",
 	},
 	{

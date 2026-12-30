@@ -8,6 +8,8 @@
 --   release()                    it goes when everyone who holds it has let go; twice is fine
 --   LoadingScreen.isShown()      true while anyone holds it
 --   LoadingScreen.whenClear(fn)  fn() as it goes, or now when it isn't there
+--   LoadingScreen.keepOver()     before a teleport to another place: Roblox shows the screen as it
+--                                looks now until that place has one of its own
 --   LoadingScreen.joining        lets go of the one shown while joining (src/first)
 --
 -- It needs nothing from the client's own modules, because it is there before them. The
@@ -410,6 +412,15 @@ function LoadingScreen.whenClear(fn: () -> ())
 		fn()
 	else
 		table.insert(waiting, fn)
+	end
+end
+
+function LoadingScreen.keepOver()
+	if #holds > 0 and gui then
+		local picture = gui:Clone()
+		pcall(function()
+			game:GetService("TeleportService"):SetTeleportGui(picture :: any)
+		end)
 	end
 end
 

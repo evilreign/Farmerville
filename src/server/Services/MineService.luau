@@ -23,6 +23,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage.Shared.Config
+local Places = require(Config.Places)
 local World1Layout = require(Config.World1Layout)
 local World2Layout = require(Config.World2Layout)
 local Worlds = require(Config.Worlds)
@@ -133,14 +134,41 @@ Net.register("EnterMine", function(player)
 	elseif not PlayerData.get(player).unlocks.mine then
 		return Net.fail("The way in is still buried.")
 	end
-	local spots = TravelService.spots(MineService.WORLD)
-	local ok, message = TravelService.travel(player, MineService.WORLD, spots and spots.entry)
+	local ok, message = TravelService.travel(player, MineService.WORLD, "entry")
 	if not ok then
 		return Net.fail(message :: string)
+	elseif not Places.holds(MineService.WORLD) then
+		return { ok = true, noStateChange = true } -- they are gone: arrived() there does the rest
 	end
 	PlayerData.get(player).unlocks.visited2 = true
 	return { ok = true }
 end)
+
+-- Up at the old mine, which no ticket pays for.
+local function visitAbove(player: any)
+	TicketService.visit(player, MineService.FROM, #(Worlds.get(MineService.FROM) :: Worlds.World).zones)
+end
+
+-- Through the mine from the other world's place, or by portal.
+local function arrived(player: any, spot: string?)
+	local here, unlocks = Places.here(), PlayerData.get(player).unlocks
+	if here == MineService.WORLD and not unlocks.visited2 then
+		unlocks.visited2 = true
+		PlayerData.markDirty(player)
+	end
+	local spots = here and TravelService.spots(here)
+	if spot ~= "entry" or not (spots and spots.entry and unlocks.mine) then
+		return
+	end
+	if here == MineService.FROM then
+		visitAbove(player) -- before they stand in the zone
+		if TravelService.put(player, spots.entry) then
+			visitAbove(player) -- again: waiting for the land took some of its time
+		end
+	else
+		TravelService.put(player, spots.entry)
+	end
+end
 
 Net.register("LeaveMine", function(player)
 	if not PlayerData.isLoaded(player) then
@@ -156,13 +184,14 @@ Net.register("LeaveMine", function(player)
 		end
 		unlocks.mine = true
 	end
-	local spots = TravelService.spots(MineService.FROM)
-	local ok, message = TravelService.travel(player, MineService.FROM, spots and spots.entry)
+	local ok, message = TravelService.travel(player, MineService.FROM, "entry")
 	if not ok then
 		return Net.fail(message :: string)
+	elseif not Places.holds(MineService.FROM) then
+		return { ok = true, noStateChange = true }
 	end
 	-- Nothing has waited since they were moved, so the valley hasn't asked for their ticket yet.
-	TicketService.visit(player, MineService.FROM, #(Worlds.get(MineService.FROM) :: Worlds.World).zones)
+	visitAbove(player)
 	return { ok = true }
 end)
 
@@ -184,6 +213,7 @@ Net.register("LinkPortal", function(player, payload)
 end)
 
 function MineService.start()
+	TravelService.onArrive(arrived)
 	Net.addStateProvider(function(player, state)
 		state.unlocks = table.clone(PlayerData.get(player).unlocks)
 		state.mineOpen = TravelService.mayVisit(player, MineService.WORLD)

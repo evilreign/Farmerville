@@ -31,6 +31,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
+local Places = require(Shared.Config.Places)
 local Worlds = require(Shared.Config.Worlds)
 local Booth = require(script.Parent.Booth)
 local TravelService = require(script.Parent.Parent.Services.TravelService)
@@ -417,7 +418,7 @@ function Portal.ensure()
 	for _, info in Worlds.LIST do
 		-- Only where there is ground, so an old bake doesn't get a portal in mid-air.
 		-- A world that isn't open yet has one too: it is an admin's way back.
-		if TravelService.isBuilt(info.id) then
+		if Places.holds(info.id) and TravelService.isBuilt(info.id) then
 			if not have[info.id] then
 				buildArch(info.id, folder)
 			end

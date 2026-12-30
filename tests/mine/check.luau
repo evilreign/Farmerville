@@ -145,6 +145,7 @@ local OFF = 2 -- the floor is this much above the heights in the Layouts, as Stu
 local layouts: { any } = {} -- where there is ground
 local cut: { any } = {} -- the holes in the ground
 local place = {
+	GetAttribute = function() end,
 	FindFirstChildOfClass = function()
 		return { WriteVoxels = function() end, FillBlock = function(_, at, size, what)
 			table.insert(cut, { at = at, size = size, what = what })
@@ -174,6 +175,11 @@ env = {
 	end,
 	game = {
 		GetService = function(_, name)
+			if name == "RunService" or name == "TeleportService" then
+				return { IsStudio = function()
+					return true
+				end, TeleportInitFailed = { Connect = function() end } }
+			end
 			return if name == "ReplicatedStorage" then replicated else place
 		end,
 	},
