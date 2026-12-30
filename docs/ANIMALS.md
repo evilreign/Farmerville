@@ -665,6 +665,24 @@ change a name, a description or which animal gives what. The growing time is `gr
   hidden until its `wild` switch is on or the player has caught one.
 - To test without waiting: Admin > **Animals ready to collect**.
 
+## What they sound like
+
+`src/client/AnimalSounds.luau` plays them on each player's own machine; the server does nothing for it.
+Each species has one file, `assets/audio/animal_<species>.ogg`, with several takes of six kinds: `idle`
+(a call now and then), `run` (feet, and wings for the birds), `chase`, `struggle` (on the rope), `eat` and
+`drink`. `src/shared/Config/AnimalVoices.luau` says where each take is in it. One file per species means one
+upload and one download each. A species without a file, or whose id in `SoundIds.luau` is still 0, is silent.
+
+- Only animals within 70 studs are heard, at most 6 sounds play at once, and a species nobody has heard for
+  90 seconds leaves memory. The numbers are at the top of the script. Nothing runs per frame.
+- Big ones sound lower. In your own chase only your animal is heard, and nothing until it bolts.
+- They follow the Sounds volume in the settings.
+- **Adding a species**: put free recordings in `assets/audio/recordings/animals` and list them in
+  `recordings/SOURCES.md`, add a block to `assets/audio/make_animal_audio.py` and a line with id 0 to
+  `SoundIds.luau`, run the script, then `tools/upload_clips_and_sounds.ps1`.
+
+Check: `lune run tests/animal_sounds/check.luau`
+
 ## Why they are cheap
 
 - **No per-frame server work.** `moveTo` sets a few attributes once per leg

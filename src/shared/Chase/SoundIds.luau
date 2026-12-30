@@ -25,4 +25,9 @@ return {
 	RaceMusic = 84544216202614, -- assets/audio/race_music.ogg: looped chase tune while you race
 	RocketLaunch = 135202104263011, -- assets/audio/rocket_launch.ogg: the whole launch, from the hatch to the last of the roar
 	RocketReturn = 118044853526451, -- assets/audio/rocket_return.ogg: the rocket comes back down and the roof shuts
+	Frog = 0, -- assets/audio/animal_frog.ogg: all of the frog's sounds in one file (Config/AnimalVoices.luau)
+	Duck = 0, -- assets/audio/animal_duck.ogg: all of the duck's sounds in one file (Config/AnimalVoices.luau)
+	Chicken = 0, -- assets/audio/animal_chicken.ogg: all of the chicken's sounds in one file (Config/AnimalVoices.luau)
+	Rabbit = 0, -- assets/audio/animal_rabbit.ogg: all of the rabbit's sounds in one file (Config/AnimalVoices.luau)
+	Turkey = 0, -- assets/audio/animal_turkey.ogg: all of the turkey's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }
