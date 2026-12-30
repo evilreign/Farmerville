@@ -4,6 +4,7 @@
 --   Riding.start(player, taken)   once; taken(): something else has the controls now
 --   Riding.animal() -> Model?     the one you are on
 --   Riding.behind() -> Model?     the one you sit on as somebody's passenger
+--   Riding.riddenBy(player) -> Model?   the one any player steers, once it has streamed in
 --   Riding.hopOn(model) -> boolean   behind its rider
 --   Riding.getOn(model) -> boolean / Riding.getOff()   ask the server, and wait for it; getOff also as a passenger
 --
@@ -122,6 +123,8 @@ local function riddenBy(player: Player): Model?
 	end
 	return nil
 end
+
+Riding.riddenBy = riddenBy
 
 -- What a player sits on and where: 0 is the rider's own place.
 local function seatedOn(player: Player): (Model?, number)

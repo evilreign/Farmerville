@@ -593,7 +593,8 @@ off* button (X, B on a gamepad) puts them down beside it. In a pen on their own 
 anywhere else it follows on the leash. Riding gives no XP or coins, and training and chases ask to get off first.
 
 - Who can be ridden: every animal whose back is at least `MIN_SEAT` (2 studs) high at its real size
-  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden). So a big chicken can, a small one can't. Snakes
+  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden) and whose saddle is long enough for a player there
+  (`least` in `SaddleShapes.luau`, from `LEAST` in `saddles.py`). So a big chicken can, a small one can't. Snakes
   have no seat.
 - Speed: the player's own running speed times 1.1 to 1.5, the most for the fastest animals.
 - How it moves (`RideService`): the player's own Humanoid, held up by `HipHeight` at the height of the back, with the
@@ -626,7 +627,17 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   Every client plays these clips itself on the other riders and passengers it sees, over the ones Roblox sends along
   (`OVER` in `src/client/Riding.luau`): the animal is at another point of its stride on every screen, so the clips
   that come in flickered against it.
-- Check: `lune run tests/riding/check.luau`.
+- Saddles: every rideable kind has its own mesh, made to lie on its back and grow with it (`assets/blender/saddles.py`, laid on
+  what `saddle_fit.py` measures of the skin in every gait). Every client shows it on each ridden animal it sees and puts it
+  where the bones under it are, every frame (`src/client/Tack.luau`). `seat` in `SaddleShapes.luau` is how much higher the rider
+  sits for it. The spinosaurus and the stegosaurus carry a seat on stilts over their plates (`TOWERS` in `saddles.py`), the
+  yeti's hangs on its back (`hang` in `saddle_fit.py`). Where a back is long and stiff enough (`FLEX`) the saddle has a padded
+  part behind the driver, and passengers only sit where there is saddle under them (`Saddles.last`). `SaddleSeats.luau` has
+  where people sit on all of those. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
+  AnimalSeats, run `saddles.py` again and import its pack.
+- Reins: a loop where the lasso's noose lies (`Lasso.neckOf`) and a line from either side of it to the rider's hands,
+  drawn from the rope of the leather lasso (`RopeMesh`).
+- Check: `lune run tests/riding/check.luau` and `lune run tests/tack/check.luau`.
 
 Click one of your animals for its panel. It closes once you walk about 30 studs away,
 or click something else: another animal, an item, a fence, the barn or the well.
