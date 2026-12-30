@@ -1598,20 +1598,48 @@ end
 -- Returns a function that stops the wander.
 local LONGEST_LEG = 45
 -- Looking for a way takes a moment, and more so in a crowd. All of the animals that wander share
--- so much of the server's time, as a part of each second; one that comes too late waits a frame
--- or more. So a crowd may stand about a little longer, but it never holds up the game.
-local THINK_SHARE, THINK_BURST = 0.2, 0.004 -- the most at once, in seconds
+-- so much of the server's time, as a part of each second. They get their turn in the order in which
+-- they came. One that had to wait too long minds the others less, which is also much quicker to work
+-- out: so a crowd on a busy server walks through each other sooner, but nobody is left standing.
+local THINK_SHARE, THINK_BURST = 0.25, 0.004 -- the most at once, in seconds
+local HURRY = 1 -- seconds of waiting
 local credit, creditAt = THINK_BURST, os.clock()
-local function myTurn()
-	while true do
+local first, last = 1, 0 -- of the line
+local line: { [number]: thread } = {}
+local serving = false
+
+local function serve()
+	while first <= last do
+		task.wait()
 		local now = os.clock()
 		credit = math.min(THINK_BURST, credit + (now - creditAt) * THINK_SHARE)
 		creditAt = now
-		if credit > 0 then
-			return
+		while credit > 0 and first <= last do
+			local co = line[first]
+			line[first] = nil
+			first += 1
+			task.spawn(co) -- it looks for its way in here, and takes that off `credit`
 		end
-		task.wait()
 	end
+	serving = false
+end
+
+-- Waits for its turn. Returns how long that took, in seconds.
+local function myTurn(): number
+	local came = os.clock()
+	credit = math.min(THINK_BURST, credit + (came - creditAt) * THINK_SHARE)
+	creditAt = came
+	if credit > 0 and first > last then
+		return 0
+	end
+	last += 1
+	line[last] = coroutine.running()
+	if not serving then
+		serving = true
+		task.spawn(serve)
+	end
+	coroutine.yield()
+	return os.clock() - came
 end
 local PATH_PACE = 1.5 -- speed over a path, of the normal walk
 local PATH_STUCK = 3 -- times in a row without room before it minds paths no longer
@@ -1639,11 +1667,11 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 	end
 
 	-- Walks or runs somewhere in the circle. False when there is no room.
-	local function stroll(gait: "Walk" | "Run"): boolean
+	local function stroll(gait: "Walk" | "Run", waited: number): boolean
 		local began = os.clock()
 		local others = company()
 		-- One that stands in another gets out of there soon, whatever it takes.
-		local ease = if AnimalHerd.crowded(model, others) then stuck * 4 else stuck
+		local ease = if waited > HURRY then AnimalHerd.PUSH + stuck * 2 elseif AnimalHerd.crowded(model, others) then stuck * 4 else stuck
 		local speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model))
 		local pivot = model:GetPivot()
 		local here = Vector2.new(pivot.X, pivot.Z)
@@ -1740,7 +1768,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 		while running and model.Parent do
 			-- Mostly walking about: a short graze now and then, brief idles,
 			-- and the odd run. Never two rests in a row.
-			myTurn()
+			local waited = myTurn()
 			if not (running and model.Parent) then
 				break
 			end
@@ -1749,7 +1777,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 				rested = true
 				Animals.setState(model, if roll < 0.12 then "Graze" else "Idle")
 				task.wait(if roll < 0.12 then rng:NextNumber(3, 6) else rng:NextNumber(1.5, 4))
-			elseif stroll(if roll > 0.9 then "Run" else "Walk") then
+			elseif stroll(if roll > 0.9 then "Run" else "Walk", waited) then
 				rested = false
 			elseif stuck <= PenWalk.STUCK then
 				Animals.setState(model, "Idle") -- no way open: look again in a moment
