@@ -1,5 +1,5 @@
 --!strict
--- The inside of a crate that opens (client/CrateShow.luau): black, with golden light coming out.
+-- The inside of a crate that opens (client/CrateShow.luau): wood that fades to black further down, with golden light coming out.
 --   CrateInside.dress(model) -> { open: () -> (), close: () -> () }
 -- Dress it as it is built, at the origin and not in the world yet: what goes in hangs on CrateBody and moves
 -- with it. A little light falls out while the lid rattles; open() lets it all out, close() takes it back.
@@ -14,8 +14,14 @@ local CrateInside = {}
 
 local GOLD = Color3.fromRGB(255, 200, 84)
 local BLACK = Color3.fromRGB(9, 7, 6)
-local HALF = 1.38 -- studs from the middle to the walls: in front of the posts and irons in the corners
-local THICK = 0.27 -- to the planks
+local HALF = 1.38 -- studs from the middle to the shades: in front of the posts and irons in the corners
+local SHADE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.3, 0.9),
+	NumberSequenceKeypoint.new(0.6, 0.4),
+	NumberSequenceKeypoint.new(0.82, 0),
+	NumberSequenceKeypoint.new(1, 0),
+})
 local PEEK, FULL = 0.7, 2.2 -- brightness: rattling, and open
 local OPENS, CLOSES = 0.5, 0.35 -- seconds
 
@@ -47,18 +53,33 @@ function CrateInside.dress(model: Model): { open: () -> (), close: () -> () }
 	sheet.Color = BLACK
 	sheet.Material = Enum.Material.SmoothPlastic
 	hang(sheet, body, sheet.CFrame + Vector3.new(0, CrateSpin.DARK - sheet.CFrame.Y, 0))
-	local top = CrateSpin.MOUTH - 0.02
-	local low = CrateSpin.DARK - 0.1
+	-- The crate's own wood shows at the top; in front of it hangs a shade that gets black further down.
+	local top, low = CrateSpin.MOUTH - 0.02, CrateSpin.DARK - 0.1
+	local shades: { Frame } = {}
 	for i = 0, 3 do
 		local wall = Instance.new("Part")
-		wall.Name = "InsideWall"
-		wall.Size = Vector3.new(2 * (HALF + THICK), top - low, THICK)
-		wall.Color = BLACK
-		wall.Material = Enum.Material.SmoothPlastic
+		wall.Name = "InsideShade"
+		wall.Size = Vector3.new(2 * HALF, top - low, 0.05)
+		wall.Transparency = 1
 		wall.CanCollide, wall.CanTouch, wall.CanQuery, wall.CastShadow, wall.Massless = false, false, false, false, true
-		wall:SetAttribute("FV_Styled", true) -- Util/Style leaves its colour alone
-		hang(wall, body, CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, (top + low) / 2, HALF + THICK / 2))
+		hang(wall, body, CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, (top + low) / 2, HALF + 0.025))
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front -- to the middle
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 50
+		gui.LightInfluence = 0
+		local shade = Instance.new("Frame")
+		shade.Size = UDim2.fromScale(1, 1)
+		shade.BackgroundColor3 = BLACK
+		shade.BorderSizePixel = 0
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90 -- from the top down
+		fade.Transparency = SHADE
+		fade.Parent = shade
+		shade.Parent = gui
+		gui.Parent = wall
 		wall.Parent = model
+		table.insert(shades, shade)
 	end
 
 	local slow = PhoneMode.level() >= 2
@@ -124,6 +145,9 @@ function CrateInside.dress(model: Model): { open: () -> (), close: () -> () }
 			Theme.tween(light, CLOSES, { Brightness = 0 })
 			for ray in rays do
 				Theme.tween(ray, CLOSES, { Width0 = 0, Width1 = 0 })
+			end
+			for _, shade in shades do
+				Theme.tween(shade, CLOSES, { BackgroundTransparency = 1 })
 			end
 			if motes then
 				motes.Enabled = false

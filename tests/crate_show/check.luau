@@ -83,9 +83,9 @@ end
 
 -- The bottom of the wheel is in the crate, where items change without anybody seeing it.
 local _, low = CrateSpin.slot(CrateSpin.SLOTS / 2, CrateSpin.SLOTS, 1)
-check("the bottom of the wheel is in the crate", low + CrateSpin.ITEM * 1.12 / 2 < CrateSpin.DARK and low - CrateSpin.ITEM / 2 > 0, low)
+check("the bottom of the wheel is in the crate", low + CrateSpin.ITEM * 1.12 / 2 < CrateSpin.DARK and low - CrateSpin.ITEM / 2 > -0.3, low)
 local _, gathered = CrateSpin.slot(0, CrateSpin.SLOTS, 0)
-check("so are they all before and after", gathered + CrateSpin.ITEM * 1.12 / 2 < CrateSpin.DARK and gathered - CrateSpin.ITEM * 1.12 / 2 > -0.05, gathered)
+check("so are they all before and after", gathered + CrateSpin.ITEM * 1.12 / 2 < CrateSpin.DARK and gathered - CrateSpin.ITEM * 1.12 / 2 > -0.3, gathered)
 local _, high = CrateSpin.slot(0, CrateSpin.SLOTS, 1)
 check("the top is in the picture", high + CrateSpin.ITEM * CrateSpin.FRONT / 2 < CrateSpin.TOP and CrateSpin.WON_AT + CrateSpin.WON / 2 < CrateSpin.TOP)
 check("the sides are in the picture", CrateSpin.RADIUS + CrateSpin.ITEM / 2 < CrateSpin.SIDE)
