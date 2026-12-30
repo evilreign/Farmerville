@@ -1,7 +1,7 @@
--- How close to a wild snake a chase starts, at every size.
---   lune run tests/snake_reach/check.luau
+-- How close to a wild animal a chase starts, at every size.
+--   lune run tests/chase_reach/check.luau
 -- The zone must follow the body, never be larger than the old circle, and leave enough
--- room for the player to walk off to the staredown without the snake's head reaching them.
+-- room for the player to walk off to the staredown without the animal's head reaching them.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -27,7 +27,7 @@ local function run(path: string, requires)
 	})()
 end
 local Config = run("src/shared/Chase/Config.luau", {})
-local Reach = run("src/shared/Chase/SnakeReach.luau", { Config = Config, AnimalNav = { PADDING = PADDING } })
+local Reach = run("src/shared/Chase/ChaseReach.luau", { Config = Config, AnimalNav = { PADDING = PADDING } })
 
 local failed = 0
 local function check(name: string, ok: boolean, detail: any?)
@@ -38,11 +38,11 @@ local function check(name: string, ok: boolean, detail: any?)
 end
 
 -- Width and length at size 1, from assets/Animals/*.glb.
-local SNAKES = { Anaconda = { 1.9, 16.2 }, KingCobra = { 2.1, 7.2 } }
-check("only snakes", Reach.is("Anaconda") and Reach.is("KingCobra") and not Reach.is("Crocodile") and not Reach.is("Iguana"))
-for name, dims in SNAKES do
+local ANIMALS = { Anaconda = { 1.9, 16.2 }, KingCobra = { 2.1, 7.2 }, Long = { 2.6, 7.5 }, Round = { 1.6, 2 }, Winged = { 6, 3 } }
+for name, dims in ANIMALS do
 	for _, size in { 1, 1.75, 3.5, 5.5, 12 } do
-		local half, long = dims[1] * size / 2, dims[2] * size / 2
+		local half = dims[1] * size / 2
+		local long = math.max(half, dims[2] * size / 2) -- as AnimalNav.body has it
 		local body = { side = half + PADDING, spine = long - half }
 		for _, trigger in { Config.TRIGGER_DISTANCE, Config.TRIGGER_DISTANCE_MIN } do
 			local look = Vector2.new(0.6, 0.8)
@@ -64,9 +64,13 @@ for name, dims in SNAKES do
 				gap = math.min(gap, last + Config.STANDOFF_WALK_SPEED * Config.STANDOFF_WALK_MAX - long)
 			end
 			local title = string.format("%s %gx, %g studs: ", name, size, trigger)
-			check(title .. "never larger than before", not larger)
-			check(title .. "smaller", inside < 0.75 * (long + trigger) ^ 2, string.format("%.0f%% of the old area, %.1f to the side instead of %.1f", 100 * inside / (long + trigger) ^ 2, farthest[90], long + trigger))
+			check(title .. "never larger than a circle", not larger)
+			check(title .. "never through its flank", farthest[90] >= half + math.min(trigger, 1) - 0.11, farthest[90])
 			check(title .. "the staredown keeps its distance", gap >= Config.STANDOFF_GAP - 0.11, string.format("%.1f", gap))
+			if dims[2] < dims[1] * 2.5 then
+				continue -- as good as round
+			end
+			check(title .. "smaller", inside < 0.75 * (long + trigger) ^ 2, string.format("%.0f%% of a circle's area, %.1f to the side instead of %.1f", 100 * inside / (long + trigger) ^ 2, farthest[90], long + trigger))
 		end
 	end
 end
