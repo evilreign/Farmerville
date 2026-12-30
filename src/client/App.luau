@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local WorldLayout = require(game:GetService("ReplicatedStorage").Shared.Config.WorldLayout)
 local Tutorial = require(game:GetService("ReplicatedStorage").Shared.Config.Tutorial)
 local Water = require(game:GetService("ReplicatedStorage").Shared.Config.Water)
+local Places = require(game:GetService("ReplicatedStorage").Shared.Config.Places)
 local Worlds = require(game:GetService("ReplicatedStorage").Shared.Config.Worlds)
 
 local Context = require(script.Parent.Context)
@@ -101,7 +102,7 @@ local function teleportHome()
 	if Training.isPlaying() then
 		return
 	end
-	if not State.current.plotId then
+	if not State.current.plotId and Places.holds(Worlds.HOME) then
 		Notifications.show(if State.received then "You don't have a farm yet - they are all taken right now." else "Still loading your farm...", "info")
 		return
 	end
@@ -530,14 +531,19 @@ function App.start(player: Player?)
 		State.set(raw)
 		if not welcomed then
 			welcomed = true
-			local plotId = State.current.plotId
-			if plotId then
+			local plotId, here = State.current.plotId, Places.here()
+			local world = if here then Worlds.get(here) else nil
+			if world then
+				Notifications.show(string.format("Welcome to %s! H takes you home to your farm.", world.name), "success")
+			elseif plotId and Loading.fromOtherPlace() then
+				Notifications.show("Welcome home!", "success")
+			elseif plotId then
 				Notifications.show(string.format("Welcome to Farmerville! Your farm is Plot %d. I for your inventory, H to go home to it, K for the market.", plotId), "success")
 			else
 				Notifications.show("Welcome to Farmerville! Every farm is taken right now, but feel free to explore.", "info")
 			end
 			-- A player with no animals yet: where to begin, unless the tutorial says so.
-			if #State.current.animals == 0 and not State.current.isAdmin and State.current.tutorial.step == Tutorial.DONE then
+			if not world and #State.current.animals == 0 and not State.current.isAdmin and State.current.tutorial.step == Tutorial.DONE then
 				if State.current.freeTicket then
 					Notifications.show(string.format("%s has a free Zone 1 ticket for you. Go through the portal beside the market to %s and get it from the booth there!", Worlds.TICKET_SELLER.name, (Worlds.get(1) :: Worlds.World).name), "info")
 				elseif Worlds.ticketTotal(State.current.tickets) > 0 then

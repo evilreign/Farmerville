@@ -1,7 +1,14 @@
 -- TravelService: moving players between worlds through the portal.
 --
---   TravelService.travel(player, worldId, arrival?) -> (ok, message?)   0 = the farm world.
---       arrival: another spot there than the usual one
+--   TravelService.travel(player, worldId, spot?) -> (ok, message?)   0 = the farm world.
+--       spot: another one there than the usual: "entry" (Spots), or what an onArrive listener there
+--       knows. A world in another place (Config/Places.luau) is a teleport by PlaceTravel: this
+--       returns once they are gone, and their data here with them
+--   TravelService.arrive(player)   init.server, once their data is loaded: who may not be in this
+--       place goes to the farm, and the others get to the spot their trip was to
+--   TravelService.onArrive(fn)     fn(player, spot?), for who came here from another place, or
+--       joined in a place without farms
+--   TravelService.put(player, cframe) -> boolean   waits for their character and stands it there
 --   TravelService.worldOf(player) -> number     the world the player stands in
 --   TravelService.isBuilt(worldId) -> boolean   there is ground to arrive on, open or not
 --   TravelService.isReady(worldId) -> boolean   open, and really built
@@ -10,7 +17,8 @@
 --   TravelService.mayUsePortal(player, worldId) -> boolean   may visit, and has unlocked it
 --       (Worlds.LIST `unlock`; an admin with their perks on needs no unlock)
 --   TravelService.onTravel(fn)     fn(player, fromWorldId, toWorldId), called just
---       before a player changes world, also by the Home and Market buttons
+--       before a player changes world within this place, also by the Home and Market buttons.
+--       Going to another place is leaving this server, which has the same end
 --   TravelService.onTeleport(fn)   fn(player), just before any of these teleports, also one
 --       within the same world (My Farm or Market from Farmerville), but not for a rider there,
 --       who stays on their animal (RideService.travel)
@@ -33,11 +41,14 @@ local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Ground = require(Shared.Util.Ground)
 local Sitting = require(Shared.Util.Sitting)
+local Places = require(Config.Places)
 local WorldLayout = require(Config.WorldLayout)
+local Tutorial = require(Config.Tutorial)
 local Worlds = require(Config.Worlds)
 
 local AdminList = require(script.Parent.AdminList)
 local Net = require(script.Parent.Net)
+local PlaceTravel = require(script.Parent.PlaceTravel)
 local PlayerData = require(script.Parent.PlayerData)
 
 local TravelService = {}
@@ -65,6 +76,9 @@ end
 -- anyone where there is no ground to stand on.
 local built: { [number]: boolean } = {}
 function TravelService.isBuilt(worldId: number): boolean
+	if not Places.holds(worldId) or Places.here() == worldId then
+		return true -- it has a place of its own
+	end
 	if not built[worldId] then
 		local spots = TravelService.spots(worldId)
 		local hit = spots and Workspace:Raycast(spots.arrival.Position + Vector3.new(0, 6, 0), Vector3.new(0, -16, 0))
@@ -106,6 +120,10 @@ end
 
 -- Worlds are thousands of studs apart, so the nearest portal decides.
 function TravelService.worldOf(player: any): number
+	local only = Places.here()
+	if only then
+		return only
+	end
 	local _, root = rootOf(player)
 	local best, bestDistance = Worlds.HOME, math.huge
 	if root then
@@ -193,7 +211,7 @@ function TravelService.loadAhead(player: any, position: Vector3): (boolean, stri
 	return why == nil, why
 end
 
-function TravelService.travel(player: any, worldId: number, to: CFrame?): (boolean, string?)
+function TravelService.travel(player: any, worldId: number, spot: string?): (boolean, string?)
 	local world = Worlds.get(worldId)
 	if not world then
 		return false, "That world doesn't exist."
@@ -208,7 +226,10 @@ function TravelService.travel(player: any, worldId: number, to: CFrame?): (boole
 	if why then
 		return false, why
 	end
-	local arrival = to or arrivalFor(player, worldId)
+	if not Places.holds(worldId) then
+		return PlaceTravel.go(player, worldId, spot)
+	end
+	local arrival = (if spot then (TravelService.spots(worldId) :: any)[spot] else nil) or arrivalFor(player, worldId)
 	local ok, message = TravelService.loadAhead(player, arrival.Position)
 	if not ok then
 		return false, message
@@ -224,6 +245,60 @@ function TravelService.travel(player: any, worldId: number, to: CFrame?): (boole
 	end
 	character:PivotTo(Ground.characterCFrame(character, arrival.Position, arrival.LookVector))
 	return true, nil
+end
+
+local arriveListeners: { (any, string?) -> () } = {}
+function TravelService.onArrive(fn: (any, string?) -> ())
+	table.insert(arriveListeners, fn)
+end
+
+function TravelService.put(player: any, at: CFrame): boolean
+	local stop = os.clock() + 10
+	while not rootOf(player) and player.Parent and os.clock() < stop do
+		task.wait(0.1)
+	end
+	pcall(function()
+		player:RequestStreamAroundAsync(at.Position, TravelService.STREAM_TIMEOUT)
+	end)
+	local character = rootOf(player)
+	if not character then
+		return false
+	end
+	character:PivotTo(Ground.characterCFrame(character, at.Position, at.LookVector))
+	return true
+end
+
+-- In a world's own place: why this player belongs on their farm first, or nil. Roblox lets people
+-- join their friends here without coming through the farm.
+local function strayed(player: any, worldId: number): string?
+	local world, data = Worlds.get(worldId), PlayerData.get(player)
+	if not world or PlayerData.isUnsaved(player) then
+		return nil
+	elseif not TravelService.mayVisit(player, worldId) then
+		return world.name .. " isn't open yet."
+	elseif not TravelService.mayUsePortal(player, worldId) and not (world.wayIn and data.unlocks[world.wayIn]) then
+		return world.unlockHint or (world.name .. " isn't unlocked yet.")
+	elseif not PlaceTravel.arrival(player) and data.tutorial.step ~= Tutorial.DONE then
+		return "Your farm is waiting for you. Let's start there!"
+	end
+	return nil
+end
+
+function TravelService.arrive(player: any)
+	PlaceTravel.arrived(player)
+	local trip, here = PlaceTravel.arrival(player), Places.here()
+	local why = if here then strayed(player, here) else nil
+	if why then
+		Net.notify(player, why, "info")
+		task.spawn(PlaceTravel.go, player, Worlds.HOME)
+		return
+	end
+	for _, fn in if trip or here then arriveListeners else {} do
+		local ok, err = pcall(fn, player, trip and trip.spot)
+		if not ok then
+			warn("[Travel] onArrive listener failed: " .. tostring(err))
+		end
+	end
 end
 
 Net.register("UsePortal", function(player, payload)
@@ -252,6 +327,10 @@ Net.register("UsePortal", function(player, payload)
 end)
 
 function TravelService.start()
+	PlaceTravel.start()
+	TravelService.addBlocker(function(player)
+		return if PlaceTravel.isGoing(player) then "You're already on your way." else nil
+	end)
 	Net.addStateProvider(function(player, state)
 		-- String keys, because a table with gaps doesn't survive a remote.
 		state.worlds = {}

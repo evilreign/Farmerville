@@ -67,6 +67,7 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local BarnWalls = require(Shared.BarnWalls)
 local Catalog = require(Shared.Config.Catalog)
+local Places = require(Shared.Config.Places)
 local Progression = require(Shared.Config.Progression)
 local Models = require(Shared.Models)
 local PathLayers = require(Shared.PathLayers)
@@ -1540,7 +1541,7 @@ function BuildMode.enter(itemId: string?)
 	end
 	local plotId = State.current.plotId
 	if not plotId then
-		notify(if State.received then "You don't have a farm yet - all 12 are taken. Try again soon!" else "Still loading your farm...", "info")
+		notify(if not Places.holds(0) then "You can build on your farm. Press H to go home!" elseif State.received then "You don't have a farm yet - they are all taken. Try again soon!" else "Still loading your farm...", "info")
 		return
 	end
 	local plotCF = Placement.plotFrame(plotId)

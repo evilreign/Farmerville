@@ -28,6 +28,7 @@ export type AnimalRecord = {
 	water: number, -- current amount, 0..maxWater
 	food: number, -- current amount, 0..maxFood
 	grow: number, -- seconds of growth so far
+	homeward: boolean?, -- on its way to the barn from a world in another place (LeadService.welcome)
 	placed: { x: number, z: number, yaw: number, loose: boolean?, up: boolean? }?, -- plot-local; nil = in the bag; loose = ran off (see PlayerData)
 }
 

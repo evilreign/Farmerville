@@ -13,6 +13,8 @@
 --      terrain surface and prints how many moved:
 --        require(game.ServerScriptService.Server.Fresh).snapToGround()
 --
+--   WorldBuilder.keepOwnWorlds() -> on a server in a world's own place: takes the others out
+--
 -- Hierarchy produced (containers are Folders, every object is a Model directly
 -- inside a Folder, so each tree, lamp, building, bench, signpost or stall can be
 -- clicked and moved on its own in Studio):
@@ -45,6 +47,7 @@ local Shared = ReplicatedStorage.Shared
 local Build = require(Shared.Util.Build)
 local Style = require(Shared.Util.Style)
 local Ground = require(Shared.Util.Ground)
+local Places = require(Shared.Config.Places)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Worlds = require(Shared.Config.Worlds)
 
@@ -104,15 +107,15 @@ end
 -- with the ground. (It used to be a stone pad with rim stones and an inlaid
 -- sun; the owner asked for that to go.)
 -------------------------------------------------------------------------------
-function WorldBuilder.buildSpawn(parent: Instance): Model
-	local spawnCF = WorldLayout.SPAWN_CFRAME
+function WorldBuilder.buildSpawn(parent: Instance, at: CFrame?): Model
+	local spawnCF = at or WorldLayout.SPAWN_CFRAME
 	local pos = spawnCF.Position
 	local look = spawnCF.LookVector
 	local facing = Vector3.new(look.X, 0, look.Z)
 	if facing.Magnitude < 1e-3 then
 		facing = Vector3.new(0, 0, -1)
 	end
-	local groundY = WorldLayout.GROUND_Y
+	local groundY = if at then at.Position.Y else WorldLayout.GROUND_Y
 	local centre = Vector3.new(pos.X, groundY, pos.Z)
 	local base = CFrame.lookAt(centre, centre + facing.Unit)
 
@@ -708,7 +711,7 @@ function WorldBuilder.ensureWorld1()
 	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
 	local modules = worldModules()
 	local module = modules and modules:FindFirstChild("World1")
-	if world and module and not world:FindFirstChild("World1") then
+	if world and module and Places.holds(1) and not world:FindFirstChild("World1") then
 		timed("World1", function()
 			(require(module) :: any).build(world)
 		end)
@@ -731,11 +734,58 @@ function WorldBuilder.ensureWorld2()
 	local modules = worldModules()
 	local module = modules and modules:FindFirstChild("World2")
 	local info = Worlds.get(2)
-	if world and module and info and info.open and not world:FindFirstChild("World2") then
+	if world and module and info and info.open and Places.holds(2) and not world:FindFirstChild("World2") then
 		timed("World2", function()
 			(require(module) :: any).build(world)
 		end)
 	end
+end
+
+-- All of the worlds are in the file that every place is published from (Config/Places.luau). Takes
+-- out the ones that this place isn't for. Their terrain stays: clients only get the land near them.
+-- Returns how many things went.
+function WorldBuilder.keepOwnWorlds(): number
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	local gone = 0
+	local function remove(inst: Instance)
+		gone += 1
+		inst:Destroy()
+	end
+	for _, child in if world then world:GetChildren() else {} do
+		local id = tonumber(string.match(child.Name, "^World(%d+)$"))
+		if child.Name == "Portal" then
+			-- The portals and ticket sellers of all worlds together. The worlds are far apart, so
+			-- where one stands says whose it is.
+			for _, thing in child:GetChildren() do
+				if thing:IsA("PVInstance") and not Places.holds(WorldBuilder.worldAt((thing :: any):GetPivot().Position)) then
+					remove(thing)
+				end
+			end
+		elseif not Places.holds(id or Worlds.HOME) then
+			remove(child)
+		end
+	end
+	local here = Places.here()
+	if world and here then
+		-- The spawn went with the village: here it is in front of the world's own portal.
+		local folder = Build.folder("Spawn", world)
+		local layout = require(Shared.Config:FindFirstChild("World" .. here .. "Layout")) :: any
+		WorldBuilder.buildSpawn(folder, layout.ARRIVAL_CFRAME)
+	end
+	return gone
+end
+
+-- The world whose portal is nearest.
+function WorldBuilder.worldAt(position: Vector3): number
+	local best, nearest = Worlds.HOME, (WorldLayout.PORTAL_CFRAME.Position - position).Magnitude
+	for _, info in Worlds.LIST do
+		local module = Shared.Config:FindFirstChild("World" .. info.id .. "Layout")
+		local distance = if module then ((require(module) :: any).PORTAL_CFRAME.Position - position).Magnitude else math.huge
+		if distance < nearest then
+			best, nearest = info.id, distance
+		end
+	end
+	return best
 end
 
 -------------------------------------------------------------------------------

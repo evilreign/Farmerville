@@ -61,6 +61,11 @@ else
 	end)
 end
 
+-- Farmerville and each world have a place of their own (Shared/Config/Places.luau).
+local Places = require(game:GetService("ReplicatedStorage").Shared.Config.Places)
+local atHome = Places.holds(0) -- the market and the farms are in this one
+timed("The worlds of this place", WorldBuilder.keepOwnWorlds)
+
 -------------------------------------------------------------------------------
 -- Services
 -------------------------------------------------------------------------------
@@ -100,7 +105,9 @@ local WalkService = require(Services.WalkService)
 
 PlayerData.start()
 ShopService.init()
-timed("Farm gates", require(script.World.PlotSign).swap) -- before the plots write their names on them
+if atHome then
+	timed("Farm gates", require(script.World.PlotSign).swap) -- before the plots write their names on them
+end
 timed("Plots", PlotService.init)
 ShopService.start()
 HammerService.start()
@@ -130,13 +137,15 @@ ChangelogService.start()
 SettingsService.start()
 TradeService.start()
 timed("Portals", require(script.World.Portal).ensure)
-timed("Fountain", require(script.World.Fountain).ensure)
-timed("Stall goods", require(script.World.StallGoods).ensure)
-timed("Trading post", require(script.World.TradingPost).ensure)
-timed("Training grounds", require(script.World.Training).ensure)
-timed("Village props", require(script.World.VillageProps).swap)
-timed("Signs to the portal", require(script.World.PortalSign).ensure)
-timed("Suggestion board", require(script.World.SuggestionBoard).ensure)
+if atHome then
+	timed("Fountain", require(script.World.Fountain).ensure)
+	timed("Stall goods", require(script.World.StallGoods).ensure)
+	timed("Trading post", require(script.World.TradingPost).ensure)
+	timed("Training grounds", require(script.World.Training).ensure)
+	timed("Village props", require(script.World.VillageProps).swap)
+	timed("Signs to the portal", require(script.World.PortalSign).ensure)
+	timed("Suggestion board", require(script.World.SuggestionBoard).ensure)
+end
 TrainingService.start()
 timed("World 1 animals", World1Service.start)
 
@@ -166,8 +175,15 @@ local function onPlayerAdded(player: Player)
 	OrderService.load(player)
 	PlotService.claim(player)
 	FarmAnimalService.load(player)
+	if atHome then
+		LeadService.welcome(player)
+	end
 	TicketService.load(player)
 	TradeService.load(player)
+	TravelService.arrive(player)
+	if player.Parent ~= Players then
+		return -- left meanwhile, and onPlayerRemoving did the rest
+	end
 	Net.pushState(player)
 	if PlayerData.isUnsaved(player) then
 		Net.notify(player, "We couldn't load your farm, so nothing you do now is saved. Your real farm is safe. Please leave and join again!", "error")

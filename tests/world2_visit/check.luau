@@ -39,7 +39,7 @@ local CFrame = setmetatable({ lookAt = function(at, to)
 end }, { __index = roblox.CFrame })
 
 local ground: { any } = {} -- where there is ground
-local workspace = { FindFirstChildOfClass = function()
+local workspace = { GetAttribute = function() end, FindFirstChildOfClass = function()
 	return {}
 end, Raycast = function(_, from, way)
 	for _, at in ground do
@@ -52,7 +52,9 @@ end, Raycast = function(_, from, way)
 end }
 local services: any = { ReplicatedStorage = { Shared = node("Shared", "src/shared"), WaitForChild = function(self, child)
 	return self[child]
-end }, Workspace = workspace }
+end }, Workspace = workspace, RunService = { IsStudio = function()
+	return true
+end }, TeleportService = { TeleportInitFailed = { Connect = function() end } } }
 local function load(path: string): any
 	local env = {
 		script = node("", (string.gsub(path, "%.luau$", ""))),
