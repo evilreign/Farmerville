@@ -32,9 +32,13 @@ SPARE = 0.12  # of those, how much still belongs to the take: a player that star
 LOUD = {"idle": -17, "run": -30, "chase": -15, "struggle": -15, "eat": -22, "drink": -22}  # dB, of the loud part
 
 
-def cut(name, start, end, pitch=1.0, low=150, high=None, clean=12, tail=0.22):
+def cut(name, start, end, pitch=1.0, low=150, high=None, clean=18, tail=0.22, air=4, bass=0):
     """That part of a recording. The hiss is measured over the whole recording, so it is cut last."""
     chain = "highpass=f=%d" % low + (",afftdn=nr=%d:nf=-40:tn=1" % clean if clean else "")
+    if air:  # crisper: the high tones up, after the hiss is out
+        chain += ",treble=g=%.1f:f=3200:w=0.7" % air
+    if bass:
+        chain += ",bass=g=%.1f:f=110:w=0.7" % bass
     chain += ",apad=pad_dur=1,atrim=%.3f:%.3f,asetpts=N/SR/TB,aresample=%d,asetrate=%d,aresample=%d" % (start, end + tail, SR, SR * pitch, SR)
     cmd = ["ffmpeg", "-loglevel", "error", "-i", os.path.join(HERE, "recordings", "animals", name + ".mp3"),
            "-af", chain, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
@@ -138,7 +142,7 @@ def M(*a, **k):
 
 
 def quiet(make, db=-9):
-    """Breathing and the like: softer than the animal's calls."""
+    """Breathing and the like: softer than the animal's calls. Above 0: louder, such as heavy hooves."""
     def made():
         return make()
     made.db = db
@@ -249,43 +253,43 @@ ANIMALS = {
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.65), M("rabbit_drinking", 20.0, 20.8, 0.65)],
     },
     "Emu": {
-        "idle": [deep("emu", 0.06, 0.38, low=60, tail=0.05), deep("emu", 0.06, 0.38, 0.82, low=60, tail=0.05), T("cassowary", 0.08, 0.68, 1.12, low=90), T("cassowary", 1.52, 1.92, 1.12, low=90)],
+        "idle": [T("emu", 0.06, 0.38, low=60, clean=24, tail=0.05), lambda: row([0.62], T("emu", 0.06, 0.38, 0.95, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 0.9, low=60, clean=24, tail=0.05))],
         "run": [lambda: hooves(0.24, 4, 1.2, 36, 0.12), lambda: hooves(0.24, 4, 1.3, 37, 0.12), lambda: hooves(0.22, 5, 1.25, 38, 0.11)],
-        "chase": [lambda: row([0.42], deep("emu", 0.06, 0.38, 1.15, low=60, tail=0.05), deep("emu", 0.06, 0.38, 1.22, low=60, tail=0.05)), T("goose_hiss1", 0.05, 0.76, 0.95, low=300, clean=0, tail=0.06), lambda: row([0.62], T("cassowary", 0.08, 0.68, 1.25, low=90), T("cassowary", 1.52, 1.92, 1.25, low=90)), deep("rhea", 0.01, 1.12, 1.7, low=60, tail=0.05)],
-        "struggle": [T("cassowary", 0.08, 0.68, 1.3, low=90), T("goose_hiss2", 0.40, 1.42, 0.92, low=300, clean=0, tail=0.1), lambda: row([0.33], deep("emu", 0.06, 0.38, 1.25, low=60, tail=0.05), deep("emu", 0.06, 0.38, 1.35, low=60, tail=0.05), deep("emu", 0.06, 0.38, 1.3, low=60, tail=0.05))],
+        "chase": [lambda: row([0.42], T("emu", 0.06, 0.38, 1.1, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.15, low=60, clean=24, tail=0.05)), T("emu", 0.06, 0.38, 1.1, low=60, clean=24, tail=0.05)],
+        "struggle": [lambda: row([0.36], T("emu", 0.06, 0.38, 1.12, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.2, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.15, low=60, clean=24, tail=0.05)), T("emu", 0.06, 0.38, 1.18, low=60, clean=24, tail=0.05)],
         "eat": [M("rabbit_eating", 14.6, 15.1, 0.8), M("rabbit_eating", 30.0, 30.5, 0.8), M("rabbit_eating", 12.6, 13.1, 0.8)],
         "drink": [M("rabbit_drinking", 8.0, 8.6, 0.8), M("rabbit_drinking", 14.0, 14.6, 0.8)],
     },
     "Cow": {
-        "idle": [T("cow_france", 0.22, 2.30, low=80), T("cow_farm", 0.02, 1.32, low=80, tail=0.08), T("cow_farm", 1.38, 2.72, low=80), T("cow_texas", 1.05, 1.98, low=100), T("cows_herd", 9.40, 10.08, low=100)],
-        "run": [lambda: hooves(0.33, 3, 0.92, 39, 0.09), lambda: hooves(0.33, 3, 1.0, 40, 0.09), lambda: hooves(0.3, 4, 0.95, 41, 0.09)],
-        "chase": [T("cow_calf", 0.50, 2.28), T("cows_herd", 4.22, 5.60), T("calf", 0.60, 1.48, 0.88), T("cow_calf", 3.16, 4.36)],
-        "struggle": [T("cow_calf", 4.56, 5.19), T("cows_herd", 21.30, 22.47), T("calf", 0.60, 1.48)],
-        "eat": [M("rabbit_eating", 12.6, 13.2, 0.6), M("rabbit_eating", 14.6, 15.2, 0.6), M("rabbit_eating", 30.0, 30.6, 0.6)],
+        "idle": [T("cow_france", 0.22, 2.30, low=80), T("../cow_moos", 0.75, 1.92, low=80, tail=0.36), T("../cow_moos", 3.60, 4.78, low=80, tail=0.36), T("../cow_moos", 6.10, 7.48, low=80, tail=0.36), T("cow_field", 3.30, 4.86, low=120)],
+        "run": [quiet(T("bull_running", 0.95, 2.14, 1.05, low=70, tail=0.05), 4), quiet(T("bull_running", 2.17, 3.34, 1.05, low=70, tail=0.05), 4), quiet(T("bull_running", 3.36, 4.55, 1.05, low=70, tail=0.05), 4)],
+        "chase": [T("cow_calf", 0.50, 2.28, low=90), T("cow_close", 0.90, 2.74, 1.05, low=90), T("cow_field", 7.15, 9.26, 1.05, low=120), T("cow_calf", 3.16, 4.36, low=90)],
+        "struggle": [T("cow_calf", 4.56, 5.19, low=90), T("cow_close", 1.30, 2.74, 1.1, low=90), T("../cow_moos", 10.00, 11.02, 1.14, low=90, tail=0.36)],
+        "eat": [M("cow_eating", 3.6, 4.5), M("cow_eating", 8.2, 9.1), M("cow_eating", 12.3, 13.2)],
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.62), M("rabbit_drinking", 20.0, 20.8, 0.62)],
     },
     "Horse": {
-        "idle": [T("horse_whinny1", 10.77, 12.38), quiet(T("horse_snort1", 0.25, 0.68), -6), quiet(T("horse_snort2", 4.34, 4.78), -6), quiet(T("horse_snort1", 7.83, 8.34), -6), T("horse_whinny3", 0.40, 1.48)],
-        "run": [lambda: hooves(0.32, 3, 1.0, 42, 0.09), lambda: hooves(0.32, 3, 1.07, 43, 0.09), lambda: hooves(0.29, 4, 1.03, 44, 0.09)],
-        "chase": [T("horse_whinny2", 0.11, 1.82, tail=0.12), T("horse_whinny4", 1.34, 3.17), T("horse_squeal", 5.92, 7.48), T("horse_whinny3", 0.40, 1.48, 1.1)],
-        "struggle": [T("horse_squeal", 2.70, 3.44, low=400), T("horse_squeal", 0.80, 2.32, low=400), T("horse_snort2", 6.18, 6.78)],
-        "eat": [M("rabbit_eating", 14.6, 15.2, 0.62), M("rabbit_eating", 12.6, 13.2, 0.62), M("rabbit_eating", 30.0, 30.6, 0.62)],
+        "idle": [T("horse_whinny1", 10.77, 12.38), quiet(T("horse_eating", 0.10, 0.78, low=80), -6), quiet(T("horse_snort2", 4.34, 4.78), -6), quiet(T("horse_eating", 28.68, 29.50, low=80), -6), T("horse_whinny3", 0.40, 1.48)],
+        "run": [quiet(T("horse_gallop", 0.60, 1.57, low=60, tail=0.05), 6), quiet(T("horse_gallop", 1.10, 2.04, low=60, tail=0.05), 6), quiet(T("horse_gallop", 0.60, 2.04, low=60, tail=0.05), 6)],
+        "chase": [T("horse_whinny2", 0.11, 1.82, tail=0.12), T("horse_whinny4", 1.34, 3.17), T("pony_neigh", 0.24, 1.16, 0.88), T("horse_whinny3", 0.40, 1.48, 1.1)],
+        "struggle": [T("horse_agitated", 7.03, 7.72), T("horse_scared", 0.72, 1.88), T("horse_snort2", 6.18, 6.78), T("horse_scared", 6.38, 7.18)],
+        "eat": [M("horse_eating", 13.2, 14.1), M("horse_eating", 18.9, 19.8), M("horse_eating", 21.3, 22.2)],
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.65), M("rabbit_drinking", 14.0, 14.8, 0.65)],
     },
     "Ostrich": {
-        "idle": [quiet(T("ostrich", 0.04, 0.40, tail=0.04), -4), deep("rhea", 0.01, 1.12, low=50, tail=0.05), deep("rhea", 0.01, 1.12, 1.18, low=50, tail=0.05), T("cassowary", 1.52, 1.92, 0.85, low=80)],
+        "idle": [quiet(T("hen", 6.42, 7.83, 0.62, low=80), -4), deep("rhea", 0.01, 1.12, low=50, tail=0.05), deep("rhea", 0.01, 1.12, 1.18, low=50, tail=0.05), quiet(T("hen", 1.26, 1.70, 0.62, low=80), -4)],
         "run": [lambda: hooves(0.28, 4, 1.05, 45, 0.14), lambda: hooves(0.28, 4, 1.13, 46, 0.14), lambda: hooves(0.26, 4, 1.08, 47, 0.13)],
-        "chase": [T("goose_hiss2", 0.40, 1.42, 0.78, low=250, clean=0, tail=0.1), deep("rhea", 0.01, 1.12, 1.4, low=50, tail=0.05), T("ostrich", 0.04, 0.40, tail=0.04), T("cassowary", 0.08, 0.68, 0.9, low=80)],
-        "struggle": [T("goose_hiss1", 0.05, 0.76, 0.75, low=250, clean=0, tail=0.06), lambda: row([0.45], T("ostrich", 0.04, 0.40, 1.05, tail=0.04), T("ostrich", 0.04, 0.40, 0.95, tail=0.04)), T("cassowary", 0.08, 0.68, low=80)],
+        "chase": [T("goose_hiss2", 0.40, 1.42, 0.78, low=250, clean=0, tail=0.1, air=0), deep("rhea", 0.01, 1.12, 1.4, low=50, tail=0.05), T("ostrich", 0.04, 0.40, tail=0.04)],
+        "struggle": [T("goose_hiss1", 0.05, 0.76, 0.75, low=250, clean=0, tail=0.06, air=0), lambda: row([0.45], T("ostrich", 0.04, 0.40, 1.05, tail=0.04), T("ostrich", 0.04, 0.40, 0.95, tail=0.04))],
         "eat": [M("rabbit_eating", 30.0, 30.5, 0.72), M("rabbit_eating", 14.6, 15.1, 0.72), M("rabbit_eating", 12.6, 13.1, 0.72)],
         "drink": [M("rabbit_drinking", 8.0, 8.6, 0.72), M("rabbit_drinking", 20.0, 20.6, 0.72)],
     },
     "Buffalo": {
-        "idle": [quiet(T("buffalo_water", 0.99, 1.25, 0.85, low=80), -4), T("buffalo_milking", 0.74, 1.98, 0.82, low=80), quiet(T("buffalo_water", 0.24, 0.62, low=80), -4), T("cow_france", 0.22, 2.30, 0.7, low=60), T("bison", 5.40, 6.08, low=60), T("bison", 7.33, 8.68, low=60)],
-        "run": [lambda: hooves(0.34, 3, 0.85, 48, 0.1), lambda: hooves(0.34, 3, 0.92, 49, 0.1), lambda: hooves(0.31, 4, 0.88, 50, 0.1)],
-        "chase": [T("bull_bellow", 0.55, 2.68, 0.78, low=80, tail=0.18), T("buffalo_milking", 0.74, 1.98, 0.95, low=80), T("cow_calf", 0.50, 2.28, 0.7, low=80), T("cows_herd", 21.30, 22.47, 0.7, low=80), T("bison", 2.08, 3.64, low=60)],
-        "struggle": [T("cow_calf", 4.56, 5.19, 0.7, low=80), T("bull_bellow", 1.10, 2.68, 0.85, low=80, tail=0.18), T("buffalo_water", 0.24, 0.62, 0.9, low=80), T("bison", 5.40, 6.08, 1.1, low=60), T("bison", 2.08, 3.64, 1.1, low=60)],
-        "eat": [M("rabbit_eating", 12.6, 13.2, 0.55), M("rabbit_eating", 30.0, 30.6, 0.55), M("rabbit_eating", 14.6, 15.2, 0.55)],
+        "idle": [quiet(T("buffalo_water", 0.99, 1.25, 0.85, low=80), -4), T("buffalo_milking", 0.74, 1.98, 0.82, low=80), quiet(T("buffalo_water", 0.24, 0.62, low=80), -4), T("bison", 5.40, 6.08, low=60), T("bison", 7.33, 8.68, low=60)],
+        "run": [quiet(T("bull_running", 0.95, 2.14, 0.8, low=35, tail=0.05, bass=10), 9), quiet(T("bull_running", 2.17, 3.34, 0.8, low=35, tail=0.05, bass=10), 9), quiet(T("bull_running", 3.36, 4.55, 0.8, low=35, tail=0.05, bass=10), 9)],
+        "chase": [T("bison", 2.08, 3.64, low=60), T("buffalo_milking", 0.74, 1.98, 0.95, low=80), T("bison", 0.38, 1.48, low=60), T("bison", 7.33, 8.68, 1.08, low=60)],
+        "struggle": [T("bison", 5.40, 6.08, 1.12, low=60), T("bison", 2.08, 3.64, 1.12, low=60), T("buffalo_water", 0.24, 0.62, 0.9, low=80)],
+        "eat": [M("cow_eating", 3.6, 4.5, 0.85), M("cow_eating", 8.2, 9.1, 0.85), M("cow_eating", 12.3, 13.2, 0.85)],
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.58), M("rabbit_drinking", 20.0, 20.8, 0.58)],
     },
     "TreeFrog": {
@@ -305,9 +309,9 @@ ANIMALS = {
         "drink": [M("rabbit_drinking", 8.0, 8.6, 1.0), M("rabbit_drinking", 14.0, 14.6, 1.0)],
     },
     "Koala": {
-        "idle": [T("koala1", 0.42, 1.66, low=80), T("koala1", 1.88, 3.22, low=80), T("koala1", 3.46, 4.95, low=80), T("koala2", 14.98, 16.08, low=70), T("koala2", 28.28, 29.92, low=70)],
+        "idle": [T("koala1", 0.42, 1.66, low=80, high=2300), T("koala1", 1.88, 3.22, low=80, high=2300), T("koala1", 3.46, 4.95, low=80, high=2300), T("koala2", 14.98, 16.08, low=70), T("koala2", 28.28, 29.92, low=70)],
         "run": [lambda: feet(0.3, 3, 0.09, 0.8, 57, claws=0.1), lambda: feet(0.3, 3, 0.09, 0.87, 58, claws=0.1), lambda: feet(0.27, 4, 0.09, 0.83, 59, claws=0.1)],
-        "chase": [T("koala2", 2.14, 4.10, low=120), T("koala2", 4.10, 6.22, low=120), T("koala1", 5.10, 6.04, 1.1, low=80), T("koala1", 6.10, 7.12, 1.1, low=80)],
+        "chase": [T("koala2", 2.14, 4.10, low=120), T("koala2", 4.10, 6.22, low=120), T("koala1", 5.10, 6.04, 1.1, low=80, high=2300), T("koala1", 6.10, 7.12, 1.1, low=80, high=2300)],
         "struggle": [T("koala2", 2.90, 4.10, 1.1, low=120), T("koala2", 8.30, 8.62, 1.05, low=120), T("koala2", 4.90, 6.22, 1.12, low=120)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.85), M("rabbit_eating", 14.6, 15.2, 0.85), M("rabbit_eating", 30.0, 30.6, 0.85)],
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.85), M("rabbit_drinking", 20.0, 20.7, 0.85)],
