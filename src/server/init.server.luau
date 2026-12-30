@@ -35,7 +35,12 @@ end
 -- Studio), otherwise build it now exactly the same way.
 -------------------------------------------------------------------------------
 local WorldBuilder = require(script.WorldBuilder)
+-- Farmerville and each world have a place of their own (Shared/Config/Places.luau).
+local Places = require(game:GetService("ReplicatedStorage").Shared.Config.Places)
+local atHome = Places.holds(0) -- the market and the farms are in this one
 if WorldBuilder.isBaked() then
+	-- Before anything that takes time: a player who joins meanwhile must find this world's spawn, not the farm's.
+	timed("The worlds of this place", WorldBuilder.keepOwnWorlds)
 	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME) :: Instance
 	print(string.format("[Farmerville] using the baked world (baked %s)", tostring(world:GetAttribute("BakedAt"))))
 	if world:GetAttribute("BakedVersion") ~= WorldBuilder.VERSION then
@@ -59,12 +64,8 @@ else
 	timed("World", function()
 		WorldBuilder.build()
 	end)
+	timed("The worlds of this place", WorldBuilder.keepOwnWorlds)
 end
-
--- Farmerville and each world have a place of their own (Shared/Config/Places.luau).
-local Places = require(game:GetService("ReplicatedStorage").Shared.Config.Places)
-local atHome = Places.holds(0) -- the market and the farms are in this one
-timed("The worlds of this place", WorldBuilder.keepOwnWorlds)
 
 -------------------------------------------------------------------------------
 -- Services

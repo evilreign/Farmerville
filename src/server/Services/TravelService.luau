@@ -119,11 +119,7 @@ local function rootOf(player: any): (Model?, BasePart?)
 end
 
 -- Worlds are thousands of studs apart, so the nearest portal decides.
-function TravelService.worldOf(player: any): number
-	local only = Places.here()
-	if only then
-		return only
-	end
+local function standsIn(player: any): number
 	local _, root = rootOf(player)
 	local best, bestDistance = Worlds.HOME, math.huge
 	if root then
@@ -136,6 +132,10 @@ function TravelService.worldOf(player: any): number
 		end
 	end
 	return best
+end
+
+function TravelService.worldOf(player: any): number
+	return Places.here() or standsIn(player)
 end
 
 local listeners: { (any, number, number) -> () } = {}
@@ -298,6 +298,11 @@ function TravelService.arrive(player: any)
 		if not ok then
 			warn("[Travel] onArrive listener failed: " .. tostring(err))
 		end
+	end
+	-- Who joined while the server was still starting can stand where the farm's spawn was: the
+	-- market's land is in this place too, without the market.
+	if here and rootOf(player) and standsIn(player) ~= here then
+		TravelService.put(player, (TravelService.spots(here) :: Spots).arrival)
 	end
 end
 

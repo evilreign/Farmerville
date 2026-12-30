@@ -14,7 +14,7 @@ them used to be, so the code can be published before the places are ready.
 ## One file
 
 All places are published from the same Studio file, with all worlds in it. When a server starts it
-looks at its place id and takes the other worlds out (`WorldBuilder.keepOwnWorlds`). Their terrain
+looks at its place id and takes the other worlds out (`WorldBuilder.keepOwnWorlds`), with every spawn but its own. Their terrain
 stays on the server; players only get the land near them. In Studio every world is there and nobody
 is teleported. To see a place as its server does, set the number attribute `TestWorld` (0, 1 or 2)
 on Workspace before Play, and remove it before saving. Going from place to place only works in the

@@ -767,7 +767,14 @@ function WorldBuilder.keepOwnWorlds(): number
 	end
 	local here = Places.here()
 	if world and here then
-		-- The spawn went with the village: here it is in front of the world's own portal.
+		-- The spawn went with the village: here it is in front of the world's own portal. Any other
+		-- would bring some players to the farm's empty land, as Roblox picks one by chance. The file
+		-- has one from Studio's template, outside of our world.
+		for _, thing in Workspace:GetDescendants() do
+			if thing:IsA("SpawnLocation") then
+				remove(thing)
+			end
+		end
 		local folder = Build.folder("Spawn", world)
 		local layout = require(Shared.Config:FindFirstChild("World" .. here .. "Layout")) :: any
 		WorldBuilder.buildSpawn(folder, layout.ARRIVAL_CFRAME)
