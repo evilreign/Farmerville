@@ -101,7 +101,8 @@ end
 F.stubs["src/client/UI/Viewport"] = { create = function(parent)
 	return Instance.new("Frame", parent)
 end, cancelGroup = function() end }
-F.stubs["src/client/UI/ItemCard"] = { accentFor = function()
+roblox.implementMethod("TextBox", "ReleaseFocus", function() end)
+F.stubs["src/client/UI/ItemCard"] = { CATEGORY_NAMES = {}, accentFor = function()
 	return roblox.Color3.new()
 end }
 F.stubs["src/client/Util"] = setmetatable({ compact = tostring }, { __index = function()

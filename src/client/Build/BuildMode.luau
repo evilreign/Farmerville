@@ -1733,6 +1733,9 @@ function BuildMode.enter(itemId: string?)
 		end
 		local key = input.KeyCode
 		if key == Enum.KeyCode.Escape then
+			if UserInputService:GetFocusedTextBox() then
+				return -- it only stops the search
+			end
 			if not cancel() then
 				BuildMode.exit()
 			end
