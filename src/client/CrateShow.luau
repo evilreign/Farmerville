@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local CrateInside = require(script.Parent.CrateInside)
 local DecorClips = require(script.Parent.DecorClips)
 local Net = require(script.Parent.Net)
 local PhoneMode = require(script.Parent.PhoneMode)
@@ -469,6 +470,7 @@ local function run(info: Info, me: Mine?, clean: { any })
 		end
 	end
 	table.insert(clean, model)
+	local inside = CrateInside.dress(model)
 
 	-- The front of it all looks at the camera.
 	local base = info.at * CFrame.Angles(0, math.rad(SIDE), 0)
@@ -552,6 +554,7 @@ local function run(info: Info, me: Mine?, clean: { any })
 			play(spot, SoundIds.PosterWheel, 0.45, 0.85, CLUNK)
 		end
 		if due("open", CrateSpin.OPEN) then
+			inside.open()
 			-- White, so that it gives nothing away.
 			sparks(spot, ground + Vector3.new(0, 3.6, 0), Color3.fromRGB(255, 236, 170), 40, 16)
 			play(spot, SoundIds.PosterWheel, 0.8, 1.1, CLUNK)
@@ -663,6 +666,7 @@ local function run(info: Info, me: Mine?, clean: { any })
 					leaveView()
 				end
 			end
+			inside.close()
 			dust(spot, ground + Vector3.new(0, 1, 0), 0.8)
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") and d.Transparency < 1 then
