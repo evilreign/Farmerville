@@ -27,7 +27,7 @@ RoosterRace.LAPS = 3 -- of the oval, as others see it: a race starts and ends at
 RoosterRace.MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
 RoosterRace.DISTANCE = Layout.TRACK_LENGTH * RoosterRace.LAPS
 RoosterRace.ACCEL = 17 -- studs per second squared
-RoosterRace.LANE_SPEED = 5.2 -- lanes per second
+RoosterRace.LANE_EASE = 18 -- how quickly you ease into another lane: over the line between two after 0.1 s, there after 0.3
 RoosterRace.JUMP_TICKS = 19
 RoosterRace.JUMP_CLEAR_FROM = 2 -- in the air enough to clear things from this step of the jump...
 RoosterRace.JUMP_CLEAR_TO = 17 -- ...to this one
@@ -52,6 +52,9 @@ RoosterRace.CORN_SHARE = 0.15 -- all the corn together, however much there is
 RoosterRace.PERFECT_SHARE = 0.1 -- for a last-moment jump over 6 hurdles in 10
 RoosterRace.FINISH_SHARE = 0.05
 RoosterRace.WIN_SHARE = 0.1
+-- What a step leaves of it: e^-EASED, without math.exp, which not every machine rounds the same.
+local EASED = RoosterRace.LANE_EASE * TICK
+local LANE_DECAY = 1 / (1 + EASED + 0.48 * EASED * EASED + 0.235 * EASED * EASED * EASED)
 local STREAK = { 0.4, 0.7, 1 } -- the first clean rows after a tumble
 
 export type Tier = {
@@ -122,6 +125,7 @@ export type Sim = typeof(setmetatable(
 		v: number,
 		lane: number, -- where you are heading, 1 to 3 from the inside
 		lanePos: number, -- where you are
+		laneV: number, -- how fast you go across, lanes per second
 		jump: number, -- steps into a jump, 0 = on the ground
 		boost: number,
 		safe: number,
@@ -294,6 +298,7 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 		v = tier.speed * 0.4,
 		lane = 2,
 		lanePos = 2,
+		laneV = 0,
 		jump = 0,
 		boost = 0,
 		safe = 0,
@@ -324,7 +329,7 @@ function RoosterRace.carryOn(old: Sim, seed: number, tierIndex: number): Sim
 	sim.rolling = true
 	sim.s = math.max(0, old.s - RoosterRace.DISTANCE)
 	sim.v, sim.boost, sim.jump, sim.safe = old.v, old.boost, old.jump, old.safe
-	sim.lane, sim.lanePos = old.lane, old.lanePos
+	sim.lane, sim.lanePos, sim.laneV = old.lane, old.lanePos, old.laneV
 	return sim
 end
 
@@ -402,9 +407,12 @@ function RoosterRace.step(self: Sim, action: number?)
 			table.insert(self.events, { kind = "land" })
 		end
 	end
-	local gap = self.lane - self.lanePos
-	local move = RoosterRace.LANE_SPEED * TICK
-	self.lanePos += math.clamp(gap, -move, move)
+	-- A critically damped spring: it sets off and arrives gently, and a press halfway across
+	-- bends the way you are going instead of breaking it off.
+	local gap = self.lanePos - self.lane
+	local pull = (self.laneV + RoosterRace.LANE_EASE * gap) * TICK
+	self.laneV = (self.laneV - RoosterRace.LANE_EASE * pull) * LANE_DECAY
+	self.lanePos = self.lane + (gap + pull) * LANE_DECAY
 
 	local top = self.tier.speed * (if self.boost > 0 then RoosterRace.BOOST else 1)
 	self.boost = math.max(0, self.boost - 1)

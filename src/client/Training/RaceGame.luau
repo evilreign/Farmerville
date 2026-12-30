@@ -46,6 +46,7 @@ local HOME_STRETCH = 2 / 3 -- the music hurries from this far into the race
 local SHOW_BEHIND = 14
 local JUMP_HEIGHT = 4.6
 local OUTRO = 1.8
+local LEAN, MAX_LEAN = 0.05, 0.5 -- radians for each lane a second they go across, and at most
 local KICKS = { "Train_Hurdle", "Train_Hurdle_R" } -- a jump kicks out to the left or the right
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 -- How many studs of the way each takes up on the ground.
@@ -325,7 +326,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 	local count = Config.COUNTDOWN + 1
 	local behind = 0
 	local over, coast = 0, 0
-	local prevS, prevLane, prevRooster = 0, sim.lanePos, 0
+	local prevS, prevLane, prevLaneV, prevRooster = 0, sim.lanePos, sim.laneV, 0
 	local trail = 0 -- where the rooster still is from the race before, dying away
 	local hurrying = false
 	local fov = session.camera.FieldOfView
@@ -362,7 +363,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		start += LongCourse.LENGTH
 		streamIn(start)
 		knocked, hitLane = {}, {}
-		prevS, prevLane, prevRooster = sim.s, sim.lanePos, 0
+		prevS, prevLane, prevLaneV, prevRooster = sim.s, sim.lanePos, sim.laneV, 0
 		hurrying = false
 		sound.hurry(false)
 		return true
@@ -408,7 +409,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			behind += dt
 			while behind >= Config.TICK and not sim.done do
 				behind -= Config.TICK
-				prevS, prevLane, prevRooster = sim.s, sim.lanePos, sim.rooster
+				prevS, prevLane, prevLaneV, prevRooster = sim.s, sim.lanePos, sim.laneV, sim.rooster
 				link.step()
 				for _, event in table.clone(sim.events) do
 					handle(event)
@@ -443,7 +444,9 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			height = 4 * JUMP_HEIGHT * t * (1 - t)
 		end
 		local spot, real = at(s, Layout.laneOffset(lane)), outside(s, Layout.laneOffset(lane))
-		local lean = (sim.lane - sim.lanePos) * 0.35
+		-- Turned the way they go, as far as they go across.
+		local across = prevLaneV + (sim.laneV - prevLaneV) * a
+		local lean = if sim.done then 0 else math.clamp(across * LEAN, -MAX_LEAN, MAX_LEAN)
 		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0)
 		session:stand(real * pose, if sim.tick > 0 and not sim.done and not lesson.paused then real.LookVector * sim.v else nil)
 		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)

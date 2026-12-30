@@ -39,6 +39,9 @@ once they have ids in `src/shared/Chase/SoundIds.luau`.
 ## Rooster race (speed)
 
 One long run (910 studs, 22 to 35 seconds) against a rooster on the right. A and D (arrows, D-pad, buttons) change lane.
+You ease out of one lane and into the next (`LANE_EASE`), and a second press on the way bends the run without a stop.
+The place across is part of the race the server plays along, so what you see is also what counts for a hit.
+Check: `lune run tests/lane_switch/check.luau`.
 Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
 farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
 one and the game says to go around. From the fourth course on something rolls across the track. Golden pickups are a burst of speed, and so is

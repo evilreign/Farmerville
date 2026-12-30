@@ -98,7 +98,7 @@ local function flawless(seed: number, tier: number): any
 			local steps = (g.s - s) / math.max(sim.v, sim.tier.speed * 1.2) * 30 -- a boost may come between
 			local least, pick = math.huge, 2
 			for lane = 1, 3 do
-				local reach = math.abs(lane - from) - steps * Race.LANE_SPEED / 30 < 0.4
+				local reach = math.abs(lane - from) - steps * 5.2 / 30 < 0.4 -- lanes per second, about
 				local c = (if reach then cost(g, lane, tick + steps) else 100) + math.abs(lane - from) * 0.01
 				if c < least then
 					c += (best(i + 1, lane, g.s, tick + steps, deep - 1))
