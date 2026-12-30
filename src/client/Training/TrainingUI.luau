@@ -13,10 +13,12 @@ local Util = require(script.Parent.Parent.Util)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BullRide = require(Shared:WaitForChild("Training"):WaitForChild("BullRide"))
 local Config = require(Shared:WaitForChild("Training"):WaitForChild("Config"))
+local RoosterRace = require(Shared:WaitForChild("Training"):WaitForChild("RoosterRace"))
 local UIArt = require(Shared:WaitForChild("Config"):WaitForChild("UIArt"))
 
 local CardLayout = require(script.Parent.CardLayout)
 local Faces = require(script.Parent.Faces)
+local Streak = require(script.Parent.Streak)
 
 local TrainingUI = {}
 
@@ -37,7 +39,7 @@ local TEXT = {
 	},
 	speed = {
 		title = "Rooster race",
-		how = "One long run against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. A last-moment jump is a burst of speed.",
+		how = "One long run against the rooster. Change lane with %s. Jump hurdles and mud, run around anything tall, and grab the golden boosts. Jump or dodge at the last moment for a burst of speed. Don't trip, and a hot streak pays extra XP.",
 		start = "Line up",
 		round = "race",
 		keyboard = "A and D",
@@ -52,10 +54,10 @@ local function controlsText(kind: string): string
 	return if last == Enum.UserInputType.Touch then text.touch elseif last == Enum.UserInputType.Gamepad1 then text.gamepad else text.keyboard
 end
 
--- The most a round pays this player: a flawless one, on the bull at the height of a hot streak. Worked out as the server does it
+-- The most a round pays this player: a flawless one at the height of a hot streak. Worked out as the server does it
 -- (TrainingService pay, LevelService.award).
 function TrainingUI.roundXp(kind: Config.Kind, tier: number, boost: number): string
-	local streak = if kind == "strength" then 1 + BullRide.MOST else 1
+	local streak = if kind == "strength" then 1 + BullRide.MOST else RoosterRace.MAX_SHARE
 	local xp = math.floor(Config.fullXp(kind, tier) * boost * streak + 1e-6)
 	return if xp >= 1e5 then Util.compact(xp) else Util.commas(xp) -- short: it stands beside the Upgrade button
 end
@@ -366,6 +368,7 @@ end
 export type RaceBar = {
 	root: Frame,
 	update: (you: number, rooster: number, left: number) -> (), -- shares of the way, and the studs you have left
+	streak: (count: number, bonus: number) -> (), -- things right in a row, and the extra XP they give
 	left: TextButton,
 	right: TextButton,
 	jump: TextButton,
@@ -396,7 +399,7 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 	local gui, root = C.screen("TrainingRace", 40)
 	local bar = C.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(560, 14), BackgroundTransparency = 0.1, BackgroundColor3 = Colors.ink, Parent = root })
 	Theme.corner(bar, 7)
-	Theme.stroke(bar, Colors.white, 3)
+	local edge = Theme.stroke(bar, Colors.white, 3)
 	local leftLabel = big({ Text = "", TextSize = 24, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(500, 30), Parent = bar })
 	C.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 24), BackgroundTransparency = 0, BackgroundColor3 = Colors.white, Parent = bar })
 	local function token(text: string, color: Color3, z: number): Frame
@@ -408,7 +411,12 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 	end
 	local roosterToken = token("🐓", RED, 4)
 	local youToken = token("👟", Colors.sky, 5)
-	local place = big({ TextSize = 26, Position = UDim2.new(0, 0, 0, 30), Size = UDim2.new(1, 0, 0, 34), Parent = bar })
+	-- Between the streak and its extra XP, so a long name makes it smaller.
+	local place = big({ TextScaled = true, Position = UDim2.new(0, 138, 0, 30), Size = UDim2.new(1, -276, 0, 34), Parent = bar })
+	local largest = Instance.new("UITextSizeConstraint")
+	largest.MaxTextSize = 26
+	largest.Parent = place
+	local showStreak = Streak.new(bar, UDim2.new(0, 64, 0, 20), UDim2.new(1, -62, 0, 44), 0.76) -- above NO XP! (LevelBar)
 
 	local touch = UserInputService.TouchEnabled
 	local function pad(text: string, textSize: number, right: boolean): TextButton
@@ -437,6 +445,9 @@ function TrainingUI.raceBar(roosterName: string): RaceBar
 			leftLabel.Text = string.format("%s to go", Util.length(math.max(0, math.ceil(left / 20) * 20)))
 			place.Text = if you >= rooster then "You're ahead!" else roosterName .. " is ahead"
 			place.TextColor3 = if you >= rooster then GREEN else Color3.fromRGB(255, 196, 180)
+		end,
+		streak = function(count, bonus)
+			edge.Color = showStreak(count, RoosterRace.HOT, bonus, RoosterRace.MOST) or Colors.white
 		end,
 		destroy = function()
 			gui:Destroy()

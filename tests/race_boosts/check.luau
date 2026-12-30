@@ -1,9 +1,11 @@
 -- The boosts (corn and the like) in the chicken race, on every course of both worlds.
 --   lune run tests/race_boosts/check.luau
 -- 1. There are plenty of them, and a made-up player who does everything right gets every one.
--- 2. All of them together, with the rest of a flawless race, is all of the race's XP and no more.
+-- 2. All of them together, with the rest of a flawless race, is all of the race's XP and no more, and with
+--    the hot streak it pays a little more than that. On Auto the streak goes on. A tumble ends it.
 -- 3. A flawless race takes about as long as it did with half as many boosts (WAS), so XP a
 --    minute is the same too. Change RoosterRace.BOOST_TICKS when it doesn't.
+-- 4. A close call is getting out of the way at the last moment, and only that.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -126,32 +128,98 @@ local function flawless(seed: number, tier: number): any
 end
 
 for tier in Race.TIERS do
-	local fewest, most, total, got, hits, share, least, ticks, wins = math.huge, 0, 0, 0, 0, 0, 1, 0, 0
+	local fewest, most, total, got, hits, share, least, ticks, wins, paid = math.huge, 0, 0, 0, 0, 0, 1, 0, 0, 0
 	for seed = 1, SEEDS do
 		local sim = flawless(seed, tier)
 		fewest, most = math.min(fewest, sim.cornTotal), math.max(most, sim.cornTotal)
 		total += sim.cornTotal
 		got += sim.corn
 		hits += sim.hits
-		share += sim.share
-		least = math.min(least, sim.share)
+		share += sim.base
+		least = math.min(least, sim.base)
+		paid += sim.share
 		ticks += sim.tick
 		wins += if sim.won then 1 else 0
 	end
 	local seconds = ticks / SEEDS / 30
 	if process.args[1] == "print" then
-		print(string.format("%2d  boosts %.1f (%d to %d), got %.1f%%, tumbles %.2f, share %.4f (least %.3f), %.2f s, won %d", tier,
-			total / SEEDS, fewest, most, 100 * got / total, hits / SEEDS, share / SEEDS, least, seconds, wins))
+		print(string.format("%2d  boosts %.1f (%d to %d), got %.1f%%, tumbles %.2f, share %.4f (least %.3f), paid %.3f, %.2f s, won %d", tier,
+			total / SEEDS, fewest, most, 100 * got / total, hits / SEEDS, share / SEEDS, least, paid / SEEDS, seconds, wins))
 	else
 		local name = "course " .. tier .. ": "
 		check(name .. "plenty of boosts", fewest >= 12 and total / SEEDS > 19, string.format("%.1f, %d to %d", total / SEEDS, fewest, most))
 		check(name .. "every boost can be had", got / total > 0.985, string.format("%.1f%%", 100 * got / total))
 		check(name .. "a flawless race is all of the XP", share / SEEDS > 0.99 and share / SEEDS <= 1, share / SEEDS)
+		check(name .. "and a first one pays about all of it", paid / SEEDS > 0.96 and paid / SEEDS <= 1.05, paid / SEEDS)
 		if WAS[tier] then
 			check(name .. "as long as it was", math.abs(seconds / WAS[tier] - 1) < 0.03, string.format("%.2f seconds, was %.2f", seconds, WAS[tier]))
 		end
 	end
 end
+
+-- The streak ------------------------------------------------------------------
+do
+	local first = flawless(3, 1)
+	local rowsAndCorn = first.rows + first.corn + first.closes
+	check("everything done right counts", first.hits == 0 and first.streak == rowsAndCorn, `{first.streak} of {rowsAndCorn}`)
+	check("the stars don't count the extra", math.abs(first:result().share - first.base) < 1e-9 and first.base <= 1)
+	local on = Race.carryOn(first, 4, 1)
+	check("Auto goes on with it", on.streak == first.streak and on:bonus() == Race.MOST and on.share == 0)
+	while on.hits == 0 and not on.done do
+		on:step() -- runs straight into something
+	end
+	check("a tumble ends it", on.hits == 1 and on.streak <= 1 and on:bonus() <= Race.EXTRA, on.streak)
+	local most = 0
+	for seed = 1, SEEDS do
+		local again = Race.carryOn(first, seed, 1)
+		again.streak = 100
+		again.share = 0
+		for _ = 1, 3000 do
+			again.nextObstacle = #again.obstacles + 1
+			again:step()
+		end
+		most = math.max(most, again.share)
+	end
+	check("never more than the most it says", most <= Race.MAX_SHARE + 1e-9 and Race.MAX_SHARE < 1.1, Race.MAX_SHARE)
+end
+
+-- Close calls -------------------------------------------------------------------
+-- One bale in the middle lane, and a press so many steps before it.
+local function dodge(before: number, kind: string, from: number, way: number): any
+	local sim = Race.new(1, 1)
+	sim.v = sim.tier.speed
+	sim.lane, sim.lanePos = from, from
+	sim.obstacles = { { s = 40, lane = 2, kind = kind, index = 1, row = 1, phase = 0, bridge = false, swings = false } }
+	local plain = Race.new(1, 1)
+	plain.v, plain.obstacles = plain.tier.speed, {}
+	local met = 0
+	while plain.s < 40 do
+		plain:step()
+		met += 1
+	end
+	while sim.s < 41 do
+		sim:step(if sim.tick + 1 == met - before then way else nil)
+	end
+	return sim
+end
+do
+	local tight = {}
+	for before = 0, 30 do
+		local sim = dodge(before, "bale", 2, Race.LEFT)
+		if sim.closes == 1 and sim.hits == 0 and sim.boost > 0 and sim.streak == 2 then
+			table.insert(tight, before)
+		elseif sim.closes > 0 or (sim.hits == 0 and sim.boost > 0) then
+			table.insert(tight, -1)
+		end
+	end
+	local all = table.concat(tight, " ")
+	check("a last-moment dodge is a close call, and speeds you up", #tight >= 6 and tight[1] >= 1 and tight[#tight] == Race.CLOSE_TICKS, all .. " steps before")
+	check("too late is a tumble", dodge(0, "bale", 2, Race.LEFT).hits == 1)
+	check("an early one is only clean", dodge(20, "bale", 2, Race.LEFT).closes == 0 and dodge(20, "bale", 2, Race.LEFT).streak == 1)
+	check("changing lane beside something isn't one", dodge(5, "bale", 3, Race.LEFT).closes == 0 and dodge(5, "bale", 1, Race.RIGHT).closes == 0)
+	check("nor is a hurdle or corn", dodge(5, "hurdle", 2, Race.LEFT).closes == 0 and dodge(5, "corn", 2, Race.LEFT).closes == 0)
+end
+
 if failed > 0 then
 	error(failed .. " checks failed")
 end

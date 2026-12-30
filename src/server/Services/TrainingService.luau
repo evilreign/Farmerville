@@ -33,6 +33,7 @@ local Tutorial = require(Shared:WaitForChild("Config"):WaitForChild("Tutorial"))
 local TrainingShared = Shared:WaitForChild("Training")
 local Config = require(TrainingShared:WaitForChild("Config"))
 local Games = require(TrainingShared:WaitForChild("Games"))
+local RoosterRace = require(TrainingShared:WaitForChild("RoosterRace"))
 
 local AdminList = require(script.Parent.AdminList)
 local LevelService = require(script.Parent.LevelService) :: any
@@ -101,6 +102,7 @@ local function stop(player: Player, busyFor: number)
 		player:SetAttribute("Race", nil)
 		player:SetAttribute("RaceNext", nil)
 		player:SetAttribute("RacePaused", nil)
+		player:SetAttribute("RaceHeat", nil)
 	end
 	local function free()
 		if not rounds[player] then
@@ -128,6 +130,14 @@ end
 -- Tells other players' screens when a race's rooster set off (client Training/RaceWatch).
 local function tellRace(player: Player, round: Round)
 	player:SetAttribute("RaceBegan", workspace:GetServerTimeNow() + round.began + round.late - os.clock())
+end
+
+-- And whether they are on a hot streak, and what it pays extra.
+local function tellHeat(player: Player, sim: any)
+	local heat = if sim.streak >= RoosterRace.HOT then sim:bonus() else nil
+	if player:GetAttribute("RaceHeat") ~= heat then
+		player:SetAttribute("RaceHeat", heat)
+	end
 end
 
 -- The same for everyone who sees a bull being ridden (client Training/BullLook): how fast it goes
@@ -309,6 +319,9 @@ local function advance(player: Player, round: Round, tick: any, inputs: any): bo
 		if not sim.done then
 			tellRide(round) -- a streak or a mistake has changed its speed
 		end
+	end
+	if round.kind == "speed" then
+		tellHeat(player, sim)
 	end
 	return true
 end

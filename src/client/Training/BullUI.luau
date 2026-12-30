@@ -17,13 +17,14 @@ local BullRide = require(Shared.Training.BullRide)
 local Art = require(script.Parent.Parent.UI.Art)
 local C = require(script.Parent.Parent.UI.Components)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Streak = require(script.Parent.Streak)
 local TrainingUI = require(script.Parent.TrainingUI)
 
 local BullUI = {}
 
 local Colors, Fonts = Theme.Colors, Theme.Fonts
 local GREEN, AMBER, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(250, 190, 70), Color3.fromRGB(232, 82, 66)
-local HOT, HOTTEST = Color3.fromRGB(255, 160, 50), Color3.fromRGB(255, 98, 48) -- a hot streak, and one that pays the most
+local HOT = Color3.fromRGB(255, 160, 50) -- the ring of a combo, as the hot streak in Streak.luau
 local SPENT = Color3.fromRGB(120, 116, 112) -- a disc that was missed
 
 local ROPE, RED_FACE, DUST = Color3.fromRGB(233, 200, 140), Color3.fromRGB(210, 58, 40), Color3.fromRGB(214, 184, 140)
@@ -153,20 +154,9 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 
 	-- Left of the steps: how many bucks in a row, with a flame beside it once that is a hot streak.
 	-- It keeps clear of the steps and fits the narrowest phone. Right of them: the extra XP.
-	local function jumpy(label: TextLabel): UIScale
-		local scale = Instance.new("UIScale")
-		scale.Parent = label
-		return scale
-	end
 	local temper = shout({ Name = "Temper", Text = "", TextSize = 28, TextColor3 = HOT, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -40, 0, 72), Visible = false, ZIndex = 20, Parent = root })
 	local besides = steps * 20 + 8
-	local row = C.frame({ Name = "Streak", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, -besides, 1, 7), Size = UDim2.fromOffset(178, 62), Parent = top })
-	local flame = Art.icon(row, UIArt.Ride.Flame, { Name = "Flame", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(23, 30), Size = UDim2.fromOffset(56, 56), Visible = false })
-	local number = shout({ Name = "Count", Text = "0", TextSize = 42, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(112, 21), Size = UDim2.fromOffset(132, 40), ZIndex = 2, Parent = row })
-	local caption = shout({ Name = "Caption", Text = "IN A ROW", TextSize = 17, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(112, 51), Size = UDim2.fromOffset(132, 18), Parent = row })
-	local extra = shout({ Name = "ExtraXp", Text = "", TextSize = 22, TextWrapped = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, besides + 76, 1, 26), Size = UDim2.fromOffset(150, 44), Visible = false, Parent = top })
-	local numberScale, extraScale = jumpy(number), jumpy(extra)
-	local shownStreak = 0
+	local showStreak = Streak.new(top, UDim2.new(0.5, -besides - 89, 1, 7), UDim2.new(0.5, besides + 76, 1, 26))
 
 	-- Everything that falls and what it falls into, right above the level bar.
 	local area = C.frame({ Name = "Loops", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(AREA.X, AREA.Y), Visible = false, Parent = root })
@@ -409,29 +399,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			end
 		end,
 		streak = function(count, bonus)
-			if count == shownStreak then
-				return
-			end
-			shownStreak = count
-			local isHot = count >= BullRide.HOT
-			local color = if bonus >= BullRide.MOST then HOTTEST else HOT
-			number.Text = tostring(count)
-			caption.Text = if isHot then "HOT STREAK" else "IN A ROW"
-			caption.TextColor3 = if isHot then color else Colors.white
-			if flame then
-				flame.Visible = isHot
-			end
-			extra.Visible = bonus > 0
-			extra.Text = string.format("+%d%% XP", math.round(bonus * 100))
-			extra.TextColor3 = if isHot then color else Colors.white
-			edge.Color = if isHot then color else Colors.white
-			-- Both jump with every buck.
-			if count > 0 then
-				for _, scale in { numberScale, extraScale } do
-					scale.Scale = if count == BullRide.HOT then 1.5 else 1.25
-					Theme.tween(scale, 0.2, { Scale = 1 })
-				end
-			end
+			edge.Color = showStreak(count, BullRide.HOT, bonus, BullRide.MOST) or Colors.white
 		end,
 		destroy = function()
 			watching:Disconnect()
