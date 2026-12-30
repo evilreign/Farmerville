@@ -30,6 +30,9 @@ CrateSpin.SLOTS = 8
 CrateSpin.RADIUS = 3.1
 CrateSpin.MIDDLE = 5.1 -- height of the wheel's middle
 CrateSpin.INSIDE = 1.9 -- height at which everything is in the crate
+CrateSpin.MOUTH = 3.3 -- height of the crate's edge
+CrateSpin.DARK = 2.3 -- its black inside hides what is lower (client/CrateInside.luau)
+CrateSpin.DIP = 0.6 -- in the crate things sink this much deeper than the wheel goes, to be under that
 CrateSpin.ITEM = 1.9 -- studs, the longest side of an item
 CrateSpin.FRONT = 1.45 -- how much bigger the one at the top is
 CrateSpin.WON = 4.4 -- studs
@@ -57,7 +60,9 @@ function CrateSpin.slot(offset: number, slots: number, out: number): (number, nu
 	local angle = offset / slots * math.pi * 2
 	local radius = CrateSpin.RADIUS * out
 	local middle = CrateSpin.INSIDE + (CrateSpin.MIDDLE - CrateSpin.INSIDE) * out
-	return math.sin(angle) * radius, middle + math.cos(angle) * radius, math.clamp(1 - math.abs(offset), 0, 1) * out
+	local y = middle + math.cos(angle) * radius
+	y -= math.max(CrateSpin.MOUTH - y, 0) * CrateSpin.DIP
+	return math.sin(angle) * radius, y, math.clamp(1 - math.abs(offset), 0, 1) * out
 end
 
 function CrateSpin.distance(aspect: number, fov: number, wide: number?, tall: number?): number
