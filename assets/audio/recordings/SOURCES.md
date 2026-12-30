@@ -34,7 +34,6 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `wings.mp3` | "Flight of a pigeon" by BigSoundBank: https://bigsoundbank.com/flight-of-a-pigeon-s0476.html (from the npm package `@storytype/sounds-earshot` 1.6.1) | the birds running |
 | `treefrog.mp3` | "Frogs2a (a Pacific tree frog)" by AlanCat: https://freesound.org/people/AlanCat/sounds/381721/ | the frog's calls |
 | `ribbits.mp3` | "Ribbits" by SnowFightStudios: https://freesound.org/people/SnowFightStudios/sounds/643666/ | the frog's calls |
-| `frog_croaks.mp3` | "frog" by stomachache: https://freesound.org/people/stomachache/sounds/53259/ | the frog's calls |
 | `toad.mp3` | "Common toad (Bufo bufo)" by Breviceps: https://freesound.org/people/Breviceps/sounds/462863/ | the frog on the rope |
 | `mallard.mp3` | "Mallard Duck Quack Flying Away" by WavJunction.com: https://freesound.org/people/WavJunction.com/sounds/456770/ | the duck in a chase |
 | `hen_squawk.mp3` | "Chicken squawk" by Zajjman: https://freesound.org/people/Zajjman/sounds/349177/ | the chicken in a chase |

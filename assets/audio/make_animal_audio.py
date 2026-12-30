@@ -129,7 +129,7 @@ def C(i, pitch=1.0):
 
 ANIMALS = {
     "Frog": {
-        "idle": [T("ribbits", 0.76, 1.33, low=80), T("ribbits", 3.94, 4.55, low=80), T("ribbits", 6.87, 7.45, low=80), R(0), lambda: row([0.42], R(1), R(2)), T("frog_croaks", 1.90, 2.45)],
+        "idle": [T("ribbits", 0.76, 1.33, low=80), T("ribbits", 3.94, 4.55, low=80), T("ribbits", 6.87, 7.45, low=80), R(0), lambda: row([0.42], R(1), R(2))],
         "run": [lambda: feet(0.5, 2, 0.10, 0.85, 1, hop=0.05), lambda: feet(0.5, 2, 0.09, 0.95, 2, hop=0.05), lambda: feet(0.48, 2, 0.11, 0.8, 3, hop=0.05)],
         "chase": [lambda: row([0.27], R(0, 1.12), R(1, 1.12), R(2, 1.15)), lambda: row([0.25], R(3, 1.15), R(4, 1.18)), lambda: row([0.24, 0.3], R(5, 1.15), R(2, 1.12), R(0, 1.18), R(4, 1.15))],
         "struggle": [lambda: row([0.2, 0.26], C(1), C(2), C(3)), lambda: row([0.18], C(4, 1.05), C(1, 1.08)), lambda: row([0.21, 0.17], C(2), C(4), C(0), C(1, 1.06))],
