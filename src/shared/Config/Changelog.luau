@@ -5,7 +5,7 @@
 --            for them once. No new entry: no pop-up, for a version with only small fixes.
 --   date     the day it is published
 --   title    the biggest change, in a few words
---   lines    two to five big changes (up to ten when it also holds a skipped version), one short
+--   lines    two to ten changes, the biggest on top, one short
 --            sentence each, in words for players. Only what they can see: nothing for admins, and
 --            nothing from a world that is still closed.
 -- A version that was never published has no entry: what was in it goes with the next one.
@@ -18,6 +18,20 @@ local Changelog = {}
 Changelog.SHOWN = 10
 
 Changelog.LIST = {
+	{
+		version = 117,
+		date = "Dec 30",
+		title = "Saddle up!",
+		lines = {
+			"Ride with a saddle and leather reins, shaped to each animal.",
+			"The Stegosaurus and Spinosaurus carry you in a seat on stilts!",
+			"Bigger animals fit more passengers. Very small ones can't be ridden.",
+			"Frogs, ducks, chickens, rabbits and turkeys have their own sounds.",
+			"Wild animals keep off the trails, and yours cross your paths less.",
+			"Get closer to a wild animal to start a chase.",
+			"Every world has its own servers now, so there is less to load.",
+		},
+	},
 	{
 		version = 115,
 		date = "Dec 29",
