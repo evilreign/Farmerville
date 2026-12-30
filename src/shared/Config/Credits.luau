@@ -22,7 +22,11 @@ Credits.LICENSES = {
 	["CC BY 3.0"] = "Creative Commons Attribution 3.0 (CC BY 3.0)",
 }
 
-Credits.LIST = {} :: { Credit }
+Credits.LIST = {
+	{ use = "Koala", title = "Grunting koala", author = "Cobi Calyx", source = "iNaturalist observation 252689328", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Koala", author = "Scott Warner", source = "iNaturalist observation 196230531", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Koala", author = "Ben Fisher", source = "iNaturalist observation 254893210", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+} :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.
 function Credits.words(credit: Credit): (string, { string })
