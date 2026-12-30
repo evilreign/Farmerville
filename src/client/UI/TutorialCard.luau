@@ -45,7 +45,6 @@ local pressed: () -> () = function() end
 local closed: () -> () = function() end
 local picked: (id: string) -> () = function() end
 local limit: number? = nil
-local hasRow = false -- of animals or choices
 local said = "" -- the last thing to do, without its numbers: those count down
 
 local drawn: string? = nil -- the picture that is on it
@@ -155,14 +154,11 @@ end
 
 local function arrange(c: Card)
 	local size = c.gui.AbsoluteSize / C.currentScale
-	-- With a row of pictures it reaches down to Rebirth and Shop on a phone held upright: beside them, then.
-	local right = if hasRow then math.min(limit or math.huge, size.X - DockLayout.RIGHT_CLEAR) else limit
-	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT, right)
+	local place = DockLayout.note(isTouch(), size.X, size.Y, LevelBars.HEIGHT, limit, DockLayout.under)
 	c.note.Position = UDim2.fromOffset(place.middle, place.top)
 	c.note.Size = UDim2.fromOffset(place.width, 0)
 	c.tag.Visible = not c.close.Visible or place.width >= TAG_WIDTH
-	-- Lower down, on a phone held upright, there is room for messages above it.
-	Notifications.setTop(if place.top < 100 then place.top + c.note.AbsoluteSize.Y / C.currentScale / c.scale.Scale + GAP else nil)
+	Notifications.setTop(place.top + c.note.AbsoluteSize.Y / C.currentScale / c.scale.Scale + GAP)
 end
 
 function TutorialCard.show(note: Note)
@@ -173,7 +169,6 @@ function TutorialCard.show(note: Note)
 	closed = note.onClose or function() end
 	limit = note.right
 	picked = note.onPick or function() end
-	hasRow = note.animals ~= nil or note.choices ~= nil
 	c.close.Visible = note.onClose ~= nil
 	c.step.Size = UDim2.new(1, if note.onClose then -CLOSE - 4 else 0, 1, 0)
 	c.gui.Enabled = true

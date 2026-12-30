@@ -127,7 +127,7 @@ function LevelBar.new(kind: Config.Kind, stage: Stage?): LevelBar
 		local middle = width / 2
 		if height < LOW and width > height then
 			nagFull = math.min(nagFull, 0.85)
-			local sign = width - DockLayout.RIGHT_CLEAR - DockLayout.SIGN_WIDTH * DockLayout.rebirthSignScale(width, height) * 1.1
+			local sign = width - DockLayout.EDGE - DockLayout.SIGN_WIDTH * DockLayout.rebirthSignScale(width, height) * 1.1
 			middle = math.min(middle, sign - 8 - NAG.X / 2 * nagFull)
 		end
 		nag.Position = UDim2.fromOffset(middle, 128)

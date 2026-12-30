@@ -260,7 +260,7 @@ for _, s in SCREENS do
 	local w, h = x / ui, (y - s[4]) / ui
 	local scale = Dock.rebirthSignScale(w, h)
 	local wide, tall = Dock.SIGN_WIDTH * scale, Dock.SIGN_HEIGHT * scale
-	local left, top = w - Dock.RIGHT_CLEAR - wide, Dock.right(s[5], w, h, ui).rebirth - tall / 2
+	local left, top = w - Dock.EDGE - wide, h * Dock.SIGN_AT - tall / 2
 	local areaScale = math.clamp(h / 760, 0.93, 1.2) -- the bull's discs: BullUI
 	local discs = w / 2 + (1.5 * 132 + 48) * areaScale
 	local discsTop = h - (if w >= 1100 then 48 else 140) - 380 * areaScale

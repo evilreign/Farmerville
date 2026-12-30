@@ -149,7 +149,9 @@ local services = {
 		return serverTime
 	end },
 	UserInputService = input,
-	GuiService = { TouchControlsEnabled = true },
+	GuiService = { TouchControlsEnabled = true, GetPropertyChangedSignal = function(_, name)
+		return signal("gui/." .. name)
+	end },
 	Lighting = Instance.new("Folder"),
 	RunService = { Heartbeat = signal("Heartbeat"), RenderStepped = signal("RenderStepped") },
 	ContextActionService = { BindActionAtPriority = function(_, name, f)
@@ -175,7 +177,7 @@ local services = {
 			for k, v in props do
 				(inst :: any)[k] = v
 			end
-		end }
+		end, Cancel = function() end }
 	end },
 }
 
@@ -1699,7 +1701,7 @@ do
 	State.current.levels = { speed = level, strength = level }
 	State.current.rebirth = { count = 2, ready = false }
 	State.current.isStudio = false
-	for name, screen in { hud = PC, hud_phone = PHONE, hud_small_phone = SMALL, hud_upright_phone = UPRIGHT } do
+	for name, screen in { hud = PC, hud_phone = PHONE, hud_small_phone = SMALL, hud_upright_phone = UPRIGHT, hud_console = { 1920, 1080, 58, false } } do
 		on(screen)
 		local old = playerGui:FindFirstChild("FV_Hud")
 		if old then
@@ -1709,7 +1711,8 @@ do
 		loaded["src/client/UI/Hud"] = nil
 		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
 		handlers.Heartbeat = nil
-		load("src/client/UI/Hud").init({ onNews = function()
+		local Hud = load("src/client/UI/Hud")
+		Hud.init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
 			opened += 10
@@ -1724,11 +1727,66 @@ do
 		fire(find(playerGui.FV_Hud, "Settings"), "Activated")
 		check(name .. ": and Settings the settings", opened == 111)
 		local button = find(playerGui.FV_Hud, "Emotes")
-		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == (screen == PC) and not find(button, "PadHint").Visible)
+		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == not screen[4] and not find(button, "PadHint").Visible)
 		lastInput = Enum.UserInputType.Gamepad1
 		send("input/LastInputTypeChanged", lastInput)
 		check(name .. ": or the gamepad's button", find(button, "PadHint").Visible and not (button:FindFirstChild("KeyHint") and button.KeyHint.Visible))
+		Hud.setRebirthAlert(true)
 		look(name .. "_gamepad", screen, { "FV_Hud" })
+		Hud.setRebirthAlert(false)
+		do
+			local Dock = load("src/client/UI/DockLayout")
+			local row, gui = find(playerGui.FV_Hud, "TopButtons"), services.GuiService
+			local around = { free = true, busy = false, window = nil :: any, closed = 0 }
+			handlers["gui/.SelectedObject"], handlers["input/InputBegan"] = nil, nil
+			Hud.start({ isFree = function()
+				return around.free
+			end, isBusy = function()
+				return around.busy
+			end, window = function()
+				return around.window
+			end, closeWindow = function()
+				around.closed += 1
+				around.window = nil
+			end })
+			local function choose(object: any)
+				gui.SelectedObject = object
+				send("gui/.SelectedObject")
+			end
+			local function right()
+				send("input/InputBegan", { KeyCode = Enum.KeyCode.DPadRight }, false)
+				send("gui/.SelectedObject")
+			end
+			choose(nil)
+			around.free = false
+			right()
+			check(name .. ": D-pad right does nothing while something else needs it", gui.SelectedObject == nil and bound.FV_HudBack == nil)
+			around.free = true
+			right()
+			check(name .. ": else it goes to the first button at the top", gui.SelectedObject == find(row, "Rebirth") and bound.FV_HudBack ~= nil)
+			bound.FV_HudBack(nil, Enum.UserInputState.Begin)
+			send("gui/.SelectedObject")
+			check(name .. ": B goes back to walking", gui.SelectedObject == nil and bound.FV_HudBack == nil and around.closed == 0)
+			right()
+			around.window = Instance.new("Frame")
+			choose(Instance.new("TextButton"))
+			check(name .. ": B also works in the window it opened", bound.FV_HudBack ~= nil)
+			bound.FV_HudBack(nil, Enum.UserInputState.Begin)
+			send("gui/.SelectedObject")
+			check(name .. ": and closes that", around.closed == 1 and gui.SelectedObject == nil and bound.FV_HudBack == nil)
+			right()
+			local under = Dock.under
+			around.busy = true
+			send("Heartbeat", 1)
+			check(name .. ": a minigame has the top to itself", under > 0 and not row.Visible and Dock.under == 0 and gui.SelectedObject == nil)
+			around.busy = false
+			send("Heartbeat", 1)
+			send("gui/.SelectedObject")
+			check(name .. ": and then the row is back", row.Visible and Dock.under == under)
+			Hud.setBuildActive(true)
+			check(name .. ": building hides it on a touch screen only", row.Visible == not screen[4])
+			Hud.setBuildActive(false)
+		end
 		lastInput = Enum.UserInputType.MouseMovement
 		send("input/LastInputTypeChanged", lastInput)
 		-- The morning bonus: a sign in the corner for a minute, and its words on pointing or a tap.
