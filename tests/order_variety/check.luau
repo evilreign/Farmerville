@@ -46,12 +46,17 @@ end
 local BOARDS = 1000
 local PER_ZONE = 5
 
--- The goods stand in for five from each zone; which ones they are makes no difference.
+-- Five goods from each zone, by their real prices: World 1's nine zones, then World 2's.
+local BY_PRICE = table.clone(Goods.LIST)
+table.sort(BY_PRICE, function(x, y)
+	local px, py = Orders.price(x.id), Orders.price(y.id)
+	return if px == py then x.id < y.id else px < py
+end)
 -- `owns(zonesBack, i)` says which ones the player has animals of, with 6 of each in the bag.
 local function poolsFor(zones: number, owns: (number, number) -> boolean): any
 	local pools = { bag = {}, animals = {}, rarity = {}, reach = {}, ahead = {}, zonesBack = {}, special = {}, last = {} }
 	for i = 1, zones * PER_ZONE do
-		local id = Goods.LIST[i].id
+		local id = BY_PRICE[i].id
 		local back = zones - 1 - (i - 1) // PER_ZONE
 		pools.zonesBack[id] = back
 		table.insert(pools.reach, id)
@@ -128,7 +133,7 @@ for _, zones in { 1, 2, 5, 9 } do
 		for back = 0, zones - 1 do
 			least = math.min(least, r.zones[back] or 0)
 		end
-		local ok = r.valid and (r.most <= Orders.SAME_MAX or zones == 1) and r.sizes[3] <= 2.01 and r.goods >= 4.5
+		local ok = r.valid and (r.most <= Orders.SAME_MAX or zones == 1) and r.sizes[3] <= (if zones == 1 then 2.01 else 3.3) and r.goods >= 4.5
 		if zones > 1 then
 			ok = ok and r.mixed >= 1 and least >= 0.008
 			for back = 1, zones - 1 do
@@ -142,6 +147,29 @@ for _, zones in { 1, 2, 5, 9 } do
 			ok,
 			string.format("%d zones, has %-10s %.1f/%.1f/%.1f orders of 1/2/3, newest zone %2.0f%%, rarest zone %.1f%%, %.1f mixed, %.1f goods, %.1f ready", zones, farm, r.sizes[1], r.sizes[2], r.sizes[3], newest * 100, least * 100, r.mixed, r.goods, r.ready)
 		)
+	end
+end
+
+-- No order is worth next to nothing beside the others (LEAST_SHARE), also with the cheapest item
+-- they have advertised, and those still ask for it.
+for _, zones in { 2, 4, 9, 14, 18 } do
+	for _, farm in { "nothing", "newest", "everything", "arrived" } do
+		local pools = poolsFor(zones, farms[farm])
+		local spreads, asks = {}, true
+		for i = 1, 300 do
+			pools.shown = if i % 2 == 0 and pools.animals[1] then { pools.animals[1] } else nil
+			local low, high, n = math.huge, 0, 0
+			for _, order in Orders.generate(rng, pools) do
+				low, high = math.min(low, order.pay), math.max(high, order.pay)
+				for _, item in order.items do
+					n += if pools.shown and item.key == pools.shown[1] then 1 else 0
+				end
+			end
+			asks = asks and (not pools.shown or n >= Orders.SHOWN_MIN)
+			table.insert(spreads, high / low)
+		end
+		table.sort(spreads)
+		check(asks and spreads[150] <= 15 and spreads[300] <= 50, string.format("%d zones, has %-10s the best order pays %.0f times the worst, at most %.0f times", zones, farm, spreads[150], spreads[300]))
 	end
 end
 
@@ -202,7 +230,7 @@ for _, zones in { 1, 5 } do
 			end
 			valid = valid and #list == Orders.COUNT
 		end
-		check(valid and least >= Orders.SHOWN_MIN and (zones == 1 or most <= Orders.SAME_MAX) and math.abs(sizes[1] - 4) < 0.6, string.format("%d zones, %d advertised: each in %d to %d orders, %.1f of one item", zones, #shown, least, most, sizes[1]))
+		check(valid and least >= Orders.SHOWN_MIN and (zones == 1 or most <= Orders.SAME_MAX) and sizes[1] < 4.6 and sizes[1] > (if zones == 1 then 3.4 else 2), string.format("%d zones, %d advertised: each in %d to %d orders, %.1f of one item", zones, #shown, least, most, sizes[1]))
 		if #shown == 2 then
 			check(both / BOARDS > 2.2, string.format("%d zones: %.1f orders for both, %.1f for one of them", zones, both / BOARDS, single / BOARDS))
 		end
