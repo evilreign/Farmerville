@@ -3,6 +3,7 @@
 --   Notifications.init()
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
 --   Notifications.setTop(top?)   starts them lower while something else is up there; nil: back
+--   Notifications.setBase(top?)  the same for the buttons at the top of the screen, which are nearly always there (the HUD)
 --   Notifications.pin(message, kind) -> { setText, remove }   one that stays, above the others
 --   Notifications.place(frame)   puts a frame of your own there; its LayoutOrder says where
 local LoadingScreen = require(game:GetService("ReplicatedStorage").Shared.LoadingScreen)
@@ -17,7 +18,8 @@ local counter = 0
 local recent: { [string]: number } = {}
 local MAX_TOASTS = 5
 local TOP = 14
-local top = TOP
+local base = TOP
+local lower: number? = nil -- setTop
 
 -- Seconds each kind stays up.
 local KINDS = { info = 3.5, success = 3.2, error = 4.5 }
@@ -30,7 +32,7 @@ function Notifications.init()
 	local holder = C.frame({
 		Name = "Toasts",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, top),
+		Position = UDim2.new(0.5, 0, 0, lower or base),
 		Size = UDim2.new(0, 520, 0.6, 0),
 		Parent = root,
 	})
@@ -38,11 +40,20 @@ function Notifications.init()
 	container = holder
 end
 
-function Notifications.setTop(to: number?)
-	top = to or TOP
+local function stand()
 	if container then
-		container.Position = UDim2.new(0.5, 0, 0, top)
+		container.Position = UDim2.new(0.5, 0, 0, lower or base)
 	end
+end
+
+function Notifications.setTop(to: number?)
+	lower = to
+	stand()
+end
+
+function Notifications.setBase(to: number?)
+	base = to or TOP
+	stand()
 end
 
 local function dismiss(toast: Frame)
