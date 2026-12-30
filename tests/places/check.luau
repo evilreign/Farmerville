@@ -259,6 +259,21 @@ check("goes on in the same private server", private.last ~= nil and w1.last == n
 travel(private, private.last, 0)
 check("and back", farm.last ~= nil and farm.last.UserId == 1)
 
+print("-- a server that was still starting when they came")
+fresh()
+farm, w1, w2 = newServer(0), newServer(1), newServer(2)
+for id, server in { w1, w2 } do
+	local gil = farm.join(10 + id)
+	wait(5)
+	seasoned(farm, gil)
+	dataOf(farm, gil).unlocks.world2 = true
+	travel(farm, gil, id)
+	-- A character here stands at the farm's old spawn first, as one that was there before the spawn moved.
+	local spot = server.run("src/shared/Config/World" .. id .. "Layout").ARRIVAL_CFRAME.Position
+	local where = server.last and server.last.Character.root.Position
+	check("at World " .. id .. "'s portal, not where the market was", where and (where - spot).Magnitude < 8, where)
+end
+
 print("-- worlds without a place of their own")
 fresh()
 farm = newServer(0, { split = false })

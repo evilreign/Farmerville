@@ -18,7 +18,7 @@ local Frames = setmetatable({ lookAt = function(at: any, to: any): any
 	return CFrame.new(at) * CFrame.Angles(0, math.atan2(-way.X, -way.Z), 0)
 end }, { __index = CFrame })
 
-local function server(placeId: number, split: boolean): (any, any)
+local function server(placeId: number, split: boolean): (any, any, any)
 	local workspace = Instance.new("Folder")
 	local loaded: { [string]: any } = {}
 	local run
@@ -62,6 +62,9 @@ local function server(placeId: number, split: boolean): (any, any)
 		local folder = Instance.new("Folder")
 		folder.Name, folder.Parent = name, world
 	end
+	-- What Studio's template left in the file, outside of the world.
+	local loose = Instance.new("SpawnLocation")
+	loose.Parent = workspace
 	local function put(name: string, at: any)
 		local model = Instance.new("Model")
 		local part = Instance.new("Part")
@@ -77,7 +80,7 @@ local function server(placeId: number, split: boolean): (any, any)
 		put("Last" .. id, layout.SELLERS[#layout.SELLERS].cframe)
 	end
 	run("src/server/WorldBuilder").keepOwnWorlds()
-	return world, run
+	return world, run, workspace
 end
 local function names(folder: any): string
 	local list = {}
@@ -99,13 +102,18 @@ check("a place nobody knows keeps everything", names(world) == ALL)
 world = server(80522668374362, true)
 check("the farm's place", names(world) == "Market Nature Portal Spawn TradingPost Training Village" and names(world.Portal) == "P0", names(world) .. " / " .. names(world.Portal))
 for id, placeId in { 111, 222 } do
-	local run
-	world, run = server(placeId, true)
+	local run, workspace
+	world, run, workspace = server(placeId, true)
 	check("World " .. id .. "'s place", names(world) == "Portal Spawn World" .. id, names(world))
 	check("  with its own portal and all its sellers", names(world.Portal) == string.format("First%d Last%d P%d", id, id, id), names(world.Portal))
 	local spawn = world.Spawn:FindFirstChildWhichIsA("SpawnLocation", true)
 	local at = run("src/shared/Config/World" .. id .. "Layout").ARRIVAL_CFRAME.Position
 	check("  and the spawn where the portal brings you", spawn ~= nil and (spawn.CFrame.Position - at).Magnitude < 1, spawn and tostring(spawn.CFrame.Position - at))
+	local spawns = 0
+	for _, thing in workspace:GetDescendants() do
+		spawns += if thing:IsA("SpawnLocation") then 1 else 0
+	end
+	check("  and no other spawn", spawns == 1, spawns)
 end
 if failed > 0 then
 	error(failed .. " failed")
