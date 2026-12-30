@@ -39,7 +39,6 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `hen_squawk.mp3` | "Chicken squawk" by Zajjman: https://freesound.org/people/Zajjman/sounds/349177/ | the chicken in a chase |
 | `scurry.mp3` | "Small Animal Scurrying Through Leaves" by Yin_Yang_Jake007: https://freesound.org/people/Yin_Yang_Jake007/sounds/415203/ | all running |
 | `pigeon_feet.mp3` | "pigeon footsteps on parquet floor" by 5ro4: https://freesound.org/people/5ro4/sounds/611105/ | the birds running |
-| `sheep_farm.mp3` | "Sheep #5" and "Sheep #1" by BigSoundBank: https://bigsoundbank.com/sheep-5-s2347.html and https://bigsoundbank.com/sheep-1-s2343.html (from the npm package `@storytype/sounds-earshot` 1.6.1) | the sheep |
 | `sheep_shetland.mp3` | "Ewe Shetland Sheep Baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/692900/ | the sheep |
 | `sheep_norway.mp3` | "Sheep baaing 5" by michaelperfect: https://freesound.org/people/michaelperfect/sounds/710300/ | the sheep |
 | `sheep_dairy.mp3` | "Ewe baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/677221/ | the sheep |
@@ -54,11 +53,15 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `pig_angry.mp3` | "Angry Pig Oinking" by Jofae: https://freesound.org/people/Jofae/sounds/352698/ | the pig |
 | `pig_squeal.mp3` | "Pig in slop squealing" by mrmunk: https://freesound.org/people/mrmunk/sounds/344972/ | the pig |
 | `pig_fair.mp3` | "Pig Squealing" by TheAcidRomance: https://freesound.org/people/TheAcidRomance/sounds/260640/ | the pig |
-| `alpaca_hum.mp3` | "Alpacca makes a noise whilst scratching his throat" by mayanespirit: https://freesound.org/people/mayanespirit/sounds/201983/ | the llama |
+| `piglet.mp3` | "Piglet_Squeal_01" by wwstudioswastaken: https://freesound.org/people/wwstudioswastaken/sounds/618483/ | the pig in a chase |
+| `pigs_bad_time.mp3` | "Pigs Squealing", from 44 s, by Veridiansunrise: https://freesound.org/people/Veridiansunrise/sounds/376467/ | the pig in a chase |
 | `alpaca_farm.mp3` | "Alpaca noises" by gtg777: https://freesound.org/people/gtg777/sounds/623809/ | the llama |
+| `alpaca_moan.mp3` | "Camelids - Alpaca; High Moan, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/868310/ | the llama |
+| `camel.mp3` | "Camel" by annakstedt: https://freesound.org/people/annakstedt/sounds/709306/ | the llama, higher |
 | `donkey1.mp3` | "Donkey braying loud with distant village atmosphere" by felix.blume: https://freesound.org/people/felix.blume/sounds/705300/ | the donkey |
 | `donkey2.mp3` | "Donkeys - Squeaky High-Pitched Bray" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/859477/ | the donkey |
 | `donkey3.mp3` | "S02-01 Donkey braying" by craigsmith: https://freesound.org/people/craigsmith/sounds/675411/ | the donkey |
 | `donkey4.mp3` | "Esel" by videokunst13: https://freesound.org/people/videokunst13/sounds/388181/ | the donkey |
 | `donkey_breath.mp3` | "ezel gesnuif" by eliasheuninck: https://freesound.org/people/eliasheuninck/sounds/25518/ | the donkey |
+| `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |

@@ -137,6 +137,14 @@ def M(*a, **k):
     return lambda: cut(*a, tail=0.5, **k)
 
 
+def quiet(make, db=-9):
+    """Breathing and the like: softer than the animal's calls."""
+    def made():
+        return make()
+    made.db = db
+    return made
+
+
 # One close Pacific tree frog, the "ribbit" of films; and the cries of toads that are picked up.
 def R(i, pitch=1.0):
     at = (13.20, 15.99, 18.23, 24.68, 28.28, 30.54)[i]
@@ -191,10 +199,10 @@ ANIMALS = {
     },
     # Zone 2
     "Sheep": {
-        "idle": [T("sheep_farm", 0.02, 0.63, tail=0.1), T("sheep_bleat", 22.98, 24.01, 0.93), T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_dairy", 0.02, 1.20, tail=0.12)],
+        "idle": [T("sheep_bleat", 22.98, 24.01, 0.93), T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_dairy", 0.02, 1.20, tail=0.12)],
         "run": [lambda: hooves(0.27, 4, 1.35, 21), lambda: hooves(0.27, 4, 1.45, 22), lambda: hooves(0.25, 4, 1.4, 23)],
         "chase": [T("sheep_bleat", 6.72, 7.72), T("sheep_bleat", 22.98, 24.01), T("sheep_shetland", 0.22, 1.66, 1.08), T("sheep_dairy", 0.02, 1.20, 1.12, tail=0.12)],
-        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12), T("sheep_farm", 0.02, 0.63, 1.15, tail=0.1)],
+        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.8), M("rabbit_eating", 14.6, 15.2, 0.8), M("rabbit_eating", 30.0, 30.6, 0.8)],
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.8), M("rabbit_drinking", 20.0, 20.7, 0.8)],
     },
@@ -209,24 +217,24 @@ ANIMALS = {
     "Pig": {
         "idle": [T("pig1", 0.07, 0.78, low=90), T("pig2", 0.05, 0.66, low=90), T("pig3", 0.05, 0.27, low=90, tail=0.1), T("pig_angry", 3.39, 3.73, low=90), T("pig_angry", 4.82, 5.25, low=90)],
         "run": [lambda: hooves(0.24, 4, 1.25, 27), lambda: hooves(0.24, 4, 1.35, 28), lambda: hooves(0.22, 5, 1.3, 29)],
-        "chase": [T("pig_squeal", 3.12, 4.36, tail=0.15), T("pig_squeal", 4.52, 5.58, tail=0.12), T("pig_angry", 1.58, 1.97, low=90), T("pig_squeal", 6.22, 7.03, tail=0.14)],
-        "struggle": [T("pig_squeal", 5.70, 6.09, tail=0.12), T("pig_angry", 2.31, 3.18, low=90), T("pig_fair", 0.13, 2.35)],
+        "chase": [T("pig_fair", 11.18, 12.20, tail=0.15), T("piglet", 0.01, 1.28, tail=0.15), T("pig_angry", 1.58, 1.97, low=90), T("pigs_bad_time", 2.84, 3.60)],
+        "struggle": [T("pig_fair", 17.77, 18.42), T("pig_angry", 2.31, 3.18, low=90), T("pig_fair", 0.13, 2.35)],
         "eat": [M("pig_squeal", 0.92, 1.15, low=90), M("pig_squeal", 2.05, 2.3, low=90), M("rabbit_eating", 12.6, 13.2, 0.7)],
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.72), M("rabbit_drinking", 20.0, 20.7, 0.72)],
     },
     "Llama": {
-        "idle": [T("alpaca_hum", 5.82, 6.40, high=3200, clean=20), T("alpaca_hum", 8.05, 8.71, high=3200, clean=20), T("alpaca_hum", 2.55, 3.03, high=3200, clean=20), T("alpaca_farm", 0.24, 0.50, low=250, clean=20)],
+        "idle": [T("alpaca_moan", 0.02, 0.42, tail=0.13), T("alpaca_moan", 0.02, 0.42, 0.86, tail=0.13), T("camel", 1.70, 3.56, 1.35, low=200, clean=20), T("camel", 10.70, 11.26, 1.35, low=200, clean=20, tail=0.35)],
         "run": [lambda: hooves(0.32, 3, 1.1, 30, 0.09), lambda: hooves(0.32, 3, 1.18, 31, 0.09), lambda: hooves(0.3, 4, 1.12, 32, 0.09)],
-        "chase": [T("alpaca_farm", 1.61, 2.47, low=250, clean=20), T("alpaca_farm", 4.28, 4.57, low=250, clean=20), T("alpaca_farm", 6.50, 6.80, 1.05, low=250, clean=20)],
+        "chase": [T("alpaca_farm", 1.61, 2.47, low=250, clean=20), T("alpaca_farm", 4.28, 4.57, low=250, clean=20), T("alpaca_farm", 13.68, 14.12, low=250, clean=20)],
         "struggle": [T("alpaca_farm", 5.44, 5.90, low=250, clean=20), T("alpaca_farm", 1.61, 2.47, 1.12, low=250, clean=20), T("alpaca_farm", 0.24, 0.50, 1.15, low=250, clean=20)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.7), M("rabbit_eating", 30.0, 30.6, 0.7), M("rabbit_eating", 14.6, 15.2, 0.72)],
         "drink": [M("rabbit_drinking", 8.0, 8.7, 0.72), M("rabbit_drinking", 14.0, 14.7, 0.72)],
     },
     "Donkey": {
-        "idle": [T("donkey1", 0.10, 1.42), T("donkey_breath", 2.55, 3.10, low=400), T("donkey_breath", 6.52, 7.88, low=400), T("donkey4", 0.52, 1.46, tail=0.12), T("donkey1", 5.52, 7.22)],
+        "idle": [T("donkey1", 0.10, 1.42), quiet(T("donkey_breath", 2.55, 3.10, low=400)), quiet(T("donkey_breath", 6.52, 7.88, low=400)), T("donkey4", 0.52, 1.46, tail=0.12), T("donkey1", 5.52, 7.22)],
         "run": [lambda: hooves(0.33, 3, 0.95, 33, 0.09), lambda: hooves(0.33, 3, 1.02, 34, 0.09), lambda: hooves(0.3, 4, 0.98, 35, 0.09)],
         "chase": [T("donkey2", 0.33, 1.45, tail=0.1), T("donkey2", 4.15, 5.00, tail=0.1), T("donkey2", 5.60, 6.30, tail=0.1), T("donkey3", 3.38, 4.27, tail=0.1)],
-        "struggle": [T("donkey3", 3.98, 4.84, tail=0.12), T("donkey3", 2.20, 2.78, tail=0.2), T("donkey2", 5.60, 6.30, 1.1, tail=0.1)],
+        "struggle": [T("donkey3", 3.98, 4.84, tail=0.12), T("donkey3", 2.20, 2.78, tail=0.2), T("donkey_meadow", 0.74, 1.50, tail=0.1)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.62), M("rabbit_eating", 14.6, 15.2, 0.62), M("rabbit_eating", 30.0, 30.6, 0.62)],
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.65), M("rabbit_drinking", 20.0, 20.8, 0.65)],
     },
@@ -253,7 +261,7 @@ def main():
         for kind in KINDS:
             places = []
             for make in kinds[kind]:
-                x = level(make(), LOUD[kind])
+                x = level(make(), LOUD[kind] + getattr(make, "db", 0))
                 places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
                 whole += [x, gap]
                 at += len(x) + len(gap)
