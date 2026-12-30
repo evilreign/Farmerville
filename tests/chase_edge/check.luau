@@ -2,13 +2,13 @@
 --   lune run tests/chase_edge/check.luau
 -- 1. The reach, how many levels above you is nearly impossible, is what Alex asked for and grows without end.
 -- 2. It gets harder with every step of the gap, in Speed and in Strength.
--- 3. A whole reach above you in either, winning takes over 11 hauls a second or a reaction under
---    0.25 s, past what fast players do, however high your other stat is.
+-- 3. Hard is a fight for an average player, and Nearly impossible can still be won by a good one: a whole
+--    reach above you takes over 8 hauls a second or bracing in 0.32 s, however high your other stat is.
 -- 4. Even matches are easy for anyone, and a new player can catch the first animals.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
-local config = { OUTMATCHED = 2, BRACE_BONUS = 0.75, BRACE_BONUS_MAX = 3 }
+local config = { OUTMATCHED = 1.1, BRACE_BONUS = 0.75, BRACE_BONUS_MAX = 3 }
 local source = string.gsub(fs.readFile("src/shared/Chase/Difficulty.luau"), "require%(script%.Parent%.Config%)", "CONFIG")
 local Difficulty = luau.load(source, { environment = { CONFIG = config } })()
 local configSource = fs.readFile("src/shared/Chase/Config.luau")
@@ -83,7 +83,7 @@ for _, level in { 10, 24, 49, 99, 149, 300, 600, 1200 } do
 			local pull, speed = at(step / 400, "strength", spare), at(step / 400, "speed", spare)
 			if before then
 				harder = harder and pull.needRate >= before.pull.needRate and speed.braceWindow <= before.speed.braceWindow and speed.slip >= before.speed.slip
-				smooth = smooth and pull.needRate - before.pull.needRate < 0.15 and before.speed.braceWindow - speed.braceWindow < 0.01
+				smooth = smooth and pull.needRate - before.pull.needRate < 0.15 and before.speed.braceWindow - speed.braceWindow < 0.02
 			end
 			before = { pull = pull, speed = speed }
 		end
@@ -91,17 +91,21 @@ for _, level in { 10, 24, 49, 99, 149, 300, 600, 1200 } do
 		check("no jump" .. where, smooth)
 		local strong, fast = at(1, "strength", spare), at(1, "speed", spare)
 		local hauls = needed(strong)
-		check("a whole reach stronger needs 11 to 12.5 hauls a second" .. where, hauls >= 11 and hauls <= 12.5, hauls)
-		check("a whole reach faster: 0.25 s to brace is too slow" .. where, not wins(fast, 10, 0.25), fast.braceWindow)
+		check("a whole reach stronger needs 8 to 10 hauls a second" .. where, hauls >= 8 and hauls <= 10, hauls)
+		check("a whole reach faster: 0.3 s to brace wins, 0.35 s doesn't" .. where, wins(fast, 9, 0.3) and not wins(fast, 8, 0.35), fast.braceWindow)
 		check("the sign says nearly impossible" .. where, fast.label == "Brutal" and strong.label == "Brutal")
 	end
-	-- The sign tells the truth for an average player, who hauls 6 times a second and braces in 0.4 s.
-	local half = Difficulty.compute(level, level, level + reach / 2, level + reach / 2)
-	check("half the reach in both can be won, level " .. level, wins(half, 6, 0.4) and half.label ~= "Brutal", half.score)
-	local most = Difficulty.compute(level, level, level + 0.8 * reach, level + 0.8 * reach)
-	check("0.8 of the reach in both can't, and the sign says so, level " .. level, not wins(most, 7, 0.35) and most.label == "Brutal", most.score)
-	check("it can be tried almost up to twice the reach, level " .. level, at(1.99, "strength", 1).possible and at(1.99, "speed", 1).possible)
-	local strong, fast = at(2.1, "strength", 1), at(2.1, "speed", 1)
+	-- The sign tells the truth: an average player hauls 6 times a second and braces in 0.42 s,
+	-- a fast one 8 in 0.33 s, the best 10.5 in 0.27 s.
+	local function both(part: number): any
+		return Difficulty.compute(level, level, level + part * reach, level + part * reach)
+	end
+	local little, half, most, whole = both(0.3), both(0.55), both(0.7), both(config.OUTMATCHED - 0.01)
+	check("0.3 of the reach in both is Hard, and an average player can win, level " .. level, wins(little, 6, 0.42) and little.label == "Hard", little.score)
+	check("0.55 is Hard: an average player loses, a fast one wins, level " .. level, not wins(half, 6, 0.42) and wins(half, 8, 0.33) and half.label == "Hard", half.score)
+	check("0.7 is nearly impossible, and a good player can win, level " .. level, not wins(most, 6.5, 0.42) and wins(most, 8.5, 0.3) and most.label == "Brutal", most.score)
+	check("every chase there is can be won by the best, level " .. level, wins(whole, 11.5, 0.24) and whole.possible, whole.braceWindow)
+	local strong, fast = at(1.12, "strength", 1), at(1.12, "speed", 1)
 	check("and not above it, level " .. level, not strong.possible and strong.tooStrong and not strong.tooFast and not fast.possible and fast.tooFast)
 end
 check("an even match: 5 hauls a second and a slow reaction win", wins(Difficulty.compute(100, 100, 100, 100), 5, 0.6))
