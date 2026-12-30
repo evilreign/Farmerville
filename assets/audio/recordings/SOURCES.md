@@ -16,10 +16,8 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 
 | File | From | Used in |
 | --- | --- | --- |
-| `frog.mp3` | "Green frog, croaking" by SpliceSound: https://freesound.org/people/SpliceSound/sounds/188195/ | the frog's calls |
 | `duck_sea.mp3` | "Duck_quack_1_Sweden" by calodas: https://freesound.org/people/calodas/sounds/188376/ | the duck's calls |
 | `duck_farm.mp3` | "Duck Quack" by gibarroule: https://freesound.org/people/gibarroule/sounds/365133/ | the duck's calls |
-| `duck_call.mp3` | "FEMALE DUCK - 2" by SamuelGremaud: https://freesound.org/people/SamuelGremaud/sounds/517791/ | the duck in a chase (a hunter's duck call, not a real duck) |
 | `hen.mp3` | "Chicken clucking" by Breviceps: https://freesound.org/people/Breviceps/sounds/456803/ | the chicken's calls |
 | `hen_alarm.mp3` | "ChickenAlarmCall" by roboroo: https://freesound.org/people/roboroo/sounds/494613/ | the chicken in a chase |
 | `rabbit.mp3` | "Rabbit oinks and squeaks" by kessir: https://freesound.org/people/kessir/sounds/372075/ | the rabbit's calls |
@@ -34,4 +32,11 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `turkey6.mp3` | "Turkey - Gobble" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233123/ | the turkey's gobbles |
 | `turkey_field.mp3` | "turkey call" by pesticideX: https://freesound.org/people/pesticideX/sounds/678192/ | the turkey in a chase |
 | `wings.mp3` | "Flight of a pigeon" by BigSoundBank: https://bigsoundbank.com/flight-of-a-pigeon-s0476.html (from the npm package `@storytype/sounds-earshot` 1.6.1) | the birds running |
-| `grass0.mp3` to `grass4.mp3` | "footstep_grass" by Kenney: https://kenney.nl/assets/impact-sounds (from the npm package `game-sound-effects` 0.2.5) | all running |
+| `treefrog.mp3` | "Frogs2a (a Pacific tree frog)" by AlanCat: https://freesound.org/people/AlanCat/sounds/381721/ | the frog's calls |
+| `ribbits.mp3` | "Ribbits" by SnowFightStudios: https://freesound.org/people/SnowFightStudios/sounds/643666/ | the frog's calls |
+| `frog_croaks.mp3` | "frog" by stomachache: https://freesound.org/people/stomachache/sounds/53259/ | the frog's calls |
+| `toad.mp3` | "Common toad (Bufo bufo)" by Breviceps: https://freesound.org/people/Breviceps/sounds/462863/ | the frog on the rope |
+| `mallard.mp3` | "Mallard Duck Quack Flying Away" by WavJunction.com: https://freesound.org/people/WavJunction.com/sounds/456770/ | the duck in a chase |
+| `hen_squawk.mp3` | "Chicken squawk" by Zajjman: https://freesound.org/people/Zajjman/sounds/349177/ | the chicken in a chase |
+| `scurry.mp3` | "Small Animal Scurrying Through Leaves" by Yin_Yang_Jake007: https://freesound.org/people/Yin_Yang_Jake007/sounds/415203/ | all running |
+| `pigeon_feet.mp3` | "pigeon footsteps on parquet floor" by 5ro4: https://freesound.org/people/5ro4/sounds/611105/ | the birds running |

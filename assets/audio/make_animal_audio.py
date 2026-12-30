@@ -9,6 +9,8 @@ then tools/upload_clips_and_sounds.ps1.
 
 A take is (recording, from, to, pitch, options). pitch below 1 is lower and slower. "low" cuts
 what is below that many Hz, "high" what is above, "clean" is how much hiss to take out (dB).
+"to" is where the call itself is over; it then dies away over "tail" more seconds. The script
+says so when a take is still loud there, which would sound cut off.
 """
 import os
 import subprocess
@@ -22,20 +24,30 @@ from make_standoff_audio import SR, fade, fft_filter, to_ogg, write_wav
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "src", "shared", "Config", "AnimalVoices.luau")
 KINDS = ("idle", "run", "chase", "struggle", "eat", "drink")
-GAP = 0.2  # seconds of silence between two takes, so that none is heard in the next
-LOUD = {"idle": -17, "run": -21, "chase": -15, "struggle": -15, "eat": -22, "drink": -22}  # dB, of the loud part
+GAP = 0.35  # seconds of silence between two takes, so that none is heard in the next
+SPARE = 0.12  # of those, how much still belongs to the take: a player that starts late cuts nothing off
+LOUD = {"idle": -17, "run": -30, "chase": -15, "struggle": -15, "eat": -22, "drink": -22}  # dB, of the loud part
 
 
-def cut(name, start, end, pitch=1.0, low=150, high=None, clean=12):
+def cut(name, start, end, pitch=1.0, low=150, high=None, clean=12, tail=0.22):
     """That part of a recording. The hiss is measured over the whole recording, so it is cut last."""
     chain = "highpass=f=%d" % low + (",afftdn=nr=%d:nf=-40:tn=1" % clean if clean else "")
-    chain += ",atrim=%.3f:%.3f,asetpts=N/SR/TB,aresample=%d,asetrate=%d,aresample=%d" % (start, end, SR, SR * pitch, SR)
+    chain += ",apad=pad_dur=1,atrim=%.3f:%.3f,asetpts=N/SR/TB,aresample=%d,asetrate=%d,aresample=%d" % (start, end + tail, SR, SR * pitch, SR)
     cmd = ["ffmpeg", "-loglevel", "error", "-i", os.path.join(HERE, "recordings", "animals", name + ".mp3"),
            "-af", chain, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
     x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, "f4").astype(float)
     if high:
         x = fft_filter(x, hi=high)
-    return fade(x, 0.006, min(0.06, len(x) / SR / 4))
+    n = int(tail / pitch * SR)
+    if n:
+        rms = lambda y: np.sqrt(np.mean(y ** 2)) + 1e-9
+        loud = max(rms(x[k: k + 960]) for k in range(0, len(x) - 960, 480))
+        left = 20 * np.log10(rms(x[-n:][n // 4: n // 2]) / loud)
+        if left > -13 and tail < 0.5:
+            print("  %s %.2f-%.2f may sound cut off: still %.0f dB after its end" % (name, start, end, left))
+        x = x.copy()
+        x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+    return fade(x, 0.005)
 
 
 def level(x, db):
@@ -60,66 +72,101 @@ def lay(seconds, *parts):
     return x
 
 
-def feet(every, steps, pitch, seed, flaps=0.0, hop=False):
-    """Feet in the grass, `every` seconds, with wing beats under them for the birds."""
+def rustle(r, seconds, pitch):
+    """One small foot in dry grass: a moment of an animal's scurrying, without anything low in it."""
+    at = r.uniform(6.35, 6.75) if r.random() < 0.5 else r.uniform(8.1, 9.4)
+    y = cut("scurry", at, at + seconds, pitch, low=1400, high=6500, clean=0, tail=0)
+    return y * np.interp(np.arange(len(y)) / len(y), [0, 0.12, 0.4, 1], [0, 1, 0.45, 0])
+
+
+def feet(every, steps, seconds, pitch, seed, flaps=0.0, claws=0.0, hop=0.0):
+    """Light feet, `every` seconds. Birds: `claws` ticking and `flaps` of the wings under them.
+    `hop`: the back feet come down that much after the front ones."""
     r = np.random.default_rng(seed)
     parts = []
     for i in range(steps):
-        y = cut("grass%d" % r.integers(5), 0, 0.3, pitch * r.uniform(0.92, 1.08), low=120, clean=0)
-        parts.append((i * every + r.uniform(0, every * 0.12), r.uniform(0.7, 1), y))
-        if hop:  # the back feet land just after the front ones
-            parts.append((i * every + 0.07, 0.6, cut("grass%d" % r.integers(5), 0, 0.3, pitch * 0.85, low=90, clean=0)))
+        at = 0.01 + i * every + r.uniform(0, every * 0.1)
+        parts.append((at, r.uniform(0.6, 1), rustle(r, seconds, pitch * r.uniform(0.93, 1.07))))
+        if hop:
+            parts.append((at + hop, 0.55, rustle(r, seconds * 1.2, pitch * 0.9)))
+        if claws:
+            parts.append((at, claws, cut("pigeon_feet", 5.925, 5.985, pitch * r.uniform(0.9, 1.1), low=900, high=3500, clean=0, tail=0)))
     if flaps:
-        length = every * steps
-        at = r.uniform(0.1, 0.6)
-        parts.append((0, flaps, cut("wings", at, min(at + length, 1.6), 1, low=200, clean=0)))
-    return fade(lay(every * steps + 0.12, *parts), 0.004, 0.1)
+        at = r.uniform(0.1, 0.5)
+        parts.append((0.01, flaps, fade(cut("wings", at, at + min(every * steps, 1.2), 1.1, low=500, high=4000, clean=0, tail=0), 0.05, 0.15)))
+    return fade(lay(every * steps + 0.15, *parts), 0.004, 0.1)
+
+
+def row(gaps, *takes):
+    """Calls one after another, each `gaps` seconds after the one before."""
+    parts, at = [], 0
+    for i, take in enumerate(takes):
+        parts.append((at, 1 if i % 2 == 0 else 0.85, take()))
+        at += gaps[i % len(gaps)]
+    end = max(a + len(y) / SR for a, _, y in parts)
+    return lay(end, *parts)
 
 
 def T(*a, **k):
     return lambda: cut(*a, **k)
 
 
+def M(*a, **k):
+    """Eating and drinking go on and on in the recordings, so those fade out slowly."""
+    return lambda: cut(*a, tail=0.5, **k)
+
+
+# One close Pacific tree frog, the "ribbit" of films; and the cries of toads that are picked up.
+def R(i, pitch=1.0):
+    at = (13.20, 15.99, 18.23, 24.68, 28.28, 30.54)[i]
+    return T("treefrog", at - 0.01, at + 0.2, pitch, low=1000, high=5200, clean=20, tail=0.15)
+
+
+def C(i, pitch=1.0):
+    at = (1.65, 3.77, 5.66, 8.98, 10.40)[i]
+    return T("toad", at, at + 0.12, pitch, low=700, clean=20, tail=0.12)
+
+
 ANIMALS = {
     "Frog": {
-        "idle": [T("frog", 2.30, 2.93), T("frog", 4.10, 4.38), T("frog", 11.34, 12.10), T("frog", 18.43, 19.18), T("frog", 25.94, 26.36)],
-        "run": [lambda: feet(0.42, 2, 0.85, 1, hop=True), lambda: feet(0.42, 2, 0.95, 2, hop=True), lambda: feet(0.45, 2, 0.8, 3, hop=True)],
-        "chase": [T("frog", 6.88, 7.63, 1.25), T("frog", 12.69, 13.51, 1.3), T("frog", 25.94, 26.69, 1.35)],
-        "struggle": [T("frog", 2.30, 3.36, 0.82), T("frog", 6.88, 7.63, 0.78), T("frog", 22.15, 23.0, 0.8)],
-        "eat": [T("rabbit_eating", 24.0, 24.35, 0.7, high=3500), T("rabbit_eating", 30.2, 30.6, 0.7, high=3500)],
-        "drink": [T("rabbit_drinking", 8.0, 8.7, 0.9), T("rabbit_drinking", 14.0, 14.7, 0.9)],
+        "idle": [T("ribbits", 0.76, 1.33, low=80), T("ribbits", 3.94, 4.55, low=80), T("ribbits", 6.87, 7.45, low=80), R(0), lambda: row([0.42], R(1), R(2)), T("frog_croaks", 1.90, 2.45)],
+        "run": [lambda: feet(0.5, 2, 0.10, 0.85, 1, hop=0.05), lambda: feet(0.5, 2, 0.09, 0.95, 2, hop=0.05), lambda: feet(0.48, 2, 0.11, 0.8, 3, hop=0.05)],
+        "chase": [lambda: row([0.27], R(0, 1.12), R(1, 1.12), R(2, 1.15)), lambda: row([0.25], R(3, 1.15), R(4, 1.18)), lambda: row([0.24, 0.3], R(5, 1.15), R(2, 1.12), R(0, 1.18), R(4, 1.15))],
+        "struggle": [lambda: row([0.2, 0.26], C(1), C(2), C(3)), lambda: row([0.18], C(4, 1.05), C(1, 1.08)), lambda: row([0.21, 0.17], C(2), C(4), C(0), C(1, 1.06))],
+        "eat": [M("rabbit_eating", 24.0, 24.35, 0.7, high=3500), M("rabbit_eating", 30.2, 30.6, 0.7, high=3500)],
+        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.9), M("rabbit_drinking", 14.0, 14.6, 0.9)],
     },
     "Duck": {
-        "idle": [T("duck_farm", 0.32, 1.24, low=300), T("duck_farm", 1.50, 2.54, low=300), T("duck_sea", 2.70, 3.74, low=500), T("duck_sea", 21.32, 22.36, low=500), T("duck_sea", 23.04, 23.32, low=500)],
-        "run": [lambda: feet(0.15, 6, 1.35, 4, 0.35), lambda: feet(0.15, 6, 1.45, 5, 0.35), lambda: feet(0.14, 7, 1.3, 6, 0.5)],
-        "chase": [T("duck_call", 2.56, 3.34, 1.08), T("duck_call", 3.32, 4.28, 1.08), T("duck_farm", 0.32, 1.24, 1.2, low=300)],
-        "struggle": [T("duck_call", 4.26, 5.16), T("duck_call", 4.86, 5.80), T("duck_call", 4.26, 5.80, 1.1)],
-        "eat": [T("duck_eating", 5.0, 5.6), T("duck_eating", 12.0, 12.6), T("duck_eating", 20.0, 20.6)],
-        "drink": [T("rabbit_drinking", 8.0, 8.6, 1.2), T("rabbit_drinking", 20.0, 20.6, 1.2)],
+        "idle": [T("duck_farm", 0.32, 1.22, low=300), T("duck_farm", 1.50, 1.84, low=300), T("duck_farm", 2.22, 2.54, low=300), T("duck_sea", 2.70, 3.02, low=500), T("duck_sea", 21.32, 21.55, low=500), T("duck_sea", 23.04, 23.30, low=500)],
+        "run": [lambda: feet(0.15, 6, 0.06, 0.9, 4, 0.12, 0.25), lambda: feet(0.15, 6, 0.06, 1.0, 5, 0.12, 0.25), lambda: feet(0.14, 7, 0.06, 0.95, 6, 0.3, 0.2)],
+        "chase": [T("mallard", 10.38, 11.23, low=500), T("mallard", 9.34, 10.63, low=500), T("mallard", 12.65, 13.50, 1.05, low=500), T("mallard", 8.34, 9.08, 1.05, low=500)],
+        "struggle": [T("mallard", 10.94, 11.23, 1.1, low=500), T("mallard", 10.94, 11.75, 1.1, low=500), T("mallard", 9.87, 10.63, 1.15, low=500)],
+        "eat": [M("duck_eating", 5.0, 5.5), M("duck_eating", 12.0, 12.5), M("duck_eating", 20.0, 20.5)],
+        "drink": [M("rabbit_drinking", 8.0, 8.5, 1.2), M("rabbit_drinking", 20.0, 20.5, 1.2)],
     },
     "Chicken": {
-        "idle": [T("hen", 1.26, 1.70), T("hen", 2.86, 3.22), T("hen", 4.72, 5.20), T("hen", 6.42, 7.82), T("hen", 14.28, 14.88), T("hen", 8.0, 9.3)],
-        "run": [lambda: feet(0.14, 7, 1.5, 7, 0.4), lambda: feet(0.14, 7, 1.6, 8, 0.4), lambda: feet(0.13, 7, 1.5, 9, 0.6)],
-        "chase": [T("hen_alarm", 0.30, 0.90, 1.08), T("hen_alarm", 4.50, 5.80, 1.08), T("hen_alarm", 15.10, 16.45, 1.08), T("hen_alarm", 19.82, 20.60, 1.08)],
-        "struggle": [T("hen_alarm", 7.28, 8.05, 1.15), T("hen_alarm", 9.25, 9.97, 1.2), T("hen_alarm", 17.58, 18.33, 1.18)],
-        "eat": [T("duck_eating", 5.0, 5.5, 1.2), T("duck_eating", 12.0, 12.5, 1.2), T("duck_eating", 16.0, 16.5, 1.2)],
-        "drink": [T("rabbit_drinking", 8.0, 8.5, 1.3), T("rabbit_drinking", 20.0, 20.5, 1.3)],
+        "idle": [T("hen", 1.26, 1.70), T("hen", 2.86, 3.22), T("hen", 4.72, 5.20), T("hen", 6.42, 7.83), T("hen", 8.0, 9.3)],
+        "run": [lambda: feet(0.13, 7, 0.05, 1.1, 7, 0.12, 0.3), lambda: feet(0.13, 7, 0.05, 1.2, 8, 0.12, 0.3), lambda: feet(0.12, 8, 0.05, 1.15, 9, 0.35, 0.25)],
+        "chase": [T("hen_alarm", 0.28, 0.88, 1.05), T("hen_alarm", 4.48, 5.79, 1.05), T("hen_alarm", 15.08, 16.45, 1.05), T("hen_squawk", 7.78, 8.55, 1.05, tail=0.45)],
+        "struggle": [T("hen_alarm", 7.27, 8.05, 1.12), T("hen_alarm", 9.24, 9.97, 1.15), T("hen_squawk", 2.80, 3.32, 1.15, tail=0.4), T("hen_alarm", 17.57, 18.33, 1.15)],
+        "eat": [M("duck_eating", 5.0, 5.4, 1.2), M("duck_eating", 12.0, 12.4, 1.2), M("duck_eating", 16.0, 16.4, 1.2)],
+        "drink": [M("rabbit_drinking", 8.0, 8.4, 1.3), M("rabbit_drinking", 20.0, 20.4, 1.3)],
     },
     "Rabbit": {
-        "idle": [T("rabbit", 20.42, 21.36), T("rabbit", 22.58, 23.02), T("rabbit", 21.95, 22.72)],
-        "run": [lambda: feet(0.27, 4, 1.1, 10, hop=True), lambda: feet(0.27, 4, 1.2, 11, hop=True), lambda: feet(0.25, 4, 1.15, 12, hop=True)],
-        "chase": [T("rabbit", 22.58, 23.02, 1.5), T("rabbit", 21.95, 22.72, 1.45), T("rabbit", 20.42, 21.36, 1.4)],
-        "struggle": [T("rabbit", 34.08, 34.82, 1.25), T("rabbit", 20.42, 21.12, 1.7), T("rabbit", 22.58, 23.02, 1.7)],
-        "eat": [T("rabbit_eating", 12.6, 13.3), T("rabbit_eating", 14.6, 15.3), T("rabbit_eating", 30.0, 30.7)],
-        "drink": [T("rabbit_drinking", 8.0, 8.9), T("rabbit_drinking", 14.0, 14.9), T("rabbit_drinking", 20.0, 20.9)],
+        "idle": [T("rabbit", 20.42, 21.35), T("rabbit", 22.58, 23.01), T("rabbit", 22.12, 22.72)],
+        "run": [lambda: feet(0.3, 3, 0.08, 0.95, 10, hop=0.07), lambda: feet(0.3, 3, 0.08, 1.05, 11, hop=0.07), lambda: feet(0.28, 4, 0.07, 1.0, 12, hop=0.06)],
+        "chase": [T("rabbit", 22.58, 23.01, 1.35), T("rabbit", 22.12, 22.72, 1.3), T("rabbit", 20.42, 21.35, 1.3)],
+        "struggle": [T("rabbit", 34.08, 34.82, 1.2), T("rabbit", 20.42, 21.35, 1.5), T("rabbit", 22.58, 23.01, 1.5)],
+        "eat": [M("rabbit_eating", 12.6, 13.2), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
+        "drink": [M("rabbit_drinking", 8.0, 8.8), M("rabbit_drinking", 14.0, 14.8), M("rabbit_drinking", 20.0, 20.8)],
     },
     "Turkey": {
-        "idle": [T("turkey1", 0, 0.9), T("turkey2", 0, 0.94), T("turkey4", 0.08, 2.06), T("turkey5", 0, 0.67)],
-        "run": [lambda: feet(0.2, 5, 0.95, 13, 0.5), lambda: feet(0.2, 5, 1.0, 14, 0.5), lambda: feet(0.19, 5, 0.9, 15, 0.7)],
-        "chase": [T("turkey3", 0, 0.98, 1.12), T("turkey6", 0, 1.02, 1.12), T("turkey_field", 0.22, 1.2, 1.05)],
-        "struggle": [T("turkey_field", 0.22, 1.2, 0.95), T("turkey3", 0, 0.98, 1.25), T("turkey1", 0, 0.9, 1.25)],
-        "eat": [T("duck_eating", 5.0, 5.7, 0.85), T("duck_eating", 12.0, 12.7, 0.85), T("duck_eating", 20.0, 20.7, 0.85)],
-        "drink": [T("rabbit_drinking", 8.0, 8.8), T("rabbit_drinking", 20.0, 20.8)],
+        "idle": [T("turkey1", 0, 0.78), T("turkey2", 0, 0.86, tail=0.15), T("turkey4", 0.08, 1.99, tail=0.15), T("turkey5", 0, 0.58, tail=0.15)],
+        "run": [lambda: feet(0.19, 5, 0.08, 0.8, 13, 0.15, 0.2), lambda: feet(0.19, 5, 0.08, 0.88, 14, 0.15, 0.2), lambda: feet(0.18, 6, 0.08, 0.8, 15, 0.4, 0.2)],
+        "chase": [T("turkey3", 0, 0.86, 1.12, tail=0.15), T("turkey6", 0, 0.96, 1.12, tail=0.15), T("turkey_field", 0.14, 1.04, 1.05)],
+        "struggle": [T("turkey_field", 0.14, 1.04, 0.95), T("turkey3", 0, 0.86, 1.22, tail=0.15), T("turkey1", 0, 0.78, 1.22)],
+        "eat": [M("duck_eating", 5.0, 5.6, 0.85), M("duck_eating", 12.0, 12.6, 0.85), M("duck_eating", 20.0, 20.6, 0.85)],
+        "drink": [M("rabbit_drinking", 8.0, 8.7), M("rabbit_drinking", 20.0, 20.7)],
     },
 }
 
@@ -138,7 +185,7 @@ def main():
             places = []
             for i, make in enumerate(kinds[kind]):
                 x = level(make(), LOUD[kind])
-                places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR))
+                places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
                 whole += [x, gap]
                 at += len(x) + len(gap)
                 if separate:
