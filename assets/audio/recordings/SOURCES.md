@@ -92,10 +92,8 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `treefrog_trill.mp3` | "Backyard Tree Frog May 13 2025 vTWO", 5 s from 26 s, by kvgarlic: https://freesound.org/people/kvgarlic/sounds/809911/ | the tree frog |
 | `treefrog_highland.mp3` | "Mexican Frogs advertisement call's" (southern highland treefrog), first 32 s, by wak4n: https://freesound.org/people/wak4n/sounds/749487/ | the tree frog |
 | `toucan_keelbill.mp3` | "Toucans - Keel-billed Toucan" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/845715/ | the toucan |
-| `toucan_pair.mp3` | "Toucans calling", first 28 s, by zachrau: https://freesound.org/people/zachrau/sounds/812932/ | the toucan |
+| `toucan_close.mp3` | "Toucan screaming in the Amazon Forest (Venezuela)", first 40 s, by felix.blume: https://freesound.org/people/felix.blume/sounds/376669/ | the toucan |
 | `toucan_chestnut.mp3` | "111013__soundbytez__chesnut-mandibled-toucan", first 14 s, by agarwalkunal: https://freesound.org/people/agarwalkunal/sounds/163115/ | the toucan |
-| `toucan_toco.mp3` | Toco toucan by preinzi on iNaturalist: https://static.inaturalist.org/sounds/341156.m4a (GBIF 4599742596) | the toucan |
 | `koala.mp3` | Koala on iNaturalist: https://static.inaturalist.org/sounds/1677939.m4a (GBIF 5890178420) | the koala |
 | `lemur_group.mp3` | "Primates - Ring-tail Lemurs; Group Vocalizations" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874273/ | the lemur |
-| `lemur.mp3` | Ring-tailed lemur by Светлана Царахова on iNaturalist: https://static.inaturalist.org/sounds/1095331.m4a (GBIF 4901628037) | the lemur |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |
