@@ -1,6 +1,7 @@
 -- What a big herd costs the server: the real Animals.wander, AnimalHerd, PenWalk, PathGround and
 -- AnimalNav.footing, for 100 and 200 animals that are spawned around a player (ChaseService.spawnCrowd).
---   lune run tests/herd_load/check.luau [animals] [seconds]
+--   lune run tests/herd_load/check.luau [animals] [seconds] [seed] [slow] [farm or field] [who]
+-- `slow`: how many times slower the server is than this computer. `who`: name those that stand long.
 -- Time here isn't time on Roblox's servers, but before and after compare.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -11,6 +12,8 @@ local Vector2, Vector3, CFrame = roblox.Vector2, roblox.Vector3, roblox.CFrame
 local ANIMALS, SECONDS = tonumber(process.args[1]) or 100, tonumber(process.args[2]) or 60
 local seed = tonumber(process.args[3]) or 7
 math.randomseed(seed)
+-- How many times slower than here a server is, and whether they stand on a farm full of fences and paths.
+local SLOW, FARM = tonumber(process.args[4]) or 1, process.args[5] ~= "field"
 
 local function read(path: string): string
 	return fs.readFile(path)
@@ -30,7 +33,7 @@ local function push(at: number, co: thread)
 end
 local fakeTask = {}
 function fakeTask.spawn(f)
-	push(clock, if type(f) == "thread" then f else coroutine.create(f))
+	assert(coroutine.resume(if type(f) == "thread" then f else coroutine.create(f)))
 end
 function fakeTask.wait(s)
 	push(clock + math.max(s or 0, 1 / 60), coroutine.running())
@@ -89,7 +92,7 @@ local env: any = {
 -- Our clock, plus what the work in this frame has taken so far.
 local frameBegan = os.clock()
 env.os = { clock = function()
-	return clock + os.clock() - frameBegan
+	return clock + (os.clock() - frameBegan) * SLOW
 end }
 env.typeof = function(v)
 	return if type(v) == "userdata" then (if pcall(function()
@@ -119,6 +122,23 @@ local AnimalNav = shared("AnimalNav")
 local trees = {}
 for _ = 1, 120 do
 	table.insert(trees, { x = (math.random() - 0.5) * 300, z = (math.random() - 0.5) * 300, yaw = math.random() * 6, sx = 1 + math.random() * 5, sz = 1 + math.random() * 5 })
+end
+-- Pens with a gate on one side, and paths between them.
+local ground = nil
+if FARM then
+	for i = -2, 1 do
+		for j = -2, 1 do
+			local x, z = i * 40 + 20, j * 40 + 20
+			for side = 0, 3 do
+				local a = side * math.pi / 2
+				local far, long = 15, if side == 0 then 20 else 30
+				table.insert(trees, { x = x + math.cos(a) * far, z = z + math.sin(a) * far, yaw = -a, sx = 0.6, sz = long })
+			end
+		end
+	end
+	ground = shared("PathGround").of(function(x, z)
+		return math.abs((x + 20) % 40 - 20) < 2.5 or math.abs((z + 20) % 40 - 20) < 2.5
+	end)
 end
 -- As parts, for the real AnimalNav.around.
 local parts = {}
@@ -180,8 +200,8 @@ do
 			.. cut("function Animals.setState", "\nend\n")
 			.. cut("local function flatYaw", "\nend\n")
 			.. cut("function Animals.moveTo", "\nend\n")
-			.. cut("local LONGEST_LEG", "\nend\n")
-			.. cut("function Animals.wander", "\nend\n"),
+			.. cut("local LONGEST_LEG", "return os.clock() - came\nend\n")
+			.. cut("local PATH_PACE", "\nend\n"),
 		{ environment = e }
 	)(Animals, PenWalk, shared("PathGround"), AnimalNav, shared("AnimalHerd"))
 end
@@ -203,8 +223,18 @@ for i = 1, ANIMALS do
 	local a, r = i * 2.39996, 12 + 63 * math.sqrt(i / ANIMALS)
 	local at = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 	local attributes: any = { Species = "Cow", Size = size, AnimalState = "Idle" }
+	local body = { side = side + 0.7, spine = spine, height = 3 * size }
+	-- Where there is room for it, as ChaseService does.
+	for try = 1, 80 do
+		local spot = AnimalNav.freeSpot(Vector2.new(at.X, at.Z), 12, body, dice)
+		if spot then
+			at = Vector3.new(spot.X, 0, spot.Y)
+			break
+		end
+		at = Vector3.new((math.random() - 0.5) * 150, 0, (math.random() - 0.5) * 150)
+	end
 	local pivot = CFrame.new(at) * CFrame.Angles(0, math.random() * 6, 0)
-	local model: any = { Parent = 1, body = { side = side + 0.7, spine = spine, height = 3 * size } }
+	local model: any = { Parent = 1, body = body }
 	function model:IsA()
 		return true
 	end
@@ -231,7 +261,9 @@ for i = 1, ANIMALS do
 	end
 	model.attributes = attributes
 	table.insert(tagged, model)
-	Animals.wander(model, at, 40)
+	Animals.wander(model, at, 34, ground and function()
+		return ground
+	end)
 end
 
 local finish = clock + SECONDS
@@ -261,6 +293,10 @@ while clock < finish do
 	for _, model in tagged do
 		if model.attributes.MoveStart then
 			shown.moving += 1
+			model.stood = 0
+		else
+			model.stood = (model.stood or 0) + 1 / 60
+			model.longest = math.max(model.longest or 0, model.stood)
 		end
 	end
 end
@@ -269,6 +305,21 @@ print(string.format("%d animals, %d seconds: %.1f ms of work a second, worst fra
 print(string.format("rays %d a second, looks around %d a second, %.0f%% of the time on their way, %.1f legs a minute each", casts * 2 / SECONDS, looks / SECONDS, shown.moving / samples / ANIMALS * 100, shown.legs / ANIMALS / SECONDS * 60))
 print(string.format("%d of %d walks began late enough to see the legs stop first", shown.late, shown.legs))
 
+if process.args[6] then
+	for i, model in tagged do
+		if (model.longest or 0) > 25 then
+			local b, p = model.body, model:GetPivot()
+			print(string.format("%d: %.0f s, size %.1f, side %.1f, spine %.1f, at %.0f %.0f", i, model.longest, model.attributes.Size, b.side, b.spine, p.X, p.Z))
+		end
+	end
+end
+local stood = {}
+for _, model in tagged do
+	table.insert(stood, model.longest or 0)
+end
+table.sort(stood)
+print(string.format("longest anyone stood still: %.0f s; half of them never over %.0f s, 9 in 10 never over %.0f s", stood[#stood], stood[#stood // 2], stood[#stood * 9 // 10]))
+
 -- Other animals and the ground are looked at for every way an animal tries, so this is what
 -- grows out of hand first. The time is not checked closely: it depends on the computer.
 assert(looks / SECONDS < 0.75 * ANIMALS + 40, "too many looks around")
@@ -276,4 +327,6 @@ assert(casts * 2 / SECONDS < 9 * ANIMALS + 100, "too many rays")
 assert(shown.moving / samples / ANIMALS > 0.4, "they hardly walk")
 assert(shown.late < shown.legs * 0.03, "walks begin too late")
 assert(cost / SECONDS < 0.3, "too much of the server's time")
+-- A giant between two fences may have nowhere to go at all; everybody else gets a turn.
+assert(stood[#stood * 9 // 10] < 25, "some hardly ever get to walk")
 print("ok")
