@@ -59,11 +59,12 @@ local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
 local Riding = require(Shared:WaitForChild("Riding"))
+local Trails = require(Shared:WaitForChild("Trails"))
 local Valleys = require(Shared:WaitForChild("Valleys"))
 local ChaseShared = Shared:WaitForChild("Chase")
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
-local SnakeReach = require(ChaseShared:WaitForChild("SnakeReach"))
+local ChaseReach = require(ChaseShared:WaitForChild("ChaseReach"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
@@ -143,7 +144,8 @@ local function startWander(model: Model, centre: Vector3, radius: number?)
 	if stop then
 		stop()
 	end
-	wanderStops[model] = Animals.wander(model, centre, radius or ZONE_WANDER)
+	local middle = Trails.beside(Vector2.new(centre.X, centre.Z)) -- they keep off the trail
+	wanderStops[model] = Animals.wander(model, Vector3.new(middle.X, centre.Y, middle.Y), radius or ZONE_WANDER, Trails.near)
 end
 
 -- A wild animal standing at `at`, set up but not chaseable or moving yet.
@@ -558,9 +560,9 @@ local function begin(player: Player, payload: any): any
 	cancelMove(animal)
 	-- The standoff: it stares the player down until the draw.
 	local toPlayer = Vector3.new(root.Position.X - here.Position.X, 0, root.Position.Z - here.Position.Z)
-	-- A snake may have the player right beside it, where its head would swing through them.
+	-- The player may be right beside a long one, where its head would swing through them.
 	-- It turns once they have walked off, on the chaser's client (onSync).
-	local turns = toPlayer.Magnitude > 0.1 and not SnakeReach.is(Animals.speciesOf(variant))
+	local turns = not ChaseReach.inReach(toPlayer.Magnitude, AnimalNav.body(animal))
 	animal:PivotTo(if turns then CFrame.lookAt(here.Position, here.Position + toPlayer) else here)
 	Animals.setState(animal, "Idle")
 	-- It bolts on the intro's cue, for everyone watching. A chaser's client that

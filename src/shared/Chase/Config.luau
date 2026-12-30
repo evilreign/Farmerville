@@ -13,19 +13,16 @@ Config.PLAYER_DEFAULTS = { speed = 1, strength = 1 }
 -- chased at all. Up to there the chase gets steeply harder, but isn't refused.
 Config.OUTMATCHED = 2
 
--- Trigger: walking within this many studs of a wild animal's pivot (plus
--- half its length) starts the chase.
-Config.TRIGGER_DISTANCE = 4.5
+-- Trigger: walking within this many studs of a wild animal's body, on any side of it
+-- (ChaseReach), starts the chase.
+Config.TRIGGER_DISTANCE = 2.5
 -- Weak animals let you walk closer before they bolt (Alex, 26 Dec: "you have
 -- to walk closer to them"). Once your weaker stat is more than
 -- TRIGGER_OUTLEVEL_FROM times the animal's, the distance shrinks gradually
 -- (log scale) to TRIGGER_DISTANCE_MIN at TRIGGER_OUTLEVEL_FULL times.
-Config.TRIGGER_DISTANCE_MIN = 1.5
+Config.TRIGGER_DISTANCE_MIN = 1
 Config.TRIGGER_OUTLEVEL_FROM = 1.25
 Config.TRIGGER_OUTLEVEL_FULL = 4
--- Snakes let you come closer still: this much of the distance above, and measured from
--- the body itself rather than in a circle as wide as it is long (SnakeReach).
-Config.SNAKE_TRIGGER = 2 / 3
 -- After a chase ends (caught or escaped) the player can't start another for
 -- this long. An animal that got away can't be chased by that player for
 -- ESCAPE_COOLDOWN, counted from the moment it got away (FAIL_LENGTH of it is

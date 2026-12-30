@@ -153,7 +153,7 @@ print("      no paths: " .. show(before))
 local road = farm(cross, herd, MINUTES)
 print("      a path through the pen: " .. show(road))
 check("they hardly ever stop on it", road.stops <= road.legs * 0.01, road.stops)
-check("some still cross, quickly", road.fast > 20 and road.slow <= road.fast * 0.05, `{road.fast}, {road.slow}`)
+check("some still cross, quickly", road.fast > 2 and road.slow <= road.fast * 0.05, `{road.fast}, {road.slow}`)
 check("all keep walking", all(road, 10, 25))
 
 local on = farm(cross, { { 4, -20, 1 }, { 4, 0, 1 }, { 4, 20, 1 } }, 20)

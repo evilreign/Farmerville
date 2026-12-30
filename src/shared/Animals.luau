@@ -44,6 +44,7 @@ local RunService = game:GetService("RunService")
 local PenWalk = require(script.Parent.PenWalk)
 local AnimalNav = require(script.Parent.AnimalNav)
 local AnimalHerd = require(script.Parent.AnimalHerd)
+local PathGround = require(script.Parent.PathGround)
 local AnimalClipBuilder = require(script.Parent.AnimalClipBuilder)
 local FinishLook = require(script.Parent.FinishLook)
 local Finishes = require(script.Parent.Config.Finishes)
@@ -1596,13 +1597,26 @@ end
 -- task per animal that sleeps between legs, so it costs nothing per frame.
 -- Returns a function that stops the wander.
 local LONGEST_LEG = 45
-function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
+local PATH_PACE = 1.5 -- speed over a path, of the normal walk
+local PATH_STUCK = 3 -- times in a row without room before it minds paths no longer
+-- `pathsNear` finds the paths it keeps off (Trails.near). It never stops on one and only goes
+-- over one to get back to its circle; one that is on a path walks off at once.
+function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear: ((p: Vector2, radius: number) -> PathGround.Ground?)?): () -> ()
 	local rng = Random.new()
 	local running = true
 	local body = AnimalNav.body(model)
 	local middle = Vector2.new(centre.X, centre.Z)
 	local stuck = 0
 	local rested = false
+	local shape: PathGround.Body = { side = body.side - AnimalNav.PADDING, spine = body.spine }
+
+	-- The paths about, and whether it stands on one.
+	local function pathsAt(): (PathGround.Ground?, boolean)
+		local pivot = model:GetPivot()
+		local here, look = Vector2.new(pivot.X, pivot.Z), pivot.LookVector
+		local paths = if pathsNear and stuck < PATH_STUCK then pathsNear(here, LONGEST_LEG + body.side + body.spine * 2) else nil
+		return paths, paths ~= nil and PathGround.on(paths, here, math.atan2(look.Z, look.X), shape)
+	end
 
 	local function company(): { AnimalHerd.Other }
 		return AnimalHerd.near(model, LONGEST_LEG)
@@ -1617,6 +1631,28 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 		local pivot = model:GetPivot()
 		local here = Vector2.new(pivot.X, pivot.Z)
 		local look = pivot.LookVector
+		local paths, onPath = pathsAt()
+		local cross = false -- is its circle on the other side of a path?
+		if paths then
+			local way = middle - here
+			-- Not when the middle is on the path itself: then either side will do.
+			cross = PathGround.on(paths, here + way / 2, math.atan2(way.Y, way.X), { side = 0, spine = way.Magnitude / 2 })
+				and not PathGround.on(paths, middle, 0, { side = 0, spine = 0 })
+			if onPath or cross then
+				gait = "Walk"
+				speed = Animals.pace(model:GetAttribute("Species") :: string, gait, Animals.sizeOf(model)) * PATH_PACE
+			end
+		end
+		local tries = 0
+		-- How far it can go that way without stopping on a path.
+		local function clearOfPaths(h: number, t: number, most: number): number
+			if not paths then
+				return t
+			end
+			local studs, cut = PathGround.leg(paths, here, h, t, most, shape, cross)
+			-- At first only ways that don't lead to a path at all, or they would all end up along its edge.
+			return if not studs or (cut and tries <= 6 and not onPath and not cross) then 0 else studs
+		end
 		local outlines = AnimalNav.around(here.X, here.Y, LONGEST_LEG + body.side + body.spine * 2, body.height)
 		local heading, travel = PenWalk.leg(AnimalNav.walls(outlines, here), here, {
 			facing = math.atan2(look.Z, look.X),
@@ -1625,6 +1661,13 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			speed = speed,
 			turnRate = Animals.turnRate(Animals.sizeOf(model)),
 			pick = function(try): (number, number)
+				tries = try
+				if onPath or cross then
+					-- Off it, or over it, whichever way it can.
+					local d = middle - here
+					local h = if cross and try <= 6 then math.atan2(d.Y, d.X) + rng:NextNumber(-0.6, 0.6) else rng:NextNumber(0, math.pi * 2)
+					return h, math.max(clearOfPaths(h, rng:NextNumber(8, 18), LONGEST_LEG), 4)
+				end
 				if try > 6 then
 					-- Something is between it and its circle: round it, any way that is open.
 					return rng:NextNumber(0, math.pi * 2), rng:NextNumber(8, 18)
@@ -1637,7 +1680,18 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			margin = AnimalNav.PADDING,
 			stuck = stuck,
 			limit = function(h, t)
-				return AnimalHerd.limit(model, others, h, AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t), speed, ease)
+				t = AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+				t = clearOfPaths(h, t, t)
+				if paths and t < 4 then
+					return 0
+				end
+				local free = AnimalHerd.limit(model, others, h, t, speed, ease)
+				if not paths or free >= t - 0.01 then
+					return free
+				end
+				local studs = PathGround.leg(paths, here, h, free, free, shape, cross) or 0
+				-- A shorter walk is in others' way at another place.
+				return if studs < 4 then 0 elseif studs < free - 0.01 then AnimalHerd.limit(model, others, h, studs, speed, ease) else free
 			end,
 		})
 		if not heading then
@@ -1656,7 +1710,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number): () -> ()
 			-- Mostly walking about: a short graze now and then, brief idles,
 			-- and the odd run. Never two rests in a row.
 			local roll = rng:NextNumber()
-			if roll < 0.3 and not rested and not AnimalHerd.crowded(model, company()) then
+			if roll < 0.3 and not rested and not AnimalHerd.crowded(model, company()) and not select(2, pathsAt()) then
 				rested = true
 				Animals.setState(model, if roll < 0.12 then "Graze" else "Idle")
 				task.wait(if roll < 0.12 then rng:NextNumber(3, 6) else rng:NextNumber(1.5, 4))
