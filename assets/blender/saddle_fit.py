@@ -29,11 +29,12 @@ FLEX = 0.2  # of half its width: where its back bends further than this from a s
 
 # What is out of the ordinary. bench: False for no room for passengers. long, wide: times the usual; back, front: at most so many studs from the rider; bones: hangs on only these
 # hang: hung on a steep back: how high, how far back, and how many degrees the back leans there
+# ridge: its spikes are only along the middle, so the cover gets thinner down the sides
 # cover: thick enough to hide spikes that stick out this far, times half its width
 SHAPE = {
     "Stegosaurus": {"bench": False}, "Spinosaurus": {"bench": False},  # on their towers
     "Kentrosaurus": {"long": 0.55, "bench": False},  # between two pairs of spikes
-    "Ankylosaurus": {"wide": 0.8, "cover": 0.13},
+    "Ankylosaurus": {"wide": 0.8, "cover": 0.13}, "Giganotosaurus": {"cover": 0.52, "ridge": True},
     "Frog": {"long": 0.8, "back": 0.45, "wide": 0.85}, "TreeFrog": {"long": 0.8, "back": 0.5, "wide": 0.85},
     "Turkey": {"back": 0.32, "front": 0.75, "bones": ("Hips", "Spine")}, "Lemur": {"long": 0.85}, "Rabbit": {"long": 0.85},
     "Chicken": {"back": 0.36, "wide": 0.85}, "Duck": {"back": 0.42, "wide": 0.85}, "Toucan": {"wide": 0.7}, "Pteranodon": {"long": 0.75},
@@ -233,9 +234,11 @@ class Fit:
         base = radii(a.rest, trunk)
         bare = fill(np.where(np.isnan(base), radii(a.rest, I), base))
         cover = self.more.get("cover", 0) * self.half
-        hide = lambda r: smooth(np.maximum(opened(r) + cover, np.minimum(r, opened(r) + 1.6 * cover)), 2, 2) if cover else opened(r)  # noqa: E731
+        if cover and self.more.get("ridge"):
+            cover = cover * np.exp(-(abs(ANGLES) / 0.8) ** 2.5)
+        hide = lambda r: smooth(np.maximum(opened(r) + cover, np.minimum(r, opened(r) + 1.6 * cover)), 2, 2) if self.more.get("cover") else opened(r)  # noqa: E731
         rest = hide(bare)
-        self.deep = cover
+        self.deep = float(np.max(cover))
         self.rest = rest
         seen = [radii(P, whole) for P in self.poses]
         with np.errstate(all="ignore"), warnings.catch_warnings():
