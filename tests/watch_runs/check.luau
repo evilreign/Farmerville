@@ -578,9 +578,11 @@ do
 			end
 			if now ~= row then
 				local filled = string.gsub(row, "%.", "")
-				if string.sub(now, 1, #filled) == filled and #filled < 4 then
+				if string.sub(now, 1, #filled) == filled and #now == #row and #filled < #row then
 					-- one more, and the others are where they were
-				elseif #filled == 4 and string.sub(now, 2) == "..." then
+				elseif row == "" and string.gsub(now, "%.", "") == "" then
+					-- the places of the first step
+				elseif #filled == #row and string.match(now, "^[ox]%.*$") and #now == seen.stepLast[steps + 2] - seen.stepLast[steps + 1] then
 					steps += 1
 				else
 					jumped += 1
@@ -626,12 +628,13 @@ do
 	local ride = WatchArrows.ride(CFrame.new())
 	local buck = sim.bucks[1]
 	local function first()
+		local lowest = nil :: any
 		for _, d in pictures("Disc") do
-			if d.picture == DISCS[buck.press] and near(d.Position.X.Scale, PLACES[buck.press]) then
-				return d
+			if d.picture == DISCS[buck.press] and near(d.Position.X.Scale, PLACES[buck.press]) and (not lowest or d.Position.Y.Scale > lowest.Position.Y.Scale) then
+				lowest = d
 			end
 		end
-		return nil :: any
+		return lowest
 	end
 	local loopY = pictures("Loop")[1].Position.Y.Scale
 	ride.show(sim, buck.tick - 5, "", 0)

@@ -4,7 +4,7 @@
 -- Prints: share right: bull / race (the same without the hot streak). Fails if a good player, 9 in 10 right,
 -- doesn't get about the same from both, or if riding without a streak pays nearly as much as racing.
 local fs=require("@lune/fs") local luau=require("@lune/luau") local process=require("@lune/process")
-local TIERS=if process.args[1] then { tonumber(process.args[1]) } else { 1, 9, 18, 36 }
+local TIERS=if process.args[1] then { tonumber(process.args[1]) } else { 1, 5, 9, 14, 18, 22, 27, 31, 36 }
 local TIER, N = 1, 60
 local failed = 0
 local R={new=function(seed) local x=seed%2147483646+1 local function n() x=x*48271%2147483647 return x/2147483647 end n() return {NextNumber=function(_,a,b) return (a or 0)+n()*((b or 1)-(a or 0)) end,NextInteger=function(_,a,b) return a+math.floor(n()*(b-a+1)) end} end}
