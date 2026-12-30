@@ -444,6 +444,9 @@ Wild, loose, farm and chased animals all follow the same rules:
   clear while they turn too.
 
 `src/shared/AnimalNav.luau` finds the ground and what is in the way.
+It keeps what stands in each square of land for a few seconds, because a herd asks about the same
+land all the time. All wandering animals together get `THINK_SHARE` of the server's time to look
+for a way (`Animals.wander`), so a crowd never holds up the game. `tests/herd_load` measures it.
 `src/shared/PenWalk.luau` does the geometry on the result.
 
 ### Keeping off the trail
@@ -669,6 +672,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   [cost unpredictable amounts](https://devforum.roblox.com/t/moving-parts-in-viewportframes-causes-expensive-fast-cluster-invalidation/4677196),
   and Roblox [draws those frames less often](https://devforum.roblox.com/t/viewportframes-lower-frame-rate-at-any-graphical-setting/1890028)
   when a place is busy. The words, the ring and the paper are still UI.
+- Unless graphics quality is high, Roblox doesn't smooth edges in a `ViewportFrame`. A bigger frame, a
+  `CanvasGroup` or `RenderFidelity` make no difference (tried in Studio, December 30, 2026). So
+  `UI/Viewport.luau` draws the pictures that turn four times, a fraction of a pixel apart, and mixes them.
+  On a phone three times, but it turns them 20 times a second. Check: `lune run tests/smooth_items/check.luau`
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.

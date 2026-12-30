@@ -10,8 +10,8 @@ local Config = {}
 Config.PLAYER_DEFAULTS = { speed = 1, strength = 1 }
 -- Difficulty.reach is how many levels above yours an animal is nearly impossible to
 -- catch. More than OUTMATCHED times that far above you in speed or strength, it can't be
--- chased at all. Up to there the chase gets steeply harder, but isn't refused.
-Config.OUTMATCHED = 2
+-- chased at all: nobody could win. Up to there the best players can.
+Config.OUTMATCHED = 1.1
 
 -- Trigger: walking within this many studs of a wild animal's body, on any side of it
 -- (ChaseReach), starts the chase.

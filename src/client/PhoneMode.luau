@@ -1,7 +1,6 @@
 --!strict
 -- Makes the game lighter on phones and tablets, and for who asks for it in the settings menu.
--- Other computers aren't touched, and neither are the animals, except for their shadows at
--- the last level.
+-- Other computers aren't touched, and neither are the animals, except for their shadows.
 --
 --   PhoneMode.start(isBusy)   once; isBusy() is true while a chase owns the camera
 --   PhoneMode.level()         0 on a computer, 1 on a phone, 2 or 3 on one that is slow
@@ -14,8 +13,9 @@
 -- show full detail, or they flicker) and what throws shadows, which is drawn twice.
 --
 -- So on a phone small plants are only there when you are close enough to make them
--- out, trees far off throw no shadow, and Roblox may simplify the lighting before
--- anything else. One that still can't keep up goes a level further, and stays there
+-- out, trees far off throw no shadow, only the few animals closest to you do (each of
+-- them moves, so its shadow is drawn anew in every frame), and Roblox may simplify the
+-- lighting before anything else. One that still can't keep up goes a level further, and stays there
 -- until the player joins again, so nothing flips back and forth.
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -33,12 +33,12 @@ type Level = {
 	shadows: number, -- studs within which trees and bushes throw a shadow
 	grass: boolean, -- the grass blades on the ground
 	bloom: boolean,
-	animalShadows: boolean,
+	animals: number, -- how many animals throw a shadow: the closest ones
 }
 local LEVELS: { Level } = {
-	{ plants = 1, shadows = 150, grass = true, bloom = true, animalShadows = true },
-	{ plants = 0.7, shadows = 70, grass = false, bloom = false, animalShadows = true },
-	{ plants = 0.45, shadows = 0, grass = false, bloom = false, animalShadows = false },
+	{ plants = 1, shadows = 150, grass = true, bloom = true, animals = 6 },
+	{ plants = 0.7, shadows = 70, grass = false, bloom = false, animals = 3 },
+	{ plants = 0.45, shadows = 0, grass = false, bloom = false, animals = 0 },
 }
 
 -- A level further when it is slower than this for two looks in a row. Phones that
@@ -166,18 +166,101 @@ local function showPlants()
 	end
 end
 
-local unshaded: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- animal parts that had a shadow
-local animalAdded: RBXScriptConnection? = nil
-local function animalShadow(model: Instance)
-	for _, d in model:GetDescendants() do
+local HERD_LOOK = 0.5 -- seconds between looks at which animals are the closest
+local SHADE_REACH = 80 -- studs, for a 1x animal; further off its shadow is hardly there
+local KEEPS = 0.8 -- one that has a shadow counts as this much closer, or two would swap all the time
+
+-- Every animal while there is a limit, with its parts that throw a shadow by nature.
+-- (No weak keys: Roblox may drop those of parts that are still there, and then their
+-- shadows would never come back.)
+type Beast = { parts: { [BasePart]: boolean }, shaded: boolean, added: RBXScriptConnection }
+local herd: { [Model]: Beast } = {}
+local herdSignals: { RBXScriptConnection } = {}
+local sinceHerd = math.huge
+
+local function addBeast(model: Instance)
+	if not model:IsA("Model") or herd[model] then
+		return
+	end
+	local beast: Beast = { parts = {}, shaded = true } :: any
+	local function addPart(d: Instance)
 		if d:IsA("BasePart") and d.CastShadow then
-			unshaded[d] = true
-			d.CastShadow = false
+			beast.parts[d] = true
+			if not beast.shaded then
+				d.CastShadow = false
+			end
+		end
+	end
+	beast.added = model.DescendantAdded:Connect(addPart) -- it may come in piece by piece
+	herd[model] = beast
+	for _, d in model:GetDescendants() do
+		addPart(d)
+	end
+end
+
+local function shade(beast: Beast, on: boolean)
+	if beast.shaded ~= on then
+		beast.shaded = on
+		for part in beast.parts do
+			part.CastShadow = on
 		end
 	end
 end
 
-local FULL: Level = { plants = 1, shadows = math.huge, grass = true, bloom = true, animalShadows = true }
+local function removeBeast(model: Instance)
+	local beast = herd[model :: Model]
+	if beast then
+		beast.added:Disconnect()
+		shade(beast, true) -- Roblox may bring the same one back later
+		herd[model :: Model] = nil
+	end
+end
+
+local function lookAtHerd(eye: Vector3)
+	local most = (LEVELS[level] or { animals = math.huge }).animals
+	local close: { { beast: Beast, far: number } } = {}
+	for model, beast in herd do
+		local far = (model:GetPivot().Position - eye).Magnitude / math.max(1, Animals.sizeOf(model))
+		if beast.shaded then
+			far *= KEEPS
+		end
+		if most > 0 and far < SHADE_REACH then
+			table.insert(close, { beast = beast, far = far })
+		else
+			shade(beast, false)
+		end
+	end
+	table.sort(close, function(a, b)
+		return a.far < b.far
+	end)
+	for i, one in close do
+		shade(one.beast, i <= most)
+	end
+end
+
+-- Starts or stops keeping count of the animals.
+local function limitHerd(on: boolean)
+	sinceHerd = math.huge
+	if on and #herdSignals == 0 then
+		herdSignals = {
+			CollectionService:GetInstanceAddedSignal(Animals.TAG):Connect(addBeast),
+			CollectionService:GetInstanceRemovedSignal(Animals.TAG):Connect(removeBeast),
+		}
+		for _, model in CollectionService:GetTagged(Animals.TAG) do
+			addBeast(model)
+		end
+	elseif not on then
+		for _, connection in herdSignals do
+			connection:Disconnect()
+		end
+		herdSignals = {}
+		for model in table.clone(herd) do
+			removeBeast(model)
+		end
+	end
+end
+
+local FULL: Level = { plants = 1, shadows = math.huge, grass = true, bloom = true, animals = math.huge }
 
 local function setLevel(to: number)
 	level = to
@@ -199,21 +282,7 @@ local function setLevel(to: number)
 			effect.Enabled = now.bloom
 		end
 	end
-	if now.animalShadows then
-		if animalAdded then
-			animalAdded:Disconnect()
-			animalAdded = nil
-		end
-		for part in unshaded do
-			part.CastShadow = true
-		end
-		table.clear(unshaded)
-	elseif not animalAdded then
-		animalAdded = CollectionService:GetInstanceAddedSignal(Animals.TAG):Connect(animalShadow)
-		for _, model in CollectionService:GetTagged(Animals.TAG) do
-			animalShadow(model)
-		end
-	end
+	limitHerd(now.animals < math.huge)
 	PhoneMode.Changed:Fire(to)
 end
 
@@ -238,6 +307,11 @@ local function watch()
 		local camera = workspace.CurrentCamera
 		if camera and not busy() then
 			look(camera.CFrame.Position)
+		end
+		sinceHerd += dt
+		if camera and level > 0 and sinceHerd >= HERD_LOOK then
+			sinceHerd = 0
+			lookAtHerd(camera.CFrame.Position)
 		end
 		if low or own == 0 then
 			quiet, time, frames, slow = SETTLE, 0, 0, 0 -- how fast it is now says nothing about its own level

@@ -739,7 +739,7 @@ type Place = {
 	lock: Frame,
 	go: any, -- the button's api
 	running: TextLabel, -- says that it is being advertised
-	chosen: string?, -- a key; Hank advertises its good, whatever the size or finish
+	chosen: string?, -- a key; the orders ask for its good, whatever the size or finish
 	pictureKey: string?,
 	picture: ViewportFrame?,
 	sending: boolean,
@@ -775,7 +775,7 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 	local places: { Place } = {}
 	local active = 1 -- the place that a picked item goes to
 	local refresh: () -> ()
-	-- The good that is advertised in a place. The answer to a request can be here before the new state.
+	-- The key that is advertised in a place. The answer to a request can be here before the new state.
 	local function runningAt(slot: number): string?
 		local told = places[slot].told
 		return if told == "" then nil else told or shownAt(slot)
@@ -786,8 +786,8 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 
 	local function takeOut(slot: number)
 		local place = places[slot]
-		local id = runningAt(slot)
-		if place.sending or not id then
+		local key = runningAt(slot)
+		if place.sending or not key then
 			return
 		end
 		place.sending = true
@@ -798,7 +798,7 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 			place.told, place.toldWindow = "", State.current.orders.window
 			place.chosen = nil
 			active = slot
-			Notifications.show(string.format("Hank stopped advertising your %s.", Goods.label(id)), "success")
+			Notifications.show(string.format("Hank stopped advertising your %s.", Goods.label(key)), "success")
 		end
 		if not win.closed then
 			refresh()
@@ -816,8 +816,8 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 		local result = Net.call("ShowGood", { key = key, slot = slot })
 		place.sending = false
 		if result.ok then
-			place.told, place.toldWindow = idOf(key), State.current.orders.window
-			Notifications.show(string.format("Hank is advertising your %s. The next orders will ask for it.", Goods.label(idOf(key))), "success")
+			place.told, place.toldWindow = key, State.current.orders.window
+			Notifications.show(string.format("Hank is advertising your %s. The next orders will ask for it.", Goods.label(key)), "success")
 		end
 		if not win.closed then
 			refresh()
@@ -860,12 +860,12 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 		end)
 	end
 
-	-- An item that already is in a place stays there.
+	-- An item that already is in a place stays there. Another kind of the same good can go beside it.
 	local function pick(key: string)
 		for slot, place in places do
-			if place.chosen and idOf(place.chosen) == idOf(key) then
+			if place.chosen == key then
 				if not isFree(slot) then
-					Notifications.show(string.format("Hank is already advertising your %s.", Goods.label(idOf(key))), "info")
+					Notifications.show(string.format("Hank is already advertising your %s.", Goods.label(key)), "info")
 					return
 				end
 				active = slot
@@ -891,17 +891,14 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 			if place.told and (place.told == (shownAt(slot) or "") or place.toldWindow ~= State.current.orders.window) then
 				place.told = nil
 			end
-			local id = runningAt(slot)
-			if id and (not place.chosen or idOf(place.chosen) ~= id) then
-				place.chosen = id
-			end
-			local chosen = place.chosen
-			if chosen and not owned[chosen] then
-				-- Another one of the same good, or only its picture while Hank still advertises it.
-				id = idOf(chosen)
-				place.chosen = if id == runningAt(slot) then id else nil
+			local running = runningAt(slot)
+			local chosen = running or place.chosen
+			place.chosen = chosen -- while Hank advertises it, also when they have no more of it
+			if chosen and not running and not owned[chosen] then
+				-- Another kind of the same good, if they have one.
+				place.chosen = nil
 				for _, key in keys do
-					if idOf(key) == id then
+					if idOf(key) == idOf(chosen) and key ~= places[3 - slot].chosen then
 						place.chosen = key
 						break
 					end
@@ -987,9 +984,11 @@ local function advertiseShelf(win: any, parent: Instance, position: UDim2, size:
 		local id = if chosen then idOf(chosen) else nil
 		local shown, shown2 = runningAt(1), runningAt(2)
 		local times = if chosen then Orders.multiplier({ chosen }) else 1
-		hint.Text = if shown and shown2
-			then string.format("Hank is advertising your %s and %s! Many of those orders will ask for both.", Goods.label(shown), Goods.label(shown2))
-			elseif id and id == runningAt(active) then string.format("Hank is telling everyone about your %s!", Goods.label(id))
+		hint.Text = if shown and shown2 and idOf(shown) == idOf(shown2)
+			then string.format("Hank is advertising your %s and %s %s! Many of those orders will ask for two.", modifierText(shown), modifierText(shown2), Goods.label(idOf(shown)))
+			elseif shown and shown2
+			then string.format("Hank is advertising your %s and %s! Many of those orders will ask for both.", Goods.label(idOf(shown)), Goods.label(idOf(shown2)))
+			elseif chosen and chosen == runningAt(active) then string.format("Hank is telling everyone about your %s!", Goods.label(chosen))
 			elseif chosen and times > 1 then string.format("At least %d of the next orders will ask for %s. Your %s one fits, for %s the pay.", Orders.SHOWN_MIN, Goods.label(id :: string), modifierText(chosen), timesText(times))
 			elseif chosen then string.format("At least %d of the next orders will ask for %s. You keep the item.", Orders.SHOWN_MIN, Goods.label(chosen))
 			elseif slots > 1 and (shown or shown2) then "Pick a second item. Many of the orders for your two items will ask for both."

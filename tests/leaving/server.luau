@@ -455,6 +455,9 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?,
 		return model
 	end
 
+	loaded["src/server/StudioLeftovers"] = { clear = function()
+		return 0
+	end }
 	loaded["src/server/WorldBuilder"] = { isBaked = function()
 		return false
 	end, build = function() end, keepOwnWorlds = function() end }

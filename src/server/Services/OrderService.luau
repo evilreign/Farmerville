@@ -283,8 +283,8 @@ local function showGood(player: any, payload: any): any
 	if not data then
 		return refused
 	end
-	local good = Goods.parse(Net.check.string(payload.key, 64))
-	if not good then
+	local key = Net.check.string(payload.key, 64)
+	if not key or not Goods.parse(key) then
 		return Net.fail("That item doesn't exist.")
 	end
 	local slot = if payload.slot == nil then 1 else Net.check.int(payload.slot, 1, 2)
@@ -294,17 +294,18 @@ local function showGood(player: any, payload: any): any
 		return Net.fail("Reach World 2 to advertise two items at once.")
 	end
 	refresh(player, data)
-	if Orders.countAll(data.goods, good.id) < 1 then
+	if (data.goods[key] or 0) < 1 then
 		return Net.fail("You need one of those to show it off.")
 	end
 	local field, other = "shown", "shown2"
 	if slot == 2 then
 		field, other = other, field
 	end
-	if data.orders[other] == good.id then
+	-- The very same item, that is: a Big and a Diamond one of the same good can go together.
+	if data.orders[other] == key then
 		return Net.fail("Hank is already advertising that one.")
 	end
-	data.orders[field] = good.id
+	data.orders[field] = key
 	return { ok = true }
 end
 
@@ -422,19 +423,24 @@ function OrderService.refreshAll(players: { any })
 				Net.pushState(player)
 				if #shown > 0 then
 					local wanting, both = {}, 0
+					for i, key in shown do
+						shown[i] = (Goods.parse(key) :: Goods.Good).id -- any size and finish fits
+					end
+					local a, b = shown[1], shown[2]
 					for _, order in data.orders.list do
 						local found = 0
 						for _, item in order.items do
 							if table.find(shown, item.key) then -- an order lists each good once
 								wanting[item.key] = (wanting[item.key] or 0) + 1
-								found += 1
+								found += if a == b then math.min(2, item.count) else 1
 							end
 						end
 						both += if found == 2 then 1 else 0
 					end
-					local a, b = shown[1], shown[2]
 					local text = string.format("Advertising worked! %d new orders want your %s", wanting[a] or 0, Goods.label(a))
-					if b then
+					if a == b and both > 0 then
+						text ..= string.format(". %d of them %s two", both, if both == 1 then "wants" else "want")
+					elseif b and a ~= b then
 						text ..= string.format(" and %d your %s", wanting[b] or 0, Goods.label(b))
 						if both > 0 then
 							text ..= string.format(". %d of them %s both", both, if both == 1 then "wants" else "want")

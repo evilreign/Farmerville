@@ -15,7 +15,8 @@
 -- Which server they get: from a private server, that one's own server of the other place. Else, on
 -- the way home, the farm server they came from, and on the way out the one where the others from
 -- their farm server went last (MemoryStore), so friends stay together. When that one is full or
--- gone, any other.
+-- gone, any other. Every server says there that it is open and, as it closes, that it isn't: asking
+-- Roblox for one that is gone costs the player several seconds.
 
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
@@ -33,7 +34,9 @@ local PlaceTravel = {}
 PlaceTravel.ATTRIBUTE = "ChangingPlace" -- on the player, the world they are on their way to
 PlaceTravel.LEAVING = 15 -- seconds to wait for a player to be gone before trying again
 local TRIES = 3 -- any server, after the one with their friends
+local ASKING = 3 -- the longest wait for which server that is
 local TOGETHER = "WorldServers" -- MemoryStore map: "<world>_<farm server>" -> the server they went to
+local OPEN = "OpenServers" -- MemoryStore map: server -> true
 local REMEMBER = 3600 -- seconds
 -- What an admin switched on goes along: it isn't a new visit.
 local PERKS = { AdminList.PERKS_ON, "BattlesOff", "MatchAnimalStats" }
@@ -103,15 +106,23 @@ function PlaceTravel.arrived(player: any)
 	end
 end
 
+local function isOpen(job: string): boolean
+	local ok, open = pcall(function()
+		return (MemoryStoreService:GetHashMap(OPEN) :: any):GetAsync(job)
+	end)
+	return not ok or open == true -- when nobody can say, trying it is what brings friends together
+end
+
 local function serverWithFriends(player: any, worldId: number): string?
 	local home = homeOf(player)
-	if not home or worldId == Worlds.HOME then
-		return home
+	local found: string? = home
+	if home and worldId ~= Worlds.HOME then
+		local ok, answer = pcall(function()
+			return friendsMap():GetAsync(worldId .. "_" .. home)
+		end)
+		found = if ok and type(answer) == "string" then answer else nil
 	end
-	local ok, found = pcall(function()
-		return friendsMap():GetAsync(worldId .. "_" .. home)
-	end)
-	return if ok and type(found) == "string" then found else nil
+	return if found and isOpen(found) then found else nil
 end
 
 local function send(player: any, placeId: number, trip: Trip, route: (any) -> ()): boolean
@@ -134,6 +145,15 @@ local function send(player: any, placeId: number, trip: Trip, route: (any) -> ()
 end
 
 local function leave(player: any, worldId: number, placeId: number, spot: string?): (boolean, string?)
+	-- A private server that somebody pays for has servers of its own in the other places.
+	local vip = game.PrivateServerId ~= "" and game.PrivateServerOwnerId ~= 0
+	local friends: string?, asked = nil, vip
+	if not vip then
+		task.spawn(function() -- while the farm is being saved
+			friends = serverWithFriends(player, worldId)
+			asked = true
+		end)
+	end
 	local saved = PlayerData.save(player)
 	if not saved and PlayerData.keepsSaves() and not PlayerData.isUnsaved(player) then
 		return false, "Your farm couldn't be saved just now, so you stay here. Please try again!"
@@ -143,9 +163,10 @@ local function leave(player: any, worldId: number, placeId: number, spot: string
 		perks[name] = player:GetAttribute(name) == true
 	end
 	local trip: Trip = { home = homeOf(player), spot = spot, perks = perks }
-	-- A private server that somebody pays for has servers of its own in the other places.
-	local vip = game.PrivateServerId ~= "" and game.PrivateServerOwnerId ~= 0
-	local friends = if vip then nil else serverWithFriends(player, worldId)
+	local stop = os.clock() + ASKING
+	while not asked and os.clock() < stop do
+		task.wait(0.05)
+	end
 	if friends and send(player, placeId, trip, function(options)
 		options.ServerInstanceId = friends
 	end) then
@@ -186,7 +207,28 @@ function PlaceTravel.go(player: any, worldId: number, spot: string?): (boolean, 
 	return ok :: boolean, message
 end
 
+local function sayOpen()
+	local job = game.JobId
+	if job == "" or game.PrivateServerId ~= "" then
+		return
+	end
+	local map: any = MemoryStoreService:GetHashMap(OPEN)
+	local closed = false
+	game:BindToClose(function()
+		closed = true
+		pcall(map.RemoveAsync, map, job)
+	end)
+	while not closed do
+		pcall(map.SetAsync, map, job, true, REMEMBER)
+		if closed then
+			pcall(map.RemoveAsync, map, job) -- it was on its way as the server closed
+		end
+		task.wait(REMEMBER / 3)
+	end
+end
+
 function PlaceTravel.start()
+	task.spawn(pcall, sayOpen)
 	TeleportService.TeleportInitFailed:Connect(function(player, result, message)
 		if going[player] then
 			warn(string.format("[PlaceTravel] %s couldn't be moved: %s %s", player.Name, tostring(result), tostring(message)))

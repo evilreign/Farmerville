@@ -106,6 +106,18 @@ The last runs, bulls, boots and lassos are priced by what one order board pays a
 (owner's request). A farm with a couple of Zone 8 animals and the rest from Zones 6 and 7, with some Huge and gold items, makes about 80 to 160 million coins from
 a board of 5 minutes. For it the last run or bull is about 4 boards, and both together 9. The two for Zone 9 come to 1.4 billion for race and bull together. With a
 farm full of Zone 9 animals a board pays about 300 million.
+
+World 2's runs and bulls go up 2 times from the first to the second and then about 1.5 times each, from 1 to 950 billion. They were 1.4 to 1.5 times
+apart, and 1 billion next to 1.4 looked like the same price (owner's request). Steeper is possible but slow, because coins are what players
+wait for there. The simulation, twelve runs of a normal player, hours to every animal of both worlds:
+
+| Steps | Last one costs | Hours |
+|---|---|---|
+| about 1.45 (before) | 550 billion | 24.8 |
+| 2, then about 1.5 (now) | 950 billion | 27.6 |
+| 2, then a little over 1.5 | 1.4 trillion | 29.1 |
+| 2, then about 1.6 | 3.5 trillion | 35.6 |
+
 Change an animal's price (docs/ORDERS.md)
 and these have to move with it. Nothing bought with coins can be sold back.
 

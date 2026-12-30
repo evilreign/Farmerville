@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- PenWalk: where an animal can walk without crossing a fence or anything else.
 --
 -- Pure logic on XZ (Vector2 x, z; plot-local or world), no instances. Walls
@@ -40,6 +41,25 @@ local function toSegment2(px: number, pz: number, ax: number, az: number, bx: nu
 	local t = if len2 > 1e-9 then math.clamp(((px - ax) * dx + (pz - az) * dz) / len2, 0, 1) else 0
 	local ex, ez = ax + dx * t - px, az + dz * t - pz
 	return ex * ex + ez * ez
+end
+
+-- Only the walls that come within `radius` studs of (px, pz).
+local function nearby(n: { number }, px: number, pz: number, radius: number): { number }
+	local out: { number } = {}
+	for i = 1, #n, 4 do
+		local ax, az, bx, bz = n[i], n[i + 1], n[i + 2], n[i + 3]
+		if
+			(ax >= px - radius or bx >= px - radius)
+			and (ax <= px + radius or bx <= px + radius)
+			and (az >= pz - radius or bz >= pz - radius)
+			and (az <= pz + radius or bz <= pz + radius)
+			and toSegment2(px, pz, ax, az, bx, bz) <= radius * radius
+		then
+			local at = #out
+			out[at + 1], out[at + 2], out[at + 3], out[at + 4] = ax, az, bx, bz
+		end
+	end
+	return out
 end
 
 -- Distance from a point to the nearest wall.
@@ -126,7 +146,15 @@ function PenWalk.open(walls: { Wall }, from: Vector2, dir: Vector2, want: number
 	local fx, fz, dx, dz = from.X, from.Y, dir.X, dir.Y
 	local best = want
 	for i = 1, #n, 4 do
-		best = math.min(best, untilWall(n[i], n[i + 1], n[i + 2], n[i + 3], fx, fz, dx, dz, side) - 0.01)
+		local ax, az, bx, bz = n[i], n[i + 1], n[i + 2], n[i + 3]
+		-- Most walls are nowhere near the way there: behind it, past the end or off to a side.
+		local mx, mz = (ax + bx) / 2 - fx, (az + bz) / 2 - fz
+		local reach = side + math.abs(ax - bx) / 2 + math.abs(az - bz) / 2 + 0.1
+		local along, off = mx * dx + mz * dz, mx * dz - mz * dx
+		if along < -reach or along > best + reach or off > reach or off < -reach then
+			continue
+		end
+		best = math.min(best, untilWall(ax, az, bx, bz, fx, fz, dx, dz, side) - 0.01)
 		if best <= 0 then
 			return 0
 		end
@@ -142,11 +170,12 @@ end
 
 -- Distance from an animal's spine (a line `spine` studs to the front and back
 -- of `p`) to the nearest wall; 0 when it lies across one.
--- With `enough` it stops looking at the first wall closer than that.
+-- With `enough` it only tells whether there is a wall closer than that: it stops at the first
+-- one, and without any it returns about `enough`, never less.
 local function lineDistance(n: { number }, nx: number, nz: number, tx: number, tz: number, enough: number?): number
 	local limit = if enough and enough > 0 then enough * enough else 0
 	local lowX, highX, lowZ, highZ = math.min(nx, tx), math.max(nx, tx), math.min(nz, tz), math.max(nz, tz)
-	local best = math.huge
+	local best = if limit > 0 then limit * 1.0001 + 1e-9 else math.huge
 	for i = 1, #n, 4 do
 		local ax, az, bx, bz = n[i], n[i + 1], n[i + 2], n[i + 3]
 		-- Too far off to be the nearest?
@@ -179,9 +208,32 @@ local function lineDistance(n: { number }, nx: number, nz: number, tx: number, t
 	return math.sqrt(best)
 end
 
-function PenWalk.bodyDistance(walls: { Wall }, p: Vector2, heading: number, spine: number, enough: number?): number
+local function bodyDistance(n: { number }, x: number, z: number, heading: number, spine: number, enough: number?): number
 	local hx, hz = math.cos(heading) * spine, math.sin(heading) * spine
-	return lineDistance(numbers(walls), p.X + hx, p.Y + hz, p.X - hx, p.Y - hz, enough)
+	return lineDistance(n, x + hx, z + hz, x - hx, z - hz, enough)
+end
+
+function PenWalk.bodyDistance(walls: { Wall }, p: Vector2, heading: number, spine: number, enough: number?): number
+	return bodyDistance(numbers(walls), p.X, p.Y, heading, spine, enough)
+end
+
+-- Studs between the lines (ax, az)-(bx, bz) and (cx, cz)-(dx, dz); 0 when they cross.
+-- For AnimalHerd, which asks this very often: no tables and no vectors.
+function PenWalk.between(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number): number
+	local wx, wz, sx, sz = dx - cx, dz - cz, ax - bx, az - bz
+	if (wx * (az - cz) - wz * (ax - cx)) * (wx * (bz - cz) - wz * (bx - cx)) < 0 then
+		if (sx * (cz - bz) - sz * (cx - bx)) * (sx * (dz - bz) - sz * (dx - bx)) < 0 then
+			return 0
+		end
+	end
+	return math.sqrt(
+		math.min(
+			toSegment2(ax, az, cx, cz, dx, dz),
+			toSegment2(bx, bz, cx, cz, dx, dz),
+			toSegment2(cx, cz, bx, bz, ax, az),
+			toSegment2(dx, dz, bx, bz, ax, az)
+		)
+	)
 end
 
 -- Animals swing round while they set off, covering this share of the turn
@@ -209,17 +261,22 @@ function PenWalk.turnClear(
 ): boolean
 	local off = (facing - heading + math.pi) % (2 * math.pi) - math.pi
 	local dir = Vector2.new(math.cos(heading), math.sin(heading))
-	local need = math.min(side, PenWalk.bodyDistance(walls, p, facing, spine)) - 0.05
+	-- Even steps of the turn, so that every angle on the way is looked at.
+	local steps = math.ceil(math.abs(off) / 0.2)
+	local furthest = math.min(travel, speed * math.log(steps + 1) / (turnRate or PenWalk.TURN_RATE))
+	local about = nearby(numbers(walls), p.X, p.Y, side + spine + furthest + 0.1)
+	if #about == 0 then
+		return true
+	end
+	local need = math.min(side, bodyDistance(about, p.X, p.Y, facing, spine)) - 0.05
 	if need <= 0 then
 		return true -- already touching something: let it get out
 	end
-	-- Even steps of the turn, so that every angle on the way is looked at.
-	local steps = math.ceil(math.abs(off) / 0.2)
 	for i = 1, steps do
 		local left = 1 - i / (steps + 1)
 		local seconds = -math.log(left) / (turnRate or PenWalk.TURN_RATE)
-		local at = p + dir * math.min(travel, speed * seconds)
-		if PenWalk.bodyDistance(walls, at, heading + off * left, spine, need) < need then
+		local far = math.min(travel, speed * seconds)
+		if bodyDistance(about, p.X + dir.X * far, p.Y + dir.Y * far, heading + off * left, spine, need) < need then
 			return false
 		end
 	end
@@ -229,13 +286,14 @@ end
 -- Can it turn right round on the spot, one way or the other? Where it can't,
 -- it could never leave again: animals don't walk backwards.
 function PenWalk.canTurnBack(walls: { Wall }, p: Vector2, heading: number, spine: number, side: number): boolean
-	if PenWalk.wallDistance(walls, p) >= side + spine then
+	local about = nearby(numbers(walls), p.X, p.Y, side + spine)
+	if #about == 0 then
 		return true
 	end
 	for _, way in { 1, -1 } do
 		local free = true
 		for i = 0, 16 do
-			if PenWalk.bodyDistance(walls, p, heading + way * math.pi * i / 16, spine, side) < side then
+			if bodyDistance(about, p.X, p.Y, heading + way * math.pi * i / 16, spine, side) < side then
 				free = false
 				break
 			end

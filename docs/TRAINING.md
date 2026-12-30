@@ -39,6 +39,9 @@ once they have ids in `src/shared/Chase/SoundIds.luau`.
 ## Rooster race (speed)
 
 One long run (910 studs, 22 to 35 seconds) against a rooster on the right. A and D (arrows, D-pad, buttons) change lane.
+You ease out of one lane and into the next (`LANE_EASE`), and a second press on the way bends the run without a stop.
+The place across is part of the race the server plays along, so what you see is also what counts for a hit.
+Check: `lune run tests/lane_switch/check.luau`.
 Space (W, up, A on a gamepad, JUMP) clears hurdles and mud. Tall things have to be dodged: on the
 farm course these are stacks of hay with a red and white cross, well above the height of a jump. Jump into
 one and the game says to go around. From the fourth course on something rolls across the track. Golden pickups are a burst of speed, and so is
@@ -145,46 +148,46 @@ Bulls 19 to 36 take you through World 2. They play exactly like the last one of 
 | Bull | Coins | XP for a full ride | The look |
 |---|---|---|---|
 | 19 Minecart Maverick | 1 billion | 475 million | a runaway mine cart with lanterns |
-| 20 Drillhorn | 1.4 billion | 1.05 billion | a digging machine with drill horns and tracks |
-| 21 Geode Grinder | 2.1 billion | 2.3 billion | a geode split open, full of amethyst |
-| 22 Ruby Rampage | 3 billion | 5 billion | a great cut ruby set in gold |
-| 23 Amber Ancient | 4.4 billion | 11 billion | amber with ferns caught in it |
-| 24 Tricerabull | 6.4 billion | 24 billion | three horns and a painted frill |
-| 25 Glowcap Stomper | 9.3 billion | 53 billion | bark, moss and glowing mushrooms |
-| 26 Moonmoth | 13 billion | 115 billion | a moth with wings that beat |
-| 27 Prism Breaker | 20 billion | 260 billion | clear crystal that breaks light into a rainbow |
-| 28 Crystal Scorpion | 28 billion | 570 billion | a crystal scorpion, its sting over the rider |
-| 29 Mammoth Mauler | 41 billion | 1.25 trillion | shaggy, with great curled tusks |
-| 30 Aurora Yak | 60 billion | 2.7 trillion | a midnight yak trailing northern lights |
-| 31 Canyon Colossus | 86 billion | 6 trillion | a golem of canyon stone, rune slabs floating round it |
-| 32 Tyrant Rex | 130 billion | 13.5 trillion | a tyrannosaur with horns |
-| 33 Phoenix Fury | 180 billion | 29 trillion | a bird of fire with beating wings |
-| 34 Core Crusher | 260 billion | 64 trillion | broken black armour round a blazing planet, inside turning rings |
-| 35 Golden Griffin | 380 billion | 145 trillion | gold wings, an eagle's beak and a lion's mane |
-| 36 The Inner Sun | 550 billion | 310 trillion | the sun of Agartha itself, turning behind the rider |
+| 20 Drillhorn | 2 billion | 1.05 billion | a digging machine with drill horns and tracks |
+| 21 Geode Grinder | 3 billion | 2.3 billion | a geode split open, full of amethyst |
+| 22 Ruby Rampage | 4.5 billion | 5 billion | a great cut ruby set in gold |
+| 23 Amber Ancient | 6.5 billion | 11 billion | amber with ferns caught in it |
+| 24 Tricerabull | 9.5 billion | 24 billion | three horns and a painted frill |
+| 25 Glowcap Stomper | 14 billion | 53 billion | bark, moss and glowing mushrooms |
+| 26 Moonmoth | 20 billion | 115 billion | a moth with wings that beat |
+| 27 Prism Breaker | 30 billion | 260 billion | clear crystal that breaks light into a rainbow |
+| 28 Crystal Scorpion | 44 billion | 570 billion | a crystal scorpion, its sting over the rider |
+| 29 Mammoth Mauler | 65 billion | 1.25 trillion | shaggy, with great curled tusks |
+| 30 Aurora Yak | 95 billion | 2.7 trillion | a midnight yak trailing northern lights |
+| 31 Canyon Colossus | 140 billion | 6 trillion | a golem of canyon stone, rune slabs floating round it |
+| 32 Tyrant Rex | 200 billion | 13.5 trillion | a tyrannosaur with horns |
+| 33 Phoenix Fury | 300 billion | 29 trillion | a bird of fire with beating wings |
+| 34 Core Crusher | 440 billion | 64 trillion | broken black armour round a blazing planet, inside turning rings |
+| 35 Golden Griffin | 650 billion | 145 trillion | gold wings, an eagle's beak and a lion's mane |
+| 36 The Inner Sun | 950 billion | 310 trillion | the sun of Agartha itself, turning behind the rider |
 
 Races 19 to 36 match them zone for zone. They are as long and as fast as the 18th, because the XP of a round rests on how long it takes; what lies on the course differs a little.
 
 | Race | Coins | XP for a full race | The course |
 |---|---|---|---|
 | 19 Drillbeak's Drillworks | 1 billion | 730 million | tunnel borers, hazard stripes, a rolling drill drum |
-| 20 Batwick's Echo Cavern | 1.4 billion | 1.6 billion | bats asleep on the arch, stalactites, a moonlit pool |
-| 21 Geodine's Geode Grotto | 2.1 billion | 3.5 billion | halved geodes with giant crystals, agate fences |
-| 22 Magnus's Lodestone Loop | 3 billion | 7.7 billion | an arch that is one giant magnet, floating iron |
-| 23 Triceracluck's Lost Valley | 4.4 billion | 17 billion | two long-necked dinosaurs hold the sign, eggs and ferns |
-| 24 Ugg's Stone Age Village | 6.4 billion | 37 billion | mammoth tusks, hide huts, cave paintings |
-| 25 Luna's Moonmoth Grove | 9.3 billion | 82 billion | glowing mushrooms, moon-moths, lantern flowers |
-| 26 Snapcluck's Hungry Garden | 13 billion | 180 billion | you run through the jaws of a giant flytrap |
-| 27 Maestro Chime's Singing Crystals | 20 billion | 400 billion | an organ of crystal pipes, bells, a fence of sheet music |
-| 28 Krakenpeck's Sunless Sea | 28 billion | 880 billion | a kraken over the arch, giant shells, a rolling pearl |
-| 29 Ragnar's Viking Vault | 41 billion | 1.9 trillion | dragon longships in the ice, rune stones, shields |
-| 30 Aurora's Palace of Lights | 60 billion | 4.2 trillion | towers of ice wound in northern lights, an ice swan |
-| 31 Tyrannocluck's Bone Canyon | 86 billion | 9.3 trillion | the skull and ribs of a giant, a fossil dig |
-| 32 Pharaoh Cluckhamun's Tomb | 130 billion | 21 trillion | a winged sun over the gate, chicken-headed sphinxes, a scarab wheel |
-| 33 Forgewing's Titan Forge | 180 billion | 45 trillion | two colossal hammers, pouring crucibles, a fence of swords |
-| 34 Ember's Firebird Nest | 260 billion | 99 trillion | an arch of burning wings, a golden egg in its nest |
-| 35 Vimana's Skyships of Agartha | 380 billion | 220 trillion | temples that fly on rings of light, a rolling gyroscope |
-| 36 Solarius's Inner Sun | 550 billion | 480 trillion | guardians hold up the sun of Agartha, golden domes and trees |
+| 20 Batwick's Echo Cavern | 2 billion | 1.6 billion | bats asleep on the arch, stalactites, a moonlit pool |
+| 21 Geodine's Geode Grotto | 3 billion | 3.5 billion | halved geodes with giant crystals, agate fences |
+| 22 Magnus's Lodestone Loop | 4.5 billion | 7.7 billion | an arch that is one giant magnet, floating iron |
+| 23 Triceracluck's Lost Valley | 6.5 billion | 17 billion | two long-necked dinosaurs hold the sign, eggs and ferns |
+| 24 Ugg's Stone Age Village | 9.5 billion | 37 billion | mammoth tusks, hide huts, cave paintings |
+| 25 Luna's Moonmoth Grove | 14 billion | 82 billion | glowing mushrooms, moon-moths, lantern flowers |
+| 26 Snapcluck's Hungry Garden | 20 billion | 180 billion | you run through the jaws of a giant flytrap |
+| 27 Maestro Chime's Singing Crystals | 30 billion | 400 billion | an organ of crystal pipes, bells, a fence of sheet music |
+| 28 Krakenpeck's Sunless Sea | 44 billion | 880 billion | a kraken over the arch, giant shells, a rolling pearl |
+| 29 Ragnar's Viking Vault | 65 billion | 1.9 trillion | dragon longships in the ice, rune stones, shields |
+| 30 Aurora's Palace of Lights | 95 billion | 4.2 trillion | towers of ice wound in northern lights, an ice swan |
+| 31 Tyrannocluck's Bone Canyon | 140 billion | 9.3 trillion | the skull and ribs of a giant, a fossil dig |
+| 32 Pharaoh Cluckhamun's Tomb | 200 billion | 21 trillion | a winged sun over the gate, chicken-headed sphinxes, a scarab wheel |
+| 33 Forgewing's Titan Forge | 300 billion | 45 trillion | two colossal hammers, pouring crucibles, a fence of swords |
+| 34 Ember's Firebird Nest | 440 billion | 99 trillion | an arch of burning wings, a golden egg in its nest |
+| 35 Vimana's Skyships of Agartha | 650 billion | 220 trillion | temples that fly on rings of light, a rolling gyroscope |
+| 36 Solarius's Inner Sun | 950 billion | 480 trillion | guardians hold up the sun of Agartha, golden domes and trees |
 
 Each player sees the course they own, and nobody else's: `RaceLook.luau` hides the farm look (tagged
 `FV_RaceLook`, built by the server) on that player's screen and puts the theme's models there. When

@@ -975,6 +975,26 @@ do
 		press("Go1")
 		check(name .. ": and another one in", lastArgs.key == "cow_milk" and lastArgs.slot == 1 and find(root, "Go1").Text == "Take out")
 		closed(name)
+		-- A Big and a Diamond one of the same good.
+		local usualGoods = State.current.goods
+		State.current.goods = { ["komodo_scale:Gigantic:Diamond"] = 1, ["komodo_scale:Gigantic:Gold"] = 1, komodo_scale = 3 }
+		orders.shown, orders.shown2 = nil, nil
+		Trading.openOrders()
+		root = playerGui.FV_Windows
+		press("komodo_scale:Gigantic:Diamond")
+		press("Go1")
+		press("komodo_scale:Gigantic:Gold")
+		check(name .. ": another kind of the same item goes beside it", find(root, "Go1").Text == "Take out" and find(root, "Go2").Active and find(root, "Go2").Text == "Advertise")
+		press("Go2")
+		check(name .. ": and is advertised too", lastArgs.key == "komodo_scale:Gigantic:Gold" and lastArgs.slot == 2 and find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Take out")
+		closed(name)
+		orders.shown, orders.shown2 = "komodo_scale:Gigantic:Diamond", "komodo_scale:Gigantic:Gold"
+		State.current.goods = { ["komodo_scale:Gigantic:Gold"] = 1, komodo_scale = 3 }
+		windows(name .. "_same", screen, Trading.openOrders)
+		root = playerGui.FV_Windows
+		check(name .. ": both stay, also when one is handed in", find(root, "Go1").Text == "Take out" and find(root, "Go2").Text == "Take out" and string.find(find(root, "Hint").Text, "Gigantic Diamond and Gigantic Gold Komodo Dragon Scale", 1, true) ~= nil, find(root, "Hint").Text)
+		closed(name)
+		State.current.goods = usualGoods
 	end
 	orders.shown, orders.shown2, orders.slots = nil, nil, 1
 	State.current.goods = goods
@@ -1779,6 +1799,7 @@ end
 ---------------------------------------------------------------------------
 do
 	local Config, Settings, Menu = load("src/shared/Config/Settings"), load("src/client/Settings"), load("src/client/UI/SettingsMenu")
+	local Credits = load("src/shared/Config/Credits")
 	State.received, State.current.settings = true, Config.fresh()
 	Settings.start()
 	for name, screen in { settings = PC, settings_phone = PHONE, settings_small_phone = SMALL, settings_upright_phone = UPRIGHT } do
@@ -1813,9 +1834,41 @@ do
 		look(name .. "_changed", screen, { "FV_WindowDim", "FV_Windows" })
 		Settings.set("calm", false)
 		Settings.set("music", 100)
+		check(name .. ": no credits button without credits", (find(root, "Foot") ~= nil) == (#Credits.LIST > 0))
 		fire(find(root, "Close"), "Activated")
 		check(name .. ": closes", not Window.isOpen())
 	end
+	-- The sound credits, with some that show how long they can get.
+	local real = table.clone(Credits.LIST)
+	table.clear(Credits.LIST)
+	for i, use in { "Koala", "Koala", "Koala", "Kangaroo", "Emu", "Wombat" } do
+		table.insert(Credits.LIST, {
+			use = use,
+			title = if i % 3 == 1 then "Grunting in a tree at night, close by" else nil,
+			author = if i == 2 then "somebody_with_a_really_long_name" else "Dusty Miller",
+			source = "iNaturalist observation 252689328",
+			license = "CC BY 4.0",
+			changes = "Cut short, with noise removed and the tone and pitch adjusted.",
+		})
+	end
+	for name, screen in { credits = PC, credits_phone = PHONE, credits_small_phone = SMALL, credits_upright_phone = UPRIGHT } do
+		on(screen)
+		Menu.toggle()
+		look(name .. "_button", screen, { "FV_WindowDim", "FV_Windows" })
+		local root = playerGui.FV_Windows
+		fire(find(root, "Credits"), "Activated")
+		look(name, screen, { "FV_WindowDim", "FV_Windows" })
+		local count = 0
+		for i in Credits.LIST do
+			count += if find(root, "Credit" .. i) then 1 else 0
+		end
+		check(name .. ": all of them", Window.current.name == "Credits" and count == #Credits.LIST, count)
+		fire(find(root, "Close"), "Activated")
+		check(name .. ": closing it goes back to the settings", Window.isOpen() and Window.current.name == "Settings")
+		Window.close()
+	end
+	table.clear(Credits.LIST)
+	table.move(real, 1, #real, 1, Credits.LIST)
 	on(PC)
 end
 
