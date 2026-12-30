@@ -46,6 +46,7 @@ local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local AnimalHerd = require(Shared:WaitForChild("AnimalHerd"))
 local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local FinishLook = require(Shared:WaitForChild("FinishLook"))
+local Trails = require(Shared:WaitForChild("Trails"))
 local Valleys = require(Shared:WaitForChild("Valleys"))
 local WildOdds = require(Shared:WaitForChild("WildOdds"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
@@ -231,13 +232,16 @@ function World1Service.animalCount(zone: number?): number
 end
 
 -- A spot in a zone for an animal to roam round, at most `reach` studs along
--- the valley from `z`, far enough from the barriers that it stays in its zone.
-local function roamSpot(rng: Random, zone: number, z: number?, reach: number): Vector3
+-- the valley from `z`, far enough from the barriers that it stays in its zone. Beside the
+-- trail, on the side where the animal at `from` is, so that it doesn't have to go over it.
+local function roamSpot(rng: Random, zone: number, z: number?, reach: number, from: Vector3?): Vector3
 	local valley, line = Valleys.zone(zone)
 	assert(valley and line, "no such zone")
 	local top, bottom = line.top - 85, line.bottom + 62
 	local at = if z then math.clamp(z + rng:NextNumber(-reach, reach), bottom, top) else rng:NextNumber(bottom, top)
-	return valley.layout.toWorld(rng:NextNumber(-34, 34), 0, at)
+	local own = if from then valley.layout.toLocal(from) else nil
+	local side = if own then (if own.X < valley.layout.trailX(own.Z) then -1 else 1) elseif rng:NextNumber() < 0.5 then -1 else 1
+	return valley.layout.toWorld(Trails.spot(valley.layout, at, side, rng:NextNumber()), 0, at)
 end
 
 local function moveIn(model: Model, zone: number, rng: Random): Resident
@@ -322,7 +326,7 @@ local function comeOut(zone: number, rng: Random)
 		end
 		if model.Parent then
 			Animals.leavePortal(model)
-			ChaseService.roam(model, roamSpot(rng, zone, tunnel.z, 90), ROAM)
+			ChaseService.roam(model, roamSpot(rng, zone, tunnel.z, 90, tunnel.front), ROAM)
 		end
 		resident.busy = false
 	end)
@@ -407,7 +411,7 @@ function World1Service.brokeLoose(model: Model, at: Vector3): Vector3?
 			r.leaveAt = math.max(r.leaveAt, os.clock() + TRY_AGAIN.Max)
 		end
 	end
-	return roamSpot(rngRest, zone, valley.layout.toLocal(at).Z, 0)
+	return roamSpot(rngRest, zone, valley.layout.toLocal(at).Z, 0, at)
 end
 
 -- A resident has had enough of the meadow.
@@ -439,7 +443,7 @@ local function goHome(resident: Resident, rng: Random)
 		local at = model:GetPivot().Position
 		local valley = Valleys.at(at)
 		local z = if valley then valley.layout.toLocal(at).Z else nil
-		ChaseService.roam(model, roamSpot(rng, resident.zone, z, 60), ROAM)
+		ChaseService.roam(model, roamSpot(rng, resident.zone, z, 60, at), ROAM)
 	end
 end
 
@@ -492,7 +496,7 @@ local function rest(zone: number, resting: boolean)
 		else
 			local here = r.model:GetPivot().Position
 			local valley = Valleys.at(here)
-			ChaseService.roam(r.model, roamSpot(rngRest, zone, if valley then valley.layout.toLocal(here).Z else nil, 20), ROAM)
+			ChaseService.roam(r.model, roamSpot(rngRest, zone, if valley then valley.layout.toLocal(here).Z else nil, 20, here), ROAM)
 		end
 	end
 end

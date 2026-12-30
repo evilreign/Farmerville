@@ -446,6 +446,14 @@ Wild, loose, farm and chased animals all follow the same rules:
 `src/shared/AnimalNav.luau` finds the ground and what is in the way.
 `src/shared/PenWalk.luau` does the geometry on the result.
 
+### Keeping off the trail
+
+Wild and loose animals keep off the world's own paths (`src/shared/Trails.luau`): the trail
+through the valleys and the dirt paths between the farms. The circle they wander in lies to one
+side of the trail, on the side they came from. They never stop on a path, and only cross one to get back to their
+circle, on the way to a tunnel or when boxed in. One that is on a path walks off at once.
+Test: `lune run tests/trails/check.luau`.
+
 ### Keeping out of each other's way
 
 Every leg is a straight line that is known when the animal sets off, so an animal that is
@@ -471,8 +479,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
 
 - In a closed fence they wander slowly (`PEN_PACE`), turn round at the fence and
   never cross it.
-- They keep off paths (`Shared/PathGround.luau`, `wanderStep`): when a walk leads to one, half of
-  the time (`AVOID_CHANCE`) they turn away, else they cross at `CROSS_PACE` and only stop on the far
+- They keep off paths (`Shared/PathGround.luau`, `wanderStep`): when a walk leads to one, nine
+  times in ten (`AVOID_CHANCE`) they turn away, else they cross at `CROSS_PACE` and only stop on the far
   side. One that is on a path walks off at once. Food, water and gates always come first, and
   where there is no way off (a pen that is all path) they live on it as on grass. Test:
   `lune run tests/path_animals/check.luau`.
