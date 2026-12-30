@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- AnimalHerd: keeps animals from walking through each other, wild and on farms.
 --
 -- Animals walk in straight legs that are known from the moment they set off
@@ -49,8 +50,9 @@ type Spot = { p: Vector2, heading: number }
 type Lane = { line: { PenWalk.Wall }, half: number }
 -- What is remembered of an animal. `turn`: how far it had to turn when it set
 -- off on the leg that started at `turnAt`. `lanes`: the ways that others are about
--- to run along, as far as they are near it (AnimalHerd.near).
-type Known = { half: number, spine: number, rate: number, turn: number, turnAt: number, claim: Spot?, lanes: { Lane } }
+-- to run along, as far as they are near it (AnimalHerd.near). `last`: how the others saw it the
+-- last time, which stays true until it sets off again or is put somewhere else.
+type Known = { half: number, spine: number, rate: number, turn: number, turnAt: number, claim: Spot?, lanes: { Lane }, last: Other?, lastAt: CFrame?, lastStart: any }
 
 -- An animal as the others see it: on a leg, or standing at the end of it.
 export type Other = {
@@ -65,6 +67,11 @@ export type Other = {
 	turn: number,
 	rate: number,
 	claim: Spot?,
+	-- the same in plain numbers, for meets()
+	fx: number,
+	fz: number,
+	dx: number,
+	dz: number,
 }
 
 local known: { [Model]: Known } = {}
@@ -131,8 +138,7 @@ function AnimalHerd.setOff(model: Model, facing: number, heading: number, start:
 	end
 end
 
-local function seen(model: Model, k: Known, pivot: CFrame, now: number): Other
-	local start = model:GetAttribute("MoveStart")
+local function look(model: Model, k: Known, pivot: CFrame, start: any, now: number): Other
 	local from = model:GetAttribute("MoveFrom")
 	local to = model:GetAttribute("MoveTo")
 	local speed = model:GetAttribute("MoveSpeed")
@@ -145,6 +151,10 @@ local function seen(model: Model, k: Known, pivot: CFrame, now: number): Other
 				travel += speed * CHASE_AHEAD -- its legs are only a moment long
 			end
 			return {
+				fx = from.X,
+				fz = from.Z,
+				dx = dir.X,
+				dz = dir.Y,
 				half = k.half,
 				spine = k.spine,
 				from = flat(from),
@@ -160,11 +170,16 @@ local function seen(model: Model, k: Known, pivot: CFrame, now: number): Other
 		end
 	end
 	local heading = headingOf(pivot)
+	local dir = unit(heading)
 	return {
+		fx = pivot.Position.X,
+		fz = pivot.Position.Z,
+		dx = dir.X,
+		dz = dir.Y,
 		half = k.half,
 		spine = k.spine,
 		from = flat(pivot.Position),
-		dir = unit(heading),
+		dir = dir,
 		heading = heading,
 		travel = 0,
 		speed = 1,
@@ -173,6 +188,22 @@ local function seen(model: Model, k: Known, pivot: CFrame, now: number): Other
 		rate = k.rate,
 		claim = k.claim,
 	}
+end
+
+-- Asked for every animal in a herd by every other one, so it only looks when something has changed.
+local function seen(model: Model, k: Known, pivot: CFrame, now: number): Other
+	local start = model:GetAttribute("MoveStart")
+	local o = k.last
+	if o and k.lastStart == start and k.lastAt == pivot then
+		o.started = if o.travel > 0 then (start :: any) - now else 0
+		o.claim = k.claim
+		return o
+	end
+	local new = look(model, k, pivot, start, now)
+	-- One that is chased starts a new leg all the time, and how far it counts depends on the chase.
+	k.last = if model:GetAttribute("ChasedBy") then nil else new
+	k.lastAt, k.lastStart = pivot, start
+	return new
 end
 
 -- The animals that could get in the way of `model` within `reach` studs of it.
@@ -210,8 +241,11 @@ function AnimalHerd.near(model: Model, reach: number): { Other }
 			continue
 		end
 		local o = seen(other, k, pivot, now)
-		local along = math.clamp((flat(here) - o.from):Dot(o.dir), 0, o.travel)
-		if (o.from + o.dir * along - flat(here)).Magnitude <= room then
+		local fx, fz = o.fx - here.X, o.fz - here.Z
+		local along = math.clamp(-fx * o.dx - fz * o.dz, 0, o.travel)
+		fx += o.dx * along
+		fz += o.dz * along
+		if fx * fx + fz * fz <= room * room then
 			table.insert(out, o)
 		end
 	end
@@ -225,17 +259,33 @@ local function at(o: Other, t: number): (Vector2, number)
 	return o.from + o.dir * math.min(gone * o.speed, o.travel), o.heading + turned
 end
 
--- Studs between the lines a1-a2 and b1-b2; 0 when they cross.
-local function apart(a1: Vector2, a2: Vector2, b1: Vector2, b2: Vector2): number
-	local d = a2 - a1
-	local length = d.Magnitude
-	return PenWalk.bodyDistance({ { a = b1, b = b2 } }, (a1 + a2) / 2, if length > 0 then math.atan2(d.Y, d.X) else 0, length / 2)
-end
-
 -- Studs between two spines; 0 when they cross.
 local function between(p: Vector2, h: number, spine: number, q: Vector2, i: number, other: number): number
-	local half = unit(i) * other
-	return PenWalk.bodyDistance({ { a = q - half, b = q + half } }, p, h, spine)
+	local ax, az, bx, bz = math.cos(h) * spine, math.sin(h) * spine, math.cos(i) * other, math.sin(i) * other
+	return PenWalk.between(p.X + ax, p.Y + az, p.X - ax, p.Y - az, q.X - bx, q.Y - bz, q.X + bx, q.Y + bz)
+end
+
+-- The same for two animals on their way, `t` seconds from now. Second: between their middles.
+local function gapAt(me: Other, o: Other, t: number): (number, number)
+	local gone = math.max(t - me.started, 0)
+	local far = math.min(gone * me.speed, me.travel)
+	local px, pz, ax, az = me.fx + me.dx * far, me.fz + me.dz * far, me.dx, me.dz
+	if me.turn ~= 0 then
+		local h = me.heading + me.turn * math.exp(-me.rate * gone)
+		ax, az = math.cos(h), math.sin(h)
+	end
+	ax *= me.spine
+	az *= me.spine
+	gone = math.max(t - o.started, 0)
+	far = math.min(gone * o.speed, o.travel)
+	local qx, qz, bx, bz = o.fx + o.dx * far, o.fz + o.dz * far, o.dx, o.dz
+	if o.turn ~= 0 then
+		local h = o.heading + o.turn * math.exp(-o.rate * gone)
+		bx, bz = math.cos(h), math.sin(h)
+	end
+	bx *= o.spine
+	bz *= o.spine
+	return PenWalk.between(px + ax, pz + az, px - ax, pz - az, qx - bx, qz - bz, qx + bx, qz + bz), math.sqrt((px - qx) ^ 2 + (pz - qz) ^ 2)
 end
 
 -- How far apart the spines of two animals should stay.
@@ -252,32 +302,31 @@ end
 local function meets(me: Other, o: Other, patience: number): number?
 	local need = room(me.half, o.half, patience)
 	local reach = me.spine + o.spine
-	if apart(me.from, me.from + me.dir * me.travel, o.from, o.from + o.dir * o.travel) > need + reach then
-		return nil -- their ways don't come near each other at all
+	local mx, mz, ox, oz = me.dx * me.travel, me.dz * me.travel, o.dx * o.travel, o.dz * o.travel
+	-- Their ways don't come near each other at all? Most don't: first the circles round them.
+	local wide = (me.travel + o.travel) / 2 + need + reach
+	local cx, cz = me.fx + mx / 2 - o.fx - ox / 2, me.fz + mz / 2 - o.fz - oz / 2
+	if cx * cx + cz * cz > wide * wide or PenWalk.between(me.fx, me.fz, me.fx + mx, me.fz + mz, o.fx, o.fz, o.fx + ox, o.fz + oz) > need + reach then
+		return nil
 	end
 	local arrive = me.travel / me.speed
 	local over = math.max(arrive, o.started + o.travel / o.speed)
-	local p, h = at(me, 0)
-	local q, i = at(o, 0)
-	local first = between(p, h, me.spine, q, i, o.spine)
+	local first = gapAt(me, o, 0)
 	local least = need
 	if first < need then
 		-- Too close already: it may move away, but not closer still.
 		least = first - GIVE
-		local pe, he = at(me, over)
-		local qe, ie = at(o, over)
-		if between(pe, he, me.spine, qe, ie, o.spine) < math.min(need, first + me.travel * 0.4) - GIVE then
+		if gapAt(me, o, over) < math.min(need, first + me.travel * 0.4) - GIVE then
 			return 0
 		end
 	end
 	-- Steps in time as long as the two can't have met in between.
 	local t = 0
 	while true do
-		p, h = at(me, t)
-		q, i = at(o, t)
-		local gap = (p - q).Magnitude - reach
+		local spines, middles = gapAt(me, o, t)
+		local gap = middles - reach
 		if gap < least + 1 then
-			gap = between(p, h, me.spine, q, i, o.spine)
+			gap = spines
 			if gap < least - GIVE / 2 then
 				return t
 			end
@@ -297,8 +346,12 @@ end
 
 -- Would it stand in somebody at `p`, now or when that one gets there?
 local function inside(k: Known, others: { Other }, p: Vector2, heading: number): boolean
+	local px, pz = p.X, p.Y
 	for _, o in others do
-		if between(p, heading, k.spine, o.from + o.dir * o.travel, o.heading, o.spine) < k.half + o.half - GIVE then
+		local touch = k.half + o.half - GIVE
+		local qx, qz = o.fx + o.dx * o.travel - px, o.fz + o.dz * o.travel - pz
+		local reach = touch + k.spine + o.spine
+		if qx * qx + qz * qz < reach * reach and between(p, heading, k.spine, o.from + o.dir * o.travel, o.heading, o.spine) < touch then
 			return true
 		end
 	end
@@ -353,11 +406,16 @@ function AnimalHerd.limit(model: Model, others: { Other }, heading: number, trav
 		-- Past them, but not to stop in the middle of one.
 		return if inside(k, others, flat(pivot.Position) + unit(heading) * travel, heading) then 0 else travel
 	end
+	local dir = unit(heading)
 	local me: Other = {
+		fx = pivot.Position.X,
+		fz = pivot.Position.Z,
+		dx = dir.X,
+		dz = dir.Y,
 		half = k.half,
 		spine = k.spine,
 		from = flat(pivot.Position),
-		dir = unit(heading),
+		dir = dir,
 		heading = heading,
 		travel = travel,
 		speed = math.max(speed, 0.01),
@@ -392,9 +450,17 @@ function AnimalHerd.crowded(model: Model, others: { Other }): boolean
 	if inWay(k, flat(pivot.Position), headingOf(pivot), k.spine) > 0 then
 		return true
 	end
+	local px, pz = pivot.Position.X, pivot.Position.Z
 	for _, o in others do
+		local far = math.min(math.max(-o.started, 0) * o.speed, o.travel)
+		local qx, qz = o.fx + o.dx * far - px, o.fz + o.dz * far - pz
+		local touch = k.half + o.half - GIVE
+		local reach = touch + k.spine + o.spine
+		if qx * qx + qz * qz >= reach * reach then
+			continue
+		end
 		local q, i = at(o, 0)
-		if between(flat(pivot.Position), headingOf(pivot), k.spine, q, i, o.spine) < k.half + o.half - GIVE then
+		if between(flat(pivot.Position), headingOf(pivot), k.spine, q, i, o.spine) < touch then
 			return true
 		end
 	end

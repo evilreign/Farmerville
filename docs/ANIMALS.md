@@ -444,6 +444,9 @@ Wild, loose, farm and chased animals all follow the same rules:
   clear while they turn too.
 
 `src/shared/AnimalNav.luau` finds the ground and what is in the way.
+It keeps what stands in each square of land for a few seconds, because a herd asks about the same
+land all the time. All wandering animals together get `THINK_SHARE` of the server's time to look
+for a way (`Animals.wander`), so a crowd never holds up the game. `tests/herd_load` measures it.
 `src/shared/PenWalk.luau` does the geometry on the result.
 
 ### Keeping off the trail

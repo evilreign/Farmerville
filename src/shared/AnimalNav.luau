@@ -128,15 +128,20 @@ function AnimalNav.ground(x: number, z: number, fallback: number): number
 	return groundBelow(x, z, fallback)
 end
 
+local waterParams: RaycastParams? = nil
 local function isWater(x: number, z: number): boolean
-	local terrain = workspace:FindFirstChildOfClass("Terrain")
-	if not terrain then
-		return false
+	local params = waterParams
+	if not params then
+		local terrain = workspace:FindFirstChildOfClass("Terrain")
+		if not terrain then
+			return false
+		end
+		params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { terrain }
+		params.IgnoreWater = false
+		waterParams = params
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { terrain }
-	params.IgnoreWater = false
 	local hit = workspace:Raycast(Vector3.new(x, Ground.castTop(x, z), z), Vector3.new(0, -Ground.CAST_DEPTH, 0), params)
 	return hit ~= nil and hit.Material == Enum.Material.Water
 end
@@ -235,23 +240,26 @@ end
 
 -- Outlines are kept for a while: nearly everything in the world stands still.
 -- By height and then by part, so a giant and the small ones round it don't
--- make each other measure everything again.
-type Seen = { cf: CFrame, size: Vector3, outline: Outline | false }
-local seen: { [number]: { [BasePart]: Seen } } = {}
+-- make each other measure everything again. Each is measured again after a while of its own,
+-- not all of them at the same moment. What nobody asked for since the last sweep is let go.
+type Seen = { cf: CFrame, size: Vector3, outline: Outline | false, till: number }
+type Measured = { [number]: { [BasePart]: Seen } }
+local seen: Measured, before: Measured = {}, {}
 local seenSince = 0
 local KEEP_SECONDS = 180
 
-local function obstacle(part: BasePart, height: number, baseY: number?): Outline?
-	-- Heights in a few steps, so that animals of about the same size share.
-	-- Finer steps on a loft, where the roof is close: a horse just fits.
+-- Heights in a few steps, so that animals of about the same size share.
+local function stepOf(height: number): number
 	local tall = LOW
-	if baseY then
-		tall = math.max(LOW, math.ceil(height * 2) / 2)
-	else
-		while tall < height do
-			tall *= 1.5
-		end
+	while tall < height do
+		tall *= 1.5
 	end
+	return tall
+end
+
+local function obstacle(part: BasePart, height: number, baseY: number?): Outline?
+	-- Finer steps on a loft, where the roof is close: a horse just fits.
+	local tall = if baseY then math.max(LOW, math.ceil(height * 2) / 2) else stepOf(height)
 	-- On a loft the floor height is given, and outlines are kept per floor.
 	local key = if baseY then tall + 1000 * math.floor(baseY + 0.5) else tall
 	local measured = seen[key]
@@ -260,7 +268,15 @@ local function obstacle(part: BasePart, height: number, baseY: number?): Outline
 		seen[key] = measured
 	end
 	local known = measured[part]
-	if known and known.cf == part.CFrame and known.size == part.Size then
+	if not known then
+		local old = before[key]
+		known = old and old[part]
+		if known then
+			measured[part] = known
+		end
+	end
+	local now = os.clock()
+	if known and now < known.till and known.cf == part.CFrame and known.size == part.Size then
 		return if known.outline then known.outline else nil
 	end
 	local outline: Outline? = nil
@@ -275,17 +291,27 @@ local function obstacle(part: BasePart, height: number, baseY: number?): Outline
 			outline = outlineOf(part, y + 0.2, y + (if solid or category == "Bushes" then tall else SKIRT))
 		end
 	end
-	measured[part] = { cf = part.CFrame, size = part.Size, outline = outline or false }
+	measured[part] = { cf = part.CFrame, size = part.Size, outline = outline or false, till = now + KEEP_SECONDS * (1 + math.random()) }
 	return outline
 end
 
--- Everything in the way of an animal `height` studs tall, within `radius`
--- studs of (x, z). `ignore` leaves out what the caller knows better itself.
-function AnimalNav.around(x: number, z: number, radius: number, height: number, ignore: { Instance }?, baseY: number?): { Outline }
+-- Asking Roblox what stands somewhere is slow, and a herd asks about the same land all the
+-- time. So the world is kept in squares, for a few seconds: only then a new fence, say, is noticed.
+type Square = { till: number, outlines: { Outline } }
+local SQUARE = 32 -- studs
+local SQUARE_SECONDS = 3
+local squares: { [number]: { [number]: Square } } = {} -- by height, then by place
+
+local function sweep()
 	if os.clock() - seenSince > KEEP_SECONDS then
 		seenSince = os.clock()
-		table.clear(seen)
+		before, seen = seen, {}
+		table.clear(squares)
 	end
+end
+
+-- The outlines of all that is in a box on the ground, animals and players left out.
+local function lookIn(x: number, z: number, half: number, height: number, ignore: { Instance }?, baseY: number?): { Outline }
 	local skip: { Instance } = if ignore then table.clone(ignore) else {}
 	for _, m in CollectionService:GetTagged("FV_Animal") do
 		table.insert(skip, m)
@@ -299,13 +325,56 @@ function AnimalNav.around(x: number, z: number, radius: number, height: number, 
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = skip
 	local y = Ground.terrainY(x, z) or 0
-	local box = Vector3.new(radius * 2, 80 + height * 2, radius * 2)
+	local box = Vector3.new(half * 2, 80 + height * 2, half * 2)
 	local out: { Outline } = {}
 	for _, part in workspace:GetPartBoundsInBox(CFrame.new(x, y, z), box, params) do
 		if not part:IsA("Terrain") then
 			local outline = obstacle(part, height, baseY)
 			if outline then
 				table.insert(out, outline)
+			end
+		end
+	end
+	return out
+end
+
+local function squareAt(i: number, j: number, tall: number): Square
+	local byPlace = squares[tall]
+	if not byPlace then
+		byPlace = {}
+		squares[tall] = byPlace
+	end
+	local key = i * 65536 + j
+	local square = byPlace[key]
+	local now = os.clock()
+	if not square or now >= square.till then
+		square = {
+			till = now + SQUARE_SECONDS * (1 + math.random() / 2), -- not all of them at once
+			outlines = lookIn((i + 0.5) * SQUARE, (j + 0.5) * SQUARE, SQUARE / 2, tall),
+		}
+		byPlace[key] = square
+	end
+	return square
+end
+
+-- Everything in the way of an animal `height` studs tall, within `radius`
+-- studs of (x, z). `ignore` leaves out what the caller knows better itself.
+function AnimalNav.around(x: number, z: number, radius: number, height: number, ignore: { Instance }?, baseY: number?): { Outline }
+	sweep()
+	if ignore or baseY then
+		return lookIn(x, z, radius, height, ignore, baseY)
+	end
+	local tall = stepOf(height)
+	local out: { Outline } = {}
+	local had: { [Outline]: boolean } = {} -- a long one is in several squares
+	for i = math.floor((x - radius) / SQUARE), math.floor((x + radius) / SQUARE) do
+		for j = math.floor((z - radius) / SQUARE), math.floor((z + radius) / SQUARE) do
+			for _, o in squareAt(i, j, tall).outlines do
+				local half = (o.sx + o.sz) / 2
+				if not had[o] and math.abs(o.x - x) < radius + half and math.abs(o.z - z) < radius + half then
+					had[o] = true
+					table.insert(out, o)
+				end
 			end
 		end
 	end

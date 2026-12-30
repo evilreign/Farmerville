@@ -1597,6 +1597,22 @@ end
 -- task per animal that sleeps between legs, so it costs nothing per frame.
 -- Returns a function that stops the wander.
 local LONGEST_LEG = 45
+-- Looking for a way takes a moment, and more so in a crowd. All of the animals that wander share
+-- so much of the server's time, as a part of each second; one that comes too late waits a frame
+-- or more. So a crowd may stand about a little longer, but it never holds up the game.
+local THINK_SHARE, THINK_BURST = 0.2, 0.004 -- the most at once, in seconds
+local credit, creditAt = THINK_BURST, os.clock()
+local function myTurn()
+	while true do
+		local now = os.clock()
+		credit = math.min(THINK_BURST, credit + (now - creditAt) * THINK_SHARE)
+		creditAt = now
+		if credit > 0 then
+			return
+		end
+		task.wait()
+	end
+end
 local PATH_PACE = 1.5 -- speed over a path, of the normal walk
 local PATH_STUCK = 3 -- times in a row without room before it minds paths no longer
 -- `pathsNear` finds the paths it keeps off (Trails.near). It never stops on one and only goes
@@ -1624,6 +1640,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 
 	-- Walks or runs somewhere in the circle. False when there is no room.
 	local function stroll(gait: "Walk" | "Run"): boolean
+		local began = os.clock()
 		local others = company()
 		-- One that stands in another gets out of there soon, whatever it takes.
 		local ease = if AnimalHerd.crowded(model, others) then stuck * 4 else stuck
@@ -1680,12 +1697,25 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 			margin = AnimalNav.PADDING,
 			stuck = stuck,
 			limit = function(h, t)
-				t = AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), t)
+				-- The cheap looks first: in a crowd most ways end at another animal, and the
+				-- ground takes a lot of rays.
 				t = clearOfPaths(h, t, t)
 				if paths and t < 4 then
 					return 0
 				end
 				local free = AnimalHerd.limit(model, others, h, t, speed, ease)
+				if free <= 0 then
+					return 0
+				end
+				local ground = AnimalNav.footing(here, Vector2.new(math.cos(h), math.sin(h)), free)
+				if ground < free then
+					-- Up to the water's edge, if it can stand there.
+					t = clearOfPaths(h, ground, ground)
+					if t <= 0 or (paths and t < 4) then
+						return 0
+					end
+					free = AnimalHerd.limit(model, others, h, t, speed, ease)
+				end
 				if not paths or free >= t - 0.01 then
 					return free
 				end
@@ -1694,6 +1724,7 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 				return if studs < 4 then 0 elseif studs < free - 0.01 then AnimalHerd.limit(model, others, h, studs, speed, ease) else free
 			end,
 		})
+		credit -= os.clock() - began
 		if not heading then
 			stuck += 1
 			return false
@@ -1709,6 +1740,10 @@ function Animals.wander(model: Model, centre: Vector3, radius: number, pathsNear
 		while running and model.Parent do
 			-- Mostly walking about: a short graze now and then, brief idles,
 			-- and the odd run. Never two rests in a row.
+			myTurn()
+			if not (running and model.Parent) then
+				break
+			end
 			local roll = rng:NextNumber()
 			if roll < 0.3 and not rested and not AnimalHerd.crowded(model, company()) and not select(2, pathsAt()) then
 				rested = true

@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- PenWalk: where an animal can walk without crossing a fence or anything else.
 --
 -- Pure logic on XZ (Vector2 x, z; plot-local or world), no instances. Walls
@@ -182,6 +183,25 @@ end
 function PenWalk.bodyDistance(walls: { Wall }, p: Vector2, heading: number, spine: number, enough: number?): number
 	local hx, hz = math.cos(heading) * spine, math.sin(heading) * spine
 	return lineDistance(numbers(walls), p.X + hx, p.Y + hz, p.X - hx, p.Y - hz, enough)
+end
+
+-- Studs between the lines (ax, az)-(bx, bz) and (cx, cz)-(dx, dz); 0 when they cross.
+-- For AnimalHerd, which asks this very often: no tables and no vectors.
+function PenWalk.between(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number): number
+	local wx, wz, sx, sz = dx - cx, dz - cz, ax - bx, az - bz
+	if (wx * (az - cz) - wz * (ax - cx)) * (wx * (bz - cz) - wz * (bx - cx)) < 0 then
+		if (sx * (cz - bz) - sz * (cx - bx)) * (sx * (dz - bz) - sz * (dx - bx)) < 0 then
+			return 0
+		end
+	end
+	return math.sqrt(
+		math.min(
+			toSegment2(ax, az, cx, cz, dx, dz),
+			toSegment2(bx, bz, cx, cz, dx, dz),
+			toSegment2(cx, cz, bx, bz, ax, az),
+			toSegment2(dx, dz, bx, bz, ax, az)
+		)
+	)
 end
 
 -- Animals swing round while they set off, covering this share of the turn
