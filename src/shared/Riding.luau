@@ -7,6 +7,7 @@
 --   Riding.guestSeat(model, n) -> Seat?  the n-th place behind the rider, from 1 on
 --   Riding.canCarry(model) -> boolean    big enough for a saddle that fits a player
 --   Riding.speedFactor(model) -> number  times the rider's own running speed
+--   Riding.jumpFactor(model) -> number   times as high as the rider jumps on foot
 --   Riding.gateReach(model) -> number    studs along the ground from the middle of the animal to a gate its rider can open
 --   Riding.pose(seat) -> clip, clip?, number   how the rider's legs go: the second clip takes that share
 --   Riding.sitting(character) -> number  studs from what they sit on up to the middle of their root part
@@ -31,6 +32,11 @@ Riding.MIN_SEAT = 2
 -- is a little faster than walking, the fastest half as fast again.
 local FASTEST = 28 -- studs/s of a fleeing animal that gives all of the bonus
 local BONUS = 0.5
+
+-- The bigger, the higher it jumps: with the square root of how high its back is, as speed grows
+-- with size. The lowest that can be ridden jumps as high as its rider does on foot, a horse 1.7
+-- times and an elephant 2.3 times. More than MOST would only be a long time in the air.
+local MOST = 5
 
 -- The clips that move the rider with the animal's back (assets/animation/mount_r15.py), in the
 -- order of the sines in AnimalSeats: how far each goes either way at full weight, and whether
@@ -274,6 +280,11 @@ end
 function Riding.speedFactor(model: Model): number
 	local flee = Animals.pace(model:GetAttribute("Species") :: string, "Flee", Animals.sizeOf(model))
 	return 1 + BONUS * math.min(1, flee / FASTEST)
+end
+
+function Riding.jumpFactor(model: Model): number
+	local seat = Riding.seat(model)
+	return if seat then math.clamp(math.sqrt(seat.height / Riding.MIN_SEAT), 1, MOST) else 1
 end
 
 -- Its nose is at the gate long before its rider is.

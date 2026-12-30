@@ -579,7 +579,7 @@ function World.newServer(store: any, swap: { [string]: string }?, root: string?,
 
 	local function character(player: any)
 		local one = thing("Character")
-		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16, HipHeight = 2, RigType = roblox.Enum.HumanoidRigType.R15, Died = signal() }
+		one.Parent, one.root, one.humanoid = true, thing("HumanoidRootPart"), { Health = 100, WalkSpeed = 16, HipHeight = 2, JumpHeight = 7.2, JumpPower = 50, RigType = roblox.Enum.HumanoidRigType.R15, Died = signal() }
 		local satChanged = signal()
 		function one.humanoid.GetPropertyChangedSignal()
 			return satChanged

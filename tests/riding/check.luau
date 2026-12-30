@@ -92,6 +92,8 @@ local function free(uid: string): string?
 		return "not anchored"
 	elseif humanoid.HipHeight ~= 2 then
 		return "HipHeight " .. humanoid.HipHeight
+	elseif humanoid.JumpHeight ~= 7.2 or humanoid.JumpPower ~= 50 then
+		return "JumpHeight " .. humanoid.JumpHeight
 	elseif player.Character:GetAttribute("RideSpeed") ~= nil then
 		return "still fast"
 	end
@@ -125,6 +127,8 @@ check("  and is on the leash", horse:GetAttribute("Leashed") == true)
 local humanoid = player.Character.humanoid
 local seat = Riding.seat(horse)
 check("  held up at its back", near(humanoid.HipHeight, seat.height + seat.lift + seat.saddle + Riding.sitting(player.Character) - 1), humanoid.HipHeight)
+local onHorse = humanoid.JumpHeight
+check("  jumps higher than on foot, by height and by power", onHorse > 7.2 * 1.2 and near(humanoid.JumpPower ^ 2 / 50 ^ 2, onHorse / 7.2), onHorse)
 check("  faster than on foot", speed() > before * 1.3 and speed() < before * 1.6, speed())
 server.run("src/server/Services/LevelService").refreshRunSpeed(player)
 check("  also after a level", speed() > before * 1.3)
@@ -134,6 +138,7 @@ print("-- another one")
 result = ask("RideAnimal", "a2", true)
 local cow = animal("a2")
 check("straight from the horse onto the cow", result.ok and cow:GetAttribute("RiddenBy") == 1, result.error)
+check("  its own jump, not on top of the horse's", near(humanoid.JumpHeight, 7.2 * Riding.jumpFactor(cow)), humanoid.JumpHeight)
 check("  the horse is let go", horse:GetAttribute("RiddenBy") == nil and horse.inside[1].Anchored == true)
 World.run(3)
 check("  and home", atHome("a1", horse) == nil, atHome("a1", horse))
@@ -474,6 +479,22 @@ end
 check("a horse is faster than a tortoise", fast("Horse_Bay", 1) > fast("GiantTortoise_Green", 1) + 0.2)
 check("a giant isn't faster than half as fast again", fast("Horse_Bay", 9) == 1.5, fast("Horse_Bay", 9))
 check("none is slower than walking", fast("Duck_White", 0.5) > 1)
+do
+	local function high(variant: string, size: number): number
+		return Riding.jumpFactor(Animals.build(variant, size))
+	end
+	local last = 0
+	for _, size in { 0.5, 1, 2, 4, 8 } do
+		local now = high("Horse_Bay", size)
+		check(`a {size}x horse jumps higher than a smaller one`, now > last and now >= 1, now)
+		last = now
+	end
+	check("an elephant higher than a horse", high("Elephant_Gray", 1) > high("Horse_Bay", 1) + 0.5, high("Elephant_Gray", 1))
+	check("a small one as high as on foot", high("Duck_White", 1) == 1, high("Duck_White", 1))
+	-- The check against flying may not take it for that (AdminService: MAX_AIR_TIME).
+	local most = high("Elephant_Gray", 12)
+	check("the biggest is back down soon", most == 5 and 2 * math.sqrt(2 * 7.2 * most / 196.2) < 1.5, most)
+end
 
 -------------------------------------------------------------------------------
 -- The rider's side
