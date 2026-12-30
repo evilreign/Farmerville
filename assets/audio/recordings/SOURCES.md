@@ -16,7 +16,6 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 
 | File | From | Used in |
 | --- | --- | --- |
-| `duck_sea.mp3` | "Duck_quack_1_Sweden" by calodas: https://freesound.org/people/calodas/sounds/188376/ | the duck's calls |
 | `duck_farm.mp3` | "Duck Quack" by gibarroule: https://freesound.org/people/gibarroule/sounds/365133/ | the duck's calls |
 | `hen.mp3` | "Chicken clucking" by Breviceps: https://freesound.org/people/Breviceps/sounds/456803/ | the chicken's calls |
 | `hen_alarm.mp3` | "ChickenAlarmCall" by roboroo: https://freesound.org/people/roboroo/sounds/494613/ | the chicken in a chase |
@@ -28,9 +27,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `turkey2.mp3` | "Turkey - Gobble 5" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233120/ | the turkey's gobbles |
 | `turkey3.mp3` | "Turkey - Gobble 4" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233126/ | the turkey's gobbles |
 | `turkey4.mp3` | "Turkey - Gobble 3" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233125/ | the turkey's gobbles |
-| `turkey5.mp3` | "Turkey - Gobble 2" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233124/ | the turkey's gobbles |
 | `turkey6.mp3` | "Turkey - Gobble" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233123/ | the turkey's gobbles |
-| `turkey_field.mp3` | "turkey call" by pesticideX: https://freesound.org/people/pesticideX/sounds/678192/ | the turkey in a chase |
 | `wings.mp3` | "Flight of a pigeon" by BigSoundBank: https://bigsoundbank.com/flight-of-a-pigeon-s0476.html (from the npm package `@storytype/sounds-earshot` 1.6.1) | the birds running |
 | `treefrog.mp3` | "Frogs2a (a Pacific tree frog)" by AlanCat: https://freesound.org/people/AlanCat/sounds/381721/ | the frog's calls |
 | `ribbits.mp3` | "Ribbits" by SnowFightStudios: https://freesound.org/people/SnowFightStudios/sounds/643666/ | the frog's calls |
@@ -45,24 +42,14 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `sheep_bleat.mp3` | "sheep baaing / bleating" by randoooooog: https://freesound.org/people/randoooooog/sounds/881590/ | the sheep |
 | `goat1.mp3` | "goat" by saha213131: https://freesound.org/people/saha213131/sounds/683259/ | the goat |
 | `goat_buck.mp3` | "Nigerian Dwarf Buck Goat" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/677220/ | the goat |
-| `goat_mini.mp3` | "mini Goat Baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/677218/ | the goat |
 | `goat_kid.mp3` | "Baby goat bleating" by jsbarrett: https://freesound.org/people/jsbarrett/sounds/200333/ | the goat |
-| `pig1.mp3` | "Pig - Grunt 2" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233170/ | the pig |
 | `pig2.mp3` | "Pig - Grunt 1" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233169/ | the pig |
 | `pig3.mp3` | "Pig Grunt" by qubodup: https://freesound.org/people/qubodup/sounds/442907/ | the pig |
 | `pig_angry.mp3` | "Angry Pig Oinking" by Jofae: https://freesound.org/people/Jofae/sounds/352698/ | the pig |
-| `pig_squeal.mp3` | "Pig in slop squealing" by mrmunk: https://freesound.org/people/mrmunk/sounds/344972/ | the pig |
 | `pig_fair.mp3` | "Pig Squealing" by TheAcidRomance: https://freesound.org/people/TheAcidRomance/sounds/260640/ | the pig |
-| `piglet.mp3` | "Piglet_Squeal_01" by wwstudioswastaken: https://freesound.org/people/wwstudioswastaken/sounds/618483/ | the pig in a chase |
-| `pigs_bad_time.mp3` | "Pigs Squealing", from 44 s, by Veridiansunrise: https://freesound.org/people/Veridiansunrise/sounds/376467/ | the pig in a chase |
 | `alpaca_farm.mp3` | "Alpaca noises" by gtg777: https://freesound.org/people/gtg777/sounds/623809/ | the llama |
-| `alpaca_moan.mp3` | "Camelids - Alpaca; High Moan, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/868310/ | the llama |
-| `camel.mp3` | "Camel" by annakstedt: https://freesound.org/people/annakstedt/sounds/709306/ | the llama, higher |
-| `donkey1.mp3` | "Donkey braying loud with distant village atmosphere" by felix.blume: https://freesound.org/people/felix.blume/sounds/705300/ | the donkey |
 | `donkey2.mp3` | "Donkeys - Squeaky High-Pitched Bray" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/859477/ | the donkey |
 | `donkey3.mp3` | "S02-01 Donkey braying" by craigsmith: https://freesound.org/people/craigsmith/sounds/675411/ | the donkey |
-| `donkey4.mp3` | "Esel" by videokunst13: https://freesound.org/people/videokunst13/sounds/388181/ | the donkey |
-| `donkey_breath.mp3` | "ezel gesnuif" by eliasheuninck: https://freesound.org/people/eliasheuninck/sounds/25518/ | the donkey |
 | `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
 | `emu.mp3` | "Ratites - Emu; Rumble, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/861137/ | the emu |
 | `ostrich.mp3` | "Ratites - Ostrich; Snort, Close Perspective" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/867550/ | the ostrich |
@@ -81,6 +68,17 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `buffalo_water.mp3` | "Bovines - Water Buffalo" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ | the buffalo |
 | `buffalo_milking.mp3` | "romanian_buffalo_milking, 3 s from 6 s" by jtol: https://freesound.org/people/jtol/sounds/488952/ | the buffalo |
 | `bison.mp3` | "Bison bellowing - Yellowstone National Park" (from the National Park Service, public domain) by Nivatius: https://freesound.org/people/Nivatius/sounds/519594/ | the buffalo |
+| `duck_wings.mp3` | "Duck Flapping Wings" by OwennewO: https://freesound.org/people/OwennewO/sounds/719107/ | the duck running |
+| `turkey_close.mp3` | "Fowl - Turkey Gobble, Close Perspective, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874270/ | the turkey |
+| `goat_close.mp3` | "Single Goat Bleating 2x" by Kinoton: https://freesound.org/people/Kinoton/sounds/581240/ | the goat |
+| `donkey_happy.mp3` | "Donkey Happy" by AnonymousJohn: https://freesound.org/people/AnonymousJohn/sounds/882976/ | the donkey |
+| `donkey_tree.mp3` | "ANMLHors-Samsung Galaxy Smartphone, CU_Donkey, Braying_Nicholas Judy_TDC" by designerschoice: https://freesound.org/people/designerschoice/sounds/803724/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the donkey |
+| `duck_sweden.mp3` | "Duck_quack_2_Sweden.wav", first 25 s, by calodas: https://freesound.org/people/calodas/sounds/188375/ | the duck |
+| `duck_female.mp3` | "FEMALE DUCK - 2" by SamuelGremaud: https://freesound.org/people/SamuelGremaud/sounds/517791/ | the duck |
+| `goat_farm.mp3` | "Goat.mp3" by Bidone: https://freesound.org/people/Bidone/sounds/66762/ | the goat |
+| `alpaca_throat.mp3` | "Alpacca makes a noise whilst scratching his throat.wav" by mayanespirit: https://freesound.org/people/mayanespirit/sounds/201983/ | the llama |
+| `pig_eating.mp3` | "Big Pig Eating", first 20 s, by gibarroule: https://freesound.org/people/gibarroule/sounds/365136/ | the pig eating |
+| `pig_drinking.mp3` | "Animal_Pig_Grunt_Drink_Water", first 24 s, by LamaMakesMusic: https://freesound.org/people/LamaMakesMusic/sounds/828615/ | the pig drinking |
 | `cow_close.mp3` | "Cow moo #2", 3.7 s from 6.5 s, by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513558/ | the cow |
 | `cow_field.mp3` | "Cow moo #8" by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513565/ | the cow |
 | `cow_eating.mp3` | "Cow Eating Calf Feed", first 20 s, by manofham: https://freesound.org/people/manofham/sounds/700381/ | the cow and buffalo eating |

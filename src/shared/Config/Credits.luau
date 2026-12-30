@@ -28,6 +28,7 @@ Credits.LIST = {
 	{ use = "Koala", author = "Ben Fisher", source = "iNaturalist observation 254893210", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Horse", title = "Horse Nicker 2", author = "GoodListener", source = "Freesound sound 322449", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Tree frog", title = "2014-tree-frogs4", author = "alienistcog", source = "Freesound sound 241978", license = "CC BY 3.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Donkey", title = "Donkey, Braying", author = "designerschoice", source = "Freesound sound 803724", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 } :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.
