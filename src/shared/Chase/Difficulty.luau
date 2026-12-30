@@ -7,7 +7,7 @@
 -- at x: 0 means the animal is reeled in (caught), 1 means it pulled loose.
 --   * Strength (yours against the animal's) sets how hard it pulls (the knot
 --     creeps toward 1 every second) and how far each Space press hauls it
---     back. Above your strength you have to mash faster than anyone can.
+--     back. Above your strength you have to mash ever faster.
 --   * Speed (yours against the animal's) sets its lunges: how often it bolts
 --     to one side, how long you have to brace (press that side's key), and
 --     how much rope it rips out when you don't. It also sets the time limit.
@@ -57,9 +57,9 @@ local TUG_TARGET = 5 -- seconds a well-matched tug takes at the needed rate
 
 -- Presses a second it takes to beat a pull (and the lunges' braced slips) in
 -- about TUG_TARGET seconds. An even match: 4.5 a second. It climbs smoothly with the part of
--- your reach the animal is above you: a quarter -> 4.9, half -> 6.2, three quarters -> 9,
--- all of it -> 14. Who braces every lunge and uses all the time gets by with about
--- 2.5 a second less, so 11.5 there. Most people press a key 5 to 7 times a second, fast ones 8
+-- your reach the animal is above you: a quarter -> 6.5, half -> 8, three quarters -> 9.5,
+-- all of it -> 11. Who braces every lunge and uses all the time gets by with about
+-- 2.5 a second less, so 8.5 there. Most people press a key 5 to 7 times a second, fast ones 8
 -- and the very fastest 10 to 12.
 local function needRate(tr: number): number
 	return 4.5 * tr ^ (if tr < 1 then -3.4 else -0.8)
@@ -76,16 +76,16 @@ function Difficulty.reach(level: number): number
 end
 
 -- How one stat compares with the animal's: 1 is an even match, 1 / (1 + AT_REACH) an animal
--- a whole reach above you. It goes with the square of the part of your reach, so the first half
--- of it is worth a try and only the last bit is nearly impossible (Alex, 29 Dec: "a little bit
--- less tight"). Below you it is how many times its level you have.
-local AT_REACH = 0.4
+-- a whole reach above you. It climbs fast at first and slower towards the end, so Hard is hard and
+-- the very best can still win at a whole reach (Alex, 30 Dec: "hard catches are too easy and nearly
+-- impossible is impossible"). Past Config.OUTMATCHED, where nobody could, there is no chase. Below you it is how many times its level you have.
+local AT_REACH = 0.3
 local function edge(player: number, animal: number): number
 	if animal <= player then
 		return math.min(player / math.max(animal, 0.01), 4)
 	end
 	local part = (animal - player) / Difficulty.reach(player)
-	return 1 / (1 + AT_REACH * math.min(part * part, 2)) -- nobody wins from about 1.1 on
+	return 1 / (1 + AT_REACH * part ^ 0.7)
 end
 
 local function outmatched(player: number, animal: number): boolean
@@ -119,8 +119,8 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 
 	-- Lunges (speed). Even match: one every 2.1 s, 0.85 s to brace, a missed
 	-- brace costs 0.1 of the rope. A faster animal lunges more often, gives
-	-- you less time and rips out more: a whole reach above you one every 0.9 s,
-	-- 0.24 s to brace, 0.6 of the rope and 4.6 s in all. Seeing which of two sides it is and
+	-- you less time and rips out more: a whole reach above you one every 1.1 s,
+	-- 0.32 s to brace, 0.4 of the rope and 5.5 s in all. Seeing which of two sides it is and
 	-- pressing that key takes people 0.35 to 0.45 s, and the fastest about 0.25.
 	local lungeEvery = clamp(2.1 * sr ^ (if slowS then 2.5 else 0.5), 0.9, 3.4)
 	local braceWindow = clamp(0.85 * sr ^ (if slowS then 3.7 else 0.6), 0.2, 1.4)
@@ -136,14 +136,14 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 
 	-- 0..1 difficulty score from both stats (log scale, even match = 0.5). While one stat
 	-- is under the animal's, spare in the other doesn't lower it: the sign says "Nearly
-	-- impossible" where an average player wins about one in twenty: four fifths of your reach above
-	-- you in one, seven tenths in both. Two gaps count as the root of their squares, which is how
-	-- the chances of winning add up.
+	-- impossible" where an average player wins about one in twenty and a fast one still most of the
+	-- time: 0.85 of your reach above you in one, 0.6 in both. "Hard" starts where an average player
+	-- first loses some. The bigger of two gaps counts most, as it does for the chances of winning.
 	local bySpeed = -0.35 * (math.log(sr) / math.log(2)) * (if slowS then 2.5 else 0.6)
 	local byStrength = -0.35 * (math.log(tr) / math.log(2)) * (if slowT then 2.5 else 0.5)
-	local s = 0.5 + (if slowS or slowT then math.sqrt(math.max(bySpeed, 0) ^ 2 + math.max(byStrength, 0) ^ 2) else bySpeed + byStrength)
+	local s = 0.5 + (if slowS or slowT then (math.max(bySpeed, 0) ^ 3 + math.max(byStrength, 0) ^ 3) ^ (1 / 3) else bySpeed + byStrength)
 	s = clamp(s, 0, 1)
-	local label = if s < 0.3 then "Easy" elseif s < 0.55 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
+	local label = if s < 0.3 then "Easy" elseif s < 0.66 then "Fair" elseif s < 0.8 then "Hard" else "Brutal"
 
 	return {
 		tooFast = tooFast,

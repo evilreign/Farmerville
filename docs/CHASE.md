@@ -78,27 +78,37 @@ else can chase the animal at once, also while it is still running. Rejoining doe
   | Reach | 5 | 10 | 15 | 20 | 23.3 | 30 | 40 | 50 | 66.7 |
 
   In between it goes in straight lines, and from 150 on it is one more for every 15 levels, without end.
-  Inside the reach the difficulty goes with the square of the part of it, so the first half is worth a try and only the end is nearly impossible.
+  Inside the reach the difficulty climbs fast at first and slower towards the end (the part of it to the power 0.7), so Hard is hard and the very best can still win at the end of it.
 - **Your Strength against the animal's strength** sets how hard it pulls. Each
   haul moves the knot the same amount, so a stronger animal needs faster
-  mashing: 4.5 hauls a second at an even match, 4.9 when it is a quarter of your reach above
-  you, 6.2 at half, 9 at three quarters and 14 at all of it. Who braces every lunge and uses all the time gets by with about 2.5 less.
+  mashing: 4.5 hauls a second at an even match, 6.5 when it is a quarter of your reach above
+  you, 8 at half, 9.5 at three quarters and 11 at all of it. Who braces every lunge and uses all the time gets by with about 2.5 less.
   Hauls faster than 14 a second don't count.
 - **Your Speed against the animal's speed** sets its lunges: how often they
-  come (every 2.1 s at an even match, down to 0.9 s), how long you have to
-  brace (0.85 s, 0.6 s at half your reach, 0.24 s at all of it, down to 0.2 s), how much rope a missed brace costs, and the
-  time limit (10 s, 4.6 s at your whole reach, from 4 s to 14 s).
+  come (every 2.1 s at an even match, 1.1 s at your whole reach), how long you have to
+  brace (0.85 s, 0.45 s at half your reach, 0.32 s at all of it), how much rope a missed brace costs, and the
+  time limit (10 s, 5.5 s at your whole reach, from 4 s to 14 s).
 - **A stat well above the animal's helps the other one** if that is close, by up to 19% (`compensate`), fading out to
   nothing at your whole reach.
 - **Below you nothing depends on the reach**: there it is still how many times the animal's level you have.
 - Most people press a key 5 to 7 times a second and the fastest 10 to 12; telling left from right takes most 0.35 to 0.45 s and the fastest
-  about 0.25. In a simulation with both stats equally far above you, an average player wins nearly always at half the
-  reach, about half the time at 0.63 and almost never at 0.7. A fast one still wins most at 0.7 and hardly any at 0.8, and at the whole reach nobody does.
-  The sign says "Nearly impossible" from 0.7 of the reach in both stats, or 0.8 in one, where an average player wins about one in twenty. Phones get 0.05 s more to brace,
+  about 0.25. Simulated wins, for an animal the same part of
+  the reach above you in both stats, or in one with the other even:
+
+  | Part of the reach | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 1 |
+  |---|---|---|---|---|---|---|---|
+  | Average player, both | 98% | 67% | 13% | 0 | 0 | 0 | 0 |
+  | Fast player, both | 100% | 100% | 100% | 85% | 53% | 8% | 0 |
+  | Average player, one | 99% | 97% | 88% | 53% | 25% | 5% | 0 |
+  | Fast player, one | 100% | 100% | 100% | 100% | 97% | 89% | 30% |
+
+  The very fastest win most at the whole reach too. The sign says "Hard to catch" from about 0.25 of the reach in both stats or 0.35 in one, and "Nearly impossible"
+  from 0.6 in both or 0.85 in one.
+- **Phones**: at most 10.5 taps a second count, on average, so uneven taps aren't lost (`TOUCH_RATE` in QteUI). They get 0.08 s more to brace,
   because a thumb has to travel. Check: `lune run tests/chase_edge/check.luau`.
 
-With a player at the first level limit, 50: zones 1 and 2 and the Emu and Cow are easy to fair, the Horse (12 faster)
-is out of reach, and the Ostrich, the Buffalo and zone 4 can't be chased at all.
+With a player at the first level limit, 50: zones 1 and 2 and the Emu and Cow are easy to fair, and the Horse (12 faster),
+the Ostrich, the Buffalo and zone 4 can't be chased at all.
 
 **The strength rule** (Alex): the weakest animal of a zone is stronger than the strongest one of the
 zone before, compared by species. Size adds nothing to it. `tests/zone_strength` checks every zone in `Animals.ZONES`.
@@ -111,8 +121,8 @@ zone before, compared by species. Size adds nothing to it. `tests/zone_strength`
 World 2 is balanced for players who come in with 300 in both (Alex), what digging out the mine takes. How that fits the level limits
 is in [LEVELS.md](LEVELS.md). Its zones 4 to 9 aren't in the game yet. Speed has no such rule, and it overlaps between zones 4 and 5, 6 and 7, and 8 and 9.
 
-There is no maximum on any stat. An animal more than twice your reach above you in Speed or Strength
-(`Config.OUTMATCHED`) can't be chased at all: walking up to it shows "far too fast for you" instead.
+There is no maximum on any stat. An animal more than 1.1 times your reach above you in Speed or Strength
+(`Config.OUTMATCHED`) can't be chased at all, because nobody could win: walking up to it shows "far too fast for you" instead.
 
 Before a chase, a wooden sign over the nearest wild animal within 45 studs shows its
 Speed and Strength beside yours, and how hard it would be to catch, worked out with the

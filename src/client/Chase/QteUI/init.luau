@@ -2077,16 +2077,16 @@ function QteUI.new(playerGui: PlayerGui): Ui
 		-- own; LEFT / RIGHT, the brace target and LEAVE sit above it and keep
 		-- their taps. Walking, jumping and the camera are already off for the
 		-- whole chase (Controller), so nothing else hears the taps either.
-		-- A whole screen and two thumbs tap faster than one key: counted taps
-		-- are spaced at least 1 / TOUCH_RATE s apart, so phones stay as hard
-		-- as PC. With a finger's unevenness about 10 a second get through at best,
-		-- as many as the very fastest press a key. At 11 it was 8.5, too few
-		-- for the hardest animals a player can catch (Difficulty.needRate).
-		local TOUCH_RATE = 12.5
+		-- A whole screen and two thumbs tap faster than one key, so at most TOUCH_RATE
+		-- taps a second count, as many as the very fastest press a key. It is an average:
+		-- up to TOUCH_BURST taps may come right after each other. Two thumbs never tap evenly, and
+		-- when each tap had to be 0.08 s after the last, a fast player lost a good part of them.
+		local TOUCH_RATE = 10.5
+		local TOUCH_BURST = 2
 		local touchHolder: Frame? = nil
 		local tapCatcher: TextButton? = nil
 		local tapScale: UIScale? = nil
-		local lastTap = -math.huge
+		local tapsLeft, lastTap = TOUCH_BURST, os.clock()
 		local sideCaps: { [string]: Cap } = {}
 		local heave: () -> ()
 		local braceIn: (dir: TugDir) -> ()
@@ -2130,8 +2130,10 @@ function QteUI.new(playerGui: PlayerGui): Ui
 				local t = input.UserInputType
 				if t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1 then
 					local now = os.clock()
-					if now - lastTap >= 1 / TOUCH_RATE then
-						lastTap = now
+					tapsLeft = math.min(TOUCH_BURST, tapsLeft + (now - lastTap) * TOUCH_RATE)
+					lastTap = now
+					if tapsLeft >= 1 then
+						tapsLeft -= 1
 						heave()
 					end
 				end
@@ -2484,7 +2486,7 @@ function QteUI.new(playerGui: PlayerGui): Ui
 
 	---------------------------------------------------------------- brace prompt
 	-- A thumb has to travel to LEFT or RIGHT, and a screen answers later than a key.
-	local TOUCH_GRACE = 0.05
+	local TOUCH_GRACE = 0.08
 	local function tugBrace(_self: Ui, dir: TugDir, window: number, onResult: (hit: boolean) -> ())
 		if destroyed then
 			return
