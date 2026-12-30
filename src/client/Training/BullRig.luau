@@ -14,7 +14,8 @@
 --   rig:mount(character) -> release      hat on, bull knows it has a rider
 --   rig:saddle(character) -> CFrame      where the rider's root goes this frame
 --   rig:heat(bonus)                      flames while the rider is on a hot streak: BullRide's bonus
---   rig:follow(show, pos, onBuck?, onHit?)   plays a ride's bucks and spins as they come
+--   rig:follow(show, pos, onBuck?, onHit?, onMove?)   plays a ride's bucks and spins as they come, and
+--                                        snorts before each of its moves
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -71,7 +72,7 @@ local PUFFS = 0.3 -- of the bucks come with a puff of steam
 local rng = Random.new()
 
 -- Which bucks of a ride have been shown so far.
-export type Show = { sim: any, buck: number, step: number }
+export type Show = { sim: any, buck: number, step: number, move: number }
 
 export type Rig = typeof(setmetatable(
 	{} :: {
@@ -641,10 +642,21 @@ end
 
 -- Every buck's clip starts early enough to land on its tick, and a step ends with
 -- a spin and a blast of steam. onBuck(buck, speed) is for the rider's clip, onHit(buck) for the
--- moment it lands. pos and the bucks are in ticks at normal speed; sim.pace is how fast they go by.
-function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?, onHit: ((buck: BullRide.Buck) -> ())?)
+-- moment it lands, onMove(move) for when a move is announced. pos and the bucks are in ticks at normal speed; sim.pace is how fast they go by.
+function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: BullRide.Buck, speed: number) -> ())?, onHit: ((buck: BullRide.Buck) -> ())?, onMove: ((move: BullRide.Move) -> ())?)
 	local sim = show.sim
 	local second = sim.pace / Config.TICK -- how far a second goes
+	local move = sim.moves[show.move]
+	if move and pos >= move.warn then
+		show.move += 1
+		if pos < sim.bucks[move.first].tick then
+			self:sound("BullSnort", 0.9, 1.15)
+			self:steam(14)
+			if onMove then
+				onMove(move)
+			end
+		end
+	end
 	while true do
 		local buck = sim.bucks[show.buck]
 		if not buck then
@@ -657,6 +669,7 @@ function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: Bull
 		if pos < starts then
 			break
 		end
+		local at = show.buck
 		show.buck += 1
 		-- Joining late: skip what is already over.
 		if pos < buck.tick then
@@ -669,7 +682,9 @@ function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: Bull
 				if self.rider ~= rider or not self.model.Parent then
 					return -- bucked off meanwhile
 				end
-				self:sound(smallMoo(self), SMALL_MOO.volume, SMALL_MOO.pitch)
+				if not buck.move or sim.moves[buck.move].first == at then -- one for a whole combo
+					self:sound(smallMoo(self), SMALL_MOO.volume, SMALL_MOO.pitch)
+				end
 				if rng:NextNumber() < PUFFS then
 					self:steam(8)
 				end
@@ -704,7 +719,7 @@ function BullRig.follow(self: Rig, show: Show, pos: number, onBuck: ((buck: Bull
 end
 
 function BullRig.newShow(sim: any): Show
-	return { sim = sim, buck = 1, step = 1 }
+	return { sim = sim, buck = 1, step = 1, move = 1 }
 end
 
 return BullRig

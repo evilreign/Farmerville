@@ -24,6 +24,7 @@ local BullUI = {}
 
 local Colors, Fonts = Theme.Colors, Theme.Fonts
 local GREEN, AMBER, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(250, 190, 70), Color3.fromRGB(232, 82, 66)
+local HOT = Color3.fromRGB(255, 160, 50) -- the ring of a combo, as the hot streak in Streak.luau
 local SPENT = Color3.fromRGB(120, 116, 112) -- a disc that was missed
 
 local ROPE, RED_FACE, DUST = Color3.fromRGB(233, 200, 140), Color3.fromRGB(210, 58, 40), Color3.fromRGB(214, 184, 140)
@@ -106,12 +107,13 @@ export type Hud = {
 	grip: (slip: number) -> (),
 	steps: (done: number) -> (),
 	streak: (count: number, bonus: number) -> (), -- bucks in a row, and the extra XP they give (0.25 is 25%)
+	temper: (says: string?) -> (), -- what this bull is like, while the ride counts down
 	pads: { TextButton }, -- left, right, up, down
 	destroy: () -> (),
 }
 
 type Loop = { ring: Frame, scale: UIScale, fill: Frame, down: boolean, lit: boolean, rating: TextLabel? }
-type Disc = { frame: Frame, picture: ImageLabel?, born: number }
+type Disc = { frame: Frame, picture: ImageLabel?, ring: Frame, born: number }
 
 local function loopsScale(height: number): number
 	return math.clamp(height / 760, 0.93, 1.2)
@@ -152,6 +154,7 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 
 	-- Left of the steps: how many bucks in a row, with a flame beside it once that is a hot streak.
 	-- It keeps clear of the steps and fits the narrowest phone. Right of them: the extra XP.
+	local temper = shout({ Name = "Temper", Text = "", TextSize = 28, TextColor3 = HOT, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -40, 0, 72), Visible = false, ZIndex = 20, Parent = root })
 	local besides = steps * 20 + 8
 	local showStreak = Streak.new(top, UDim2.new(0.5, -besides - 89, 1, 7), UDim2.new(0.5, besides + 76, 1, 26))
 
@@ -216,7 +219,11 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			Theme.stroke(frame, Colors.gold, 6)
 			arrow(frame, 0.55, b.turn, Colors.white)
 		end
-		return { frame = frame, picture = face, born = 0 }
+		-- Glows round a disc that is part of a combo.
+		local ring = C.frame({ Name = "Combo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.96), Visible = false, Parent = frame })
+		Theme.corner(ring, 999)
+		Theme.stroke(ring, HOT, 6)
+		return { frame = frame, picture = face, ring = ring, born = 0 }
 	end
 	local function drop(buck: Buck, disc: Disc)
 		disc.frame.Visible = false
@@ -237,7 +244,11 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 			disc = table.remove(spare[buck.press]) or newDisc(buck.press)
 			disc.born = rolled
 			disc.frame.Visible = true
+			disc.ring.Visible = buck.move ~= nil
 			discs[buck] = disc
+		end
+		if spent then
+			disc.ring.Visible = false
 		end
 		if disc.picture then
 			disc.picture.ImageColor3 = if spent then SPENT else Colors.white
@@ -254,7 +265,8 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 		-- It tumbles off the bull, and is upright well before its arrow matters.
 		disc.frame.Rotation = if far > 1 - FLUNG then (x - AREA.X / 2) * 0.9 * (1 - (1 - far) / FLUNG) else 0
 		-- Over the ratings, except one that is done with: that goes behind its own.
-		disc.frame.ZIndex = if spent then 2 elseif far > 0.5 then 4 else 5
+		-- In a combo the next disc is right behind: the lower one is in front.
+		disc.frame.ZIndex = if spent then 2 elseif far > 0.5 then 4 elseif far > 0.2 then 5 else 6
 		if not spent and math.abs(left) <= good * pace then
 			loops[buck.press].lit = true
 		end
@@ -310,6 +322,10 @@ function BullUI.new(title: string, steps: number, fall: number, good: number): H
 	return {
 		root = root,
 		pads = pads,
+		temper = function(says)
+			temper.Text = says or ""
+			temper.Visible = says ~= nil
+		end,
 		scroll = function(pos, pace, bucks, coming, ends, rolled)
 			for _, loop in loops do
 				loop.lit = false

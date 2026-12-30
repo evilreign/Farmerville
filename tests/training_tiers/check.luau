@@ -86,7 +86,7 @@ end
 local race = later.BY_ID.race
 for value, text in { [900] = "900", [3.3e8] = "330 million", [1.6e9] = "1.6 billion", [4.8e14] = "480 trillion" } do
 	race.tiers[36].value = value
-	check("in words: " .. text, later.describe(race, 36) == "Up to " .. text .. " Speed XP a race", later.describe(race, 36))
+	check("in words: " .. text, later.describe(race, 36) == text .. " Speed XP a race, and a little more on a hot streak", later.describe(race, 36))
 end
 
 for id, path in { race = "src/shared/Training/RoosterRace.luau", bull = "src/shared/Training/BullRide.luau" } do

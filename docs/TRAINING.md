@@ -8,8 +8,8 @@ as each step of a round is passed.
 ## Mechanical bull (strength)
 
 A yard with three mechanical bulls. One hand holds the saddle, the other your cowboy hat. A ride is
-five steps of four bucks. The bull flings off a disc for every buck, and it falls into one of four open loops of rope at the bottom
-of the screen. About two are in sight at a time. Press the button of that loop (A, S, W, D, arrows, D-pad, or tap the loop) just as the disc fills it, which is
+five steps, each worth four bucks. The bull flings off a disc for every buck, and it falls into one of four open loops of rope at the bottom
+of the screen. Apart from combos about two are in sight at a time. Press the button of that loop (A, S, W, D, arrows, D-pad, or tap the loop) just as the disc fills it, which is
 the moment the buck lands. It is always the opposite way to the buck: it bucks left, you press right; it rears up, you press
 down. Left and right are as you see them on the screen, where the bull faces you. A press a little too early misses
 the buck; one while the disc is still far up does nothing. Right above the loop it says how you did: Perfect, Good, Early, Wrong or Missed. Miss, and you slide further down the side
@@ -17,6 +17,16 @@ of the bull; ride a buck well and you pull yourself back up. Slide all the way a
 Each step pays its XP as you finish it (up to 18% of a full ride), and holding on to the end pays a bit more (10%).
 A Good press is worth 90% of a Perfect one, and a fall still pays for the bucks you rode in the step it cut short. So a
 rider who is a little late, or falls now and then, still earns a fair part (`GOOD`, `STEP_SHARE` and `FINISH_SHARE` in `src/shared/Training/BullRide.luau`).
+
+**Moves.** A bull also has moves of its own: two to five bucks in quick succession, a combo. A snort, a puff of steam and the
+move's name (SPIN!, DOUBLE KICK!) come 1.3 gaps before its first buck, and its discs have an orange ring. A move always has the
+same pattern or its mirror image. It counts for as much as two single bucks, for XP and for how far you slip, and each of its bucks for
+its part of that, so a ride pays the same and takes about as long whatever the bull does. Two presses are never less than a quarter of a
+second apart, also at full speed. How far off a press may be is then up to half the time between the two (`BullRide.room`).
+
+**Tempers.** Which moves a bull has, how many in each step, the rhythm of its single bucks and its speed are in
+`src/shared/Training/BullStyles.luau`, one line for each of the 36. No two are the same. The first three have combos of two, up to the seventh three, up to the 26th four,
+and only the last ten may have five (`LONGEST`). What the bull is like shows during the countdown.
 
 Every buck you ride in a row makes the bull 5% faster and pays 5% more XP, up to 50% of both after ten. An early, wrong or
 missed press puts both back to normal. How far off a press may be stays the same in time, whatever the speed. With Auto on
@@ -158,7 +168,7 @@ A bull gives 65% of the race of the same tier, and its hot streak makes up for t
 
 ### World 2
 
-Bulls 19 to 36 take you through World 2. They play exactly like the last one of World 1, so a ride is as long and as hard. Coins and XP are rounded here.
+Bulls 19 to 36 take you through World 2. Their speed is that of the last one of World 1, since faster would leave no time to read the discs; what sets them apart is their moves and rhythm. Coins and XP are rounded here.
 
 | Bull | Coins | XP for a full ride | The look |
 |---|---|---|---|
@@ -257,7 +267,7 @@ corrected when the racer's steps come in late, so the rooster keeps its real dis
 Over a bull that somebody else rides are the rider's four loops, and each arrow falls into its loop and fills it as the buck lands
 (`WatchArrows.luau`). The arrows follow from the ride's seed and speed. An arrow bursts where it was when the rider pressed,
 so you see how far off that was, and it says Perfect, Good, Early, Wrong or Missed. What was missed turns grey and falls on. Under the loops
-are four places for the bucks of the step, each with a star or an X that stays put until the next step begins. How it went comes from the
+is a place for each buck of the step, with a star or an X that stays put until the next step begins. How it went comes from the
 server (`RideMarks` on the station), which hears of each buck as soon as it is judged (`Link.luau`). `RideBegan` allows for the time that takes,
 and watchers see the ride another 0.2 seconds later (`LAG` in `BullLook.luau`), so an arrow and its result go together.
 You don't see these while you ride yourself. `lune run tests/watch_runs/check.luau` checks all of it.
@@ -292,6 +302,7 @@ the start of the round on by as long as the pause was, so the check above stays 
 | the ring round the bulls | `src/server/World/BullRing.luau`; `assets/blender/bull_ring.py` writes `assets/World1/W1Pack_BullRing.glb` |
 | rounds and XP | `src/server/Services/TrainingService.luau` |
 | sign-up, round, result | `src/client/Training/Controller.luau` |
+| what each bull is like: moves, combos, rhythm | `src/shared/Training/BullStyles.luau` |
 | what you see while playing | `BullGame.luau`, `BullUI.luau`, `RaceGame.luau`, `TrainingUI.luau` beside it |
 | the discs and loops | `assets/blender/ui_kit.py` writes `assets/UI/Ride`; the image ids go in `Ride` in `src/shared/Config/UIArt.luau`. Until then plain shapes stand in |
 | checks of the bull ride | `lune run tests/bull_ride/check.luau` |
