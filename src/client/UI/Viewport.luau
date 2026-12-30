@@ -12,9 +12,13 @@
 --   The camera orbits the model (cheap) instead of moving its parts.
 --
 -- Unless graphics quality is high, Roblox doesn't smooth the edges in a ViewportFrame, so what turns
--- there looks jagged. On a computer the ones that turn are therefore drawn four times, each a fraction
--- of a pixel off, and mixed (smooth) (four times the work, so phones, whose
--- pixels are small, and "Lower graphics" do without). Copies that play a clip start it together.
+-- there looks jagged. Those that turn are therefore drawn more than once, each time a fraction of a
+-- pixel off, and mixed (smooth). Copies that play a clip start it together.
+--   Computer: four times, in every frame.
+--   Phone: three times, but turned 20 times a second. Roblox only draws a ViewportFrame again when
+--   something in it changes, so at 60 frames a second that is no more drawing than once in every frame.
+--   A clip changes it in every frame, so what plays one is drawn once.
+--   A slow phone and "Lower graphics": once.
 local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent.Theme)
@@ -47,6 +51,8 @@ type Entry = {
 	shown: Instance?,
 	track: AnimationTrack?,
 	layers: { Layer }?,
+	smoothing: Smoothing?, -- what `layers` are made after
+	waited: number, -- seconds since a phone turned it
 }
 
 local entries: { Entry } = {}
@@ -56,13 +62,29 @@ local loopStarted = false
 
 local FOV = 28
 
--- The picture and the layers over it: how far each is off, in pixels, and how see-through it is, so
--- that all four count the same.
-local FIRST = Vector2.new(-0.125, -0.375)
-local LAYERS = {
-	{ offset = Vector2.new(0.375, -0.125), mix = 1 / 2 },
-	{ offset = Vector2.new(-0.375, 0.125), mix = 2 / 3 },
-	{ offset = Vector2.new(0.125, 0.375), mix = 3 / 4 },
+-- By PhoneMode's level: the picture and the layers over it. How far each is off, in pixels, and how
+-- see-through it is, so that all of them count the same.
+type Smoothing = { first: Vector2, over: { { offset: Vector2, mix: number } }, every: number, clips: boolean }
+local SMOOTHING: { [number]: Smoothing } = {
+	[0] = {
+		first = Vector2.new(-0.125, -0.375),
+		over = {
+			{ offset = Vector2.new(0.375, -0.125), mix = 1 / 2 },
+			{ offset = Vector2.new(-0.375, 0.125), mix = 2 / 3 },
+			{ offset = Vector2.new(0.125, 0.375), mix = 3 / 4 },
+		},
+		every = 0,
+		clips = true,
+	},
+	[1] = {
+		first = Vector2.new(-1 / 3, 0),
+		over = {
+			{ offset = Vector2.new(0, 1 / 3), mix = 1 / 2 },
+			{ offset = Vector2.new(1 / 3, -1 / 3), mix = 2 / 3 },
+		},
+		every = 1 / 20, -- seconds between turns
+		clips = false,
+	},
 }
 local SMALLER = 1.5 -- pixels that the lowest one is less high, or its hard edge would show
 local SCREEN_SCALE = 1.25 -- pixels in one of Roblox's: 1 to 1.5 on most computers, and it doesn't tell
@@ -74,13 +96,14 @@ local function placeCamera(entry: Entry)
 	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
 	local at = CFrame.lookAt(entry.center + dir * entry.distance, entry.center)
 	local layers = entry.layers
-	if not layers then
+	local how = entry.smoothing
+	if not (layers and how) then
 		entry.camera.CFrame = at
 		return
 	end
 	local pixels = math.max(entry.vp.AbsoluteSize.Y * SCREEN_SCALE, 1)
 	local pixel = 2 * entry.distance * math.tan(math.rad(FOV / 2)) / pixels -- in studs
-	entry.camera.CFrame = at * CFrame.new(FIRST.X * pixel, FIRST.Y * pixel, entry.distance * SMALLER / pixels)
+	entry.camera.CFrame = at * CFrame.new(how.first.X * pixel, how.first.Y * pixel, entry.distance * SMALLER / pixels)
 	for _, layer in layers do
 		layer.camera.CFrame = at * CFrame.new(layer.offset.X * pixel, layer.offset.Y * pixel, 0)
 	end
@@ -115,9 +138,9 @@ local function inStep(entry: Entry)
 	end
 end
 
-local function smooth(entry: Entry)
+local function smooth(entry: Entry, smoothing: Smoothing)
 	local layers: { Layer } = {}
-	for i, how in LAYERS do
+	for i, how in smoothing.over do
 		local vp = Instance.new("ViewportFrame")
 		vp.Name = "Smooth"
 		vp.BackgroundTransparency = 1
@@ -144,7 +167,7 @@ local function smooth(entry: Entry)
 		first.Parent = entry.vp
 		entry.shown = first
 	end
-	entry.layers = layers
+	entry.layers, entry.smoothing = layers, smoothing
 	placeCamera(entry)
 	for _, layer in layers do
 		layer.vp.Parent = entry.vp -- goes, hides and grows with it
@@ -268,7 +291,8 @@ local function step(dt: number)
 		end
 	end
 	-- spin visible previews in active groups
-	local fine = PhoneMode.level() == 0
+	local smoothing = SMOOTHING[PhoneMode.level()]
+	local made = false -- one a frame gets its copies, so that a full shop never hitches
 	for i = #entries, 1, -1 do
 		local entry = entries[i]
 		if not entry.vp.Parent then
@@ -279,10 +303,14 @@ local function step(dt: number)
 				continue
 			end
 			-- A see-through picture (the index's dark shapes) can't be mixed.
-			if not fine or entry.vp.ImageTransparency > 0 then
+			local how = if smoothing and (smoothing.clips or not entry.track) and entry.vp.ImageTransparency == 0 then smoothing else nil
+			if entry.layers and entry.smoothing ~= how then
 				rough(entry)
-			elseif not entry.layers and entry.original and os.clock() < budgetEnd then
-				smooth(entry)
+			end
+			if how and not made and not entry.layers and entry.original and os.clock() < budgetEnd then
+				made = true
+				smooth(entry, how)
+				entry.waited = how.every * (i % 3) / 3 -- they don't all turn in the same frame
 			end
 			for _, layer in entry.layers or {} do
 				layer.vp.ImageColor3 = entry.vp.ImageColor3
@@ -294,7 +322,12 @@ local function step(dt: number)
 			else
 				entry.yaw = (entry.yaw + entry.speed * dt) % 360
 			end
-			placeCamera(entry)
+			local every = if how and entry.layers then how.every else 0
+			entry.waited += dt
+			if entry.waited >= every then
+				entry.waited = if every > 0 then entry.waited % every else 0
+				placeCamera(entry)
+			end
 		end
 	end
 end
@@ -350,6 +383,8 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 		shown = nil,
 		track = nil,
 		layers = nil,
+		smoothing = nil,
+		waited = 0,
 	}
 	table.insert(entries, entry)
 	table.insert(buildQueue, { entry = entry, build = build })
