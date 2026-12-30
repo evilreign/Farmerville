@@ -383,6 +383,15 @@ function AnimalAnimator.playing(model: Model): (string?, AnimationTrack?)
 	return clip, e.tracks[clip]
 end
 
+-- Every animal that is being animated now, with its species and clip.
+function AnimalAnimator.each(fn: (Model, string, string) -> ())
+	for model, e in entries do
+		if e.active and e.current and not e.loading then
+			fn(model, e.species, e.current)
+		end
+	end
+end
+
 -- A colour's texture downloads the first time an animal of that colour
 -- reaches this client, and until then Roblox draws the mesh plain grey.
 -- Animals stream in up to StreamingTargetRadius away, far beyond where you

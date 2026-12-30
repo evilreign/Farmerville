@@ -58,6 +58,7 @@ local LeadRopes = require(script.Parent.LeadRopes)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local CrateShow = require(script.Parent.Parent.CrateShow)
 local SoundMix = require(script.Parent.Parent.SoundMix)
+local AnimalSounds = require(script.Parent.Parent.AnimalSounds)
 local State = require(script.Parent.Parent.State)
 local Tips = require(script.Parent.Parent.Tutorial.Tips)
 
@@ -474,6 +475,7 @@ local function run(animal: Model, info: { [string]: any })
 	local side = if rng:NextNumber() < 0.5 then 1 else -1 -- which flank the player grabs
 	local done = false
 	inCinematic = true
+	AnimalSounds.chase(animal)
 	local promptTimer: thread? = nil
 	local reported = false
 	local caughtOnServer: boolean? = nil
@@ -535,6 +537,7 @@ local function run(animal: Model, info: { [string]: any })
 			-- Reeled in: the fist pump, rope still in hand.
 			play("Chase_Victory", 0.2)
 			cine:event("success")
+			AnimalSounds.cue("caught")
 		else
 			-- The noose slips off (or never cinched).
 			lassoState = nil
@@ -544,6 +547,7 @@ local function run(animal: Model, info: { [string]: any })
 			end
 			play("Chase_Fail", 0.15)
 			cine:event("fail", { reason = reason or "loose" })
+			AnimalSounds.cue("away")
 		end
 		ui:result(success, profile, animalScale)
 		report(success)
@@ -648,6 +652,7 @@ local function run(animal: Model, info: { [string]: any })
 		lungeT = 0
 		pullSide = dir
 		cine:event("lunge", { dir = dir, window = chase.braceWindow })
+		AnimalSounds.cue("pull")
 		ui:tugBrace(if dir < 0 then "left" else "right", chase.braceWindow, function(hit: boolean)
 			if done or phase ~= "tug" then
 				return
@@ -663,6 +668,7 @@ local function run(animal: Model, info: { [string]: any })
 				stop("Chase_Heave", 0.06)
 				play("Chase_Slip", 0.04)
 				cine:event("slip", { dir = dir })
+				AnimalSounds.cue("slip")
 			end
 		end)
 	end
@@ -699,6 +705,7 @@ local function run(animal: Model, info: { [string]: any })
 			end
 		end)
 		pcall(AnimalAnimator.setOverride, animal, nil)
+		pcall(AnimalSounds.chase, nil)
 		-- Every way out comes through here: make sure the player is shown,
 		-- whatever the cinematic did to their parts (and to a hat or tool
 		-- picked up mid-chase, which it never knew about).
@@ -934,6 +941,7 @@ local function run(animal: Model, info: { [string]: any })
 				introFlags.bolt = true
 				cine:event("standoffEnd")
 				cine:event("bolt")
+				AnimalSounds.cue("bolt")
 				playSound("StandoffSting", 1, false)
 				if squintAnimal then
 					squintAnimal()
