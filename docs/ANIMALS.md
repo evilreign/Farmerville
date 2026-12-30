@@ -613,6 +613,8 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
 - Seats: `src/shared/Config/AnimalSeats.luau`, measured by `assets/blender/measure/seat.py`. Run that again after a
   change to a body or a gait; `SHARES` in it moves a species' seat towards the hips or the neck.
+- The bigger the mount, the higher it jumps (`Riding.jumpFactor`): with the square root of how high its back is, from
+  as high as on foot for the lowest up to 5 times as high. `RideService` gives the rider their own jump back at the end.
 - A mount jumps again only once it is back on the ground. Roblox would let it in mid-air: its Humanoid stands as soon as there
   is ground within its HipHeight, which is the height of the animal (`isDown` in `src/client/Riding.luau`).
 - An animal can't be lost on a ride. Riding never takes it out of the save. A rider under the map is put back on the

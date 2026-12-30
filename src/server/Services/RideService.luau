@@ -87,6 +87,7 @@ type Ride = {
 	root: BasePart,
 	animal: Model,
 	hip: number, -- the Humanoid's own HipHeight
+	jump: { height: number, power: number }, -- and its own JumpHeight and JumpPower
 	made: { Instance }, -- welds and the box
 	parts: { BasePart }, -- the animal's
 	died: RBXScriptConnection,
@@ -264,6 +265,7 @@ local function getOn(player: Player, animal: Model): boolean
 		root = root,
 		animal = animal,
 		hip = humanoid.HipHeight,
+		jump = { height = humanoid.JumpHeight, power = humanoid.JumpPower },
 		made = {},
 		parts = {},
 		lift = lift,
@@ -282,6 +284,10 @@ local function getOn(player: Player, animal: Model): boolean
 	character:PivotTo(rootAt)
 	-- For R15, HipHeight is from the ground to the root part's underside; R6 adds its legs.
 	humanoid.HipHeight = lift - root.Size.Y / 2 - (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else 0)
+	-- Both, because UseJumpPower says which one counts. Power is the speed it takes off with.
+	local higher = Riding.jumpFactor(animal)
+	humanoid.JumpHeight = ride.jump.height * higher
+	humanoid.JumpPower = ride.jump.power * math.sqrt(higher)
 
 	for _, part in animal:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -359,6 +365,8 @@ function RideService.getOff(player: Player, beside: boolean)
 	animal:PivotTo(at)
 
 	ride.humanoid.HipHeight = ride.hip
+	ride.humanoid.JumpHeight = ride.jump.height
+	ride.humanoid.JumpPower = ride.jump.power
 	ride.character:SetAttribute(Riding.SPEED, nil)
 	if player.Character == ride.character then
 		LevelService.refreshRunSpeed(player)
