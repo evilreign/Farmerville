@@ -638,6 +638,8 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   part behind the driver, and passengers only sit where there is saddle under them (`Saddles.last`). `SaddleSeats.luau` has
   where people sit on all of those. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
   AnimalSeats, run `saddles.py` again and import its pack.
+- The saddles of the animals on the farms load as those come in, your own first (`src/client/SaddleReady.luau`), so one is there
+  the moment you get on.
 - Reins: a loop where the lasso's noose lies (`Lasso.neckOf`) and a line from either side of it to the rider's hands,
   drawn from the rope of the leather lasso (`RopeMesh`).
 - Check: `lune run tests/riding/check.luau` and `lune run tests/tack/check.luau`.
