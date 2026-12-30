@@ -2,6 +2,7 @@
 -- Where the paths of a farm are, for the animals that keep off them. Pure logic, no instances.
 --
 --   PathGround.new(faces)            from the shapes that are drawn (PathShape), so with their round corners
+--   PathGround.of(covers)            from a function (x, z) -> boolean, for the world's own paths (Trails)
 --   PathGround.near(ground, p, radius)            is there any path about that close? Very quick
 --   PathGround.on(ground, p, heading, body)       does an animal there stand on one?
 --   PathGround.leg(ground, p, heading, want, most, body, cross)   how far to walk that way, see there
@@ -12,7 +13,7 @@ local PathFaces = require(script.Parent.PathFaces)
 
 local PathGround = {}
 
-export type Ground = { cells: { [number]: { PathFaces.Face } }, spots: { [number]: boolean } }
+export type Ground = { cells: { [number]: { PathFaces.Face } }, spots: { [number]: boolean }, covers: ((x: number, z: number) -> boolean)? }
 export type Body = { side: number, spine: number } -- half its width, and how much further nose and tail reach
 
 local CELL = 8 -- studs along a side of the squares in which faces are looked up
@@ -45,6 +46,10 @@ function PathGround.new(faces: { PathFaces.Face }): Ground
 	return { cells = cells, spots = {} }
 end
 
+function PathGround.of(covers: (x: number, z: number) -> boolean): Ground
+	return { cells = {}, spots = {}, covers = covers }
+end
+
 function PathGround.near(ground: Ground, p: Vector2, radius: number): boolean
 	if next(ground.cells) == nil then
 		return false
@@ -60,6 +65,9 @@ function PathGround.near(ground: Ground, p: Vector2, radius: number): boolean
 end
 
 local function covered(ground: Ground, x: number, z: number): boolean
+	if ground.covers then
+		return ground.covers(x, z)
+	end
 	local sx, sz = math.round(x / STEP), math.round(z / STEP)
 	local k = key(sx, sz)
 	local known = ground.spots[k]

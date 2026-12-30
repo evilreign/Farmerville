@@ -35,7 +35,7 @@ local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
 local OpenZones = require(Shared:WaitForChild("OpenZones"))
 local Config = require(ChaseShared:WaitForChild("Config"))
 local Wary = require(ChaseShared:WaitForChild("Wary"))
-local SnakeReach = require(ChaseShared:WaitForChild("SnakeReach"))
+local ChaseReach = require(ChaseShared:WaitForChild("ChaseReach"))
 local AnimalStats = require(ChaseShared:WaitForChild("AnimalStats"))
 local Difficulty = require(ChaseShared:WaitForChild("Difficulty"))
 local Path = require(ChaseShared:WaitForChild("Path"))
@@ -1439,11 +1439,11 @@ local function scan()
 					local reach = trigger + math.max(size.X, size.Z) / 2
 					local asks = mustAsk(inst)
 					local near = d <= (if asks then reach + ASK_EXTRA else reach)
-					if near and SnakeReach.is(Animals.speciesOf(variantOf(inst))) then
+					if near then
 						local look = flat(inst:GetPivot().LookVector)
 						look = if look.Magnitude > 1e-3 then look.Unit else Vector3.zAxis
 						local off = root.Position - pivot
-						near = SnakeReach.inside(Vector2.new(off.X, off.Z), Vector2.new(look.X, look.Z), AnimalNav.body(inst), if asks then trigger + ASK_EXTRA else trigger)
+						near = ChaseReach.inside(Vector2.new(off.X, off.Z), Vector2.new(look.X, look.Z), AnimalNav.body(inst), if asks then trigger + ASK_EXTRA else trigger)
 					end
 					if asks then
 						if near and d < toAskD then

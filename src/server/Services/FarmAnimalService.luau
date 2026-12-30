@@ -28,7 +28,7 @@
 -- How they behave:
 --   * Animals put on the barn's loft floor live up there: they wander the
 --     loft (not the stair opening) and use the troughs on the loft.
---   * They keep off paths (Shared/PathGround.luau). Half of their walks don't go over one. The
+--   * They keep off paths (Shared/PathGround.luau). Nine in ten of their walks don't go over one. The
 --     others cross it quickly and only stop on the far side, and one that finds itself on a path
 --     walks off at once. On the way to food, water or a gate they may always cross. Where there is
 --     no way off, as in a pen that is all path, they live on it as if it were grass.
@@ -128,7 +128,7 @@ FarmAnimalService.VISIT_MOST = 4 -- at most so many times as many, or as few
 FarmAnimalService.VISITORS = 2 -- on their way through the gates of one farm at once, other than to eat or drink
 FarmAnimalService.WALK_CHOICES = 3 -- ways it looks at for every walk in a pen, to take the one that ends furthest from the others
 -- Paths: see wanderStep.
-FarmAnimalService.AVOID_CHANCE = 0.5 -- of its walks don't go over a path; the others cross it
+FarmAnimalService.AVOID_CHANCE = 0.9 -- of its walks don't go over a path; the others cross it
 FarmAnimalService.CROSS_PACE = 1.5 -- speed over a path, of the normal walk
 FarmAnimalService.CROSS_REACH = 30 -- studs it goes at most to get to the far side, and twice its own length on top
 FarmAnimalService.CROSS_RETRY = 20 -- seconds of living on a path that it can't get off, before it tries again

@@ -167,7 +167,7 @@ function Difficulty.compute(playerSpeed: number, playerStrength: number, animalS
 	}
 end
 
--- Studs from the animal's body (add its half-length for its pivot) at which
+-- Studs from the animal's body (ChaseReach) at which
 -- walking up to it starts the chase. Animals near or above you: the full
 -- TRIGGER_DISTANCE. The more you outclass it (your weaker stat over its),
 -- the closer you have to get, down to TRIGGER_DISTANCE_MIN.
