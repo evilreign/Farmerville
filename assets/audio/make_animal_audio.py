@@ -288,6 +288,47 @@ ANIMALS = {
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.55), M("rabbit_eating", 30.0, 30.6, 0.55), M("rabbit_eating", 14.6, 15.2, 0.55)],
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.58), M("rabbit_drinking", 20.0, 20.8, 0.58)],
     },
+    "TreeFrog": {
+        "idle": [T("treefrog_backyard", 1.90, 2.20, low=1000, clean=20, tail=0.15), T("treefrog_highland", 2.17, 2.70, low=1200, clean=20, tail=0.15), T("treefrog_backyard", 4.38, 5.22, low=1000, clean=20, tail=0.15), T("treefrog_highland", 14.41, 15.03, low=1200, clean=20, tail=0.15), T("treefrog_trill", 1.55, 3.54, low=900, clean=20, tail=0.15)],
+        "run": [lambda: feet(0.5, 2, 0.08, 1.1, 51, hop=0.04), lambda: feet(0.5, 2, 0.08, 1.2, 52, hop=0.04), lambda: feet(0.46, 2, 0.08, 1.15, 53, hop=0.04)],
+        "chase": [T("treefrog_highland", 27.70, 28.46, 1.12, low=1200, clean=20, tail=0.15), lambda: row([0.42], T("treefrog_backyard", 3.11, 3.40, 1.15, low=1000, clean=20, tail=0.12), T("treefrog_backyard", 3.73, 4.01, 1.18, low=1000, clean=20, tail=0.12)), T("treefrog_highland", 10.88, 11.51, 1.18, low=1200, clean=20, tail=0.15)],
+        "struggle": [T("treefrog_highland", 2.17, 2.70, 1.3, low=1200, clean=20, tail=0.15), lambda: row([0.3], T("treefrog_backyard", 5.56, 5.85, 1.3, low=1000, clean=20, tail=0.1), T("treefrog_backyard", 6.18, 6.47, 1.35, low=1000, clean=20, tail=0.1), T("treefrog_backyard", 1.90, 2.20, 1.32, low=1000, clean=20, tail=0.1)), T("treefrog_highland", 14.41, 15.03, 1.3, low=1200, clean=20, tail=0.15)],
+        "eat": [M("rabbit_eating", 24.0, 24.35, 0.85, high=4000), M("rabbit_eating", 30.2, 30.6, 0.85, high=4000)],
+        "drink": [M("rabbit_drinking", 8.0, 8.6, 1.05), M("rabbit_drinking", 14.0, 14.6, 1.05)],
+    },
+    "Toucan": {
+        "idle": [T("toucan_keelbill", 0.15, 0.38, low=400), lambda: row([0.55], T("toucan_keelbill", 0.76, 0.99, low=400), T("toucan_keelbill", 1.38, 1.60, low=400)), T("toucan_pair", 15.05, 16.10, low=600), T("toucan_chestnut", 5.22, 6.10, low=700), T("toucan_toco", 1.33, 1.76, low=700, clean=20), T("toucan_pair", 6.46, 7.52, low=600)],
+        "run": [lambda: feet(0.16, 6, 0.06, 1.0, 54, 0.3, 0.25), lambda: feet(0.16, 6, 0.06, 1.1, 55, 0.3, 0.25), lambda: feet(0.15, 7, 0.06, 1.05, 56, 0.4, 0.2)],
+        "chase": [T("toucan_pair", 18.26, 19.18, 1.05, low=600), T("toucan_pair", 23.10, 24.36, 1.05, low=600), T("toucan_toco", 15.08, 16.08, 1.05, low=700, clean=20), lambda: row([0.4], T("toucan_chestnut", 12.84, 13.07, 1.08, low=700), T("toucan_chestnut", 8.46, 8.68, 1.1, low=700), T("toucan_chestnut", 12.84, 13.07, 1.12, low=700))],
+        "struggle": [lambda: row([0.3], T("toucan_keelbill", 0.15, 0.38, 1.15, low=400), T("toucan_keelbill", 0.76, 0.99, 1.2, low=400), T("toucan_keelbill", 1.38, 1.60, 1.15, low=400)), T("toucan_pair", 26.02, 26.28, 1.15, low=600), T("toucan_pair", 20.86, 21.32, 1.15, low=600)],
+        "eat": [M("rabbit_eating", 14.6, 15.1, 0.95), M("rabbit_eating", 30.0, 30.5, 0.95), M("rabbit_eating", 12.6, 13.1, 0.95)],
+        "drink": [M("rabbit_drinking", 8.0, 8.6, 1.0), M("rabbit_drinking", 14.0, 14.6, 1.0)],
+    },
+    "Koala": {
+        "idle": [T("koala1", 0.42, 1.66, low=80), T("koala1", 1.88, 3.22, low=80), T("koala1", 3.46, 4.95, low=80), T("koala2", 14.98, 16.08, low=70), T("koala2", 28.28, 29.92, low=70)],
+        "run": [lambda: feet(0.3, 3, 0.09, 0.8, 57, claws=0.1), lambda: feet(0.3, 3, 0.09, 0.87, 58, claws=0.1), lambda: feet(0.27, 4, 0.09, 0.83, 59, claws=0.1)],
+        "chase": [T("koala2", 2.14, 4.10, low=120), T("koala2", 4.10, 6.22, low=120), T("koala1", 5.10, 6.04, 1.1, low=80), T("koala1", 6.10, 7.12, 1.1, low=80)],
+        "struggle": [T("koala2", 2.90, 4.10, 1.1, low=120), T("koala2", 8.30, 8.62, 1.05, low=120), T("koala2", 4.90, 6.22, 1.12, low=120)],
+        "eat": [M("rabbit_eating", 12.6, 13.2, 0.85), M("rabbit_eating", 14.6, 15.2, 0.85), M("rabbit_eating", 30.0, 30.6, 0.85)],
+        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.85), M("rabbit_drinking", 20.0, 20.7, 0.85)],
+    },
+    # No free recording of a sloth was found: a goat kid's cry, higher, and slow leaves stand in.
+    "Sloth": {
+        "idle": [lambda: feet(0.75, 2, 0.16, 0.7, 60), quiet(T("goat_kid", 0.33, 0.75, 1.5, low=700, high=4500), -7), lambda: feet(0.9, 2, 0.18, 0.65, 61)],
+        "run": [lambda: feet(0.55, 2, 0.12, 0.7, 62), lambda: feet(0.55, 2, 0.12, 0.76, 63), lambda: feet(0.5, 2, 0.12, 0.73, 64)],
+        "chase": [T("goat_kid", 1.44, 2.10, 1.45, low=700, high=5000), T("goat_kid", 0.33, 0.75, 1.55, low=700, high=5000)],
+        "struggle": [T("goat_kid", 6.17, 6.70, 1.5, low=700, high=5000), T("goat_kid", 1.44, 2.10, 1.6, low=700, high=5000)],
+        "eat": [M("rabbit_eating", 12.6, 13.2, 0.75), M("rabbit_eating", 14.6, 15.2, 0.75), M("rabbit_eating", 30.0, 30.6, 0.75)],
+        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.8), M("rabbit_drinking", 20.0, 20.7, 0.8)],
+    },
+    "Lemur": {
+        "idle": [T("lemur_group", 1.09, 1.56, low=300), T("lemur_group", 2.35, 3.22, low=300), T("lemur", 3.48, 4.33, low=300, clean=20), T("lemur", 1.60, 2.55, low=300, clean=20), T("lemur_group", 3.80, 4.40, low=300)],
+        "run": [lambda: feet(0.18, 5, 0.07, 1.0, 65, hop=0.05), lambda: feet(0.18, 5, 0.07, 1.08, 66, hop=0.05), lambda: feet(0.17, 6, 0.07, 1.04, 67, hop=0.05)],
+        "chase": [T("lemur_group", 5.09, 6.14, 1.05, low=300), T("lemur_group", 6.70, 7.32, 1.08, low=300), T("lemur", 4.77, 6.24, 1.05, low=300, clean=20), T("lemur_group", 3.80, 4.40, 1.12, low=300)],
+        "struggle": [T("lemur_group", 6.70, 7.32, 1.2, low=300), T("lemur_group", 2.35, 3.22, 1.2, low=300), T("lemur_group", 1.09, 1.56, 1.2, low=300)],
+        "eat": [M("rabbit_eating", 14.6, 15.1, 0.92), M("rabbit_eating", 12.6, 13.1, 0.92), M("rabbit_eating", 30.0, 30.5, 0.92)],
+        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.95), M("rabbit_drinking", 14.0, 14.6, 0.95)],
+    },
 }
 
 

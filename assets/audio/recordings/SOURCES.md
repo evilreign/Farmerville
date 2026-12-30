@@ -86,5 +86,16 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `buffalo_water.mp3` | "Bovines - Water Buffalo" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ | the buffalo |
 | `buffalo_milking.mp3` | "romanian_buffalo_milking, 3 s from 6 s" by jtol: https://freesound.org/people/jtol/sounds/488952/ | the buffalo |
 | `bison.mp3` | American bison by Cody Stricker on iNaturalist: https://static.inaturalist.org/sounds/2125578.m4a (GBIF 6498147107). **CC BY 4.0, needs credit** | the buffalo |
+| `treefrog_backyard.mp3` | "TreeFrog" by fredrummer: https://freesound.org/people/fredrummer/sounds/620971/ | the tree frog |
+| `treefrog_trill.mp3` | "Backyard Tree Frog May 13 2025 vTWO", 5 s from 26 s, by kvgarlic: https://freesound.org/people/kvgarlic/sounds/809911/ | the tree frog |
+| `treefrog_highland.mp3` | "Mexican Frogs advertisement call's" (southern highland treefrog), first 32 s, by wak4n: https://freesound.org/people/wak4n/sounds/749487/ | the tree frog |
+| `toucan_keelbill.mp3` | "Toucans - Keel-billed Toucan" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/845715/ | the toucan |
+| `toucan_pair.mp3` | "Toucans calling", first 28 s, by zachrau: https://freesound.org/people/zachrau/sounds/812932/ | the toucan |
+| `toucan_chestnut.mp3` | "111013__soundbytez__chesnut-mandibled-toucan", first 14 s, by agarwalkunal: https://freesound.org/people/agarwalkunal/sounds/163115/ | the toucan |
+| `toucan_toco.mp3` | Toco toucan by preinzi on iNaturalist: https://static.inaturalist.org/sounds/341156.m4a (GBIF 4599742596) | the toucan |
+| `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://static.inaturalist.org/sounds/873636.m4a (GBIF 4510473570). **CC BY 4.0, needs credit** | the koala |
+| `koala2.mp3` | Koala, 32 s from 16 s, by Ben Fisher on iNaturalist: https://static.inaturalist.org/sounds/1266133.mp3 (GBIF 5008017958). **CC BY 4.0, needs credit** | the koala |
+| `lemur_group.mp3` | "Primates - Ring-tail Lemurs; Group Vocalizations" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874273/ | the lemur |
+| `lemur.mp3` | Ring-tailed lemur by Светлана Царахова on iNaturalist: https://static.inaturalist.org/sounds/1095331.m4a (GBIF 4901628037) | the lemur |
 | `bull_bellow.mp3` | "Bovines - Cattle; Loud Bellow from Hereford Bull" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/827111/ | the buffalo |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |
