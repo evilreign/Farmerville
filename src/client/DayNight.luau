@@ -18,9 +18,13 @@ local DayNight = {}
 
 DayNight.TAG = "NightLight" -- set by Shared/Models/DecorFx
 
--- Seconds between two steps of the sun. Each one draws all shadows again, so a phone takes fewer.
-local STEP, PHONE_STEP = 1 / 30, 0.5
+-- Seconds between two steps of the sun. Each one draws all shadows again, so a phone takes far fewer:
+-- the shadows jump a little then (1.5 degrees of sun by day), instead of a stutter twice a second.
+local STEP, PHONE_STEP = 1 / 30, 5
 local LOOK_EVERY = 0.2 -- the colours change too slowly to need more
+-- A phone colours one of these at a time, and never in the frame in which the sun moves.
+local PHONE_LOOK_EVERY = 0.25
+local TURNS = { "Lighting", "Atmosphere", "ColorCorrection", "Clouds" }
 
 local rgb = Color3.fromRGB
 type Props = { [string]: any }
@@ -90,9 +94,12 @@ function DayNight.start()
 	local day: { [string]: Props } = {} -- as it was before the first change
 	local night, glow = 0, 0
 
-	local function applyLook()
+	local function applyLook(only: string?)
 		local cave = World2Light.isOn()
 		for name, dark in NIGHT do
+			if only and name ~= only then
+				continue
+			end
 			local inst: any = find(name)
 			if not inst then
 				continue
@@ -138,9 +145,10 @@ function DayNight.start()
 	end
 
 	local lightsAt = -1
-	local function look(clock: number)
+	-- only: nil for everything at once
+	local function look(clock: number, only: string?)
 		night, glow = DayCycle.sky(clock)
-		applyLook()
+		applyLook(only)
 		if math.abs(night - lightsAt) > 0.02 or (night ~= lightsAt and (night == 0 or night == 1)) then
 			lightsAt = night
 			for _, light in CollectionService:GetTagged(DayNight.TAG) do
@@ -150,23 +158,31 @@ function DayNight.start()
 	end
 
 	-- On the way out the cave puts back the light from when you went in.
-	World2Light.Left:Connect(applyLook)
+	World2Light.Left:Connect(function()
+		applyLook()
+	end)
 	CollectionService:GetInstanceAddedSignal(DayNight.TAG):Connect(applyLight)
 
-	local sinceStep, sinceLook = math.huge, math.huge
+	local sinceStep, sinceLook, turn = math.huge, math.huge, 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		sinceStep += dt
 		sinceLook += dt
-		if sinceStep < (if PhoneMode.level() > 0 then PHONE_STEP else STEP) then
+		local phone = PhoneMode.level() > 0
+		if sinceStep >= (if phone then PHONE_STEP else STEP) then
+			sinceStep = 0
+			Lighting.ClockTime = DayCycle.clock(DayCycle.now())
+			if phone then
+				return
+			end
+		end
+		if sinceLook < (if phone then PHONE_LOOK_EVERY else LOOK_EVERY) then
 			return
 		end
-		sinceStep = 0
-		local clock = DayCycle.clock(DayCycle.now())
-		Lighting.ClockTime = clock
-		if sinceLook >= LOOK_EVERY then
-			sinceLook = 0
-			look(clock)
-		end
+		-- The first time everything, or it would start with a mix of day and night.
+		local only = if phone and sinceLook < math.huge then TURNS[turn % #TURNS + 1] else nil
+		sinceLook = 0
+		turn += 1
+		look(DayCycle.clock(DayCycle.now()), only)
 	end)
 end
 

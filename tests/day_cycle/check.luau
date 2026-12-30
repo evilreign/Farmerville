@@ -106,6 +106,7 @@ end
 function lamp.SetAttribute(self, name, value)
 	self.attributes[name] = value
 end
+local phoneLevel = 0
 local cave = { on = false, left = nil :: any }
 local beat: any
 local services: any = {
@@ -131,7 +132,7 @@ local modules: any = {
 	DayCycle = DayCycle,
 	UIArt = { Sky = { Sun = { id = "11" }, Moon = { id = "" } } },
 	PhoneMode = { level = function()
-		return 0
+		return phoneLevel
 	end },
 	World2Light = {
 		isOn = function()
@@ -179,6 +180,34 @@ cave.left()
 check("and outside it is night again at once", lighting.Brightness == 2 and near(lighting.ExposureCompensation, 0.35))
 at(DayCycle.LENGTH + 300)
 check("the next noon is the same as the first", lighting.Brightness == 2.6 and air.Haze == 1.35 and near(lamp.Brightness, 1.4))
+
+phoneLevel = 1
+at(DayCycle.LENGTH + 300) -- a second later on the same clock: no step of the sun yet
+local steps, both, most, clock = 0, 0, 0, lighting.ClockTime
+local function looks(): { any }
+	return { lighting.OutdoorAmbient, air.Haze, color.TintColor, clouds.Cover }
+end
+local before = looks()
+for i = 1, 60 * 60 do -- a minute round sunset, at 60 frames a second
+	serverTime = 1e9 - 1e9 % DayCycle.LENGTH + DayCycle.LENGTH + 560 + i / 60
+	beat(1 / 60)
+	local moved, changed, now = lighting.ClockTime ~= clock, 0, looks()
+	for n, value in now do
+		changed += if value ~= before[n] then 1 else 0
+	end
+	if i > 60 then
+		steps += if moved then 1 else 0
+		both += if moved and changed > 0 then 1 else 0
+		most = math.max(most, changed)
+	end
+	clock, before = lighting.ClockTime, now
+end
+check("on a phone the sun takes a step every 5 seconds", steps >= 11 and steps <= 12)
+check("and the colours go one at a time, never along with the sun", both == 0 and most == 1)
+for _ = 1, 8 do
+	at(DayCycle.LENGTH * 2 + 750)
+end
+check("it ends up as dark as on a computer", lighting.ClockTime == 0 and lighting.Brightness == 2 and air.Haze == 0.7 and near(clouds.Cover, 0.4) and near(lamp.Brightness, 0.6))
 
 if failed > 0 then
 	print(failed .. " failed")
