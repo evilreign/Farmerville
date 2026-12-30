@@ -5,6 +5,7 @@
 --   local sound = RaceSound.new()   while the countdown runs, so both have loaded by "GO!"
 --   sound.go()                      the shot, and the band right after it
 --   sound.hurry(on)                 whether this is the home stretch
+--   sound.warn(kind, seconds)       a surprise is coming: a bull's moo, or the wind for so long
 --   sound.pause(on)                 holds the music where it is, and lets it go on
 --   sound.stop()                    fades out and tidies up; calling it again does nothing
 
@@ -19,10 +20,11 @@ local RaceSound = {}
 
 local SHOT_VOLUME, MUSIC_VOLUME = 0.7, 0.35
 local BAND_WAITS = 0.35 -- seconds after the shot
+local MOO_VOLUME, WIND_VOLUME = 0.6, 0.9
 local HURRY = 1.1 -- how much faster (and higher) the home stretch is
 local FADE = 1.2
 
-export type RaceSound = { go: () -> (), hurry: (on: boolean) -> (), pause: (on: boolean) -> (), stop: () -> () }
+export type RaceSound = { go: () -> (), hurry: (on: boolean) -> (), warn: (kind: string, seconds: number) -> (), pause: (on: boolean) -> (), stop: () -> () }
 
 -- Nil until it has been uploaded.
 local function make(name: string, volume: number, group: (Sound) -> ()): Sound?
@@ -41,6 +43,10 @@ end
 
 function RaceSound.new(): RaceSound
 	local shot, music = make("RaceShot", SHOT_VOLUME, SoundMix.effect), make("RaceMusic", MUSIC_VOLUME, SoundMix.music)
+	local moo, wind = make("BullMooLong", MOO_VOLUME, SoundMix.effect), make("Wind", 0, SoundMix.effect)
+	if wind then
+		wind.Looped = true
+	end
 	local stopped = false
 	if music then
 		music.Looped = true
@@ -64,6 +70,26 @@ function RaceSound.new(): RaceSound
 				TweenService:Create(music, TweenInfo.new(0.4), { PlaybackSpeed = if on then HURRY else 1 }):Play()
 			end
 		end,
+		warn = function(kind, seconds)
+			if stopped then
+				return
+			elseif kind == "bull" and moo then
+				moo:Play()
+			elseif kind == "tornado" and wind then
+				local gust: Sound = wind
+				gust:Play()
+				TweenService:Create(gust, TweenInfo.new(seconds * 0.6), { Volume = WIND_VOLUME }):Play()
+				task.delay(seconds, function()
+					if not stopped then
+						local fade = TweenService:Create(gust, TweenInfo.new(FADE), { Volume = 0 })
+						fade.Completed:Once(function()
+							gust:Stop()
+						end)
+						fade:Play()
+					end
+				end)
+			end
+		end,
 		pause = function(on)
 			if music and not stopped then
 				if on then
@@ -81,9 +107,14 @@ function RaceSound.new(): RaceSound
 			if music then
 				TweenService:Create(music, TweenInfo.new(FADE), { Volume = 0 }):Play()
 			end
+			if wind then
+				TweenService:Create(wind, TweenInfo.new(FADE), { Volume = 0 }):Play()
+			end
 			task.delay(FADE + 0.1, function()
-				for _, sound in { shot, music } :: { Sound } do
-					sound:Destroy()
+				for _, sound in { shot or false, music or false, moo or false, wind or false } :: { any } do
+					if sound then
+						sound:Destroy()
+					end
 				end
 			end)
 		end,

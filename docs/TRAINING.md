@@ -73,6 +73,22 @@ A race pays 77% of its XP without the extra (`PAYS`), so that a good player gets
 `MOST`, `HOT` and `PAYS` in `RoosterRace.luau`. The stars don't count the extra. Checks: `lune run tests/race_boosts/check.luau` and
 `lune run tests/bull_ride/balance.luau`.
 
+### Surprises
+
+Every race has one stampede and one tornado, in either order, each in place of a row (`SURPRISES` in `RoosterRace.luau`). They come
+from the race's seed like everything else on the course, so the server knows where they are. Neither is ever near a bridge, and
+neither can be jumped.
+
+- **Stampede**: bulls cross the track one after another, four lanes apart (`HERD`), so there is always a way between them. They
+  leap over the fence on both sides. They are the game's own `Cow_Bull` with its running clip, which slows down in the air.
+- **Tornado**: sweeps two lanes and never comes into the third.
+- **Breaking boards**: on one bridge a race, boards snap right behind the runner. They are only for show and trip nobody.
+
+A yellow sign stands 46 studs before a stampede or a tornado, and it is called out 2.4 seconds ahead, with a moo or the wind. The
+boards are called out as you come up to the bridge. Others on the oval see the bulls (one row) and the tornado, but not the boards.
+Phones get one row of bulls instead of two. `src/client/Training/RaceSurprises.luau` draws them all, and
+`lune run tests/race_surprises/check.luau` checks them, also that the bulls clear the tallest fence.
+
 ### The course round Farmerville
 
 Everyone else sees the racer do three laps of the oval in the farm world. The racer sees something else: a track
@@ -307,6 +323,7 @@ the start of the round on by as long as the pause was, so the check above stays 
 | World 1's other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
 | World 2's 18 courses, bridges and chickens | `assets/blender/race_w2.py`, with a file for each in `race_w2/` (its README has the rules), writes `W1Pack_RaceG.glb` to `L`, `W1Pack_RaceBridgeD.glb` to `F` and their `RaceChicken_*.glb` |
 | the bridges | `assets/blender/race_bridges.py` writes `W1Pack_RaceBridges.glb`, `race_bridge_looks.py` writes `W1Pack_RaceBridgeA.glb` to `C` |
+| the surprises | `assets/blender/race_surprises.py` writes `W1Pack_RaceSurprises.glb` |
 | World 1's other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way

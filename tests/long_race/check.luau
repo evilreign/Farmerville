@@ -227,10 +227,36 @@ fakes["src/client/Training/RaceLook"] = { showBird = function() end, buildBird =
 	bird = thing("Model")
 	return bird
 end }
+local surprises = { herd = 0, tornado = 0, signs = 0, boards = 0, gone = 0 }
+fakes["src/client/Training/RaceSurprises"] = { -- tests/race_surprises checks how they look
+	herd = function()
+		surprises.herd += 1
+		local m = thing("Folder")
+		return { model = m, place = function(at, o)
+			surprises.at = at(o.s, 0)
+		end }
+	end,
+	tornado = function()
+		surprises.tornado += 1
+		local m = thing("Folder")
+		return { model = m, place = function(_, _, gone)
+			surprises.gone = math.max(surprises.gone, gone)
+		end }
+	end,
+	sign = function()
+		surprises.signs += 1
+		return thing("Folder")
+	end,
+	boards = function(_, lying, from, to)
+		return { update = function(s)
+			surprises.boards += if s > from and s < to and lying(s).Y > GROUND + 1 then 1 else 0
+		end, clear = function() end }
+	end,
+}
 local hurried = {}
 local quietNow, quieted = false, 0
 fakes["src/client/Training/RaceSound"] = { new = function()
-	return { go = function() end, stop = function() end, pause = function(on)
+	return { go = function() end, stop = function() end, warn = function() end, pause = function(on)
 		quietNow = on
 		quieted += if on then 1 else 0
 	end, hurry = function(on)
@@ -877,9 +903,9 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 		if row[1] and row[1].s - sim.s < 30 then
 			local cost = { 0, 0, 0 }
 			for _, o in row do
-				if o.kind == "roller" then
+				if o.kind == "roller" or o.kind == "bull" or o.kind == "tornado" then
 					for lane = 1, 3 do
-						cost[lane] = if math.abs(lane - Rules.laneOf(o, sim.tier, sim.tick + (o.s - sim.s) / (sim.v * Config.TICK))) < 0.9 then 9 else 0
+						cost[lane] = if math.abs(lane - Rules.laneOf(o, sim.tier, sim.tick + (o.s - sim.s) / (sim.v * Config.TICK), lane)) < 0.9 then 9 else 0
 					end
 				else
 					cost[o.lane] = if o.kind == "bale" then 9 elseif o.kind == "corn" then -1 else 1
@@ -1010,6 +1036,10 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 end
 check("one of those tips was about a weight that swings", everSwung)
 check("no tip covers what it is about", highest > 3, highest)
+
+check("the races had stampedes, tornadoes that lifted off, their signs, and boards that broke on a bridge",
+	surprises.herd > 0 and surprises.tornado > 0 and surprises.gone == 1 and surprises.signs == surprises.herd + surprises.tornado and surprises.boards > 0,
+	`{surprises.herd} stampedes, {surprises.tornado} tornadoes`)
 
 print(if failed == 0 then "all good" else failed .. " failed")
 process.exit(if failed == 0 then 0 else 1)

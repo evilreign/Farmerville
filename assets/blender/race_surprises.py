@@ -4,8 +4,9 @@
     python assets/blender/race_surprises.py --draft      # quick low-quality run into /tmp/w1draft
 Options: --no-preview, --no-build, --only tornado,stampede,planks (pictures)
 
-    Tornado       a dusty whirl, 16 high and as wide as one lane at its foot. Its parts Ring1 to Ring7, from the ground
-                  up, and Debris turn round its middle at speeds of their own (client).
+    Tornado       a funnel 23 high after photos of real ones, with the dust it throws up at its foot and the cloud it
+                  hangs from. Funnel, Dust, Cloud and Debris turn round its middle at speeds of their own (client). The
+                  funnel is bent, so that it writhes like a rope as it turns.
     PlankA, B     the two halves of a bridge's board that snaps, broken edge at +X and -X; the crack is at x = 0
     Splinters     what flies off as it does
     SignStampede, SignTornado    stand beside the track, ahead of what they warn of, facing the runner
@@ -17,7 +18,7 @@ import random
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise as mnoise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -30,10 +31,9 @@ import world1_props as P  # noqa: E402
 
 V, TAU, sol = B.V, math.tau, P.sol
 PACK = "RaceSurprises"
-RINGS = 7
 B.PAINTS.update({
-    "s_dust1": sol((176, 142, 104), (214, 184, 142), 1.2), "s_dust2": sol((196, 166, 128), (232, 208, 170), 1.2),
-    "s_dust3": sol((214, 192, 160), (246, 230, 202), 1.2), "s_streak": sol((240, 226, 200), (255, 250, 236), 0.9),
+    "s_dust1": sol((150, 124, 96), (186, 160, 128), 1.2), "s_dust2": sol((168, 144, 114), (204, 182, 150), 1.2),
+    "s_cloud": sol((112, 118, 130), (158, 164, 174), 0.45),
     "s_board": ("planks", dict(c0=(158, 114, 76), c1=(202, 156, 108), w=1.1, mode="h", gap=(98, 66, 44))),
     "s_raw": sol((226, 188, 132), (250, 222, 172), 1.6), "s_warn": sol((246, 184, 44), (255, 214, 92), 0.7),
     "s_ink": sol((44, 34, 32), (62, 50, 46), 0.8), "s_straw": sol((214, 172, 82), (246, 214, 128), 1.6),
@@ -41,61 +41,125 @@ B.PAINTS.update({
 })
 
 
+HIGH = 23.2                                                  # of the funnel; the cloud it hangs from sits on top
+TWIST = 0.34                                                # radians the streaks wind round for each stud up
+
+
 def radius(z):
-    """Of the whirl at a height: a narrow foot that opens like a trumpet."""
-    return 0.85 + 0.1 * z + 0.017 * z * z
+    """Of the funnel at a height: a long narrow neck that opens towards the cloud."""
+    return 0.95 + 0.055 * z + 0.0035 * z * z + 0.00033 * z ** 3
 
 
-def middle(z):
-    """It bends as it goes up, so that it wriggles when the rings turn."""
-    return V(0.55 * math.sin(z * 0.42) * min(1, z / 3), 0.4 * math.sin(z * 0.31 + 1) * min(1, z / 3), 0)
+def bend(z):
+    """How far its middle is out of line: not at all where it touches the ground or meets the cloud."""
+    t = z / HIGH
+    return V(0.95 * math.sin(TAU * t) * (1 - 0.4 * t), 0.75 * math.sin(math.pi * t) ** 2, 0)
+
+
+def ripple(a, z):
+    """Low folds that wind up round it, as in the photos."""
+    w = a - TWIST * z
+    return 1 + 0.035 * math.sin(3 * w) + 0.022 * math.sin(7 * w + 1.3) + 0.01 * math.sin(11 * w + z * 0.4)
+
+
+def funnel_paint():
+    """Streaks drawn out along the way the wind goes: brown with dust below, the grey of the cloud above."""
+    m = bpy.data.materials.new("paint_s_funnel")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    new, link = nt.nodes.new, nt.links.new
+    whirl = new("ShaderNodeAttribute")
+    whirl.attribute_name = "whirl"
+    split = new("ShaderNodeSeparateXYZ")
+    link(whirl.outputs["Vector"], split.inputs[0])
+
+    def ramp(stops, fac):
+        r = new("ShaderNodeValToRGB")
+        for i, (at, c) in enumerate(stops):
+            e = r.color_ramp.elements[i] if i < 2 else r.color_ramp.elements.new(at)
+            e.position, e.color = at, (*[(v / 255) ** 2.2 for v in c], 1)
+        link(fac, r.inputs[0])
+        return r.outputs[0]
+
+    def noise(scale, detail):
+        n = new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        link(whirl.outputs["Vector"], n.inputs["Vector"])
+        return n.outputs[0]
+    base = ramp([(0.0, (176, 152, 124)), (1.0, (122, 128, 140)), (0.2, (172, 158, 142)), (0.5, (152, 154, 160))], split.outputs[2])
+    out_ = base
+    for scale, detail, amount, low, high in ((3.2, 4, 0.55, 0.36, 0.66), (11.0, 3, 0.3, 0.35, 0.7)):
+        shade = ramp([(low, (118, 118, 122)), (high, (250, 248, 244))], noise(scale, detail))
+        mix = new("ShaderNodeMixRGB")
+        mix.blend_type = "OVERLAY"
+        mix.inputs[0].default_value = amount
+        link(out_, mix.inputs[1])
+        link(shade, mix.inputs[2])
+        out_ = mix.outputs[0]
+    e, o = new("ShaderNodeEmission"), new("ShaderNodeOutputMaterial")
+    link(out_, e.inputs[0])
+    link(e.outputs[0], o.inputs[0])
+
+
+def billow(k, at, r, key, flat=0.8):
+    k.lathe([(0, -r * flat)] + [(r * math.cos(math.radians(d)), r * flat * math.sin(math.radians(d))) for d in range(-60, 61, 24)] + [(0, r * flat)], 12, key, at=at)
 
 
 def tornado(s):
-    step = 14.5 / RINGS
-    for n in range(RINGS):
-        k = s.part("Ring%d" % (n + 1))
-        z0, key = n * step, ("s_dust1", "s_dust2", "s_dust3")[min(2, n * 3 // RINGS)]
-        lean = V(math.cos(n * 2.1), math.sin(n * 2.1), 0) * 0.12
-        # A skirt of dust: tight below, and at the top it flares out over the foot of the next one and curls in.
-        rings = []
-        for t, bulge in ((-0.1, 0.7), (0.1, 0.84), (0.4, 0.98), (0.75, 1.12), (0.98, 1.24), (1.1, 1.24), (1.16, 1.12), (1.06, 0.9)):
-            z = max(0.0, z0 + t * step)
-            r, c = radius(z) * bulge, middle(z)
-            rings.append([p + V(0, 0, p.dot(lean)) for p in RC.ring(28, r, z, 0.025, n * 1.7 + t * 2.6, (c.x, c.y))])
-        k.loft(rings, key)
-        # Long flat streaks wind up round it, which is what shows that it turns.
-        for j in range(4):
-            a0, pts, rads = TAU * j / 4 + n * 0.8, [], []
-            for i in range(14):
-                u = i / 13
-                t = 0.02 + 0.98 * u
-                z = z0 + t * step
-                a = a0 + u * 2.7
-                r = radius(z) * (0.8 + 0.44 * t) + 0.03
-                p = middle(z) + V(math.cos(a) * r, math.sin(a) * r, z)
-                pts.append(p + V(0, 0, p.dot(lean)))
-                rads.append((0.03 + 0.13 * math.sin(math.pi * u)) * (0.8 + 0.14 * n))
-            k.tube(pts, rads, "s_streak", 6)
-    # Dust that rolls outwards round its foot.
-    k = s.part("Ring1")
-    for r, z, t, waves in ((1.3, 0.3, 0.46, 5), (1.95, 0.14, 0.34, 7)):
-        turn = [TAU * i / 36 for i in range(36)]
-        k.tube([V(math.cos(a) * r * (1 + 0.07 * math.sin(a * waves)), math.sin(a) * r * (1 + 0.07 * math.sin(a * waves)), z) for a in turn],
-               [t * (1 + 0.3 * math.sin(a * waves + 1)) for a in turn], "s_dust2", 8, closed=True)
+    funnel_paint()
+    k, sides, slices = s.part("Funnel"), 44, 44
+    rings = []
+    for i in range(slices + 1):
+        z = HIGH * i / slices
+        c = bend(z)
+        rings.append([c + V(math.cos(a) * radius(z) * ripple(a, z), math.sin(a) * radius(z) * ripple(a, z), z) for a in (TAU * j / sides for j in range(sides))])
+    k.loft(rings, "s_funnel", caps=False)
+    rng = random.Random(12)
+    # The dust it throws up where it touches the ground.
+    k = s.part("Dust")
+    for ring_, count, r, size in ((1.5, 7, 0.75, 0.9), (2.0, 10, 0.35, 0.62)):
+        for i in range(count):
+            a = TAU * (i + rng.uniform(-0.25, 0.25)) / count
+            q = size * rng.uniform(0.75, 1.2)
+            billow(k, (math.cos(a) * ring_, math.sin(a) * ring_, max(r * rng.uniform(0.7, 1.5), q * 0.5)), q, "s_dust%d" % (1 + i % 2))
+    # The cloud it hangs from: dark underneath, ragged at the edge.
+    k = s.part("Cloud")
+    rings, sides_ = [], 56
+    for i in range(26):
+        u = i / 25
+        d = math.pi * (1 - u) - math.pi / 2                 # out from the rim of the funnel, round the edge, and in over the top
+        r = 6.2 + 4.4 * math.cos(d) if u < 0.5 else 10.6 * math.cos(d) ** 0.7
+        z = 24.9 - 1.9 * math.sin(d)
+        ring_ = []
+        for j in range(sides_):
+            a = TAU * j / sides_
+            q = V(math.cos(a) * max(r, 0.05), math.sin(a) * max(r, 0.05), z)
+            lump = 0.7 + sum(mnoise.noise(q * f + V(7, 3, n)) * w for n, (f, w) in enumerate(((0.24, 1.5), (0.55, 0.8))))
+            edge = 0.25 + 0.75 * min(1, max(0, (r - 6.2) / 3))
+            out_ = V(math.cos(a) * math.cos(d), math.sin(a) * math.cos(d), -math.sin(d) * 0.7)
+            ring_.append(q + out_ * (lump - 0.7) * edge * 1.7)
+        rings.append(ring_)
+    k.loft(rings, "s_cloud", caps=False)
+    # The game puts a model down by the middle of its box, and it has to turn round its foot.
+    for i in (0, 1):
+        ends = [v.co[i] for v in k.bm.verts]
+        off = (min(ends) + max(ends)) / 2
+        for v in k.bm.verts:
+            v.co[i] -= off
     # What it has picked up.
-    k, rng = s.part("Debris"), random.Random(4)
+    k = s.part("Debris")
 
     def frame(a, z, tilt, out=1.0):
-        r = radius(z) * 1.2 + out
-        return Matrix.Translation(middle(z) + V(math.cos(a) * r, math.sin(a) * r, z)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
+        r = radius(z) + out
+        return Matrix.Translation(bend(z) + V(math.cos(a) * r, math.sin(a) * r, z)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
     k.box((0.26, 2.7, 0.66), key="s_board", bevel=0.05, M=frame(-0.9, 5.2, 0.5))
-    k.box((0.24, 2.2, 0.6), key="s_board", bevel=0.05, M=frame(3.5, 8.6, -0.7))
-    k.box((0.24, 1.9, 0.55), key="planks_red", bevel=0.05, M=frame(-1.9, 11.6, 0.9))
-    k.box((1.5, 1.9, 1.1), key="s_straw", bevel=0.16, M=frame(4.2, 6.2, 0.4, 1.3))
-    k.lathe([(0, 0), (1.05, -0.03), (1.12, 0.12), (0.62, 0.1), (0.56, 0.72), (0.34, 0.84), (0, 0.74)], 16, "s_hat", M=frame(-0.35, 8.2, 0.5, 1.2))
-    for i in range(14):                                     # leaves and straw
-        k.box((0.08, rng.uniform(0.6, 0.95), 0.3), key="r_leaf" if i % 2 else "s_straw", bevel=0.02, M=frame(i * 2.4, 1.8 + i * 0.95, i * 1.3, 0.7 + 0.3 * (i % 3)))
+    k.box((0.24, 2.2, 0.6), key="s_board", bevel=0.05, M=frame(3.5, 9.6, -0.7))
+    k.box((0.24, 1.9, 0.55), key="planks_red", bevel=0.05, M=frame(-1.9, 13.6, 0.9))
+    k.box((1.5, 1.9, 1.1), key="s_straw", bevel=0.16, M=frame(4.2, 7.2, 0.4, 1.4))
+    k.lathe([(0, 0), (1.05, -0.03), (1.12, 0.12), (0.62, 0.1), (0.56, 0.72), (0.34, 0.84), (0, 0.74)], 16, "s_hat", M=frame(-0.35, 11.2, 0.5, 1.3))
+    for i in range(18):                                     # leaves, straw and splinters
+        k.box((0.08, rng.uniform(0.5, 0.95), 0.26), key=("r_leaf", "s_straw", "s_board")[i % 3], bevel=0.02, M=frame(i * 2.4, 1.4 + i * 0.95, i * 1.3, 0.6 + 0.4 * (i % 3)))
     s.weight = 1.0
 
 
@@ -184,6 +248,15 @@ def build_model(pack, name):
             for v in o.data.vertices:
                 v.co.z = max(v.co.z, 0.0)
     for part, o in out.items():
+        if part in ("Funnel", "Cloud"):                     # soft all over
+            sharp = o.data.attributes.get("sharp_edge")
+            if sharp:
+                o.data.attributes.remove(sharp)
+        if part == "Funnel":   # where the paint is on the unrolled funnel
+            at_ = o.data.attributes.new("whirl", "FLOAT_VECTOR", "POINT")
+            for v, d in zip(o.data.vertices, at_.data):
+                w = math.atan2(v.co.y - bend(v.co.z).y, v.co.x - bend(v.co.z).x) - TWIST * v.co.z
+                d.vector = (math.cos(w), math.sin(w), v.co.z / HIGH)
         o.name = o.data.name = "%s__%s" % (name, part)
     return out, site.weight
 
@@ -209,7 +282,7 @@ def load(path, pick=lambda n: True):
 
 def put(models, name, M):
     parts = models[name]
-    x = parts[0][1].translation.x if not name.endswith("Tornado") else min(m.translation.x for _, m in parts)
+    x = parts[0][1].translation.x
     for o, m in parts:
         c = bpy.data.objects.new(o.name + "_c", o.data)
         bpy.context.scene.collection.objects.link(c)
@@ -297,19 +370,55 @@ def preview():
         globals()["show_" + name](*stage())
 
 
+def puffs(spots, colour, alpha):
+    """Soft specks as the game's smoke draws them, turned to the camera."""
+    m = bpy.data.materials.new("puff")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = (*[(v / 255) ** 2.2 for v in colour], 1)
+    b.inputs["Roughness"].default_value = 1
+    c, g, k = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexGradient"), nt.nodes.new("ShaderNodeMath")
+    n, q = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeMath")
+    g.gradient_type = "SPHERICAL"
+    n.inputs["Scale"].default_value = 2.2
+    k.operation, q.operation = "MULTIPLY", "MULTIPLY"
+    q.inputs[1].default_value = alpha * 2
+    nt.links.new(c.outputs["Object"], g.inputs[0])
+    nt.links.new(c.outputs["Object"], n.inputs["Vector"])
+    nt.links.new(g.outputs[1], k.inputs[0])
+    nt.links.new(n.outputs[0], k.inputs[1])
+    nt.links.new(k.outputs[0], q.inputs[0])
+    nt.links.new(q.outputs[0], b.inputs["Alpha"])
+    for x, y, z, r in spots:
+        bpy.ops.mesh.primitive_plane_add(size=2, location=(x, y, z), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.object
+        o.scale = (r, r, r)
+        o.data.materials.append(m)
+        o.visible_shadow = False
+
+
 def show_tornado(here, farm):  # on the way, its sign before it
     put(here, "W1_Race_Surprise_Tornado", at(4, 16))
+    rng = random.Random(5)
+    puffs([(4 + rng.gauss(0, 1.9), 16 + rng.uniform(-3, 1), abs(rng.gauss(0.7, 0.9)) + 0.3, rng.uniform(0.9, 2.1)) for _ in range(34)], (196, 172, 140), 0.8)
+    puffs([(4 + rng.uniform(-1, 1) * (1.2 + z * 0.16), 12, z, 1 + z * 0.07) for z in [rng.uniform(2, 21) for _ in range(26)]], (184, 178, 172), 0.45)
+    puffs([(4 + rng.uniform(-11, 11), 10 + rng.uniform(-6, 1), 23.4 + rng.uniform(-1, 1.5), rng.uniform(2, 4)) for _ in range(40)], (150, 156, 168), 0.8)
     put(here, "W1_Race_Surprise_SignTornado", at(-12.8, 4, 0, -0.25))
     put(farm, "W1_Train_Hurdle", at(-5, 34))
     person(-4, -2)
-    SA.render(out("tornado"), (-1, -27, 10.5), (0, 8, 6.2), 30)
+    SA.render(out("tornado"), (-1, -27, 9.5), (0, 8, 10.8), 23)
 
 
 def show_stampede(here, farm):  # the bulls run across
     put(here, "W1_Race_Surprise_SignStampede", at(12.8, 4, 0, 0.25))
-    for i, (x, y) in enumerate(((-9.5, 13), (-3.5, 17), (2.5, 12.5), (-15.5, 17.5))):
-        bull(at(x, y, 0, math.pi / 2), 2 + i * 3)
-        dust(x + 4.5, y, 1.4, i)
+    def leap(x):                                            # over the fence on each side, as RaceSurprises has them
+        return max(0, 4.8 * (1 - ((abs(x) - 10.5) / 6) ** 2))
+    for i, (x, y) in enumerate(((11.5, 13), (-8.5, 13), (14.4, 18), (-5.6, 18), (2.5, 23))):
+        front, back = leap(x - 1.8), leap(x + 1.8)
+        bull(at(x, y, (front + back) / 2, math.pi / 2) @ Matrix.Rotation(math.atan2(front - back, 3.6), 4, "X") @ Matrix.Scale(0.8, 4), 2 + i * 3)
+        if front + back < 0.2:
+            dust(x + 4.5, y, 1.4, i)
     person(5, -4)
     SA.render(out("stampede"), (0, -25, 9.5), (0, 8, 2.8), 30)
 

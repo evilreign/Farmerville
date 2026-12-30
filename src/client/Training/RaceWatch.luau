@@ -37,6 +37,7 @@ local Themes = require(Shared.Training.RaceThemes)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local RaceFollow = require(script.Parent.RaceFollow)
 local RaceLook = require(script.Parent.RaceLook)
+local RaceSurprises = require(script.Parent.RaceSurprises)
 local Streak = require(script.Parent.Streak)
 
 local RaceWatch = {}
@@ -58,7 +59,7 @@ local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", r
 local ROLLER_RADIUS = 1.9
 local FEET = 3 -- how high the middle of a character's root part is, about
 
-type Thing = { model: Model, parts: { BasePart }, clear: number, hitAt: number?, hitLane: number } -- clear: 1 can't be seen, 0 all there
+type Thing = { model: Model, parts: { BasePart }, clear: number, hitAt: number?, hitLane: number, herd: RaceSurprises.Herd?, tornado: RaceSurprises.Tornado? } -- clear: 1 can't be seen, 0 all there
 -- What is on the track for one race.
 type Field = { tier: number, began: number, follow: RaceFollow.Follow, things: { [number]: Thing } }
 type Watched = {
@@ -197,17 +198,21 @@ local function showThings(w: Field, tick: number, groundY: number, dt: number, f
 		end
 		if not thing then
 			local at = (Layout.trackAt(o.s, Layout.laneOffset(o.lane)) + up) * CFrame.Angles(0, math.pi, 0)
-			local model = Models.race(w.tier, MODEL[o.kind], at, folder)
+			-- A surprise: one row of bulls is enough for whoever only watches.
+			local herd = if o.kind == "bull" then RaceSurprises.herd(w.tier, folder, true) else nil
+			local tornado = if o.kind == "tornado" then RaceSurprises.tornado(folder) else nil
+			local made = herd or tornado :: any
+			local model = if made then made.model else Models.race(w.tier, MODEL[o.kind], at, folder)
 			if not model then
 				continue
 			end
 			local parts: { BasePart } = {}
-			for _, d in model:GetDescendants() do
+			for _, d in if made then {} else model:GetDescendants() do -- a surprise fades by itself
 				if d:IsA("BasePart") then
 					table.insert(parts, d)
 				end
 			end
-			thing = { model = model, parts = parts, clear = 0, hitAt = nil, hitLane = o.lane }
+			thing = { model = model, parts = parts, clear = 0, hitAt = nil, hitLane = o.lane, herd = herd, tornado = tornado }
 			w.things[o.index] = thing :: Thing
 			setClear(thing :: Thing, 1)
 		end
@@ -221,6 +226,15 @@ local function showThings(w: Field, tick: number, groundY: number, dt: number, f
 				w.things[o.index] = nil
 				continue
 			end
+		end
+		if it.herd then
+			it.herd.place(function(s, offset)
+				return Layout.trackAt(s, offset) + up
+			end, o, tick, it.clear, 0)
+			continue
+		elseif it.tornado then
+			it.tornado.place(Layout.trackAt(o.s, Layout.laneOffset(RoosterRace.laneOf(o, RoosterRace.TIERS[w.tier], tick))) + up, now, 0, it.clear)
+			continue
 		end
 		if follow.hit[o.index] and not it.hitAt then
 			it.hitAt = now
