@@ -5,6 +5,8 @@
 --   {
 --     version = 1,
 --     coins = number,
+--     earned = number,   -- all the coins they ever earned: sold items, orders and animals, not trades or gifts (LevelService.earnCoins, OrderService).
+--                        -- Older saves start with earnedAtLeast
 --     inventory = { [itemId] = count },
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
@@ -202,6 +204,7 @@ function PlayerData.defaultData()
 	return {
 		version = PlayerData.SCHEMA_VERSION,
 		coins = Progression.STARTING_COINS,
+		earned = 0,
 		inventory = table.clone(PlayerData.STARTER_GIFT),
 		landTier = 1,
 		barnTier = 1,
@@ -374,6 +377,17 @@ local function unlockedFrom(raw: any, data: any, listedAdmin: boolean?): number
 	return math.max(unlocked, if finite(raw.deepestZone) then raw.deepestZone else deepestFrom(data))
 end
 
+-- For a save from before earnings were counted: what they have, and what their upgrades cost.
+local function earnedAtLeast(data: any): number
+	local total = data.coins
+	for _, line in Upgrades.LINES do
+		for tier = 2, math.min(data.upgrades[line.id] or 1, #line.tiers) do
+			total += line.tiers[tier].cost
+		end
+	end
+	return total
+end
+
 -- Fills missing fields and drops anything invalid from loaded data. `listedAdmin` = the
 -- save of someone in Admins.luau.
 function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
@@ -517,6 +531,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	end
 	local unlocked = if finite(raw.unlockedZone) then raw.unlockedZone else unlockedFrom(raw, data, listedAdmin)
 	data.unlockedZone = math.clamp(math.floor(unlocked), 0, #Animals.ZONES)
+	data.earned = if finite(raw.earned) then math.max(0, math.floor(raw.earned)) else earnedAtLeast(data)
 	data.orders = Orders.clean(raw.orders)
 	if not finite(raw.unlockedZone) then
 		data.orders.window = -1 -- made by the older rules: they get a new board
@@ -751,6 +766,7 @@ function PlayerData.serialize(data: any)
 	return {
 		version = PlayerData.SCHEMA_VERSION,
 		coins = data.coins,
+		earned = data.earned,
 		inventory = inv,
 		landTier = data.landTier,
 		barnTier = data.barnTier,

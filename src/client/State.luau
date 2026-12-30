@@ -63,6 +63,7 @@ export type PlayerState = {
 	trainingBoost: { speed: number, strength: number }, -- everything that multiplies XP, gear and rebirths together
 	orders: OrderBoard,
 	upgrades: { [string]: number }, -- Upgrades line id -> tier
+	boards: { [string]: number }?, -- your scores for the global leaderboards, nil for who isn't on them (Config/Leaderboards.luau)
 	isStudio: boolean,
 	isAdmin: boolean, -- has the admin perks now, such as flying
 	adminPanel: boolean, -- sees the Admin button, also with the perks turned off
@@ -196,6 +197,7 @@ local function sanitize(raw: any): PlayerState
 			slots = if orders.slots == 2 then 2 else 1,
 		},
 		upgrades = upgradeTiers(s.upgrades),
+		boards = if type(s.boards) == "table" then s.boards else nil,
 		isStudio = s.isStudio == true,
 		isAdmin = s.isAdmin == true,
 		adminPanel = s.adminPanel == true,
