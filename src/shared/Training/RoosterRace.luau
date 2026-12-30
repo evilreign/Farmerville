@@ -10,8 +10,14 @@
 -- moment. Beat the rooster. (What each of them looks like depends on the tier:
 -- Training/RaceThemes.)
 --
--- `share` is how much of the round's XP you have earned so far. It grows with
--- every row you get past cleanly, a little less for the first few after a tumble.
+-- Every row you get past cleanly and every corn you grab adds one to your streak, and
+-- so does a close call: getting out of the way of something at the last moment, which is a
+-- little burst of speed too. The streak pays more XP the longer it is, up to MOST. A tumble
+-- puts it back to nothing. On Auto it goes on into the next race.
+--
+-- `base` is how much of the round's XP you have earned so far, 0 to 1. `share` is what is paid:
+-- the same with the streak's extra, up to MAX_SHARE. A good player gets about as much as
+-- without a streak (PAYS), so the race stays level with the bull (docs/LEVELS.md).
 --
 -- Only + - * / and comparisons, so every machine gets the same answer.
 
@@ -36,6 +42,8 @@ RoosterRace.LOOSE_CORN = 0.75 -- how often there is one between two rows as well
 RoosterRace.BOOST_TICKS = 12 -- short, for there are many: all of them make a race as quick as half as many of 32 did
 RoosterRace.BOOST = 1.32
 RoosterRace.PERFECT_BOOST_TICKS = 15
+RoosterRace.CLOSE_TICKS = 9 -- out of its way at most this many steps before you pass it: a close call
+RoosterRace.CLOSE_BOOST_TICKS = 7 -- shorter still, or races would get shorter and pay more a minute
 RoosterRace.SAFE_TICKS = 24 -- after a tumble nothing can trip you for this long
 RoosterRace.MAX_TICKS = 80 * 30 -- with the countdown and Config.LATE_SLACK, less than Config.ROUND_LIMIT
 RoosterRace.FIRST_ROW = 46
@@ -52,10 +60,15 @@ RoosterRace.CORN_SHARE = 0.15 -- all the corn together, however much there is
 RoosterRace.PERFECT_SHARE = 0.1 -- for a last-moment jump over 6 hurdles in 10
 RoosterRace.FINISH_SHARE = 0.05
 RoosterRace.WIN_SHARE = 0.1
+-- The hot streak, as on the bull (BullRide), but there is three times as much to get right in a race.
+RoosterRace.EXTRA = 0.02 -- each thing in a row pays this much more XP...
+RoosterRace.MOST = 0.4 -- ...up to this much
+RoosterRace.HOT = 5 -- things in a row that make a hot streak, which shows
+RoosterRace.PAYS = 0.77 -- of the XP, without a streak
+RoosterRace.MAX_SHARE = RoosterRace.PAYS * (1 + RoosterRace.MOST)
 -- What a step leaves of it: e^-EASED, without math.exp, which not every machine rounds the same.
 local EASED = RoosterRace.LANE_EASE * TICK
 local LANE_DECAY = 1 / (1 + EASED + 0.48 * EASED * EASED + 0.235 * EASED * EASED * EASED)
-local STREAK = { 0.4, 0.7, 1 } -- the first clean rows after a tumble
 
 export type Tier = {
 	speed: number, -- your running speed, studs per second
@@ -138,8 +151,13 @@ export type Sim = typeof(setmetatable(
 		hurdles: number,
 		cornTotal: number,
 		rowHit: boolean, -- tripped in the row you are passing
-		streak: number,
-		share: number,
+		rowClose: boolean, -- got out of the way of something in it at the last moment
+		movedFrom: number, -- where you were across the track when you last changed lane...
+		movedAt: number, -- ...and on which step
+		streak: number, -- things right in a row, those of the races before on Auto included
+		closes: number, -- close calls
+		base: number, -- share of the full XP earned, without the streak's extra: 0 to 1
+		share: number, -- what is paid, with it: up to MAX_SHARE
 		corn: number,
 		hits: number,
 		perfects: number,
@@ -311,7 +329,12 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 		hurdles = hurdles,
 		cornTotal = corn,
 		rowHit = false,
-		streak = #STREAK,
+		rowClose = false,
+		movedFrom = 2,
+		movedAt = -RoosterRace.CLOSE_TICKS - 1,
+		streak = 0,
+		closes = 0,
+		base = 0,
 		share = 0,
 		corn = 0,
 		hits = 0,
@@ -330,23 +353,41 @@ function RoosterRace.carryOn(old: Sim, seed: number, tierIndex: number): Sim
 	sim.s = math.max(0, old.s - RoosterRace.DISTANCE)
 	sim.v, sim.boost, sim.jump, sim.safe = old.v, old.boost, old.jump, old.safe
 	sim.lane, sim.lanePos, sim.laneV = old.lane, old.lanePos, old.laneV
+	sim.streak, sim.movedFrom, sim.movedAt = old.streak, old.movedFrom, old.movedAt - old.tick
 	return sim
 end
 
+-- The extra XP that the streak is worth now, 0 to MOST.
+function RoosterRace.bonus(self: Sim): number
+	return math.min(RoosterRace.MOST, self.streak * RoosterRace.EXTRA)
+end
+
+local function earn(self: Sim, part: number)
+	self.base = math.min(1, self.base + part)
+	self.share = math.min(RoosterRace.MAX_SHARE, self.share + part * RoosterRace.PAYS * (1 + RoosterRace.bonus(self)))
+end
+
+-- How near is a hit: in lanes, from the middle of it.
+local function reach(o: Obstacle): number
+	return if o.kind == "roller" then 0.6 else 0.5
+end
+
 local function meet(self: Sim, o: Obstacle)
-	local near = math.abs(self.lanePos - RoosterRace.laneOf(o, self.tier, self.tick)) < (if o.kind == "roller" then 0.6 else 0.5)
+	local lane = RoosterRace.laneOf(o, self.tier, self.tick)
+	local near = math.abs(self.lanePos - lane) < reach(o)
 	if near then
 		local flying = self.jump >= RoosterRace.JUMP_CLEAR_FROM and self.jump <= RoosterRace.JUMP_CLEAR_TO
 		if o.kind == "corn" then
 			self.corn += 1
-			self.share += RoosterRace.CORN_SHARE / self.cornTotal
+			earn(self, RoosterRace.CORN_SHARE / self.cornTotal)
+			self.streak += 1
 			self.boost = math.max(self.boost, RoosterRace.BOOST_TICKS)
 			table.insert(self.events, { kind = "corn", obstacle = o })
 		elseif (o.kind == "hurdle" or o.kind == "mud") and flying then
 			if o.kind == "hurdle" and self.jump <= RoosterRace.PERFECT_TICKS then
 				self.perfects += 1
 				local enough = math.max(self.hurdles * 0.6, 1)
-				self.share += RoosterRace.PERFECT_SHARE * math.max(0, math.min(1, enough - self.perfects + 1)) / enough
+				earn(self, RoosterRace.PERFECT_SHARE * math.max(0, math.min(1, enough - self.perfects + 1)) / enough)
 				self.boost = math.max(self.boost, RoosterRace.PERFECT_BOOST_TICKS)
 				table.insert(self.events, { kind = "perfect", obstacle = o })
 			else
@@ -355,23 +396,30 @@ local function meet(self: Sim, o: Obstacle)
 		elseif self.safe <= 0 then
 			self.hits += 1
 			self.rowHit = true
+			self.streak = 0
 			self.boost = 0
 			self.safe = RoosterRace.SAFE_TICKS
 			self.v *= if o.kind == "bale" or o.kind == "roller" then 0.25 elseif o.kind == "hurdle" then 0.45 else 0.55
 			table.insert(self.events, { kind = o.kind, obstacle = o })
 		end
+	elseif o.kind ~= "corn" and o.kind ~= "hurdle" and self.tick - self.movedAt <= RoosterRace.CLOSE_TICKS and math.abs(self.movedFrom - lane) < reach(o) then
+		self.rowClose = true -- it would have hit you where you were a moment ago
 	end
 	-- The last one in its row: did you get past cleanly?
 	local after = self.obstacles[o.index + 1]
 	if o.row > 0 and not (after and after.row == o.row) then
-		if self.rowHit then
-			self.streak = 0
-		else
+		if not self.rowHit then
 			self.cleared += 1
-			self.streak = math.min(self.streak + 1, #STREAK)
-			self.share += RoosterRace.ROW_SHARE / self.rows * STREAK[self.streak]
+			earn(self, RoosterRace.ROW_SHARE / self.rows)
+			self.streak += 1
+			if self.rowClose then
+				self.closes += 1
+				self.streak += 1
+				self.boost = math.max(self.boost, RoosterRace.CLOSE_BOOST_TICKS)
+				table.insert(self.events, { kind = "close", obstacle = o })
+			end
 		end
-		self.rowHit = false
+		self.rowHit, self.rowClose = false, false
 	end
 end
 
@@ -392,6 +440,7 @@ function RoosterRace.step(self: Sim, action: number?)
 	end
 	table.clear(self.events)
 	self.tick += 1
+	local lane = self.lane
 	if action == RoosterRace.LEFT then
 		self.lane = math.min(3, self.lane + 1)
 	elseif action == RoosterRace.RIGHT then
@@ -399,6 +448,9 @@ function RoosterRace.step(self: Sim, action: number?)
 	elseif action == RoosterRace.JUMP and self.jump == 0 then
 		self.jump = 1
 		table.insert(self.events, { kind = "jump" })
+	end
+	if self.lane ~= lane then
+		self.movedFrom, self.movedAt = self.lanePos, self.tick
 	end
 	if self.jump > 0 then
 		self.jump += 1
@@ -444,7 +496,7 @@ function RoosterRace.step(self: Sim, action: number?)
 	if self.s >= RoosterRace.DISTANCE then
 		self.done = true
 		self.won = self.roosterDone == nil
-		self.share = math.min(1, self.share + RoosterRace.FINISH_SHARE + (if self.won then RoosterRace.WIN_SHARE else 0))
+		earn(self, RoosterRace.FINISH_SHARE + (if self.won then RoosterRace.WIN_SHARE else 0))
 	elseif self.tick >= RoosterRace.MAX_TICKS then
 		self.done = true
 	end
@@ -453,9 +505,9 @@ end
 function RoosterRace.result(self: Sim): Config.Result
 	return {
 		won = self.won,
-		share = self.share,
+		share = self.base, -- the stars are for how well it was run
 		ticks = self.tick,
-		detail = { hits = self.hits, corn = self.corn, cornTotal = self.cornTotal, perfects = self.perfects, cleared = self.cleared, rows = self.rows },
+		detail = { hits = self.hits, corn = self.corn, cornTotal = self.cornTotal, perfects = self.perfects, closes = self.closes, cleared = self.cleared, rows = self.rows },
 	}
 end
 
@@ -464,7 +516,7 @@ function RoosterRace.describe(result: Config.Result): (string, string)
 	local d = result.detail :: any
 	local tumbles = if d.hits == 0 then "No tumbles" elseif d.hits == 1 then "1 tumble" else d.hits .. " tumbles"
 	return if result.won then "You beat the rooster!" else "The rooster wins this one",
-		string.format("%s, %d of %d corn, %d last-moment %s", tumbles, d.corn, d.cornTotal, d.perfects, if d.perfects == 1 then "jump" else "jumps")
+		string.format("%s, %d of %d corn, %d last-moment %s, %d close %s", tumbles, d.corn, d.cornTotal, d.perfects, if d.perfects == 1 then "jump" else "jumps", d.closes, if d.closes == 1 then "call" else "calls")
 end
 
 return RoosterRace

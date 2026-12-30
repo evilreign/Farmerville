@@ -1,7 +1,7 @@
 # Training grounds: the strength and speed minigames
 
 Both are in the farm world (`src/shared/Config/TrainingLayout.luau`). Walk up to a sign-up spot
-and press E. The card shows the course you own, the most a round can pay you with your gear and rebirths (on the bull, with a full hot streak), the next upgrade and its
+and press E. The card shows the course you own, the most a round can pay you with your gear and rebirths (with a full hot streak), the next upgrade and its
 price, and the Auto button (red is off, green is on). XP is paid a little at a time,
 as each step of a round is passed.
 
@@ -57,6 +57,21 @@ notes are written out in `assets/audio/make_race_music.py`.
 On a touch screen the arrows and JUMP sit under the thumbs, beside Auto and Leave or, on a phone held upright,
 above them (`TrainingUI.padSpots`). A swipe anywhere else does the same: left and right change lane, up jumps
 (`Input.swipe`). `lune run tests/race_pads/check.luau` checks both on 18 screens.
+
+### Hot streak and close calls
+
+Every row passed cleanly and every pickup adds one to the streak, and each pays 2% more XP than the one before, up to 40% after twenty.
+Missing a pickup doesn't matter. A tumble puts it back to 0. On Auto it goes on from race to race. The count is under the race's bar,
+with the extra XP at the other end. From five on it says HOT STREAK with a flame, as on the bull, and flames come off the racer's
+heels, which everyone sees who isn't racing (`RaceHeat` on the racer). Both games draw it with `src/client/Training/Streak.luau`.
+
+Changing lane at most 9 steps (0.3 seconds) before something would have hit you is a close call: "CLOSE CALL!", a little burst of speed and
+one more on the streak (`CLOSE_TICKS`). A last-moment jump stays a perfect jump.
+
+A race pays 77% of its XP without the extra (`PAYS`), so that a good player gets the same as before there were streaks: 96% of it with 7 rows in
+10 right, 99 to 101% with 9 in 10, and 108% for a flawless race (`MAX_SHARE`, which the sign-up card shows). The numbers are `EXTRA`,
+`MOST`, `HOT` and `PAYS` in `RoosterRace.luau`. The stars don't count the extra. Checks: `lune run tests/race_boosts/check.luau` and
+`lune run tests/bull_ride/balance.luau`.
 
 ### The course round Farmerville
 
@@ -252,7 +267,7 @@ You don't see these while you ride yourself. `lune run tests/watch_runs/check.lu
 The rules are in `src/shared/Training` (`Games.luau` lists them), in fixed steps of 1/30 s from a seed
 the server picks. The client sends which step each button was pressed on, a few times a second
 (`TrainStep`, sent by `Link.luau`). The server plays the same round from that and pays for the part
-of it (`share`, 0 to 1, and up to 1.5 on the bull with a streak) that has been passed since the last time. It refuses steps that arrive sooner
+of it (`share`, 0 to 1, and up to 1.5 on the bull and 1.08 in a race with a streak) that has been passed since the last time. It refuses steps that arrive sooner
 than they could be played. This stops made-up scores. It can't tell a person from a program that
 presses the buttons well.
 
