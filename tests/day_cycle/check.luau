@@ -243,7 +243,7 @@ phoneLevel = 1
 for _ = 1, 8 do
 	at(DayCycle.LENGTH * 2 + 750)
 end
-check("it ends up as dark as on a computer", lighting.ClockTime == 0 and lighting.Brightness == 2 and air.Haze == 0.7 and near(clouds.Cover, 0.4) and near(lamp.Brightness, 0.6))
+check("it ends up as dark as on a computer", lighting.ClockTime == 0 and near(lighting.ExposureCompensation, 0.75) and air.Haze == 0.7 and near(clouds.Cover, 0.4) and near(lamp.Brightness, 0.6))
 
 if failed > 0 then
 	print(failed .. " failed")
