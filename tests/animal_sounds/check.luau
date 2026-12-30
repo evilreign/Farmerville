@@ -213,7 +213,7 @@ table.clear(animals)
 local frog = animal("Frog", 5, "Run")
 frog.size = 1
 run(20)
-check("Its feet are heard while it runs", count("run") >= 14, count("run"))
+check("Its feet are heard while it runs", count("run") >= 10, count("run"))
 frog.size = 8
 run(20)
 local lower = true

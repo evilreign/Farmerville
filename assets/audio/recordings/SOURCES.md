@@ -28,14 +28,11 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `turkey3.mp3` | "Turkey - Gobble 4" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233126/ | the turkey's gobbles |
 | `turkey4.mp3` | "Turkey - Gobble 3" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233125/ | the turkey's gobbles |
 | `turkey6.mp3` | "Turkey - Gobble" by JarredGibb: https://freesound.org/people/JarredGibb/sounds/233123/ | the turkey's gobbles |
-| `wings.mp3` | "Flight of a pigeon" by BigSoundBank: https://bigsoundbank.com/flight-of-a-pigeon-s0476.html (from the npm package `@storytype/sounds-earshot` 1.6.1) | the birds running |
 | `treefrog.mp3` | "Frogs2a (a Pacific tree frog)" by AlanCat: https://freesound.org/people/AlanCat/sounds/381721/ | the frog's calls |
 | `ribbits.mp3` | "Ribbits" by SnowFightStudios: https://freesound.org/people/SnowFightStudios/sounds/643666/ | the frog's calls |
 | `toad.mp3` | "Common toad (Bufo bufo)" by Breviceps: https://freesound.org/people/Breviceps/sounds/462863/ | the frog on the rope |
 | `mallard.mp3` | "Mallard Duck Quack Flying Away" by WavJunction.com: https://freesound.org/people/WavJunction.com/sounds/456770/ | the duck in a chase |
 | `hen_squawk.mp3` | "Chicken squawk" by Zajjman: https://freesound.org/people/Zajjman/sounds/349177/ | the chicken in a chase |
-| `scurry.mp3` | "Small Animal Scurrying Through Leaves" by Yin_Yang_Jake007: https://freesound.org/people/Yin_Yang_Jake007/sounds/415203/ | all running |
-| `pigeon_feet.mp3` | "pigeon footsteps on parquet floor" by 5ro4: https://freesound.org/people/5ro4/sounds/611105/ | the birds running |
 | `sheep_shetland.mp3` | "Ewe Shetland Sheep Baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/692900/ | the sheep |
 | `sheep_norway.mp3` | "Sheep baaing 5" by michaelperfect: https://freesound.org/people/michaelperfect/sounds/710300/ | the sheep |
 | `sheep_dairy.mp3` | "Ewe baa" by satoristudios3: https://freesound.org/people/satoristudios3/sounds/677221/ | the sheep |
@@ -47,14 +44,11 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `pig3.mp3` | "Pig Grunt" by qubodup: https://freesound.org/people/qubodup/sounds/442907/ | the pig |
 | `pig_angry.mp3` | "Angry Pig Oinking" by Jofae: https://freesound.org/people/Jofae/sounds/352698/ | the pig |
 | `pig_fair.mp3` | "Pig Squealing" by TheAcidRomance: https://freesound.org/people/TheAcidRomance/sounds/260640/ | the pig |
-| `alpaca_farm.mp3` | "Alpaca noises" by gtg777: https://freesound.org/people/gtg777/sounds/623809/ | the llama |
 | `donkey2.mp3` | "Donkeys - Squeaky High-Pitched Bray" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/859477/ | the donkey |
 | `donkey3.mp3` | "S02-01 Donkey braying" by craigsmith: https://freesound.org/people/craigsmith/sounds/675411/ | the donkey |
 | `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
 | `emu.mp3` | "Ratites - Emu; Rumble, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/861137/ | the emu |
 | `ostrich.mp3` | "Ratites - Ostrich; Snort, Close Perspective" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/867550/ | the ostrich |
-| `goose_hiss1.mp3` | "Goose Hiss Short" by ChunaawChika09: https://freesound.org/people/ChunaawChika09/sounds/581157/ | the emu and ostrich hissing |
-| `goose_hiss2.mp3` | "Waterfowl - White Chinese Goose; Hiss" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844558/ | the emu and ostrich hissing |
 | `cow_france.mp3` | "Cow mooing in south of France (Limousin)" by felix.blume: https://freesound.org/people/felix.blume/sounds/163727/ | the cow and buffalo |
 | `cow_calf.mp3` | "Cow and calf, 13 s from 15 s" by felix.blume: https://freesound.org/people/felix.blume/sounds/391026/ | the cow and buffalo |
 | `horse_whinny1.mp3` | "G38-15-Perfect Horse Whinny" by craigsmith: https://freesound.org/people/craigsmith/sounds/437110/ | the horse |
@@ -76,7 +70,6 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `duck_sweden.mp3` | "Duck_quack_2_Sweden.wav", first 25 s, by calodas: https://freesound.org/people/calodas/sounds/188375/ | the duck |
 | `duck_female.mp3` | "FEMALE DUCK - 2" by SamuelGremaud: https://freesound.org/people/SamuelGremaud/sounds/517791/ | the duck |
 | `goat_farm.mp3` | "Goat.mp3" by Bidone: https://freesound.org/people/Bidone/sounds/66762/ | the goat |
-| `alpaca_throat.mp3` | "Alpacca makes a noise whilst scratching his throat.wav" by mayanespirit: https://freesound.org/people/mayanespirit/sounds/201983/ | the llama |
 | `pig_eating.mp3` | "Big Pig Eating", first 20 s, by gibarroule: https://freesound.org/people/gibarroule/sounds/365136/ | the pig eating |
 | `pig_drinking.mp3` | "Animal_Pig_Grunt_Drink_Water", first 24 s, by LamaMakesMusic: https://freesound.org/people/LamaMakesMusic/sounds/828615/ | the pig drinking |
 | `cow_close.mp3` | "Cow moo #2", 3.7 s from 6.5 s, by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513558/ | the cow |
@@ -94,4 +87,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://www.inaturalist.org/observations/196230531 (sound 873636, GBIF 4510473570). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
 | `koala2.mp3` | Koala, 32 s from 16 s, by Ben Fisher on iNaturalist: https://www.inaturalist.org/observations/254893210 (sound 1266133, GBIF 5008017958). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
 | `lemur_group.mp3` | "Primates - Ring-tail Lemurs; Group Vocalizations" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874273/ | the lemur |
-| `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |
+
+# Made with ElevenLabs (`animals/eleven/`)
+
+Not recordings of the animal: made on 2026-12-30 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, all of the llama's and the sloth's, and most of the emu's and the ostrich's.

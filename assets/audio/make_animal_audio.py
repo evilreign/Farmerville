@@ -14,6 +14,8 @@ A take is (recording, from, to, pitch, options). pitch below 1 is lower and slow
 what is below that many Hz, "high" what is above, "clean" is how much hiss to take out (dB).
 "to" is where the call itself is over; it then dies away over "tail" more seconds. The script
 says so when a take is still loud there, which would sound cut off.
+
+Takes from "eleven/" are not the real animal: they were made with ElevenLabs (see SOURCES.md).
 """
 import os
 import re
@@ -82,46 +84,6 @@ def lay(seconds, *parts):
     return x
 
 
-def rustle(r, seconds, pitch):
-    """One small foot in dry grass: a moment of an animal's scurrying, without anything low in it."""
-    at = r.uniform(6.35, 6.75) if r.random() < 0.5 else r.uniform(8.1, 9.4)
-    y = cut("scurry", at, at + seconds, pitch, low=1400, high=6500, clean=0, tail=0)
-    return y * np.interp(np.arange(len(y)) / len(y), [0, 0.12, 0.4, 1], [0, 1, 0.45, 0])
-
-
-def feet(every, steps, seconds, pitch, seed, flaps=0.0, claws=0.0, hop=0.0):
-    """Light feet, `every` seconds. Birds: `claws` ticking and `flaps` of the wings under them.
-    `hop`: the back feet come down that much after the front ones."""
-    r = np.random.default_rng(seed)
-    parts = []
-    for i in range(steps):
-        at = 0.01 + i * every + r.uniform(0, every * 0.1)
-        parts.append((at, r.uniform(0.6, 1), rustle(r, seconds, pitch * r.uniform(0.93, 1.07))))
-        if hop:
-            parts.append((at + hop, 0.55, rustle(r, seconds * 1.2, pitch * 0.9)))
-        if claws:
-            parts.append((at, claws, cut("pigeon_feet", 5.925, 5.985, pitch * r.uniform(0.9, 1.1), low=900, high=3500, clean=0, tail=0)))
-    if flaps:
-        at = r.uniform(0.1, 0.5)
-        parts.append((0.01, flaps, fade(cut("wings", at, at + min(every * steps, 1.2), 1.1, low=500, high=4000, clean=0, tail=0), 0.05, 0.15)))
-    return fade(lay(every * steps + 0.15, *parts), 0.004, 0.1)
-
-
-def hooves(every, steps, pitch, seed, second=0.07):
-    """Small hooves in tall grass, without the thump under them. They come in pairs, `second` apart."""
-    r = np.random.default_rng(seed)
-    parts = []
-    for i in range(steps):
-        at = 0.01 + i * every + r.uniform(0, every * 0.08)
-        for late, loud in ((0, 1), (second, 0.7)):
-            a, b = ((3.54, 3.63), (3.68, 3.78), (7.11, 7.20), (7.82, 7.91))[r.integers(4)]
-            y = cut("hooves_grass", a, b, pitch * r.uniform(0.94, 1.06), low=350, high=4500, clean=0, tail=0)
-            y = y * np.interp(np.arange(len(y)) / len(y), [0, 0.1, 0.45, 1], [0, 1, 0.5, 0])
-            parts.append((at + late, loud * r.uniform(0.7, 1), y))
-            parts.append((at + late, 0.35 * loud, rustle(r, 0.09, 0.9)))
-    return fade(lay(every * steps + 0.15, *parts), 0.004, 0.1)
-
-
 def row(gaps, *takes):
     """Calls one after another, each `gaps` seconds after the one before."""
     parts, at = [], 0
@@ -173,31 +135,31 @@ def C(i, pitch=1.0):
 ANIMALS = {
     "Frog": {
         "idle": [T("ribbits", 0.76, 1.33, low=80), T("ribbits", 3.94, 4.55, low=80), T("ribbits", 6.87, 7.45, low=80), R(0), lambda: row([0.42], R(1), R(2))],
-        "run": [lambda: feet(0.5, 2, 0.10, 0.85, 1, hop=0.05), lambda: feet(0.5, 2, 0.09, 0.95, 2, hop=0.05), lambda: feet(0.48, 2, 0.11, 0.8, 3, hop=0.05)],
+        "run": [quiet(T("eleven/frog_run_91mTpF", 0.21, 1.46, low=150, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/frog_run_t7PnBv", 0.09, 1.48, low=150, clean=8, tail=0.12, air=2), 2)],
         "chase": [lambda: row([0.27], R(0, 1.12), R(1, 1.12), R(2, 1.15)), lambda: row([0.25], R(3, 1.15), R(4, 1.18)), lambda: row([0.24, 0.3], R(5, 1.15), R(2, 1.12), R(0, 1.18), R(4, 1.15))],
         "struggle": [lambda: row([0.2], R(1, 1.25), R(3, 1.3)), lambda: row([0.18], R(4, 1.3), R(0, 1.28), R(2, 1.32)), T("ribbits", 3.94, 4.55, 1.35, low=80)],
-        "eat": [M("rabbit_eating", 24.0, 24.35, 0.7, high=3500), M("rabbit_eating", 30.2, 30.6, 0.7, high=3500)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.9), M("rabbit_drinking", 14.0, 14.6, 0.9)],
+        "eat": [T("eleven/frog_eat_Vs7FfQ", 0.05, 0.17, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_eat_YkiuTi", 0.07, 0.21, low=150, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/frog_drink_sU68HH", 0.11, 0.55, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_drink_r71k9w", 0.07, 0.63, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_drink_AQ2DjI", 0.09, 0.67, low=150, clean=8, tail=0.4, air=2)],
     },
     "Duck": {
         "idle": [T("duck_sweden", 5.05, 6.05, low=300), T("duck_farm", 5.84, 6.1, low=300), T("duck_female", 2.55, 5.72, low=300), T("duck_sweden", 3.77, 4.05, low=300), T("mallard", 13.8, 14.12, low=500)],
-        "run": [T("duck_wings", 0.55, 1.45, low=350, tail=0.12), T("duck_wings", 0.85, 1.75, low=350, tail=0.12), lambda: feet(0.15, 6, 0.06, 0.95, 4, 0, 0.25)],
+        "run": [quiet(T("eleven/duck_run_FQasWR", 0.15, 1.32, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/duck_run_SDowSh", 0.11, 1.58, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/duck_run_PXsy9X", 0.11, 1.22, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("mallard", 10.38, 11.23, low=500), T("mallard", 9.34, 10.63, low=500), T("mallard", 12.65, 13.50, 1.05, low=500), T("mallard", 8.34, 9.08, 1.05, low=500)],
         "struggle": [T("mallard", 12.65, 13.5, 1.12, low=500), T("mallard", 10.94, 11.75, 1.1, low=500), T("mallard", 9.87, 10.63, 1.12, low=500)],
         "eat": [M("duck_eating", 5.0, 5.5), M("duck_eating", 12.0, 12.5), M("duck_eating", 20.0, 20.5)],
-        "drink": [M("rabbit_drinking", 8.0, 8.5, 1.2), M("rabbit_drinking", 20.0, 20.5, 1.2)],
+        "drink": [T("eleven/duck_drink_bsk87l", 0.01, 1.58, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_L2du8a", 0.05, 1.48, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_Vd9RdF", 0.03, 1.30, low=200, clean=8, tail=0.4, air=2)],
     },
     "Chicken": {
         "idle": [T("hen", 1.26, 1.70), T("hen", 2.86, 3.22), T("hen", 4.72, 5.20), T("hen", 6.42, 7.83), T("hen", 8.0, 9.3)],
-        "run": [lambda: feet(0.13, 7, 0.05, 1.1, 7, 0.12, 0.3), lambda: feet(0.13, 7, 0.05, 1.2, 8, 0.12, 0.3), lambda: feet(0.12, 8, 0.05, 1.15, 9, 0.35, 0.25)],
+        "run": [quiet(T("eleven/chicken_run_MJkLu7", 0.05, 1.36, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/chicken_run_DjA6Jv", 0.09, 1.56, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("hen_alarm", 0.28, 0.88, 1.05), T("hen_alarm", 4.48, 5.79, 1.05), T("hen_alarm", 15.08, 16.45, 1.05), T("hen_squawk", 7.78, 8.55, 1.05, tail=0.45)],
         "struggle": [T("hen_alarm", 7.27, 8.05, 1.12), T("hen_alarm", 9.24, 9.97, 1.15), T("hen_squawk", 2.80, 3.32, 1.15, tail=0.4), T("hen_alarm", 17.57, 18.33, 1.15)],
-        "eat": [M("duck_eating", 5.0, 5.4, 1.2), M("duck_eating", 12.0, 12.4, 1.2), M("duck_eating", 16.0, 16.4, 1.2)],
-        "drink": [M("rabbit_drinking", 8.0, 8.4, 1.3), M("rabbit_drinking", 20.0, 20.4, 1.3)],
+        "eat": [T("eleven/chicken_eat_qpOpTd", 0.00, 1.16, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_eat_ZN2ojZ", 0.07, 1.48, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_eat_yZL9Nc", 0.07, 1.54, low=200, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/chicken_drink_Cc847p", 0.09, 1.66, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_drink_9IL0fL", 0.13, 1.61, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_drink_Q89u14", 0.19, 1.75, low=200, clean=8, tail=0.4, air=2)],
     },
     "Rabbit": {
         "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66), quiet(T("rabbit", 36.96, 37.33), -3)],
-        "run": [lambda: feet(0.3, 3, 0.08, 0.95, 10, hop=0.07), lambda: feet(0.3, 3, 0.08, 1.05, 11, hop=0.07), lambda: feet(0.28, 4, 0.07, 1.0, 12, hop=0.06)],
+        "run": [quiet(T("eleven/rabbit_run_9XoCe0", 0.29, 1.42, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_h53WT1", 0.23, 1.48, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_Qwouuq", 0.15, 1.26, low=160, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("rabbit", 32.93, 35.22), T("rabbit", 19.97, 21.46, 1.12), T("rabbit", 21.64, 22.66, 1.12)],
         "struggle": [T("rabbit", 32.93, 35.22, 1.18), T("rabbit", 19.97, 21.46, 1.22)],
         "eat": [M("rabbit_eating", 12.6, 13.2), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
@@ -205,60 +167,60 @@ ANIMALS = {
     },
     "Turkey": {
         "idle": [T("turkey_close", 0.13, 1.2, tail=0.12), T("turkey1", 0, 0.78), T("turkey4", 0.08, 1.99, tail=0.15), T("turkey2", 0, 0.86, tail=0.15)],
-        "run": [lambda: feet(0.19, 5, 0.08, 0.8, 13, 0.15, 0.2), lambda: feet(0.19, 5, 0.08, 0.88, 14, 0.15, 0.2), lambda: feet(0.18, 6, 0.08, 0.8, 15, 0.4, 0.2)],
+        "run": [quiet(T("eleven/turkey_run_ouPn9F", 0.13, 1.24, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_FlPYpa", 0.13, 1.56, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_znb9ep", 0.15, 1.58, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12), T("turkey3", 0, 0.86, 1.08, tail=0.15), T("turkey6", 0, 0.96, 1.12, tail=0.15)],
         "struggle": [T("turkey6", 0, 0.96, 1.2, tail=0.15), T("turkey3", 0, 0.86, 1.2, tail=0.15), T("turkey1", 0, 0.78, 1.18)],
-        "eat": [M("duck_eating", 5.0, 5.6, 0.85), M("duck_eating", 12.0, 12.6, 0.85), M("duck_eating", 20.0, 20.6, 0.85)],
-        "drink": [M("rabbit_drinking", 8.0, 8.7), M("rabbit_drinking", 20.0, 20.7)],
+        "eat": [T("eleven/turkey_eat_SQi5av", 0.43, 1.69, low=200, clean=8, tail=0.4, air=2), T("eleven/turkey_eat_riWiuz", 0.29, 1.47, low=200, clean=8, tail=0.4, air=2), T("eleven/turkey_eat_mD40OO", 0.15, 1.63, low=200, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/turkey_drink_9J8sc5", 0.09, 1.57, low=200, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_koVLAZ", 0.15, 1.67, low=200, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_ZgChBu", 0.17, 1.35, low=200, clean=8, tail=0.4, air=2)],
     },
     # Zone 2
     "Sheep": {
         "idle": [T("sheep_bleat", 22.98, 24.01, 0.93), T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_dairy", 0.02, 1.20, tail=0.12)],
-        "run": [lambda: hooves(0.27, 4, 1.35, 21), lambda: hooves(0.27, 4, 1.45, 22), lambda: hooves(0.25, 4, 1.4, 23)],
+        "run": [quiet(T("eleven/sheep_run_4Pn9kf", 0.17, 1.64, low=170, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/sheep_run_2KLIf6", 0.11, 1.56, low=170, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("sheep_bleat", 6.72, 7.72), T("sheep_bleat", 22.98, 24.01), T("sheep_shetland", 0.22, 1.66, 1.08), T("sheep_dairy", 0.02, 1.20, 1.12, tail=0.12)],
         "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12)],
-        "eat": [M("rabbit_eating", 12.6, 13.2, 0.8), M("rabbit_eating", 14.6, 15.2, 0.8), M("rabbit_eating", 30.0, 30.6, 0.8)],
-        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.8), M("rabbit_drinking", 20.0, 20.7, 0.8)],
+        "eat": [T("eleven/sheep_eat_ZBUwoE", 0.21, 1.47, low=170, clean=8, tail=0.4, air=2), T("eleven/sheep_eat_EKy8yX", 0.43, 1.67, low=170, clean=8, tail=0.4, air=2), T("eleven/sheep_eat_h9MJYD", 0.21, 1.66, low=170, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/sheep_drink_H7bQOP", 0.11, 1.40, low=170, clean=8, tail=0.4, air=2), T("eleven/sheep_drink_fVj6nK", 0.11, 1.46, low=170, clean=8, tail=0.4, air=2), T("eleven/sheep_drink_2GulS1", 0.15, 1.62, low=170, clean=8, tail=0.4, air=2)],
     },
     "Goat": {
         "idle": [T("goat_farm", 39.63, 40.57), T("goat1", 0.05, 0.67), T("goat_buck", 0.12, 1.4, tail=0.1), T("goat_farm", 4.75, 5.66), T("goat_kid", 0.33, 0.75), T("goat_kid", 3.23, 3.73)],
-        "run": [lambda: hooves(0.25, 4, 1.5, 24, 0.06), lambda: hooves(0.25, 4, 1.6, 25, 0.06), lambda: hooves(0.23, 5, 1.55, 26, 0.06)],
+        "run": [quiet(T("eleven/goat_run_gAZdDE", 0.09, 1.20, low=230, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/goat_run_7jSB4d", 0.25, 1.42, low=230, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/goat_run_VN5zsR", 0.37, 1.82, low=230, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("goat_close", 2.12, 2.90, 1.05), T("goat_kid", 1.44, 2.10), T("goat_buck", 0.12, 0.84, 1.1, tail=0.15), T("goat_kid", 4.95, 5.39, 1.08)],
         "struggle": [T("goat_kid", 4.95, 5.39), T("goat_kid", 6.17, 6.70), T("goat1", 0.09, 0.67, 1.25)],
-        "eat": [M("rabbit_eating", 14.6, 15.1, 0.88), M("rabbit_eating", 30.0, 30.5, 0.88), M("rabbit_eating", 12.6, 13.1, 0.88)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.88), M("rabbit_drinking", 14.0, 14.6, 0.88)],
+        "eat": [T("eleven/goat_eat_PTf3rl", 0.23, 1.64, low=230, clean=8, tail=0.4, air=2), T("eleven/goat_eat_KTyTOc", 0.17, 1.64, low=230, clean=8, tail=0.4, air=2), T("eleven/goat_eat_CYXUgT", 0.15, 1.62, low=230, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/goat_drink_p6PpZW", 0.11, 1.50, low=230, clean=8, tail=0.4, air=2), T("eleven/goat_drink_xKv7hq", 0.01, 1.56, low=230, clean=8, tail=0.4, air=2), T("eleven/goat_drink_ymuRf8", 0.15, 1.73, low=230, clean=8, tail=0.4, air=2)],
     },
     "Pig": {
         "idle": [T("pig_drinking", 0.02, 1.46, low=90), T("pig2", 0.05, 0.66, low=90), T("pig3", 0.05, 0.27, low=90, tail=0.1), T("pig_drinking", 13.96, 16.05, low=90), T("pig_eating", 7.85, 8.45, low=90)],
-        "run": [lambda: hooves(0.24, 4, 1.25, 27), lambda: hooves(0.24, 4, 1.35, 28), lambda: hooves(0.22, 5, 1.3, 29)],
+        "run": [quiet(T("eleven/pig_run_DLepUV", 0.09, 1.34, low=120, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/pig_run_MhbuTG", 0.00, 1.40, low=120, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/pig_run_ptaSwE", 0.19, 1.58, low=120, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("pig_fair", 11.18, 12.5, tail=0.15), T("pig_fair", 4.98, 5.75, tail=0.15), T("pig_angry", 1.58, 1.97, low=90), T("pig_fair", 6.14, 6.87, tail=0.15)],
         "struggle": [T("pig_fair", 17.77, 18.42), T("pig_angry", 2.31, 3.18, low=90), T("pig_fair", 0.13, 2.35)],
         "eat": [M("pig_eating", 0.80, 1.35, low=90), M("pig_eating", 4.35, 5.00, low=90), M("pig_eating", 7.80, 8.70, low=90)],
         "drink": [M("pig_drinking", 6.6, 7.6, low=90), M("pig_drinking", 10.2, 11.3, low=90)],
     },
     "Llama": {
-        "idle": [quiet(T("alpaca_throat", 11.54, 14.75, low=80, clean=20), -3), T("alpaca_farm", 13.43, 15.3, low=200, clean=20)],
-        "run": [lambda: hooves(0.32, 3, 1.1, 30, 0.09), lambda: hooves(0.32, 3, 1.18, 31, 0.09), lambda: hooves(0.3, 4, 1.12, 32, 0.09)],
-        "chase": [T("alpaca_farm", 0.02, 2.6, low=250, clean=20), T("alpaca_farm", 11.58, 13.04, low=250, clean=20)],
-        "struggle": [T("alpaca_farm", 5.44, 5.9, low=250, clean=20), T("alpaca_farm", 0.02, 2.6, 1.08, low=250, clean=20)],
-        "eat": [M("rabbit_eating", 12.6, 13.2, 0.7), M("rabbit_eating", 30.0, 30.6, 0.7), M("rabbit_eating", 14.6, 15.2, 0.72)],
-        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.72), M("rabbit_drinking", 14.0, 14.7, 0.72)],
+        "idle": [quiet(T("eleven/llama_idle_9iaAC3", 0.05, 1.89, low=120, clean=8, tail=0.12, air=2), -2), quiet(T("eleven/llama_idle_dovpfM", 0.07, 1.89, low=120, clean=8, tail=0.12, air=2), -2), quiet(T("eleven/llama_idle_WYBpCt", 0.13, 1.81, low=120, clean=8, tail=0.12, air=2), -2)],
+        "run": [quiet(T("eleven/llama_run_INQAw9", 0.09, 1.38, low=120, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/llama_run_7Hx3ze", 0.07, 1.36, low=120, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/llama_run_79hGWH", 0.17, 1.40, low=120, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("eleven/llama_chase_Ygh6wI", 0.05, 2.15, low=120, clean=8, tail=0.12, air=2), T("eleven/llama_chase_nMkoBM", 0.15, 2.35, low=120, clean=8, tail=0.12, air=2), T("eleven/llama_chase_DTYhyn", 0.17, 2.07, low=120, clean=8, tail=0.12, air=2)],
+        "struggle": [T("eleven/llama_rope_2QpgzM", 0.05, 1.37, low=120, clean=8, tail=0.12, air=2), T("eleven/llama_rope_DB9xv9", 0.11, 1.77, low=120, clean=8, tail=0.12, air=2), T("eleven/llama_rope_9guAw3", 0.23, 1.41, low=120, clean=8, tail=0.12, air=2)],
+        "eat": [T("eleven/llama_eat_UrKbfa", 0.07, 1.28, low=120, clean=8, tail=0.4, air=2), T("eleven/llama_eat_L4sAEo", 0.05, 1.18, low=120, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/llama_drink_qLeCnb", 0.15, 1.44, low=120, clean=8, tail=0.4, air=2), T("eleven/llama_drink_UiHv0W", 0.13, 1.70, low=120, clean=8, tail=0.4, air=2), T("eleven/llama_drink_BeITqM", 0.03, 1.39, low=120, clean=8, tail=0.4, air=2)],
     },
     "Donkey": {
         "idle": [T("donkey_happy", 0.1, 2.66, tail=0.15), T("donkey3", 3.05, 5.34), T("donkey_meadow", 0.0, 1.52, tail=0.1)],
-        "run": [quiet(T("horse_gallop", 0.60, 1.57, 1.12, low=90, tail=0.05), 4), quiet(T("horse_gallop", 1.10, 2.04, 1.12, low=90, tail=0.05), 4), quiet(T("horse_gallop", 0.60, 2.04, 1.12, low=90, tail=0.05), 4)],
+        "run": [quiet(T("eleven/donkey_run_BA9oMR", 0.07, 1.24, low=110, clean=8, tail=0.12, air=2), 5), quiet(T("eleven/donkey_run_Wo1iuJ", 0.09, 1.34, low=110, clean=8, tail=0.12, air=2), 5), quiet(T("eleven/donkey_run_kyOY4u", 0.09, 1.34, low=110, clean=8, tail=0.12, air=2), 5)],
         "chase": [T("donkey_happy", 0.1, 2.66, 1.06, tail=0.15), T("donkey2", 0.32, 3.6, tail=0.15), T("donkey_tree", 0.02, 1.3), T("donkey3", 3.05, 5.34, 1.08)],
         "struggle": [T("donkey_happy", 0.1, 2.66, 1.14, tail=0.15), T("donkey_tree", 2.5, 4.25, 1.05), T("donkey2", 0.32, 1.45, 1.1, tail=0.1)],
         "eat": [M("horse_eating", 13.2, 14.1, 1.08), M("horse_eating", 18.9, 19.8, 1.08), M("horse_eating", 21.3, 22.2, 1.08)],
-        "drink": [M("rabbit_drinking", 8.0, 8.8, 0.65), M("rabbit_drinking", 20.0, 20.8, 0.65)],
+        "drink": [T("eleven/horse_drink_tpFWkO", 0.01, 1.52, 1.08, low=80, clean=8, tail=0.4, air=2), T("eleven/horse_drink_q1VpBN", 0.15, 1.48, 1.08, low=80, clean=8, tail=0.4, air=2)],
     },
     "Emu": {
-        "idle": [T("emu", 0.06, 0.38, low=60, clean=24, tail=0.05), lambda: row([0.62], T("emu", 0.06, 0.38, 0.95, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 0.9, low=60, clean=24, tail=0.05))],
-        "run": [lambda: hooves(0.24, 4, 1.2, 36, 0.12), lambda: hooves(0.24, 4, 1.3, 37, 0.12), lambda: hooves(0.22, 5, 1.25, 38, 0.11)],
-        "chase": [lambda: row([0.42], T("emu", 0.06, 0.38, 1.1, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.15, low=60, clean=24, tail=0.05)), T("emu", 0.06, 0.38, 1.1, low=60, clean=24, tail=0.05)],
-        "struggle": [lambda: row([0.36], T("emu", 0.06, 0.38, 1.12, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.2, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.15, low=60, clean=24, tail=0.05)), T("emu", 0.06, 0.38, 1.18, low=60, clean=24, tail=0.05)],
-        "eat": [M("rabbit_eating", 14.6, 15.1, 0.8), M("rabbit_eating", 30.0, 30.5, 0.8), M("rabbit_eating", 12.6, 13.1, 0.8)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.8), M("rabbit_drinking", 14.0, 14.6, 0.8)],
+        "idle": [T("emu", 0.06, 0.38, low=60, clean=24, tail=0.05), lambda: row([0.62], T("emu", 0.06, 0.38, 0.95, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 0.9, low=60, clean=24, tail=0.05)), quiet(T("eleven/emu_idle_QmeU34", 0.05, 2.33, low=60, clean=8, tail=0.12, air=2), -2)],
+        "run": [quiet(T("eleven/emu_run_zv7CXV", 0.00, 1.22, low=120, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/emu_run_Fr2tkL", 0.00, 1.20, low=120, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/emu_run_QbyYZe", 0.05, 1.28, low=120, clean=8, tail=0.12, air=2), 4)],
+        "chase": [lambda: row([0.42], T("emu", 0.06, 0.38, 1.1, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.15, low=60, clean=24, tail=0.05)), T("eleven/emu_chase_UWuV85", 0.11, 1.89, low=60, clean=8, tail=0.12, air=2), T("eleven/emu_chase_VNeaib", 0.05, 1.89, low=60, clean=8, tail=0.12, air=2)],
+        "struggle": [lambda: row([0.36], T("emu", 0.06, 0.38, 1.12, low=60, clean=24, tail=0.05), T("emu", 0.06, 0.38, 1.2, low=60, clean=24, tail=0.05)), T("eleven/emu_rope_q7BPeQ", 0.11, 1.87, low=60, clean=8, tail=0.12, air=2), T("eleven/emu_rope_SbGUb8", 0.09, 1.79, low=60, clean=8, tail=0.12, air=2)],
+        "eat": [T("eleven/emu_eat_E22EZv", 0.09, 1.28, low=60, clean=8, tail=0.4, air=2), T("eleven/emu_eat_HPJoDo", 0.17, 1.61, low=60, clean=8, tail=0.4, air=2), T("eleven/emu_eat_XNPsFO", 0.09, 1.38, low=60, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/emu_drink_0gtGOa", 0.01, 1.11, low=60, clean=8, tail=0.4, air=2), T("eleven/emu_drink_KJZGqf", 0.01, 1.33, low=60, clean=8, tail=0.4, air=2)],
     },
     "Cow": {
         "idle": [T("cow_france", 0.22, 2.30, low=80), T("../cow_moos", 0.75, 1.92, low=80, tail=0.36), T("../cow_moos", 3.60, 4.78, low=80, tail=0.36), T("../cow_moos", 6.10, 7.48, low=80, tail=0.36), T("cow_field", 3.30, 4.86, low=120)],
@@ -266,7 +228,7 @@ ANIMALS = {
         "chase": [T("cow_calf", 0.50, 2.28, low=90), T("cow_close", 0.90, 2.74, 1.05, low=90), T("cow_field", 7.15, 9.26, 1.05, low=120), T("cow_calf", 3.16, 4.36, low=90)],
         "struggle": [T("cow_calf", 4.56, 5.19, low=90), T("cow_close", 1.30, 2.74, 1.1, low=90), T("../cow_moos", 10.00, 11.02, 1.14, low=90, tail=0.36)],
         "eat": [M("cow_eating", 3.6, 4.5), M("cow_eating", 8.2, 9.1), M("cow_eating", 12.3, 13.2)],
-        "drink": [M("rabbit_drinking", 8.0, 8.8, 0.62), M("rabbit_drinking", 20.0, 20.8, 0.62)],
+        "drink": [T("eleven/buffalo_drink_wp8wom", 0.03, 1.48, 1.12, low=70, clean=8, tail=0.4, air=2), T("eleven/buffalo_drink_I7ARkB", 0.05, 1.62, 1.12, low=70, clean=8, tail=0.4, air=2)],
     },
     "Horse": {
         "idle": [quiet(T("horse_nicker", 0.3, 1.18, low=70), -3), T("pony_neigh", 0.17, 1.19), quiet(T("horse_nicker", 1.55, 2.55, low=70), -3), T("horse_whinny1", 10.77, 12.38)],
@@ -274,65 +236,65 @@ ANIMALS = {
         "chase": [T("horse_neigh", 5.05, 7.0), T("horse_whinny4", 1.3, 3.21), T("horse_barn", 3.36, 5.32), T("horse_whinny2", 0.11, 1.82, tail=0.12)],
         "struggle": [T("horse_short", 0.14, 1.25, tail=0.12), T("horse_barn", 5.48, 6.75), T("horse_whinny2", 0.11, 1.82, 1.1, tail=0.12), T("pony_neigh", 0.17, 1.19, 1.12)],
         "eat": [M("horse_eating", 13.2, 14.1), M("horse_eating", 18.9, 19.8), M("horse_eating", 21.3, 22.2)],
-        "drink": [M("rabbit_drinking", 8.0, 8.8, 0.65), M("rabbit_drinking", 14.0, 14.8, 0.65)],
+        "drink": [T("eleven/horse_drink_tpFWkO", 0.01, 1.52, low=80, clean=8, tail=0.4, air=2), T("eleven/horse_drink_GpH93f", 0.00, 1.44, low=80, clean=8, tail=0.4, air=2), T("eleven/horse_drink_q1VpBN", 0.15, 1.48, low=80, clean=8, tail=0.4, air=2)],
     },
     "Ostrich": {
-        "idle": [quiet(T("hen", 6.42, 7.83, 0.62, low=80), -4), quiet(T("hen", 1.26, 1.7, 0.62, low=80), -4)],
-        "run": [lambda: hooves(0.28, 4, 1.05, 45, 0.14), lambda: hooves(0.28, 4, 1.13, 46, 0.14), lambda: hooves(0.26, 4, 1.08, 47, 0.13)],
-        "chase": [T("goose_hiss2", 0.4, 1.42, 0.78, low=250, clean=0, tail=0.1, air=0), T("ostrich", 0.04, 0.4, tail=0.04)],
-        "struggle": [T("goose_hiss1", 0.05, 0.76, 0.75, low=250, clean=0, tail=0.06, air=0), lambda: row([0.45], T("ostrich", 0.04, 0.40, 1.05, tail=0.04), T("ostrich", 0.04, 0.40, 0.95, tail=0.04))],
-        "eat": [M("rabbit_eating", 30.0, 30.5, 0.72), M("rabbit_eating", 14.6, 15.1, 0.72), M("rabbit_eating", 12.6, 13.1, 0.72)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.72), M("rabbit_drinking", 20.0, 20.6, 0.72)],
+        "idle": [T("eleven/ostrich_idle_sbcJDp", 0.39, 1.57, low=80, clean=8, tail=0.12, air=2), T("eleven/ostrich_idle_18Zsbp", 0.25, 1.75, low=80, clean=8, tail=0.12, air=2), T("eleven/ostrich_idle_aBwthf", 0.23, 1.67, low=80, clean=8, tail=0.12, air=2)],
+        "run": [quiet(T("eleven/ostrich_run_zUUJ9d", 0.25, 1.62, low=150, clean=8, tail=0.12, air=2), 5), quiet(T("eleven/ostrich_run_garv36", 0.00, 1.36, low=150, clean=8, tail=0.12, air=2), 5), quiet(T("eleven/ostrich_run_ZBeciQ", 0.01, 1.20, low=150, clean=8, tail=0.12, air=2), 5)],
+        "chase": [T("ostrich", 0.04, 0.4, tail=0.04), T("eleven/ostrich_chase_qfsAgr", 0.07, 1.77, low=80, clean=8, tail=0.12, air=2), T("eleven/ostrich_chase_arOcMr", 0.05, 1.79, low=80, clean=8, tail=0.12, air=2)],
+        "struggle": [T("eleven/ostrich_rope_gOcySs", 0.07, 1.93, low=80, clean=8, tail=0.12, air=2), T("eleven/ostrich_rope_9HBZ9F", 0.07, 1.75, low=80, clean=8, tail=0.12, air=2), T("eleven/ostrich_rope_aX7j5S", 0.09, 1.89, low=80, clean=8, tail=0.12, air=2)],
+        "eat": [T("eleven/ostrich_eat_7ewi8h", 0.15, 1.58, low=80, clean=8, tail=0.4, air=2), T("eleven/ostrich_eat_kemjyn", 0.19, 1.66, low=80, clean=8, tail=0.4, air=2), T("eleven/ostrich_eat_ewaWGt", 0.09, 1.56, low=80, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/ostrich_drink_FLOhLh", 0.00, 0.89, low=80, clean=8, tail=0.4, air=2), T("eleven/ostrich_drink_qzVVlg", 0.11, 1.25, low=80, clean=8, tail=0.4, air=2)],
     },
     "Buffalo": {
         "idle": [quiet(T("buffalo_water", 0.99, 1.25, 0.85, low=80), -4), T("buffalo_milking", 0.74, 1.98, 0.82, low=80), quiet(T("buffalo_water", 0.24, 0.62, low=80), -4), T("bison", 20.45, 21.85, low=60), T("bison", 23.05, 24.75, low=60)],
         "run": [quiet(T("bull_running", 0.95, 2.14, 0.8, low=35, tail=0.05, bass=10), 9), quiet(T("bull_running", 2.17, 3.34, 0.8, low=35, tail=0.05, bass=10), 9), quiet(T("bull_running", 3.36, 4.55, 0.8, low=35, tail=0.05, bass=10), 9)],
         "chase": [T("bison", 6.10, 7.35, low=60), T("buffalo_milking", 0.74, 1.98, 0.95, low=80), T("bison", 9.62, 10.80, low=60), T("bison", 26.15, 27.95, 1.05, low=60)],
         "struggle": [T("bison", 9.62, 10.80, 1.12, low=60), T("bison", 6.10, 7.35, 1.12, low=60), T("buffalo_water", 0.24, 0.62, 0.9, low=80)],
-        "eat": [M("cow_eating", 3.6, 4.5, 0.85), M("cow_eating", 8.2, 9.1, 0.85), M("cow_eating", 12.3, 13.2, 0.85)],
-        "drink": [M("rabbit_drinking", 8.0, 8.8, 0.58), M("rabbit_drinking", 20.0, 20.8, 0.58)],
+        "eat": [T("eleven/buffalo_eat_g5iQEY", 0.09, 1.55, low=70, clean=8, tail=0.4, air=2), T("eleven/buffalo_eat_eSX8k3", 0.09, 1.34, low=70, clean=8, tail=0.4, air=2), T("eleven/buffalo_eat_aOm5Bl", 0.11, 1.24, low=70, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/buffalo_drink_wp8wom", 0.03, 1.48, low=70, clean=8, tail=0.4, air=2), T("eleven/buffalo_drink_I7ARkB", 0.05, 1.62, low=70, clean=8, tail=0.4, air=2), T("eleven/buffalo_drink_BjHJjC", 0.03, 1.54, low=70, clean=8, tail=0.4, air=2)],
     },
     "TreeFrog": {
         "idle": [T("treefrog_gray", 0.96, 1.41, low=700, tail=0.15), T("treefrog_highland", 2.17, 2.7, low=1200, clean=20, tail=0.15), T("treefrog_gray", 2.8, 3.23, low=700, tail=0.15), T("treefrog_highland", 14.41, 15.03, low=1200, clean=20, tail=0.15), T("treefrog_trill", 1.55, 3.54, low=900, clean=20, tail=0.15)],
-        "run": [lambda: feet(0.5, 2, 0.08, 1.1, 51, hop=0.04), lambda: feet(0.5, 2, 0.08, 1.2, 52, hop=0.04), lambda: feet(0.46, 2, 0.08, 1.15, 53, hop=0.04)],
+        "run": [quiet(T("eleven/treefrog_run_JdvnVD", 0.15, 1.60, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/treefrog_run_i39uO3", 0.25, 1.70, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/treefrog_run_bhh7Oe", 0.25, 1.72, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("treefrog_highland", 27.7, 28.46, 1.12, low=1200, clean=20, tail=0.15), T("treefrog_gray", 0.96, 1.41, 1.15, low=700, tail=0.15), T("treefrog_highland", 10.88, 11.51, 1.18, low=1200, clean=20, tail=0.15)],
         "struggle": [T("treefrog_highland", 2.17, 2.7, 1.3, low=1200, clean=20, tail=0.15), T("treefrog_gray", 2.8, 3.23, 1.25, low=700, tail=0.15), T("treefrog_highland", 14.41, 15.03, 1.3, low=1200, clean=20, tail=0.15)],
-        "eat": [M("rabbit_eating", 24.0, 24.35, 0.85, high=4000), M("rabbit_eating", 30.2, 30.6, 0.85, high=4000)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 1.05), M("rabbit_drinking", 14.0, 14.6, 1.05)],
+        "eat": [T("eleven/treefrog_eat_1czFbp", 0.17, 1.60, low=200, clean=8, tail=0.4, air=2), T("eleven/treefrog_eat_bJxwJg", 0.01, 1.47, low=200, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/frog_drink_r71k9w", 0.07, 0.63, 1.2, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_drink_AQ2DjI", 0.09, 0.67, 1.2, low=150, clean=8, tail=0.4, air=2)],
     },
     "Toucan": {
         "idle": [T("toucan_close", 2.77, 3.52, low=600), T("toucan_chestnut", 5.22, 6.1, low=700), T("toucan_close", 17.0, 18.33, low=600), T("toucan_chestnut", 7.87, 8.68, low=700)],
-        "run": [lambda: feet(0.16, 6, 0.06, 1.0, 54, 0.3, 0.25), lambda: feet(0.16, 6, 0.06, 1.1, 55, 0.3, 0.25), lambda: feet(0.15, 7, 0.06, 1.05, 56, 0.4, 0.2)],
+        "run": [T("duck_wings", 0.55, 1.45, 1.12, low=350, tail=0.12), T("duck_wings", 0.85, 1.75, 1.12, low=350, tail=0.12), quiet(T("eleven/toucan_run_OKx7h5", 0.41, 1.91, low=120, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("toucan_close", 8.73, 11.18, 1.05, low=600), T("toucan_close", 13.9, 15.65, 1.08, low=600), T("toucan_close", 0.4, 1.72, 1.1, low=600), lambda: row([0.4], T("toucan_chestnut", 12.84, 13.07, 1.08, low=700), T("toucan_chestnut", 8.46, 8.68, 1.1, low=700), T("toucan_chestnut", 12.84, 13.07, 1.12, low=700))],
         "struggle": [T("toucan_close", 26.3, 27.65, 1.15, low=600), T("toucan_close", 19.92, 20.66, 1.15, low=600)],
-        "eat": [M("rabbit_eating", 14.6, 15.1, 0.95), M("rabbit_eating", 30.0, 30.5, 0.95), M("rabbit_eating", 12.6, 13.1, 0.95)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 1.0), M("rabbit_drinking", 14.0, 14.6, 1.0)],
+        "eat": [T("eleven/toucan_eat_yLok5v", 0.30, 1.08, low=200, clean=8, tail=0.12, air=2), T("eleven/toucan_eat_yLok5v", 1.20, 1.90, low=200, clean=8, tail=0.12, air=2)],
+        "drink": [T("eleven/toucan_drink_KGBHZp", 0.01, 0.69, low=120, clean=8, tail=0.4, air=2), T("eleven/toucan_drink_2VfjbN", 0.09, 0.95, low=120, clean=8, tail=0.4, air=2), T("eleven/toucan_drink_eJFaOI", 0.01, 1.01, low=120, clean=8, tail=0.4, air=2)],
     },
     "Koala": {
         "idle": [T("koala2", 11.95, 14.4, low=70), T("koala1", 3.6, 4.95, low=80, high=2300), T("koala2", 26.9, 29.92, low=70), T("koala_grunts", 1.12, 2.78, low=80, tail=0.12)],
-        "run": [lambda: feet(0.3, 3, 0.09, 0.8, 57, claws=0.1), lambda: feet(0.3, 3, 0.09, 0.87, 58, claws=0.1), lambda: feet(0.27, 4, 0.09, 0.83, 59, claws=0.1)],
+        "run": [quiet(T("eleven/koala_run_n6V6fx", 0.03, 1.24, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/koala_run_I3EL3A", 0.27, 1.66, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/koala_run_ecykkg", 0.13, 1.50, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("koala2", 2.14, 4.1, low=120), T("koala2", 4.1, 6.22, low=120), T("koala1", 7.8, 10.4, 1.05, low=80, high=2300)],
         "struggle": [T("koala2", 2.9, 4.1, 1.1, low=120), T("koala2", 4.9, 6.22, 1.08, low=120)],
-        "eat": [M("rabbit_eating", 12.6, 13.2, 0.85), M("rabbit_eating", 14.6, 15.2, 0.85), M("rabbit_eating", 30.0, 30.6, 0.85)],
-        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.85), M("rabbit_drinking", 20.0, 20.7, 0.85)],
+        "eat": [T("eleven/koala_eat_T4Weas", 0.13, 1.40, low=120, clean=8, tail=0.4, air=2), T("eleven/koala_eat_yTbb5I", 0.15, 1.52, low=120, clean=8, tail=0.4, air=2), T("eleven/koala_eat_xxnbPR", 0.07, 1.22, low=120, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/koala_drink_Qt3Sew", 0.07, 1.32, low=120, clean=8, tail=0.4, air=2), T("eleven/koala_drink_Pjjq4A", 0.07, 1.34, low=120, clean=8, tail=0.4, air=2), T("eleven/koala_drink_oaOvuO", 0.11, 1.48, low=120, clean=8, tail=0.4, air=2)],
     },
-    # No free recording of a sloth was found: a goat kid's cry, higher, and slow leaves stand in.
+    # No recording of a sloth was found that a game may use, so all of it is made with ElevenLabs.
     "Sloth": {
-        "idle": [lambda: feet(0.75, 2, 0.16, 0.7, 60), quiet(T("goat_kid", 0.33, 0.75, 1.5, low=700, high=4500), -7), lambda: feet(0.9, 2, 0.18, 0.65, 61)],
-        "run": [lambda: feet(0.55, 2, 0.12, 0.7, 62), lambda: feet(0.55, 2, 0.12, 0.76, 63), lambda: feet(0.5, 2, 0.12, 0.73, 64)],
-        "chase": [T("goat_kid", 1.44, 2.10, 1.45, low=700, high=5000), T("goat_kid", 0.33, 0.75, 1.55, low=700, high=5000)],
-        "struggle": [T("goat_kid", 6.17, 6.70, 1.5, low=700, high=5000), T("goat_kid", 1.44, 2.10, 1.6, low=700, high=5000)],
-        "eat": [M("rabbit_eating", 12.6, 13.2, 0.75), M("rabbit_eating", 14.6, 15.2, 0.75), M("rabbit_eating", 30.0, 30.6, 0.75)],
-        "drink": [M("rabbit_drinking", 8.0, 8.7, 0.8), M("rabbit_drinking", 20.0, 20.7, 0.8)],
+        "idle": [quiet(T("eleven/sloth_idle_EJ2YLt", 0.09, 1.65, low=120, clean=8, tail=0.12, air=2), -3), quiet(T("eleven/sloth_idle_C4femw", 0.11, 0.87, low=120, clean=8, tail=0.12, air=2), -3), quiet(T("eleven/sloth_idle_U133PQ", 0.17, 1.59, low=120, clean=8, tail=0.12, air=2), -3)],
+        "run": [quiet(T("eleven/sloth_run_ySKklL", 0.27, 1.63, low=120, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/sloth_run_MpT2G6", 0.21, 1.49, low=120, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/sloth_run_fEDg2S", 0.13, 1.36, low=120, clean=8, tail=0.12, air=2), 2)],
+        "chase": [T("eleven/sloth_chase_p0aQlB", 0.15, 1.49, low=120, clean=8, tail=0.12, air=2), T("eleven/sloth_chase_poGbTc", 0.31, 1.57, low=120, clean=8, tail=0.12, air=2), T("eleven/sloth_chase_bMgzCz", 0.17, 1.67, low=120, clean=8, tail=0.12, air=2)],
+        "struggle": [T("eleven/sloth_rope_hdbXRr", 0.19, 1.73, low=120, clean=8, tail=0.12, air=2), T("eleven/sloth_rope_fXrteS", 0.37, 1.57, low=120, clean=8, tail=0.12, air=2), T("eleven/sloth_rope_FsJf7h", 0.17, 1.55, low=120, clean=8, tail=0.12, air=2)],
+        "eat": [T("eleven/sloth_eat_6HqJeC", 0.13, 1.56, low=120, clean=8, tail=0.4, air=2), T("eleven/sloth_eat_bdyU9r", 0.15, 1.32, low=120, clean=8, tail=0.4, air=2), T("eleven/sloth_eat_2Oog3U", 0.09, 1.52, low=120, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/sloth_drink_oswbDy", 0.09, 1.19, low=120, clean=8, tail=0.4, air=2), T("eleven/sloth_drink_lTsPlI", 0.09, 1.65, low=120, clean=8, tail=0.4, air=2)],
     },
     # Only the moments where one lemur calls alone.
     "Lemur": {
         "idle": [T("lemur_group", 1.1, 1.62, low=300, tail=0.12), T("lemur_group", 5.3, 6.1, low=300, tail=0.3), T("lemur_group", 6.8, 7.3, low=300, tail=0.15)],
-        "run": [lambda: feet(0.18, 5, 0.07, 1.0, 65, hop=0.05), lambda: feet(0.18, 5, 0.07, 1.08, 66, hop=0.05), lambda: feet(0.17, 6, 0.07, 1.04, 67, hop=0.05)],
+        "run": [quiet(T("eleven/lemur_run_UJmEjE", 0.11, 1.58, low=120, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/lemur_run_tYziuq", 0.09, 1.26, low=120, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/lemur_run_TCxShh", 0.09, 1.42, low=120, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("lemur_group", 6.8, 7.3, 1.06, low=300, tail=0.15), T("lemur_group", 1.1, 1.62, 1.06, low=300, tail=0.12), T("lemur_group", 2.36, 2.95, 1.04, low=300, tail=0.2)],
         "struggle": [T("lemur_group", 6.8, 7.3, 1.1, low=300, tail=0.15), T("lemur_group", 5.3, 6.1, 1.1, low=300, tail=0.3)],
-        "eat": [M("rabbit_eating", 14.6, 15.1, 0.92), M("rabbit_eating", 12.6, 13.1, 0.92), M("rabbit_eating", 30.0, 30.5, 0.92)],
-        "drink": [M("rabbit_drinking", 8.0, 8.6, 0.95), M("rabbit_drinking", 14.0, 14.6, 0.95)],
+        "eat": [T("eleven/lemur_eat_X1iFu8", 0.15, 1.58, low=120, clean=8, tail=0.4, air=2), T("eleven/lemur_eat_c41O93", 0.29, 1.67, low=120, clean=8, tail=0.4, air=2), T("eleven/lemur_eat_a0foy4", 0.15, 1.62, low=120, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/lemur_drink_ryoXGI", 0.05, 1.60, low=120, clean=8, tail=0.4, air=2), T("eleven/lemur_drink_FiFSrs", 0.01, 1.56, low=120, clean=8, tail=0.4, air=2), T("eleven/lemur_drink_xjCXrA", 0.09, 1.64, low=120, clean=8, tail=0.4, air=2)],
     },
 }
 
