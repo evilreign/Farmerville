@@ -29,7 +29,7 @@ for species, kinds in Voices do
 	end
 	check(species .. " has two or more of each kind, apart in the file", fine)
 end
-for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey", "Emu", "Cow", "Horse", "Ostrich", "Buffalo", "TreeFrog", "Toucan", "Koala", "Sloth", "Lemur" } do
+for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey" } do
 	check(species .. " has its sounds", Voices[species] ~= nil)
 end
 

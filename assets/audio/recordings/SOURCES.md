@@ -47,22 +47,6 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `donkey2.mp3` | "Donkeys - Squeaky High-Pitched Bray" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/859477/ | the donkey |
 | `donkey3.mp3` | "S02-01 Donkey braying" by craigsmith: https://freesound.org/people/craigsmith/sounds/675411/ | the donkey |
 | `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
-| `emu.mp3` | "Ratites - Emu; Rumble, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/861137/ | the emu |
-| `ostrich.mp3` | "Ratites - Ostrich; Snort, Close Perspective" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/867550/ | the ostrich |
-| `cow_france.mp3` | "Cow mooing in south of France (Limousin)" by felix.blume: https://freesound.org/people/felix.blume/sounds/163727/ | the cow and buffalo |
-| `cow_calf.mp3` | "Cow and calf, 13 s from 15 s" by felix.blume: https://freesound.org/people/felix.blume/sounds/391026/ | the cow and buffalo |
-| `horse_whinny1.mp3` | "G38-15-Perfect Horse Whinny" by craigsmith: https://freesound.org/people/craigsmith/sounds/437110/ | the horse |
-| `horse_nicker.mp3` | "Horse Nicker 2.wav" by GoodListener: https://freesound.org/people/GoodListener/sounds/322449/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the horse |
-| `horse_neigh.mp3` | "Horse neigh" by felix.blume: https://freesound.org/people/felix.blume/sounds/385947/ | the horse |
-| `horse_barn.mp3` | "Horse_Whinny.wav" by foxen10: https://freesound.org/people/foxen10/sounds/149024/ | the horse |
-| `horse_short.mp3` | "horse neigh shortened.wav" by shadoWisp: https://freesound.org/people/shadoWisp/sounds/269571/ | the horse |
-| `treefrog_gray.mp3` | "2014-tree-frogs4.aiff" (gray tree frog), first 6 s, by alienistcog: https://freesound.org/people/alienistcog/sounds/241978/. **CC BY 3.0, needs credit** (https://creativecommons.org/licenses/by/3.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the tree frog |
-| `horse_whinny2.mp3` | "Renill de cavall / Horse Neigh" by Salsero_classic: https://freesound.org/people/Salsero_classic/sounds/826753/ | the horse |
-| `horse_whinny4.mp3` | "horse's whinny" by Kubuzz: https://freesound.org/people/Kubuzz/sounds/347036/ | the horse |
-| `buffalo_water.mp3` | "Bovines - Water Buffalo" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ | the buffalo |
-| `buffalo_milking.mp3` | "romanian_buffalo_milking, 3 s from 6 s" by jtol: https://freesound.org/people/jtol/sounds/488952/ | the buffalo |
-| `bison.mp3` | "Bison bellowing - Yellowstone National Park" (from the National Park Service, public domain) by Nivatius: https://freesound.org/people/Nivatius/sounds/519594/ | the buffalo |
-| `duck_wings.mp3` | "Duck Flapping Wings" by OwennewO: https://freesound.org/people/OwennewO/sounds/719107/ | the duck running |
 | `turkey_close.mp3` | "Fowl - Turkey Gobble, Close Perspective, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874270/ | the turkey |
 | `goat_close.mp3` | "Single Goat Bleating 2x" by Kinoton: https://freesound.org/people/Kinoton/sounds/581240/ | the goat |
 | `donkey_happy.mp3` | "Donkey Happy" by AnonymousJohn: https://freesound.org/people/AnonymousJohn/sounds/882976/ | the donkey |
@@ -72,22 +56,8 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `goat_farm.mp3` | "Goat.mp3" by Bidone: https://freesound.org/people/Bidone/sounds/66762/ | the goat |
 | `pig_eating.mp3` | "Big Pig Eating", first 20 s, by gibarroule: https://freesound.org/people/gibarroule/sounds/365136/ | the pig eating |
 | `pig_drinking.mp3` | "Animal_Pig_Grunt_Drink_Water", first 24 s, by LamaMakesMusic: https://freesound.org/people/LamaMakesMusic/sounds/828615/ | the pig drinking |
-| `cow_close.mp3` | "Cow moo #2", 3.7 s from 6.5 s, by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513558/ | the cow |
-| `cow_field.mp3` | "Cow moo #8" by spurioustransients: https://freesound.org/people/spurioustransients/sounds/513565/ | the cow |
-| `cow_eating.mp3` | "Cow Eating Calf Feed", first 20 s, by manofham: https://freesound.org/people/manofham/sounds/700381/ | the cow and buffalo eating |
-| `bull_running.mp3` | "Toro Corriendo" (a bull running in grass) by Camilo_Vargas13: https://freesound.org/people/Camilo_Vargas13/sounds/429846/ | the cow and buffalo running |
-| `horse_gallop.mp3` | "HorseGallop1" by gbnelso: https://freesound.org/people/gbnelso/sounds/684446/ | the horse running |
-| `pony_neigh.mp3` | "Horses - Mini Horse or Pony, Short Neigh, Close Perspective" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/839525/ | the horse |
 | `horse_eating.mp3` | "horse snort breathe eat recording" by Garuda1982: https://freesound.org/people/Garuda1982/sounds/531429/ | the horse eating and snorting |
-| `treefrog_trill.mp3` | "Backyard Tree Frog May 13 2025 vTWO", 5 s from 26 s, by kvgarlic: https://freesound.org/people/kvgarlic/sounds/809911/ | the tree frog |
-| `treefrog_highland.mp3` | "Mexican Frogs advertisement call's" (southern highland treefrog), first 32 s, by wak4n: https://freesound.org/people/wak4n/sounds/749487/ | the tree frog |
-| `toucan_close.mp3` | "Toucan screaming in the Amazon Forest (Venezuela)", first 40 s, by felix.blume: https://freesound.org/people/felix.blume/sounds/376669/ | the toucan |
-| `toucan_chestnut.mp3` | "111013__soundbytez__chesnut-mandibled-toucan", first 14 s, by agarwalkunal: https://freesound.org/people/agarwalkunal/sounds/163115/ | the toucan |
-| `koala_grunts.mp3` | "Grunting koala" by Cobi Calyx on iNaturalist: https://www.inaturalist.org/observations/252689328 (sound 1255660, GBIF 4987543023). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
-| `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://www.inaturalist.org/observations/196230531 (sound 873636, GBIF 4510473570). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
-| `koala2.mp3` | Koala, 32 s from 16 s, by Ben Fisher on iNaturalist: https://www.inaturalist.org/observations/254893210 (sound 1266133, GBIF 5008017958). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
-| `lemur_group.mp3` | "Primates - Ring-tail Lemurs; Group Vocalizations" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874273/ | the lemur |
 
 # Made with ElevenLabs (`animals/eleven/`)
 
-Not recordings of the animal: made on 2026-12-30 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, all of the llama's and the sloth's, and most of the emu's and the ostrich's.
+Not recordings of the animal: made on 2026-12-30 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
