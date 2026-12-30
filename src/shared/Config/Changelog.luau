@@ -19,6 +19,23 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 122,
+		date = "Dec 30",
+		title = "World 2 goes a lot faster",
+		lines = {
+			"Levels past 300 need less XP. World 2 training has new prices.",
+			"Crates glow with golden light when you open them.",
+			"The bigger the animal you ride, the higher it jumps.",
+			"Nights are much lighter, and the sun glides on phones.",
+			"Search your items in build mode.",
+			"Hard catches are harder, but Nearly impossible ones can be won!",
+			"No more tiny orders: cheap ones ask for more and pay more.",
+			"Advertise two kinds of one item, such as Big and Diamond.",
+			"Switching lanes on the chicken run is smoother.",
+			"Saddles are there right away, and crowded farms keep moving.",
+		},
+	},
+	{
 		version = 120,
 		date = "Dec 30",
 		title = "Smoother and faster",
