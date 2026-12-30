@@ -237,14 +237,19 @@ fakes["src/client/Training/RaceSound"] = { new = function()
 		table.insert(hurried, on)
 	end }
 end }
-local left = 0
+local left, streaks, heats = 0, {}, {}
+fakes["src/client/Training/Streak"] = { heels = function() end, flames = function() end, heat = function(_, bonus, hot)
+	table.insert(heats, if hot then bonus else 0)
+end }
 fakes["src/client/Training/TrainingUI"] = {
 	cut = function() end,
 	pop = function(_, text)
 		table.insert(popped, text)
 	end,
 	raceBar = function()
-		return { destroy = function() end, update = function(_, _, studs)
+		return { destroy = function() end, streak = function(count)
+			table.insert(streaks, count)
+		end, update = function(_, _, studs)
 			left = studs
 		end }
 	end,
@@ -702,6 +707,14 @@ for _, onPhone in { false, true } do
 			end
 			return t
 		end)(), " ") == "true false true")
+		check(name .. "the streak shows at every step, and flames when it is hot", #streaks > 1000 and #streaks == #heats and (function()
+			for i, count in streaks do
+				if (heats[i] > 0) ~= (count >= Rules.HOT) then
+					return false
+				end
+			end
+			return true
+		end)(), #streaks)
 		check(name .. "sound is heard from the real character, and put back", listener == "ObjectPosition")
 		for _, f in cleanups do
 			if type(f) == "function" then

@@ -121,7 +121,8 @@ Upgrades.LINES = {
 	},
 	-- The two training minigames (docs/TRAINING.md), bought where you play them. A
 	-- tier is a tougher rooster or bull and a new look. value = the XP of a flawless
-	-- round, on the bull without its hot streak. A bull gives 65% of the race of its tier: the streak pays up
+	-- round, without a hot streak. A race pays RoosterRace.PAYS of it and up to 40% more on a streak, which comes
+	-- to the whole of it for a good player. A bull gives 65% of the race of its tier: the streak pays up
 	-- to 50% more and makes rides shorter. Both then come to about the same XP a minute for a good player,
 	-- who gets 9 bucks or rows in 10 right, and a tier up in one beats the other (owner's request). Check that
 	-- with `lune run tests/bull_ride/balance.luau` when either changes.
@@ -133,7 +134,7 @@ Upgrades.LINES = {
 		shop = "race",
 		title = "Rooster race",
 		blurb = "A wilder rooster and a brand new track! Dusty's boots make it give even more Speed.",
-		effect = "Up to %s Speed XP a race",
+		effect = "%s Speed XP a race, and a little more on a hot streak",
 		color = Color3.fromRGB(96, 170, 230),
 		tiers = {
 			{ name = "Clucky's Farm Run", cost = 0, value = 100 },

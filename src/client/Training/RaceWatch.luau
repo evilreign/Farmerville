@@ -14,6 +14,8 @@
 --   RaceNext      the same for the race that follows, while Auto is on
 --   RaceRolling   it goes straight on from their last one (auto)
 --   RaceBegan     server time of its first step, corrected as their steps come in
+--   RaceHeat      while they are on a hot streak, what it pays extra: flames at their heels, which
+--                 everyone sees who isn't racing
 --   RacePaused    server time they paused, while they read a tip of the tutorial
 -- How far a rooster has got follows from those alone (RoosterRace.roosterAt).
 
@@ -35,6 +37,7 @@ local Themes = require(Shared.Training.RaceThemes)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local RaceFollow = require(script.Parent.RaceFollow)
 local RaceLook = require(script.Parent.RaceLook)
+local Streak = require(script.Parent.Streak)
 
 local RaceWatch = {}
 
@@ -53,6 +56,7 @@ local LIFT = 0.05 -- over the track's own surface
 local KNOCK = 0.5 -- seconds that something takes to fall over
 local MODEL = { hurdle = "Hurdle", bale = "Bale", mud = "Mud", corn = "Boost", roller = "Roller" }
 local ROLLER_RADIUS = 1.9
+local FEET = 3 -- how high the middle of a character's root part is, about
 
 type Thing = { model: Model, parts: { BasePart }, clear: number, hitAt: number?, hitLane: number } -- clear: 1 can't be seen, 0 all there
 -- What is on the track for one race.
@@ -69,6 +73,8 @@ type Watched = {
 	full: boolean, -- has its obstacles
 	things: { [number]: Thing },
 	ahead: Field?, -- the next race's, on Auto
+	heat: number?, -- what their flames show
+	flames: { ParticleEmitter },
 }
 
 local player = Players.LocalPlayer
@@ -118,10 +124,34 @@ local function setClear(thing: Thing, clear_: number)
 	end
 end
 
+local function dropFlames(w: Watched)
+	for _, e in w.flames do
+		local at = e.Parent
+		if at then
+			at:Destroy()
+		end
+	end
+	w.flames = {}
+end
+
+-- heat: what their streak pays extra, nil when it isn't a hot one.
+local function showHeat(w: Watched, root: BasePart?, heat: number?)
+	local first = w.flames[1]
+	if root and heat and not (first and first:IsDescendantOf(root)) then
+		dropFlames(w)
+		w.flames = Streak.flames(root, Streak.heels(FEET))
+	elseif heat == w.heat then
+		return
+	end
+	w.heat = heat
+	Streak.heat(w.flames, heat or 0, heat ~= nil)
+end
+
 local function drop(racer: Player)
 	local w = watched[racer]
 	if w then
 		watched[racer] = nil
+		dropFlames(w)
 		leave(w, LINGER)
 		leaveAhead(w)
 		AnimalAnimator.setOverride(w.model, nil)
@@ -138,7 +168,7 @@ local function add(racer: Player, race: number, tier: number, began: number): Wa
 	home.Name = "RaceWatch"
 	home.Parent = Workspace
 	folder = home
-	local w: Watched = { model = model, race = race, tier = tier, began = began, s = 0, slide = 0, running = false, follow = nil, full = false, things = {}, ahead = nil }
+	local w: Watched = { model = model, race = race, tier = tier, began = began, s = 0, slide = 0, running = false, follow = nil, full = false, things = {}, ahead = nil, heat = nil, flames = {} }
 	model.Name = "WatchedRooster"
 	model.Parent = home
 	model:AddTag(Animals.TAG)
@@ -305,6 +335,7 @@ local function show(racer: Player, groundY: number, dt: number)
 	now.s = s + now.slide
 	now.running = not paused and s > 0 and s < RoosterRace.DISTANCE
 	now.model:PivotTo(Layout.trackAt(now.s, Layout.ROOSTER_OFFSET) + Vector3.new(0, groundY, 0))
+	showHeat(now, rootOf(racer), tonumber(racer:GetAttribute("RaceHeat")))
 	showRun(racer, now, tick, groundY, dt)
 end
 

@@ -454,6 +454,22 @@ function App.start(player: Player?)
 	Flight.init(localPlayer)
 	FlightControls.init()
 	AdminPanel.init(visitPlayer, bringPlayer)
+	Hud.start({
+		isFree = function()
+			return mayInspect() and not NamingScreen.isOpen()
+		end,
+		isBusy = function()
+			return Chase.isBusy() or Training.isPlaying() or RocketShow.riding()
+		end,
+		window = function()
+			return Window.current and Window.current.holder
+		end,
+		closeWindow = function()
+			if Window.current and not Window.current.keepOpen then
+				Window.close()
+			end
+		end,
+	})
 	Flight.Changed:Connect(function(flying, fast)
 		Hud.setFlying(flying, fast)
 		FlightControls.setVisible(flying)

@@ -19,6 +19,23 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 122,
+		date = "Dec 30",
+		title = "World 2 goes a lot faster",
+		lines = {
+			"Levels past 300 need less XP. World 2 training has new prices.",
+			"Crates glow with golden light when you open them.",
+			"The bigger the animal you ride, the higher it jumps.",
+			"Nights are much lighter, and the sun glides on phones.",
+			"The menu buttons are at the top of the screen now. Controllers: press D-pad right.",
+			"Search your items in build mode.",
+			"Hard catches are harder, but Nearly impossible ones can be won!",
+			"No more tiny orders: cheap ones ask for more and pay more.",
+			"Advertise two kinds of one item, such as Big and Diamond.",
+			"Switching lanes on the chicken run is smoother.",
+		},
+	},
+	{
 		version = 120,
 		date = "Dec 30",
 		title = "Smoother and faster",
@@ -98,7 +115,7 @@ Changelog.LIST = {
 			"Glowcap Grove, Amber Tusk and Eternal Sun fences for Exotic, Ancient and Divine animals.",
 			"World 1 now fits 7 farms, with clearer views and more scenery.",
 			"Curved paths! Press Curved when you build for round corners.",
-			"Wave and dance! Press C or the Emotes button on the right.",
+			"Wave and dance! Press C or the Emotes button.",
 			"Watch others race and ride bulls.",
 			"Your mount comes along to My Farm and Market, and riders no longer slide around.",
 			"Help your neighbors: pour your bucket into their water troughs.",

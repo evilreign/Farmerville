@@ -51,6 +51,13 @@ local function make(class: string)
 		self.Pivot = cf
 	end
 	function t:AddTag() end
+	function t:IsDescendantOf(other)
+		local up = self.Parent
+		while up and up ~= other do
+			up = up.Parent
+		end
+		return up == other
+	end
 	function t:GetDescendants()
 		return self.parts or {}
 	end
@@ -176,7 +183,8 @@ local function load(path: string)
 					check("no warnings", false, table.concat({ ... }, " "))
 				end,
 				Vector3 = Vector3, Vector2 = roblox.Vector2, CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2, UDim = roblox.UDim, Rect = roblox.Rect,
-				Instance = { new = make },
+				Instance = { new = make }, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+				NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 				Random = { new = function(seed)
 					local x = seed % 2147483646 + 1
 					local function nextOne()
@@ -281,7 +289,7 @@ local function newRacer(tier: number, careless: number, seed: number)
 			for _, event in self.sim.events do
 				if event.kind == "corn" then
 					self.corn += 1
-				elseif event.obstacle and event.kind ~= "clear" and event.kind ~= "perfect" then
+				elseif event.obstacle and event.kind ~= "clear" and event.kind ~= "perfect" and event.kind ~= "close" then
 					self.hits += 1
 				end
 			end
@@ -451,8 +459,21 @@ do
 	check("with seven racers the obstacles stay few", most <= 96, most)
 	check("what they pass stays up for two seconds or more", soonest >= 2 and soonest < math.huge, soonest)
 	check("everything fades in and out", popped == 0, popped)
+	racer.player.attributes.RaceHeat = 0.2
+	frame(1 / 60)
+	local burning = {}
+	for t in alive do
+		if t.ClassName == "ParticleEmitter" and t.Enabled then
+			table.insert(burning, t)
+		end
+	end
+	check("a hot streak shows as flames at both heels", #burning == 2, #burning)
+	racer.player.attributes.RaceHeat = nil
+	frame(1 / 60)
+	check("and they go out with it", #burning == 2 and not burning[1].Enabled and not burning[2].Enabled)
 	me.attributes.Race = 5
 	frame(1 / 60)
+	check("no flames are left behind either", count("Attachment", "StreakFlame") == 0)
 	check("none of it while you race yourself", things() == 0 and count("Model", "WatchedRooster") == 0)
 	me.attributes = {}
 end

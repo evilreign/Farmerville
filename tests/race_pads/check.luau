@@ -253,6 +253,7 @@ for _, s in SCREENS do
 	local overlay = TrainingUI.overlay("speed", false, function() end, function() end)
 	local level = LevelBar.new("speed")
 	bar.update(0.4, 0.3, 700)
+	bar.streak(128, 0.4)
 	-- In points of the glass, from the top left of the part that is free.
 	local function box(inst): Box
 		local w, h = inst.Size.X.Offset * ui, inst.Size.Y.Offset * ui
@@ -285,7 +286,7 @@ for _, s in SCREENS do
 		return { x0 = viewport.X / 2 - wide * ui / 2, y0 = y0, x1 = viewport.X / 2 + wide * ui / 2, y1 = y1 }
 	end
 	-- Maxed out: "NO XP!" is on the screen, under the race's bar, and clear of what you press
-	-- and of the sign by the Rebirth button.
+	-- and of the sign that says to rebirth.
 	local nag = playerGui.TrainingLevel.Root.NoXp
 	local nk = nag:FindFirstChildOfClass("UIScale").Scale
 	local plate: Box = box(nag)
@@ -296,8 +297,8 @@ for _, s in SCREENS do
 	need(plate.x0 >= 5 and plate.x1 <= viewport.X - 5 and plate.y0 >= 124 * ui, "NO XP! is off the screen or over the race's bar")
 	local wide, tall = viewport.X / ui, viewport.Y / ui
 	local signScale = DockLayout.rebirthSignScale(wide, tall) * 1.1 -- as it hops
-	local signRight = wide - DockLayout.RIGHT_CLEAR
-	local signTop = DockLayout.right(true, wide, tall, ui).rebirth - DockLayout.SIGN_HEIGHT * signScale / 2
+	local signRight = wide - DockLayout.EDGE
+	local signTop = tall * DockLayout.SIGN_AT - DockLayout.SIGN_HEIGHT * signScale / 2
 	need(plate.x1 <= (signRight - DockLayout.SIGN_WIDTH * signScale) * ui or plate.y1 <= signTop * ui, "NO XP! is over the sign")
 	for _, o in { pads[1], pads[2], pads[3], others[1], others[2], others[3] } do
 		need(plate.x1 <= o.x0 or o.x1 <= plate.x0 or plate.y1 <= o.y0, "NO XP! is over a button")
@@ -305,6 +306,19 @@ for _, s in SCREENS do
 	for what, o in { ["the race's bar"] = strip(560, 0, 124 * ui), ["TOO TALL! GO AROUND!"] = strip(600, viewport.Y * 0.3 - 24 * ui, viewport.Y * 0.3 + 24 * ui), Left = pads[1], Right = pads[2], Jump = pads[3] } do
 		need(words.x1 <= o.x0 or o.x1 <= words.x0 or words.y1 <= o.y0 or o.y1 <= words.y0, "LEVEL UP! is over " .. what)
 	end
+	-- The hot streak: on the screen, beside who is ahead and above NO XP!
+	local track = bar.root:FindFirstChild("Streak", true).Parent
+	local function inBar(inst, scale: number): Box
+		local w, h = inst.Size.X.Offset * scale, inst.Size.Y.Offset * scale
+		local left = (viewport.X / ui - 560) / 2 + 560 * inst.Position.X.Scale + inst.Position.X.Offset - inst.AnchorPoint.X * w
+		local y0 = 60 + inst.Position.Y.Offset - inst.AnchorPoint.Y * h
+		return { x0 = left * ui, y0 = y0 * ui, x1 = (left + w) * ui, y1 = (y0 + h) * ui }
+	end
+	local row, extra = track:FindFirstChild("Streak"), track:FindFirstChild("ExtraXp")
+	local counted, more = inBar(row, row:FindFirstChildOfClass("UIScale").Scale), inBar(extra, 1)
+	need(row.Flame.Visible and row.Count.Text == "128" and extra.Text == "+40% XP", "the hot streak doesn't show")
+	need(counted.x0 >= 2 and more.x1 - 20 * ui <= viewport.X, "the hot streak is off the screen")
+	need(counted.y1 <= plate.y0 and more.y1 <= plate.y0, "the hot streak is under NO XP!")
 	for i, p in pads do
 		need(p.x0 >= 5 and p.x1 <= viewport.X - 5 and p.y0 >= 0 and p.y1 <= viewport.Y, "off the screen")
 		need(p.x1 - p.x0 >= 60 and p.y1 - p.y0 >= 80, "too small")
