@@ -4,7 +4,8 @@
 -- and whom they hit); the boards are only for show.
 --
 --   RaceSurprises.herd(tier, parent, few)   place(at, o, tick, clear, sunk) every frame
---   RaceSurprises.tornado(parent)           place(foot, clock, gone, clear) every frame
+--   RaceSurprises.tornado(parent, few, calm)   place(foot, clock, gone, clear, offset) every frame
+--                          few: on a phone or for onlookers. calm: less motion, so nothing lights up
 --   RaceSurprises.sign(kind, cframe, parent) the sign beside the track, its front the way the cframe looks
 --   RaceSurprises.boards(parent, lying, from, to)   update(s, clock) every frame
 --
@@ -29,7 +30,7 @@ local RaceSurprises = {}
 -- Where `s` studs along and `offset` studs to the left of the middle is, on top of the track.
 export type Place = (s: number, offset: number) -> CFrame
 export type Herd = { model: Model, place: (at: Place, o: RoosterRace.Obstacle, tick: number, clear: number, sunk: number) -> () }
-export type Tornado = { model: Model, place: (foot: CFrame, clock: number, gone: number, clear: number) -> () }
+export type Tornado = { model: Model, place: (foot: CFrame, clock: number, gone: number, clear: number, offset: number) -> () }
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local DUST = Color3.fromRGB(196, 172, 140)
@@ -159,12 +160,26 @@ end
 -- The tornado
 --------------------------------------------------------------------------------
 -- Radians a second. Against the way its streaks wind up, so that they climb.
-local SPIN: { [string]: number } = { Funnel = -7, Dust = -5, Cloud = -0.9, Debris = -3.4 }
+local SPIN: { [string]: number } = { Funnel = -7, Dust = -5, Cloud = -0.9, Debris = -3.4, Gust = -9 }
 local HIGH = 23 -- studs from its foot to the cloud
 local LIFT = 24 -- studs it goes up when it has let go of the ground
 local LEAN = 0.05
+-- Lightning, one bolt at a time: down to the grass beside the track, round the funnel, and to the
+-- grass again. Each shows once and dies away, so nothing flickers.
+local BOLTS = { "BoltA", "Crawl", "BoltB" }
+local BOLT_EVERY, BOLT_STAYS, BOLT_FADES = 1.4, 0.08, 0.24 -- seconds
+local BOLT_COLOR = Color3.fromRGB(150, 205, 255)
+local BOLT_OUT = 14.5 -- studs from the middle of the track to where it strikes, beyond the fence
+local BOLT_MIDDLE = { BoltA = -2.8, BoltB = -2.31 } :: { [string]: number } -- from where it strikes to the middle of its box
+local CRAWL_AT = CFrame.new(1.29, 4.78, -1.98) -- the foot of the middle of its box, from the tornado's
 
-function RaceSurprises.tornado(parent: Instance?): Tornado
+-- How bright the lightning is at a time, 0 to 1, and which bolt it is, counted from the first.
+function RaceSurprises.lightning(clock: number): (number, number)
+	local since = clock % BOLT_EVERY
+	return math.clamp(1 - (since - BOLT_STAYS) / BOLT_FADES, 0, 1), math.floor(clock / BOLT_EVERY)
+end
+
+function RaceSurprises.tornado(parent: Instance?, few: boolean, calm: boolean): Tornado
 	local template = Assets.get("World1", "W1_Race_Surprise_Tornado")
 	local model: Model
 	if template then
@@ -183,6 +198,9 @@ function RaceSurprises.tornado(parent: Instance?): Tornado
 		part.Anchored = true
 		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 		part.CastShadow = part.Name == "Funnel"
+		if part.Name == "Gust" then
+			part.Transparency = 0.5
+		end
 		table.insert(pieces, { part = part, rest = part.CFrame, spin = SPIN[part.Name] or 0 })
 	end
 	for _, d in model:GetDescendants() do
@@ -194,15 +212,99 @@ function RaceSurprises.tornado(parent: Instance?): Tornado
 	local clouds: { ParticleEmitter } = {}
 	for _, c in {
 		{ size = Vector3.new(4, 0.6, 4), y = 0.7, color = DUST, big = 3.6, rate = 26, life = 0.9, see = 0.35, up = 1.5 },
+		{ size = Vector3.new(15, 0.4, 15), y = 0.4, color = DUST, big = 1, rate = 30, life = 0.8, see = 0.3, up = 8, inward = true },
 		{ size = Vector3.new(3, 15, 3), y = 9, color = DUST:Lerp(CLOUD, 0.5), big = 4, rate = 9, life = 1.2, see = 0.75, up = 6 },
 		{ size = Vector3.new(19, 1.5, 19), y = HIGH + 0.6, color = CLOUD, big = 8, rate = 14, life = 2.2, see = 0.4, up = 0.5 },
 	} do
 		local part = Build.part({ Name = "Smoke", Size = c.size, CFrame = CFrame.new(0, c.y, 0), Transparency = 1, Parent = model })
 		add(part)
-		local e = smoke(part, c.color, c.big, c.rate, c.life, c.see)
+		local e = smoke(part, c.color, c.big, c.rate * (if few then 0.5 else 1), c.life, c.see)
 		e.Speed = NumberRange.new(c.up * 0.5, c.up)
 		e.LockedToPart = true
+		if (c :: any).inward then -- what lies about is pulled in from all round
+			e.Shape = Enum.ParticleEmitterShape.Cylinder
+			e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
+			e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		end
 		table.insert(clouds, e)
+	end
+	-- The lightning, and what it lights up: the cloud from inside, never the whole screen.
+	type Bolt = { model: Model, parts: { BasePart } }
+	local bolts: { Bolt? } = {}
+	for i, name in BOLTS do
+		local shape = Assets.get("World1", "W1_Race_Surprise_" .. name)
+		if shape then
+			local it = Assets.spawn(shape, CFrame.identity, nil, model)
+			it.PrimaryPart = nil
+			it.WorldPivot = CFrame.identity
+			local parts: { BasePart } = {}
+			for _, d in it:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = false, false, false, false
+					local skin = d:FindFirstChildOfClass("SurfaceAppearance")
+					if skin then
+						skin:Destroy()
+					end
+					if d:IsA("MeshPart") then
+						d.TextureID = ""
+					end
+					d.Material = Enum.Material.Neon
+					d.Color = BOLT_COLOR
+					d.LocalTransparencyModifier = 1
+					table.insert(parts, d)
+				end
+			end
+			bolts[i] = { model = it, parts = parts }
+		end
+	end
+	local light: PointLight? = nil
+	if not few and not calm then
+		local l = Instance.new("PointLight")
+		l.Color = BOLT_COLOR
+		l.Range = 40
+		l.Brightness = 0
+		l.Shadows = false
+		l.Parent = clouds[#clouds].Parent
+		light = l
+	end
+	local struck, bright = -1, 0
+	local function strike(foot: CFrame, clock: number, offset: number, seen: boolean)
+		local v, count = RaceSurprises.lightning(clock)
+		local i = count % #BOLTS + 1
+		local bolt = bolts[i]
+		if count ~= struck then
+			struck = count
+			for _, other in bolts do -- the last one is gone, whatever it showed
+				for _, part in (other :: Bolt).parts do
+					part.LocalTransparencyModifier = 1
+				end
+			end
+			bright = 0
+			local middle = BOLT_MIDDLE[BOLTS[i]]
+			if bolt and middle then
+				-- On the side the tornado is nearer to, with its top leaning in under the cloud.
+				local side = if offset >= 1 then 1 else -1
+				local where = foot * CFrame.new(offset - side * BOLT_OUT, 0, if count % 2 == 0 then 3 else -3) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0)
+				bolt.model:PivotTo(where * CFrame.new(middle, 0, 0))
+			end
+		end
+		if not seen then
+			v = 0
+		end
+		if bolt and BOLTS[i] == "Crawl" and v > 0 then
+			bolt.model:PivotTo(foot * CFrame.Angles(0, SPIN.Funnel * clock, 0) * CRAWL_AT)
+		end
+		if v ~= bright then
+			bright = v
+			if bolt then
+				for _, part in bolt.parts do
+					part.LocalTransparencyModifier = 1 - v
+				end
+			end
+			if light then
+				light.Brightness = 4 * v
+			end
+		end
 	end
 	model.PrimaryPart = nil
 	model.Parent = parent
@@ -210,7 +312,9 @@ function RaceSurprises.tornado(parent: Instance?): Tornado
 	return {
 		model = model,
 		-- gone: 0 on the ground, 1 up and away.
-		place = function(foot, clock, gone, clear)
+		-- offset: how far to the left of the middle of the track the foot is.
+		place = function(foot, clock, gone, clear, offset)
+			strike(foot, clock, offset, gone <= 0 and clear < 0.5)
 			local up = foot * CFrame.new(0, LIFT * gone * gone, 0) * CFrame.Angles(LEAN * math.sin(clock * 1.7), 0, LEAN * math.cos(clock * 1.3))
 			for _, piece in pieces do
 				piece.part.CFrame = up * CFrame.Angles(0, piece.spin * clock, 0) * piece.rest

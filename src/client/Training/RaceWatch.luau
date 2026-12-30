@@ -200,7 +200,7 @@ local function showThings(w: Field, tick: number, groundY: number, dt: number, f
 			local at = (Layout.trackAt(o.s, Layout.laneOffset(o.lane)) + up) * CFrame.Angles(0, math.pi, 0)
 			-- A surprise: one row of bulls is enough for whoever only watches.
 			local herd = if o.kind == "bull" then RaceSurprises.herd(w.tier, folder, true) else nil
-			local tornado = if o.kind == "tornado" then RaceSurprises.tornado(folder) else nil
+			local tornado = if o.kind == "tornado" then RaceSurprises.tornado(folder, true, true) else nil
 			local made = herd or tornado :: any
 			local model = if made then made.model else Models.race(w.tier, MODEL[o.kind], at, folder)
 			if not model then
@@ -233,7 +233,8 @@ local function showThings(w: Field, tick: number, groundY: number, dt: number, f
 			end, o, tick, it.clear, 0)
 			continue
 		elseif it.tornado then
-			it.tornado.place(Layout.trackAt(o.s, Layout.laneOffset(RoosterRace.laneOf(o, RoosterRace.TIERS[w.tier], tick))) + up, now, 0, it.clear)
+			local across = Layout.laneOffset(RoosterRace.laneOf(o, RoosterRace.TIERS[w.tier], tick))
+			it.tornado.place(Layout.trackAt(o.s, across) + up, now, 0, it.clear, across)
 			continue
 		end
 		if follow.hit[o.index] and not it.hitAt then

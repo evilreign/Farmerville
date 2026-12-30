@@ -214,7 +214,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				return at(line + there, offset)
 			end, o, tick, 0, LongCourse.HEIGHT)
 		elseif it.tornado then
-			it.tornado.place(at(line + o.s, Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))), clock, math.clamp((s - line - o.s) / LIFT_OFF, 0, 1), 0)
+			local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
+			it.tornado.place(at(line + o.s, across), clock, math.clamp((s - line - o.s) / LIFT_OFF, 0, 1), 0, across)
 		end
 	end
 	-- Where a roller is at a step. `s` is where it crosses.
@@ -241,7 +242,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			end
 			if o.kind == "bull" or o.kind == "tornado" then
 				local herd = if o.kind == "bull" then RaceSurprises.herd(tierIndex, session.folder, PhoneMode.level() > 0) else nil
-				local tornado = if o.kind == "tornado" then RaceSurprises.tornado(session.folder) else nil
+				local tornado = if o.kind == "tornado" then RaceSurprises.tornado(session.folder, PhoneMode.level() > 0, Motion.isOff()) else nil
 				local post = at(line + o.s - SIGN_BEFORE, SIGN_BESIDE) * CFrame.new(0, -LongCourse.HEIGHT, 0) * CFrame.Angles(0, math.pi + 0.25, 0)
 				local it: Shown = { model = (herd or tornado :: any).model, herd = herd, tornado = tornado, sign = RaceSurprises.sign(o.kind, post, session.folder) }
 				surprise(it, o, s, line, 0)

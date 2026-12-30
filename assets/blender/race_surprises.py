@@ -2,11 +2,14 @@
 
     python assets/blender/race_surprises.py              # pack, textures, pictures
     python assets/blender/race_surprises.py --draft      # quick low-quality run into /tmp/w1draft
-Options: --no-preview, --no-build, --only tornado,stampede,planks (pictures)
+Options: --no-preview, --no-build, --only tornado,stampede,planks (pictures), --clip <first> <last>
 
     Tornado       a funnel 23 high after photos of real ones, with the dust it throws up at its foot and the cloud it
                   hangs from. Funnel, Dust, Cloud and Debris turn round its middle at speeds of their own (client). The
                   funnel is bent, so that it writhes like a rope as it turns.
+                  Gust is the wind round it.
+    BoltA, B      lightning from the cloud to the ground at x = 0, beside the tornado, which is towards -x
+    Crawl         lightning that runs down round the funnel
     PlankA, B     the two halves of a bridge's board that snaps, broken edge at +X and -X; the crack is at x = 0
     Splinters     what flies off as it does
     SignStampede, SignTornado    stand beside the track, ahead of what they warn of, facing the runner
@@ -37,6 +40,7 @@ B.PAINTS.update({
     "s_board": ("planks", dict(c0=(158, 114, 76), c1=(202, 156, 108), w=1.1, mode="h", gap=(98, 66, 44))),
     "s_raw": sol((226, 188, 132), (250, 222, 172), 1.6), "s_warn": sol((246, 184, 44), (255, 214, 92), 0.7),
     "s_ink": sol((44, 34, 32), (62, 50, 46), 0.8), "s_straw": sol((214, 172, 82), (246, 214, 128), 1.6),
+    "s_tin": sol((150, 160, 168), (206, 214, 220), 0.8), "s_gust": sol((236, 236, 232), (252, 252, 250), 0.5), "s_bolt": sol((226, 238, 255), (246, 250, 255), 0.3),
     "s_hat": sol((150, 98, 58), (192, 138, 88), 1.2),
 })
 
@@ -158,9 +162,68 @@ def tornado(s):
     k.box((0.24, 1.9, 0.55), key="planks_red", bevel=0.05, M=frame(-1.9, 13.6, 0.9))
     k.box((1.5, 1.9, 1.1), key="s_straw", bevel=0.16, M=frame(4.2, 7.2, 0.4, 1.4))
     k.lathe([(0, 0), (1.05, -0.03), (1.12, 0.12), (0.62, 0.1), (0.56, 0.72), (0.34, 0.84), (0, 0.74)], 16, "s_hat", M=frame(-0.35, 11.2, 0.5, 1.3))
+    M = frame(2.0, 6.0, 0.6, 1.9)                           # a wagon wheel
+    k.tube([M @ V(0, math.cos(TAU * i / 20) * 1.15, math.sin(TAU * i / 20) * 1.15) for i in range(20)], 0.13, "s_board", 6, closed=True)
+    for i in range(3):
+        d = V(0, math.cos(math.pi * i / 3), math.sin(math.pi * i / 3)) * 1.1
+        k.tube([M @ d, M @ -d], 0.07, "s_board", 5)
+    k.lathe([(0, 0), (0.5, 0), (0.68, 1.1), (0.6, 1.1), (0.45, 0.1), (0, 0.1)], 14, "s_tin", M=frame(0.6, 14.6, 1.0, 1.2))
     for i in range(18):                                     # leaves, straw and splinters
         k.box((0.08, rng.uniform(0.5, 0.95), 0.26), key=("r_leaf", "s_straw", "s_board")[i % 3], bevel=0.02, M=frame(i * 2.4, 1.4 + i * 0.95, i * 1.3, 0.6 + 0.4 * (i % 3)))
+    # Wind that whips round it, a little way off.
+    k = s.part("Gust")
+    for i, (z, turn, out_) in enumerate(((2.2, 2.3, 1.1), (5.5, 2.0, 1.5), (8.4, 2.4, 1.2), (11.8, 1.9, 1.6), (15.0, 2.2, 1.2), (18.2, 1.8, 1.5))):
+        pts, rads = [], []
+        for j in range(19):
+            u = j / 18
+            a, h = i * 2.2 + u * turn, z + u * 1.9
+            q = radius(h) + out_ + 0.5 * math.sin(math.pi * u)
+            pts.append(bend(h) + V(math.cos(a) * q, math.sin(a) * q, h))
+            rads.append(0.015 + 0.075 * math.sin(math.pi * u) ** 0.8)
+        k.tube(pts, rads, "s_gust", 5)
     s.weight = 1.0
+
+
+def fork(k, a, b, r, seed, bow=0.0, depth=0):
+    """A bolt from a to b that zigzags, with branches."""
+    rng, a, b = random.Random(seed), Vector(a), Vector(b)
+    n = 11 if depth == 0 else 5
+    side = (b - a).cross(V(0, 1, 0)).normalized()
+    pts = [a]
+    for i in range(1, n):
+        u = i / n
+        wide = (b - a).length * (0.055 if depth == 0 else 0.09)
+        pts.append(a.lerp(b, u) + side * (wide * (1 if i % 2 else -1) * rng.uniform(0.5, 1.2) + bow * math.sin(math.pi * u)) + V(0, rng.uniform(-0.6, 0.6) * (1 if depth == 0 else 0.5), 0))
+    pts.append(b)
+    for p, q, i in zip(pts, pts[1:], range(n)):             # straight pieces with sharp corners
+        k.tube([p, q], [r * (1 - 0.5 * i / n), r * (1 - 0.5 * (i + 1) / n)], "s_bolt", 5)
+    if depth == 0:
+        for i, way in ((3, 1), (5, -1), (8, 1)):
+            fork(k, pts[i], pts[i] + V(way * rng.uniform(2.2, 3.6), rng.uniform(-1, 1), -rng.uniform(3, 4.6)), r * 0.5, seed * 7 + i, 0, 1)
+
+
+def bolta(s):                                               # strikes at x = 0; its top is towards -x
+    fork(s.k, (-6, 0, 23.5), (0, 0, 0), 0.26, 3)
+
+
+def boltb(s):
+    fork(s.k, (-6, 0, 23.5), (0, 0, 0), 0.26, 8, 1.6)
+
+
+def crawl(s):
+    """Lightning that runs round the funnel. It stands on the tornado's own middle."""
+    rng, pts = random.Random(21), []
+    for i in range(19):
+        u = i / 18
+        z, a = 20.5 - 15.5 * u, 0.4 + u * 4.6 + rng.uniform(-0.16, 0.16)
+        z += rng.uniform(-0.7, 0.7)
+        r = radius(z) * 1.05 + 0.35 + rng.uniform(0, 0.3)
+        pts.append(bend(z) + V(math.cos(a) * r, math.sin(a) * r, z))
+    for i, (p, q) in enumerate(zip(pts, pts[1:])):
+        k_ = 0.2 * (1 - 0.55 * i / 18)
+        s.k.tube([p, q], [k_, k_ * 0.95], "s_bolt", 5)
+        if i % 4 == 2:
+            s.k.tube([p, p + V(p.x, p.y, 0).normalized() * 0.9 + V(0, 0, -1.6)], [k_ * 0.6, 0.02], "s_bolt", 4)
 
 
 JAG = (0.34, -0.22, 0.46, -0.4, 0.2, -0.12, 0.42, -0.3, 0.26)
@@ -234,7 +297,7 @@ def signtornado(s):
     s.weight = 1.3
 
 
-PIECES = {"Race_Surprise_PlankA": planka, "Race_Surprise_PlankB": plankb, "Race_Surprise_SignStampede": signstampede,
+PIECES = {"Race_Surprise_BoltA": bolta, "Race_Surprise_BoltB": boltb, "Race_Surprise_Crawl": crawl, "Race_Surprise_PlankA": planka, "Race_Surprise_PlankB": plankb, "Race_Surprise_SignStampede": signstampede,
           "Race_Surprise_SignTornado": signtornado, "Race_Surprise_Splinters": splinters, "Race_Surprise_Tornado": tornado}
 WP.PROPS[PACK] = PIECES
 
@@ -398,16 +461,66 @@ def puffs(spots, colour, alpha):
         o.visible_shadow = False
 
 
-def show_tornado(here, farm):  # on the way, its sign before it
-    put(here, "W1_Race_Surprise_Tornado", at(4, 16))
-    rng = random.Random(5)
-    puffs([(4 + rng.gauss(0, 1.9), 16 + rng.uniform(-3, 1), abs(rng.gauss(0.7, 0.9)) + 0.3, rng.uniform(0.9, 2.1)) for _ in range(34)], (196, 172, 140), 0.8)
-    puffs([(4 + rng.uniform(-1, 1) * (1.2 + z * 0.16), 12, z, 1 + z * 0.07) for z in [rng.uniform(2, 21) for _ in range(26)]], (184, 178, 172), 0.45)
-    puffs([(4 + rng.uniform(-11, 11), 10 + rng.uniform(-6, 1), 23.4 + rng.uniform(-1, 1.5), rng.uniform(2, 4)) for _ in range(40)], (150, 156, 168), 0.8)
+def show_tornado(here, farm, clock=0.02, clip=False):  # on the way, its sign before it
+    """At a moment of the client's clock: RaceSurprises turns it and lets the lightning go the same way."""
     put(here, "W1_Race_Surprise_SignTornado", at(-12.8, 4, 0, -0.25))
     put(farm, "W1_Train_Hurdle", at(-5, 34))
     person(-4, -2)
-    SA.render(out("tornado"), (-1, -27, 9.5), (0, 8, 10.8), 23)
+    x, y = 4 - (1.6 * math.sin(clock * 1.3) if clip else 0), 16
+    spin = {"Funnel": -7, "Dust": -5, "Cloud": -0.9, "Debris": -3.4, "Gust": -9}
+    whole = here["W1_Race_Surprise_Tornado"]
+    x0 = whole[0][1].translation.x
+    glow = bpy.data.materials.new("bolt")
+    glow.use_nodes = True
+    n = next(n for n in glow.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    n.inputs["Emission Color"].default_value, n.inputs["Emission Strength"].default_value = (0.28, 0.58, 1, 1), 4
+    pale = RC.flat("gust", (244, 246, 248))
+    next(n for n in pale.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Alpha"].default_value = 0.5
+
+    def one(o, M, mat=None):
+        c = bpy.data.objects.new(o.name + "_c", o.data.copy() if mat else o.data)
+        bpy.context.scene.collection.objects.link(c)
+        c.matrix_world = M
+        if mat:
+            c.data.materials.clear()
+            c.data.materials.append(mat)
+            c.visible_shadow = False
+    for o, m in whole:
+        part = o.name.split("__")[1].split(".")[0]
+        one(o, at(x, y, 0, spin[part] * clock) @ Matrix.Translation((-x0, 0, 0)) @ m, pale if part == "Gust" else None)
+    k, since = int(clock // 1.4), clock % 1.4
+    v = 1 if since < 0.08 else max(0, 1 - (since - 0.08) / 0.24)
+    if v > 0.05:
+        name = ("BoltA", "Crawl", "BoltB")[k % 3]
+        o, m = here["W1_Race_Surprise_" + name][0]
+        spot = at(x, y) if name == "Crawl" else at(14.5, y - 3 + 5 * (k % 2))
+        n.inputs["Emission Strength"].default_value = 4 * v
+        n.inputs["Alpha"].default_value = min(1, v * 1.4)
+        one(o, spot @ Matrix.Translation((-m.translation.x, 0, 0)) @ m, glow)
+        for z, power, size in ((19.5, 5200, 4), (2.5 if name != "Crawl" else 9, 900, 1)):
+            light = bpy.data.lights.new("flash", "POINT")
+            light.energy, light.color, light.shadow_soft_size = power * v, (0.7, 0.84, 1), size
+            l = bpy.data.objects.new("flash", light)
+            l.location = (x - 1 if z > 15 else spot.translation.x, y - 9 if z > 15 else y - 5, z)
+            bpy.context.scene.collection.objects.link(l)
+    rng = random.Random(5)
+    tau = clock if clip else 0
+    puffs([(x + rng.gauss(0, 1.9) + 0.5 * math.sin(tau * 5 + i), y + rng.uniform(-3, 1), abs(rng.gauss(0.7, 0.9)) + 0.3, rng.uniform(0.9, 2.1)) for i in range(34)], (196, 172, 140), 0.8)
+    puffs([(x + rng.uniform(-1, 1) * (1.2 + z * 0.16), y - 4, z, 1 + z * 0.07) for z in [(rng.uniform(2, 21) + tau * 5) % 19 + 2 for _ in range(26)]], (184, 178, 172), 0.45)
+    puffs([(x + rng.uniform(-11, 11), y + rng.uniform(-10, -3), 23.4 + rng.uniform(-1, 1.5), rng.uniform(2, 4)) for _ in range(40)], (150, 156, 168), 0.8)
+    if clip:
+        SA.render(os.path.join("/tmp/w1clip", "f%03d.png" % round(clock * 15)), (-1, -27, 9.5), (0, 8, 10.8), 23)
+    else:
+        SA.render(out("tornado"), (-1, -27, 9.5), (0, 8, 10.8), 23)
+
+
+def clip():
+    """Frames of the tornado at 15 a second into /tmp/w1clip: --clip <first> <last>."""
+    i = sys.argv.index("--clip")
+    os.makedirs("/tmp/w1clip", exist_ok=True)
+    for f in range(int(sys.argv[i + 1]), int(sys.argv[i + 2])):
+        here, farm = stage((800, 450))
+        show_tornado(here, farm, f / 15 + 0.001, True)
 
 
 def show_stampede(here, farm):  # the bulls run across
@@ -448,7 +561,9 @@ def main():
     if "--no-build" not in sys.argv:
         WP.build_pack(PACK)
         WP.check(PACK)
-    if "--no-preview" not in sys.argv:
+    if "--clip" in sys.argv:
+        clip()
+    elif "--no-preview" not in sys.argv:
         preview()
 
 

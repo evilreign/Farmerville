@@ -5,6 +5,7 @@
 -- 3. The bulls you see are where the rules have them, and the row behind leaves the same way open.
 --    They leap over the fence on both sides without touching it, and only appear beyond it.
 -- 4. The tornado stands where the rules say, and is gone before the camera gets to it.
+--    Its lightning comes one bolt at a time, less than once a second, and strikes beyond the fence.
 -- 5. Boards only snap behind the runner, and nothing of them is left.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -37,6 +38,9 @@ local function thing(class: string): any
 		self.Pivot = cf
 	end
 	function t:AddTag() end
+	function t:FindFirstChildOfClass()
+		return nil
+	end
 	function t:Destroy()
 		alive[self] = nil
 	end
@@ -63,6 +67,7 @@ local fakes: { [string]: any } = {
 		return name
 	end, spawn = function(name, cf)
 		local m = piece(name)
+		table.insert(built, m)
 		m.Pivot = cf
 		return m
 	end },
@@ -96,7 +101,7 @@ local function load(path: string): any
 		environment = {
 			script = node(path), Vector3 = Vector3, Vector2 = roblox.Vector2, CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum,
 			ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
-			NumberRange = roblox.NumberRange, Instance = { new = thing },
+			NumberRange = roblox.NumberRange, math = math, Instance = { new = thing },
 			game = { GetService = function()
 				return { WaitForChild = function()
 					return node("src/shared")
@@ -235,13 +240,48 @@ check("they are on the ground again in the middle of the track", land < 0.01, la
 check("they are all there as they cross, and gone where they go round", seen > 16 and late < 0.01, seen)
 
 -- 4 ---------------------------------------------------------------------------
-local twister = Surprises.tornado(nil)
+built = {}
+local twister = Surprises.tornado(nil, false, false)
 local foot = CFrame.new(10, 2, -50)
-twister.place(foot, 1.2, 0, 0)
+twister.place(foot, 1.2, 0, 0, 1)
 local funnel = twister.model.parts[1]
 check("the tornado stands where it should", (funnel.CFrame.Position - foot.Position).Magnitude < 0.01)
-twister.place(foot, 1.2, 1, 0)
+twister.place(foot, 1.2, 1, 0, 1)
 check("and is up and away when you are past", funnel.CFrame.Y > 20 and funnel.LocalTransparencyModifier == 1)
+
+do
+	local flashes, together, outside, lit, dark = 0, 0, true, nil, true
+	for frame = 84, 60 * 28 do
+		local clock = frame / 60
+		local offset = if clock < 14 then 5 else -4
+		twister.place(CFrame.new(-offset, 0, 0), clock, 0, 0, offset)
+		local on = {}
+		for _, m in built do
+			if string.find(m.Name, "Bolt") or string.find(m.Name, "Crawl") then
+				if m.parts[1].LocalTransparencyModifier < 1 then
+					table.insert(on, m)
+				end
+			end
+		end
+		together = math.max(together, #on)
+		if on[1] and on[1] ~= lit then
+			flashes += 1
+			if string.find(on[1].Name, "Bolt") then
+				local a = string.find(on[1].Name, "BoltA") ~= nil
+				local foot_ = on[1].Pivot * Vector3.new(if a then 2.8 else 2.31, 0, 0)
+				outside = outside and math.abs(foot_.X) > Layout.RAIL_OFFSET + 2 and foot_.X * offset < 0
+			end
+		end
+		lit = on[1]
+	end
+	twister.place(foot, 14.01, 1, 0, 1)
+	for _, m in built do
+		dark = dark and (not (string.find(m.Name, "Bolt") or string.find(m.Name, "Crawl")) or m.parts[1].LocalTransparencyModifier == 1)
+	end
+	check("lightning comes one bolt at a time, less than once a second", together == 1 and flashes == 20, `{flashes} in 26.6 seconds`)
+	check("it strikes beyond the fence, on the side the tornado is on", outside)
+	check("and stops when the tornado is gone", dark)
+end
 
 -- 5 ---------------------------------------------------------------------------
 alive = {}

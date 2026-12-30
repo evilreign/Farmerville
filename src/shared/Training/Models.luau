@@ -167,7 +167,7 @@ function Models.bridge(tier: number, name: string, cframe: CFrame, parent: Insta
 end
 
 local ON_BRIDGES = { "BridgeSkin", "BridgeBoards", "BridgeGate", "BridgeTop", "BridgeLine", "BridgeGantry", "BridgeSwing" }
-local SURPRISES = { "Tornado", "SignStampede", "SignTornado", "PlankA", "PlankB", "Splinters" }
+local SURPRISES = { "Tornado", "SignStampede", "SignTornado", "PlankA", "PlankB", "Splinters", "BoltA", "BoltB", "Crawl" }
 
 -- Nothing in the village has these textures, and a bridge is grey until its own is there.
 function Models.preload(tier: number)
@@ -178,7 +178,7 @@ function Models.preload(tier: number)
 			table.insert(wanted, template)
 		end
 	end
-	for _, name in SURPRISES do -- all six are on one picture
+	for _, name in SURPRISES do -- all of them are on one picture
 		local template = Assets.get("World1", "W1_Race_Surprise_" .. name)
 		if template then
 			table.insert(wanted, template)
