@@ -1,5 +1,6 @@
 -- The settings menu: a sheet of paper for each setting in Shared/Config/Settings.luau, with
--- a bar to turn up and down or a switch. The HUD's Settings button and L open it.
+-- a bar to turn up and down or a switch, and under them a button to the sound credits, if there
+-- are any. The HUD's Settings button and L open it.
 --   SettingsMenu.toggle()
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,10 +8,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.Settings)
+local Credits = require(Shared.Config.Credits)
 local UIArt = require(Shared.Config.UIArt)
 
 local Art = require(script.Parent.Art)
 local C = require(script.Parent.Components)
+local CreditsMenu = require(script.Parent.CreditsMenu)
 local Theme = require(script.Parent.Theme)
 local Window = require(script.Parent.Window)
 local Settings = require(script.Parent.Parent.Settings)
@@ -156,6 +159,23 @@ local function build(win: any)
 		else
 			switch(win, row, setting)
 		end
+	end
+	if #Credits.LIST > 0 then
+		local foot = C.frame({ Name = "Foot", Size = UDim2.new(1, 0, 0, 48), LayoutOrder = #Config.LIST + 1, Parent = scroll })
+		C.button({
+			Name = "Credits",
+			text = "Sound credits",
+			style = "wood",
+			font = Fonts.western,
+			textSize = 19,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(200, 42),
+			Parent = foot,
+			onClick = function()
+				CreditsMenu.open(SettingsMenu.toggle) -- closing it comes back here
+			end,
+		})
 	end
 	if string.find(UserInputService:GetLastInputType().Name, "^Gamepad") then
 		GuiService.SelectedObject = scroll:FindFirstChild("Less", true)
