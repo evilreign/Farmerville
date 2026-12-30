@@ -22,6 +22,7 @@ local ItemDrag = require(script.Parent.ItemDrag)
 local NamingScreen = require(script.Parent.NamingScreen)
 local Notifications = require(script.Parent.Notifications)
 local BagBackground = require(script.Parent.BagBackground)
+local Search = require(script.Parent.Search)
 local Viewport = require(script.Parent.Viewport)
 local CrateShow = require(script.Parent.Parent.CrateShow)
 local Net = require(script.Parent.Parent.Net)
@@ -279,27 +280,7 @@ local function contents(tab: Tab)
 	return animals, Inventory.ownedItems(tab.categories), if tab.goods then Inventory.ownedGoods() else {}, if tab.crates then Inventory.ownedCrates() else {}
 end
 
--- The search: every word typed has to be somewhere in what a card says, in any order.
-local MAX_SEARCH = 40
-type Found = (...any) -> boolean
-local function searcher(query: string): Found
-	local words = string.split(string.lower(query), " ")
-	return function(...: any)
-		local text = ""
-		for i = 1, select("#", ...) do
-			text ..= " " .. string.lower((select(i, ...)) or "")
-		end
-		if string.find(text, "gold", 1, true) then
-			text ..= " golden" -- cards say "Gold", players also type "golden"
-		end
-		for _, word in words do
-			if not string.find(text, word, 1, true) then
-				return false
-			end
-		end
-		return true
-	end
-end
+type Found = Search.Found
 
 local function animalFound(found: Found, rec: AnimalInfo.AnimalRecord): boolean
 	return found(rec.name, AnimalInfo.label(rec.variant, rec.size, rec.finish))
@@ -336,56 +317,17 @@ local function countFound(found: Found, tab: Tab): number
 	return n
 end
 
--- A strip of paper left of the title. While it has the focus, letters only go into it:
--- the game's keys all leave keys alone that a text box takes.
+-- Left of the title.
 local function searchBar(win: any, parent: Frame, onChange: (string) -> ())
-	local bar = C.frame({
-		Name = "Search",
+	local bar, box = Search.bar({
 		Position = UDim2.fromOffset(INSET, INSET - 8),
 		Size = UDim2.new(0.5, -INSET - 118, 0, 44), -- up to the title in the middle
 		ZIndex = 4,
 		Parent = parent,
-	})
+	}, onChange)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(290, 44)
 	limit.Parent = bar
-	Theme.paper(bar, Theme.Radius.medium)
-	local box: TextBox = C.make("TextBox", {
-		Name = "Box",
-		Text = "",
-		PlaceholderText = "Search...",
-		PlaceholderColor3 = Theme.Colors.woodTextDim,
-		ClearTextOnFocus = false,
-		MultiLine = false,
-		ClipsDescendants = true,
-		FontFace = Fonts.bodyBold,
-		TextSize = 20,
-		TextColor3 = Theme.Colors.woodText,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -58, 1, 0),
-		Parent = bar,
-	})
-	local clear = C.closeButton(bar, function()
-		box.Text = ""
-	end, true)
-	clear.Name = "Clear"
-	clear.Size = UDim2.fromOffset(30, 30)
-	clear.AnchorPoint = Vector2.new(1, 0.5)
-	clear.Position = UDim2.new(1, -7, 0.5, 0)
-	clear.Visible = false
-	box:GetPropertyChangedSignal("Text"):Connect(function()
-		local text = box.Text
-		local cut = utf8.offset(text, MAX_SEARCH + 1)
-		if cut and cut <= #text then
-			box.Text = string.sub(text, 1, cut - 1) -- comes back here
-			return
-		end
-		clear.Visible = text ~= ""
-		onChange(string.match(text, "^%s*(.-)%s*$") or "")
-	end)
 	win.maid:give(function()
 		box:ReleaseFocus()
 	end)
@@ -524,7 +466,7 @@ function Inventory.open()
 
 			local function refresh()
 				local animals, owned, goods, crates = contents(current)
-				local found = searcher(query)
+				local found = Search.matcher(query)
 				local shown = 0
 				-- Cards the search leaves out are only hidden, so typing stays quick.
 				local function show(card: any, on: boolean)
