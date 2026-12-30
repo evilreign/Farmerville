@@ -19,6 +19,17 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 120,
+		date = "Dec 30",
+		title = "Smoother and faster",
+		lines = {
+			"The game runs smoother on phones.",
+			"Shorter loading between worlds.",
+			"Sheep, goats, pigs, llamas and donkeys have their own sounds.",
+			"Phones: shadows come back when you turn them on again in Settings.",
+		},
+	},
+	{
 		version = 117,
 		date = "Dec 30",
 		title = "Saddle up!",
