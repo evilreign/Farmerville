@@ -269,7 +269,7 @@ ANIMALS = {
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.62), M("rabbit_drinking", 20.0, 20.8, 0.62)],
     },
     "Horse": {
-        "idle": [quiet(T("horse_nicker", 0.3, 1.18, low=70), -3), T("pony_neigh", 0.17, 1.19), quiet(T("horse_eating", 0.1, 0.78, low=80), -6), quiet(T("horse_nicker", 1.55, 2.55, low=70), -3), T("horse_whinny1", 10.77, 12.38)],
+        "idle": [quiet(T("horse_nicker", 0.3, 1.18, low=70), -3), T("pony_neigh", 0.17, 1.19), quiet(T("horse_nicker", 1.55, 2.55, low=70), -3), T("horse_whinny1", 10.77, 12.38)],
         "run": [quiet(T("horse_gallop", 0.60, 1.57, low=60, tail=0.05), 6), quiet(T("horse_gallop", 1.10, 2.04, low=60, tail=0.05), 6), quiet(T("horse_gallop", 0.60, 2.04, low=60, tail=0.05), 6)],
         "chase": [T("horse_neigh", 5.05, 7.0), T("horse_whinny4", 1.3, 3.21), T("horse_barn", 3.36, 5.32), T("horse_whinny2", 0.11, 1.82, tail=0.12)],
         "struggle": [T("horse_short", 0.14, 1.25, tail=0.12), T("horse_barn", 5.48, 6.75), T("horse_whinny2", 0.11, 1.82, 1.1, tail=0.12), T("pony_neigh", 0.17, 1.19, 1.12)],
@@ -330,7 +330,7 @@ ANIMALS = {
         "idle": [T("lemur_group", 1.1, 1.62, low=300, tail=0.12), T("lemur_group", 5.3, 6.1, low=300, tail=0.3), T("lemur_group", 6.8, 7.3, low=300, tail=0.15)],
         "run": [lambda: feet(0.18, 5, 0.07, 1.0, 65, hop=0.05), lambda: feet(0.18, 5, 0.07, 1.08, 66, hop=0.05), lambda: feet(0.17, 6, 0.07, 1.04, 67, hop=0.05)],
         "chase": [T("lemur_group", 6.8, 7.3, 1.06, low=300, tail=0.15), T("lemur_group", 1.1, 1.62, 1.06, low=300, tail=0.12), T("lemur_group", 2.36, 2.95, 1.04, low=300, tail=0.2)],
-        "struggle": [T("lemur_group", 6.8, 7.3, 1.12, low=300, tail=0.15), T("lemur_group", 1.1, 1.62, 1.12, low=300, tail=0.12)],
+        "struggle": [T("lemur_group", 6.8, 7.3, 1.1, low=300, tail=0.15), T("lemur_group", 5.3, 6.1, 1.1, low=300, tail=0.3)],
         "eat": [M("rabbit_eating", 14.6, 15.1, 0.92), M("rabbit_eating", 12.6, 13.1, 0.92), M("rabbit_eating", 30.0, 30.5, 0.92)],
         "drink": [M("rabbit_drinking", 8.0, 8.6, 0.95), M("rabbit_drinking", 14.0, 14.6, 0.95)],
     },
