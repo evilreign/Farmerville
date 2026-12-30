@@ -150,7 +150,7 @@ end
 -- "7:p1,g-4,m8" is seven judged so far, the last of them a miss. The letter is the first one of
 -- BullRide's event (perfect, good, early, wrong, missed), the number how far past the buck the
 -- press was, in ticks at normal speed.
-local LAST_MARKS = 5
+local LAST_MARKS = 8 -- a combo has up to five, and all of them can come at once
 local function tellMarks(round: Round)
 	round.station:SetAttribute("RideStreak", round.sim.streak) -- bucks in a row, those of the rides before on Auto too
 	round.station:SetAttribute("RideMarks", (round.sim.at - 1) .. ":" .. table.concat(round.marks, ","))

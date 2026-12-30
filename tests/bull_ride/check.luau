@@ -9,6 +9,7 @@
 -- 6. In the tutorial the bull, the discs and the camera stand still for each tip, and a press
 --    just after one is as good as ever.
 -- 7. Every buck in a row makes the bull faster and pays more, up to 50%; a mistake puts both back.
+-- 8. No two bulls are the same, and their combos leave time for thumbs.
 -- With a folder and a screen size it also writes what is on the screen, for a picture:
 --   lune run tests/bull_ride/check.luau /tmp/shots 1280 760
 local fs = require("@lune/fs")
@@ -505,8 +506,8 @@ for _, t in { 1, 9, 18 } do
 	end
 	check(`tier {t}: every press is opposite to the buck`, opposite)
 	check(`tier {t}: discs are in the loop as the buck lands`, worst < 16 and wrongLoop == 0, `{math.round(worst)} px off at most`)
-	check(`tier {t}: pressing then holds on to the end, all perfect`, sim.won and sim.perfects == 20, sim.perfects)
-	check(`tier {t}: two or three discs in sight`, seenAtOnce >= 2 and seenAtOnce <= 3, seenAtOnce)
+	check(`tier {t}: pressing then holds on to the end, all perfect`, sim.won and sim.perfects == #sim.bucks, sim.perfects)
+	check(`tier {t}: two or three discs in sight, or a whole combo`, seenAtOnce >= 2 and seenAtOnce <= 5, seenAtOnce)
 	local ended = 0
 	while not r.step() do
 		ended += 1
@@ -615,6 +616,71 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- 8: moves, and every bull its own
+---------------------------------------------------------------------------
+do
+	local Styles = load("src/shared/Training/BullStyles")
+	check("every bull has a temper", #Styles.LIST == #BullRide.TIERS)
+	local known, says, twins = {}, {}, 0
+	local shortest, warned, longest, slowest, worth, unknown, same = math.huge, math.huge, 0, 0, true, 0, 0
+	local tooLong, never = {}, {}
+	for t, style in Styles.LIST do
+		local key = table.concat(style.moves, " ") .. table.concat(style.plan) .. style.rhythm
+		twins += if known[key] or says[style.says] then 1 else 0
+		known[key], says[style.says] = true, true
+		local most = 0
+		for _, limit in Styles.LONGEST do
+			if t <= limit.tier then
+				most = limit.bucks
+				break
+			end
+		end
+		for _, id in style.moves do
+			unknown += if Styles.MOVES[id] then 0 else 1
+			if #Styles.MOVES[id].ways > most then
+				table.insert(tooLong, t .. " " .. id)
+			end
+		end
+		local base, ticks = BullRide.TIERS[t], 0
+		local done = {}
+		for seed = 1, 60 do
+			local sim, again = BullRide.new(seed, t), BullRide.new(seed, t)
+			local sums = { 0, 0, 0, 0, 0 }
+			for i, buck in sim.bucks do
+				sums[buck.step] += buck.weight
+				same += if again.bucks[i].tick == buck.tick and again.bucks[i].way == buck.way then 0 else 1
+				if i > 1 then
+					shortest = math.min(shortest, buck.tick - sim.bucks[i - 1].tick)
+				end
+			end
+			for _, sum in sums do
+				worth = worth and math.abs(sum - BullRide.BUCKS) < 1e-9
+			end
+			for _, move in sim.moves do
+				done[move.id] = true
+				warned = math.min(warned, sim.bucks[move.first].tick - move.warn)
+			end
+			ticks += sim.stepEnds[5] / 60
+		end
+		for _, id in style.moves do
+			if not done[id] then
+				table.insert(never, t .. " " .. id)
+			end
+		end
+		local before = BullRide.START + 20 * base.gap + 5 * (base.good + 5) + 4 * BullRide.REST
+		longest, slowest = math.max(longest, ticks / before), math.min(if slowest == 0 then 9 else slowest, ticks / before)
+	end
+	check("no two bulls are the same", twins == 0 and unknown == 0)
+	check("long combos wait for later bulls", #tooLong == 0, table.concat(tooLong, ", "))
+	check("each does all of its moves", #never == 0, table.concat(never, ", "))
+	check("a seed always gives the same ride", same == 0)
+	check("every step is worth four bucks", worth)
+	check("at full speed two presses are over a quarter of a second apart", shortest / 1.5 / 30 > 0.25, shortest / 45)
+	check("a move is announced over 0.7 seconds before, at full speed", warned / 45 > 0.7, warned / 45)
+	check("a ride takes about as long as twenty single bucks", longest < 1.2 and slowest > 0.9, `{slowest} to {longest}`)
+end
+
+---------------------------------------------------------------------------
 -- 7: a streak speeds the bull up and pays more
 ---------------------------------------------------------------------------
 for _, t in { 1, 18, 36 } do
@@ -637,11 +703,11 @@ for _, t in { 1, 18, 36 } do
 	for i, bonus in seen.bonus do
 		up = up and math.abs(bonus - math.min(0.5, i * 0.05)) < 1e-9
 	end
-	check(`tier {t}: each buck in a row adds 5% speed, up to 50%`, up and #seen.bonus == 20 and seen.fastest == 1.5, seen.fastest)
+	check(`tier {t}: each buck in a row adds 5% speed, up to 50%`, up and #seen.bonus == #first.bucks and seen.fastest == 1.5, seen.fastest)
 	check(`tier {t}: a flawless first ride pays extra, and keeps three stars`, first.share > 1.2 and first.share < 1.5 and math.abs(first:result().share - 1) < 1e-9, first.share)
 	local second = BullRide.carryOn(first, 8, t)
 	play(second)
-	check(`tier {t}: on Auto the next one pays 50% extra, and never more`, math.abs(second.share - 1.5) < 1e-9 and second.perfects == 20, second.share)
+	check(`tier {t}: on Auto the next one pays 50% extra, and never more`, math.abs(second.share - 1.5) < 1e-9 and second.perfects == #second.bucks, second.share)
 	check(`tier {t}: and takes two thirds of the time`, second.tick < first.stepEnds[5] * 0.72, second.tick)
 	local slip = BullRide.carryOn(first, 8, t)
 	local after = play(slip, 6)
@@ -651,8 +717,11 @@ for _, t in { 1, 18, 36 } do
 	for seed = 1, 40 do
 		local sim = BullRide.new(seed, t)
 		sim.pace = 1.5
-		for _, buck in sim.bucks do
-			worst = math.min(worst, sim:lead(buck) - sim.tier.good)
+		for i, buck in sim.bucks do
+			sim.at = i
+			local before = sim:room(buck)
+			-- In a combo the time between two is shared, but there are always 4 ticks each way.
+			worst = math.min(worst, if buck.move and sim.moves[buck.move].first ~= i then before - 3 else sim:lead(buck) - sim.tier.good)
 		end
 	end
 	check(`tier {t}: at full speed there is room between two bucks`, worst >= 1, worst)
@@ -807,7 +876,7 @@ for _, t in { 1, 9, 18 } do
 	check(`tier {t} in the tutorial: its three tips`, table.concat(cards, "/") == table.concat(wanted, "/"), table.concat(cards, " / "))
 	check(`tier {t} in the tutorial: nothing moves meanwhile`, not moved and still >= 590, `{still} frames`)
 	check(`tier {t} in the tutorial: the server hears of each pause and its end`, #pauses == 6 and pauses[5] == true and pauses[6] == false, #pauses)
-	check(`tier {t} in the tutorial: every other press is perfect`, sim.won and sim.perfects == 19, sim.perfects)
+	check(`tier {t} in the tutorial: every other press is perfect`, sim.won and sim.perfects == #sim.bucks - 1, sim.perfects)
 	Tips.begin("done")
 	playerGui:FindFirstChild("BullRide"):Destroy()
 end
