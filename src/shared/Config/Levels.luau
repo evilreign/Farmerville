@@ -45,15 +45,12 @@ Levels.WORLD2_TIERS = true
 for _, band in
 	if Levels.WORLD2_TIERS
 		then {
-			{ to = 350, times = 1.09 },
-			-- Each rebirth here covers two zones. Its last levels, up to 575 and 700, grow slowly, because
-			-- the way to the zone after it is the long one: it has the rebirth and all its levels in it.
-			{ to = 400, times = 1.075 },
-			{ to = 510, times = 1.055 },
-			{ to = 575, times = 1.036 },
-			{ to = 640, times = 1.058 },
-			{ to = 700, times = 1.012 },
-			{ to = 850, times = 1.036 },
+			-- Set for World 2 to take about 10 hours and its zones about as long as each other (docs/LEVELS.md).
+			-- A little steeper adds hours: 1.09, 1.055 and 1.045 here made it about 20.
+			{ to = 350, times = 1.065 },
+			{ to = 510, times = 1.045 },
+			{ to = 700, times = 1.04 },
+			{ to = 850, times = 1.03 },
 			{ to = 1300, times = 1.0094 },
 			{ to = math.huge, times = 1.006 },
 		}
