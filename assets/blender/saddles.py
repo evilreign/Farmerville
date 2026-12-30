@@ -222,9 +222,10 @@ class Saddle:
         self.leather()
         for side in (1, -1):
             self.flap(side)
-        self.girth()
         if self.shelf:
-            self.stand_up()
+            self.stand_up()  # no girth: it would go over its arms and chest
+        else:
+            self.girth()
 
     def stand_up(self):
         """From the leaning axes back to the animal's own."""
