@@ -5,6 +5,7 @@
 -- 3. Saves from the six-tier and the nine-tier game still open.
 -- 4. The large numbers of the late tiers and levels read short.
 -- 5. Each run and each bull has its row of rules.
+-- 6. The prices of World 2's runs and bulls match, and go up in steps a player notices.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local Util = require("../../src/client/Util")
@@ -96,6 +97,18 @@ for id, path in { race = "src/shared/Training/RoosterRace.luau", bull = "src/sha
 	local list = string.sub(source, start, string.find(source, "\n\t},", start, true))
 	local _, tiers = string.gsub(list, "{ name = ", "")
 	check(id .. ": a row of rules for each tier", rows == tiers, rows .. " " .. tiers)
+end
+
+-- World 2's prices: a bull and the race beside it cost the same, and each is clearly dearer than the one before.
+do
+	local race, bull = later.BY_ID.race.tiers, later.BY_ID.bull.tiers
+	local same36, least = true, math.huge
+	for tier = 19, 36 do
+		same36 = same36 and race[tier].cost == bull[tier].cost
+		least = math.min(least, bull[tier].cost / bull[tier - 1].cost)
+	end
+	check("World 2: a bull costs what the race beside it does", same36)
+	check("World 2: each costs over 1.4 times the one before", least > 1.42, string.format("least %.2f", least))
 end
 
 if failed > 0 then
