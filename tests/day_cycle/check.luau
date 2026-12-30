@@ -93,6 +93,18 @@ local lighting: any = {
 function lighting.FindFirstChild(_, name)
 	return ({ Atmosphere = air, ColorCorrection = color } :: any)[name]
 end
+-- The sun straight ahead of the camera or behind it, and the moon the other way.
+local ahead = false
+local camera = { CFrame = { Position = roblox.Vector3.zero }, ViewportSize = { X = 800, Y = 400 }, WorldToViewportPoint = function(_, p)
+	return { X = 400, Y = 200, Z = p.Z }
+end }
+workspace.CurrentCamera = camera
+function lighting.GetSunDirection()
+	return roblox.Vector3.new(0, 0.1, if ahead then 1 else -1)
+end
+function lighting.GetMoonDirection()
+	return roblox.Vector3.new(0, -1, 1)
+end
 function lighting.FindFirstChildOfClass()
 	return sky
 end
@@ -202,8 +214,32 @@ for i = 1, 60 * 60 do -- a minute round sunset, at 60 frames a second
 	end
 	clock, before = lighting.ClockTime, now
 end
-check("on a phone the sun takes a step every 5 seconds", steps >= 11 and steps <= 12)
+check("on a phone the shadows move every 5 seconds while the sun is out of sight", steps >= 11 and steps <= 12)
 check("and the colours go one at a time, never along with the sun", both == 0 and most == 1)
+local function count(seconds: number): (number, number)
+	local n, largest, last = 0, 0, lighting.ClockTime
+	for i = 1, seconds * 60 do
+		serverTime += 1 / 60
+		beat(1 / 60)
+		if lighting.ClockTime ~= last then
+			n += 1
+			largest = if i > 60 then math.max(largest, (lighting.ClockTime - last) % 24 * 15) else largest
+			last = lighting.ClockTime
+		end
+	end
+	return n / seconds, largest
+end
+at(DayCycle.LENGTH * 2 + 200)
+ahead = true
+local often, degrees = count(20)
+check("it glides on a phone while you look at it", often > 4 and often < 7 and degrees < 0.1, `{often} a second, {degrees} degrees`)
+phoneLevel = 0
+often = count(20)
+check("and on a computer", often > 25, often)
+ahead = false
+often = count(20)
+check("where it takes far fewer steps out of sight too", often > 3 and often < 5, often)
+phoneLevel = 1
 for _ = 1, 8 do
 	at(DayCycle.LENGTH * 2 + 750)
 end
