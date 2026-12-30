@@ -8,8 +8,8 @@ them used to be, so the code can be published before the places are ready.
 | World | Place | What it holds |
 |---|---|---|
 | 0, Farmerville | the start place, 80522668374362 | the market, the farms, the training grounds |
-| 1, World 1 Earth | not made yet | the hub and Zones 1 to 9 |
-| 2, World 2 Agartha | not made yet | the cave, from the mine to the rocket |
+| 1, World 1 Earth | 132274143478832 | the hub and Zones 1 to 9 |
+| 2, World 2 Agartha | 73211376513007 | the cave, from the mine to the rocket |
 
 ## One file
 
@@ -24,7 +24,7 @@ published game.
 
 1. Make the places in the Farmerville experience, "World 1 Earth" and "World 2 Agartha".
 2. In the Creator Hub, for both: 10 players a server, and access only from the same experience.
-3. Put their ids in `Places.IDS`, sync, save.
+3. Put their ids in `Places.IDS` (World 1 and 2: done), sync, save.
 4. Publish as below. **Never publish the farm with an id in it before that world's place has this
    file**: the portal would bring players to an empty place.
 5. Restart all servers, so that nobody stays on the old version.

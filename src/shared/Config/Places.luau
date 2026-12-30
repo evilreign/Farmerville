@@ -23,7 +23,8 @@ Places.TEST = "TestWorld"
 
 Places.IDS = {
 	[0] = 80522668374362, -- the start place: the market and the farms
-	-- [1] and [2]: once their places are there
+	[1] = 132274143478832,
+	[2] = 73211376513007,
 } :: { [number]: number }
 
 local own: number? = nil -- the world this place belongs to
