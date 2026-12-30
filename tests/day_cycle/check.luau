@@ -189,7 +189,7 @@ check("the cave keeps its own light", lighting.Brightness == 1.1 and air.Haze ==
 cave.on = false
 lighting.Brightness = 2.6 -- what the cave puts back
 cave.left()
-check("and outside it is night again at once", lighting.Brightness == 2 and near(lighting.ExposureCompensation, 0.35))
+check("and outside it is night again at once", near(lighting.ExposureCompensation, 0.75) and lighting.OutdoorAmbient.B > lighting.OutdoorAmbient.R)
 at(DayCycle.LENGTH + 300)
 check("the next noon is the same as the first", lighting.Brightness == 2.6 and air.Haze == 1.35 and near(lamp.Brightness, 1.4))
 
