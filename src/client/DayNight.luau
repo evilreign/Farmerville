@@ -32,13 +32,14 @@ local TURNS = { "Lighting", "Atmosphere", "ColorCorrection", "Clouds" }
 local rgb = Color3.fromRGB
 type Props = { [string]: any }
 
--- Bright enough to walk, build and chase by: moonlight, not darkness.
+-- A bright, blue moonlit night: everything easy to see, on a phone in daylight too. ExposureCompensation
+-- and the two ambient colours do the most for that.
 local NIGHT: { [string]: Props } = {
 	Lighting = {
-		Brightness = 2,
-		ExposureCompensation = 0.35,
-		Ambient = rgb(66, 76, 112),
-		OutdoorAmbient = rgb(96, 112, 164),
+		Brightness = 2.6,
+		ExposureCompensation = 0.75,
+		Ambient = rgb(100, 110, 146),
+		OutdoorAmbient = rgb(138, 152, 200),
 		ColorShift_Top = rgb(150, 176, 255),
 	},
 	Atmosphere = { Density = 0.25, Color = rgb(118, 138, 188), Decay = rgb(62, 76, 124), Glare = 0, Haze = 0.7 },
