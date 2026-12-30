@@ -78,11 +78,14 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 		Character = character,
 		GameplayPaused = false,
 		WaitForChild = any,
-		GetAttribute = function()
-			return w.by
+		GetAttribute = function(_, name)
+			return if name == "BroughtTo" then w.by else nil
 		end,
-		GetAttributeChangedSignal = function()
+		GetAttributeChangedSignal = function(_, name)
 			return { Connect = function(_, fn)
+				if name ~= "BroughtTo" then
+					return
+				end
 				w.bring = function(by)
 					w.by = by
 					task.spawn(fn)
