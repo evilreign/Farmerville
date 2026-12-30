@@ -23,7 +23,12 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
 
 ## Orders
 
-- The board holds 10 orders. 4 ask for one item, 4 for two and 2 for three (`SIZES_OF_BOARD`). Each can be filled once.
+- The board holds 10 orders. 4 ask for one item, 4 for two and 2 for three (`SIZES_OF_BOARD`), before the next rule. Each can be filled once.
+- No order is worth far less than the others. When its items sell for less than 30% of what the orders of the board do on average
+  (`LEAST_SHARE`), it asks for one more item that makes up for it, and pays for that too: one the player has if that is enough,
+  otherwise one their animals give, otherwise any they have unlocked. An order for three swaps its cheapest item instead, but never an advertised one.
+  From Zone 2 on, 1 or 2 of the orders for one item become orders for two that way. The best order of a board
+  usually pays 3 to 10 times the worst. What a farm full of the newest animals earns from a board stays the same within a few percent.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
   Each notice shows how many times more, and how many coins more. The open order with
   the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
@@ -33,7 +38,7 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
 
   | Orders | Made from |
   |---|---|
-  | 3 | Items in their bag at that moment, never more than they have |
+  | 3 | Items in their bag at that moment, never more than they have (only an item that makes up for a cheap one can be something else) |
   | 2 | Items their own animals give |
   | 2 | Items they don't have, from their newest zone or from animals of the same rarity as theirs (the one that sets feed and fence) |
   | 3 | Anything from the zones they have unlocked |

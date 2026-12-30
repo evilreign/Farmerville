@@ -24,7 +24,7 @@ local Orders = {}
 Orders.REFRESH_SECONDS = 5 * 60 -- the same moment for every player
 Orders.COUNT = 10
 -- How many orders of a board ask for 1, 2 and 3 items. They add up to COUNT. An order gets
--- shorter when the player has too little for it, never longer.
+-- shorter when the player has too little for it, and longer only to be worth enough (LEAST_SHARE).
 Orders.SIZES_OF_BOARD = { 4, 4, 2 }
 Orders.MAX_ITEMS = #Orders.SIZES_OF_BOARD
 
@@ -77,6 +77,12 @@ Orders.LAST_WEIGHT = 0.75
 -- Now and then a board has one order that asks for an item from the zone after the ones
 -- they have unlocked, never from further ahead. This is the chance of it, for each board.
 Orders.AHEAD_CHANCE = 0.35
+
+-- The items of an order sell for at least this share of what those of the board's orders do on
+-- average. One that comes out lower gets another item to make up for it: one they have where that
+-- is enough, otherwise one of their animals', otherwise any they have unlocked. An order that is
+-- full already swaps its cheapest item for it, never an advertised one.
+Orders.LEAST_SHARE = 0.3
 
 Orders.TRADER = {
 	name = "Hank",
@@ -585,7 +591,8 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 	end
 
 	-- A good for the order that already asks for `counts`, or nil when that line has none.
-	local function choose(from: string, counts: { [string]: number }): string?
+	-- With `least`, only one that sells for that much.
+	local function choose(from: string, counts: { [string]: number }, least: number?): string?
 		local ids: { string } = {}
 		if from == "bag" then
 			for id, n in left do
@@ -608,7 +615,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		-- The special older items count as a zone of their own, with SPECIAL as its place.
 		local open: { string }, groups: { number }, sizes = {}, {}, {} :: { [number]: number }
 		for _, id in ids do
-			if counts[id] or (asked[id] or 0) < Orders.SAME_MAX then
+			if (counts[id] or (asked[id] or 0) < Orders.SAME_MAX) and Orders.price(id) >= (least or 0) then
 				local back = math.max(0, pools.zonesBack[id] or 0)
 				local group = if from == "bag" and back > 0 and pools.special[id] then SPECIAL else back
 				table.insert(open, id)
@@ -653,6 +660,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		return best or Goods.LIST[1].id
 	end
 
+	-- Its pay is set last, after topUp. `first` stays in the order whatever happens.
 	local function makeOrder(buyer: string, line: number, total: number, first: { string }): Order
 		while line < #Orders.MIX and not choose(Orders.MIX[line].from, {}) do
 			line += 1
@@ -661,11 +669,10 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		local leans = anyOld and (from == "rarity" or from == "reach") and rng:NextNumber() < Orders.LEAN_CHANCE
 		local counts: { [string]: number } = {}
 		local items: { Item } = {}
-		local value, n = 0, 0
+		local n = 0
 		local function add(id: string)
 			counts[id] = (counts[id] or 0) + 1
 			left[id] = (left[id] or 0) - 1
-			value += Orders.price(id)
 			n += 1
 			if counts[id] == 1 then
 				table.insert(items, { key = id, count = 1 })
@@ -693,8 +700,64 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		for id in counts do
 			asked[id] = (asked[id] or 0) + 1
 		end
-		local pay = value * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX)
-		return { buyer = buyer, items = items, pay = math.ceil(pay / 5) * 5, done = false }
+		return { buyer = buyer, items = items, pay = 0, done = false }
+	end
+
+	-- Makes an order that sells for less than `floor` worth it with one more item (LEAST_SHARE).
+	local function topUp(order: Order, first: { string }, floor: number)
+		local value = Orders.sellValue(order)
+		if value >= floor then
+			return
+		end
+		local cheapest: Item? = nil -- to swap, when there is no room for one more
+		if #Orders.units(order) >= Orders.MAX_ITEMS then
+			for _, item in order.items do
+				local keep = 0
+				for _, id in first do
+					keep += if id == item.key then 1 else 0
+				end
+				if item.count > keep and (not cheapest or Orders.price(item.key) < Orders.price(cheapest.key)) then
+					cheapest = item
+				end
+			end
+			if not cheapest then
+				return
+			end
+			value -= Orders.price(cheapest.key)
+		end
+		local counts: { [string]: number } = {}
+		for _, item in order.items do
+			counts[item.key] = item.count
+		end
+		local least = floor - value
+		local id = choose("bag", counts, least) or choose("animals", counts, least) or choose("reach", counts, least)
+		if not id then -- nothing is worth that much by itself: the dearest there is
+			for _, other in pools.reach do
+				if (counts[other] or (asked[other] or 0) < Orders.SAME_MAX) and (not id or Orders.price(other) > Orders.price(id)) then
+					id = other
+				end
+			end
+		end
+		if not id or (cheapest and Orders.price(id) <= Orders.price(cheapest.key)) then
+			return
+		end
+		if cheapest then
+			cheapest.count -= 1
+			left[cheapest.key] = (left[cheapest.key] or 0) + 1
+			if cheapest.count == 0 then
+				table.remove(order.items, table.find(order.items, cheapest))
+				asked[cheapest.key] -= 1
+			end
+		end
+		left[id] = (left[id] or 0) - 1
+		for _, item in order.items do
+			if item.key == id then
+				item.count += 1
+				return
+			end
+		end
+		table.insert(order.items, { key = id, count = 1 })
+		asked[id] = (asked[id] or 0) + 1
 	end
 
 	local buyers = table.clone(Orders.BUYERS)
@@ -744,14 +807,20 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		count(first, 1)
 	end
 	-- The shown items take the first lines, so what goes with them is something they have.
-	local list = {}
+	local list, value = {}, 0
 	for i = 1, Orders.COUNT do
 		local first = plan[i] or {}
 		count(first, -1) -- makeOrder counts it
 		if i == Orders.COUNT and #pools.ahead > 0 and rng:NextNumber() < Orders.AHEAD_CHANCE then
 			first = { pools.ahead[rng:NextInteger(1, #pools.ahead)] }
 		end
+		plan[i] = first
 		list[i] = makeOrder(buyers[i], lines[i], sizes[i], first)
+		value += Orders.sellValue(list[i])
+	end
+	for i, order in list do
+		topUp(order, plan[i], value / Orders.COUNT * Orders.LEAST_SHARE)
+		order.pay = math.ceil(Orders.sellValue(order) * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX) / 5) * 5
 	end
 	rng:Shuffle(list)
 	return list
