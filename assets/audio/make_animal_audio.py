@@ -281,10 +281,10 @@ ANIMALS = {
         "drink": [M("rabbit_drinking", 8.0, 8.6, 0.72), M("rabbit_drinking", 20.0, 20.6, 0.72)],
     },
     "Buffalo": {
-        "idle": [quiet(T("buffalo_water", 0.99, 1.25, 0.85, low=80), -4), T("buffalo_milking", 0.74, 1.98, 0.82, low=80), quiet(T("buffalo_water", 0.24, 0.62, low=80), -4), T("cow_france", 0.22, 2.30, 0.7, low=60)],
+        "idle": [quiet(T("buffalo_water", 0.99, 1.25, 0.85, low=80), -4), T("buffalo_milking", 0.74, 1.98, 0.82, low=80), quiet(T("buffalo_water", 0.24, 0.62, low=80), -4), T("cow_france", 0.22, 2.30, 0.7, low=60), T("bison", 5.40, 6.08, low=60), T("bison", 7.33, 8.68, low=60)],
         "run": [lambda: hooves(0.34, 3, 0.85, 48, 0.1), lambda: hooves(0.34, 3, 0.92, 49, 0.1), lambda: hooves(0.31, 4, 0.88, 50, 0.1)],
-        "chase": [T("bull_bellow", 0.55, 2.68, 0.78, low=80, tail=0.18), T("buffalo_milking", 0.74, 1.98, 0.95, low=80), T("cow_calf", 0.50, 2.28, 0.7, low=80), T("cows_herd", 21.30, 22.47, 0.7, low=80)],
-        "struggle": [T("cow_calf", 4.56, 5.19, 0.7, low=80), T("bull_bellow", 1.10, 2.68, 0.85, low=80, tail=0.18), T("buffalo_water", 0.24, 0.62, 0.9, low=80)],
+        "chase": [T("bull_bellow", 0.55, 2.68, 0.78, low=80, tail=0.18), T("buffalo_milking", 0.74, 1.98, 0.95, low=80), T("cow_calf", 0.50, 2.28, 0.7, low=80), T("cows_herd", 21.30, 22.47, 0.7, low=80), T("bison", 2.08, 3.64, low=60)],
+        "struggle": [T("cow_calf", 4.56, 5.19, 0.7, low=80), T("bull_bellow", 1.10, 2.68, 0.85, low=80, tail=0.18), T("buffalo_water", 0.24, 0.62, 0.9, low=80), T("bison", 5.40, 6.08, 1.1, low=60), T("bison", 2.08, 3.64, 1.1, low=60)],
         "eat": [M("rabbit_eating", 12.6, 13.2, 0.55), M("rabbit_eating", 30.0, 30.6, 0.55), M("rabbit_eating", 14.6, 15.2, 0.55)],
         "drink": [M("rabbit_drinking", 8.0, 8.8, 0.58), M("rabbit_drinking", 20.0, 20.8, 0.58)],
     },

@@ -1,6 +1,6 @@
 # Recordings used in the bull's sounds and the race's starting shot
 
-All are Creative Commons 0 (free for any use, no credit needed). Each licence was read on the page linked here on 2026-12-25.
+All are Creative Commons 0 (free for any use, no credit needed), except those marked **CC BY 4.0**: the published game must credit their makers. Each licence was read on the page linked here on 2026-12-25.
 
 | File | From | Used in |
 | --- | --- | --- |
@@ -85,5 +85,6 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `horse_snort2.mp3` | "G38-16-Four Horse Snorts" by craigsmith: https://freesound.org/people/craigsmith/sounds/437111/ | the horse |
 | `buffalo_water.mp3` | "Bovines - Water Buffalo" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ | the buffalo |
 | `buffalo_milking.mp3` | "romanian_buffalo_milking, 3 s from 6 s" by jtol: https://freesound.org/people/jtol/sounds/488952/ | the buffalo |
+| `bison.mp3` | American bison by Cody Stricker on iNaturalist: https://static.inaturalist.org/sounds/2125578.m4a (GBIF 6498147107). **CC BY 4.0, needs credit** | the buffalo |
 | `bull_bellow.mp3` | "Bovines - Cattle; Loud Bellow from Hereford Bull" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/827111/ | the buffalo |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |
