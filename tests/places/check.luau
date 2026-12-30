@@ -30,10 +30,8 @@ local function newServer(worldId: number, options: any?): any
 		made.id, made.job, made.vip, made.calls = worldId, o.job or "job" .. (#servers + 1), o.vip, {}
 		made.game.PlaceId, made.game.JobId = IDS[worldId], made.job
 		made.game.PrivateServerId, made.game.PrivateServerOwnerId = o.vip or "", if o.vip then 5 else 0
-		if o.split ~= false then
-			local Places = run("src/shared/Config/Places")
-			Places.IDS[1], Places.IDS[2] = IDS[1], IDS[2]
-		end
+		local Places = run("src/shared/Config/Places")
+		Places.IDS[1], Places.IDS[2] = if o.split ~= false then IDS[1] else nil, if o.split ~= false then IDS[2] else nil
 		run("src/shared/Config/World2Layout")
 		local onRefusal: any
 		made.services.TeleportService = {
@@ -261,7 +259,7 @@ check("goes on in the same private server", private.last ~= nil and w1.last == n
 travel(private, private.last, 0)
 check("and back", farm.last ~= nil and farm.last.UserId == 1)
 
-print("-- before the new places are there")
+print("-- worlds without a place of their own")
 fresh()
 farm = newServer(0, { split = false })
 local fay = farm.join(1)

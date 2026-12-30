@@ -53,10 +53,8 @@ local function server(placeId: number, split: boolean): (any, any)
 		end
 		return loaded[path]
 	end
-	if split then
-		local Places = run("src/shared/Config/Places")
-		Places.IDS[1], Places.IDS[2] = 111, 222
-	end
+	local Places = run("src/shared/Config/Places")
+	Places.IDS[1], Places.IDS[2] = if split then 111 else nil, if split then 222 else nil
 	-- The world as it is baked: a folder for everything, and the portals of all worlds in one.
 	local world = Instance.new("Folder")
 	world.Name, world.Parent = "World", workspace
