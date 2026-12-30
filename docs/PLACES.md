@@ -60,3 +60,15 @@ Build it in this file as `World<n>` with a `World<n>Layout`, make its place, and
 above from step 2.
 
 Checks: `lune run tests/places/check.luau`, `lune run tests/places/worlds.luau`
+
+## How long a trip takes
+
+Roblox's own part is starting a server, when there is none, and sending the player what is in
+`ReplicatedStorage`; both grow with the place file. So:
+
+- A live server takes out what only Studio needs before players get it (`server/StudioLeftovers.luau`).
+- Keep `ServerStorage.RBX_ANIMSAVES`, the Animation Editor's own copies, small: every new server
+  loads all of it. The clips are in `ReplicatedStorage.Assets.Animals.Clips` too; to edit one, copy it
+  back in (docs/ANIMALS.md, "Editing an animation").
+- Our own waits: `ARRIVE_LIMIT` and `ARRIVE_PICTURES` in `client/Loading.luau`. The console (F9)
+  shows after every join how long each part took, in a line that starts with `[Loading]`.
