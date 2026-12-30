@@ -11,7 +11,7 @@ local BuildLayout = {}
 
 BuildLayout.HEIGHT = 136 -- of the board
 BuildLayout.TABS = 50 -- what stands on top of it takes this much more
-local WIDEST = 900
+local WIDEST = 930
 local HOTBAR = 74 -- pixels, HotbarShown.HEIGHT
 local EDGE = 12
 -- Roblox's jump button: how far in from the right and up from the bottom it reaches, in

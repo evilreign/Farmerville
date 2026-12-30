@@ -328,6 +328,68 @@ for name, one in Shapes do
 end
 check("never through the leather or the horn", through == nil, through)
 
+print("-- loaded before anybody gets on")
+do
+	local parts = { Horse = {}, Cow = {}, Pig = {} }
+	local loaded: { any }, tries = {}, 0
+	local function animal(variant: string, owner: number): any
+		return {
+			Name = variant,
+			IsA = function(_, what)
+				return what == "Model"
+			end,
+			GetAttribute = function(_, name)
+				return if name == "Variant" then variant else owner
+			end,
+		}
+	end
+	local came: any = nil
+	local here = { animal("Cow_Holstein", 2), animal("Horse_Bay", 1), animal("Horse_Black", 1), animal("KingCobra_Black", 1) }
+	local folder = { ChildAdded = { Connect = function(_, f)
+		came = f
+	end }, GetChildren = function()
+		return here
+	end }
+	local things: { [string]: any } = {
+		Players = { LocalPlayer = { UserId = 1 } },
+		ReplicatedStorage = node("ReplicatedStorage"),
+		ContentProvider = { PreloadAsync = function(_, list, told)
+			tries += 1
+			local good = tries ~= 1 -- the first one fails once
+			told("", if good then "ok" else "no")
+			if good then
+				table.insert(loaded, list[1])
+			end
+		end },
+	}
+	luau.load(fs.readFile("src/client/SaddleReady.luau"), {
+		debugName = "SaddleReady",
+		environment = {
+			game = { GetService = function(_, name)
+				return things[name]
+			end },
+			workspace = { WaitForChild = function()
+				return folder
+			end },
+			Enum = { AssetFetchStatus = { Success = "ok" } },
+			task = { spawn = function(f, ...)
+				f(...)
+			end, defer = function(f, ...)
+				f(...)
+			end, wait = function() end },
+			require = function()
+				return { template = function(variant)
+					return parts[string.match(variant, "^[^_]+")]
+				end }
+			end,
+		},
+	})().start()
+	check("your own first, each kind once, again if it failed", #loaded == 2 and loaded[1] == parts.Horse and loaded[2] == parts.Cow and tries == 3, #loaded)
+	came(animal("Pig_Pink", 2))
+	came(animal("Cow_Bull", 1))
+	check("  and those of animals that come later", #loaded == 3 and loaded[3] == parts.Pig, #loaded)
+end
+
 print(if failed == 0 then "all fine" else failed .. " failed")
 if failed > 0 then
 	error("failed")

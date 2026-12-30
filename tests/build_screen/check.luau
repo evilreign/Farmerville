@@ -49,7 +49,7 @@ local function fire(inst, name: string)
 		f()
 	end
 end
-for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, Instance = { "Destroying" } } do
+for class, names in { GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" }, GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" }, TextBox = { "Focused", "FocusLost" }, Instance = { "Destroying" } } do
 	for _, name in names do
 		roblox.implementProperty(class, name, function(self)
 			return signal(self, name)
@@ -60,6 +60,10 @@ roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, na
 	return signal(self, "." .. name)
 end)
 local viewport = Vector2.new(1280, 720)
+local released = 0
+roblox.implementMethod("TextBox", "ReleaseFocus", function()
+	released += 1
+end)
 roblox.implementProperty("GuiBase2d", "TestSize", function()
 	return viewport
 end)
@@ -133,6 +137,7 @@ local stubs = {
 	["src/client/UI/AnimalRow"] = { HEIGHT = 158 },
 	["src/client/UI/PickRow"] = { HEIGHT = 216 },
 	["src/client/UI/ItemCard"] = {
+		CATEGORY_NAMES = {},
 		accentFor = function()
 			return roblox.Color3.fromRGB(176, 136, 88)
 		end,
@@ -332,6 +337,9 @@ local function dump(inst)
 	for _, key in { "Size", "Position", "AnchorPoint", "BackgroundColor3", "BackgroundTransparency", "Visible", "ZIndex", "LayoutOrder", "AutomaticSize", "Text", "TextSize", "TextColor3", "TextXAlignment", "TextYAlignment", "ClipsDescendants", "TextTruncate", "TextWrapped", "LineHeight", "TextTransparency", "FontFace", "Image", "ImageColor3", "ImageRectSize", "ScaleType", "SliceCenter", "SliceScale", "TileSize", "CornerRadius", "Color", "Thickness", "Enabled", "Rotation", "Scale", "Padding", "FillDirection", "HorizontalAlignment", "VerticalAlignment", "PaddingTop", "PaddingRight", "PaddingBottom", "PaddingLeft", "CellSize", "CellPadding" } do
 		put(key)
 	end
+	if inst:IsA("TextBox") and inst.Text == "" then
+		out.Text, out.TextColor3 = inst.PlaceholderText, { math.round(inst.PlaceholderColor3.R * 255), math.round(inst.PlaceholderColor3.G * 255), math.round(inst.PlaceholderColor3.B * 255) }
+	end
 	for _, child in inst:GetChildren() do
 		table.insert(out.children, dump(child))
 	end
@@ -340,7 +348,7 @@ end
 
 local film = {}
 local first = "trough_wooden"
-for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" }, { "computer_paths", 1280, 720, 58, false, "select" }, { "phone_paths", 844, 390, 0, true, "select" }, { "console", 1920, 1080, 58, false, "select" }, { "console_fence", 1920, 1080, 58, false, "select" }, { "console_placing", 1920, 1080, 58, false, "place" } } do
+for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placing", 1280, 720, 58, false, "place" }, { "phone", 844, 390, 0, true, "select" }, { "small_phone_placing", 568, 320, 0, true, "place" }, { "phone_fence", 844, 390, 0, true, "select" }, { "phone_placing", 844, 390, 0, true, "place" }, { "computer_search", 1280, 720, 58, false, "select" }, { "phone_search", 844, 390, 0, true, "select" }, { "computer_paths", 1280, 720, 58, false, "select" }, { "phone_paths", 844, 390, 0, true, "select" }, { "console", 1920, 1080, 58, false, "select" }, { "console_fence", 1920, 1080, 58, false, "select" }, { "console_placing", 1920, 1080, 58, false, "place" } } do
 	local ui = open(s[2], s[3], s[4], s[5])
 	local pad = string.find(s[1], "^console") ~= nil
 	ui:setPad(pad)
@@ -368,6 +376,11 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 		find(screen, "Note").Parent = ui.root
 		screen:Destroy()
 	end
+	if string.find(s[1], "_search$") then
+		local box = find(find(ui.gui, "Search"), "Box")
+		box.Text = "trough"
+		fire(box, ".Text")
+	end
 	film[s[1]] = { width = s[2], height = s[3], top = s[4], scale = C.currentScale, tree = dump(ui.gui) }
 	if string.find(s[1], "_paths$") then
 		fire(find(find(ui.gui, "Tabs"), "All"), "Activated")
@@ -377,7 +390,7 @@ for _, s in { { "computer", 1280, 720, 58, false, "select" }, { "computer_placin
 	check(s[1] .. ": one check mark", find(ui.gui, "Done").Visible == not (touch and placing))
 	local keys = 0
 	for _, child in find(ui.gui, "Keys"):GetChildren() do
-		keys += if child:IsA("Frame") then 1 else 0
+		keys += if child:IsA("Frame") and child.Name ~= "Search" then 1 else 0
 	end
 	check(s[1] .. ": keys shown", keys == (if s[1] == "console" then 3 elseif s[1] == "console_placing" then 4 elseif touch then 0 elseif placing then 3 else 1), keys)
 	ui:destroy()
@@ -403,6 +416,64 @@ for _, group in { "Fence", "Trough", "Path", "Garden", "Decor" } do
 	end
 	fire(find(find(ui.gui, "Tabs"), group), "Activated")
 	check("tab " .. group, count > 0 and shown() == count, shown())
+end
+-- The search: through every kind of item, whichever tab was open.
+do
+	local box, tabs = find(find(ui.gui, "Search"), "Box"), find(ui.gui, "Tabs")
+	local function type(text: string)
+		box.Text = text
+		fire(box, ".Text")
+	end
+	check("the search is there", find(ui.gui, "Search").Visible)
+	type(" GNOME ")
+	check("search: from another tab, capitals and spaces don't matter", shown() == 1 and find(ui.gui, "Slot_deco_gnome").Visible, shown())
+	type("path")
+	check("search: a kind of item", shown() == 2, shown())
+	check("search: the next item is one it found", ui:nextItem(1) == "path_brick" or ui:nextItem(1) == "land_path_cobble")
+	ui:refreshSlots()
+	check("search: it stays when the inventory changes", shown() == 2)
+	type("zzz")
+	check("search: nothing fits", shown() == 0 and find(ui.gui, "Empty").Visible and ui:nextItem(1) == nil)
+	fire(find(tabs, "Garden"), "Activated")
+	check("search: a tab ends it", box.Text == "" and shown() == 3 and not find(ui.gui, "Empty").Visible, shown())
+	type("gnome")
+	fire(find(find(ui.gui, "Search"), "Clear"), "Activated")
+	fire(box, ".Text")
+	check("search: the cross shows everything", shown() == all, shown())
+	type("gnome")
+	ui:showAll()
+	check("search: showAll ends it", box.Text == "" and shown() == all)
+	type("gnome")
+	ui:setPad(true)
+	check("search: not on a gamepad", not find(ui.gui, "Search").Visible and shown() == all)
+	ui:setPad(false)
+	for _, s in SCREENS do
+		if s[5] then
+			local phone = open(s[2], s[3], s[4], true)
+			local function room(): number
+				local bar = find(phone.gui, "Search")
+				local wide = if bar.Visible then bar.Size.X.Offset + 7 else 0
+				for _, name in { "Tabs", "Keys" } do
+					for _, child in find(phone.gui, name):GetChildren() do
+						wide += if child:IsA("GuiButton") and child.Visible then child.Size.X.Offset + 7 else 0
+					end
+				end
+				return phone.boardWidth - 28 - (wide - 7)
+			end
+			local free = room()
+			local there = find(phone.gui, "Search").Visible
+			phone:setMode("place", "path_dirt")
+			check("search on " .. s[1], there and free >= 0 and room() >= 0, find(phone.gui, "Search").Size.X.Offset)
+			phone:destroy()
+		end
+	end
+	released = 0
+	local other = open(1280, 720, 58, false)
+	other:destroy()
+	check("search: closing build mode lets go of the keyboard", released > 0)
+	open(1280, 720, 58, false):destroy()
+	C.currentScale, viewport = scaleOf(1280, 720), Vector2.new(1280, 662)
+	fire(find(tabs, "Decor"), "Activated")
 end
 -- The switch for round paths: with the paths, on a computer beside Snap, on a touch screen over the board.
 do

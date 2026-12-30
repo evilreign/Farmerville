@@ -30,7 +30,7 @@ right trigger or the button over the hotbar opens it.
 `client/CrateShow.luau`, for the player and up to four crates of others near them:
 
 1. The crate drops in front of them (`CrateSpot` finds the ground and a free side), bounces, rattles and throws its lid open: the clip
-   `Crate_Drop`. `Crate_Lid_Open` loops under it and keeps the lid open afterwards.
+   `Crate_Drop`. Inside, the wood fades to black further down, with golden light coming out, the same for every crate (`client/CrateInside.luau`). `Crate_Lid_Open` loops under it and keeps the lid open afterwards.
 2. A wheel of everything that can be in it rises out, each item on a disc of its rarity's colour, and dips back into the crate at the bottom.
    It slows down like the prize wheel (`PrizeSpin`), hangs between two items and tips onto the one the server picked.
 3. That one comes to the front, grows and turns, with its name and rarity. A Rare or better gets a column of light.

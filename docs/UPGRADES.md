@@ -109,7 +109,7 @@ farm full of Zone 9 animals a board pays about 300 million.
 
 World 2's runs and bulls go up 2 times from the first to the second and then about 1.5 times each, from 1 to 950 billion. They were 1.4 to 1.5 times
 apart, and 1 billion next to 1.4 looked like the same price (owner's request). Steeper is possible but slow, because coins are what players
-wait for there. The simulation, twelve runs of a normal player, hours to every animal of both worlds:
+wait for there. The simulation, twelve runs of a normal player, hours to every animal of both worlds (before levels past 300 got cheaper, which made it 15.5 with the prices of now):
 
 | Steps | Last one costs | Hours |
 |---|---|---|

@@ -1,5 +1,6 @@
 -- Build mode's screen: a wooden board with the items you can place, Snap and Done.
--- Tabs on top of it pick a kind of item. Next to them a computer shows the few keys
+-- Tabs on top of it pick a kind of item, and the search bar beside them looks through all kinds.
+-- Next to them a computer shows the few keys
 -- that matter right now; a touch screen has buttons to turn and place on the right.
 --   local ui = BuildUI.create(callbacks)
 --     callbacks: snap, curves (on to start with?), touch, pad, onSelectTool, onPickItem(itemId),
@@ -8,7 +9,7 @@
 --                onTab(id), onHelp (the "?" button)
 --   ui:setMode(mode, itemId?)   mode = "select" | "place" | "move" | "drag" | "fence"
 --   ui:setSnap(on)  ui:setCurves(on)  ui:setTouch(bool)  ui:setPad(bool)  ui:setHelpShown(bool)  ui:destroy()
---   ui:showAll()                every kind of item, from the first one
+--   ui:showAll()                every kind of item, from the first one, and nothing searched for
 --   ui:nextItem(1 or -1) -> itemId?   the one after or before the item in hand
 --   ui:setActions(buttons?, pad?)   touch and gamepad: what can be done with the selected item, in the
 --                               same place as turn and place; { text, icon, emoji, fn, key, style? }, the main
@@ -25,6 +26,7 @@ local Art = require(script.Parent.Parent.UI.Art)
 local C = require(script.Parent.Parent.UI.Components)
 local Viewport = require(script.Parent.Parent.UI.Viewport)
 local ItemCard = require(script.Parent.Parent.UI.ItemCard)
+local Search = require(script.Parent.Parent.UI.Search)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
@@ -44,6 +46,11 @@ local BOARD_SCALE = 0.7
 local SLOT = Vector2.new(108, 92)
 local TILE = Vector2.new(78, 90)
 local TAB = Vector2.new(50, 44)
+local TAB_GAP = 7
+local SHELF_EDGE = 14
+local SEARCH_WIDE = 150 -- on a computer: beside every tab, "?" and three keys
+local SEARCH_WIDE_TOUCH = 240
+local SEARCH_LEAST = 120 -- narrower than this it isn't there
 local TOUCH_TILE = 84
 local TOUCH_GAP = 12
 -- Buttons with a word on a touch screen: everything is about half as big on a phone.
@@ -82,6 +89,7 @@ local PAD_KEYS: { [string]: { { string } } } = {
 	fence = { { "RT", "Start / end" }, { "B", "Stop" } },
 }
 
+local NOTHING = "Nothing to place yet. The market sells fences, troughs and crates!"
 local chosenGroup = "All" -- kept when build mode closes
 
 local function groupOf(item: Catalog.Item): string
@@ -233,6 +241,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.pad = callbacks.pad == true
 	self.slots = {} :: { [string]: any }
 	self.tabs = {} :: { [string]: any }
+	self.query = ""
 
 	local gui, root = C.screen("FV_Build", 15)
 	C.freeMouse(root)
@@ -278,7 +287,7 @@ function BuildUI.create(callbacks: { [string]: any })
 	self.slotsFrame = slotsFrame
 	self.emptyLabel = C.label({
 		Name = "Empty",
-		Text = "Nothing to place yet. The market sells fences, troughs and crates!",
+		Text = NOTHING,
 		FontFace = Fonts.western,
 		TextSize = 16,
 		TextColor3 = Colors.woodText,
@@ -296,11 +305,11 @@ function BuildUI.create(callbacks: { [string]: any })
 		local frame = C.frame({
 			Name = name,
 			AnchorPoint = Vector2.new(side, 1),
-			Position = UDim2.new(side, if side == 0 then 14 else -14, 0, -6),
+			Position = UDim2.new(side, if side == 0 then SHELF_EDGE else -SHELF_EDGE, 0, -6),
 			Size = UDim2.new(0.5, 40, 0, TAB.Y),
 			Parent = holder,
 		})
-		Theme.list(frame, Enum.FillDirection.Horizontal, 7, if side == 0 then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+		Theme.list(frame, Enum.FillDirection.Horizontal, TAB_GAP, if side == 0 then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
 		return frame
 	end
 	self.tabsFrame = shelf("Tabs", 0)
@@ -313,6 +322,7 @@ function BuildUI.create(callbacks: { [string]: any })
 			LayoutOrder = i,
 			Parent = self.tabsFrame,
 			onClick = function()
+				self:clearSearch()
 				chosenGroup = group.id
 				if callbacks.onTab then
 					callbacks.onTab(group.id)
@@ -337,6 +347,17 @@ function BuildUI.create(callbacks: { [string]: any })
 	})
 	self.helpButton.Visible = false
 	self.keysFrame = shelf("Keys", 1)
+	self.searchBar, self.searchBox = Search.bar({ Size = UDim2.fromOffset(SEARCH_WIDE, TAB.Y), LayoutOrder = -1, Visible = false, Parent = self.keysFrame }, function(query)
+		if query == self.query then
+			return
+		end
+		self.query = query
+		if query ~= "" then
+			chosenGroup = "All"
+		end
+		self:refreshSlots()
+		slotsFrame.CanvasPosition = Vector2.zero
+	end)
 	-- What a gamepad aims with: the middle of the screen.
 	local dot = C.frame({ Name = "Aim", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), Visible = self.pad, Parent = root })
 	Theme.corner(dot, 5)
@@ -409,6 +430,38 @@ function BuildUI:fitSlots()
 	self.buttonsFrame.Size = UDim2.fromOffset(room, TILE.Y)
 	self.slotsFrame.Size = UDim2.new(1, -(BEAM * 2 + 2 + room + 16), 1, -BEAM * 2)
 	self.emptyLabel.Size = self.slotsFrame.Size - UDim2.fromOffset(20, 0)
+	self:fitSearch()
+end
+
+-- The search bar gets the room between the tabs and what stands on the right. A gamepad
+-- can't get to it, and the lesson has only a few things to choose from.
+function BuildUI:fitSearch()
+	local _, practice = self:inventory()
+	local wide = if self.touch then SEARCH_WIDE_TOUCH else SEARCH_WIDE
+	if self.touch and self.boardWidth then
+		local room = self.boardWidth - SHELF_EDGE * 2
+		for _, tab in self.tabsFrame:GetChildren() do
+			if tab:IsA("GuiObject") and tab.Visible then
+				room -= TAB.X + TAB_GAP
+			end
+		end
+		if self.curves.button.Visible then
+			room -= TOUCH_WIDE + TAB_GAP
+		end
+		wide = math.min(wide, room)
+	end
+	local shown = self.hasItems and not practice and not self.pad and wide >= SEARCH_LEAST
+	if self.searchBar.Visible and not shown then
+		self.searchBox:ReleaseFocus()
+	end
+	self.searchBar.Visible = shown
+	self.searchBar.Size = UDim2.fromOffset(math.max(wide, SEARCH_LEAST), TAB.Y)
+	self.searchBox.TextSize = if self.touch then TOUCH_TEXT else 18
+end
+
+function BuildUI:clearSearch()
+	self.query = ""
+	self.searchBox.Text = ""
 end
 
 -- The switch for round paths is there while it is about paths.
@@ -427,6 +480,8 @@ function BuildUI:arrange()
 	end
 	local layout = BuildLayout.place(size.X, size.Y, C.currentScale, self.touch)
 	self.holder.Size = UDim2.fromOffset(layout.width, BuildLayout.HEIGHT)
+	self.boardWidth = layout.width
+	self:fitSearch()
 	self.holder.Position = UDim2.new(0, layout.left, 1, -layout.bottom)
 	self.touchControls.Position = UDim2.new(1, -16, 1, -layout.controls)
 	local over = if self.touch then layout.controls else layout.bottom + BuildLayout.HEIGHT + BuildLayout.TABS + 12
@@ -513,7 +568,7 @@ function BuildUI:makeSlot(item: Catalog.Item)
 		end
 	end)
 	btn.Parent = self.slotsFrame
-	return { button = btn, stroke = stroke, countText = count:FindFirstChild("Text"), accent = accent, group = groupOf(item) }
+	return { button = btn, stroke = stroke, countText = count:FindFirstChild("Text"), accent = accent, group = groupOf(item), item = item }
 end
 
 function BuildUI:isPlacing(itemId: string): boolean
@@ -554,15 +609,20 @@ function BuildUI:refreshSlots()
 		tab.button.Visible = kinds > 1 and (id == "All" or groups[id] == true)
 		tab.api.setStyle(if id == chosenGroup then "woodOn" else "wood")
 	end
+	local found, any = Search.matcher(self.query), false
 	for id, slot in self.slots do
 		if seen[id] then
-			slot.button.Visible = chosenGroup == "All" or slot.group == chosenGroup
+			local item = slot.item
+			slot.button.Visible = (chosenGroup == "All" or slot.group == chosenGroup) and found(item.name, item.rarity, slot.group, ItemCard.CATEGORY_NAMES[item.category])
+			any = any or slot.button.Visible
 		else
 			slot.button:Destroy()
 			self.slots[id] = nil
 		end
 	end
-	self.emptyLabel.Visible = #list == 0
+	self.hasItems = #list > 0
+	self.emptyLabel.Text = if self.hasItems then "Nothing you have fits that search." else NOTHING
+	self.emptyLabel.Visible = not any
 	if self.curves then -- not while the screen is being made
 		self:showCurves()
 		self:fitSlots()
@@ -609,7 +669,7 @@ function BuildUI:showControls()
 	end
 	self.keysShown = shown
 	for _, child in self.keysFrame:GetChildren() do
-		if child:IsA("GuiObject") and child ~= self.curves.button then
+		if child:IsA("GuiObject") and child ~= self.curves.button and child ~= self.searchBar then
 			child:Destroy()
 		end
 	end
@@ -681,14 +741,21 @@ end
 function BuildUI:setPad(on: boolean)
 	self.pad = on
 	self.aimDot.Visible = on
+	if on and self.query ~= "" then
+		self:clearSearch()
+		self:refreshSlots()
+	end
+	self:fitSearch()
 	self:showControls()
 end
 
 function BuildUI:setHelpShown(on: boolean)
 	self.helpButton.Visible = on
+	self:fitSearch()
 end
 
 function BuildUI:showAll()
+	self:clearSearch()
 	chosenGroup = "All"
 	self:refreshSlots()
 	self.slotsFrame.CanvasPosition = Vector2.zero
@@ -696,6 +763,7 @@ end
 
 function BuildUI:destroy()
 	self.closing = true
+	self.searchBox:ReleaseFocus()
 	for _, conn in self.conns do
 		conn:Disconnect()
 	end
