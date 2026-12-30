@@ -30,6 +30,7 @@ local Hips = require(Shared.Util.Hips)
 local AnimationLibrary = require(script.Parent.Parent.Chase.AnimationLibrary)
 local SoundMix = require(script.Parent.Parent.SoundMix)
 local Motion = require(script.Parent.Motion)
+local Streak = require(script.Parent.Streak)
 
 local BullRig = {}
 BullRig.__index = BullRig
@@ -207,22 +208,8 @@ function BullRig.new(pad: CFrame, tier: number): Rig
 		Rate = 60,
 	})
 	-- Low on both flanks and at the back, so that they hide neither the rider nor the face.
-	local flames: { ParticleEmitter } = {}
-	for _, at in { Vector3.new(-1.05, 2.9, 0.9), Vector3.new(1.05, 2.9, 0.9), Vector3.new(0, 3.4, 2.6) } do
-		local a = Instance.new("Attachment")
-		a.Position = at - Vector3.new(0, 2.35, 0)
-		a.Parent = carriers.BullBody
-		table.insert(flames, emitter(a, "fire_main.dds", {
-			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 110)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 128, 32)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 20)) }),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.2) }),
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) }),
-			Lifetime = NumberRange.new(0.35, 0.6),
-			Speed = NumberRange.new(2, 4),
-			SpreadAngle = Vector2.new(25, 25),
-			Rotation = NumberRange.new(0, 360),
-			LightEmission = 0.8,
-		}))
-	end
+	local low = Vector3.new(0, 2.35, 0)
+	local flames = Streak.flames(carriers.BullBody, { Vector3.new(-1.05, 2.9, 0.9) - low, Vector3.new(1.05, 2.9, 0.9) - low, Vector3.new(0, 3.4, 2.6) - low })
 	local eyes = Instance.new("PointLight")
 	eyes.Color = Color3.fromRGB(255, 40, 28)
 	eyes.Range, eyes.Brightness, eyes.Shadows = 7, 1.6, false
@@ -434,11 +421,7 @@ function BullRig.heat(self: Rig, bonus: number)
 		return
 	end
 	self.hot = bonus
-	local hot = bonus >= BullRide.HOT * BullRide.FASTER - 1e-6
-	for _, e in self.flames do
-		e.Enabled = hot
-		e.Rate = 10 + 50 * bonus
-	end
+	Streak.heat(self.flames, bonus, bonus >= BullRide.HOT * BullRide.FASTER - 1e-6)
 end
 
 function BullRig.snort(self: Rig)

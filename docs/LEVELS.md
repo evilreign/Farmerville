@@ -28,7 +28,7 @@ Check: `lune run tests/rebirth_levels/check.luau`.
 
 The two minigames have 36 tiers each, two for every zone of World 1 and 18 for World 2: one free and 35 bought with coins
 (`race` and `bull` in `src/shared/Config/Upgrades.luau`). A tier's value is the
-XP of a flawless round. An average race earns about 83% of it. The bull's hot streak ([TRAINING.md](TRAINING.md)) can bring a ride to 150%. Dusty's boots and lassos
+XP of a flawless round without a streak. An average race earns about 80% of it, and its hot streak can bring one to 108%. The bull's ([TRAINING.md](TRAINING.md)) can bring a ride to 150%. Dusty's boots and lassos
 ([UPGRADES.md](UPGRADES.md)) multiply that by up to 240,000, in ten big steps: up to 1,000 in World 1, and five more after it. The minigame tiers
 are smaller ones that come in between (19 to 36 are in [TRAINING.md](TRAINING.md)):
 
@@ -108,8 +108,8 @@ the bull gives a minute against the race of the same tier, with Auto on and the 
 
 | Right | 70% | 85% | 90% | 95% | All |
 |---|---|---|---|---|---|
-| Bull against race | 0.84 to 0.89 | 0.96 to 1.05 | 1.04 to 1.10 | 1.17 to 1.25 | 1.35 to 1.45 |
-| The same without the streak | 0.70 to 0.75 | 0.65 to 0.71 | 0.64 to 0.68 | 0.62 to 0.66 | 0.60 to 0.65 |
+| Bull against race | 0.87 to 0.92 | 0.99 to 1.07 | 1.05 to 1.12 | 1.14 to 1.20 | 1.26 to 1.35 |
+| The same without the bull's streak | 0.73 to 0.78 | 0.67 to 0.72 | 0.65 to 0.69 | 0.60 to 0.63 | 0.56 to 0.60 |
 
 `lune run tests/bull_ride/balance.luau` plays them and checks this. Its racer doesn't go after the boosts between two rows; one who gets them all earns a few percent more in the race. Run it when the rules or `value`s of either change. Before the streak a bull gave 110 to 128% of the race,
 so a rider who misses often now gets about a third less Strength XP a minute than then. The hours in this file were simulated before that and have not been worked out again.

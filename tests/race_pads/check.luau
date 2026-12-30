@@ -253,6 +253,7 @@ for _, s in SCREENS do
 	local overlay = TrainingUI.overlay("speed", false, function() end, function() end)
 	local level = LevelBar.new("speed")
 	bar.update(0.4, 0.3, 700)
+	bar.streak(128, 0.4)
 	-- In points of the glass, from the top left of the part that is free.
 	local function box(inst): Box
 		local w, h = inst.Size.X.Offset * ui, inst.Size.Y.Offset * ui
@@ -305,6 +306,19 @@ for _, s in SCREENS do
 	for what, o in { ["the race's bar"] = strip(560, 0, 124 * ui), ["TOO TALL! GO AROUND!"] = strip(600, viewport.Y * 0.3 - 24 * ui, viewport.Y * 0.3 + 24 * ui), Left = pads[1], Right = pads[2], Jump = pads[3] } do
 		need(words.x1 <= o.x0 or o.x1 <= words.x0 or words.y1 <= o.y0 or o.y1 <= words.y0, "LEVEL UP! is over " .. what)
 	end
+	-- The hot streak: on the screen, beside who is ahead and above NO XP!
+	local track = bar.root:FindFirstChild("Streak", true).Parent
+	local function inBar(inst, scale: number): Box
+		local w, h = inst.Size.X.Offset * scale, inst.Size.Y.Offset * scale
+		local left = (viewport.X / ui - 560) / 2 + 560 * inst.Position.X.Scale + inst.Position.X.Offset - inst.AnchorPoint.X * w
+		local y0 = 60 + inst.Position.Y.Offset - inst.AnchorPoint.Y * h
+		return { x0 = left * ui, y0 = y0 * ui, x1 = (left + w) * ui, y1 = (y0 + h) * ui }
+	end
+	local row, extra = track:FindFirstChild("Streak"), track:FindFirstChild("ExtraXp")
+	local counted, more = inBar(row, row:FindFirstChildOfClass("UIScale").Scale), inBar(extra, 1)
+	need(row.Flame.Visible and row.Count.Text == "128" and extra.Text == "+40% XP", "the hot streak doesn't show")
+	need(counted.x0 >= 2 and more.x1 - 20 * ui <= viewport.X, "the hot streak is off the screen")
+	need(counted.y1 <= plate.y0 and more.y1 <= plate.y0, "the hot streak is under NO XP!")
 	for i, p in pads do
 		need(p.x0 >= 5 and p.x1 <= viewport.X - 5 and p.y0 >= 0 and p.y1 <= viewport.Y, "off the screen")
 		need(p.x1 - p.x0 >= 60 and p.y1 - p.y0 >= 80, "too small")

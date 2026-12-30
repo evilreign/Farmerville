@@ -37,6 +37,7 @@ local RaceCourse = require(script.Parent.RaceCourse)
 local RaceLook = require(script.Parent.RaceLook)
 local RaceSound = require(script.Parent.RaceSound)
 local Session = require(script.Parent.Session)
+local Streak = require(script.Parent.Streak)
 local TrainingUI = require(script.Parent.TrainingUI)
 
 local RaceGame = {}
@@ -123,6 +124,9 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 	end)
 
 	local lesson = Lesson.new("race", session, link, bar.root, sound.pause)
+
+	-- At the heels, where they hide nothing of what is ahead.
+	local flames = Streak.flames(session:body(), Streak.heels(session.feet))
 
 	-- The rooster ------------------------------------------------------------
 	RaceLook.showBird(false)
@@ -310,6 +314,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			TrainingUI.pop(bar.root, theme.boost, Color3.fromRGB(255, 220, 120), 0.3, 0.5)
 		elseif kind == "perfect" then
 			TrainingUI.pop(bar.root, "PERFECT JUMP!", GOOD, 0.3, 0.5)
+		elseif kind == "close" then
+			TrainingUI.pop(bar.root, "CLOSE CALL!", GOOD, 0.3, 0.5)
 		elseif o and theme.hits[kind] then
 			knocked[o.index] = clock
 			hitLane[o.index] = sim.lanePos
@@ -417,6 +423,9 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				if sim.done then
 					runOn()
 				end
+				local bonus = sim:bonus()
+				bar.streak(sim.streak, bonus)
+				Streak.heat(flames, bonus, sim.streak >= RoosterRace.HOT)
 			end
 			if not sim.done then
 				teach()

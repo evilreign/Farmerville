@@ -33,7 +33,7 @@ Config.LINES = {
 } :: { [Kind]: Upgrades.Line }
 
 -- What a round came to. `share` is how much of the full XP it earned, 0 to 1, without the
--- extra a streak on the bull pays.
+-- extra a hot streak pays.
 export type Result = { won: boolean, share: number, ticks: number, detail: { [string]: number } }
 
 function Config.fullXp(kind: Kind, tier: number): number
