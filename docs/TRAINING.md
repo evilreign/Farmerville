@@ -24,6 +24,11 @@ same pattern or its mirror image. It counts for as much as two single bucks, for
 its part of that, so a ride pays the same and takes about as long whatever the bull does. Two presses are never less than a quarter of a
 second apart, also at full speed. How far off a press may be is then up to half the time between the two (`BullRide.room`).
 
+Each move has a clip for the bull and one for its rider (`Bull_Move_Spin`, `Ride_Move_Spin`, and `_M` for the mirror image), made by `assets/animation/bull_rig.py`,
+which reads the bucks and beats from `BullStyles.luau`: run it again after changing those. A buck lands at each `Hit` marker, and `BullRig.moveSpeed` plays
+the clip as fast as the ride goes. `Bull_Warn` is the toss of the head before a move. A move whose clip isn't uploaded plays the single bucks' clips instead,
+and so do the spins for who has motion turned off.
+
 **Tempers.** Which moves a bull has, how many in each step, the rhythm of its single bucks and its speed are in
 `src/shared/Training/BullStyles.luau`, one line for each of the 36. No two are the same. The first three have combos of two, up to the seventh three, up to the 26th four,
 and only the last ten may have five (`LONGEST`). What the bull is like shows during the countdown.
