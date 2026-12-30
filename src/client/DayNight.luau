@@ -18,9 +18,12 @@ local DayNight = {}
 
 DayNight.TAG = "NightLight" -- set by Shared/Models/DecorFx
 
--- Seconds between two steps of the sun. Each one draws all shadows again, so a phone takes far fewer:
--- the shadows jump a little then (1.5 degrees of sun by day), instead of a stutter twice a second.
-local STEP, PHONE_STEP = 1 / 30, 5
+-- Seconds between two steps of the sun. Roblox draws all shadows again at each one, and can't move
+-- the sun without them. So it only glides while you have it or the moon on your screen, in steps too
+-- small to see. The rest of the time only the shadows show that it moves, and those can wait.
+local STEP, UNSEEN_STEP = 1 / 30, 1 / 4
+local PHONE_STEP, PHONE_UNSEEN_STEP = 1 / 6, 5
+local EDGE = 0.25 -- of the screen's height: so close to the edge counts as on it, for the glow round the sun
 local LOOK_EVERY = 0.2 -- the colours change too slowly to need more
 -- A phone colours one of these at a time, and never in the frame in which the sun moves.
 local PHONE_LOOK_EVERY = 0.25
@@ -29,13 +32,14 @@ local TURNS = { "Lighting", "Atmosphere", "ColorCorrection", "Clouds" }
 local rgb = Color3.fromRGB
 type Props = { [string]: any }
 
--- Bright enough to walk, build and chase by: moonlight, not darkness.
+-- A bright, blue moonlit night: everything easy to see, on a phone in daylight too. ExposureCompensation
+-- and the two ambient colours do the most for that.
 local NIGHT: { [string]: Props } = {
 	Lighting = {
-		Brightness = 2,
-		ExposureCompensation = 0.35,
-		Ambient = rgb(66, 76, 112),
-		OutdoorAmbient = rgb(96, 112, 164),
+		Brightness = 2.6,
+		ExposureCompensation = 0.75,
+		Ambient = rgb(100, 110, 146),
+		OutdoorAmbient = rgb(138, 152, 200),
 		ColorShift_Top = rgb(150, 176, 255),
 	},
 	Atmosphere = { Density = 0.25, Color = rgb(118, 138, 188), Decay = rgb(62, 76, 124), Glare = 0, Haze = 0.7 },
@@ -64,6 +68,25 @@ local function find(name: string): Instance?
 		return terrain and terrain:FindFirstChildOfClass("Clouds")
 	end
 	return Lighting:FindFirstChild(name)
+end
+
+-- Is the sun or the moon on the screen? Behind a tree or a roof counts as well.
+local function inSight(): boolean
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return false
+	end
+	local from, screen = camera.CFrame.Position, camera.ViewportSize
+	local edge = screen.Y * EDGE
+	for _, way in { Lighting:GetSunDirection(), Lighting:GetMoonDirection() } do
+		if way.Y > -0.2 then -- not under the ground
+			local at = camera:WorldToViewportPoint(from + way * 1000)
+			if at.Z > 0 and at.X > -edge and at.X < screen.X + edge and at.Y > -edge and at.Y < screen.Y + edge then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 local SUN_SIZE, MOON_SIZE = 24, 18 -- degrees across, with the glow round them
@@ -168,7 +191,8 @@ function DayNight.start()
 		sinceStep += dt
 		sinceLook += dt
 		local phone = PhoneMode.level() > 0
-		if sinceStep >= (if phone then PHONE_STEP else STEP) then
+		-- Long enough for a step that is only taken when you see it, or for any?
+		if sinceStep >= (if phone then PHONE_UNSEEN_STEP else UNSEEN_STEP) or (sinceStep >= (if phone then PHONE_STEP else STEP) and inSight()) then
 			sinceStep = 0
 			Lighting.ClockTime = DayCycle.clock(DayCycle.now())
 			if phone then

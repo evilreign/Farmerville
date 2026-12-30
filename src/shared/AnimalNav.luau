@@ -34,7 +34,7 @@ local SKIRT = 1.5 -- a tree's leaves are in the way where they hang lower than t
 local MAX_SLOPE = 0.55 -- rise per stud an animal will walk
 local PASSABLE = { Flowers = true, Grass = true }
 
-export type Outline = { x: number, z: number, yaw: number, sx: number, sz: number }
+export type Outline = { x: number, z: number, yaw: number, sx: number, sz: number, sides: { PenWalk.Wall }? }
 export type Body = {
 	side: number, -- half its width, plus padding
 	spine: number, -- how much further its nose and tail reach
@@ -386,9 +386,12 @@ function AnimalNav.walls(outlines: { Outline }, p: Vector2): { PenWalk.Wall }
 	local walls: { PenWalk.Wall } = {}
 	for _, o in outlines do
 		if not PenWalk.inRectangle(p, o.x, o.z, o.yaw, o.sx, o.sz) then
-			for _, w in PenWalk.rectangle(o.x, o.z, o.yaw, o.sx, o.sz) do
-				table.insert(walls, w)
+			local sides = o.sides
+			if not sides then
+				sides = PenWalk.rectangle(o.x, o.z, o.yaw, o.sx, o.sz)
+				o.sides = sides
 			end
+			table.move(sides :: { PenWalk.Wall }, 1, 4, #walls + 1, walls)
 		end
 	end
 	return walls
