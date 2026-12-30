@@ -528,7 +528,7 @@ export type Pools = {
 	rarity: { string },
 	reach: { string },
 	ahead: { string }, -- from the next zone (AHEAD_CHANCE)
-	shown: { string }?, -- what they are showing off: one good, or two different ones
+	shown: { string }?, -- what they are showing off: one goods key, or two. Those can be of the same good, such as a Big and a Diamond one
 	zonesBack: { [string]: number }, -- for each good, how many zones before their newest one it is from; 0 is new
 	special: { [string]: boolean }, -- goods they have a bigger, gold or diamond one of
 	last: { [string]: boolean }, -- what the board before this one asked for
@@ -537,7 +537,9 @@ export type Pools = {
 local SPECIAL = -1
 
 -- What each order for the shown items has to ask for. Every item gets SHOWN_MIN to SHOWN_MAX
--- orders, those for both at once counted for each.
+-- orders, those for both at once counted for each. Orders don't ask for a size or finish, so with two
+-- kinds of the same good "both" is two of it, and the same orders are for the one and the other.
+-- `shown` are ids of goods.
 local function shownOrders(rng: Random, shown: { string }): { { string } }
 	local plan = {}
 	if #shown == 0 then
@@ -548,6 +550,12 @@ local function shownOrders(rng: Random, shown: { string }): { { string } }
 	if not b then
 		for _ = 1, each do
 			table.insert(plan, { a })
+		end
+		return plan
+	end
+	if a == b then
+		for _ = 1, each do
+			table.insert(plan, if rng:NextNumber() < Orders.TOGETHER_CHANCE then { a, b } else { a })
 		end
 		return plan
 	end
@@ -704,7 +712,14 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 	end
 	rng:Shuffle(sizes)
-	local plan = shownOrders(rng, pools.shown or {})
+	local shown = {}
+	for _, key in pools.shown or {} do
+		local good = Goods.parse(key)
+		if good then
+			table.insert(shown, good.id)
+		end
+	end
+	local plan = shownOrders(rng, shown)
 	-- An order for both shown items needs room for two. There are more of those than it can take.
 	for i, first in plan do
 		if sizes[i] < #first then
@@ -717,18 +732,22 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 	end
 	-- Counted from the start, so that no other order fills up with them as well (SAME_MAX).
-	for _, first in plan do
-		for _, id in first do
-			asked[id] = (asked[id] or 0) + 1
+	-- By order: one for two of the same good counts once.
+	local function count(first: { string }, by: number)
+		for j, id in first do
+			if table.find(first, id) == j then
+				asked[id] = (asked[id] or 0) + by
+			end
 		end
+	end
+	for _, first in plan do
+		count(first, 1)
 	end
 	-- The shown items take the first lines, so what goes with them is something they have.
 	local list = {}
 	for i = 1, Orders.COUNT do
 		local first = plan[i] or {}
-		for _, id in first do
-			asked[id] -= 1 -- makeOrder counts it
-		end
+		count(first, -1) -- makeOrder counts it
 		if i == Orders.COUNT and #pools.ahead > 0 and rng:NextNumber() < Orders.AHEAD_CHANCE then
 			first = { pools.ahead[rng:NextInteger(1, #pools.ahead)] }
 		end
@@ -740,10 +759,10 @@ end
 
 -- A valid copy of saved orders. Without a usable list the window is -1, which
 -- never matches the clock, so a new list gets made.
--- shown and shown2 are the goods in the two places to advertise in, never the same one.
+-- shown and shown2 are the goods keys in the two places to advertise in, never the same one.
 export type Saved = { window: number, list: { Order }, shown: string?, shown2: string? }
 
--- The goods being advertised, for Pools.shown.
+-- The goods keys being advertised, for Pools.shown.
 function Orders.shownIn(saved: { shown: string?, shown2: string? }): { string }
 	local out = {}
 	if saved.shown then
@@ -765,16 +784,13 @@ function Orders.clean(raw: any): Saved
 	if type(raw) ~= "table" then
 		return out
 	end
-	-- Older saves could hold sized keys. A shown one keeps its good; a list with
-	-- one is thrown away below.
-	local shown = Goods.parse(raw.shown)
-	if shown then
-		out.shown = shown.id
+	if Goods.parse(raw.shown) then
+		out.shown = raw.shown
 	end
-	local shown2 = Goods.parse(raw.shown2)
-	if shown2 and shown2.id ~= out.shown then
-		out.shown2 = shown2.id
+	if Goods.parse(raw.shown2) and raw.shown2 ~= out.shown then
+		out.shown2 = raw.shown2
 	end
+	-- Older saves could hold sized keys in the list, which is thrown away then.
 	if not whole(raw.window, 0) or type(raw.list) ~= "table" or #raw.list ~= Orders.COUNT then
 		return out
 	end

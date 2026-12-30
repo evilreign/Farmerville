@@ -85,7 +85,8 @@ the stall, where only they see it. It works for one refresh, then they can pick 
 **Take out** stops it before that. An advertised item is never replaced: another one only goes to a free place.
 
 From the moment they have been in World 2 there is a second place with its own **Advertise** button, for good (`slotsOf` in
-OrderService; until then it shows a lock). It takes a different item. Each of the two gets at least 3 orders, and an order for them asks for
+OrderService; until then it shows a lock). It takes a different item, or another kind of the same one, such as a
+Big and a Diamond Cow Milk. Orders never ask for a size or finish, so for those "both" means two Cow Milk in one order. Each of the two gets at least 3 orders, and an order for them asks for
 both at once 75% of the time (`TOGETHER_CHANCE`), otherwise for one of them. Checks: `lune run tests/order_variety/check.luau`
 and `lune run tests/advertise/check.luau`.
 

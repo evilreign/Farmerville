@@ -225,6 +225,32 @@ do
 		ok = ok and #orders >= 3 and #orders <= 8
 	end
 	check(ok and math.abs(both / all - 0.75) < 0.015, string.format("an order for two advertised items asks for both %.1f%% of the time", both / all * 100))
+	-- Two kinds of the same good.
+	local two, orders, right = 0, 0, true
+	for _ = 1, 10000 do
+		local list = plan(rng, { "a", "a" })
+		right = right and #list >= Orders.SHOWN_MIN and #list <= Orders.SHOWN_MAX
+		orders += #list
+		for _, order in list do
+			two += if #order == 2 then 1 else 0
+		end
+	end
+	check(right and math.abs(two / orders - 0.75) < 0.015, string.format("with two kinds of the same good, %.1f%% ask for two of it", two / orders * 100))
+	pools.shown = { pools.animals[1] .. ":Diamond", pools.animals[1] .. ":Big" }
+	local pairsOf, least, most = 0, math.huge, 0
+	for _ = 1, BOARDS do
+		local n = 0
+		for _, order in Orders.generate(rng, pools) do
+			for _, item in order.items do
+				if item.key == pools.animals[1] then
+					n += 1
+					pairsOf += if item.count >= 2 then 1 / BOARDS else 0
+				end
+			end
+		end
+		least, most = math.min(least, n), math.max(most, n)
+	end
+	check(least >= Orders.SHOWN_MIN and most <= Orders.SAME_MAX and pairsOf > 2.4, string.format("on a board: in %d to %d orders, %.1f of those for two", least, most, pairsOf))
 	check(#plan(rng, {}) == 0, "nothing advertised, nothing planned")
 end
 
