@@ -64,4 +64,26 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `donkey4.mp3` | "Esel" by videokunst13: https://freesound.org/people/videokunst13/sounds/388181/ | the donkey |
 | `donkey_breath.mp3` | "ezel gesnuif" by eliasheuninck: https://freesound.org/people/eliasheuninck/sounds/25518/ | the donkey |
 | `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
+| `emu.mp3` | "Ratites - Emu; Rumble, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/861137/ | the emu |
+| `cassowary.mp3` | "Ratites - Cassowary; Grunts" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/867853/ | the emu and ostrich (a close relative) |
+| `rhea.mp3` | "Ratites - Greater Rhea, Medium Perspective" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/861145/ | the emu and ostrich (a close relative) |
+| `ostrich.mp3` | "Ratites - Ostrich; Snort, Close Perspective" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/867550/ | the ostrich |
+| `goose_hiss1.mp3` | "Goose Hiss Short" by ChunaawChika09: https://freesound.org/people/ChunaawChika09/sounds/581157/ | the emu and ostrich hissing |
+| `goose_hiss2.mp3` | "Waterfowl - White Chinese Goose; Hiss" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844558/ | the emu and ostrich hissing |
+| `cow_france.mp3` | "Cow mooing in south of France (Limousin)" by felix.blume: https://freesound.org/people/felix.blume/sounds/163727/ | the cow and buffalo |
+| `cow_farm.mp3` | "Farm Cows" by adgrogan2: https://freesound.org/people/adgrogan2/sounds/719976/ | the cow |
+| `cow_texas.mp3` | "COW_MOO" by calebmills99: https://freesound.org/people/calebmills99/sounds/867553/ | the cow |
+| `cows_herd.mp3` | "Felix Blume - Cows Mooing 1 min, first 26 s" by qubodup: https://freesound.org/people/qubodup/sounds/181955/ | the cow and buffalo |
+| `cow_calf.mp3` | "Cow and calf, 13 s from 15 s" by felix.blume: https://freesound.org/people/felix.blume/sounds/391026/ | the cow and buffalo |
+| `calf.mp3` | "Bovines - Cattle; Calf Bawling, Single" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/860984/ | the cow |
+| `horse_whinny1.mp3` | "G38-15-Perfect Horse Whinny" by craigsmith: https://freesound.org/people/craigsmith/sounds/437110/ | the horse |
+| `horse_whinny2.mp3` | "Renill de cavall / Horse Neigh" by Salsero_classic: https://freesound.org/people/Salsero_classic/sounds/826753/ | the horse |
+| `horse_whinny3.mp3` | "Horse" by poodaddy69: https://freesound.org/people/poodaddy69/sounds/521246/ | the horse |
+| `horse_whinny4.mp3` | "horse's whinny" by Kubuzz: https://freesound.org/people/Kubuzz/sounds/347036/ | the horse |
+| `horse_squeal.mp3` | "S01-06_Excited horse whinny; strange squealing" by craigsmith: https://freesound.org/people/craigsmith/sounds/675419/ | the horse |
+| `horse_snort1.mp3` | "horse snort" by bruno.auzet: https://freesound.org/people/bruno.auzet/sounds/538697/ | the horse |
+| `horse_snort2.mp3` | "G38-16-Four Horse Snorts" by craigsmith: https://freesound.org/people/craigsmith/sounds/437111/ | the horse |
+| `buffalo_water.mp3` | "Bovines - Water Buffalo" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ | the buffalo |
+| `buffalo_milking.mp3` | "romanian_buffalo_milking, 3 s from 6 s" by jtol: https://freesound.org/people/jtol/sounds/488952/ | the buffalo |
+| `bull_bellow.mp3` | "Bovines - Cattle; Loud Bellow from Hereford Bull" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/827111/ | the buffalo |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |

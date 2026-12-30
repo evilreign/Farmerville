@@ -35,4 +35,9 @@ return {
 	Pig = 0, -- assets/audio/animal_pig.ogg: all of the pig's sounds in one file (Config/AnimalVoices.luau)
 	Llama = 0, -- assets/audio/animal_llama.ogg: all of the llama's sounds in one file (Config/AnimalVoices.luau)
 	Donkey = 0, -- assets/audio/animal_donkey.ogg: all of the donkey's sounds in one file (Config/AnimalVoices.luau)
+	Emu = 0, -- assets/audio/animal_emu.ogg: all of the emu's sounds in one file (Config/AnimalVoices.luau)
+	Cow = 0, -- assets/audio/animal_cow.ogg: all of the cow's sounds in one file (Config/AnimalVoices.luau)
+	Horse = 0, -- assets/audio/animal_horse.ogg: all of the horse's sounds in one file (Config/AnimalVoices.luau)
+	Ostrich = 0, -- assets/audio/animal_ostrich.ogg: all of the ostrich's sounds in one file (Config/AnimalVoices.luau)
+	Buffalo = 0, -- assets/audio/animal_buffalo.ogg: all of the buffalo's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }
