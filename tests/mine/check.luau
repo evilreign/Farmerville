@@ -637,6 +637,7 @@ end }
 env.task.delay = function(_, f)
 	table.insert(delayed, f)
 end
+env.task.spawn = function() end -- PlaceTravel tells the other servers that this one is open
 local Travel = load(node("src/server/Services/TravelService"))
 local Mine = load(node("src/server/Services/MineService"))
 env.typeof = env0

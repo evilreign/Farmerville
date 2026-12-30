@@ -114,7 +114,7 @@ PlayerData.AUTOSAVE_SECONDS = 120
 PlayerData.LOAD_RETRIES = 4
 PlayerData.HANDOVER_SECONDS = 30 -- longer than FINAL_WAITS together
 PlayerData.CLOSE_SECONDS = 28 -- Roblox gives a closing server 30
-local HANDOVER_RETRY = 2 -- seconds between two looks
+local HANDOVER_RETRY = 1 -- seconds between two looks
 -- How soon after loading a save of version 81 that server's last one can still come in, and
 -- when to look for it.
 local OLDER_SECONDS = 20

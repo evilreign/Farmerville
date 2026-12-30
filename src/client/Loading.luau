@@ -32,6 +32,8 @@ local STEADY = 0.3 -- seconds the ground has to be there without a pause
 local TRAVEL_LIMIT, JOIN_LIMIT = 6, 10 -- longest wait once the player is there, for a slow phone
 local CAVE_LIMIT = 12 -- the same in World 2: its rock is all round the player, and without it they see the sky
 local DRAW = 1 -- seconds from when that rock is there until it is drawn
+-- From another place Roblox's own part of the trip was long enough already.
+local ARRIVE_LIMIT, ARRIVE_PICTURES = 5, 2 -- longest wait for the land, and then for the looks of what is near
 local NEAR = 250 -- studs round the player whose models are waited for
 local AT_ONCE, BATCH = 4, 12 -- how many batches of models load together, and how many in each
 local PAUSE_SIGN = 0.5 -- seconds of a pause before the sign about it shows
@@ -131,18 +133,22 @@ local function loadModels(parts: { MeshPart }, stop: number)
 end
 
 -- Waits until the player stands on loaded ground and what is near has its looks, but never
--- longer than `limit` seconds.
-local function settle(limit: number)
+-- longer than `limit` seconds. `pictures`: the longest for those looks alone. The rest comes in
+-- while they play.
+local function settle(limit: number, pictures: number?)
 	local stop = os.clock() + limit
 	local start = rootOf()
 	local inCave = start ~= nil and Cave.contains(start.Position)
+	local drawn = 0
 	if inCave then
-		stop += CAVE_LIMIT - TRAVEL_LIMIT
+		if not pictures then
+			stop += CAVE_LIMIT - TRAVEL_LIMIT
+		end
 		waitFor(stop - os.clock(), function()
 			local root = rootOf()
 			return root == nil or not Cave.contains(root.Position) or rockRound(root.Position)
 		end)
-		task.wait(DRAW)
+		drawn = os.clock() + DRAW -- the models load meanwhile
 	end
 	local since: number? = nil
 	waitFor(stop - os.clock(), function()
@@ -154,15 +160,19 @@ local function settle(limit: number)
 		since = since or os.clock()
 		return os.clock() - (since :: number) >= STEADY
 	end)
+	if pictures then
+		stop = os.clock() + pictures
+	end
 	local seen = {}
 	-- Twice: more may have come in during the first.
 	for _ = 1, 2 do
 		local root = rootOf()
 		if not root or os.clock() >= stop then
-			return
+			break
 		end
 		loadModels(modelsNear(root.Position, seen), stop)
 	end
+	task.wait(math.max(0, drawn - os.clock()))
 end
 
 function Loading.travel(text: string, to: Vector3?, go: () -> any, worldId: number?): any
@@ -209,6 +219,7 @@ end
 
 local function join()
 	local release = LoadingScreen.joining or LoadingScreen.hold("Welcome to Farmerville!", 0)
+	local began = os.clock()
 	waitFor(20, function()
 		return State.received and rootOf() ~= nil
 	end)
@@ -220,8 +231,15 @@ local function join()
 			return root ~= nil and (root.Position - plot.cframe.Position).Magnitude < 250
 		end)
 	end
-	settle(JOIN_LIMIT)
+	local ready = os.clock()
+	if Loading.fromOtherPlace() then
+		settle(ARRIVE_LIMIT, ARRIVE_PICTURES)
+	else
+		settle(JOIN_LIMIT)
+	end
 	release()
+	-- For finding out where the time goes, in the console (F9).
+	print(string.format("[Loading] game files %.1fs, farm data %.1fs, land and pictures %.1fs", workspace.DistributedGameTime - (os.clock() - began), ready - began, os.clock() - ready))
 end
 
 -- Someone who dies in World 1 comes back on their farm, thousands of studs away.

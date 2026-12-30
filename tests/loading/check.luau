@@ -113,7 +113,9 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 				beat = nil
 			end }
 		end } },
-		TeleportService = { GetLocalPlayerTeleportData = function() end, SetTeleportGui = function() end },
+		TeleportService = { GetLocalPlayerTeleportData = function()
+			return w.trip
+		end, SetTeleportGui = function() end },
 		GuiService = { SetGameplayPausedNotificationEnabled = function(_, on)
 			w.robloxSign = on
 		end },
@@ -162,7 +164,9 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 			game = { GetService = function(_, name)
 				return services[name]
 			end },
+			print = function() end,
 			workspace = {
+				DistributedGameTime = 0,
 				Raycast = function(_, from, way)
 					if way.Y > 0 and way.X < 0 and w.noWall then
 						return nil -- the rock on one side of the cave isn't there yet
@@ -221,6 +225,28 @@ local function joined()
 	return w
 end
 
+do -- from a world in another place: a slow phone, where neither the rock nor the models come in
+	local w = world()
+	w.trip, w.noWall, w.downloads = { trip = {} }, true, 100
+	w.state.received, w.loadedX[10000] = true, true
+	w.root.Position = Vector3.new(10000, 5, 0)
+	w.screen.joining = w.screen.hold("Traveling", 0)
+	w.loading.start(w.player)
+	pass(4)
+	check("another place: covered while its rock may still come", w.shown())
+	pass(4)
+	check("another place: open after 8 seconds at most", not w.shown())
+	w = world()
+	w.trip, w.state.received = { trip = {} }, true
+	w.loadedX[10000] = true
+	w.root.Position = Vector3.new(10000, 5, 0)
+	w.screen.joining = w.screen.hold("Traveling", 0)
+	w.loading.start(w.player)
+	pass(0.8)
+	check("another place: covered until the rock is drawn", w.shown())
+	pass(0.7)
+	check("another place: and then open at once", not w.shown())
+end
 do -- joining
 	local w = world()
 	w.plot = { cframe = { Position = Vector3.new(5000, 0, 0) } }

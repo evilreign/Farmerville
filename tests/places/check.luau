@@ -233,6 +233,13 @@ memory["1_" .. farm.job] = w1.job
 ok = travel(farm, cat, 1)
 wait(10)
 check("full server: another one", ok == true and other.last ~= nil and other.last.UserId == 3)
+local eli = farm.join(4)
+wait(5)
+seasoned(farm, eli)
+memory["1_" .. farm.job] = "closed long ago"
+local asked = #farm.calls
+travel(farm, eli, 1)
+check("a server that has closed isn't asked for", #farm.calls == asked + 1 and farm.calls[#farm.calls].options.ServerInstanceId == nil and other.last.UserId == 4)
 store.fails = function()
 	return "before"
 end

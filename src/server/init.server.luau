@@ -12,6 +12,17 @@ local Net = require(Services.Net)
 
 Net.createRemotes()
 
+-- First of all: whoever joins gets what is left after this.
+do
+	local t0 = os.clock()
+	local ok, gone = pcall(require(script.StudioLeftovers).clear)
+	if ok then
+		print(string.format("[Farmerville] %d instances for Studio only taken out in %.2fs", gone, os.clock() - t0))
+	else
+		warn("[Farmerville] what is for Studio only stays in: " .. tostring(gone))
+	end
+end
+
 -- A restart sends everyone past an empty server on their way to a new one.
 local RestartService = require(Services.RestartService)
 if RestartService.isStopover() then
