@@ -475,7 +475,7 @@ strands of parts.
 `assets/Saddles/FarmPack_Saddles1.glb` to `3` hold a saddle for each of the 91 animals that can be ridden, one mesh each
 (`Saddle_Horse`, ...) with one shared texture. Import all three like the other packs and run `sortAssets()`: they go to
 `ReplicatedStorage.Assets.Saddles`. Made by `assets/blender/saddles.py`, which also writes
-`src/shared/Config/SaddleShapes.luau`; the two belong together.
+`src/shared/Config/SaddleShapes.luau` and `SaddleSeats.luau`; they belong together.
 
 ## The inventory's leather
 

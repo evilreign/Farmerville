@@ -32,7 +32,7 @@ for name, shape in Shapes do
 	for _, bone in shape.bones do
 		all += bone[2]
 	end
-	if not Seats[name] or math.abs(all - 1) > 0.01 or shape.seat < -0.25 * shape.size.X or shape.seat > 0.45 * shape.size.X or #shape.tops ~= 25 then
+	if not Seats[name] or math.abs(all - 1) > 0.01 or shape.seat < -0.25 * shape.size.X or shape.seat > 0.45 * shape.size.X or #shape.tops ~= (if name == "Yeti" then 0 else 25) or shape.least <= 0 then
 		odd = `{name}: seat {shape.seat}, bones {all}`
 	end
 end
@@ -60,7 +60,33 @@ for i = 1, Riding.guests(hippo) do
 	end
 end
 check("passengers sit on it too, and behind it on the back", wrong == nil, wrong)
+print("-- not on top of a back")
+for name, over in { Stegosaurus = 3, Spinosaurus = 4 } do
+	local tower = Animals.build(name, 1)
+	local up, bare = Riding.seat(tower), Seats[name]
+	check(`{name}: on stilts, over the plates`, up.height > bare.height + over and up.saddle == 0 and up.lift > 0 and up.slope == 0, up.height)
+	local wide = Riding.guests(tower)
+	local last = if wide > 0 then Riding.guestSeat(tower, wide) else nil
+	check("  passengers on it as well", wide >= 1 and last.height > bare.height + over and math.abs(last.saddle) < 0.01, wide)
+end
+local yeti = Riding.seat(Animals.build("Yeti", 1))
+check("a yeti: hung on its back, lower and behind", yeti.height < Seats.Yeti.height - 0.5 and yeti.z > Seats.Yeti.z + 1 and yeti.saddle == 0 and yeti.lift == 0, yeti.height)
 Saddles.template = real
+check("  not imported: as before", Riding.seat(Animals.build("Yeti", 1)).height == Seats.Yeti.height)
+
+print("-- too small for a saddle")
+local function carries(variant: string, size: number): boolean
+	return Riding.canCarry(Animals.build(variant, size))
+end
+check("a horse, a goat and a pig at their usual size carry a player", carries("Horse_Bay", 1) and carries("Goat_White", 1) and carries("Pig_Pink", 1))
+check("a small turkey or chicken doesn't, a big one does", not carries("Turkey", 1) and not carries("Chicken_White", 1) and carries("Turkey", 2) and carries("Chicken_White", 2))
+local never = nil
+for name, shape in Shapes do
+	if shape.least > 2 then
+		never = `{name}: {shape.least}`
+	end
+end
+check("none needs more than twice its usual size for it", never == nil, never)
 
 print("-- the picture")
 local placed: { [string]: any } = {}

@@ -593,7 +593,8 @@ off* button (X, B on a gamepad) puts them down beside it. In a pen on their own 
 anywhere else it follows on the leash. Riding gives no XP or coins, and training and chases ask to get off first.
 
 - Who can be ridden: every animal whose back is at least `MIN_SEAT` (2 studs) high at its real size
-  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden). So a big chicken can, a small one can't. Snakes
+  (`src/shared/Riding.luau`; 0 lets everything with a seat be ridden) and whose saddle is long enough for a player there
+  (`least` in `SaddleShapes.luau`, from `LEAST` in `saddles.py`). So a big chicken can, a small one can't. Snakes
   have no seat.
 - Speed: the player's own running speed times 1.1 to 1.5, the most for the fastest animals.
 - How it moves (`RideService`): the player's own Humanoid, held up by `HipHeight` at the height of the back, with the
@@ -629,7 +630,8 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
 - Saddles: every rideable kind has its own mesh, made to lie on its back and grow with it (`assets/blender/saddles.py`, laid on
   what `saddle_fit.py` measures of the skin in every gait). Every client shows it on each ridden animal it sees and puts it
   where the bones under it are, every frame (`src/client/Tack.luau`). `seat` in `SaddleShapes.luau` is how much higher the rider
-  sits for it. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
+  sits for it. The spinosaurus and the stegosaurus carry a seat on stilts over their plates (`TOWERS` in `saddles.py`), the
+  yeti's hangs on its back (`hang` in `saddle_fit.py`): `SaddleSeats.luau` has where people sit on those. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
   AnimalSeats, run `saddles.py` again and import its pack.
 - Reins: a loop where the lasso's noose lies (`Lasso.neckOf`) and a line from either side of it to the rider's hands,
   drawn from the rope of the leather lasso (`RopeMesh`).

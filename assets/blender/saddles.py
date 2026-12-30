@@ -11,6 +11,7 @@ and horn in front and a cantle behind, a flap down either side, and a girth roun
 
 Writes
   assets/Saddles/FarmPack_Saddles1.glb to 3   packs (rules as in upgrade_shops.py): one mesh each, Saddle_<Variant>__Body
+  src/shared/Config/SaddleSeats.luau     where people sit on the few that aren't on top of a back
   src/shared/Config/SaddleShapes.luau    where each one goes (client Tack.luau) and how high it is under the rider
 """
 import argparse
@@ -30,7 +31,9 @@ import saddle_fit as F  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 TEXTURE = os.path.join(ROOT, "assets", "textures", "Saddles.png")
 SHAPES = os.path.join(ROOT, "src", "shared", "Config", "SaddleShapes.luau")
+SEATS = os.path.join(ROOT, "src", "shared", "Config", "SaddleSeats.luau")
 SIZE = 1024
+LEAST = 1.2  # studs: a saddle any shorter is too small for a player
 UNDER = 0.03  # how deep the edges go into the skin, in k
 
 # ---------------------------------------------------------------------------
@@ -43,7 +46,8 @@ CELLS = {
     "strap": (0.375, 0.5, 0.5, 1.0),
     "suede": (0.5, 0.5, 0.75, 0.75),
     "edge": (0.75, 0.5, 1.0, 0.75),
-    "metal": (0.5, 0.75, 0.75, 1.0),
+    "metal": (0.5, 0.75, 0.625, 1.0),
+    "wood": (0.625, 0.75, 0.75, 1.0),
     "dark": (0.75, 0.75, 1.0, 1.0),
 }
 LEATHER, DARK, CREAM = (150, 84, 44), (92, 50, 30), (240, 222, 184)
@@ -136,6 +140,10 @@ def paint():
     t, at, (w, h) = cell("metal", (226, 182, 84), 0.02)
     a = np.asarray(t, np.float32) * (1.12 - .35 * np.linspace(0, 1, h))[:, None, None]
     im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), at)
+    t, at, (w, h) = cell("wood", (166, 112, 66))
+    a = np.asarray(t, np.float32)
+    lines = np.sin(np.arange(w) * .55 + 2 * np.sin(np.arange(h) * .02)[:, None]) * .07 + np.sin(np.arange(w) * 1.7)[None] * .04
+    im.paste(Image.fromarray(np.clip(a * (1 + lines[..., None]), 0, 255).astype(np.uint8)), at)
     os.makedirs(os.path.dirname(TEXTURE), exist_ok=True)
     im.save(TEXTURE, optimize=True)
 
@@ -188,6 +196,12 @@ def bump(x, at, wide):
     return np.exp(-((x - at) / wide) ** 2)
 
 
+# Over plates or a sail: a seat on stilts. The middle along the animal, how high its floor is, half its length and width.
+TOWERS = {"Stegosaurus": (0.1, 10.1, 2.15, 1.55), "Spinosaurus": (-0.9, 11.25, 2.15, 1.6)}
+HANG_FITS = [0.5, 0.8, 1.2, 1.6]  # the sizes up to which legs go round the shelf
+HANG_SEAT = {"Yeti": (7.35, 2.15)}
+
+
 class Saddle:
     def __init__(self, name):
         self.fit = f = F.Fit(name)
@@ -195,14 +209,31 @@ class Saddle:
         self.long = (f.back - f.front) / 2
         self.mid = (f.back + f.front) / 2
         self.half = f.half
+        self.anchor = f.anchor
         self.k = 0.5 * (self.long + f.half)  # what its thickness goes by
         self.mesh = Mesh()
+        self.rider = None  # height and z where its rider sits, when that isn't on top of its back
+        self.shelf = 0.9 if "hang" in f.more else 0  # out from a steep back, to sit on
         self.level()
+        if name in TOWERS:
+            self.tower(*TOWERS[name])
+            return
         self.blanket()
         self.leather()
         for side in (1, -1):
             self.flap(side)
         self.girth()
+        if self.shelf:
+            self.stand_up()
+
+    def stand_up(self):
+        """From the leaning axes back to the animal's own."""
+        back = np.linalg.inv(self.fit.lean)
+        put = lambda p: tuple(back[:3, :3] @ np.array(p) + back[:3, 3])  # noqa: E731
+        self.mesh.v = [put(p) for p in self.mesh.v]
+        self.anchor = np.array(put(self.fit.anchor))
+        self.rider = HANG_SEAT[self.name]
+        self.horn = (0, 0, 0)  # the reins go over its shoulders, nowhere near one
 
     def level(self):
         """The back slopes under some of them. The seat makes up for part of it, thicker on the low side."""
@@ -226,7 +257,7 @@ class Saddle:
         # its edge, down into the skin
         ring = [(0, j) for j in range(cols)] + [(i, cols - 1) for i in range(1, rows)] + [(rows - 1, j) for j in range(cols - 2, -1, -1)] + [(i, 0) for i in range(rows - 2, -1, -1)]
         top = np.array([P[i] for i in ring])
-        low = np.array([skin[i] - n[i] * (UNDER * self.k if sink is None else sink) for i in ring])
+        low = np.array([skin[i] - n[i] * (UNDER * self.k + self.fit.deep if sink is None else sink) for i in ring])
         self.mesh.grid(np.stack([top, low]), edge, U=np.repeat(np.linspace(0, 1, len(ring))[None], 2, 0), V=np.array([[0.1] * len(ring), [0.9] * len(ring)]), flip=True)
 
     def blanket(self):
@@ -240,6 +271,9 @@ class Saddle:
         h = 0.095 + 0.055 * side * bump(b, 0.05, 0.6)
         h = h + 0.24 * bump(b, -0.8, 0.2) * np.exp(-(abs(a) / 0.42) ** 3)  # pommel
         h = h + 0.30 * bump(b, 0.86, 0.23) * np.exp(-(abs(a) / 0.7) ** 4)  # cantle
+        if self.shelf:  # the cantle is what they sit on
+            h = 0.1 + 0.16 * bump(b, -0.8, 0.2) * np.exp(-(abs(a) / 0.42) ** 3) + self.shelf / k * (0.5 + 0.5 * np.tanh((b - 0.34) / 0.13)) * np.exp(-(abs(a) / 0.8) ** 6)
+            return h * k
         lift = self.slope * b * 0.84 * self.long  # the skin's rise there
         level = np.clip(-0.55 * lift + 0.55 * abs(self.slope) * 0.84 * self.long * 0.6, 0, None) * side
         return h * k + level * np.exp(-(abs(b) / 0.95) ** 8)
@@ -283,6 +317,71 @@ class Saddle:
             p = self.fit.skin(s, z) + n * (float(self.seat_height(np.array(0.6), np.array(b))) - 0.012 * k)
             self.lathe(p, n, [(0.075, 0), (0.07, 0.03), (0.03, 0.045), (0, 0.045)], "metal", 8)
 
+    def beam(self, a, b, wide, cell="wood", up=(0, 1.0, 0)):
+        """A square post from a to b."""
+        a, b = np.array(a, float), np.array(b, float)
+        w = (b - a) / np.linalg.norm(b - a)
+        u = np.cross(up if abs(np.dot(up, w)) < 0.9 else (0, 0, 1.0), w)
+        u /= np.linalg.norm(u)
+        v = np.cross(w, u)
+        c = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        for i in range(4):
+            (p, q), (r, s) = c[i], c[(i + 1) % 4]
+            self.mesh.grid(np.array([[e + wide / 2 * (p * u + q * v), e + wide / 2 * (r * u + s * v)] for e in (a, b)]), cell, flip=True)
+        for e, flip in ((a, True), (b, False)):
+            P = [e + wide / 2 * (p * u + q * v) for p, q in c]
+            self.mesh.grid(np.array([[P[0], P[1]], [P[3], P[2]]]), cell, flip=flip)
+
+    def box(self, lo, hi, cell):
+        (x0, y0, z0), (x1, y1, z1) = lo, hi
+        c = lambda x, y, z: (x, y, z)  # noqa: E731
+        for P in ([[c(x0, y1, z0), c(x1, y1, z0)], [c(x0, y1, z1), c(x1, y1, z1)]], [[c(x0, y0, z1), c(x1, y0, z1)], [c(x0, y0, z0), c(x1, y0, z0)]],
+                  [[c(x0, y1, z1), c(x1, y1, z1)], [c(x0, y0, z1), c(x1, y0, z1)]], [[c(x1, y1, z0), c(x0, y1, z0)], [c(x1, y0, z0), c(x0, y0, z0)]],
+                  [[c(x1, y1, z1), c(x1, y1, z0)], [c(x1, y0, z1), c(x1, y0, z0)]], [[c(x0, y1, z0), c(x0, y1, z1)], [c(x0, y0, z0), c(x0, y0, z1)]]):
+            self.mesh.grid(np.array(P, float), cell, flip=True)
+
+    def tower(self, mid, floor, long, wide):
+        """Blankets on its flanks, stilts on them past the plates, and a railed seat on top."""
+        f, half, k = self.fit, self.fit.half, self.k
+        s0, s1 = 0.95 * half, 1.75 * half
+        for side in (1, -1):
+            lo, hi = (s0, s1) if side > 0 else (-s1, -s0)
+            self.sheet("blanket", lo, hi, mid - long * 1.05, mid + long * 1.05, lambda a, b: 0.12 * np.ones_like(a), 13, 7, 0.08, edge="suede")
+            feet = []
+            for z in (mid - 0.8 * long, mid + 0.8 * long):
+                foot = f.skin(side * 1.3 * half, z) + f.normal(side * 1.3 * half, z) * 0.2
+                top = np.array([side * (wide - 0.12), floor, z])
+                self.beam(foot, top, 0.24)
+                n = f.normal(side * 1.3 * half, z)
+                self.lathe(foot - n * 0.16, n, [(0.42 / k, 0), (0.42 / k, 0.1 / k), (0.2 / k, 0.22 / k), (0, 0.22 / k)], "edge")
+                feet.append((foot, top))
+            (fa, ta), (fb, tb) = feet  # a cross between them
+            self.beam(fa + 0.12 * (ta - fa), fb + 0.72 * (tb - fb), 0.13)
+            self.beam(fb + 0.12 * (tb - fb), fa + 0.72 * (ta - fa), 0.13)
+            self.beam(fa + 0.75 * (ta - fa), fb + 0.75 * (tb - fb), 0.16)
+        for z in (mid - 0.8 * long, mid + 0.8 * long):
+            self.beam((-wide, floor - 0.1, z), (wide, floor - 0.1, z), 0.2)
+        for i in range(6):  # planks
+            a, b = (mid - long + 2 * long * (i + e) / 6 for e in (0.03, 0.97))
+            self.box((-wide, floor, a), (wide, floor + 0.14, b), "wood")
+        top = floor + 0.14
+        self.box((-0.8 * wide, top, mid - 0.86 * long), (0.8 * wide, top + 0.16, mid + 0.86 * long), "suede")
+        rail = top + 0.95
+        for x in (-wide + 0.08, wide - 0.08):
+            for z in (mid - long + 0.1, mid, mid + long - 0.1):
+                self.beam((x, top, z), (x, rail, z), 0.16)
+            self.beam((x, rail, mid - long), (x, rail, mid + long), 0.17, "strap")
+            self.beam((x, top + 0.5, mid - long + 0.1), (x, top + 0.5, mid + long - 0.1), 0.09)
+        self.box((-wide, top + 0.45, mid + long - 0.2), (wide, top + 1.25, mid + long - 0.02), "seat")  # to lean against
+        self.flap_end = s1
+        for z in (mid - 0.62 * long, mid + 0.62 * long):
+            self.zg = z
+            self.girth()
+        self.horn = (mid - long, 0.3, top + 0.1)
+        self.rider = (top + 0.16, mid - 1.3)
+        self.last = mid + 1.35
+        self.deck = (mid - 0.86 * long, mid + 0.86 * long)
+
     def girth(self):
         """Under the belly, from flap to flap."""
         f, k = self.fit, self.k
@@ -309,7 +408,7 @@ class Saddle:
         V = np.repeat((far / far[-1])[None], 3, 0)
         self.mesh.grid(top, "strap", U=np.repeat(np.array([[0], [.5], [1]]), n, 1), V=V, flip=True)
         for row, flip in ((0, False), (2, True)):
-            self.mesh.grid(np.stack([top[row], ring[row] - out[row] * UNDER * k]), "dark", flip=flip)
+            self.mesh.grid(np.stack([top[row], ring[row] - out[row] * (UNDER * k + f.deep)]), "dark", flip=flip)
         # a buckle on either side, just under the flap
         for j, side in ((3, 1), (n - 4, -1)):
             p, o = top[1, j], out[1, j]
@@ -360,15 +459,57 @@ def line(sd):
     vec = lambda p: "Vector3.new(%s)" % ", ".join(num(v) for v in p)  # noqa: E731
     first, n = fit.front, 24
     step = (fit.back - fit.front) / n
-    tops = sd.tops([min(max(first + i * step, fit.front + 1e-6), fit.back - 1e-6) for i in range(n + 1)], over=False)
-    return "\t%s = { size = %s, middle = %s, anchor = %s, seat = %s, bones = { %s }, horn = { %s }, from = %s, step = %.4f, tops = { %s } }," % (
-        sd.name, vec(hi - lo), vec((hi + lo) / 2), vec(fit.anchor), num(sd.tops([fit.z])[0]),
+    seat, least = 0.0, LEAST / (fit.back - fit.front)
+    if sd.name in TOWERS:
+        first, step = sd.deck[0], (sd.deck[1] - sd.deck[0]) / n
+        tops, least = [sd.rider[0]] * (n + 1), 0.7
+    elif sd.shelf:
+        tops, least = [], 0.7  # too steep to be a height for every z
+    else:
+        tops = sd.tops([min(max(first + i * step, fit.front + 1e-6), fit.back - 1e-6) for i in range(n + 1)], over=False)
+        seat = sd.tops([fit.z])[0]
+    return "\t%s = { size = %s, middle = %s, anchor = %s, seat = %s, least = %.2f, bones = { %s }, horn = { %s }, from = %s, step = %.4f, tops = { %s } }," % (
+        sd.name, vec(hi - lo), vec((hi + lo) / 2), vec(sd.anchor), num(seat), least,
         ", ".join('{ "%s", %.3f }' % b for b in fit.bones), ", ".join(num(v) for v in sd.horn), num(first), step, ", ".join(num(t) for t in tops))
+
+
+def seat_line(sd):
+    """Where people sit that aren't on its back but on a tower or hung behind it. As measure/seat.py, but they go along
+    with the saddle, not the skin."""
+    a = F.S.Animal(sd.name)
+    high, z = sd.rider
+    last = getattr(sd, "last", z + 0.03)
+    places = [z + (last - z) * i / 3 for i in range(4)]
+    back = np.linalg.inv(a.to)
+    own = [w for _, w in sd.fit.bones]
+    gaits = [{} for _ in places]
+    for c in F.S.GAITS:
+        frames, _ = F.S.clip(a.species, c)
+        moves = [F.blend([a.to @ f[b] @ back for b, _ in sd.fit.bones], own, sd.anchor) for f in frames[:-1]]
+        for i, at in enumerate(places):
+            p = np.array([0, high, at])
+            went = np.array([m[:3, :3] @ p + m[:3, 3] - p for m in moves])
+            tilt = [(math.degrees(math.atan2(m[2, 1], m[2, 2])), math.degrees(math.atan2(m[1, 0], m[0, 0]))) for m in moves]
+            beat = [w[0] for w in gaits[0][c][0]] if i else [None] * 6
+            one = F.S.wave(went[:, 1], beat[0])
+            two = F.S.wave(went[:, 1], beat[1], one[1])
+            rest = [F.S.wave(np.array(v), b) for v, b in zip((went[:, 0], went[:, 2], [t[0] for t in tilt], [t[1] for t in tilt]), beat[2:])]
+            gaits[i][c] = [(w[1], w[0], w[2]) for w in (one, two, *rest)], high + float(went[:, 1].mean()), 0
+    fits = HANG_FITS if sd.shelf else [0.1] * 4
+    rows = [F.S.row(at, min(w[1] for w in g.values()), g, fits, sd.fit.half if i == 0 else None) for i, (at, g) in enumerate(zip(places, gaits))]
+    tops = [high] * 9
+    first = z - 3
+    if sd.shelf:  # the back goes up in front of them: so do legs that go ahead
+        P = np.array(sd.mesh.v)
+        spine = P[(abs(P[:, 0]) < 0.12)]
+        tops = [max(high, float(spine[abs(spine[:, 2] - q) < 0.25][:, 1].max()) if (abs(spine[:, 2] - q) < 0.25).any() else 9.0) for q in np.linspace(first, last, 9)]
+    return "\t%s = { %s, behind = {\n%s\n\t}, back = { from = %.3f, step = %.4f, tops = { %s } } }," % (
+        sd.name, rows[0], "\n".join("\t\t{ %s }," % r for r in rows[1:]), first, (last - first) / 8, ", ".join("%.3f" % t for t in tops))
 
 
 def export():
     import small_assets as SA
-    lines = []
+    lines, seats = [], []
     per = math.ceil(len(F.NAMES) / PACKS)
     os.makedirs(os.path.dirname(pack_path(0)), exist_ok=True)
     for i in range(PACKS):
@@ -377,6 +518,8 @@ def export():
         for name in F.NAMES[i * per:(i + 1) * per]:
             sd = Saddle(name)
             lines.append(line(sd))
+            if sd.rider:
+                seats.append(seat_line(sd))
             o = sd.mesh.object("Saddle_%s__Body" % name)
             xs, zs = [v.co.x for v in o.data.vertices], [v.co.z for v in o.data.vertices]
             for v in o.data.vertices:
@@ -401,13 +544,15 @@ def export():
 --   bones          what it moves with, and how much of each
 --   anchor         the point of its back that goes where those bones take it
 --   seat           how much higher its rider sits than on the bare back
+--   least          the smallest size its saddle fits a player at
 --   horn           where along the animal, how far round it, and the height of its top
---   from, step, tops   how high it is along the spine, at every `step` from `from` (its front) on
+--   from, step, tops   none on a steep back. How high it is along the spine, at every `step` from `from` (its front) on
 export type Shape = {
 	size: Vector3,
 	middle: Vector3,
 	anchor: Vector3,
 	seat: number,
+	least: number,
 	bones: { { any } },
 	horn: { number },
 	from: number,
@@ -420,6 +565,21 @@ local shapes: { [string]: Shape } = {
 }
 
 return shapes
+""")
+
+
+    with open(SEATS, "w", encoding="utf-8") as fh:
+        fh.write("""--!strict
+-- Written by assets/blender/saddles.py. Don't edit by hand.
+-- Where people sit on an animal whose saddle isn't on top of its back: on stilts over its plates, or hung on
+-- a steep back. In place of AnimalSeats, and in the same form, once that saddle is imported.
+local AnimalSeats = require(script.Parent.AnimalSeats)
+
+local seats: { [string]: AnimalSeats.Seat } = {
+""" + "\n".join(seats) + """
+}
+
+return seats
 """)
 
 
@@ -519,7 +679,7 @@ def neck_of(a, bones):
 
 def reins(sd, move, bones, hands, scale):
     """As client Tack.luau: the loop round the neck and the two lines, as points at size 1."""
-    centre, n, up, ra, rb = neck_of(sd.fit.a, bones)
+    centre, n, up, ra, rb = neck_of(F.S.Animal(sd.name), bones)
     ra, rb = ra + 0.04 / scale, rb + 0.04 / scale
     v = np.cross(n, up)
     loop = [centre + up * math.cos(t) * ra + v * math.sin(t) * rb for t in np.linspace(0, 2 * math.pi, 33)]
@@ -541,7 +701,7 @@ def reins(sd, move, bones, hands, scale):
         for t in np.linspace(0, 1, 15):
             p = at + (hand - at) * t - np.array([0, long * 0.05 * 4 * t * (1 - t), 0])
             q = move[:3, :3].T @ (p - move[:3, 3])
-            if 0 < t < 1 and zs[0] <= q[2] <= zs[-1]:
+            if 0 < t < 1 and not sd.rider and zs[0] <= q[2] <= zs[-1]:
                 top = np.interp(q[2], zs, tops) - 0.5 * q[0] ** 2 / half + 0.08 / scale
                 if abs(q[2] - sd.horn[0]) < sd.horn[1] and q[1] < sd.horn[2]:
                     q[0] = s * max(s * q[0], sd.horn[1])
@@ -577,7 +737,7 @@ def preview(names, out, rider, view, gait=None, res=(760, 620), samples=20, scal
     for name in names:
         keep = set(bpy.data.objects)
         sd = Saddle(name)
-        a, fit = sd.fit.a, sd.fit
+        a, fit = F.S.Animal(name), sd.fit
         P, move, bones = a.rest, np.eye(4), {n: np.eye(4) for n in a.joint}
         if gait:
             frames, _ = F.S.clip(a.species, gait[0])
@@ -585,28 +745,32 @@ def preview(names, out, rider, view, gait=None, res=(760, 620), samples=20, scal
             P = a.posed(f)
             back = np.linalg.inv(a.to)
             bones = {b: a.to @ m @ back for b, m in f.items()}
-            move = F.blend([bones[b] for b, _ in fit.bones], [w for _, w in fit.bones], fit.anchor)
+            move = F.blend([bones[b] for b, _ in fit.bones], [w for _, w in fit.bones], sd.anchor)
         if not strip:
             animal_object(a, P)
         rest_of = copy.copy(sd)
         rest_of.mesh = copy.copy(sd.mesh)
         sd.mesh.v = [tuple(move[:3, :3] @ np.array(p) + move[:3, 3]) for p in sd.mesh.v]
         o = sd.mesh.object("Saddle_%s__Body" % name)
-        size = max(scale, 2 / sd.fit.top)
+        size = max(scale, 2 / sd.fit.top, LEAST / (fit.back - fit.front) if not sd.rider else 0)
         if rider:
             thick = sd.tops([fit.z])[0]
             fits = [a.fits(legs, fit.z, fit.top) for legs in F.S.mount.LEGS]
             legs = next((l for l, x in zip(F.S.mount.LEGS, fits) if x >= size * 0.95), "Wide" if size <= max(fits) * 1.1 else "Front")
-            seat = move[:3, :3] @ np.array([0, fit.top + thick, fit.z]) + move[:3, 3]
+            spot = [0, fit.top + thick, fit.z]
+            if sd.rider:
+                spot = [0, *sd.rider]
+                legs = "Front" if name in TOWERS else "Round"
+            seat = move[:3, :3] @ np.array(spot) + move[:3, 3]
             hands = rider_objects(seat[1] + (0.3 / size if legs == "Front" else 0), seat[2], size, legs)
             loop, lines = reins(rest_of, move, bones, hands, size)
             for points in (loop, *lines):
                 rope_object(points, 0.1 / size)
         k = max(sd.long, sd.half)
-        at = np.array([0, fit.top - 0.35 * sd.half + (0.5 if rider else 0), sd.mid])
+        at = np.array([0, fit.top - 0.35 * sd.half + (0.5 if rider else 0) + (2 if name in TOWERS else 0), sd.mid])
         way = {"side": (1, .25, 0.05), "three": (.8, .55, -.6), "back": (.6, .55, .8), "front": (0.05, .3, -1), "top": (.02, 1, .02)}[view]
         way = np.array(way) / np.linalg.norm(way)
-        far = (7.4 if not rider else 9.5) * k + (3 if rider else 0)
+        far = (7.4 if not rider else 9.5) * k * (1.7 if name in TOWERS else 1) + (3 if rider else 0)
         c = at + way * far
         path = "/tmp/tile_%s_%s%s.png" % (name, "%.3f_" % gait[1] if gait else "", view + ("_rider" if rider else ""))
         SA.render(path, (-c[0], c[2], c[1]), (-at[0], at[2], at[1]), 50)

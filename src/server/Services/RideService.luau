@@ -139,7 +139,7 @@ function RideService.refusal(player: Player, animal: Model): string?
 	if not seat then
 		return name .. " has no back to sit on."
 	elseif not Riding.canCarry(animal) then
-		return name .. " is too small to carry you."
+		return name .. " is too small for a saddle."
 	end
 	local character, _, root = bodyOf(player)
 	if not character or not root or player:GetAttribute(TrainingConfig.BUSY_ATTRIBUTE) == true then

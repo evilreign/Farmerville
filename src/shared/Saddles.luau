@@ -5,9 +5,12 @@
 --
 --   Saddles.shape(variant) -> SaddleShapes.Shape?   at size 1; nil: none for this animal
 --   Saddles.template(variant) -> MeshPart?          nil: not imported
+--   Saddles.seats(variant) -> Seat?                 where people sit in one that isn't on top of a back
 --   Saddles.top(shape, z) -> number?                how high it is there, at size 1
 
 local Assets = require(script.Parent.Util.Assets)
+local AnimalSeats = require(script.Parent.Config.AnimalSeats)
+local SaddleSeats = require(script.Parent.Config.SaddleSeats)
 local SaddleShapes = require(script.Parent.Config.SaddleShapes)
 
 local Saddles = {}
@@ -29,8 +32,17 @@ function Saddles.template(variant: string): MeshPart?
 	return if found then found:FindFirstChildWhichIsA("MeshPart", true) else nil
 end
 
--- How high it is along the spine, z from the middle of the animal. nil: in front of it or behind it.
+-- On stilts over the plates of a stegosaurus, or hung on the back of a yeti. nil: as AnimalSeats has it.
+function Saddles.seats(variant: string): AnimalSeats.Seat?
+	local seats = SaddleSeats[nameOf(variant)]
+	return if seats and Saddles.template(variant) then seats else nil
+end
+
+-- How high it is along the spine, z from the middle of the animal. nil: in front of it or behind it, or on a steep back.
 function Saddles.top(shape: SaddleShapes.Shape, z: number): number?
+	if #shape.tops == 0 then
+		return nil -- hung on a steep back
+	end
 	local at = (z - shape.from) / shape.step + 1
 	if at < 1 or at > #shape.tops then
 		return nil

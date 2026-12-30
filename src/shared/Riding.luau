@@ -5,7 +5,7 @@
 --   Riding.seat(model) -> Seat?          at the animal's real size; nil: nothing to sit on
 --   Riding.guests(model) -> number       how many can sit behind its rider
 --   Riding.guestSeat(model, n) -> Seat?  the n-th place behind the rider, from 1 on
---   Riding.canCarry(model) -> boolean    big enough for a player
+--   Riding.canCarry(model) -> boolean    big enough for a saddle that fits a player
 --   Riding.speedFactor(model) -> number  times the rider's own running speed
 --   Riding.gateReach(model) -> number    studs along the ground from the middle of the animal to a gate its rider can open
 --   Riding.pose(seat) -> clip, clip?, number   how the rider's legs go: the second clip takes that share
@@ -23,7 +23,8 @@ local Riding = {}
 
 -- Studs from the ground to the top of its back. Lower, and the rider's feet drag along the
 -- ground; 0 makes every animal with a seat rideable. What counts is its real height, so a
--- big one of a small species can be ridden too.
+-- big one of a small species can be ridden too. Its saddle has to fit a player as well: `least`
+-- in SaddleShapes.
 Riding.MIN_SEAT = 2
 
 -- The rider's own speed counts for every animal, so training it is never wasted: a slow one
@@ -100,7 +101,7 @@ end
 
 local function measured(model: Model): AnimalSeats.Seat?
 	local variant = variantOf(model)
-	return AnimalSeats[variant] or AnimalSeats[Animals.speciesOf(variant)]
+	return Saddles.seats(variant) or AnimalSeats[variant] or AnimalSeats[Animals.speciesOf(variant)]
 end
 
 -- How high its back is at rest, at z.
@@ -264,8 +265,8 @@ function Riding.pose(seat: Seat): (string, string?, number)
 end
 
 function Riding.canCarry(model: Model): boolean
-	local seat = Riding.seat(model)
-	return seat ~= nil and seat.height >= Riding.MIN_SEAT
+	local seat, shape = Riding.seat(model), Saddles.shape(variantOf(model))
+	return seat ~= nil and seat.height >= Riding.MIN_SEAT and (shape == nil or seat.scale >= shape.least)
 end
 
 function Riding.speedFactor(model: Model): number

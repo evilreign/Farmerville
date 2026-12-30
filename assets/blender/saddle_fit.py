@@ -26,12 +26,15 @@ ANGLES = np.linspace(-math.pi, math.pi, RAYS)
 STATIONS = 17
 
 # What is out of the ordinary. long, wide: times the usual; back, front: at most so many studs from the rider; bones: hangs on only these
+# hang: hung on a steep back: how high, how far back, and how many degrees the back leans there
+# cover: thick enough to hide spikes that stick out this far, times half its width
 SHAPE = {
-    "Stegosaurus": {"long": 0.5}, "Kentrosaurus": {"long": 0.55},  # between two pairs of plates
+    "Kentrosaurus": {"long": 0.55},  # between two pairs of spikes
+    "Ankylosaurus": {"wide": 0.8, "cover": 0.13},
     "Frog": {"long": 0.8, "back": 0.45, "wide": 0.85}, "TreeFrog": {"long": 0.8, "back": 0.5, "wide": 0.85},
     "Turkey": {"back": 0.32, "front": 0.75, "bones": ("Hips", "Spine")}, "Lemur": {"long": 0.85}, "Rabbit": {"long": 0.85},
-    "Chicken": {"back": 0.36, "wide": 0.85}, "Duck": {"back": 0.42, "wide": 0.85}, "Toucan": {"wide": 0.7}, "Pteranodon": {"long": 0.7},
-    "Yeti": {"long": 0.72, "wide": 0.8}, "Pulmonoscorpius": {"wide": 0.75}, "Sloth": {"wide": 0.8}, "Iguana": {"wide": 0.8},
+    "Chicken": {"back": 0.36, "wide": 0.85}, "Duck": {"back": 0.42, "wide": 0.85}, "Toucan": {"wide": 0.7}, "Pteranodon": {"long": 0.75},
+    "Yeti": {"long": 0.5, "wide": 0.62, "hang": (7.75, 1.4, 62)}, "Pulmonoscorpius": {"wide": 0.75}, "Sloth": {"wide": 0.8}, "Iguana": {"wide": 0.8},
 }
 
 
@@ -135,10 +138,19 @@ class Fit:
     def __init__(self, name):
         a = self.a = S.Animal(name)
         self.name = name
-        self.z, self.top = a.seat()
-        self.half = a.half_width(self.z, self.top)
         more = SHAPE.get(name, SHAPE.get(a.species, {}))
         self.more = more
+        self.z, self.top = a.seat()
+        self.lean = np.eye(4)  # from the animal's axes to those everything here is in: its back is level in them
+        if "hang" in more:
+            y, z, degrees = more["hang"]
+            c, n = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+            turn, at = np.array([[1, 0, 0], [0, c, n], [0, -n, c]]), np.array([0, y, z])
+            self.lean[:3, :3], self.lean[:3, 3] = turn, at - turn @ at
+            a.to = self.lean @ a.to
+            a.rest = a.trunk = a.game(a.m["P"])
+            self.z, self.top = z, a.height(a.rest, z)
+        self.half = a.half_width(self.z, self.top)
         self.wide = self.half * more.get("wide", 1)  # what its width goes by
         self.bones = bones_under(a, self.z, self.top, more.get("bones", BODY))
         self.anchor = np.array([0, self.top, self.z])
@@ -148,7 +160,8 @@ class Fit:
     def extent(self):
         """How long it may be: as far as the back goes on without rising into a neck or a plate, or falling away."""
         a, half = self.a, self.half
-        self.long = (0.8 * half + 0.36) * self.more.get("long", 1)
+        # On a small one a rider only gets when it has grown: then its saddle needs less of its back.
+        self.long = (0.8 * half + 0.36 / max(1, 2 / self.top)) * self.more.get("long", 1)
         room = 0.3 * half
         def reach(way, most):
             d, good = 0.0, 0.0
@@ -185,7 +198,10 @@ class Fit:
             return np.array([slice_radii(T[:, 0], T[:, 1], T[:, 2], z, self.cy) for z in self.zs])
         base = radii(a.rest, trunk)
         bare = fill(np.where(np.isnan(base), radii(a.rest, I), base))
-        rest = opened(bare)
+        cover = self.more.get("cover", 0) * self.half
+        hide = lambda r: smooth(np.maximum(opened(r) + cover, np.minimum(r, opened(r) + 1.6 * cover)), 2, 2) if cover else opened(r)  # noqa: E731
+        rest = hide(bare)
+        self.deep = cover
         self.rest = rest
         to, back = a.to, np.linalg.inv(a.to)
         seen = []
@@ -200,7 +216,7 @@ class Fit:
             warnings.simplefilter("ignore")
             out = np.nanpercentile(np.array(seen), 97, axis=0)
         most = np.where(np.isnan(out), bare, out)
-        out = opened(most)
+        out = hide(most)
         self.pushed = float(np.max((out - rest)[:, 24:49]))
         r = np.clip(out, rest, rest + SWELL * self.half)
         r = np.maximum(smooth(r, 2, 2), smooth(rest, 1, 1))
