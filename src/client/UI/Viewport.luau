@@ -10,13 +10,20 @@
 --           for a close-up; the model stands at the origin, facing -Z. nil: all of it
 --   Viewport.setGroupActive(group, on)  only active groups spin
 --   The camera orbits the model (cheap) instead of moving its parts.
+--
+-- Unless graphics quality is high, Roblox doesn't smooth the edges in a ViewportFrame, so what turns
+-- there looks jagged. On a computer the ones that turn are therefore drawn four times, each a fraction
+-- of a pixel off, and mixed (smooth) (four times the work, so phones, whose
+-- pixels are small, and "Lower graphics" do without). Copies that play a clip start it together.
 local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent.Theme)
 local DecorClips = require(script.Parent.Parent.DecorClips)
+local PhoneMode = require(script.Parent.Parent.PhoneMode)
 
 local Viewport = {}
 
+type Layer = { vp: ViewportFrame, camera: Camera, offset: Vector2, copy: Instance, track: AnimationTrack? }
 type Entry = {
 	vp: ViewportFrame,
 	camera: Camera,
@@ -36,6 +43,10 @@ type Entry = {
 	scrollerChecked: boolean,
 	clip: string?,
 	aim: ((model: Model) -> (Vector3?, number))?,
+	original: Instance?, -- what to copy for the layers; before its clip, if it plays one
+	shown: Instance?,
+	track: AnimationTrack?,
+	layers: { Layer }?,
 }
 
 local entries: { Entry } = {}
@@ -45,12 +56,105 @@ local loopStarted = false
 
 local FOV = 28
 
+-- The picture and the layers over it: how far each is off, in pixels, and how see-through it is, so
+-- that all four count the same.
+local FIRST = Vector2.new(-0.125, -0.375)
+local LAYERS = {
+	{ offset = Vector2.new(0.375, -0.125), mix = 1 / 2 },
+	{ offset = Vector2.new(-0.375, 0.125), mix = 2 / 3 },
+	{ offset = Vector2.new(0.125, 0.375), mix = 3 / 4 },
+}
+local SMALLER = 1.5 -- pixels that the lowest one is less high, or its hard edge would show
+local SCREEN_SCALE = 1.25 -- pixels in one of Roblox's: 1 to 1.5 on most computers, and it doesn't tell
+
 local function placeCamera(entry: Entry)
 	local yaw = math.rad(entry.yaw)
 	local pitch = math.rad(entry.pitch)
 	-- Front of models faces -Z, so the default view comes from -Z, slightly right.
 	local dir = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
-	entry.camera.CFrame = CFrame.lookAt(entry.center + dir * entry.distance, entry.center)
+	local at = CFrame.lookAt(entry.center + dir * entry.distance, entry.center)
+	local layers = entry.layers
+	if not layers then
+		entry.camera.CFrame = at
+		return
+	end
+	local pixels = math.max(entry.vp.AbsoluteSize.Y * SCREEN_SCALE, 1)
+	local pixel = 2 * entry.distance * math.tan(math.rad(FOV / 2)) / pixels -- in studs
+	entry.camera.CFrame = at * CFrame.new(FIRST.X * pixel, FIRST.Y * pixel, entry.distance * SMALLER / pixels)
+	for _, layer in layers do
+		layer.camera.CFrame = at * CFrame.new(layer.offset.X * pixel, layer.offset.Y * pixel, 0)
+	end
+end
+
+local function rough(entry: Entry)
+	local layers = entry.layers
+	if layers then
+		entry.layers = nil
+		for _, layer in layers do
+			layer.vp:Destroy()
+		end
+		placeCamera(entry)
+	end
+end
+
+local function playIn(world: Instance, clip: string?): AnimationTrack?
+	local model = world:FindFirstChildOfClass("Model")
+	return if model then DecorClips.play(model, clip) else nil
+end
+
+local function inStep(entry: Entry)
+	local track = entry.track
+	if not (track and entry.layers) then
+		return
+	end
+	for _, layer in entry.layers do
+		local other = layer.track
+		if other and other.Length > 0 and math.abs(other.TimePosition - track.TimePosition) > 0.005 then
+			other.TimePosition = track.TimePosition
+		end
+	end
+end
+
+local function smooth(entry: Entry)
+	local layers: { Layer } = {}
+	for i, how in LAYERS do
+		local vp = Instance.new("ViewportFrame")
+		vp.Name = "Smooth"
+		vp.BackgroundTransparency = 1
+		vp.BorderSizePixel = 0
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.ZIndex = i
+		vp.Ambient = entry.vp.Ambient
+		vp.LightColor = entry.vp.LightColor
+		vp.LightDirection = entry.vp.LightDirection
+		vp.ImageTransparency = how.mix
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = FOV
+		camera.Focus = entry.camera.Focus
+		camera.Parent = vp
+		vp.CurrentCamera = camera
+		local copy = (entry.original :: Instance):Clone()
+		copy.Parent = vp
+		table.insert(layers, { vp = vp, camera = camera, offset = how.offset, copy = copy })
+	end
+	if entry.track then
+		-- From the start again, all four at once, so that what the clip's markers do is in step too.
+		(entry.shown :: Instance):Destroy()
+		local first = (entry.original :: Instance):Clone()
+		first.Parent = entry.vp
+		entry.shown = first
+	end
+	entry.layers = layers
+	placeCamera(entry)
+	for _, layer in layers do
+		layer.vp.Parent = entry.vp -- goes, hides and grows with it
+	end
+	if entry.track then
+		entry.track = playIn(entry.shown :: Instance, entry.clip)
+		for _, layer in layers do
+			layer.track = playIn(layer.copy, entry.clip)
+		end
+	end
 end
 
 local function frameModel(entry: Entry, model: Model)
@@ -99,11 +203,14 @@ local function present(entry: Entry, model: Model)
 	end
 	if model:FindFirstChildOfClass("AnimationController") then
 		local world = Instance.new("WorldModel") -- joints only work in one
-		world.Parent = entry.vp
 		model.Parent = world
-		DecorClips.play(model, entry.clip)
+		local original = world:Clone()
+		world.Parent = entry.vp
+		entry.track = DecorClips.play(model, entry.clip)
+		entry.original, entry.shown = original, world
 	else
 		model.Parent = entry.vp
+		entry.original, entry.shown = model, model
 	end
 	frameModel(entry, model)
 	entry.ready = true
@@ -161,11 +268,26 @@ local function step(dt: number)
 		end
 	end
 	-- spin visible previews in active groups
+	local fine = PhoneMode.level() == 0
 	for i = #entries, 1, -1 do
 		local entry = entries[i]
 		if not entry.vp.Parent then
 			table.remove(entries, i)
-		elseif entry.spin and entry.ready and activeGroups[entry.group] and onScreen(entry) then
+		elseif entry.spin and entry.ready and activeGroups[entry.group] then
+			if not onScreen(entry) then
+				rough(entry) -- only what you see has copies
+				continue
+			end
+			-- A see-through picture (the index's dark shapes) can't be mixed.
+			if not fine or entry.vp.ImageTransparency > 0 then
+				rough(entry)
+			elseif not entry.layers and entry.original and os.clock() < budgetEnd then
+				smooth(entry)
+			end
+			for _, layer in entry.layers or {} do
+				layer.vp.ImageColor3 = entry.vp.ImageColor3
+			end
+			inStep(entry)
 			if entry.sway then
 				entry.swing = (entry.swing + entry.speed * 2 * dt) % 360
 				entry.yaw = entry.front + math.sin(math.rad(entry.swing)) * entry.sway
@@ -224,6 +346,10 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 		scrollerChecked = false,
 		clip = o.clip,
 		aim = o.aim,
+		original = nil,
+		shown = nil,
+		track = nil,
+		layers = nil,
 	}
 	table.insert(entries, entry)
 	table.insert(buildQueue, { entry = entry, build = build })

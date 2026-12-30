@@ -672,6 +672,9 @@ change a name, a description or which animal gives what. The growing time is `gr
   [cost unpredictable amounts](https://devforum.roblox.com/t/moving-parts-in-viewportframes-causes-expensive-fast-cluster-invalidation/4677196),
   and Roblox [draws those frames less often](https://devforum.roblox.com/t/viewportframes-lower-frame-rate-at-any-graphical-setting/1890028)
   when a place is busy. The words, the ring and the paper are still UI.
+- Unless graphics quality is high, Roblox doesn't smooth edges in a `ViewportFrame`. A bigger frame, a
+  `CanvasGroup` or `RenderFidelity` make no difference (tried in Studio, December 30, 2026). So
+  `UI/Viewport.luau` draws the pictures that turn four times, a fraction of a pixel apart, and mixes them.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
