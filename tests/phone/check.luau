@@ -5,7 +5,8 @@
 -- 2. The ground is looked up far less than once a frame, and the height is right.
 -- 3. An animal out of view is moved, but only now and then.
 -- 4. Far plants go and come back, a slow phone goes down to level 3 and no further,
---    one at 30 frames a second to level 2, and a computer changes nothing.
+--    one at 30 frames a second to level 2, and a computer changes nothing. Only the closest
+--    animals throw a shadow, and all of them again when nothing limits it any more.
 -- 5. Animals close by blink now and then, not together, without disturbing the clip
 --    they are playing. One far off or behind the camera doesn't.
 local fs = require("@lune/fs")
@@ -156,7 +157,7 @@ local function world(touch: boolean)
 		},
 		warn = print,
 	}
-	return { heartbeat = heartbeat, preRender = preRender, added = added, tagged = tagged, plants = plantList, workspace = ws, lighting = lighting, camera = camera }
+	return { heartbeat = heartbeat, preRender = preRender, added = added, removed = removed, tagged = tagged, plants = plantList, workspace = ws, lighting = lighting, camera = camera }
 end
 
 local grounds = 0
@@ -373,6 +374,70 @@ do
 	check("a phone goes back to its own level", mode.level() == 1, mode.level())
 	mode, w, near, far = phone(15, false)
 	check("a computer changes nothing", mode.level() == 0 and w.lighting.PrioritizeLightingQuality and far.LocalTransparencyModifier == 0 and far.CastShadow)
+end
+
+do
+	local w = world(true)
+	w.camera.CFrame = CFrame.new(0, 10, 0)
+	local function beast(x)
+		local m = cow(Vector3.new(x, 0, 0))
+		m.mesh.CastShadow = true
+		m.DescendantAdded = signal()
+		return m
+	end
+	local beasts = {}
+	for i = 1, 10 do
+		beasts[i] = beast(i * 5)
+		table.insert(w.tagged, beasts[i])
+	end
+	local function shaded(): string
+		local out = ""
+		for _, m in beasts do
+			out ..= if m.mesh.CastShadow then "1" else "0"
+		end
+		return out
+	end
+	local PhoneMode = module("src/client/PhoneMode.luau")
+	PhoneMode.start(function()
+		return false
+	end)
+	frames(w, 1, 1 / 60)
+	check("a phone: the six closest animals throw a shadow", shaded() == "1111110000", shaded())
+	w.camera.CFrame = CFrame.new(55, 10, 0)
+	frames(w, 1, 1 / 60)
+	check("others when you walk over", shaded() == "0000111111", shaded())
+	local new = beast(55)
+	w.added:Fire(new)
+	frames(w, 1, 1 / 60)
+	check("a new one takes its turn, and still only six do", new.mesh.CastShadow and shaded() == "0000011111", shaded())
+	local late = { CastShadow = true, IsA = function()
+		return true
+	end }
+	beasts[1].DescendantAdded:Fire(late)
+	check("a part that comes in later follows its animal", not late.CastShadow)
+	w.removed:Fire(beasts[1])
+	check("one that leaves is as it came", beasts[1].mesh.CastShadow and late.CastShadow)
+	PhoneMode.setLow(true)
+	frames(w, 1, 1 / 60)
+	check("lower graphics: none", shaded() == "1000000000" and not new.mesh.CastShadow, shaded())
+	PhoneMode.setLow(false)
+	frames(w, 1, 1 / 60)
+	check("and off again: the closest six are back", shaded() == "1000011111" and new.mesh.CastShadow, shaded())
+end
+do
+	local w = world(false)
+	local m = cow(Vector3.new(0, 0, 0))
+	m.mesh.CastShadow, m.DescendantAdded = true, signal()
+	table.insert(w.tagged, m)
+	local PhoneMode = module("src/client/PhoneMode.luau")
+	PhoneMode.start(function()
+		return false
+	end)
+	PhoneMode.setLow(true)
+	frames(w, 1, 1 / 60)
+	local off = not m.mesh.CastShadow
+	PhoneMode.setLow(false)
+	check("a computer: gone with lower graphics, back without", off and m.mesh.CastShadow)
 end
 
 -- 5
