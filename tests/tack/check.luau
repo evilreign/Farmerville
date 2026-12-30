@@ -51,15 +51,44 @@ end
 local seat, big = Riding.seat(horse), Riding.seat(Animals.build("Horse_Bay", 3))
 check("imported: on top of it", math.abs(seat.saddle - Shapes.Horse.seat) < 1e-6, seat.saddle)
 check("  three times as big, three times as high", math.abs(big.saddle - 3 * seat.saddle) < 1e-6, big.saddle)
-local wrong = nil
-for i = 1, Riding.guests(hippo) do
-	local guest = Riding.guestSeat(hippo, i)
-	local top = Saddles.top(Shapes.Hippo, guest.z / guest.scale)
-	if guest.saddle < 0 or (top and guest.saddle <= 0) or (not top and guest.z / guest.scale > Shapes.Hippo.from + Shapes.Hippo.step * 24 + 0.1 and guest.saddle ~= 0) then
-		wrong = `{i}: {guest.saddle} at {guest.z / guest.scale}, it ends at {Shapes.Hippo.from + Shapes.Hippo.step * 24}`
+local wrong, most = nil, 0
+for name in Seats do
+	for _, scale in { 1, 1.75, 3.5, 5.5, 8 } do
+		local model = Animals.build(name, scale)
+		local n = Riding.guests(model)
+		local before = Riding.seat(model)
+		most = math.max(most, n)
+		for i = 1, n do
+			local guest = Riding.guestSeat(model, i)
+			local at = guest.z / guest.scale
+			if not Saddles.top(Saddles.shape(name), at + 0.39 / guest.scale) or guest.z - before.z < 1.59 or guest.saddle < -0.7 * guest.half or guest.height + guest.saddle < 1 then
+				wrong = `{name} {scale}x place {i}: {guest.saddle} over {guest.height}`
+			end
+			before = guest
+		end
 	end
 end
-check("passengers sit on it too, and behind it on the back", wrong == nil, wrong)
+check("every passenger sits on the saddle, whatever the animal and its size", wrong == nil, wrong)
+local function room(variant: string, scale: number): number
+	return Riding.guests(Animals.build(variant, scale))
+end
+check("room for one behind the rider on a horse, a cow and a rhino", room("Horse_Bay", 1) == 1 and room("Cow_Holstein", 1) == 1 and room("Rhino", 1) >= 1, room("Horse_Bay", 1))
+check("  and for more on a big one", room("Horse_Bay", 3.5) >= 2 and most == 7, room("Horse_Bay", 3.5))
+local rows = server.run("src/shared/Config/SaddleSeats")
+local bent = nil
+for name, one in rows do
+	for gait, bob in Seats[name].bob do
+		for i, wave in one.bob[gait].waves do
+			for _, place in one.behind do
+				if place.bob[gait].waves[i][1] ~= wave[1] then
+					bent = `{name} {gait}`
+				end
+			end
+		end
+	end
+end
+check("driver and passengers move at one beat", bent == nil, bent)
+
 print("-- not on top of a back")
 for name, over in { Stegosaurus = 3, Spinosaurus = 4 } do
 	local tower = Animals.build(name, 1)

@@ -631,7 +631,9 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   what `saddle_fit.py` measures of the skin in every gait). Every client shows it on each ridden animal it sees and puts it
   where the bones under it are, every frame (`src/client/Tack.luau`). `seat` in `SaddleShapes.luau` is how much higher the rider
   sits for it. The spinosaurus and the stegosaurus carry a seat on stilts over their plates (`TOWERS` in `saddles.py`), the
-  yeti's hangs on its back (`hang` in `saddle_fit.py`): `SaddleSeats.luau` has where people sit on those. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
+  yeti's hangs on its back (`hang` in `saddle_fit.py`). Where a back is long and stiff enough (`FLEX`) the saddle has a padded
+  part behind the driver, and passengers only sit where there is saddle under them (`Saddles.last`). `SaddleSeats.luau` has
+  where people sit on all of those. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
   AnimalSeats, run `saddles.py` again and import its pack.
 - Reins: a loop where the lasso's noose lies (`Lasso.neckOf`) and a line from either side of it to the rider's hands,
   drawn from the rope of the leather lasso (`RopeMesh`).

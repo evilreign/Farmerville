@@ -25,11 +25,14 @@ RAYS = 73  # round the body, from one side of its belly up over the back to the 
 ANGLES = np.linspace(-math.pi, math.pi, RAYS)
 STATIONS = 17
 
-# What is out of the ordinary. long, wide: times the usual; back, front: at most so many studs from the rider; bones: hangs on only these
+FLEX = 0.2  # of half its width: where its back bends further than this from a stiff saddle, there is none for passengers
+
+# What is out of the ordinary. bench: False for no room for passengers. long, wide: times the usual; back, front: at most so many studs from the rider; bones: hangs on only these
 # hang: hung on a steep back: how high, how far back, and how many degrees the back leans there
 # cover: thick enough to hide spikes that stick out this far, times half its width
 SHAPE = {
-    "Kentrosaurus": {"long": 0.55},  # between two pairs of spikes
+    "Stegosaurus": {"bench": False}, "Spinosaurus": {"bench": False},  # on their towers
+    "Kentrosaurus": {"long": 0.55, "bench": False},  # between two pairs of spikes
     "Ankylosaurus": {"wide": 0.8, "cover": 0.13},
     "Frog": {"long": 0.8, "back": 0.45, "wide": 0.85}, "TreeFrog": {"long": 0.8, "back": 0.5, "wide": 0.85},
     "Turkey": {"back": 0.32, "front": 0.75, "bones": ("Hips", "Spine")}, "Lemur": {"long": 0.85}, "Rabbit": {"long": 0.85},
@@ -155,6 +158,8 @@ class Fit:
         self.bones = bones_under(a, self.z, self.top, more.get("bones", BODY))
         self.anchor = np.array([0, self.top, self.z])
         self.extent()
+        self.poses = self.seen_from()
+        self.end = self.bench()  # of the part for passengers, or `back`
         self.envelope()
 
     def extent(self):
@@ -175,6 +180,33 @@ class Fit:
         self.front = self.z - min(max(reach(-1, self.long), least), self.more.get("front", 99))
         self.back = self.z + min(max(reach(1, self.long), least), self.more.get("back", 99))
 
+    def seen_from(self):
+        """Its skin in every gait, as the saddle sees it."""
+        a = self.a
+        to, back, out = a.to, np.linalg.inv(a.to), []
+        for c in S.GAITS:
+            frames, _ = S.clip(a.species, S.STILL.get(a.species, c) if c == "Idle" else c)
+            for i in np.unique(np.linspace(0, len(frames) - 2, FRAMES).astype(int)):
+                f = frames[i]
+                move = blend([to @ f[b] @ back for b, _ in self.bones], [w for _, w in self.bones], self.anchor)
+                out.append((a.posed(f) - move[:3, 3]) @ move[:3, :3])
+        return out
+
+    def bench(self):
+        """How far back passengers can sit: as far as its back is one (seat.py), and stays put under a stiff saddle."""
+        a = self.a
+        if "hang" in self.more or not self.more.get("bench", True):
+            return self.back
+        q, far = self.back, a.rear(self.z) + 0.3
+        while q + 0.1 <= far:
+            # In the middle and beside it: a crest or a mane that slides past doesn't count.
+            level = lambda P: np.array([h if h is not None else np.nan for h in (a.top(P, x * self.half, q + 0.1) for x in (-0.3, 0, 0.3))])  # noqa: E731
+            rest = level(a.rest)
+            if np.isnan(rest).all() or max(np.nanmedian(abs(level(P) - rest)) for P in self.poses[::2]) > FLEX * self.half:
+                break
+            q += 0.1
+        return q if q - self.back > 0.25 * (self.back - self.front) else self.back
+
     def envelope(self):
         a, m = self.a, self.a.m
         bone = np.array(m["jn"])[m["J"][np.arange(len(m["J"])), m["W"].argmax(1)]].astype(str)
@@ -187,7 +219,9 @@ class Fit:
         trunk = I[~limb[I].any(1)]
         whole = I[~(far | (limb & ~np.char.startswith(bone, "Leg") & ~np.char.startswith(bone, "Wing")))[I].any(1)]
         pad = 0.12 * (self.back - self.front)
-        self.zs = np.linspace(self.front - pad, self.back + pad, STATIONS)
+        self.zs = self.front - pad + (self.back - self.front + 2 * pad) / (STATIONS - 1) * np.arange(STATIONS)
+        if self.end > self.back:
+            self.zs = np.arange(self.zs[0], self.end + pad + self.zs[1] - self.zs[0], self.zs[1] - self.zs[0])
         tops = np.array([a.height(a.rest, z) for z in self.zs])
         tops = np.where(np.isnan(tops), self.top, tops)
         self.cy = float(np.median(tops)) - 1.0 * self.half  # one line through the middle of its body
@@ -203,15 +237,7 @@ class Fit:
         rest = hide(bare)
         self.deep = cover
         self.rest = rest
-        to, back = a.to, np.linalg.inv(a.to)
-        seen = []
-        for c in S.GAITS:
-            frames, _ = S.clip(a.species, S.STILL.get(a.species, c) if c == "Idle" else c)
-            for i in np.unique(np.linspace(0, len(frames) - 2, FRAMES).astype(int)):
-                f = frames[i]
-                move = blend([to @ f[b] @ back for b, _ in self.bones], [w for _, w in self.bones], self.anchor)
-                P = (a.posed(f) - move[:3, 3]) @ move[:3, :3]
-                seen.append(radii(P, whole))
+        seen = [radii(P, whole) for P in self.poses]
         with np.errstate(all="ignore"), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             out = np.nanpercentile(np.array(seen), 97, axis=0)
@@ -228,7 +254,7 @@ class Fit:
         k = RAYS // 2
         p = self.points(self.r)[:, k:]
         step = np.linalg.norm(np.diff(p[:, :, :2], axis=1), axis=2)
-        self.arc = np.concatenate([np.zeros((STATIONS, 1)), np.cumsum(step, 1)], 1)
+        self.arc = np.concatenate([np.zeros((len(self.zs), 1)), np.cumsum(step, 1)], 1)
 
     def points(self, r):
         x = r * np.sin(ANGLES)
@@ -238,7 +264,7 @@ class Fit:
     def skin(self, s, z):
         """Points on the underside, s studs of cloth to the right of the spine, at z. Arrays."""
         s, z = np.broadcast_arrays(np.asarray(s, float), np.asarray(z, float))
-        i = np.clip(np.searchsorted(self.zs, z) - 1, 0, STATIONS - 2)
+        i = np.clip(np.searchsorted(self.zs, z) - 1, 0, len(self.zs) - 2)
         t = np.clip((z - self.zs[i]) / (self.zs[i + 1] - self.zs[i]), 0, 1)
         half = RAYS // 2
         P = self.points(self.r)[:, half:]

@@ -206,12 +206,14 @@ local function guestSeats(model: Model): { Seat }
 	for _, row in at.behind do
 		table.insert(rows, row)
 	end
+	-- Only on the saddle, where there is one.
+	local stop = (Saddles.last(variant) or math.huge) - HIPS / scale
 	local function lined(gap: number): ({ Seat }, boolean)
 		local seats, ahead = {}, scaled(at, at, scale, 0).lift > 0
 		local n = 1
 		for i = 1, #rows - 1 do
 			local from, to = rows[i], rows[i + 1]
-			while n <= Riding.MAX_GUESTS and at.z + n * gap / scale <= to.z do
+			while n <= Riding.MAX_GUESTS and at.z + n * gap / scale <= math.min(to.z, stop) do
 				local place = between(from, to, (at.z + n * gap / scale - from.z) / (to.z - from.z), at.back)
 				local seat = scaled(place, at, scale, saddleUnder(variant, at.back, place.z, HIPS / scale))
 				ahead = ahead or seat.lift > 0
