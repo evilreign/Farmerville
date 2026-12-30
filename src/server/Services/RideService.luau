@@ -156,7 +156,7 @@ function RideService.refusal(player: Player, animal: Model): string?
 	end
 	-- From just over its feet, so that a floor right over its back counts as well.
 	local from = (at * CFrame.new(0, 1.5, seat.z)).Position
-	if Workspace:Spherecast(from, 0.8, Vector3.new(0, seat.height + HEAD - 1.5, 0), solid()) then
+	if Workspace:Spherecast(from, 0.8, Vector3.new(0, seat.height + seat.saddle + HEAD - 1.5, 0), solid()) then
 		return "There's no room to sit on " .. name .. " here. Take it outside on the leash first."
 	end
 	return nil
@@ -254,7 +254,7 @@ local function getOn(player: Player, animal: Model): boolean
 	Animals.halt(animal) -- also what it was in the middle of would move it later on
 	local at = upright(animal:GetPivot())
 	animal:PivotTo(at)
-	local lift = seat.height + seat.lift + Riding.sitting(character)
+	local lift = seat.height + seat.lift + seat.saddle + Riding.sitting(character)
 	local rootAt = at * CFrame.new(0, lift, seat.z)
 
 	local ride: Ride = {
@@ -429,7 +429,7 @@ local function hopOn(player: Player, rider: Player?): string?
 	end
 	RideService.hopOff(player, false)
 	Sitting.standUp(humanoid) -- from a swing
-	local up = seat.height + seat.lift + Riding.sitting(character)
+	local up = seat.height + seat.lift + seat.saddle + Riding.sitting(character)
 	local offset = CFrame.new(0, up - ride.lift, seat.z - ride.z)
 	local guest: Guest = {
 		player = player,

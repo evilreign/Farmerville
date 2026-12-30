@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Assets = {}
 
-Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "World2", "Lasso", "Gear", "Goods", "Finishes", "Fences", "Feed", "Items" }
+Assets.CATEGORIES = { "Trees", "Bushes", "Flowers", "Grass", "Rocks", "Lamps", "Buildings", "Stalls", "Props", "NPCs", "Portal", "Water", "World1", "World2", "Lasso", "Saddles", "Gear", "Goods", "Finishes", "Fences", "Feed", "Items" }
 
 -- Part-name hints used to set up imported parts (names come from the Blender
 -- object names, so keep them when importing).
@@ -350,6 +350,7 @@ local PREFIXES = {
 	{ "Prize_", "Goods" }, -- the wheel of wanted posters (client UI/PrizeWheel.luau)
 	{ "Fence_", "Fences" }, -- the players' fences and gates (Models/FenceMesh.luau)
 	{ "Item_", "Items" }, -- decorations, landscaping and crates by catalog id (Models/DecorRig.luau)
+	{ "Saddle_", "Saddles" }, -- one for every animal that can be ridden (client Tack.luau)
 	{ "Lasso_", "Lasso" }, -- the rope pieces (client Chase/RopeMesh.luau)
 }
 

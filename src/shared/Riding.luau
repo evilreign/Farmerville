@@ -16,6 +16,7 @@ local AnimalNav = require(script.Parent.AnimalNav)
 local BarnGate = require(script.Parent.BarnGate)
 local AnimalSeats = require(script.Parent.Config.AnimalSeats)
 local AnimationIds = require(script.Parent.Chase.AnimationIds)
+local Saddles = require(script.Parent.Saddles)
 local Hips = require(script.Parent.Util.Hips)
 
 local Riding = {}
@@ -78,11 +79,13 @@ Riding.ALONE = "RideAlone" -- on a player: they take no passengers
 Riding.MAX_GUESTS = 7
 local GAP = 1.6 -- studs from one to the next, each with their legs down the sides
 local GAP_FRONT = 2.6 -- when somebody has their legs ahead
+local HIPS = 0.4 -- studs before and behind the middle of a passenger that rest on what is under them
 Riding.HOP_REACH = 7 -- studs from its body to hop on
 
 export type Seat = {
 	height: number, -- the top of its back above the ground, in the gait that holds it lowest
 	lift: number, -- how much higher the rider sits, for their legs
+	saddle: number, -- and for the saddle under them
 	z: number, -- behind the middle of its feet
 	half: number, -- half its width there
 	scale: number, -- of the model, for `fits` and `bob`
@@ -91,8 +94,12 @@ export type Seat = {
 	bob: { [string]: AnimalSeats.Bob },
 }
 
+local function variantOf(model: Model): string
+	return tostring(model:GetAttribute("Variant") or model.Name)
+end
+
 local function measured(model: Model): AnimalSeats.Seat?
-	local variant = tostring(model:GetAttribute("Variant") or model.Name)
+	local variant = variantOf(model)
 	return AnimalSeats[variant] or AnimalSeats[Animals.speciesOf(variant)]
 end
 
@@ -117,11 +124,12 @@ local function straddled(fits: { number }): number
 	return math.max(fits[BROAD] * SQUEEZE, if Riding.WIDE then fits[#fits] else 0)
 end
 
-local function scaled(at: AnimalSeats.Place, from: AnimalSeats.Seat, scale: number): Seat
+local function scaled(at: AnimalSeats.Place, from: AnimalSeats.Seat, scale: number, saddle: number): Seat
 	local lift = if scale > straddled(at.fits) then FRONT_LIFT else 0
 	return {
 		height = at.height * scale,
 		lift = lift,
+		saddle = saddle * scale,
 		z = at.z * scale,
 		half = from.half * scale,
 		scale = scale,
@@ -133,7 +141,10 @@ end
 
 function Riding.seat(model: Model): Seat?
 	local at = measured(model)
-	return if at then scaled(at, at, Animals.modelScale(model)) else nil
+	local variant = variantOf(model)
+	local shape = Saddles.shape(variant)
+	local saddle = if shape and Saddles.template(variant) then shape.seat else 0
+	return if at then scaled(at, at, Animals.modelScale(model), saddle) else nil
 end
 
 -- What the back does between two of its measured places, `k` of the way from a to b. They go
@@ -164,25 +175,44 @@ local function between(a: AnimalSeats.Place, b: AnimalSeats.Place, k: number, ba
 	return { height = mix(a.height, b.height) + dip, z = z, fits = fits, bob = bob }
 end
 
+-- How much higher than the bare back a saddle is there: the most of it that is under somebody. Below 0
+-- where a spike comes through.
+local function saddleUnder(variant: string, back: AnimalSeats.Back, z: number, reach: number): number
+	local shape = Saddles.shape(variant)
+	if not shape or not Saddles.template(variant) then
+		return 0
+	end
+	local most: number? = nil
+	for i = -2, 2 do
+		local at = z + i / 2 * reach
+		local top = Saddles.top(shape, at)
+		if top then
+			local over = top - topAt(back, at)
+			most = math.max(most or over, over)
+		end
+	end
+	return most or 0
+end
+
 -- Every place behind the rider, front to back.
 local function guestSeats(model: Model): { Seat }
 	local at = measured(model)
 	if not at then
 		return {}
 	end
-	local scale = Animals.modelScale(model)
+	local scale, variant = Animals.modelScale(model), variantOf(model)
 	local rows: { AnimalSeats.Place } = { at }
 	for _, row in at.behind do
 		table.insert(rows, row)
 	end
 	local function lined(gap: number): ({ Seat }, boolean)
-		local seats, ahead = {}, scaled(at, at, scale).lift > 0
+		local seats, ahead = {}, scaled(at, at, scale, 0).lift > 0
 		local n = 1
 		for i = 1, #rows - 1 do
 			local from, to = rows[i], rows[i + 1]
 			while n <= Riding.MAX_GUESTS and at.z + n * gap / scale <= to.z do
 				local place = between(from, to, (at.z + n * gap / scale - from.z) / (to.z - from.z), at.back)
-				local seat = scaled(place, at, scale)
+				local seat = scaled(place, at, scale, saddleUnder(variant, at.back, place.z, HIPS / scale))
 				ahead = ahead or seat.lift > 0
 				table.insert(seats, seat)
 				n += 1

@@ -618,7 +618,14 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
   Every client plays these clips itself on the other riders and passengers it sees, over the ones Roblox sends along
   (`OVER` in `src/client/Riding.luau`): the animal is at another point of its stride on every screen, so the clips
   that come in flickered against it.
-- Check: `lune run tests/riding/check.luau`.
+- Saddles: every rideable kind has its own mesh, made to lie on its back and grow with it (`assets/blender/saddles.py`, laid on
+  what `saddle_fit.py` measures of the skin in every gait). Every client shows it on each ridden animal it sees and puts it
+  where the bones under it are, every frame (`src/client/Tack.luau`). `seat` in `SaddleShapes.luau` is how much higher the rider
+  sits for it. An animal whose saddle isn't imported is ridden bareback. After a change to a body, a clip or a seat in
+  AnimalSeats, run `saddles.py` again and import its pack.
+- Reins: a loop where the lasso's noose lies (`Lasso.neckOf`) and a line from either side of it to the rider's hands,
+  drawn from the rope of the leather lasso (`RopeMesh`).
+- Check: `lune run tests/riding/check.luau` and `lune run tests/tack/check.luau`.
 
 Click one of your animals for its panel. It closes once you walk about 30 studs away,
 or click something else: another animal, an item, a fence, the barn or the well.

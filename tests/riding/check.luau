@@ -124,7 +124,7 @@ check("  it hangs from the rider", horse.inside[1].Anchored == false and horse.i
 check("  and is on the leash", horse:GetAttribute("Leashed") == true)
 local humanoid = player.Character.humanoid
 local seat = Riding.seat(horse)
-check("  held up at its back", near(humanoid.HipHeight, seat.height + seat.lift + Riding.sitting(player.Character) - 1), humanoid.HipHeight)
+check("  held up at its back", near(humanoid.HipHeight, seat.height + seat.lift + seat.saddle + Riding.sitting(player.Character) - 1), humanoid.HipHeight)
 check("  faster than on foot", speed() > before * 1.3 and speed() < before * 1.6, speed())
 server.run("src/server/Services/LevelService").refreshRunSpeed(player)
 check("  also after a level", speed() > before * 1.3)
@@ -212,7 +212,7 @@ print("-- through the ground")
 do
 	local Ground = server.run("src/shared/Util/Ground")
 	local root = player.Character.root
-	local lift = seat.height + seat.lift + Riding.sitting(player.Character)
+	local lift = seat.height + seat.lift + seat.saddle + Riding.sitting(player.Character)
 	Ground.override = function()
 		return 0
 	end
@@ -234,7 +234,7 @@ print("-- the check against flying")
 do
 	local watch = server.real("AdminService")._watch
 	local root = player.Character.root
-	local lift = seat.height + seat.lift + Riding.sitting(player.Character)
+	local lift = seat.height + seat.lift + seat.saddle + Riding.sitting(player.Character)
 	server.workspace.Raycast = function(_, from)
 		return { Position = Vector3.new(from.X, 0, from.Z) }
 	end
