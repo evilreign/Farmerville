@@ -577,6 +577,32 @@ function C.pill(text: string, bg: Color3, fg: Color3, opts: { [string]: any }?):
 	return pill
 end
 
+-- The red number for things that weren't looked at yet, over a corner of a button. Its middle is
+-- at opts.Position. Returns set(n); 0 hides it.
+function C.countBadge(parent: Instance, opts: { [string]: any }): (number) -> ()
+	local badge = C.pill("", Colors.coralDark, Theme.Colors.white, {
+		Name = "NewCount",
+		textSize = opts.textSize or 16,
+		tight = true,
+		stroke = Theme.Colors.white,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = opts.Position,
+		ZIndex = opts.ZIndex or 5,
+		Parent = parent,
+	})
+	local round = Instance.new("UISizeConstraint")
+	round.MinSize = Vector2.new(badge.Size.Y.Offset, 0) -- a circle around one digit
+	round.Parent = badge
+	Theme.list(badge, Enum.FillDirection.Horizontal, 0, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local text = badge:FindFirstChild("Text") :: TextLabel
+	local function set(n: number)
+		badge.Visible = n > 0
+		text.Text = if n > 99 then "99+" else tostring(n)
+	end
+	set(0)
+	return set
+end
+
 -- Gives a pill whose words stay the same the measured width of its text, and passes that
 -- width on. Until then, or when measuring fails, it keeps its automatic width.
 function C.fitPill(pill: Frame, onWidth: ((number) -> ())?)

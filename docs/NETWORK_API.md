@@ -30,6 +30,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   crateShop = { endsAt = number, stock = { [crateId] = count } }, -- the crates Diana has left for you (missing = sold out); endsAt is os.time() seconds
   animals = { AnimalRecord },          -- every owned animal (Shared/AnimalInfo.luau); placed = nil means in the bag, placed.loose = it ran off
   hotbar = { ["1"] = ref, ... },       -- what the player keeps in the numbered bar's slots (Config/Hotbar.luau)
+  newItems = { [ref] = true },         -- in the inventory and not looked at yet; refs as in hotbar (Shared/NewItems.luau)
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   goodsAt = { [key] = number },         -- os.time() when the last one of each was collected (missing = before this was kept)
@@ -91,6 +92,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `ChangelogSeen` | `{}` the "What's new" menu is open: it doesn't pop up again until the next update | – |
+| `NewItemsSeen` | `{ refs = { ref, ... } }` the inventory shows these now: they are no longer new | – |
 | `SaveSettings` | `{ settings }` everything in the settings menu as it is now (`Config/Settings.luau`) | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |

@@ -36,6 +36,7 @@ local Places = require(Shared:WaitForChild("Config"):WaitForChild("Places"))
 local Worlds = require(Shared:WaitForChild("Config"):WaitForChild("Worlds"))
 local AnimalInfo = require(Shared:WaitForChild("AnimalInfo"))
 local AnimalNav = require(Shared:WaitForChild("AnimalNav"))
+local NewItems = require(Shared:WaitForChild("NewItems"))
 local Valleys = require(Shared:WaitForChild("Valleys"))
 local AnimalStats = require(Shared:WaitForChild("Chase"):WaitForChild("AnimalStats"))
 
@@ -223,6 +224,8 @@ local function intoBarn(player: Player, record: any, name: string)
 		Net.pushState(player)
 		Net.notify(player, "Your " .. name .. " went home! It's in your barn.", "success")
 	else
+		NewItems.mark(PlayerData.get(player), "animal/" .. record.uid)
+		Net.pushState(player)
 		Net.notify(player, "Your " .. name .. " went home! It didn't fit in your barn, so it's in your inventory.", "success")
 	end
 end
@@ -263,6 +266,8 @@ function LeadService.claim(player: Player, animal: Model?, variant: string?, siz
 		elseif home then
 			intoBarn(player, record, name)
 		else
+			NewItems.mark(PlayerData.get(player), "animal/" .. record.uid)
+			Net.pushState(player)
 			Net.notify(player, "You wrangled the " .. name .. "! It's in your inventory." .. (if lead then " The portal takes you home to your farm." else ""), "success")
 		end
 		if not record.homeward then

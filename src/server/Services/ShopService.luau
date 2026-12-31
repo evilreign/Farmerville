@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local Shared = ReplicatedStorage.Shared
 local Config = Shared.Config
 local Catalog = require(Config.Catalog)
+local NewItems = require(Shared.NewItems)
 
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -109,6 +110,7 @@ Net.register("BuyItem", function(player, payload)
 	end
 	data.coins -= cost
 	addItem(data, item.id, quantity)
+	NewItems.mark(data, "item/" .. item.id)
 	if item.category == "Food" then
 		FeedService.hold(player, item.id) -- they carry it home in their arms
 	end
