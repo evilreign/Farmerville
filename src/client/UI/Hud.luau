@@ -1,11 +1,11 @@
 -- The always-on HUD: coins, Speed and Strength levels (LevelBars), the button dock (Inventory /
--- Market / My Farm / Animal Index), Rebirth, News, Shop, Trade, Emotes and Settings at the top, a "Flying" indicator and Studio dev tools. All of it is
+-- Market / My Farm / Animal Index), Rebirth, Shop, Trade and Emotes on the right side, News and Settings at the very top, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
 -- toggles it from the keyboard), and the Inventory button lights up while building.
 -- The Market button teleports straight to the farmers market.
 --   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onNews, onEmotes, onSettings, onDevCoins })
---   Hud.start({ isFree, isBusy, window, closeWindow })   once: the row at the top goes away in a minigame, and a gamepad can use it
+--   Hud.start({ isFree, isBusy, window, closeWindow })   once: what is in the way of a minigame goes away in it, and a gamepad can use the buttons
 --   Hud.setBuildActive(on)
 --   Hud.setFlying(on, fast?)
 --   Hud.setMarketActive(on)
@@ -29,7 +29,6 @@ local Art = require(script.Parent.Art)
 local DockLayout = require(script.Parent.DockLayout)
 local HintArrow = require(script.Parent.HintArrow)
 local LevelBars = require(script.Parent.LevelBars)
-local Notifications = require(script.Parent.Notifications)
 local NewItems = require(script.Parent.Parent.NewItems)
 local PadAim = require(script.Parent.Parent.Build.PadAim)
 local Context = require(script.Parent.Parent.Context)
@@ -45,8 +44,9 @@ local Fonts = Theme.Fonts
 type DockButton = { button: TextButton, api: any, label: TextLabel, halo: Frame?, setActive: (boolean) -> () }
 
 local dock: { [string]: DockButton } = {}
-local covered, behindWindow, building = false, false, false -- by a minigame; the HUD, by a window; in build mode
-local refreshRow: () -> () = function() end -- shows or hides the row at the top
+local rightButtons: Frame? = nil
+local covered = false -- a minigame has the screen
+local showIdle: () -> () = function() end -- shows or hides what a minigame has no room for
 local flyIndicator: Frame? = nil
 local flyIndicatorText: TextLabel? = nil
 
@@ -146,6 +146,33 @@ local function hudButton(parent: Instance, id: string, icon: string | UIArt.Pict
 		api.setStyle(if on then "woodOn" else "wood")
 		halo.Visible = on
 	end
+	dock[id] = entry
+	return entry
+end
+
+-- A low button for the strip at the very top: the picture with its name beside it.
+local function topButton(parent: Instance, id: string, picture: UIArt.Picture, emoji: string, key: string, onClick: () -> ()): DockButton
+	local btn, api = C.button({ Name = id, text = "", style = "wood", radius = 12, Parent = parent, onClick = onClick })
+	local at = { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(34, 34), ZIndex = 2 }
+	if not Art.icon(btn, picture, at) then
+		C.label({ Name = "Icon", Text = emoji, TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = at.AnchorPoint, Position = at.Position, Size = at.Size, ZIndex = 2, Parent = btn })
+	end
+	local label = C.label({
+		Name = "Label",
+		Text = id,
+		FontFace = Fonts.western,
+		TextSize = 16,
+		TextColor3 = Theme.ButtonText,
+		TextWrapped = false,
+		Position = UDim2.fromOffset(47, 0),
+		Size = UDim2.new(1, -50, 1, 0),
+		ZIndex = 2,
+		Parent = btn,
+	})
+	if not isTouch() then
+		C.keyHint(key, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 5, 1, 7), textSize = 12, ZIndex = 3, Parent = btn }).Name = "KeyHint"
+	end
+	local entry: DockButton = { button = btn, api = api, label = label, setActive = function(_: boolean) end }
 	dock[id] = entry
 	return entry
 end
@@ -399,68 +426,99 @@ function Hud.init(handlers: { [string]: any })
 	end
 
 	---------------------------------------------------------------------------
-	-- Rebirth, News, Shop, Trade, Emotes and Settings (the middle of the top)
+	-- Rebirth, Shop, Trade and Emotes (the middle of the right side)
 	---------------------------------------------------------------------------
-	local topRow = C.frame({ Name = "TopButtons", Size = UDim2.fromScale(1, 1), Parent = root })
-	local spots: { { frame: Frame, scale: UIScale } } = {}
-	local function topButton(id: string, picture: UIArt.Picture, emoji: string, key: string, onClick: () -> ()): DockButton
+	local right = C.frame({ Name = "RightButtons", Size = UDim2.fromScale(1, 1), Parent = root })
+	local spots: { [string]: { frame: Frame, scale: UIScale } } = {}
+	local function rightButton(at: string, id: string, picture: UIArt.Picture, emoji: string, key: string, onClick: () -> ()): DockButton
 		local spot = C.frame({
 			Name = id .. "Spot",
-			AnchorPoint = Vector2.new(0.5, 0.5),
+			AnchorPoint = Vector2.new(1, 0.5),
 			Size = UDim2.fromOffset(size, size),
-			Parent = topRow,
+			Parent = right,
 		})
 		local spotScale = Instance.new("UIScale")
 		spotScale.Parent = spot
-		table.insert(spots, { frame = spot, scale = spotScale })
+		spots[at] = { frame = spot, scale = spotScale }
 		return hudButton(spot, id, if picture.id ~= "" then picture else emoji, id, key, 1, onClick)
 	end
-	local first = topButton("Rebirth", UIArt.Icons.Rebirth, "🔄", "U", call("onRebirth"))
-	topButton("News", UIArt.Icons.News, "📰", "N", call("onNews"))
-	topButton("Shop", UIArt.Icons.Shop, "🛒", "P", call("onShop"))
-	topButton("Trade", UIArt.Icons.Trade, "🤝", "T", call("onTrade"))
-	local emotes = topButton("Emotes", UIArt.Emotes.Emotes, "👋", "C", call("onEmotes"))
-	topButton("Settings", UIArt.Icons.Settings, "⚙️", "L", call("onSettings"))
-	padHint(first.button, Enum.KeyCode.DPadRight, "D-pad right")
+	local rebirth = rightButton("rebirth", "Rebirth", UIArt.Icons.Rebirth, "🔄", "U", call("onRebirth"))
+	local shop = rightButton("shop", "Shop", UIArt.Icons.Shop, "🛒", "P", call("onShop"))
+	rightButton("trade", "Trade", UIArt.Icons.Trade, "🤝", "T", call("onTrade"))
+	local emotes = rightButton("emotes", "Emotes", UIArt.Emotes.Emotes, "👋", "C", call("onEmotes"))
+	padHint(rebirth.button, Enum.KeyCode.DPadRight, "D-pad right")
 	padHint(emotes.button, Enum.KeyCode.DPadDown, "D-pad down")
-	local player = Context.player
-	local rowBottom = 0
-	refreshRow = function()
-		-- The minigames have their own bars and words up there. Building on a touch screen, the
-		-- lesson's note needs the room.
-		local shown = not covered and player:GetAttribute("InMinigame") ~= true and not (building and touch)
-		topRow.Visible = shown
-		DockLayout.under = if shown then rowBottom else 0
-		-- Over a window the messages are at the very top, not over what is in it.
-		Notifications.setBase(if shown and not behindWindow then rowBottom + DockLayout.UNDER_GAP else nil)
-	end
-	player:GetAttributeChangedSignal("InMinigame"):Connect(refreshRow)
-	local function arrangeRow()
+	local function arrangeRight()
 		local screen = gui.AbsoluteSize / C.currentScale
 		if screen.Y <= 1 then
 			return -- not laid out yet
 		end
-		local layout = DockLayout.row(touch, screen.X, screen.Y, C.currentScale, LevelBars.HEIGHT, #spots)
-		for i, spot in spots do
-			spot.frame.Position = UDim2.fromOffset(layout.at[i].X, layout.at[i].Y)
+		local layout: any = DockLayout.right(touch, screen.X, screen.Y, C.currentScale)
+		for at, spot in spots do
+			spot.frame.Position = UDim2.new(1, -DockLayout.EDGE, 0, layout[at])
 			spot.scale.Scale = layout.scale
 		end
-		rowBottom = layout.bottom
-		if flyIndicator then
-			flyIndicator.Position = UDim2.new(1, -DockLayout.EDGE, 0, rowBottom + 12)
-		end
-		refreshRow()
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrangeRow)
-	root:GetPropertyChangedSignal("Size"):Connect(arrangeRow) -- C.currentScale changed
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrangeRight)
+	root:GetPropertyChangedSignal("Size"):Connect(arrangeRight) -- C.currentScale changed
+	arrangeRight()
+	rightButtons = right
 
 	---------------------------------------------------------------------------
-	-- Flying indicator (top right, under the Admin button and the row at the top)
+	-- News and Settings, at the very top: in the strip beside Roblox's own buttons
+	---------------------------------------------------------------------------
+	local topGui, topRoot = C.screen("FV_HudTop", 10)
+	topGui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	local strip = C.frame({ Name = "Strip", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Parent = topRoot })
+	local stripScale = Instance.new("UIScale") -- the strip is as high on every screen, so this undoes C.currentScale
+	stripScale.Parent = strip
+	local news = topButton(strip, "News", UIArt.Icons.News, "📰", "N", call("onNews"))
+	local settings = topButton(strip, "Settings", UIArt.Icons.Settings, "⚙️", "L", call("onSettings"))
+	local function arrangeStrip()
+		local free = topGui.AbsoluteSize
+		if free.X <= 1 then
+			return -- not laid out yet
+		end
+		local layout = DockLayout.strip(free.X, free.Y)
+		local gap = DockLayout.STRIP_GAP
+		stripScale.Scale = 1 / C.currentScale
+		strip.Size = UDim2.fromOffset(layout.width * 2 + gap * 2, layout.top + layout.height)
+		for i, entry in { news, settings } do
+			entry.button.Position = UDim2.fromOffset((i - 1) * (layout.width + gap), layout.top)
+			entry.button.Size = UDim2.fromOffset(layout.width, layout.height)
+			entry.label.Visible = layout.words
+			local key = entry.button:FindFirstChild("KeyHint") :: GuiObject?
+			if key then
+				key.Visible = layout.words
+			end
+		end
+	end
+	topGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrangeStrip)
+	topRoot:GetPropertyChangedSignal("Size"):Connect(arrangeStrip)
+	arrangeStrip()
+
+	-- For a gamepad: up from the column on the right to these two, and down again.
+	local highest = (if touch then shop else rebirth).button
+	highest.NextSelectionUp = settings.button
+	settings.button.NextSelectionDown, news.button.NextSelectionDown = highest, highest
+	settings.button.NextSelectionLeft, news.button.NextSelectionRight = news.button, settings.button
+
+	-- Nobody can dance in a race or on a bull, and the minigames have the top to themselves.
+	local player = Context.player
+	showIdle = function()
+		local free = not covered and player:GetAttribute("InMinigame") ~= true
+		spots.emotes.frame.Visible, strip.Visible = free, free
+	end
+	player:GetAttributeChangedSignal("InMinigame"):Connect(showIdle)
+	showIdle()
+
+	---------------------------------------------------------------------------
+	-- Flying indicator (top right, left of the Admin button)
 	---------------------------------------------------------------------------
 	local indicator = C.frame({
 		Name = "FlyingIndicator",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -DockLayout.EDGE, 0, 110), -- arrangeRow
+		Position = UDim2.new(1, -120, 0, 12),
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Visible = false,
@@ -493,7 +551,6 @@ function Hud.init(handlers: { [string]: any })
 	})
 	flyIndicator = indicator
 	flyIndicatorText = indicatorText
-	arrangeRow()
 
 	---------------------------------------------------------------------------
 	-- State
@@ -513,8 +570,10 @@ function Hud.setBuildActive(on: boolean)
 	if b then
 		b.setActive(on)
 	end
-	building = on
-	refreshRow()
+	-- On a touch screen the turn and place buttons need that side.
+	if rightButtons then
+		rightButtons.Visible = not (on and isTouch())
+	end
 end
 
 export type Around = {
@@ -526,8 +585,8 @@ export type Around = {
 
 local PAD_BACK = "FV_HudBack"
 
--- On a gamepad D-pad right goes to the first button at the top. From there the D-pad or the stick
--- goes on to the others and to the dock, A presses one, and B goes back to walking. A window
+-- On a gamepad D-pad right goes to Rebirth, on the right. From there the D-pad or the stick goes
+-- on to the others, up to News and Settings, and to the dock. A presses one, and B goes back to walking. A window
 -- opened that way gets the choice, and B closes it.
 function Hud.start(around: Around)
 	local function ours(object: Instance?): boolean
@@ -586,10 +645,10 @@ function Hud.start(around: Around)
 			return
 		end
 		since = 0
-		local busy, window = around.isBusy(), around.window() ~= nil
-		if busy ~= covered or window ~= behindWindow then
-			covered, behindWindow = busy, window
-			refreshRow()
+		local busy = around.isBusy()
+		if busy ~= covered then
+			covered = busy
+			showIdle()
 			if busy and ours(GuiService.SelectedObject) then
 				PadAim.letGo()
 			end
@@ -628,8 +687,8 @@ function Hud.setRebirthAlert(on: boolean)
 		Name = "RebirthAlert",
 		textSize = 15,
 		stroke = Colors.goldDark,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 1, 2), -- over its lower edge: the others are beside it
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0, -8, 0.5, 0),
 		ZIndex = 4,
 		Parent = b.button,
 	})

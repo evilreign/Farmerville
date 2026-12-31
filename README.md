@@ -56,9 +56,9 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
 | **P** | Shop (empty for now) |
-| **N**, or News at the top | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
-| On a gamepad: **D-pad right** | Goes to the buttons at the top of the screen. The D-pad moves on, **A** presses one, **B** closes what it opened and goes back to walking. They are away during a chase, a race and a bull ride |
-| **C**, or Emotes at the top | Emotes: a wave and four dances. A dance goes on until you walk or jump. On a gamepad **D-pad down** opens it, the D-pad chooses, **A** starts it and **B** closes; the button shows which one to press. The clips come from `assets/animation/emotes_r15.py`, the pictures from `assets/blender/emotes.py`. Check: `lune run tests/emotes/check.luau` |
+| **N**, or News at the very top | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
+| On a gamepad: **D-pad right** | Goes to the buttons on the right, and up from there to News and Settings. The D-pad moves on, **A** presses one, **B** closes what it opened and goes back to walking |
+| **C**, or Emotes under Trade | Emotes: a wave and four dances. A dance goes on until you walk or jump. On a gamepad **D-pad down** opens it, the D-pad chooses, **A** starts it and **B** closes; the button shows which one to press. The clips come from `assets/animation/emotes_r15.py`, the pictures from `assets/blender/emotes.py`. Check: `lune run tests/emotes/check.luau` |
 | **T** | Trade with somebody in the server |
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |

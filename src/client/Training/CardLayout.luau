@@ -116,7 +116,7 @@ end
 
 function CardLayout.result(width: number, height: number, ui: number, touch: boolean): Place
 	local dock = if touch then DockLayout.BUTTON * DockLayout.touch(height, 4, LevelBars.HEIGHT).scale else DockLayout.COMPUTER_BUTTON * DockLayout.COMPUTER_SCALE
-	local left, right = DockLayout.LEFT + dock + EDGE, width - DockLayout.EDGE
+	local left, right = DockLayout.LEFT + dock + EDGE, width - DockLayout.RIGHT_CLEAR
 	local room = height - EDGE - UNDER
 	local wanted = math.max(1, READABLE / ui)
 

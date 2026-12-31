@@ -18,7 +18,6 @@ local AnimalCard = require(script.Parent.AnimalCard)
 local ItemCard = require(script.Parent.ItemCard)
 local Inventory = require(script.Parent.Inventory)
 local Notifications = require(script.Parent.Notifications)
-local DockLayout = require(script.Parent.DockLayout)
 local Hud = require(script.Parent.Hud)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -1032,7 +1031,7 @@ function showQuestion()
 	end
 	local gui, root = C.screen("FV_TradeAsk", 30)
 	question = { gui = gui, userId = asker.userId }
-	local _, body = C.panel({ Name = "Question", style = "board", sign = "Want to trade?", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.max(96, DockLayout.under + DockLayout.UNDER_GAP + C.PANEL_SIGN)), Size = UDim2.fromOffset(430, 196), Parent = root })
+	local _, body = C.panel({ Name = "Question", style = "board", sign = "Want to trade?", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(430, 196), Parent = root })
 	C.label({ Name = "Who", Text = string.format("%s (@%s) wants to trade with you.", asker.displayName, asker.name), FontFace = Fonts.bodyHeavy, TextSize = 21, TextColor3 = Colors.woodText, TextXAlignment = CENTER, Size = UDim2.new(1, 0, 1, -62), Parent = body })
 	for i, choice in { { "No thanks", "wood", false }, { "Trade", "woodOn", true } } :: { { any } } do
 		woodButton({ Name = if choice[3] then "Yes" else "No", text = choice[1], style = choice[2], textSize = 21, AnchorPoint = Vector2.new(i - 1, 1), Position = UDim2.fromScale(i - 1, 1), Size = UDim2.new(0.5, -5, 0, 54), Parent = body, onClick = function()
