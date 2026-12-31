@@ -91,6 +91,18 @@
         "id": "88555445444271",
         "print": "a29fafdac63a461c"
     },
+    "RaceEffects": {
+        "id": "81913626474529",
+        "print": "8e59409b38b7c3de"
+    },
+    "RaceHooves": {
+        "id": "114072921919353",
+        "print": "76ab74adc2941f24"
+    },
+    "RaceTornado": {
+        "id": "106905909869790",
+        "print": "6514c8a14d4f4581"
+    },
     "Ride_Move_Buck": {
         "id": "137790066951931",
         "print": "b5fc16cb0cf5c348"
