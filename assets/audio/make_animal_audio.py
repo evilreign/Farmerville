@@ -201,7 +201,7 @@ ANIMALS = {
         "drink": [raw(T("eleven/chicken_drink_Cc847p", 0.09, 1.66, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/chicken_drink_9IL0fL", 0.13, 1.61, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/chicken_drink_Q89u14", 0.19, 1.75, low=200, clean=8, tail=0.4, air=2))],
     },
     "Rabbit": {
-        "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66)],
+        "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66), T("rabbit", 32.85, 35.27), T("rabbit", 35.40, 37.35), T("rabbit", 19.97, 21.46, 0.92)],
         "run": [quiet(T("eleven/rabbit_run_9XoCe0", 0.29, 1.42, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_h53WT1", 0.23, 1.48, low=160, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("rabbit", 21.64, 22.66, 1.12), T("rabbit", 20.72, 21.37, 1.15)],
         "struggle": [T("rabbit", 19.97, 21.46, 1.22)],
@@ -212,7 +212,7 @@ ANIMALS = {
         "idle": [T("turkey_close", 0.13, 1.2, tail=0.12), raw(T("turkey2", 0, 0.86, tail=0.15)), T("eleven/turkey_idle_DLB1Ei", 0.33, 1.73, low=150, clean=8, tail=0.15, air=2), T("eleven/turkey_idle_EbLKi8", 0.47, 1.97, low=150, clean=8, tail=0.15, air=2), T("eleven/turkey_idle_Mi1pPe", 0.59, 2.09, low=150, clean=8, tail=0.15, air=2)],
         "run": [quiet(T("eleven/turkey_run_FlPYpa", 0.13, 1.56, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_znb9ep", 0.15, 1.58, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12), T("turkey_call", 0.11, 1.06), T("eleven/turkey_chase_XanmnM", 0.39, 1.57, low=150, clean=8, tail=0.15, air=2), T("eleven/turkey_chase_Yk0aL0", 0.33, 1.51, 1.08, low=150, clean=8, tail=0.15, air=2)],
-        "struggle": [],
+        "struggle": [T("turkey_call", 0.06, 1.11, 1.06)],
         "eat": [raw(T("eleven/turkey_eat_5hQWkV", 0.00, 1.68, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/turkey_eat_dYVxhQ", 0.33, 1.92, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/turkey_eat_UKCrEu", 0.27, 2.58, low=200, clean=8, tail=0.15, air=2))],
         "drink": [T("eleven/turkey_drink_bMm8nR", 0.03, 0.93, low=150, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_SLYRQ6", 0.11, 1.19, low=150, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_NLjU1L", 0.07, 0.99, low=150, clean=8, tail=0.4, air=2)],
     },
