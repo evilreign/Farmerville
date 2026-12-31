@@ -193,7 +193,7 @@ local function showThings(w: Field, tick: number, groundY: number, dt: number, f
 	for _, o in follow.course do
 		local thing: Thing? = w.things[o.index]
 		local inSight = (if from and to then o.s > from and o.s < to else now < (ends or 0)) and not follow.taken[o.index]
-		if not thing and (not inSight or not from) then
+		if o.kind == "hole" or not thing and (not inSight or not from) then -- there is no bridge on the oval
 			continue
 		end
 		if not thing then

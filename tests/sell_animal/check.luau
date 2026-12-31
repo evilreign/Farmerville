@@ -113,7 +113,7 @@ local sell = run((string.match(source, "\nlocal function sellAnimals%(.-\nend\n"
 })
 local function fresh()
 	near, attributes = true, {}
-	data = { coins = 100, rebirths = 5, animals = {
+	data = { coins = 100, earned = 1000, rebirths = 5, animals = {
 		{ uid = "a", variant = "Frog_Green", size = 1, name = "Hop" },
 		{ uid = "b", variant = "Cow_Holstein", size = 1.8, finish = "Gold", name = "Bess" },
 		{ uid = "c", variant = "Pig_Pink", size = 1, name = "Ham", placed = { x = 0, z = 0, yaw = 0, loose = true } },
@@ -126,6 +126,7 @@ fresh()
 local cow = Orders.animalPrice("Cow", "Big", "Gold")
 local r = sell(player, { uids = { "a", "b" }, confirmed = true })
 check("two at once: gone, paid without the rebirth bonus", r.ok and r.count == 2 and r.paid == 52 + cow and data.coins == 152 + cow and #data.animals == 3, r.paid)
+check("and it counts as earned", data.earned == 1052 + cow, data.earned)
 check("not a second time", not sell(player, { uids = { "a" }, confirmed = true }).ok and data.coins == 152 + cow)
 local function refuses(name: string, payload: any, before: (() -> ())?)
 	fresh()

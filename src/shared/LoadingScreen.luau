@@ -17,6 +17,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UIArt = require(script.Parent:WaitForChild("Config"):WaitForChild("UIArt")) :: any
 
@@ -29,7 +30,7 @@ local MIDDLE = Vector2.new(0.5, 0.5)
 
 -- The farm. Places in the picture are parts of its width and height.
 local PICTURE = 16 / 9
-local LARGE = 1400 -- a picture wider than this on the screen gets the 4K pieces: computers do, phones do not
+local LARGE = 1400 -- a picture wider than this on the screen gets the 4K pieces, on a computer or console. Never on a touch screen: a tablet is wide enough, but has no memory to spare
 local BLADES = { at = UDim2.fromScale(0.7386, 0.3304), size = 0.207, turn = 14 } -- printed by loading_farm.py; seconds for a turn
 local SIGN = { width = 0.4, bottom = 0.96, shape = 768 / 160, narrow = 0.62 } -- its width: this part of the screen's, or `narrow` of its height if that is more
 local STEPS, STEP = 8, 0.125 -- pictures of the chicken's walk, and seconds each
@@ -206,7 +207,7 @@ local function farmLook(): Look
 		local signWidth = math.min(size.X * 0.8, math.max(size.X * SIGN.width, size.Y * SIGN.narrow))
 		signWidth = even(signWidth, 2)
 		sign.Size = UDim2.fromOffset(signWidth, signWidth / SIGN.shape)
-		if width <= LARGE or not sharpen(scene, "Farm4K_", 4, 3) then
+		if width <= LARGE or UserInputService.TouchEnabled or not sharpen(scene, "Farm4K_", 4, 3) then
 			sharpen(scene, "Farm_", 2, 2)
 		end
 		if signWidth > 768 then -- as wide as the picture of `kit`

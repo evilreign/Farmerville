@@ -168,6 +168,18 @@ function AdminItems.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 		return Goods.key(thing, if size > 1 then SIZES[size] else nil, if finish > 1 then FINISHES[finish] else nil)
 	end
 
+	local function build(ofKind: string, id: string): Model?
+		if ofKind == "item" then
+			return ItemCard.buildPreview(id)
+		elseif ofKind == "crate" then
+			return Models.buildCrate(id)
+		elseif ofKind == "good" then
+			return Good.build(id)
+		end
+		local line, tier = AdminGifts.gear(id)
+		return if line then Gear.build(line.id, tier) else nil
+	end
+
 	local giveApi: any
 	_, giveApi = C.button({
 		Name = "Give",
@@ -183,25 +195,18 @@ function AdminItems.build(page: Frame, list: Frame, turnTo: (boolean) -> ()): ()
 			readCount() -- a click here can come before the box has let go of what was typed
 			local gear = kind == "gear"
 			giveApi.setBusy(true)
-			local result = Net.call("AdminGiveItem", { kind = kind, id = wanted(), count = if gear then 1 else count })
+			local ofKind, id = kind, wanted()
+			local result = Net.call("AdminGiveItem", { kind = ofKind, id = id, count = if gear then 1 else count })
 			giveApi.setBusy(false)
-			if result.ok then
-				Notifications.show(if gear then string.format("You have the %s now.", result.name) else string.format("+%s %s", Util.commas(result.count), result.name), "success")
+			if result.ok and gear then
+				Notifications.show(string.format("You have the %s now.", result.name), "success")
+			elseif result.ok then
+				Notifications.item(result.name, result.count, function()
+					return build(ofKind, id)
+				end)
 			end
 		end,
 	})
-
-	local function build(ofKind: string, id: string): Model?
-		if ofKind == "item" then
-			return ItemCard.buildPreview(id)
-		elseif ofKind == "crate" then
-			return Models.buildCrate(id)
-		elseif ofKind == "good" then
-			return Good.build(id)
-		end
-		local line, tier = AdminGifts.gear(id)
-		return if line then Gear.build(line.id, tier) else nil
-	end
 
 	function refresh()
 		sizeRow.Visible = kind == "good"

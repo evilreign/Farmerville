@@ -37,6 +37,7 @@ local Motion = require(script.Parent.Motion)
 local RaceCourse = require(script.Parent.RaceCourse)
 local RaceLook = require(script.Parent.RaceLook)
 local RaceSound = require(script.Parent.RaceSound)
+local RaceDanger = require(script.Parent.RaceDanger)
 local RaceSurprises = require(script.Parent.RaceSurprises)
 local Session = require(script.Parent.Session)
 local Streak = require(script.Parent.Streak)
@@ -62,16 +63,25 @@ local ROLLER_RADIUS = 1.9
 local TIPS = { bale = "tall", hurdle = "jump", corn = "boost", roller = "roller" }
 local TIP_SECONDS = 0.95
 local WEIGHT = Bridges.ROPE - 0.5 + ROLLER_RADIUS -- from the hook to the middle of what swings: the claw reaches over it
--- The surprises: what is called out before each, and what running into it shouts.
-local WARN: { [string]: string } = { bull = "STAMPEDE AHEAD!", tornado = "TORNADO AHEAD!" }
+-- The surprises: a sign with a picture floats over each before you get there (RaceDanger), and
+-- what running into it shouts.
+local WARN: { [string]: boolean } = { bull = true, tornado = true, hole = true }
 local SURPRISE_HITS: { [string]: string } = { bull = "TRAMPLED!", tornado = "WHOOSH!" }
+local SIGN_SIDE, SIGN_UP = 11, { bull = 7, tornado = 13, hole = 7 } :: { [string]: number } -- studs from the middle of the track to the bulls' side, and up
+local SIGN_GONE = 5 -- studs before the danger
+local DEEP, OUT_AGAIN = 5.6, 2.4 -- studs down into a hole, and how high they jump out of it
+local SPLASH = Color3.fromRGB(150, 214, 240)
+-- Words stay few and small. What goes wrong is said over what it was; the rest over the runner.
+local MEDIUM = 32 -- text size on the screen
+local OVER: { [string]: number } = { hurdle = 5.5, mud = 5.5, bale = 7.5, roller = 7, bull = 8, tornado = 9 } -- studs up
+local OVER_RUNNER = 7.5
 local WARN_SECONDS = 2.4 -- before you are there
 local SIGN_BEFORE, SIGN_BESIDE = 46, 14.5 -- studs before it, and from the middle of the track
-local LIFT_OFF = 9 -- studs past a tornado until it is up and away, before the camera gets there
-local SPIN_SECONDS = 0.55 -- once round, when it gets you
-local BOARDS_FROM, BOARDS_TO = -Bridges.REACH + 8, Bridges.REACH - 10 -- of a bridge, round its middle
+local SPIN_SECONDS, SPIN_TURNS, SPIN_UP = 1.5, 3, 2.6 -- when it gets you: how long, how often round and how many studs up
+local BOARDS_FROM, BOARDS_TO = -Bridges.REACH + 8, -3 -- of a bridge, from its middle, where the hole is
 local HEAR_TORNADO, HEAR_HERD = 150, 110 -- studs from which each is heard
 local HITS: { [string]: string } = { roller = "hurdle", bull = "bale", tornado = "bale" } -- those that share a sound
+local KNOCKED = 6 -- studs that what you run into tumbles on
 local GATE = "hurdle" -- the bale of a bridge is a wooden gate
 local RISE, HIGHEST = 0.03, 0.5 -- how much higher corn sounds for each on the streak, and at most
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
@@ -225,7 +235,11 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			end, o, tick, 0, LongCourse.HEIGHT)
 		elseif it.tornado then
 			local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
-			it.tornado.place(at(line + o.s, across), clock, math.clamp((s - line - o.s) / LIFT_OFF, 0, 1), 0, across)
+			local on, left, out, gone = RaceSurprises.ride(s - line - o.s, o.lane, across)
+			local there = line + o.s + on
+			-- Beside a bridge it stays down on the ground.
+			local down = Bridges.height((start + there) % LongCourse.LOOP) * out
+			it.tornado.place(at(there, left) - Vector3.new(0, down, 0), clock, gone, 0, left)
 		end
 	end
 	-- Where a roller is at a step. `s` is where it crosses.
@@ -250,10 +264,13 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if not o or line + o.s > s + showAhead then
 				break
 			end
-			if o.kind == "bull" or o.kind == "tornado" then
+			if o.kind == "hole" then -- not there yet
+				nextUp += 1
+				continue
+			elseif o.kind == "bull" or o.kind == "tornado" then
 				local herd = if o.kind == "bull" then RaceSurprises.herd(tierIndex, session.folder, PhoneMode.level() > 0) else nil
 				local tornado = if o.kind == "tornado" then RaceSurprises.tornado(session.folder, PhoneMode.level() > 0, Motion.isOff(), function(bolt)
-					local share = closeness(line + o.s, HEAR_TORNADO)
+					local share = closeness(math.max(here, line + o.s), HEAR_TORNADO) -- it comes along once you are past
 					if share > 0 and bolt ~= "Crawl" then -- those that reach the ground have thunder
 						sound.play("thunder", 0.35 + 0.65 * share, 0.94 + math.random() * 0.12)
 					end
@@ -321,7 +338,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		end
 		for i, it in shown do
 			local o, model = sim.obstacles[i], it.model
-			if o.s < gone then
+			if o.s < gone and not (it.tornado and s - o.s < RaceSurprises.RIDE_ENDS) then
 				drop(it)
 				shown[i] = nil
 				continue
@@ -330,7 +347,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if it.herd or it.tornado then
 				surprise(it, o, s, 0, tick)
 				if it.tornado then
-					loud.tornado = math.max(loud.tornado, closeness(o.s, HEAR_TORNADO))
+					loud.tornado = math.max(loud.tornado, closeness(math.max(s, o.s), HEAR_TORNADO) * math.clamp((RaceSurprises.RIDE_ENDS - (s - o.s)) / 40, 0, 1))
 				else
 					loud.hooves = math.max(loud.hooves, closeness(o.s, HEAR_HERD))
 				end
@@ -341,7 +358,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				roll(it, o, o.s, tick)
 			elseif hitAt and o.kind ~= "mud" then
 				local t = math.min((clock - hitAt) / 0.5, 1)
-				local spot = at(o.s + t * 6, Layout.laneOffset(if o.kind == "roller" then hitLane[i] or 2 else o.lane))
+				local spot = at(o.s + t * KNOCKED, Layout.laneOffset(if o.kind == "roller" then hitLane[i] or 2 else o.lane))
 				model:PivotTo(spot * CFrame.new(0, math.sin(t * math.pi) * 2, 0) * CFrame.Angles(-t * math.pi / 2, math.pi, 0))
 			end
 		end
@@ -350,27 +367,31 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		end
 	end
 
-	-- Boards of one bridge snap behind them, another one each race.
+	-- Boards of one bridge snap behind them, another one each race, and then a hole opens ahead.
 	local boards: { update: (s: number, clock: number) -> (), clear: () -> () }? = nil
-	local bridgeAt: number? = nil -- where the first of them is
+	local hole: { update: (clock: number) -> (), clear: () -> (), s: number }? = nil
+	local fallFrom = 0 -- how high they were when they fell in
+	local lastHeight = 0
+	local dangers: { [number]: RaceDanger.Danger } = {}
 	local spunAt: number? = nil -- when a tornado got them
 	local warned: { [number]: boolean } = {}
 	local function pickBridge()
-		local from = start % LongCourse.LOOP
-		local whole = {}
-		for _, bridge in Bridges.LIST do
-			local there = bridge.s - from
-			if there - Bridges.REACH > RoosterRace.FIRST_ROW and there + Bridges.REACH < RoosterRace.DISTANCE then
-				table.insert(whole, there)
-			end
-		end
 		if boards then
 			boards.clear()
 		end
-		boards, bridgeAt = nil, nil
-		if #whole > 0 then
-			local middle = whole[math.floor(sim.seed / 2) % #whole + 1]
-			bridgeAt = middle + BOARDS_FROM
+		if hole then
+			hole.clear()
+		end
+		for _, danger in dangers do
+			danger.destroy()
+		end
+		table.clear(dangers)
+		boards, hole = nil, nil
+		local middle: number? = nil
+		for _, o in sim.obstacles do
+			middle = if o.kind == "hole" then o.s else middle
+		end
+		if middle then
 			local line = start
 			boards = RaceSurprises.boards(session.folder, function(s)
 				return LongCourse.resting(line + s, 0, 1.5) + Vector3.new(0, courseY, 0)
@@ -380,22 +401,35 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		end
 	end
 	pickBridge()
-	-- Calls out what is coming.
-	local function warnOf(s: number)
+	-- Shows what is coming, where it comes from.
+	local function warnOf(s: number, tick: number)
 		for i = sim.nextObstacle, #sim.obstacles do
 			local o = sim.obstacles[i]
 			if o.s > s + sim.v * WARN_SECONDS then
 				break
 			elseif WARN[o.kind] and not warned[o.index] then
 				warned[o.index] = true
-				TrainingUI.pop(bar.root, WARN[o.kind], BAD, 0.24, 1)
-				sound.warn(o.kind)
+				dangers[o.index] = RaceDanger.new(o.kind, session.folder, PhoneMode.level() > 0)
+				if o.kind == "hole" then
+					sound.play("warn")
+				else
+					sound.warn(o.kind)
+				end
 			end
 		end
-		if bridgeAt and s > bridgeAt - sim.v * 0.6 then
-			bridgeAt = nil
-			sound.play("warn")
-			TrainingUI.pop(bar.root, "BRIDGE IS BREAKING!", BAD, 0.24, 0.9)
+		for i, danger in dangers do
+			local o = sim.obstacles[i]
+			if s > o.s - SIGN_GONE then
+				danger.destroy()
+				dangers[i] = nil
+				continue
+			end
+			-- Bulls: on the side they come from. The rest: over its lane.
+			local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
+			if o.kind == "bull" then
+				across = -o.way * SIGN_SIDE
+			end
+			danger.place(at(o.s, across).Position + Vector3.new(0, SIGN_UP[o.kind], 0))
 		end
 	end
 
@@ -406,6 +440,10 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 
 	local function handle(event: RoosterRace.Event)
 		local here = session:body().Position - Vector3.new(0, session.feet, 0)
+		-- Over where they are halfway through reading it.
+		local function say(text: string)
+			TrainingUI.above(session.folder, at(sim.s + sim.v * 0.4, Layout.laneOffset(sim.lanePos)).Position + Vector3.new(0, OVER_RUNNER, 0), text, GOOD, 0.6)
+		end
 		local kind = event.kind
 		local o = event.obstacle
 		if kind == "jump" then
@@ -425,13 +463,29 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			end
 			session:puff(here + Vector3.new(0, 2, 0), 10, 1.5, theme.glow)
 			sound.play("corn", 1, 1 + math.min(HIGHEST, sim.streak * RISE))
-			TrainingUI.pop(bar.root, theme.boost, Color3.fromRGB(255, 220, 120), 0.3, 0.5)
 		elseif kind == "perfect" then
 			sound.play("perfect")
-			TrainingUI.pop(bar.root, "PERFECT JUMP!", GOOD, 0.3, 0.5)
+			say("Perfect!")
 		elseif kind == "close" then
 			sound.play("close")
-			TrainingUI.pop(bar.root, "CLOSE CALL!", GOOD, 0.3, 0.5)
+			say("Close call!")
+		elseif kind == "crack" and o then
+			local line, offset = start, Layout.laneOffset(o.lane)
+			local made = RaceSurprises.hole(session.folder, function(s, long)
+				return LongCourse.resting(line + s, offset, long) + Vector3.new(0, courseY, 0)
+			end, o.s, clock)
+			hole = { update = made.update, clear = made.clear, s = o.s }
+			sound.play("crack", 1, 0.85)
+		elseif kind == "hole" and o then
+			fallFrom = lastHeight
+			session:overlay("Chase_Stumble")
+			sound.play("mud", 1.2, 0.8)
+			session:puff(at(sim.s + 2, Layout.laneOffset(o.lane)).Position + Vector3.new(0, 0.5, 0), 26, 3, SPLASH)
+			TrainingUI.above(session.folder, at(o.s + RoosterRace.HOLE * 0.7, Layout.laneOffset(o.lane)).Position + Vector3.new(0, OVER_RUNNER, 0), "SPLASH!", BAD, 1)
+		elseif kind == "out" then
+			session:puff(here, 14, 2, SPLASH)
+			sound.play("land")
+			sprint(0.08)
 		elseif o and (theme.hits[kind] or SURPRISE_HITS[kind]) then
 			knocked[o.index] = clock
 			hitLane[o.index] = sim.lanePos
@@ -444,7 +498,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				spunAt = clock
 			end
 			local hit = (if o.bridge then BRIDGE_HITS[kind] else nil) or theme.hits[kind] or SURPRISE_HITS[kind]
-			TrainingUI.pop(bar.root, if tooTall then "TOO TALL! GO AROUND!" else hit, BAD, 0.3, if tooTall then 0.9 else 0.5)
+			local over = at(o.s + KNOCKED, Layout.laneOffset(if o.kind == "roller" or SURPRISE_HITS[kind] then sim.lanePos else o.lane)).Position + Vector3.new(0, OVER[kind] or OVER_RUNNER, 0)
+			TrainingUI.above(session.folder, over, if tooTall then "Too tall! Go around!" else hit, BAD, if tooTall then 1.2 else 0.9)
 		end
 	end
 
@@ -467,6 +522,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 	local high = Vector3.new(0, if calm then 9.5 else 34, 0)
 	session.camera.CFrame = CFrame.lookAt(at(if calm then -15 else -48, 0).Position + high, at(if calm then 16 else 90, 0).Position)
 
+	local untaught = 0 -- a row that gets no tip
+
 	-- Auto: over the line and straight on into the next race.
 	local function runOn(): boolean
 		local won, rooster_ = sim.won, sim.rooster
@@ -474,7 +531,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			return false
 		end
 		sound.play(if won then "cheer" else "crow")
-		TrainingUI.pop(bar.root, if won then "YOU WIN! NEXT RACE!" else theme.rooster .. " wins! NEXT RACE!", if won then GOOD else BAD, 0.3, 1)
+		TrainingUI.pop(bar.root, if won then "YOU WIN! NEXT RACE!" else theme.rooster .. " wins! NEXT RACE!", if won then GOOD else BAD, 0.24, 1, nil, MEDIUM)
 		trail += rooster_ - RoosterRace.DISTANCE
 		for _, it in shown do
 			drop(it)
@@ -490,7 +547,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		-- (The server's seeds take turns at the two halves: RoosterRace.half.)
 		start += LongCourse.LENGTH
 		streamIn(start)
-		knocked, hitLane, warned = {}, {}, {}
+		knocked, hitLane, warned, untaught = {}, {}, {}, 0
 		pickBridge()
 		prevS, prevLane, prevLaneV, prevRooster = sim.s, sim.lanePos, sim.laneV, 0
 		hurrying = false
@@ -499,6 +556,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 	end
 
 	-- The next row, if there is something new in it and it is close. Corn between two rows can wait.
+	-- Nor is there a tip about a row that comes up beside a hole: doing what it says could lead into it.
 	local function teach()
 		local row = 0
 		for i = sim.nextObstacle, #sim.obstacles do
@@ -507,7 +565,10 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				return
 			end
 			row = o.row
-			if row > 0 and TIPS[o.kind] and lesson.offer(TIPS[o.kind]) then
+			if sim.hole or sim.falling > 0 then
+				untaught = row
+			end
+			if row > 0 and row ~= untaught and TIPS[o.kind] and lesson.offer(TIPS[o.kind]) then
 				return
 			end
 		end
@@ -525,7 +586,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			local n = math.ceil(Config.COUNTDOWN - clock)
 			if n < count then
 				count = n
-				TrainingUI.pop(bar.root, tostring(n), nil, 0.34, 0.5)
+				TrainingUI.pop(bar.root, tostring(n), nil, 0.34, 0.5, nil, MEDIUM)
 				sound.play("count")
 			end
 		elseif not sim.done then
@@ -533,7 +594,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				count = 0
 				link.clear()
 				sound.go()
-				TrainingUI.pop(bar.root, "GO!", GOOD, 0.34, 0.5)
+				TrainingUI.pop(bar.root, "GO!", GOOD, 0.34, 0.5, nil, MEDIUM)
 				sprint(0.1)
 			end
 			behind += dt
@@ -557,7 +618,6 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				Streak.heat(flames, bonus, hot)
 			end
 			if not sim.done then
-				warnOf(sim.s)
 				teach()
 			end
 			if sim.jump == 0 and not sim.done and not lesson.paused then
@@ -566,7 +626,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if sim.done then
 				sound.play(if sim.won then "cheer" else "crow")
 				sound.stop()
-				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else theme.rooster .. " wins!", if sim.won then GOOD else BAD, 0.3, 1.2)
+				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else theme.rooster .. " wins!", if sim.won then GOOD else BAD, 0.24, 1.2, nil, MEDIUM)
 				session:play(if sim.won then "Chase_Victory" else "Train_Tired", 0.25)
 			end
 		else
@@ -590,13 +650,23 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		local whirl = 0
 		if spunAt then
 			local t = (clock - spunAt) / SPIN_SECONDS
-			whirl = -2 * math.pi * smooth(t)
+			whirl = -2 * math.pi * SPIN_TURNS * t * (2 - t) -- slower and slower
+			height = math.max(height, SPIN_UP * math.sin(math.pi * math.min(t / 0.8, 1))) -- and down again before the next row
 			if t >= 1 then
 				spunAt, whirl = nil, 0
 			end
 		end
+		-- Down through the boards, along under them and out again at the far end.
+		if sim.falling > 0 then
+			local t = math.clamp((RoosterRace.FALL_TICKS - sim.falling - 1 + a) / RoosterRace.FALL_TICKS, 0, 1)
+			height = if t < 0.25 then fallFrom - (fallFrom + DEEP) * (t / 0.25) ^ 2
+				elseif t < 0.7 then -DEEP
+				else -DEEP * (1 - smooth((t - 0.7) / 0.15)) + OUT_AGAIN * math.sin(math.pi * math.clamp((t - 0.76) / 0.24, 0, 1))
+		end
+		lastHeight = height
 		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean + whirl, 0)
-		session:stand(real * pose, if sim.tick > 0 and not sim.done and not lesson.paused then real.LookVector * sim.v else nil)
+		-- Others see them on the oval, where there is no hole to fall into.
+		session:stand(real * CFrame.new(0, math.max(height, 0) - height, 0) * pose, if sim.tick > 0 and not sim.done and not lesson.paused then real.LookVector * sim.v else nil)
 		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)
 		way.follow()
 		course.follow(start + s, kept(s))
@@ -609,11 +679,20 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		if boards then
 			boards.update(s, clock)
 		end
+		if hole then
+			hole.update(clock)
+			if s > hole.s + RoosterRace.HOLE + SHOW_BEHIND + 6 then
+				hole.clear()
+				hole = nil
+			end
+		end
+		if not sim.done and count == 0 then
+			warnOf(s, sim.tick - 1 + a)
+		end
 
 		if not hurrying and s > RoosterRace.DISTANCE * HOME_STRETCH then
 			hurrying = true
 			sound.hurry(true)
-			TrainingUI.pop(bar.root, "HOME STRETCH!", nil, 0.24, 0.8)
 		end
 		bar.update(s / RoosterRace.DISTANCE, sim.rooster / RoosterRace.DISTANCE, RoosterRace.DISTANCE - s)
 

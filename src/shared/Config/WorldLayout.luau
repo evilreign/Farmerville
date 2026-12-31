@@ -82,12 +82,26 @@ do
 end
 WorldLayout.TRADING_POST_RADIUS = 14
 
+-- The global leaderboards (server/World/Leaderboards.luau): three in a shallow arc on the grass behind
+-- the spawn, so that they face everybody who comes from the market. On the ground, LookVector = front.
+WorldLayout.LEADERBOARDS_CFRAME = CFrame.lookAt(Vector3.new(4, WorldLayout.GROUND_Y, 104), Vector3.new(4, WorldLayout.GROUND_Y, 0))
+WorldLayout.LEADERBOARDS_HALF = Vector2.new(18, 13) -- to each side, and in front, kept free of plants
+local BOARD_GAP, BOARD_TURN = 10.6, math.rad(12) -- from middle to middle, and how far the outer two turn in
+
+-- 1 is on the left for who stands in front of them, which is +X here.
+function WorldLayout.leaderboard(i: number): CFrame
+	local side = 2 - i
+	return WorldLayout.LEADERBOARDS_CFRAME * CFrame.new(side * BOARD_GAP, 0, -math.abs(side) * 1.5) * CFrame.Angles(0, side * BOARD_TURN, 0)
+end
+
 -- Circles outside the lane that count as part of the market, so trees, houses
 -- and village props keep off them.
 export type Annex = { x: number, z: number, radius: number }
 WorldLayout.MARKET_ANNEXES = {
 	{ x = WorldLayout.PORTAL_SPOT.X, z = WorldLayout.PORTAL_SPOT.Z, radius = WorldLayout.PORTAL_RADIUS },
 	{ x = WorldLayout.TRADING_POST_CFRAME.Position.X, z = WorldLayout.TRADING_POST_CFRAME.Position.Z, radius = WorldLayout.TRADING_POST_RADIUS },
+	{ x = WorldLayout.LEADERBOARDS_CFRAME.Position.X - 8, z = WorldLayout.LEADERBOARDS_CFRAME.Position.Z - 3, radius = 12 },
+	{ x = WorldLayout.LEADERBOARDS_CFRAME.Position.X + 8, z = WorldLayout.LEADERBOARDS_CFRAME.Position.Z - 3, radius = 12 },
 	-- The training grounds (TrainingLayout.luau).
 	{ x = TrainingLayout.YARD_CFRAME.Position.X, z = TrainingLayout.YARD_CFRAME.Position.Z, radius = TrainingLayout.YARD_RADIUS },
 } :: { Annex }

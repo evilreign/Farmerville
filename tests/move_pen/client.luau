@@ -96,6 +96,8 @@ F.sent, F.notices = {}, {}
 ui.callbacks.onConfirm()
 check("and a press moves nothing", #F.sent == 0 and #F.notices == 1, F.notices[1])
 carry(-20, -8)
+ui.callbacks.onSnap() -- on: a quarter turn. For fences it starts off.
+F.frame()
 ui.callbacks.onTurn(1)
 F.frame()
 ui.callbacks.onConfirm()

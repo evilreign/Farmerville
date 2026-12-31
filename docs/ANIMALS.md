@@ -566,7 +566,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
   thirsty (`src/client/NeedBubbles.luau`). It is gone as soon as there is some that
   it can get to in its pen, before it has walked there (`FoodNear`, `WaterNear`), and back if that
-  runs out first. Which feed each
+  runs out first. One that is put down in a pen with food and water starts without one, and goes there
+  at once. Check: `lune run tests/food_near/check.luau`. Which feed each
   species eats: `docs/FEED.md`.
 - Hunger, thirst and growing run while the animal is at home on the farm, not in the bag. The
   rates are in `src/shared/AnimalInfo.luau`.
@@ -607,7 +608,7 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
 - Passengers: anyone who walks up to a ridden animal with room behind its rider gets a *Hop on* button (G, Y on a
   gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
   (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
-  the *Passengers* button over *Get off* turns them away. They get off with *Get off* or by jumping, and are put on the
+  the *Passengers* button under *Get off*, in the bottom right corner (D-pad left on a gamepad), turns them away. They get off with *Get off* or by jumping, and are put on the
   ground beside the animal whenever the ride ends, also when the rider takes a portal or leaves.
 - Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
@@ -679,7 +680,7 @@ change a name, a description or which animal gives what. The growing time is `gr
 - Unless graphics quality is high, Roblox doesn't smooth edges in a `ViewportFrame`. A bigger frame, a
   `CanvasGroup` or `RenderFidelity` make no difference (tried in Studio, December 30, 2026). So
   `UI/Viewport.luau` draws the pictures that turn four times, a fraction of a pixel apart, and mixes them.
-  On a phone three times, but it turns them 20 times a second. Check: `lune run tests/smooth_items/check.luau`
+  On a phone three times, but it turns them 20 times a second, and on a slow phone or tablet they stand still. Check: `lune run tests/smooth_items/check.luau`
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.

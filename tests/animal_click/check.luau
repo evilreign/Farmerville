@@ -32,9 +32,22 @@ animals.Parent = F.workspace
 local wild = Instance.new("Folder")
 wild.Name = "WildAnimals"
 wild.Parent = F.workspace
+local function farmAnimals(theirs: boolean)
+	local list = {}
+	for _, model in animals:GetChildren() do
+		if (model:GetAttribute("OwnerUserId") ~= nil) == theirs then
+			table.insert(list, model)
+		end
+	end
+	return list
+end
 F.stubs["src/client/UI/AnimalPanel"] = {
+	start = function() end,
 	animals = function()
-		return animals:GetChildren()
+		return farmAnimals(false)
+	end,
+	theirs = function()
+		return farmAnimals(true)
 	end,
 	shown = function()
 		return panel
@@ -243,6 +256,25 @@ local function clickBuild(x, y, z, hit)
 end
 check("in build mode a click on the trough stays with the trough", clickBuild(0.2, 2, 5, trough) == false and BuildMode.active)
 check("in build mode a click on an animal goes to it", clickBuild(-6, 3, 6, fence) == true and panel == cow and not BuildMode.active)
+
+-- Another player's animal
+calm()
+local theirs = animal(animals, Vector3.new(-16, 0, 6))
+theirs:SetAttribute("OwnerUserId", 99)
+click(-17, 3.2, 6)
+check("a click on another player's animal opens its panel", panel == theirs)
+click(-6, 3, 6)
+check("and one on your own goes back to that", panel == cow)
+calm()
+tapped(F.screen(-16, 3, 6) + F.INSET, true)
+check("also a tap where the thumbstick is", panel == theirs)
+calm()
+BuildMode.active, selected = true, trough
+check("in build mode a click on it stays with building", clickBuild(-17, 3.2, 6, trough) == false and BuildMode.active and panel == nil)
+local far = Instance.new("Model")
+Instance.new("Part", far).Name = "Root"
+check("also with nothing of yours there", clickBuild(-17, 3.2, 6, far) == false and BuildMode.active and panel == nil)
+theirs.Parent = nil
 
 -- Another player
 calm()

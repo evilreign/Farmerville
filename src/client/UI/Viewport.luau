@@ -8,17 +8,18 @@
 --           sway (deg): swing this far to each side of yaw instead of turning round
 --           aim(model) -> (Vector3?, number): show this much of its height around this spot,
 --           for a close-up; the model stands at the origin, facing -Z. nil: all of it
---   Viewport.setGroupActive(group, on)  only active groups spin
+--   Viewport.setGroupActive(group, on)  only active groups spin, and have smooth edges
 --   The camera orbits the model (cheap) instead of moving its parts.
 --
 -- Unless graphics quality is high, Roblox doesn't smooth the edges in a ViewportFrame, so what turns
--- there looks jagged. Those that turn are therefore drawn more than once, each time a fraction of a
+-- there looks jagged. Those in active groups are therefore drawn more than once, each time a fraction of a
 -- pixel off, and mixed (smooth). Copies that play a clip start it together.
 --   Computer: four times, in every frame.
 --   Phone: three times, but turned 20 times a second. Roblox only draws a ViewportFrame again when
 --   something in it changes, so at 60 frames a second that is no more drawing than once in every frame.
---   A clip changes it in every frame, so what plays one is drawn once.
---   A slow phone and "Lower graphics": once.
+--   Slow phone or tablet, and "Lower graphics": three times, and it stands still. So it is drawn when
+--   it comes on screen, and after that costs nothing. An iPad with 3 GB is one of these.
+--   A clip changes the picture in every frame, so on phones and tablets it stands at its start.
 local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent.Theme)
@@ -64,7 +65,7 @@ local FOV = 28
 
 -- By PhoneMode's level: the picture and the layers over it. How far each is off, in pixels, and how
 -- see-through it is, so that all of them count the same.
-type Smoothing = { first: Vector2, over: { { offset: Vector2, mix: number } }, every: number, clips: boolean }
+type Smoothing = { first: Vector2, over: { { offset: Vector2, mix: number } }, every: number, turns: boolean, clips: boolean }
 local SMOOTHING: { [number]: Smoothing } = {
 	[0] = {
 		first = Vector2.new(-0.125, -0.375),
@@ -74,6 +75,7 @@ local SMOOTHING: { [number]: Smoothing } = {
 			{ offset = Vector2.new(0.125, 0.375), mix = 3 / 4 },
 		},
 		every = 0,
+		turns = true,
 		clips = true,
 	},
 	[1] = {
@@ -83,9 +85,13 @@ local SMOOTHING: { [number]: Smoothing } = {
 			{ offset = Vector2.new(1 / 3, -1 / 3), mix = 2 / 3 },
 		},
 		every = 1 / 20, -- seconds between turns
+		turns = true,
 		clips = false,
 	},
 }
+local STILL = table.clone(SMOOTHING[1])
+STILL.every, STILL.turns = 0.25, false -- only looks whether its size on screen has changed
+SMOOTHING[2], SMOOTHING[3] = STILL, STILL
 local SMALLER = 1.5 -- pixels that the lowest one is less high, or its hard edge would show
 local SCREEN_SCALE = 1.25 -- pixels in one of Roblox's: 1 to 1.5 on most computers, and it doesn't tell
 
@@ -176,6 +182,12 @@ local function smooth(entry: Entry, smoothing: Smoothing)
 		entry.track = playIn(entry.shown :: Instance, entry.clip)
 		for _, layer in layers do
 			layer.track = playIn(layer.copy, entry.clip)
+		end
+		if not smoothing.clips then
+			-- Played all the same: that hides the parts that wait for their moment.
+			for _, track in { entry.track, layers[1].track, layers[2].track } :: { AnimationTrack } do
+				track:AdjustSpeed(0)
+			end
 		end
 	end
 end
@@ -290,20 +302,20 @@ local function step(dt: number)
 			end
 		end
 	end
-	-- spin visible previews in active groups
+	-- smooth the visible previews in active groups, and turn those that spin
 	local smoothing = SMOOTHING[PhoneMode.level()]
 	local made = false -- one a frame gets its copies, so that a full shop never hitches
 	for i = #entries, 1, -1 do
 		local entry = entries[i]
 		if not entry.vp.Parent then
 			table.remove(entries, i)
-		elseif entry.spin and entry.ready and activeGroups[entry.group] then
+		elseif entry.ready and activeGroups[entry.group] then
 			if not onScreen(entry) then
 				rough(entry) -- only what you see has copies
 				continue
 			end
 			-- A see-through picture (the index's dark shapes) can't be mixed.
-			local how = if smoothing and (smoothing.clips or not entry.track) and entry.vp.ImageTransparency == 0 then smoothing else nil
+			local how = if smoothing and entry.vp.ImageTransparency == 0 then smoothing else nil
 			if entry.layers and entry.smoothing ~= how then
 				rough(entry)
 			end
@@ -315,8 +327,12 @@ local function step(dt: number)
 			for _, layer in entry.layers or {} do
 				layer.vp.ImageColor3 = entry.vp.ImageColor3
 			end
-			inStep(entry)
-			if entry.sway then
+			if how and how.clips then
+				inStep(entry)
+			end
+			if not entry.spin or (how and not how.turns) then
+				entry.yaw = entry.front
+			elseif entry.sway then
 				entry.swing = (entry.swing + entry.speed * 2 * dt) % 360
 				entry.yaw = entry.front + math.sin(math.rad(entry.swing)) * entry.sway
 			else

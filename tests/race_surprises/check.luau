@@ -4,9 +4,11 @@
 -- 2. There is a way past both of them whenever you get there.
 -- 3. The bulls you see are where the rules have them, and the row behind leaves the same way open.
 --    They leap over the fence on both sides without touching it, and only appear beyond it.
--- 4. The tornado stands where the rules say, and is gone before the camera gets to it.
+-- 4. The tornado stands where the rules say. Once you are past, it swerves over the fence and keeps
+--    up with you, out of your lanes and in front of the camera, and then goes up.
 --    Its lightning comes one bolt at a time, less than once a second, and strikes beyond the fence.
 -- 5. Boards only snap behind the runner, and nothing of them is left.
+-- 6. Then a hole opens ahead, in the lane they are in, and only leaving the lane helps.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -38,6 +40,10 @@ local function thing(class: string): any
 		self.Pivot = cf
 	end
 	function t:AddTag() end
+	function t:GetScale()
+		return 1
+	end
+	function t:ScaleTo() end
 	function t:FindFirstChildOfClass()
 		return nil
 	end
@@ -55,6 +61,7 @@ local function piece(name: string): any
 end
 
 local built = {}
+local holeModel = false
 local fakes: { [string]: any } = {
 	["src/shared/Animals"] = { TAG = "a", speed = function()
 		return 10.35
@@ -64,7 +71,7 @@ local fakes: { [string]: any } = {
 		return m
 	end },
 	["src/shared/Util/Assets"] = { get = function(_, name)
-		return name
+		return if name == "W1_Race_Surprise_Hole" and not holeModel then nil else name
 	end, spawn = function(name, cf)
 		local m = piece(name)
 		table.insert(built, m)
@@ -250,6 +257,35 @@ twister.place(foot, 1.2, 1, 0, 1)
 check("and is up and away when you are past", funnel.CFrame.Y > 20 and funnel.LocalTransparencyModifier == 1)
 
 do
+	local still, jump, near, behind, lasts = true, 0, math.huge, math.huge, 0
+	for _, lane in { 1, 2 } do
+		for _, across in { Layout.laneOffset(lane), Layout.laneOffset(lane + 1) } do
+			local on, left = Surprises.ride(-5, lane, across)
+			still = still and on == 0 and left == across
+			local beforeOn, beforeLeft = Surprises.ride(0, lane, across)
+			for past = 0.1, Surprises.RIDE_ENDS, 0.1 do
+				local on_, left_, _, gone_ = Surprises.ride(past, lane, across)
+				jump = math.max(jump, math.abs(on_ - beforeOn), math.abs(left_ - beforeLeft))
+				beforeOn, beforeLeft = on_, left_
+				behind = math.min(behind, on_ - past)
+				if past > 16 then
+					for you = 1, 3 do
+						near = math.min(near, math.abs(left_ - Layout.laneOffset(you)))
+					end
+				end
+				lasts = if gone_ == 0 then past else lasts
+			end
+			local _, _, _, up = Surprises.ride(Surprises.RIDE_ENDS, lane, across)
+			still = still and up == 1
+		end
+	end
+	check("it stays in its lanes until you are past, and is gone at the end", still)
+	check("then it comes along, never behind you, without a jump", behind >= 0 and jump < 0.5, jump)
+	check("for more than two seconds, even for the fastest", lasts / Rules.TIERS[18].speed / Rules.BOOST > 1.9, lasts / Rules.TIERS[18].speed)
+	check("and out of all your lanes", near > 7, near)
+end
+
+do
 	local flashes, together, outside, lit, dark = 0, 0, true, nil, true
 	for frame = 84, 60 * 28 do
 		local clock = frame / 60
@@ -308,6 +344,106 @@ for t in alive do
 	left += if t.ClassName == "Model" or t.Name == "Hole" then 1 else 0
 end
 check("nothing is left of them", left == 0, left)
+
+-- 6 ---------------------------------------------------------------------------
+do
+	-- Someone who only changes lane as they are told, at any speed, and lands wherever that is.
+	local function run(seed: number, tier: number, act: (any, any) -> number?): any
+		local sim = Rules.new(seed, tier)
+		local hole
+		for i, o in sim.obstacles do
+			if o.kind == "hole" then
+				hole = o
+			end
+		end
+		local seen = { opened = nil :: number?, lane = nil :: number?, fell = 0, stuck = 0, out = nil :: number? }
+		sim.obstacles = { hole }
+		hole.index = 1
+		while not sim.done and sim.s < hole.s + 40 do
+			sim:step(act(sim, hole))
+			for _, e in sim.events do
+				if e.kind == "crack" then
+					seen.opened, seen.lane = hole.s - sim.s, sim.lane
+				elseif e.kind == "hole" then
+					seen.fell += 1
+				elseif e.kind == "out" then
+					seen.out = sim.s - hole.s
+				end
+			end
+			seen.stuck += if sim.falling > 0 then 1 else 0
+		end
+		return seen, sim, hole
+	end
+	local one, bridge_, near, yours, stays, goes, jumps, corn = true, true, math.huge, true, true, true, true, true
+	for tier = 1, #Rules.TIERS, 5 do
+		for seed = 1, 40 do
+			local n = 0
+			for i, o in Rules.course(seed, tier) do
+				if o.kind == "hole" then
+					n += 1
+					bridge_ = bridge_ and math.abs(Bridges.height((Rules.half(seed) * Rules.DISTANCE + o.s) % (2 * Rules.DISTANCE)) - Bridges.TOP) < 0.01
+				elseif n == 1 and o.kind == "corn" then
+					for _, h in Rules.course(seed, tier) do
+						corn = corn and not (h.kind == "hole" and o.s > h.s and o.s < h.s + Rules.HOLE)
+					end
+				end
+			end
+			one = one and n == 1
+			local still, sim = run(seed, tier, function() end)
+			near = math.min(near, still.opened / (sim.tier.speed * Rules.BOOST))
+			yours = yours and still.lane == 2
+			stays = stays and still.fell == 1 and sim.hits == 1 and sim.streak == 0 and still.out > Rules.HOLE and still.stuck == Rules.FALL_TICKS
+			local away, clean = run(seed, tier, function(sim_, hole)
+				return if hole.open and sim_.lane == hole.lane then Rules.LEFT else nil
+			end)
+			goes = goes and away.fell == 0 and clean.hits == 0 and clean.cleared == 1
+			local jumped = run(seed, tier, function(sim_, hole)
+				return if hole.s - sim_.s < 5 then Rules.JUMP else nil
+			end)
+			jumps = jumps and jumped.fell == 1
+		end
+	end
+	check("one bridge a race gives way, on its flat top", one and bridge_)
+	check("it opens in the lane you are in, in time to leave it", yours and near > 0.6, near)
+	check("whoever stays falls in once, loses the streak and comes out behind it", stays)
+	check("whoever changes lane at once gets past", goes)
+	check("a jump does not help", jumps)
+	check("no corn hangs over the hole", corn)
+	local side, inTo = run(4, 1, function(sim_, hole)
+		return if hole.open and sim_.lane == 2 and sim_.s < hole.s then Rules.LEFT elseif sim_.s > hole.s + 2 and sim_.lane == 3 then Rules.RIGHT else nil
+	end)
+	check("nor does stepping into it from the side", side.fell == 1 and inTo.falling == 0)
+
+	alive = {}
+	local hole = Surprises.hole(nil, function(s)
+		return CFrame.new(6, 0, -s)
+	end, 50, 2)
+	hole.update(2.1)
+	local wide, first, last, flying = 0, math.huge, -math.huge, 0
+	for t in alive do
+		if t.Name == "Hole" then
+			wide = math.max(wide, t.Size.X)
+			first, last = math.min(first, -t.CFrame.Z - t.Size.Z / 2), math.max(last, -t.CFrame.Z + t.Size.Z / 2)
+		elseif t.ClassName == "Model" then
+			flying += 1
+		end
+	end
+	check("the hole you see is where the rules have it", wide < Layout.LANE_WIDTH and math.abs(first - 50) < 0.01 and math.abs(last - 50 - Rules.HOLE) < 0.01 and flying == 6, `{first} to {last}`)
+	hole.update(4)
+	hole.clear()
+	holeModel = true
+	table.clear(built)
+	local modelled = Surprises.hole(nil, function(s)
+		return CFrame.new(6, 0, -s)
+	end, 50, 2)
+	check("the model lies in the middle of it, facing the way they run", built[1].Name == "W1_Race_Surprise_Hole" and (built[1].Pivot.Position - Vector3.new(6, 0, -50 - Rules.HOLE / 2)).Magnitude < 0.01)
+	modelled.clear()
+	local kept = 0
+	for t in alive do
+		kept += if t.ClassName == "Model" or t.Name == "Hole" or t.Name == "Water" then 1 else 0
+	end
+	check("and nothing is left of it", kept == 0, kept)
+end
 
 print(if failed == 0 then "all good" else failed .. " failed")
 process.exit(if failed == 0 then 0 else 1)

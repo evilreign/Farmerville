@@ -173,6 +173,30 @@ local BOLT_OUT = 14.5 -- studs from the middle of the track to where it strikes,
 local BOLT_MIDDLE = { BoltA = -2.8, BoltB = -2.31 } :: { [string]: number } -- from where it strikes to the middle of its box
 local CRAWL_AT = CFrame.new(1.29, 4.78, -1.98) -- the foot of the middle of its box, from the tornado's
 
+-- Once you are past it, it lets go of its lanes, swerves out over the fence and tears along beside
+-- you, a little ahead so that you see it, before it goes up. Only for show: it can't hit you there.
+local RIDE = 100 -- studs it keeps up with you
+local LETS_GO = 30 -- studs more until it is up and away
+local OUT, OUT_IN = 15, 16 -- studs from the middle of the track, and studs until it is there
+local STEPS_AHEAD, AHEAD = 5, 10 -- studs at once, so that it doesn't hide who it has got, and more later
+RaceSurprises.RIDE_ENDS = RIDE + LETS_GO
+
+-- `past`: studs you are past it (less than 0 before). `lane`: the first of its two. `across`: how far
+-- to the left of the middle it would be. Gives how many studs on from its place it is, how far to
+-- the left, how far out it has swerved (0 to 1) and how far it is up and away (0 to 1).
+function RaceSurprises.ride(past: number, lane: number, across: number): (number, number, number, number)
+	if past <= 0 then
+		return 0, across, 0, 0
+	end
+	local function smooth(t: number): number
+		t = math.clamp(t, 0, 1)
+		return t * t * (3 - 2 * t)
+	end
+	local out = smooth(past / OUT_IN)
+	local side = if lane == 1 then -1 else 1
+	return past + STEPS_AHEAD * smooth(past / 3) + AHEAD * smooth(past / 45), across + (side * OUT - across) * out, out, math.clamp((past - RIDE) / LETS_GO, 0, 1)
+end
+
 -- How bright the lightning is at a time, 0 to 1, and which bolt it is, counted from the first.
 function RaceSurprises.lightning(clock: number): (number, number)
 	local since = clock % BOLT_EVERY
@@ -451,6 +475,69 @@ function RaceSurprises.boards(parent: Instance?, lying: (s: number) -> CFrame, f
 			end
 			table.clear(broken)
 			next_ = math.huge
+		end,
+	}
+end
+
+-- The hole that opens ahead of the runner in one lane, with water at the bottom of it.
+-- `lying`: as for boards(), but in the lane, and for something `long` studs long. It is
+-- RoosterRace.HOLE long, from `from` on.
+local WIDE = 4.7
+local ROWS = 3 -- of boards that fly up
+local WET = Color3.fromRGB(52, 118, 150)
+function RaceSurprises.hole(parent: Instance?, lying: (s: number, long: number) -> CFrame, from: number, clock: number): { update: (clock: number) -> (), clear: () -> () }
+	local all: { Instance } = {}
+	local halves: { { model: Model, at: CFrame, side: number, x: number } } = {}
+	local long = RoosterRace.HOLE / ROWS
+	local small = WIDE / 14.6 -- the boards are as wide as the whole bridge
+	local template_ = Assets.get("World1", "W1_Race_Surprise_Hole")
+	if template_ then
+		table.insert(all, still(Assets.spawn(template_, lying(from + RoosterRace.HOLE / 2, RoosterRace.HOLE), nil, parent)))
+	end
+	for i = 1, ROWS do
+		local at = lying(from + (i - 0.5) * long, long)
+		-- Without the model, only two sheets.
+		for _, sheet in if template_ then {} else { { "Hole", 0, 0.05, Color3.fromRGB(38, 26, 22) }, { "Water", 0.7, 0.07, WET } } :: { any } do
+			local inset = sheet[2]
+			-- The water stops short of both ends, but runs on from one length to the next.
+			local first, last = if i == 1 then inset else 0, if i == ROWS then inset else 0
+			local part = Build.part({ Name = sheet[1], Size = Vector3.new(WIDE - inset * 1.4, 0.06, long - first - last), CFrame = at * CFrame.new(0, sheet[3], (last - first) / 2), Color = sheet[4], Material = Enum.Material.SmoothPlastic, Parent = parent })
+			part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+			table.insert(all, part)
+		end
+		for k, half in HALVES do
+			local template = Assets.get("World1", "W1_Race_Surprise_" .. half.piece)
+			if template then
+				local model = still(Assets.spawn(template, at, nil, parent))
+				model:ScaleTo(model:GetScale() * small)
+				model.WorldPivot = at
+				table.insert(halves, { model = model, at = at, side = if k == 1 then -1 else 1, x = half.x * small })
+				table.insert(all, model)
+			end
+		end
+	end
+	local gone = false
+	return {
+		update = function(now)
+			local t = (now - clock) / FLY
+			if gone then
+				return
+			elseif t >= 1 then
+				gone = true
+				for _, half in halves do
+					half.model:Destroy()
+				end
+				return
+			end
+			-- Up and out to the sides, clear of the hole.
+			for i, half in halves do
+				half.model:PivotTo(half.at * CFrame.new(half.x + half.side * 5 * t, 12 * t - 16 * t * t, 0) * CFrame.Angles(t * (4 + i), 0, -half.side * 4 * t))
+			end
+		end,
+		clear = function()
+			for _, it in all do
+				it:Destroy()
+			end
 		end,
 	}
 end

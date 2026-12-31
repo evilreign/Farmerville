@@ -286,7 +286,7 @@ for _, s in SCREENS do
 		return { x0 = viewport.X / 2 - wide * ui / 2, y0 = y0, x1 = viewport.X / 2 + wide * ui / 2, y1 = y1 }
 	end
 	-- Maxed out: "NO XP!" is on the screen, under the race's bar, and clear of what you press
-	-- and of the sign that says to rebirth.
+	-- and of the sign by the Rebirth button.
 	local nag = playerGui.TrainingLevel.Root.NoXp
 	local nk = nag:FindFirstChildOfClass("UIScale").Scale
 	local plate: Box = box(nag)
@@ -297,8 +297,8 @@ for _, s in SCREENS do
 	need(plate.x0 >= 5 and plate.x1 <= viewport.X - 5 and plate.y0 >= 124 * ui, "NO XP! is off the screen or over the race's bar")
 	local wide, tall = viewport.X / ui, viewport.Y / ui
 	local signScale = DockLayout.rebirthSignScale(wide, tall) * 1.1 -- as it hops
-	local signRight = wide - DockLayout.EDGE
-	local signTop = tall * DockLayout.SIGN_AT - DockLayout.SIGN_HEIGHT * signScale / 2
+	local signRight = wide - DockLayout.RIGHT_CLEAR
+	local signTop = DockLayout.rebirthSignAt(true, wide, tall, ui) - DockLayout.SIGN_HEIGHT * signScale / 2
 	need(plate.x1 <= (signRight - DockLayout.SIGN_WIDTH * signScale) * ui or plate.y1 <= signTop * ui, "NO XP! is over the sign")
 	for _, o in { pads[1], pads[2], pads[3], others[1], others[2], others[3] } do
 		need(plate.x1 <= o.x0 or o.x1 <= plate.x0 or plate.y1 <= o.y0, "NO XP! is over a button")

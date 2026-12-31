@@ -27,9 +27,10 @@
 -- D-pad up and down take the previous / next item, LT snap, B cancel and then leave. A selected
 -- item: RT move, LT move all, Y store, right stick pressed store all, X gate.
 --
--- Controls (touch): tap an item to select it, or press it and drag it straight away. What you
--- place or move stands where the middle of the screen points while you walk and look around,
--- until the check button. A finger on it drags it somewhere else on the screen.
+-- Controls (touch): tap an item to select it. It only moves after its Move button; a finger
+-- that slides over it before that is for the camera and the thumbstick. What you place or
+-- move stands where the middle of the screen points while you walk and look around, until the
+-- check button. A finger on it drags it somewhere else on the screen.
 --
 -- Grounding: every model's pivot is its base (Build.root), so ghosts are
 -- pivoted straight onto the surface found by Placement.groundPoint (the
@@ -92,7 +93,6 @@ local PAD_TURNS: { [string]: number } = { ButtonL1 = 1, ButtonR1 = -1, DPadLeft 
 local PAD_ACTIONS: { [string]: string } = { ButtonL2 = "LT", ButtonY = "Y", ButtonX = "X", ButtonR3 = "R3" } -- for the selected item
 local NEAR = { 12, 24 } -- pixels a tap may miss an item by
 local NEAR_PATH = { 12 } -- the same when it did hit a path
-local QUICK_SIZE = 14 -- studs: a finger drags bigger things only once they are selected
 
 -- Turning: a short press is one step, holding turns on until it is let go.
 local TURN_HOLD = 0.2 -- seconds a press may take and still be a short one
@@ -100,7 +100,7 @@ local TURN_SPEED = 90 -- degrees a second
 local TURN_GRID = 15 -- degrees: the smallest step
 local TURN_REPEAT = 0.15 -- seconds between two of those, for what only turns in steps
 
-local snapping = true -- kept when build mode closes
+local snaps = { fence = false, other = true } -- fences have their own; kept when build mode closes
 local placingCurved = false -- too
 
 local BARN_STAYS = "The barn can't be moved."
@@ -147,8 +147,45 @@ end
 ---------------------------------------------------------------------------
 -- Session helpers
 ---------------------------------------------------------------------------
+-- Which of the two switches the Snap button is: that of the thing in hand or selected, and with
+-- neither that of the tab.
+local function snapKind(): string
+	local s = session
+	local model = (s.moving and s.moving.model) or (s.selected and s.selected.model)
+	if model then
+		return if Placement.isFence(model) then "fence" else "other"
+	end
+	local item = s.itemId and Catalog.get(s.itemId)
+	if item then
+		return if item.category == "Fence" then "fence" else "other"
+	end
+	return if s.ui and s.ui.group == "Fence" then "fence" else "other"
+end
+
+local function snapOn(): boolean
+	return snaps[snapKind()]
+end
+
 local function snapStep(): number
-	return if snapping then SNAP_ON else SNAP_OFF
+	return if snapOn() then SNAP_ON else SNAP_OFF
+end
+
+local function turnStep(): number
+	return if snapOn() then 90 else 15
+end
+
+-- How near a fence's end has to be to another one to join it, when it is moved or turned.
+local function joinReach(): number
+	return (if session.touchMode then 3 else 2) - (if snapOn() then 0 else 1)
+end
+
+local function showSnap()
+	local s = session
+	local on = snapOn()
+	if s.snapShown ~= on then
+		s.snapShown = on
+		s.ui:setSnap(on)
+	end
 end
 
 -- The player's bag and the server, or what stands in for them during the lesson.
@@ -392,7 +429,7 @@ local function rotateSelected(degrees: number)
 			barn = onPlot("Barn"),
 			items = items,
 			step = snapStep(),
-			reach = 2,
+			reach = joinReach(),
 			plotCF = s.plotCF,
 			landSize = s.landSize,
 			groundY = s.groundY,
@@ -984,6 +1021,7 @@ local function update()
 	if s.selected and not s.selected.model.Parent then
 		deselect()
 	end
+	showSnap()
 	-- X and Y are for the selected item on a gamepad, not for a well or a gate nearby.
 	local prompts = not (s.padMode and s.selected)
 	if s.prompts ~= prompts then
@@ -1030,7 +1068,7 @@ local function update()
 				barn = onPlot("Barn"),
 				items = onPlot("Items"),
 				step = snapStep(),
-				reach = if s.touchMode then 3 else 2,
+				reach = joinReach(),
 				plotCF = s.plotCF,
 				landSize = s.landSize,
 				groundY = s.groundY,
@@ -1081,7 +1119,7 @@ local function update()
 			if ray then
 				point = if s.touchMode then Placement.rayPlane(ray, s.groundY) else surfacePoint(ray, nil)
 			end
-			s.fence:update(point, shiftDown(), s.touchMode)
+			s.fence:update(point, shiftDown() or not snapOn(), s.touchMode)
 		end
 	elseif s.mode == "select" and not s.touchMode then
 		-- hover outline
@@ -1322,8 +1360,9 @@ end
 
 local function toggleSnap()
 	local s = session
-	snapping = not snapping
-	s.ui:setSnap(snapping)
+	local kind = snapKind()
+	snaps[kind] = not snaps[kind]
+	showSnap()
 	s.lastCF = nil
 	did("Snap")
 end
@@ -1337,19 +1376,11 @@ local function selectClicked(model: Model, viewportPos: Vector2)
 end
 
 ---------------------------------------------------------------------------
--- Dragging: press one of your items and carry it. The mouse puts it down where you let
--- go. A finger leaves it there to be turned, dragged on, confirmed or cancelled. The barn
--- is so big that a careless click could shift it, and a finger on a fence, a path or
--- something big most likely wants to turn the camera: those have to be selected first.
+-- Dragging with the mouse: press one of your items, carry it, and it is put down where you
+-- let go. The barn is so big that a careless click could shift it: it has to be selected
+-- first. A finger never picks anything up, that takes the Move button; it only drags what is
+-- in the hand already.
 ---------------------------------------------------------------------------
-local function fingerTakes(model: Model): boolean
-	if model:GetAttribute("Uid") == "barn" or PathLayers.isPath(model:GetAttribute("ItemId") or "") then
-		return false
-	end
-	local size = Placement.modelSize(model)
-	return math.max(size.X, size.Z) <= QUICK_SIZE
-end
-
 local function ownItem(result: RaycastResult?): Model?
 	local model, plot = Placement.placedModelFrom(result and result.Instance)
 	return if model and plot ~= nil and plot == session.plotModel and not isOff(model) then model else nil
@@ -1381,24 +1412,19 @@ local function touched(position: Vector2): RaycastResult?
 	return straight
 end
 
-local function ownItemAt(position: Vector2, touch: boolean): Model?
+-- Your own item under the mouse, if it can be dragged.
+local function ownItemAt(position: Vector2): Model?
 	local s = session
 	if not s or s.mode ~= "select" or s.busy then
 		return nil
 	end
-	local ray = Placement.screenRay(position, not touch)
+	local ray = Placement.screenRay(position, true)
 	local model = ownItem(ray and Placement.raycast(ray, "select", outOfReach()))
-	if touch and s.selected and (not model or model ~= s.selected.model) then
-		-- The selected one is easy to get hold of.
-		local near = ownItem(touched(position))
-		model = if near == s.selected.model then near else model
-	end
 	if not model or isFixed(model) then
 		return nil
 	end
 	local selected = s.selected ~= nil and s.selected.model == model
-	local quick = if touch then fingerTakes(model) else model:GetAttribute("Uid") ~= "barn"
-	return if selected or quick then model else nil
+	return if selected or model:GetAttribute("Uid") ~= "barn" then model else nil
 end
 
 -- Does a finger there take hold of what is in your hand?
@@ -1427,7 +1453,7 @@ local function dragHeld(from: Vector2)
 	}
 end
 
-local function startDrag(model: Model, from: Vector2, touch: boolean)
+local function startDrag(model: Model, from: Vector2)
 	local s = session
 	if not s or s.mode ~= "select" or s.busy or not model.Parent then
 		return
@@ -1435,17 +1461,15 @@ local function startDrag(model: Model, from: Vector2, touch: boolean)
 	-- Aim at the item's foot from wherever on it the press was, so it doesn't jump.
 	local camera = workspace.CurrentCamera
 	local home = model:GetPivot().Position
-	local foot = if touch then camera:WorldToScreenPoint(home) else camera:WorldToViewportPoint(home)
+	local foot = camera:WorldToViewportPoint(home)
 	beginMove(model)
 	if s.mode == "move" then
-		if not touch then
-			s.ui:setMode("drag", nil)
-		end
+		s.ui:setMode("drag", nil)
 		s.drag = {
 			at = from,
 			offset = if foot.Z > 0 then Vector2.new(foot.X, foot.Y) - from else Vector2.zero,
 			home = home,
-			touch = touch,
+			touch = false,
 			yaw = s.yaw, -- it may be turned on the way
 			away = false,
 		}
@@ -1598,7 +1622,7 @@ function BuildMode.enter(itemId: string?)
 			deselectAndMode("select")
 		end,
 		onPickItem = pickItem,
-		snap = snapping,
+		snap = snaps.other, -- showSnap sets it right
 		curves = placingCurved,
 		touch = s.touchMode,
 		pad = s.padMode,
@@ -1627,10 +1651,10 @@ function BuildMode.enter(itemId: string?)
 				return
 			end
 			s.turn = nil
-			rotate(way * (if snapping then 90 else 15))
+			rotate(way * turnStep())
 		end,
 		onTurnHeld = function(way: number, input: InputObject)
-			pressTurn(if input.UserInputType == Enum.UserInputType.Touch then input else "mouse", way, if snapping then 90 else 15)
+			pressTurn(if input.UserInputType == Enum.UserInputType.Touch then input else "mouse", way, turnStep())
 		end,
 		onConfirm = confirm,
 		onCancel = function()
@@ -1722,7 +1746,7 @@ function BuildMode.enter(itemId: string?)
 			if not processed then
 				local at = UserInputService:GetMouseLocation()
 				mouseDown = at
-				pressed = ownItemAt(at, false)
+				pressed = ownItemAt(at)
 			end
 			return
 		elseif t == Enum.UserInputType.MouseButton2 then
@@ -1815,7 +1839,7 @@ function BuildMode.enter(itemId: string?)
 		elseif pressed and mouseDown and (at - mouseDown).Magnitude > CLICK_SLOP then
 			local model, from = pressed, mouseDown
 			pressed, mouseDown = nil, nil
-			startDrag(model, from, false)
+			startDrag(model, from)
 			dragTo(at)
 		end
 	end))
@@ -1855,7 +1879,7 @@ function BuildMode.enter(itemId: string?)
 				action()
 			end
 		elseif PAD_TURNS[key.Name] then
-			pressTurn(key, PAD_TURNS[key.Name], if snapping then 90 else 15)
+			pressTurn(key, PAD_TURNS[key.Name], turnStep())
 		elseif key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
 			local id = s.ui:nextItem(if key == Enum.KeyCode.DPadUp then -1 else 1)
 			if id then
@@ -1874,20 +1898,12 @@ function BuildMode.enter(itemId: string?)
 		ContextActionService:UnbindAction(PAD_ACTION)
 	end)
 	maid:give(Fingers.watch(DRAG_ACTION, {
+		-- Only what is in the hand: placed items wait for a tap and then the Move button.
 		grab = function(at, onStick)
-			if session ~= s then
-				return nil
-			elseif s.mode ~= "select" then
-				return if isOnHeld(at, onStick) then { tried = false } else nil
+			if session == s and s.mode ~= "select" and isOnHeld(at, onStick) then
+				return { tried = false }
 			end
-			local model = ownItemAt(at, true)
-			if not model then
-				return nil
-			end
-			s.hovered = model
-			s.hoverHighlight.Adornee = model
-			s.hoverHighlight.Enabled = true
-			return { model = model, tried = false }
+			return nil
 		end,
 		carry = function(held, from, at)
 			if session ~= s then
@@ -1896,9 +1912,7 @@ function BuildMode.enter(itemId: string?)
 			setTouchMode(true)
 			if not held.tried then
 				held.tried = true
-				if held.model then
-					startDrag(held.model, from, true)
-				elseif isOnHeld(from, false) then
+				if isOnHeld(from, false) then
 					dragHeld(from)
 				end
 			end
@@ -1997,7 +2011,7 @@ function BuildMode.startPractice(inventory: { [string]: number }): any
 	BuildMode.stopPractice()
 	deselectAndMode("select")
 	deselect()
-	s.snapBefore = snapping
+	s.snapBefore = table.clone(snaps)
 	s.practice = Practice.new(inventory, itemsFolder)
 	s.ui:showAll()
 	return s.practice
@@ -2022,9 +2036,9 @@ function BuildMode.stopPractice()
 	deselect()
 	s.practice:clean()
 	s.practice = nil
-	snapping = s.snapBefore
-	s.ui:setSnap(snapping)
+	snaps = s.snapBefore
 	s.ui:showAll()
+	showSnap()
 end
 
 function BuildMode.toggle()

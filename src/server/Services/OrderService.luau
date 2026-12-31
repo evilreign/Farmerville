@@ -402,6 +402,7 @@ local function sellAnimals(player: any, payload: any): any
 	end
 	-- Not LevelService.earnCoins: the rebirth bonus would make catching animals to sell them pay.
 	data.coins += price
+	data.earned += price
 	PlayerData.markDirty(player)
 	return { ok = true, paid = price, count = #recs }
 end

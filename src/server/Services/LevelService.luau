@@ -181,6 +181,7 @@ function LevelService.earnCoins(player: any, amount: number): number
 	end
 	local paid = math.floor(amount * LevelService.coinMultiplier(player) + 0.5)
 	data.coins += paid
+	data.earned += paid
 	PlayerData.markDirty(player)
 	Net.pushState(player)
 	return paid

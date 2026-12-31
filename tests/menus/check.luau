@@ -142,7 +142,14 @@ node = function(path: string)
 	})
 end
 local services = {
-	Players = { LocalPlayer = player, PlayerAdded = signal("PlayerAdded"), PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
+	Players = { LocalPlayer = player, GetPlayerByUserId = function(_, id)
+		for _, other in others do
+			if other.UserId == id then
+				return other
+			end
+		end
+		return nil
+	end, PlayerAdded = signal("PlayerAdded"), PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
 		return others
 	end },
 	Workspace = { GetServerTimeNow = function()
@@ -595,7 +602,7 @@ local function look(name: string, screen, guis: { string })
 		local known, full = pcall(function() -- newer versions of Lune don't know its default
 			return playerGui[gui].IgnoreGuiInset
 		end)
-		tree.full = known and full
+		tree.full = known and full or gui == "FV_HudTop"
 		table.insert(roots, tree)
 	end
 	check(name, why == nil, why)
@@ -644,6 +651,48 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	AnimalPanel.show(s[3])
 	fire(find(root, "Close"), "Activated")
 	check(s[1] .. ": closes", find(root, "AnimalPanel") == nil)
+end
+
+-- Somebody else's animal: only its name, what it is, its size and whose it is.
+do
+	local free = true
+	local put = 0
+	AnimalPanel.start(function()
+		return free
+	end, function()
+		put += 1
+	end)
+	local plain = animal("Cow_Holstein", "Bessie", 1.24, { OwnerUserId = 12, OwnerName = "marina_farms" })
+	local gold = animal("Quetzalcoatlus_TealCrest", "Sir Fluffington the Third", 12.75, { OwnerUserId = 13, OwnerName = "a_name_as_long_as_20", Finish = "Gold", Ready = true, Grow = 1e6 })
+	for name, screen in { animal_theirs = PC, animal_theirs_phone = PHONE, animal_theirs_small_phone = SMALL, animal_theirs_upright_phone = UPRIGHT, animal_theirs_tiny_phone = TINY } do
+		on(screen)
+		AnimalPanel.show(gold)
+		look(name .. "_gold", screen, { "FV_AnimalPanel" })
+		local root = playerGui.FV_AnimalPanel.Root
+		check(name .. ": a gold one", find(root, "Finish") ~= nil and find(root, "Kind").Text == "Gigantic Gold Quetzalcoatlus", find(root, "Kind").Text)
+		AnimalPanel.show(plain)
+		look(name, screen, { "FV_AnimalPanel" })
+		check(name .. ": name, size and owner", find(root, "Title", "Bessie") ~= nil and find(find(root, "Size"), "Value").Text == "1.24x" and find(root, "Owner").Text == "Belongs to marina_farms", find(root, "Owner").Text)
+		local button = nil
+		for _, id in { "Collect", "Ride", "Leash", "ToBag", "Hunger", "Harvest" } do
+			button = button or find(root, id)
+		end
+		check(name .. ": nothing to do with it", button == nil, button)
+		fire(find(root, "Close"), "Activated")
+		check(name .. ": closes", AnimalPanel.shown() == nil and find(root, "AnimalPanel") == nil)
+	end
+	on(PC)
+	free = false
+	AnimalPanel.show(plain)
+	check("animal of another: not while something else has the screen", AnimalPanel.shown() == nil)
+	free = true
+	local before = lastInput
+	lastInput = Enum.UserInputType.Gamepad1
+	AnimalPanel.show(plain)
+	check("animal of another, gamepad: shows", AnimalPanel.shown() == plain)
+	bound.FV_AnimalCard("FV_AnimalCard", Enum.UserInputState.Begin)
+	check("animal of another, gamepad: B closes it", AnimalPanel.shown() == nil and bound.FV_AnimalCard == nil)
+	lastInput = before
 end
 
 do
@@ -1715,6 +1764,51 @@ do
 	playerGui.FV_Toasts:Destroy()
 	stubs["src/client/UI/Notifications"] = none
 end
+
+-- A new item: its picture with "+1" and its name
+do
+	stubs["src/client/UI/Notifications"] = nil
+	stubs["src/shared/LoadingScreen"] = { isShown = function()
+		return false
+	end }
+	loaded["src/client/UI/Notifications"] = nil
+	local later: { () -> () } = {}
+	local delay = env.task.delay
+	env.task.delay = function(_, f)
+		table.insert(later, f)
+	end
+	local Notifications = load("src/client/UI/Notifications")
+	local function get(name: string, count: number)
+		Notifications.item(name, count, function()
+			return picture.of(name)
+		end)
+	end
+	for name, screen in { item_phone = PHONE, item_small_phone = SMALL, item_upright_phone = UPRIGHT, item = PC } do
+		on(screen)
+		get("Cow Milk", 1)
+		get("Diamond Gigantic Cow Milk", 1)
+		look(name, screen, { "FV_Toasts" })
+		local toasts = playerGui.FV_Toasts
+		local body = find(toasts, "Text", "+1 Cow Milk").Parent
+		check(name .. ": shows the item", body:FindFirstChild("View_Cow Milk") ~= nil and not body:FindFirstChild("Badge"))
+		get("Cow Milk", 1)
+		check(name .. ": more of the same adds up", find(toasts, "Text", "+2 Cow Milk") ~= nil and find(toasts, "Text", "+1 Cow Milk") == nil)
+		table.remove(later, 1)()
+		check(name .. ": and stays up longer", not body.Parent:GetAttribute("Dismissing"))
+		while #later > 0 do
+			table.remove(later, 1)()
+		end
+		check(name .. ": then all are gone", find(toasts, "Toast") == nil)
+		get("Cow Milk", 1)
+		check(name .. ": and it starts at one again", find(toasts, "Text", "+1 Cow Milk") ~= nil)
+		while #later > 0 do
+			table.remove(later, 1)()
+		end
+	end
+	env.task.delay = delay
+	playerGui.FV_Toasts:Destroy()
+	stubs["src/client/UI/Notifications"] = none
+end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")
 State.current.isAdmin = false
@@ -1758,9 +1852,11 @@ do
 	State.current.isStudio = false
 	for name, screen in { hud = PC, hud_phone = PHONE, hud_small_phone = SMALL, hud_upright_phone = UPRIGHT, hud_console = { 1920, 1080, 58, false } } do
 		on(screen)
+		measured.FV_HudTop = { Vector2.new(screen[1] - 170, 58), Vector2.new(170, 0) }
 		local old = playerGui:FindFirstChild("FV_Hud")
 		if old then
 			old:Destroy()
+			playerGui.FV_HudTop:Destroy()
 		end
 		local opened = 0
 		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"] = nil, nil
@@ -1778,28 +1874,34 @@ do
 		check(name .. ": nothing new, no number", not new.Visible)
 		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
 		NewItems.Changed:Fire()
-		look(name, screen, { "FV_Hud" })
+		local bag = find(playerGui.FV_Hud, "Inventory")
+		local plain = bag.BackgroundColor3
+		Hud.setBuildActive(true)
+		check(name .. ": building leaves the Inventory button its color", bag.BackgroundColor3 == plain and not find(playerGui.FV_Hud, "ActiveHalo").Visible)
+		Hud.setBuildActive(false)
+		look(name, screen, { "FV_Hud", "FV_HudTop" })
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
 		State.current.newItems = {}
 		NewItems.Changed:Fire()
 		check(name .. ": and none once they were seen", not new.Visible)
-		fire(find(playerGui.FV_Hud, "News"), "Activated")
+		fire(find(playerGui.FV_HudTop, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)
 		fire(find(playerGui.FV_Hud, "Emotes"), "Activated")
 		check(name .. ": and Emotes the emotes", opened == 11)
-		fire(find(playerGui.FV_Hud, "Settings"), "Activated")
+		fire(find(playerGui.FV_HudTop, "Settings"), "Activated")
 		check(name .. ": and Settings the settings", opened == 111)
+		local stack = find(playerGui.FV_Hud, "Buttons")
+		check(name .. ": the buttons on the left are a list, so always one column", stack:FindFirstChildOfClass("UIGridLayout") == nil and stack:FindFirstChildOfClass("UIListLayout") ~= nil)
 		local button = find(playerGui.FV_Hud, "Emotes")
 		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == not screen[4] and not find(button, "PadHint").Visible)
 		lastInput = Enum.UserInputType.Gamepad1
 		send("input/LastInputTypeChanged", lastInput)
 		check(name .. ": or the gamepad's button", find(button, "PadHint").Visible and not (button:FindFirstChild("KeyHint") and button.KeyHint.Visible))
 		Hud.setRebirthAlert(true)
-		look(name .. "_gamepad", screen, { "FV_Hud" })
+		look(name .. "_gamepad", screen, { "FV_Hud", "FV_HudTop" })
 		Hud.setRebirthAlert(false)
 		do
-			local Dock = load("src/client/UI/DockLayout")
-			local row, gui = find(playerGui.FV_Hud, "TopButtons"), services.GuiService
+			local strip, column, gui = find(playerGui.FV_HudTop, "Strip"), find(playerGui.FV_Hud, "RightButtons"), services.GuiService
 			local around = { free = true, busy = false, window = nil :: any, closed = 0 }
 			handlers["gui/.SelectedObject"], handlers["input/InputBegan"] = nil, nil
 			Hud.start({ isFree = function()
@@ -1826,7 +1928,7 @@ do
 			check(name .. ": D-pad right does nothing while something else needs it", gui.SelectedObject == nil and bound.FV_HudBack == nil)
 			around.free = true
 			right()
-			check(name .. ": else it goes to the first button at the top", gui.SelectedObject == find(row, "Rebirth") and bound.FV_HudBack ~= nil)
+			check(name .. ": else it goes to the buttons on the right", gui.SelectedObject == find(column, "Rebirth") and bound.FV_HudBack ~= nil)
 			bound.FV_HudBack(nil, Enum.UserInputState.Begin)
 			send("gui/.SelectedObject")
 			check(name .. ": B goes back to walking", gui.SelectedObject == nil and bound.FV_HudBack == nil and around.closed == 0)
@@ -1838,17 +1940,14 @@ do
 			send("gui/.SelectedObject")
 			check(name .. ": and closes that", around.closed == 1 and gui.SelectedObject == nil and bound.FV_HudBack == nil)
 			right()
-			local under = Dock.under
 			around.busy = true
 			send("Heartbeat", 1)
-			check(name .. ": a minigame has the top to itself", under > 0 and not row.Visible and Dock.under == 0 and gui.SelectedObject == nil)
+			check(name .. ": a minigame has the top to itself", not strip.Visible and not find(column, "EmotesSpot").Visible and gui.SelectedObject == nil)
 			around.busy = false
 			send("Heartbeat", 1)
 			send("gui/.SelectedObject")
-			check(name .. ": and then the row is back", row.Visible and Dock.under == under)
-			Hud.setBuildActive(true)
-			check(name .. ": building hides it on a touch screen only", row.Visible == not screen[4])
-			Hud.setBuildActive(false)
+			check(name .. ": and then they are back", strip.Visible and find(column, "EmotesSpot").Visible)
+			check(name .. ": a gamepad gets from there to the top", find(column, if screen[4] then "Shop" else "Rebirth").NextSelectionUp == find(strip, "Settings"))
 		end
 		lastInput = Enum.UserInputType.MouseMovement
 		send("input/LastInputTypeChanged", lastInput)
@@ -1874,7 +1973,7 @@ do
 			fire(sign, "Activated")
 			check(name .. ": a tap says what it does", words.Visible)
 		end
-		look(name .. "_morning", screen, { "FV_Hud", "FV_MorningBonus", "FV_MorningWords" })
+		look(name .. "_morning", screen, { "FV_Hud", "FV_HudTop", "FV_MorningBonus", "FV_MorningWords" })
 		if screen == PC then
 			fire(sign, "MouseLeave")
 		else
@@ -1892,7 +1991,7 @@ do
 			Panel.show(cow)
 			local panel = find(playerGui, "AnimalPanel")
 			check("an animal's panel stands above it", panel.Position.Y.Offset <= -72, panel.Position.Y.Offset)
-			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_MorningBonus", "FV_AnimalPanel" })
+			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_HudTop", "FV_MorningBonus", "FV_AnimalPanel" })
 			serverTime = 900 * 2 + 61
 			send("Heartbeat", 1)
 			check("and comes down when it is gone", panel.Position.Y.Offset == -16, panel.Position.Y.Offset)
@@ -1906,10 +2005,11 @@ do
 		playerGui.FV_MorningWords:Destroy()
 		loaded["src/client/UI/AnimalPanel"] = AnimalPanel -- the one that the rest here uses
 		Menu.open()
-		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
+		look(name .. "_changelog", screen, { "FV_Hud", "FV_HudTop", "FV_WindowDim", "FV_Windows" })
 		Window.close()
 	end
 	playerGui.FV_Hud:Destroy()
+	playerGui.FV_HudTop:Destroy()
 	handlers.Heartbeat = nil
 	stubs["src/client/UI/Hud"] = keep
 	on(PC)

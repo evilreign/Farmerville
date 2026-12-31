@@ -47,6 +47,7 @@ local PhoneMode = require(script.Parent.PhoneMode)
 local Settings = require(script.Parent.Settings)
 local NeedBubbles = require(script.Parent.NeedBubbles)
 local TroughSigns = require(script.Parent.TroughSigns)
+local BoardText = require(script.Parent.UI.BoardText)
 local Notifications = require(script.Parent.UI.Notifications)
 local Announcement = require(script.Parent.UI.Announcement)
 local RestartNotice = require(script.Parent.UI.RestartNotice)
@@ -195,8 +196,8 @@ local function mayInspect(): boolean
 	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.watching() or RocketShow.riding())
 end
 
--- The animal on or near a click, and what shows how it is doing. Another player's
--- has nothing to show, but the click was still for it and not for what is behind.
+-- The animal on or near a click, and what shows how it is doing. A few have nothing
+-- to show, but the click was still for it and not for what is behind.
 local function animalAt(point: Vector2, radius: number, range: number?, onlyOnIt: boolean?): (Model?, ((Model) -> ())?)
 	local mine, wild = AnimalPanel.animals(), Scout.animals()
 	local all = table.clone(wild)
@@ -210,7 +211,7 @@ local function animalAt(point: Vector2, radius: number, range: number?, onlyOnIt
 	if not animal then
 		return nil, nil
 	end
-	return animal, if table.find(mine, animal) then AnimalPanel.show elseif table.find(wild, animal) then Scout.show else nil
+	return animal, if table.find(mine, animal) then AnimalPanel.show elseif table.find(wild, animal) then Scout.show elseif table.find(AnimalPanel.theirs(), animal) then AnimalPanel.show else nil
 end
 
 -- Only one thing at a time shows how it is doing: this closes the animal's or the player's.
@@ -291,7 +292,7 @@ local function playerOver(point: Vector2, item: Model?): Player?
 end
 
 -- Outside build mode a click on another player shows their card, a click on or near one of your animals shows how it is
--- doing, a click on or near a wild one shows its Speed and Strength, a click on
+-- doing, one on somebody else's its name and size, a click on or near a wild one shows its Speed and Strength, a click on
 -- something you placed opens build mode with it selected, and a click on your barn
 -- shows how much space it gives. Any well shows its tier.
 -- livingOnly: just animals and players. notPlayers: build mode saw what the click is for.
@@ -487,20 +488,24 @@ function App.start(player: Player?)
 	-- front of the item there, or when there is nothing to select and it is near an
 	-- animal or on someone else's well. (One click on a fence opens build
 	-- mode, so without this the next click on an animal would go to what is behind.)
+	-- Not for another player's animal: like a click on a player, that stays with building.
 	BuildMode.onClick = function(point, hit, touch)
 		local radius = if touch then TAP_RADIUS else CLICK_RADIUS
 		local item, plot = Placement.placedModelFrom(hit)
 		if item and (plot == State.plotModel() or Placement.isFence(item)) then
 			local ray = Placement.screenRay(point, true)
 			local animal, show = animalAt(point, radius, ray and Placement.seenAt(ray, item), true)
-			if not animal or not show then
+			if not animal or not show or table.find(AnimalPanel.theirs(), animal) then
 				return false
 			end
 			BuildMode.exit()
 			showAnimal(animal, show)
 			return true
 		end
-		local _, show = animalAt(point, radius)
+		local near, show = animalAt(point, radius)
+		if near and table.find(AnimalPanel.theirs(), near) then
+			show = nil -- somebody else's farm is often in view behind yours
+		end
 		local barn = Placement.barnModelFrom(hit)
 		local well = barn and barn:FindFirstChild("Well")
 		if not show and not (well and hit:IsDescendantOf(well)) then
@@ -715,6 +720,7 @@ function App.start(player: Player?)
 		AnimalPlacer.stop()
 	end)
 	PlayerCard.start(localPlayer, mayInspect, closeLooks)
+	AnimalPanel.start(mayInspect, closeLooks)
 	Emotes.start(localPlayer, mayInspect)
 	EmoteMenu.start(function()
 		return mayInspect() and not NamingScreen.isOpen()
@@ -731,6 +737,7 @@ function App.start(player: Player?)
 	Harvest.start()
 	NeedBubbles.start()
 	TroughSigns.start()
+	BoardText.start()
 	Chase.start()
 	local function minigame(): boolean
 		return Chase.hasControls() or Training.isPlaying() or RocketShow.riding()

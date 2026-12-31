@@ -64,6 +64,9 @@ local function unwrap(along: number, near: number): number
 end
 
 local function meet(self: Follow, o: RoosterRace.Obstacle, lane: number, tick: number)
+	if o.kind == "hole" then
+		return -- there is no bridge on the oval
+	end
 	local tier = RoosterRace.TIERS[self.tier]
 	if math.abs(lane - RoosterRace.laneOf(o, tier, tick, lane)) >= RoosterRace.reach(o) then
 		return

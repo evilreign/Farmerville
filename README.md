@@ -56,24 +56,24 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | **K** | Teleport straight to the farmers market (same as the Market button) |
 | **U** | Rebirth menu |
 | **P** | Shop (empty for now) |
-| **N**, or News at the top | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
-| On a gamepad: **D-pad right** | Goes to the buttons at the top of the screen. The D-pad moves on, **A** presses one, **B** closes what it opened and goes back to walking. They are away during a chase, a race and a bull ride |
-| **C**, or Emotes at the top | Emotes: a wave and four dances. A dance goes on until you walk or jump. On a gamepad **D-pad down** opens it, the D-pad chooses, **A** starts it and **B** closes; the button shows which one to press. The clips come from `assets/animation/emotes_r15.py`, the pictures from `assets/blender/emotes.py`. Check: `lune run tests/emotes/check.luau` |
+| **N**, or News at the very top | What's new: the big changes of the last ten updates. It pops up by itself the first time you join after an update. The entries are in `src/shared/Config/Changelog.luau`; add one at the top before each publish. Check: `lune run tests/changelog/check.luau` |
+| On a gamepad: **D-pad right** | Goes to the buttons on the right, and up from there to News and Settings. The D-pad moves on, **A** presses one, **B** closes what it opened and goes back to walking |
+| **C**, or Emotes under Trade | Emotes: a wave and four dances. A dance goes on until you walk or jump. On a gamepad **D-pad down** opens it, the D-pad chooses, **A** starts it and **B** closes; the button shows which one to press. The clips come from `assets/animation/emotes_r15.py`, the pictures from `assets/blender/emotes.py`. Check: `lune run tests/emotes/check.luau` |
 | **T** | Trade with somebody in the server |
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
-| In build mode: drag | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
+| In build mode: drag with the mouse | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
 | Release, on an animal in the inventory | Lets it go for good, after a question. It stands where you are, anyone can catch it, and it is gone after 10 minutes. Not on somebody else's farm. Check: `lune run tests/release_animal/check.luau` |
 | Sort, in the inventory's Goods tab | Price (the dearest first, how it starts), Rarity, Name or Newest. Check: `lune run tests/goods_sort/check.luau` |
-| In build mode on a phone | Tap an item for its buttons, or press it and drag. What you hold stands where the middle of the screen points while you walk and look around, until the check button. The white ball of a new fence follows closely, in steps of one stud. A finger on it drags it to another place on the screen. Animals are placed the same way; a big one needs the space of its pen, and only room to stand for its middle (check: `lune run tests/gigantic/check.luau`). Check: `lune run tests/build_touch/check.luau` |
+| In build mode on a phone | Tap an item for its buttons. It only moves after you press Move; a finger that slides over it turns the view. What you hold stands where the middle of the screen points while you walk and look around, until the check button. The white ball of a new fence follows closely, in steps of one stud. A finger on it drags it to another place on the screen. Animals are placed the same way; a big one needs the space of its pen, and only room to stand for its middle (check: `lune run tests/gigantic/check.luau`). Check: `lune run tests/build_touch/check.luau` |
 | The search bar in build mode | Shows only the items that fit what you type, of every kind. A tab or the cross ends it. Not on a gamepad. Check: `lune run tests/build_screen/check.luau` |
 | In build mode: **?** | The build lesson again, or the end of it (docs/TUTORIAL.md) |
 | In build mode on a gamepad | What you hold stands where the middle of the screen points, while the sticks walk and look around. **RT** places or selects, **LB** and **RB** (or D-pad left and right) turn, D-pad up and down take another item, **LT** switches Snap, **B** cancels and then leaves. A selected item: **RT** moves it, **LT** moves the whole pen or path, **Y** stores it, the right stick pressed stores all the fences that hang together, **X** makes a gate. Animals are placed the same way. Check: `lune run tests/build_touch/pad.luau` |
 | In build mode: move a fence | Its ends join other fences, the barn or the grid |
 | **R** / **Shift+R** | Rotate 15 degrees. While you hold an item, keep it down to turn smoothly and let go at any angle; the next press lines it up again. Fences and paths keep to steps. The turn buttons on a phone and the D-pad do the same |
 | **Q** / **E** | Rotate 90 degrees |
-| **G** | Snap on (every 4 studs) or off (anywhere) |
+| **G** | Snap on (every 4 studs) or off (anywhere). Fences have their own, which starts off: drawn at any angle, and an end only joins a fence right beside it. Check: `lune run tests/build_touch/check.luau` |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
 | **Move all**, on a path tile that touches another | Picks up the whole path: every tile that hangs together, of any kind. What stands on it stays. Check: `lune run tests/move_pen/server.luau` |
 | **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. The ones in red go: a fence that still has to keep an animal in stays, so an old pen can go when a newer one stands round it. When the fence you clicked is one of those, the button turns into **Pick up all**, which puts the animals behind it in the inventory and then asks about the fences again. Check: `lune run tests/move_pen/server.luau` |
@@ -81,11 +81,12 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
-| Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
+| Fences | Click a start point, then an end point. Runs chain from the end; with Snap on, hold **Shift** to draw one at any angle |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
+| Click or tap another player's animal | Its name, what it is, its size and whose it is. In build mode a click stays with building. On a gamepad, walk up to it and press **D-pad up**; **B** closes it. Checks: `lune run tests/animal_click/check.luau`, `lune run tests/menus/check.luau` |
 | Click or tap another player | Their card: name, Speed, Strength and a button to ask them for a trade. An animal or one of your things in front of them goes first, and in build mode a click stays with building. On a gamepad, walk up to them and press **D-pad up**; **B** closes it. Check: `lune run tests/animal_click/check.luau` |
-| Ride in an animal's menu | Get on its back and ride it round Farmerville with the walking controls. X, B on a gamepad or the Get off button to get off. Check: `lune run tests/riding/check.luau` |
+| Ride in an animal's menu | Get on its back and ride it round Farmerville with the walking controls. X, B on a gamepad or the Get off button to get off. The Passengers button, D-pad left on a gamepad, says whether others may hop on. Check: `lune run tests/riding/check.luau` |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
 | Walk up to your well: hold **E** / press **Y** | Fill your bucket / see the next well and upgrade it |
 | Food trough, hold **E** | Tear a bag of feed open and pour it in |

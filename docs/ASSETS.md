@@ -254,7 +254,7 @@ hollow and pirate cove, 27 models) and `W1Pack_RaceF.glb` (clockwork city, cloud
 the player who owns that course. World 2's courses are `W1Pack_RaceG.glb` to `W1Pack_RaceL.glb` (three courses and 27 models each, in the order of their
 tiers), made by `race_w2.py`. The 35 roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the first three packs and `race_courses2.py` the others.
-`race_surprises.py` makes `W1Pack_RaceSurprises.glb`, the tornado, warning signs and breaking boards that all courses share (6 models),
+`race_surprises.py` makes `W1Pack_RaceSurprises.glb`, the tornado, warning signs and breaking boards that all courses share (9 models), and `W1Pack_RaceHole.glb`, the hole in a bridge (1 model),
 `race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville (7 models), and
 `race_bridge_looks.py` makes `W1Pack_RaceBridgeA.glb` (36 models), `W1Pack_RaceBridgeB.glb` and `W1Pack_RaceBridgeC.glb`
 (42 each), and `race_w2.py` makes `W1Pack_RaceBridgeD.glb` to `F` for World 2 (42 each): what the bridges look like on each course, and the obstacles on them. Import all seven together. The square
@@ -423,6 +423,12 @@ player's name and `FARM`). Until it is imported the old gates stay, with ordinar
 
 The script is `assets/blender/plot_gate.py`. The letters are drawn from the typeface Rye (SIL Open Font License) by
 `plot_gate_letters.py`. `lune run tests/plot_sign/check.luau` checks what the signs say, `tests/village_props` the swap.
+
+## Global leaderboards
+
+One file, `assets/Props/FarmPack_Leaderboards.glb`, with one texture and three models: `Prop_BoardEarned`, `Prop_BoardLevel` and
+`Prop_BoardMoney`, made by `assets/blender/leaderboards.py`. Import it at scale 1, keep the names and run `sortAssets()`. No bake is
+needed. See [LEADERBOARDS.md](LEADERBOARDS.md).
 
 ## The signs to the portal
 

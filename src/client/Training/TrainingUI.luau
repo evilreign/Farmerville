@@ -331,8 +331,8 @@ end
 -------------------------------------------------------------------------------
 -- Countdown and pop-up words
 -------------------------------------------------------------------------------
-function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, seconds: number?, x: number?)
-	local label = big({ Text = text, TextSize = 46, TextColor3 = color or Colors.white, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x or 0.5, y or 0.34), Size = UDim2.fromOffset(700, 70), ZIndex = 20, Parent = root })
+function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, seconds: number?, x: number?, size: number?)
+	local label = big({ Text = text, TextSize = size or 46, TextColor3 = color or Colors.white, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x or 0.5, y or 0.34), Size = UDim2.fromOffset(700, 70), ZIndex = 20, Parent = root })
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.4
 	scale.Parent = label
@@ -348,6 +348,33 @@ function TrainingUI.pop(root: Frame, text: string, color: Color3?, y: number?, s
 		end
 		task.wait(0.3)
 		label:Destroy()
+	end)
+end
+
+-- Small words in the world over what they are about, so that the middle of the screen stays clear.
+function TrainingUI.above(parent: Instance, position: Vector3, text: string, color: Color3?, seconds: number?)
+	local spot = Instance.new("Part")
+	spot.Name = "Words"
+	spot.Anchored = true
+	spot.CanCollide, spot.CanTouch, spot.CanQuery, spot.CastShadow = false, false, false, false
+	spot.Transparency = 1
+	spot.Size = Vector3.one * 0.2
+	spot.CFrame = CFrame.new(position)
+	local gui = Instance.new("BillboardGui")
+	gui.Adornee = spot
+	gui.AlwaysOnTop = true
+	gui.LightInfluence = 0
+	gui.Size = UDim2.fromOffset(260, 30)
+	gui.Parent = spot
+	local label = big({ Text = text, TextSize = 20, TextColor3 = color or Colors.white, Size = UDim2.fromScale(1, 1), Parent = gui })
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = 2
+	end
+	spot.Parent = parent
+	Theme.tween(gui, 0.8, { StudsOffsetWorldSpace = Vector3.new(0, 1.2, 0) })
+	task.delay(seconds or 0.9, function()
+		spot:Destroy()
 	end)
 end
 
