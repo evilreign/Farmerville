@@ -173,6 +173,30 @@ local BOLT_OUT = 14.5 -- studs from the middle of the track to where it strikes,
 local BOLT_MIDDLE = { BoltA = -2.8, BoltB = -2.31 } :: { [string]: number } -- from where it strikes to the middle of its box
 local CRAWL_AT = CFrame.new(1.29, 4.78, -1.98) -- the foot of the middle of its box, from the tornado's
 
+-- Once you are past it, it lets go of its lanes, swerves out over the fence and tears along beside
+-- you, a little ahead so that you see it, before it goes up. Only for show: it can't hit you there.
+local RIDE = 100 -- studs it keeps up with you
+local LETS_GO = 30 -- studs more until it is up and away
+local OUT, OUT_IN = 15, 16 -- studs from the middle of the track, and studs until it is there
+local STEPS_AHEAD, AHEAD = 5, 10 -- studs at once, so that it doesn't hide who it has got, and more later
+RaceSurprises.RIDE_ENDS = RIDE + LETS_GO
+
+-- `past`: studs you are past it (less than 0 before). `lane`: the first of its two. `across`: how far
+-- to the left of the middle it would be. Gives how many studs on from its place it is, how far to
+-- the left, how far out it has swerved (0 to 1) and how far it is up and away (0 to 1).
+function RaceSurprises.ride(past: number, lane: number, across: number): (number, number, number, number)
+	if past <= 0 then
+		return 0, across, 0, 0
+	end
+	local function smooth(t: number): number
+		t = math.clamp(t, 0, 1)
+		return t * t * (3 - 2 * t)
+	end
+	local out = smooth(past / OUT_IN)
+	local side = if lane == 1 then -1 else 1
+	return past + STEPS_AHEAD * smooth(past / 3) + AHEAD * smooth(past / 45), across + (side * OUT - across) * out, out, math.clamp((past - RIDE) / LETS_GO, 0, 1)
+end
+
 -- How bright the lightning is at a time, 0 to 1, and which bolt it is, counted from the first.
 function RaceSurprises.lightning(clock: number): (number, number)
 	local since = clock % BOLT_EVERY
