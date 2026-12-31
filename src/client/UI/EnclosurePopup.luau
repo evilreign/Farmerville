@@ -381,7 +381,7 @@ local function floorOf(barn: Model, tier: any): ("Ground" | "Upper")?
 	end
 	local p = barn:GetPivot():PointToObjectSpace(body.Position)
 	-- Above the eaves they stand on the roof.
-	if p.Y < 0 or p.Y > tier.groundHeight + tier.upperHeight + 2 or not BarnPen.contains({ x = 0, z = 0, yaw = 0 }, tier, p.X, p.Z) then
+	if p.Y < 0 or p.Y > tier.groundHeight + tier.upperHeight + 2 or not BarnPen.contains({ x = 0, z = 0, yaw = 0 }, tier, p.X, p.Z, p.Y > tier.groundHeight + 1) then
 		return nil
 	end
 	return if p.Y > tier.groundHeight + 1 then "Upper" else "Ground"
