@@ -17,7 +17,7 @@ local Voices = luau.load(fs.readFile("src/shared/Config/AnimalVoices.luau"))()
 local ids = fs.readFile("src/shared/Chase/SoundIds.luau")
 
 -- The files and their places. Alex turned down every take there was of these, so they are silent.
-local SILENT = { Chicken = { idle = true }, Turkey = { struggle = true }, Pig = { chase = true, struggle = true, eat = true, drink = true } }
+local SILENT = { Chicken = { idle = true }, Turkey = { struggle = true } }
 for species, kinds in Voices do
 	check(species .. " has a line in SoundIds and a file", string.find(ids, "\t" .. species .. " = %d+, %-%- assets/audio/animal_" .. string.lower(species) .. "%.ogg") ~= nil and fs.isFile("assets/audio/animal_" .. string.lower(species) .. ".ogg"))
 	local last, fine = 0, true
