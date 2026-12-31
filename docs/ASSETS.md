@@ -424,6 +424,12 @@ player's name and `FARM`). Until it is imported the old gates stay, with ordinar
 The script is `assets/blender/plot_gate.py`. The letters are drawn from the typeface Rye (SIL Open Font License) by
 `plot_gate_letters.py`. `lune run tests/plot_sign/check.luau` checks what the signs say, `tests/village_props` the swap.
 
+## Global leaderboards
+
+One file, `assets/Props/FarmPack_Leaderboards.glb`, with one texture and three models: `Prop_BoardEarned`, `Prop_BoardLevel` and
+`Prop_BoardMoney`, made by `assets/blender/leaderboards.py`. Import it at scale 1, keep the names and run `sortAssets()`. No bake is
+needed. See [LEADERBOARDS.md](LEADERBOARDS.md).
+
 ## The signs to the portal
 
 One file, `assets/Props/FarmPack_PortalSign.glb`, with one texture. It holds one model, `Prop_PortalSign`: a wooden arrow that

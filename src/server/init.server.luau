@@ -113,6 +113,7 @@ local ChangelogService = require(Services.ChangelogService)
 local NewItemsService = require(Services.NewItemsService)
 local SettingsService = require(Services.SettingsService)
 local TradeService = require(Services.TradeService)
+local LeaderboardService = require(Services.LeaderboardService)
 local HammerService = require(Services.HammerService)
 local WalkService = require(Services.WalkService)
 
@@ -150,6 +151,7 @@ TutorialService.start()
 ChangelogService.start()
 SettingsService.start()
 TradeService.start()
+local boards: { [string]: BasePart } = {} -- what the global leaderboards are written on
 timed("Portals", require(script.World.Portal).ensure)
 if atHome then
 	timed("Fountain", require(script.World.Fountain).ensure)
@@ -159,7 +161,11 @@ if atHome then
 	timed("Village props", require(script.World.VillageProps).swap)
 	timed("Signs to the portal", require(script.World.PortalSign).ensure)
 	timed("Suggestion board", require(script.World.SuggestionBoard).ensure)
+	timed("Leaderboards", function()
+		boards = require(script.World.Leaderboards).ensure()
+	end)
 end
+LeaderboardService.start(boards)
 TrainingService.start()
 timed("World 1 animals", World1Service.start)
 
@@ -194,6 +200,7 @@ local function onPlayerAdded(player: Player)
 	end
 	TicketService.load(player)
 	TradeService.load(player)
+	LeaderboardService.load(player)
 	TravelService.arrive(player)
 	if player.Parent ~= Players then
 		return -- left meanwhile, and onPlayerRemoving did the rest
@@ -212,6 +219,7 @@ local function onPlayerRemoving(player: Player)
 	TravelService.release(player)
 	RocketService.release(player)
 	TicketService.release(player)
+	LeaderboardService.release(player)
 	PlayerData.release(player)
 	Net.forget(player)
 	handled[player] = nil
