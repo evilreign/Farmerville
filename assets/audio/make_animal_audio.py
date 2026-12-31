@@ -31,9 +31,7 @@ OUT = os.path.join(HERE, "..", "..", "src", "shared", "Config", "AnimalVoices.lu
 KINDS = ("idle", "run", "chase", "struggle", "eat", "drink")
 GAP = 0.35  # seconds of silence between two takes, so that none is heard in the next
 SPARE = 0.12  # of those, how much still belongs to the take: a player that starts late cuts nothing off
-# Species (or species and kinds) that keep the sound as it was recorded: only cut to length, at its
-# pitch and as loud as the others. No filters, no hiss taken out, nothing made crisper.
-AS_RECORDED = {}  # {"Sheep": KINDS, "Llama": ("idle", "chase")}
+# While a raw() take is made: no filters, no hiss taken out, nothing made crisper.
 untouched = False
 LOUD = {"idle": -17, "run": -30, "chase": -15, "struggle": -15, "eat": -22, "drink": -22}  # dB, of the loud part
 
@@ -119,6 +117,16 @@ def quiet(make, db=-9):
     return made
 
 
+def raw(make):
+    """As it was recorded: only cut to length, at its pitch and as loud as the others. Alex picked
+    for each sound by ear whether it is this or the cleaned one."""
+    def made():
+        return make()
+    made.db = getattr(make, "db", 0)
+    made.untouched = True
+    return made
+
+
 def deep(*a, **k):
     """Very deep calls: rounded off hard, so that their overtones can be heard on a phone too."""
     def made():
@@ -144,43 +152,43 @@ def C(i, pitch=1.0):
 
 ANIMALS = {
     "Frog": {
-        "idle": [T("ribbits", 0.76, 1.33, low=80), T("ribbits", 3.94, 4.55, low=80), T("ribbits", 6.87, 7.45, low=80), R(0), lambda: row([0.42], R(1), R(2))],
-        "run": [quiet(T("eleven/frog_run_91mTpF", 0.21, 1.46, low=150, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/frog_run_t7PnBv", 0.09, 1.48, low=150, clean=8, tail=0.12, air=2), 2)],
+        "idle": [T("ribbits", 0.76, 1.33, low=80), raw(T("ribbits", 3.94, 4.55, low=80)), raw(T("ribbits", 6.87, 7.45, low=80)), R(0), lambda: row([0.42], R(1), R(2))],
+        "run": [raw(quiet(T("eleven/frog_run_91mTpF", 0.21, 1.46, low=150, clean=8, tail=0.12, air=2), 2)), quiet(T("eleven/frog_run_t7PnBv", 0.09, 1.48, low=150, clean=8, tail=0.12, air=2), 2)],
         "chase": [lambda: row([0.27], R(0, 1.12), R(1, 1.12), R(2, 1.15)), lambda: row([0.25], R(3, 1.15), R(4, 1.18)), lambda: row([0.24, 0.3], R(5, 1.15), R(2, 1.12), R(0, 1.18), R(4, 1.15))],
-        "struggle": [lambda: row([0.2], R(1, 1.25), R(3, 1.3)), lambda: row([0.18], R(4, 1.3), R(0, 1.28), R(2, 1.32)), T("ribbits", 3.94, 4.55, 1.35, low=80)],
+        "struggle": [lambda: row([0.2], R(1, 1.25), R(3, 1.3)), lambda: row([0.18], R(4, 1.3), R(0, 1.28), R(2, 1.32)), raw(T("ribbits", 3.94, 4.55, 1.35, low=80))],
         "eat": [T("eleven/frog_eat_Vs7FfQ", 0.05, 0.17, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_eat_YkiuTi", 0.07, 0.21, low=150, clean=8, tail=0.4, air=2)],
-        "drink": [T("eleven/frog_drink_sU68HH", 0.11, 0.55, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_drink_r71k9w", 0.07, 0.63, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_drink_AQ2DjI", 0.09, 0.67, low=150, clean=8, tail=0.4, air=2)],
+        "drink": [raw(T("eleven/frog_drink_sU68HH", 0.11, 0.55, low=150, clean=8, tail=0.4, air=2)), raw(T("eleven/frog_drink_r71k9w", 0.07, 0.63, low=150, clean=8, tail=0.4, air=2)), raw(T("eleven/frog_drink_AQ2DjI", 0.09, 0.67, low=150, clean=8, tail=0.4, air=2))],
     },
     "Duck": {
-        "idle": [T("duck_sweden", 5.05, 6.05, low=300), T("duck_farm", 5.84, 6.1, low=300), T("duck_female", 2.55, 5.72, low=300), T("duck_sweden", 3.77, 4.05, low=300), T("mallard", 13.8, 14.12, low=500)],
-        "run": [quiet(T("eleven/duck_run_FQasWR", 0.15, 1.32, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/duck_run_SDowSh", 0.11, 1.58, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/duck_run_PXsy9X", 0.11, 1.22, low=200, clean=8, tail=0.12, air=2), 2)],
+        "idle": [T("duck_sweden", 5.05, 6.05, low=300), raw(T("duck_farm", 5.84, 6.1, low=300)), T("duck_female", 2.55, 5.72, low=300), T("duck_sweden", 3.77, 4.05, low=300), T("mallard", 13.8, 14.12, low=500)],
+        "run": [raw(quiet(T("eleven/duck_run_FQasWR", 0.15, 1.32, low=200, clean=8, tail=0.12, air=2), 2)), raw(quiet(T("eleven/duck_run_SDowSh", 0.11, 1.58, low=200, clean=8, tail=0.12, air=2), 2)), raw(quiet(T("eleven/duck_run_PXsy9X", 0.11, 1.22, low=200, clean=8, tail=0.12, air=2), 2))],
         "chase": [T("mallard", 10.38, 11.23, low=500), T("mallard", 9.34, 10.63, low=500), T("mallard", 12.65, 13.50, 1.05, low=500), T("mallard", 8.34, 9.08, 1.05, low=500)],
         "struggle": [T("mallard", 12.65, 13.5, 1.12, low=500), T("mallard", 10.94, 11.75, 1.1, low=500), T("mallard", 9.87, 10.63, 1.12, low=500)],
         "eat": [M("duck_eating", 5.0, 5.5), M("duck_eating", 12.0, 12.5), M("duck_eating", 20.0, 20.5)],
         "drink": [T("eleven/duck_drink_bsk87l", 0.01, 1.58, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_L2du8a", 0.05, 1.48, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_Vd9RdF", 0.03, 1.30, low=200, clean=8, tail=0.4, air=2)],
     },
     "Chicken": {
-        "idle": [T("hen", 1.26, 1.70), T("hen", 2.86, 3.22), T("hen", 4.72, 5.20), T("hen", 6.42, 7.83), T("hen", 8.0, 9.3)],
-        "run": [quiet(T("eleven/chicken_run_MJkLu7", 0.05, 1.36, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/chicken_run_DjA6Jv", 0.09, 1.56, low=200, clean=8, tail=0.12, air=2), 2)],
-        "chase": [T("hen_alarm", 0.28, 0.88, 1.05), T("hen_alarm", 4.48, 5.79, 1.05), T("hen_alarm", 15.08, 16.45, 1.05), T("hen_squawk", 7.78, 8.55, 1.05, tail=0.45)],
-        "struggle": [T("hen_alarm", 7.27, 8.05, 1.12), T("hen_alarm", 9.24, 9.97, 1.15), T("hen_squawk", 2.80, 3.32, 1.15, tail=0.4), T("hen_alarm", 17.57, 18.33, 1.15)],
-        "eat": [T("eleven/chicken_eat_qpOpTd", 0.00, 1.16, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_eat_ZN2ojZ", 0.07, 1.48, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_eat_yZL9Nc", 0.07, 1.54, low=200, clean=8, tail=0.4, air=2)],
-        "drink": [T("eleven/chicken_drink_Cc847p", 0.09, 1.66, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_drink_9IL0fL", 0.13, 1.61, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_drink_Q89u14", 0.19, 1.75, low=200, clean=8, tail=0.4, air=2)],
+        "idle": [],
+        "run": [quiet(T("eleven/chicken_run_DjA6Jv", 0.09, 1.56, low=200, clean=8, tail=0.12, air=2), 2)],
+        "chase": [T("hen_alarm", 0.28, 0.88, 1.05), T("hen_squawk", 7.78, 8.55, 1.05, tail=0.45)],
+        "struggle": [raw(T("hen_alarm", 7.27, 8.05, 1.12)), raw(T("hen_alarm", 9.24, 9.97, 1.15)), T("hen_squawk", 2.80, 3.32, 1.15, tail=0.4), T("hen_alarm", 17.57, 18.33, 1.15)],
+        "eat": [T("eleven/chicken_eat_qpOpTd", 0.00, 1.16, low=200, clean=8, tail=0.4, air=2), T("eleven/chicken_eat_ZN2ojZ", 0.07, 1.48, low=200, clean=8, tail=0.4, air=2), raw(T("eleven/chicken_eat_yZL9Nc", 0.07, 1.54, low=200, clean=8, tail=0.4, air=2))],
+        "drink": [raw(T("eleven/chicken_drink_Cc847p", 0.09, 1.66, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/chicken_drink_9IL0fL", 0.13, 1.61, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/chicken_drink_Q89u14", 0.19, 1.75, low=200, clean=8, tail=0.4, air=2))],
     },
     "Rabbit": {
-        "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66), quiet(T("rabbit", 36.96, 37.33), -3)],
+        "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66)],
         "run": [quiet(T("eleven/rabbit_run_9XoCe0", 0.29, 1.42, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_h53WT1", 0.23, 1.48, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_Qwouuq", 0.15, 1.26, low=160, clean=8, tail=0.12, air=2), 2)],
-        "chase": [T("rabbit", 32.93, 35.22), T("rabbit", 19.97, 21.46, 1.12), T("rabbit", 21.64, 22.66, 1.12)],
-        "struggle": [T("rabbit", 32.93, 35.22, 1.18), T("rabbit", 19.97, 21.46, 1.22)],
-        "eat": [M("rabbit_eating", 12.6, 13.2), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
-        "drink": [M("rabbit_drinking", 8.0, 8.8), M("rabbit_drinking", 14.0, 14.8), M("rabbit_drinking", 20.0, 20.8)],
+        "chase": [T("rabbit", 21.64, 22.66, 1.12)],
+        "struggle": [T("rabbit", 19.97, 21.46, 1.22)],
+        "eat": [raw(M("rabbit_eating", 12.6, 13.2)), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
+        "drink": [M("rabbit_drinking", 14.0, 14.8), M("rabbit_drinking", 20.0, 20.8)],
     },
     "Turkey": {
-        "idle": [T("turkey_close", 0.13, 1.2, tail=0.12), T("turkey1", 0, 0.78), T("turkey4", 0.08, 1.99, tail=0.15), T("turkey2", 0, 0.86, tail=0.15)],
+        "idle": [T("turkey_close", 0.13, 1.2, tail=0.12), raw(T("turkey2", 0, 0.86, tail=0.15))],
         "run": [quiet(T("eleven/turkey_run_ouPn9F", 0.13, 1.24, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_FlPYpa", 0.13, 1.56, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_znb9ep", 0.15, 1.58, low=200, clean=8, tail=0.12, air=2), 2)],
-        "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12), T("turkey3", 0, 0.86, 1.08, tail=0.15), T("turkey6", 0, 0.96, 1.12, tail=0.15)],
-        "struggle": [T("turkey6", 0, 0.96, 1.2, tail=0.15), T("turkey3", 0, 0.86, 1.2, tail=0.15), T("turkey1", 0, 0.78, 1.18)],
-        "eat": [T("eleven/turkey_eat_49W6Si", 0.09, 1.60, low=300, clean=8, tail=0.4, air=2), T("eleven/turkey_eat_mCJqlG", 0.17, 1.42, low=300, clean=8, tail=0.4, air=2)],
+        "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12)],
+        "struggle": [],
+        "eat": [],
         "drink": [T("eleven/turkey_drink_bMm8nR", 0.03, 0.93, low=150, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_SLYRQ6", 0.11, 1.19, low=150, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_NLjU1L", 0.07, 0.99, low=150, clean=8, tail=0.4, air=2)],
     },
     # Zone 2
@@ -247,8 +255,8 @@ def main():
         lines.append("\t%s = {" % species)
         for kind in KINDS:
             places = []
-            untouched = kind in AS_RECORDED.get(species, ())
             for make in kinds[kind]:
+                untouched = getattr(make, "untouched", False)
                 x = level(make(), LOUD[kind] + getattr(make, "db", 0))
                 places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
                 whole += [x, gap]

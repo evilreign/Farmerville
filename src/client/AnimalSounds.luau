@@ -209,8 +209,10 @@ local function look(now: number)
 		elseif MOVES[clip] then
 			moving(model, species, m, now)
 		end
-		if now >= m.nextCall and not doing then
-			table.insert(due, { model = model, file = species, kind = if clip == "Struggle" then "struggle" else "idle", far = far })
+		local call = if clip == "Struggle" then "struggle" else "idle"
+		-- One that has no such sound must not wait here in front of the others.
+		if now >= m.nextCall and not doing and #(Voices :: any)[species][call] > 0 then
+			table.insert(due, { model = model, file = species, kind = call, far = far })
 		end
 	end)
 	if #due == 0 or now < nextAny then

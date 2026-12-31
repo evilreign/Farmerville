@@ -16,18 +16,19 @@ end
 local Voices = luau.load(fs.readFile("src/shared/Config/AnimalVoices.luau"))()
 local ids = fs.readFile("src/shared/Chase/SoundIds.luau")
 
--- The files and their places.
+-- The files and their places. Alex turned down every take there was of these, so they are silent.
+local SILENT = { Chicken = { idle = true }, Turkey = { struggle = true, eat = true } }
 for species, kinds in Voices do
 	check(species .. " has a line in SoundIds and a file", string.find(ids, "\t" .. species .. " = %d+, %-%- assets/audio/animal_" .. string.lower(species) .. "%.ogg") ~= nil and fs.isFile("assets/audio/animal_" .. string.lower(species) .. ".ogg"))
 	local last, fine = 0, true
 	for _, kind in { "idle", "run", "chase", "struggle", "eat", "drink" } do
-		fine = fine and #kinds[kind] >= 2
+		fine = fine and (#kinds[kind] > 0) ~= ((SILENT :: any)[species] ~= nil and SILENT[species][kind] == true)
 		for _, part in kinds[kind] do
 			fine = fine and part[1] > last + 0.1 and part[2] > part[1]
 			last = part[2]
 		end
 	end
-	check(species .. " has two or more of each kind, apart in the file", fine)
+	check(species .. " has each kind it should, apart in the file", fine)
 end
 for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey" } do
 	check(species .. " has its sounds", Voices[species] ~= nil)
@@ -188,6 +189,15 @@ for _, it in made do
 	kept += if it.gone then 0 else 1
 end
 check("A species that nobody hears leaves memory", kept == 0, kept)
+
+table.clear(animals)
+animal("Chicken", 5, "Idle")
+animal("Duck", 20, "Idle")
+local clucks = Voices.Chicken.idle
+Voices.Chicken.idle = {}
+run(120)
+Voices.Chicken.idle = clucks
+check("One without that sound doesn't keep the others quiet", count("idle") >= 4, count("idle") .. " in 2 minutes")
 
 table.clear(animals)
 for i = 1, 60 do
