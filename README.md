@@ -82,6 +82,7 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
+| Click or tap another player's animal | Its name, what it is, its size and whose it is. In build mode a click stays with building. On a gamepad, walk up to it and press **D-pad up**; **B** closes it. Checks: `lune run tests/animal_click/check.luau`, `lune run tests/menus/check.luau` |
 | Click or tap another player | Their card: name, Speed, Strength and a button to ask them for a trade. An animal or one of your things in front of them goes first, and in build mode a click stays with building. On a gamepad, walk up to them and press **D-pad up**; **B** closes it. Check: `lune run tests/animal_click/check.luau` |
 | Ride in an animal's menu | Get on its back and ride it round Farmerville with the walking controls. X, B on a gamepad or the Get off button to get off. Check: `lune run tests/riding/check.luau` |
 | Walk up to an animal that is ready, press **E** | Collect its milk, eggs, wool... |
