@@ -65,7 +65,7 @@ end
 
 local function meet(self: Follow, o: RoosterRace.Obstacle, lane: number, tick: number)
 	local tier = RoosterRace.TIERS[self.tier]
-	if math.abs(lane - RoosterRace.laneOf(o, tier, tick)) >= (if o.kind == "roller" then 0.6 else 0.5) then
+	if math.abs(lane - RoosterRace.laneOf(o, tier, tick, lane)) >= RoosterRace.reach(o) then
 		return
 	end
 	if o.kind == "corn" then

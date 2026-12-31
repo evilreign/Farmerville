@@ -88,6 +88,31 @@ A race pays 77% of its XP without the extra (`PAYS`), so that a good player gets
 `MOST`, `HOT` and `PAYS` in `RoosterRace.luau`. The stars don't count the extra. Checks: `lune run tests/race_boosts/check.luau` and
 `lune run tests/bull_ride/balance.luau`.
 
+### Surprises
+
+Every race has one stampede and one tornado, in either order, each in place of a row (`SURPRISES` in `RoosterRace.luau`). They come
+from the race's seed like everything else on the course, so the server knows where they are. Neither is ever near a bridge, and
+neither can be jumped.
+
+- **Stampede**: bulls cross the track one after another, four lanes apart (`HERD`), so there is always a way between them. They
+  leap over the fence on both sides. They are the game's own `Cow_Bull` with its running clip, which slows down in the air.
+- **Tornado**: sweeps two lanes and never comes into the third.
+- **Breaking boards**: on one bridge a race, boards snap right behind the runner. They are only for show and trip nobody.
+
+A yellow sign stands 46 studs before a stampede or a tornado, and it is called out 2.4 seconds ahead, with a farm bell, and a moo for the bulls. The
+boards are called out as you come up to the bridge. Others on the oval see the bulls (one row) and the tornado, but not the boards.
+Phones get one row of bulls instead of two. `src/client/Training/RaceSurprises.luau` draws them all, and
+`lune run tests/race_surprises/check.luau` checks them, also that the bulls clear the tallest fence.
+
+### Sounds
+
+`RaceSound.luau` plays them all, only for the racer: a gale and a gallop that swell as the tornado and the bulls come nearer (the
+music makes room for the gale), thunder for each bolt that reaches the ground, and short ones for jumps, landings, corn (higher the longer
+the streak), perfect jumps, close calls, a streak that gets hot, each kind of tumble, breaking boards, the countdown, and the end:
+cheers, or the rooster's crow. `assets/audio/make_race_sounds.py` makes them from real recordings (`assets/audio/recordings/SOURCES.md`)
+and writes `Config/RaceSounds.luau`, which says where each is in its file. They are quiet until their three files are uploaded.
+`lune run tests/race_sounds/check.luau` checks them.
+
 ### The course round Farmerville
 
 Everyone else sees the racer do three laps of the oval in the farm world. The racer sees something else: a track
@@ -314,7 +339,7 @@ the start of the round on by as long as the pause was, so the check above stays 
 | the bulls: joints, steam, change of look | `BullRig.luau`, `BullLook.luau` beside it, `src/shared/Training/BullModels.luau` |
 | bull and rider clips | `assets/animation/bull_rig.py` writes `src/shared/Clips/Bull.luau` |
 | bull models | `assets/blender/bull.py` writes `assets/World1/W1Pack_Bull.glb`, `W1Pack_BullWest.glb` and `W1Pack_BullMore.glb`; `assets/blender/bull_w2/build.py` writes World 2's, `W1Pack_BullMine.glb`, `W1Pack_BullDeep.glb` and `W1Pack_BullCore.glb` |
-| the shot and the chase tune | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py` and `make_race_music.py` |
+| the shot, the chase tune and the other sounds | `RaceSound.luau` beside it; `assets/audio/make_race_shot.py`, `make_race_music.py` and `make_race_sounds.py` |
 | the course round Farmerville the racer sees | `RaceCourse.luau` and `ClearWay.luau` beside it, `src/shared/Training/LongCourse.luau` |
 | the course you own | `RaceLook.luau` beside it, `src/shared/Training/RaceThemes.luau` |
 | the faces on the sign-up card | `src/client/Training/Faces.luau`: the model close up, with how each is framed |
@@ -323,6 +348,7 @@ the start of the round on by as long as the pause was, so the check above stays 
 | World 1's other 17 courses | `assets/blender/race_courses.py` writes `W1Pack_RaceA.glb`, `W1Pack_RaceB.glb` and `W1Pack_RaceC.glb`; `race_courses2.py` writes `W1Pack_RaceD.glb`, `W1Pack_RaceE.glb` and `W1Pack_RaceF.glb` |
 | World 2's 18 courses, bridges and chickens | `assets/blender/race_w2.py`, with a file for each in `race_w2/` (its README has the rules), writes `W1Pack_RaceG.glb` to `L`, `W1Pack_RaceBridgeD.glb` to `F` and their `RaceChicken_*.glb` |
 | the bridges | `assets/blender/race_bridges.py` writes `W1Pack_RaceBridges.glb`, `race_bridge_looks.py` writes `W1Pack_RaceBridgeA.glb` to `C` |
+| the surprises | `assets/blender/race_surprises.py` writes `W1Pack_RaceSurprises.glb` |
 | World 1's other 17 chickens | `assets/blender/race_chickens.py` writes `assets/Animals/RaceChicken_*.glb` |
 
 The clips are standard KeyframeSequences like the chase ones: edit and publish them the same way

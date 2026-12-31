@@ -10,6 +10,10 @@
 -- moment. Beat the rooster. (What each of them looks like depends on the tier:
 -- Training/RaceThemes.)
 --
+-- Two of the rows are surprises: a stampede of bulls that crosses the track, and a tornado that
+-- sweeps two lanes and leaves the third alone. Neither can be jumped, and neither is ever on
+-- a bridge or right after one, where you would see it late. The racer gets a sign and a shout first.
+--
 -- Every row you get past cleanly and every corn you grab adds one to your streak, and
 -- so does a close call: getting out of the way of something at the last moment, which is a
 -- little burst of speed too. The streak pays more XP the longer it is, up to MOST. A tumble
@@ -29,6 +33,7 @@ local RoosterRace = {}
 RoosterRace.__index = RoosterRace
 
 local TICK = Config.TICK
+RoosterRace.TICK = TICK
 RoosterRace.LAPS = 3 -- of the oval, as others see it: a race starts and ends at its line
 RoosterRace.MAX_LEG_RATE = 2.6 -- above this a chicken's legs are a blur
 RoosterRace.DISTANCE = Layout.TRACK_LENGTH * RoosterRace.LAPS
@@ -48,6 +53,8 @@ RoosterRace.SAFE_TICKS = 24 -- after a tumble nothing can trip you for this long
 RoosterRace.MAX_TICKS = 80 * 30 -- with the countdown and Config.LATE_SLACK, less than Config.ROUND_LIMIT
 RoosterRace.FIRST_ROW = 46
 RoosterRace.LAST_ROW = 22 -- nothing this close to the finish
+RoosterRace.HERD = 4 -- lanes from one bull of a stampede to the next: there is always a way between them
+RoosterRace.SURPRISES = { 0.2, 0.52 } -- how far into a race each of the two may come
 
 -- Lane 1 is the inside of the oval, which is on your right as you run.
 RoosterRace.LEFT = 1
@@ -122,11 +129,12 @@ RoosterRace.TIERS = {
 	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 22, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
 } :: { Tier }
 
-export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller"
+export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller" | "bull" | "tornado"
 -- row: which row it belongs to; 0 = a loose corn between rows.
 -- phase: where in its crossing a roller starts.
+-- way: 1 or -1, the way the bulls run: up through the lanes, or down.
 -- bridge: it stands on one, and looks the part. swings: a roller that hangs from above.
-export type Obstacle = { s: number, lane: number, kind: ObstacleKind, index: number, row: number, phase: number, bridge: boolean, swings: boolean }
+export type Obstacle = { s: number, lane: number, kind: ObstacleKind, index: number, row: number, phase: number, way: number, bridge: boolean, swings: boolean }
 export type Event = { kind: string, obstacle: Obstacle? }
 
 export type Sim = typeof(setmetatable(
@@ -180,6 +188,8 @@ end
 -- you would see it late: those next to it are a normal gap away.
 local CLOSEST, FURTHEST = 0.9, 1.25 -- of the tier's gap
 local ON_BOARDS = 2 -- studs onto a bridge from its foot
+local OVERDUE = 60
+local CLEAR_BEFORE, CLEAR_AFTER = 52, 16 -- studs without a bridge round a surprise
 local function nextTo(ways: { number }, lane: number): boolean
 	for _, way in ways do
 		if math.abs(way - lane) <= 1 then
@@ -195,7 +205,7 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	local s = RoosterRace.FIRST_ROW
 	local row = 0
 	local from = RoosterRace.half(seed) * RoosterRace.DISTANCE
-	local function add(at: number, lane: number, kind: ObstacleKind, inRow: number, phase: number?, swings: boolean?)
+	local function add(at: number, lane: number, kind: ObstacleKind, inRow: number, phase: number?, swings: boolean?, way: number?)
 		local there = from + at
 		table.insert(out, {
 			s = at,
@@ -204,6 +214,7 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			index = #out + 1,
 			row = inRow,
 			phase = phase or 0,
+			way = way or 1,
 			bridge = Bridges.between(there + ON_BOARDS, there - ON_BOARDS) ~= nil,
 			swings = swings == true,
 		})
@@ -219,6 +230,14 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	local bridge = Bridges.after(from) -- the next one to come
 	-- The lanes that lead through the row before (all of them when you jump it), and where it was.
 	local before: { number }?, beforeAt = nil, 0
+	-- Drawn apart from the rest, so that they change nothing about the other rows.
+	local fate = Random.new(seed + 104729)
+	local surprises: { ObstacleKind } = if fate:NextNumber() < 0.5 then { "bull", "tornado" } else { "tornado", "bull" }
+	local due = {}
+	for i, share in RoosterRace.SURPRISES do
+		due[i] = (share + fate:NextNumber(0, 0.12)) * RoosterRace.DISTANCE
+	end
+	local surprised = 0
 	while s < RoosterRace.DISTANCE - RoosterRace.LAST_ROW do
 		local top = false
 		if bridge and from + s > bridge.s - tier.gap * CLOSEST then
@@ -241,6 +260,16 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			elseif roll < mixed then { free, 6 - free - (free % 3 + 1) }
 			elseif roll < corn then { free }
 			else {} -- a roller: which side is free depends on when you get there
+		-- A row of corn stays, or there would be too few boosts, unless the surprise is long overdue.
+		local surprise: ObstacleKind? = nil
+		if not top and due[surprised + 1] and s >= due[surprised + 1] + (if roll >= mixed and roll < corn then OVERDUE else 0) and not Bridges.between(from + s - CLEAR_BEFORE, from + s + CLEAR_AFTER) then
+			surprised += 1
+			surprise = surprises[surprised]
+			if surprise == "tornado" then
+				free = if fate:NextNumber() < 0.5 then 1 else 3
+			end
+			ways = if surprise == "tornado" then { free } else {}
+		end
 		-- Loose corn halfway between two rows, at most a lane from a way through each, so
 		-- that you can get every one.
 		if before and rng:NextNumber() < RoosterRace.LOOSE_CORN then
@@ -253,7 +282,11 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			add((beforeAt + s) / 2, lanes[rng:NextInteger(1, #lanes)], "corn", 0)
 		end
 		before, beforeAt = ways, s
-		if roll < bales then -- blocked in every lane but one
+		if surprise == "tornado" then -- `lane` is the first of the two it sweeps
+			add(s, if free == 1 then 2 else 1, "tornado", row, fate:NextNumber(0, 2))
+		elseif surprise == "bull" then
+			add(s, 2, "bull", row, fate:NextNumber(0, RoosterRace.HERD), false, if fate:NextNumber() < 0.5 then 1 else -1)
+		elseif roll < bales then -- blocked in every lane but one
 			for lane = 1, 3 do
 				if lane ~= free then
 					add(s, lane, "bale", row)
@@ -279,9 +312,25 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	return out
 end
 
--- Which lane an obstacle is in at a step (fractions while a roller crosses).
+-- How quickly the bulls of a stampede cross, lanes per second.
+function RoosterRace.herdSpeed(tier: Tier): number
+	return 2 + tier.rollSpeed * 0.5
+end
+
+-- Which lane an obstacle is in at a step (fractions while a roller crosses). Of a stampede:
+-- where the bull nearest to the lane `near` is, which can be beyond the track.
+local SWEEP = 0.9 -- how often a tornado goes from one of its lanes to the other in a second
 local SWING = 0.8 -- how long it takes for one swing, so that it is not much quicker than a roller
-function RoosterRace.laneOf(o: Obstacle, tier: Tier, tick: number): number
+function RoosterRace.laneOf(o: Obstacle, tier: Tier, tick: number, near: number?): number
+	if o.kind == "bull" then
+		local lane = near or 2
+		local d = (o.phase + o.way * tick * TICK * RoosterRace.herdSpeed(tier) - lane) % RoosterRace.HERD
+		return lane + (if d < RoosterRace.HERD / 2 then d else d - RoosterRace.HERD)
+	elseif o.kind == "tornado" then
+		local w = (o.phase + tick * TICK * SWEEP) % 2
+		local u = if w < 1 then w else 2 - w
+		return o.lane + u * u * (3 - 2 * u)
+	end
 	if o.kind ~= "roller" then
 		return o.lane
 	end
@@ -368,12 +417,13 @@ local function earn(self: Sim, part: number)
 end
 
 -- How near is a hit: in lanes, from the middle of it.
-local function reach(o: Obstacle): number
-	return if o.kind == "roller" then 0.6 else 0.5
+function RoosterRace.reach(o: Obstacle): number
+	return if o.kind == "roller" or o.kind == "bull" then 0.6 elseif o.kind == "tornado" then 0.7 else 0.5
 end
+local reach = RoosterRace.reach
 
 local function meet(self: Sim, o: Obstacle)
-	local lane = RoosterRace.laneOf(o, self.tier, self.tick)
+	local lane = RoosterRace.laneOf(o, self.tier, self.tick, self.lanePos)
 	local near = math.abs(self.lanePos - lane) < reach(o)
 	if near then
 		local flying = self.jump >= RoosterRace.JUMP_CLEAR_FROM and self.jump <= RoosterRace.JUMP_CLEAR_TO
@@ -399,10 +449,10 @@ local function meet(self: Sim, o: Obstacle)
 			self.streak = 0
 			self.boost = 0
 			self.safe = RoosterRace.SAFE_TICKS
-			self.v *= if o.kind == "bale" or o.kind == "roller" then 0.25 elseif o.kind == "hurdle" then 0.45 else 0.55
+			self.v *= if o.kind == "hurdle" then 0.45 elseif o.kind == "mud" then 0.55 else 0.25
 			table.insert(self.events, { kind = o.kind, obstacle = o })
 		end
-	elseif o.kind ~= "corn" and o.kind ~= "hurdle" and self.tick - self.movedAt <= RoosterRace.CLOSE_TICKS and math.abs(self.movedFrom - lane) < reach(o) then
+	elseif o.kind ~= "corn" and o.kind ~= "hurdle" and self.tick - self.movedAt <= RoosterRace.CLOSE_TICKS and math.abs(self.movedFrom - RoosterRace.laneOf(o, self.tier, self.tick, self.movedFrom)) < reach(o) then
 		self.rowClose = true -- it would have hit you where you were a moment ago
 	end
 	-- The last one in its row: did you get past cleanly?
