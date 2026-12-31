@@ -60,7 +60,7 @@ local function any(): any -- stands for whatever the test doesn't look at
 	end })
 end
 
-local function world(screen: { X: number, Y: number }?, drop: string?)
+local function world(screen: { X: number, Y: number }?, drop: string?, touch: boolean?)
 	sleeping = {}
 	local w = { made = {}, loadedX = {}, downloads = 0.5, preloaded = 0 } :: any
 	local onSpawn
@@ -107,6 +107,7 @@ local function world(screen: { X: number, Y: number }?, drop: string?)
 	local services = {
 		Players = { LocalPlayer = w.player },
 		TweenService = { Create = any },
+		UserInputService = { TouchEnabled = touch == true },
 		RunService = { Heartbeat = { Connect = function(_, fn)
 			beat = fn
 			return { Disconnect = function()
@@ -431,8 +432,8 @@ do -- the sharp pieces
 		end
 		return n
 	end
-	local function farm(screen, drop: string?)
-		local w = world(screen, drop)
+	local function farm(screen, drop: string?, touch: boolean?)
+		local w = world(screen, drop, touch)
 		w.screen.hold("Hi", 0)
 		return count(w, "Farm4K_"), count(w, "Farm_"), count(w, "Sign_")
 	end
@@ -440,6 +441,10 @@ do -- the sharp pieces
 	check("a 4K screen gets the 4K farm and sign", large == 12 and small == 0 and sign == 2)
 	large, small, sign = farm({ X = 850, Y = 390 })
 	check("a phone doesn't load them", large == 0 and small == 4 and sign == 0)
+	large, small = farm({ X = 1080, Y = 810 }, nil, true)
+	check("nor does a tablet", large == 0 and small == 4)
+	large, small = farm({ X = 1180, Y = 820 }, nil, true)
+	check("nor a larger tablet, whose picture is over 1400 wide", large == 0 and small == 4)
 	large, small = farm({ X = 3840, Y = 2160 }, "Farm4K_7")
 	check("with one missing the smaller ones show", large == 0 and small == 4)
 	local w = world({ X = 3840, Y = 2160 })

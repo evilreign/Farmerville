@@ -24,6 +24,28 @@ local function stat(name: string): number
 	return if ok and type(value) == "number" then value else 0
 end
 
+-- What takes the most memory, the largest first: "GraphicsTexture 420, GraphicsMeshParts 210, ..."
+local LARGEST = 5
+local function largest(): string
+	local list = {}
+	for _, tag in Enum.DeveloperMemoryTag:GetEnumItems() do
+		local ok, mb = pcall(function()
+			return Stats:GetMemoryUsageMbForTag(tag)
+		end)
+		if ok and type(mb) == "number" and mb >= 1 then
+			table.insert(list, { name = tag.Name, mb = mb })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.mb > b.mb
+	end)
+	local words = {}
+	for i = 1, math.min(LARGEST, #list) do
+		words[i] = string.format("%s %d", list[i].name, math.round(list[i].mb))
+	end
+	return if #words > 0 then table.concat(words, ", ") else "not known here"
+end
+
 local function build(): TextLabel
 	local screen, root = C.screen("FV_PhoneStats", 40)
 	gui = screen
@@ -75,6 +97,7 @@ function PhoneStats.toggle(): boolean
 			string.format("Draw calls %d + %d for shadows", stat("SceneDrawcallCount"), stat("ShadowsDrawcallCount")),
 			string.format("Triangles %dk + %dk for shadows", stat("SceneTriangleCount") // 1000, stat("ShadowsTriangleCount") // 1000),
 			string.format("Memory %d MB", Stats:GetTotalMemoryUsageMb()),
+			"Most of it: " .. largest(),
 			string.format("Animals %d, close by %d, walking %d", a.animals, a.active, a.moving),
 			string.format("Gliding %d, held back by Roblox %d, clips on their way %d", a.gliding, a.held, a.clips),
 		}, "\n")
