@@ -197,6 +197,7 @@ ui.callbacks.onCancel()
 frame()
 tap(screen(4.5, 2.5, 4))
 check("a gate is selected with its buttons", selected() == "c" and #ui.actions == 5)
+ui.callbacks.onSnap() -- on, for the next few
 press("Move")
 carry(10, 12)
 ui.callbacks.onTurn(1)
@@ -210,6 +211,7 @@ press("Move")
 carry(20, 14)
 local lone = ghost()
 check("by itself its end is on the grid", math.abs((lone.Z + 2.5) % 4) < 0.01 or math.abs((lone.Z - 2.5) % 4) < 0.01, lone)
+ui.callbacks.onSnap()
 ui.callbacks.onCancel()
 frame()
 -- Back into its own gap, with a trough in the way of the finger.
@@ -379,6 +381,50 @@ do
 	check("with a mouse it keeps to steps of 15 degrees", math.abs(steps - math.round(steps)) < 0.01, steps)
 	fence:destroy()
 	barn = built
+end
+
+-- Snap has its own switch for fences, which starts off.
+do
+	camera.CFrame = CFrame.new(0, 60, -14) * CFrame.Angles(math.rad(-90), 0, 0)
+	State.current.inventory.fence_t1, State.current.inventory.deco_gnome = 99, 1
+	if not BuildMode.getSession() then
+		BuildMode.enter()
+	end
+	ui.callbacks.onPickItem("deco_gnome")
+	frame()
+	check("snap is on for other things", ui.snap == true)
+	ui.callbacks.onPickItem("fence_t1")
+	frame()
+	check("and off for a fence", ui.snap == false)
+	local fence = BuildMode.getSession().fence
+	local function to(x, z)
+		mouse(screen(x, 0, z) + INSET)
+		return fence.finish
+	end
+	to(-20, -26)
+	fence:click()
+	check("off: it ends where the mouse is, at any angle", (to(-5.6, -20.3) - Vector3.new(-5.6, 0, -20.3)).Magnitude < 0.3, fence.finish)
+	ui.callbacks.onSnap()
+	to(-5.6, -20.3)
+	local delta = fence.finish - fence.start
+	local steps = math.deg(math.atan2(delta.Z, delta.X)) / 15
+	check("on: it goes in steps of 15 degrees", ui.snap == true and math.abs(steps - math.round(steps)) < 0.01, steps)
+	ui.callbacks.onSnap()
+	check("off again while drawing", (to(-5.6, -20.3) - Vector3.new(-5.6, 0, -20.3)).Magnitude < 0.3 and ui.snap == false, fence.finish)
+	fence:endChain()
+	local post = put("post", buildFence("fence_t1", 8), 10, -24)
+	fence.endsDirty = true
+	check("off: it joins a fence right beside it", near(to(14.6, -23.6), 14, -24), fence.finish)
+	check("and not one further off", not near(to(15.4, -23.2), 14, -24), fence.finish)
+	ui.callbacks.onSnap()
+	check("on: it does", near(to(15.4, -23.2), 14, -24), fence.finish)
+	ui.callbacks.onSnap()
+	ui.callbacks.onPickItem("deco_gnome")
+	frame()
+	check("the other things kept theirs", ui.snap == true)
+	ui.callbacks.onSelectTool()
+	frame()
+	post:Destroy()
 end
 
 camera.CFrame = CFrame.new(LEFT, 60, MIDDLE) * CFrame.Angles(math.rad(-90), 0, 0)

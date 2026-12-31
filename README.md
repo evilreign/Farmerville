@@ -73,7 +73,7 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | In build mode: move a fence | Its ends join other fences, the barn or the grid |
 | **R** / **Shift+R** | Rotate 15 degrees. While you hold an item, keep it down to turn smoothly and let go at any angle; the next press lines it up again. Fences and paths keep to steps. The turn buttons on a phone and the D-pad do the same |
 | **Q** / **E** | Rotate 90 degrees |
-| **G** | Snap on (every 4 studs) or off (anywhere) |
+| **G** | Snap on (every 4 studs) or off (anywhere). Fences have their own, which starts off: drawn at any angle, and an end only joins a fence right beside it. Check: `lune run tests/build_touch/check.luau` |
 | **Move all**, on a fence of a closed pen | Picks up the whole pen, with all that stands and lives in it. Pens that share a fence go together; one that uses the barn as a wall stays |
 | **Move all**, on a path tile that touches another | Picks up the whole path: every tile that hangs together, of any kind. What stands on it stays. Check: `lune run tests/move_pen/server.luau` |
 | **Store all**, on a fence that hangs together with others | Puts all of those fences in the inventory, gates too, whether they close a pen or not. The first press shows which ones and asks, the second one does it. What stands in the pen stays. The ones in red go: a fence that still has to keep an animal in stays, so an old pen can go when a newer one stands round it. When the fence you clicked is one of those, the button turns into **Pick up all**, which puts the animals behind it in the inventory and then asks about the fences again. Check: `lune run tests/move_pen/server.luau` |
@@ -81,7 +81,7 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | **M** / **Delete** | Move / store the selected item |
 | **X** | Cancel |
 | **Esc** | Cancel, or leave build mode |
-| Fences | Click a start point, then an end point. Runs chain from the end; hold **Shift** to turn off angle snapping |
+| Fences | Click a start point, then an end point. Runs chain from the end; with Snap on, hold **Shift** to draw one at any angle |
 | Inventory > Animals > **Place** | Put a caught animal on your farm (**R**, **Q**, **E** turn it, **X** cancels) |
 | Click one of your animals | Its name, hunger, thirst and time until harvestable. A click on something else, such as a trough, another animal or the barn, goes to that instead. Check: `lune run tests/animal_click/check.luau` |
 | Click or tap another player | Their card: name, Speed, Strength and a button to ask them for a trade. An animal or one of your things in front of them goes first, and in build mode a click stays with building. On a gamepad, walk up to them and press **D-pad up**; **B** closes it. Check: `lune run tests/animal_click/check.luau` |
