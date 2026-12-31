@@ -76,7 +76,7 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 | `howl.mp3` | "Storm_Boelo_Heavy_Wind_Gusts_Whistling_5" by SignatureSoundsOrg: https://freesound.org/people/SignatureSoundsOrg/sounds/875997/ | the tornado |
 | `thunder_near.mp3` | "Closeup Thunder Strike 01" by loganzsound: https://freesound.org/people/loganzsound/sounds/840628/ | thunder |
 | `thunder_crash.mp3` | "230713 Thunder, close crack crash big" by TRP: https://freesound.org/people/TRP/sounds/717907/ | thunder |
-| `gallop.mp3` | "Wild Horses Galopp" by D4XX: https://freesound.org/people/D4XX/sounds/564626/ | the stampede: horses, lower, as there was no free recording of running cattle |
+| `gallop.mp3` | "Wild Horses Galopp" by D4XX: https://freesound.org/people/D4XX/sounds/564626/ | the stampede, as recorded: horses, as there was no free recording of running cattle |
 | `wood_break.mp3` | "wood break small 2" by TheHiraHira: https://freesound.org/people/TheHiraHira/sounds/460246/ | breaking boards |
 | `wood_tear.mp3` | "Wood Break" by Deathscyp: https://freesound.org/people/Deathscyp/sounds/443293/ | breaking boards |
 | `knock.mp3` | "knock" by merle0092: https://freesound.org/people/merle0092/sounds/570296/ | hurdles, gates and the countdown |
@@ -85,5 +85,5 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 | `splat.mp3` | "Mud Splat" by Breviceps: https://freesound.org/people/Breviceps/sounds/445109/ | mud |
 | `swishes.mp3` | "throw swish x12 HZA 07-03-2019" by hz37: https://freesound.org/people/hz37/sounds/463763/ | jumps and close calls |
 | `flames.mp3` | "Magic Fire Spell Movement" by TheLittleCrow: https://freesound.org/people/TheLittleCrow/sounds/761330/ | the hot streak |
-| `rooster.mp3` | "Rooster Crowing" by pooky1: https://freesound.org/people/pooky1/sounds/556913/ | the rooster, when it wins |
+| `rooster.mp3` | "Rooster Crowing" by pooky1: https://freesound.org/people/pooky1/sounds/556913/ | the rooster, when it wins, as recorded |
 | `cheer.mp3` | "Small Audience Cheer" by Robo9418: https://freesound.org/people/Robo9418/sounds/863035/ | you, when you win |

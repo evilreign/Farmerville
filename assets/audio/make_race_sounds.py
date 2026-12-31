@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Make the sounds of the chicken run: the tornado, the stampede and everything the runner meets.
 
-Real recordings, all Creative Commons 0 (recordings/SOURCES.md), cut, cleaned and levelled. Only
+Real recordings, all Creative Commons 0 (recordings/SOURCES.md), cut, cleaned and levelled,
+except the rooster and the hooves: those are as they were recorded. Only
 the notes (corn, perfect jump, close call, warning, countdown) and the low rumbles are synthesised.
 
 Outputs (in the same folder as this script):
@@ -32,6 +33,14 @@ def cut(name, start, end, pitch=1.0, lo=60, hi=12000, fout=0.05, fin=0.002):
            "-af", "atrim=%.3f:%.3f,asetpts=N/SR/TB,aresample=%d,asetrate=%d,aresample=%d" % (start, end, SR, SR * pitch, SR), "-ar", str(SR), "-f", "f32le", "-"]
     x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, "f4").astype(float)
     return fade(fft_filter(x, lo=lo, hi=hi, order=2), fin, min(fout, len(x) / SR * 0.9))
+
+
+def original(name, start, end, db):
+    """A piece of an animal's recording as it is, only turned up or down: Alex prefers them to cleaned-up ones."""
+    cmd = ["ffmpeg", "-loglevel", "error", "-i", os.path.join(HERE, "recordings", "race", name + ".mp3"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
+    x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, "f4").astype(float)
+    x = fade(x[int(start * SR): int(end * SR)], 0.005, 0.05)
+    return x * min(10 ** (db / 20) / np.sqrt(np.mean(x ** 2)), 10 ** (-1 / 20) / np.abs(x).max())
 
 
 def mix(seconds, *parts):
@@ -103,7 +112,7 @@ def effects():
                         mix(0.7, (0, 0.9, cut("wood_break", 1.7, 2.3, 0.7, lo=70, fout=0.4)), (0.01, 0.8, cut("wood_tear", 0, 0.5, 1.05, fout=0.3)))]),
         "thunder": (-10, [cut("thunder_near", 0.55, 3.9, 1.0, lo=35, fout=2.0), cut("thunder_crash", 0.82, 4.3, 0.95, lo=35, fout=2.0)]),
         "warn": (-17, [mix(1.4, *[(i * 0.13, 1 if i % 2 == 0 else 0.8, note(1245 if i % 2 == 0 else 1319, 0.22, metal=True)) for i in range(6)])]),
-        "crow": (-15, [cut("rooster", 2.1, 4.55, 1.0, lo=450, fout=0.12)]),
+        "crow": (None, [original("rooster", 1.95, 4.65, -15.5)]),
         "cheer": (-17, [cut("cheer", 0.15, 3.6, 1.0, lo=150, fout=1.2, fin=0.05)]),
     }
 
@@ -127,8 +136,10 @@ def main():
     unit = lambda y: y / np.sqrt(np.mean(y ** 2))
     save("race_tornado", 0.8 * unit(gale) + 0.75 * unit(howl) + 0.8 * unit(rumble(n, 32, 110, 3, 5)), -16)
 
-    herd = loop(even(cut("gallop", 1.0, 1.0 + 6.9, 0.84, lo=45, hi=6500, fout=0.01), 0.8), 6, 1.6)
-    save("race_hooves", unit(herd) + 0.5 * unit(rumble(len(herd), 38, 95, 8, 4)), -16)
+    herd = loop(original("gallop", 0.5, 7.75, -16), 6, 1.2)
+    wav = write_wav("race_hooves.wav", herd)
+    print("race_hooves    %5.1f s  peak %.1f dB  %d kB" % (len(herd) / SR, 20 * np.log10(np.abs(herd).max()), os.path.getsize(to_ogg(wav)) // 1000))
+    os.remove(wav)
 
     gap = np.zeros(int(GAP * SR))
     whole, at = [gap], len(gap)
@@ -137,7 +148,7 @@ def main():
     for name, (db, takes) in effects().items():
         places = []
         for x in takes:
-            x = level(x, db)
+            x = x if db is None else level(x, db)
             places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
             whole += [x, gap]
             at += len(x) + len(gap)
