@@ -31,12 +31,18 @@ OUT = os.path.join(HERE, "..", "..", "src", "shared", "Config", "AnimalVoices.lu
 KINDS = ("idle", "run", "chase", "struggle", "eat", "drink")
 GAP = 0.35  # seconds of silence between two takes, so that none is heard in the next
 SPARE = 0.12  # of those, how much still belongs to the take: a player that starts late cuts nothing off
+# Species (or species and kinds) that keep the sound as it was recorded: only cut to length, at its
+# pitch and as loud as the others. No filters, no hiss taken out, nothing made crisper.
+AS_RECORDED = {}  # {"Sheep": KINDS, "Llama": ("idle", "chase")}
+untouched = False
 LOUD = {"idle": -17, "run": -30, "chase": -15, "struggle": -15, "eat": -22, "drink": -22}  # dB, of the loud part
 
 
 def cut(name, start, end, pitch=1.0, low=150, high=None, clean=18, tail=0.22, air=4, bass=0):
     """That part of a recording. The hiss is measured over the whole recording, so it is cut last."""
-    chain = "highpass=f=%d" % low + (",afftdn=nr=%d:nf=-40:tn=1" % clean if clean else "")
+    if untouched:
+        high, clean, air, bass = None, 0, 0, 0
+    chain = "anull" if untouched else "highpass=f=%d" % low + (",afftdn=nr=%d:nf=-40:tn=1" % clean if clean else "")
     if air:  # crisper: the high tones up, after the hiss is out
         chain += ",treble=g=%.1f:f=3200:w=0.7" % air
     if bass:
@@ -68,6 +74,8 @@ def level(x, db):
     e = np.sqrt(np.mean(x[: len(x) // n * n].reshape(-1, n) ** 2, axis=1))
     x = x * 10 ** (db / 20) / np.sqrt(np.mean(e[e > e.max() * 0.35] ** 2))
     top = 10 ** (-1 / 20)
+    if untouched:  # turned down where its peaks would not fit
+        return x * min(1, top / np.abs(x).max())
     soft = 0.6
     over = np.abs(x) > soft
     x[over] = np.sign(x[over]) * (soft + (top - soft) * np.tanh((np.abs(x[over]) - soft) / (top - soft)))
@@ -116,6 +124,8 @@ def deep(*a, **k):
     def made():
         x = cut(*a, **k)
         n = int(SR * 0.02)
+        if untouched:
+            return x
         x = np.tanh(x * 2.5 / np.abs(x).max())
         return x * np.interp(np.arange(len(x)), [0, n, len(x) - 3 * n, len(x)], [0, 1, 1, 0])
     return made
@@ -218,6 +228,7 @@ ANIMALS = {
 
 
 def main():
+    global untouched
     have = {}
     if os.path.exists(OUT):
         have = {m[2]: m[1] for m in re.finditer(r"^(\t(\w+) = \{\n.*?^\t\},)$", open(OUT).read(), re.S | re.M)}
@@ -236,6 +247,7 @@ def main():
         lines.append("\t%s = {" % species)
         for kind in KINDS:
             places = []
+            untouched = kind in AS_RECORDED.get(species, ())
             for make in kinds[kind]:
                 x = level(make(), LOUD[kind] + getattr(make, "db", 0))
                 places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
