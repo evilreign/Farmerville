@@ -65,3 +65,25 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `donkey_breath.mp3` | "ezel gesnuif" by eliasheuninck: https://freesound.org/people/eliasheuninck/sounds/25518/ | the donkey |
 | `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
 | `hooves_grass.mp3` | "R13-32-Horse in Tall Grass" by craigsmith: https://freesound.org/people/craigsmith/sounds/479704/ | hooved animals running |
+
+# Recordings used in the chicken run's sounds (`race/`)
+
+All are Creative Commons 0, and Freesound's preview files. Each licence was read on the page linked here on 2026-12-31. `make_race_sounds.py` cuts them.
+
+| File | From | Used in |
+| --- | --- | --- |
+| `gale.mp3` | "Ambiance_Wind_Strong_Warehouse_Loop" by Nox_Sound: https://freesound.org/people/Nox_Sound/sounds/591664/ | the tornado |
+| `howl.mp3` | "Storm_Boelo_Heavy_Wind_Gusts_Whistling_5" by SignatureSoundsOrg: https://freesound.org/people/SignatureSoundsOrg/sounds/875997/ | the tornado |
+| `thunder_near.mp3` | "Closeup Thunder Strike 01" by loganzsound: https://freesound.org/people/loganzsound/sounds/840628/ | thunder |
+| `thunder_crash.mp3` | "230713 Thunder, close crack crash big" by TRP: https://freesound.org/people/TRP/sounds/717907/ | thunder |
+| `gallop.mp3` | "Wild Horses Galopp" by D4XX: https://freesound.org/people/D4XX/sounds/564626/ | the stampede: horses, lower, as there was no free recording of running cattle |
+| `wood_break.mp3` | "wood break small 2" by USER460246: https://freesound.org/people/USER460246/sounds/460246/ | breaking boards |
+| `wood_tear.mp3` | "Wood Break" by Deathscyp: https://freesound.org/people/Deathscyp/sounds/443293/ | breaking boards |
+| `knock.mp3` | "knock" by merle0092: https://freesound.org/people/merle0092/sounds/570296/ | hurdles, gates and the countdown |
+| `body_fall.mp3` | "BODY FALL - V HVY - DIRT" by leonelmail: https://freesound.org/people/leonelmail/sounds/504626/ | landing and tumbles |
+| `plants.mp3` | "Plants or ferns - Manipulation & Hit" by Vrymaa: https://freesound.org/people/Vrymaa/sounds/770112/ | bales |
+| `splat.mp3` | "Mud Splat" by Breviceps: https://freesound.org/people/Breviceps/sounds/445109/ | mud |
+| `swishes.mp3` | "throw swish x12 HZA 07-03-2019" by hz37: https://freesound.org/people/hz37/sounds/463763/ | jumps and close calls |
+| `flames.mp3` | "Magic Fire Spell Movement" by TheLittleCrow: https://freesound.org/people/TheLittleCrow/sounds/761330/ | the hot streak |
+| `rooster.mp3` | "Rooster Crowing" by pooky1: https://freesound.org/people/pooky1/sounds/556913/ | the rooster, when it wins |
+| `cheer.mp3` | "Small Audience Cheer" by USER863035: https://freesound.org/people/USER863035/sounds/863035/ | you, when you win |

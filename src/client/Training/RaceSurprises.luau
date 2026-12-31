@@ -4,10 +4,10 @@
 -- and whom they hit); the boards are only for show.
 --
 --   RaceSurprises.herd(tier, parent, few)   place(at, o, tick, clear, sunk) every frame
---   RaceSurprises.tornado(parent, few, calm)   place(foot, clock, gone, clear, offset) every frame
---                          few: on a phone or for onlookers. calm: less motion, so nothing lights up
+--   RaceSurprises.tornado(parent, few, calm, onStrike)   place(foot, clock, gone, clear, offset) every frame
+--                          onStrike(bolt): when one strikes, for its thunder. few: on a phone or for onlookers. calm: less motion, so nothing lights up
 --   RaceSurprises.sign(kind, cframe, parent) the sign beside the track, its front the way the cframe looks
---   RaceSurprises.boards(parent, lying, from, to)   update(s, clock) every frame
+--   RaceSurprises.boards(parent, lying, from, to, onSnap)   update(s, clock) every frame
 --
 -- The bulls are the game's own (Animals, "Cow_Bull") and play their own running clip. They leap
 -- over the fence on each side of the track. The rest is W1Pack_RaceSurprises
@@ -179,7 +179,7 @@ function RaceSurprises.lightning(clock: number): (number, number)
 	return math.clamp(1 - (since - BOLT_STAYS) / BOLT_FADES, 0, 1), math.floor(clock / BOLT_EVERY)
 end
 
-function RaceSurprises.tornado(parent: Instance?, few: boolean, calm: boolean): Tornado
+function RaceSurprises.tornado(parent: Instance?, few: boolean, calm: boolean, onStrike: ((bolt: string) -> ())?): Tornado
 	local template = Assets.get("World1", "W1_Race_Surprise_Tornado")
 	local model: Model
 	if template then
@@ -280,6 +280,9 @@ function RaceSurprises.tornado(parent: Instance?, few: boolean, calm: boolean): 
 				end
 			end
 			bright = 0
+			if seen and onStrike then
+				onStrike(BOLTS[i])
+			end
 			local middle = BOLT_MIDDLE[BOLTS[i]]
 			if bolt and middle then
 				-- On the side the tornado is nearer to, with its top leaning in under the cloud.
@@ -376,7 +379,7 @@ local function still(model: Model): Model
 end
 
 -- `lying` gives the place on top of the boards, tipped the way they are.
-function RaceSurprises.boards(parent: Instance?, lying: (s: number) -> CFrame, from: number, to: number): { update: (s: number, clock: number) -> (), clear: () -> () }
+function RaceSurprises.boards(parent: Instance?, lying: (s: number) -> CFrame, from: number, to: number, onSnap: (() -> ())?): { update: (s: number, clock: number) -> (), clear: () -> () }
 	local broken: { Broken } = {}
 	local next_ = from
 	local function drop(b: Broken)
@@ -413,6 +416,9 @@ function RaceSurprises.boards(parent: Instance?, lying: (s: number) -> CFrame, f
 		update = function(s, clock)
 			while next_ <= to and next_ <= s - HEELS do
 				snap(next_, clock)
+				if onSnap then
+					onSnap()
+				end
 				next_ += BOARD_EVERY
 			end
 			for i = #broken, 1, -1 do

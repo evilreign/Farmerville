@@ -254,9 +254,12 @@ fakes["src/client/Training/RaceSurprises"] = { -- tests/race_surprises checks ho
 	end,
 }
 local hurried = {}
+local played: { [string]: number } = {}
 local quietNow, quieted = false, 0
 fakes["src/client/Training/RaceSound"] = { new = function()
-	return { go = function() end, stop = function() end, warn = function() end, pause = function(on)
+	return { go = function() end, stop = function() end, warn = function() end, near = function() end, play = function(name)
+		played[name] = (played[name] or 0) + 1
+	end, pause = function(on)
 		quietNow = on
 		quieted += if on then 1 else 0
 	end, hurry = function(on)
@@ -1037,6 +1040,7 @@ end
 check("one of those tips was about a weight that swings", everSwung)
 check("no tip covers what it is about", highest > 3, highest)
 
+check("each thing is heard", (played.count or 0) > 0 and (played.corn or 0) > 0 and (played.jump or 0) > 0 and (played.land or 0) > 0 and (played.crow or 0) + (played.cheer or 0) > 0 and (played.hot or 0) > 0)
 check("the races had stampedes, tornadoes that lifted off, their signs, and boards that broke on a bridge",
 	surprises.herd > 0 and surprises.tornado > 0 and surprises.gone == 1 and surprises.signs == surprises.herd + surprises.tornado and surprises.boards > 0,
 	`{surprises.herd} stampedes, {surprises.tornado} tornadoes`)
