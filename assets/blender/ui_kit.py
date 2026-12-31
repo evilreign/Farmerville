@@ -1089,6 +1089,117 @@ def moon():
                 v.co += v.co.normalized() * push
 
 
+# ---------------------------------------------------------------- danger ahead on the chicken run
+def danger():
+    """A road sign: a yellow triangle with a dark rim. What is coming goes on top, dark, from z = 26."""
+    big, small = [soften([(0, 122 - d), (126 - d * 0.9, -98 + d * 0.55), (-126 + d * 0.9, -98 + d * 0.55)], 34) for d in (0, 24)]
+    slab(big, material("danger_rim", "2B1A12", 0.4, coat=0.3), -14, 32, 9)
+    slab(small, material("danger", "FFC21F", 0.35, coat=0.4), 10, 20, 7)
+
+
+def ink():
+    return material("danger_ink", "2B1A12", 0.45)
+
+
+def edged(shapes, by=7, z=26):
+    """The dark edge round everything that stands in front of the sign."""
+    grown = unary_union([Polygon(q).buffer(0.1).buffer(by, 8) for q in shapes])
+    for part in getattr(grown, "geoms", [grown]):
+        slab(list(part.exterior.coords)[:-1], ink(), z, 16, 4)
+
+
+def both(pts):
+    """A shape on the right, and the same on the left."""
+    return [pts, [(-x, y) for x, y in reversed(pts)]]
+
+
+def danger_bull():
+    """An angry brown bull's head from the front."""
+    danger()
+    hide, deep, snout = material("hide", "A4582C", 0.5, coat=0.25), material("hide_dark", "6E3518", 0.55), material("snout", "F0B99A", 0.45, coat=0.3)
+    horn, white = material("horn", "FFF3D6", 0.35, coat=0.4), material("eye_white", "FFFFFF", 0.3, coat=0.5)
+    horns = both(soften([(20, 22), (47, 24), (58, 38), (54, 66), (74, 46), (75, 18), (56, 2), (24, 0)], 9))
+    ears = both(soften([(34, 6), (62, 0), (72, -16), (54, -22), (36, -14)], 8))
+    head = soften([(-34, 26), (34, 26), (42, -4), (34, -40), (24, -58), (-24, -58), (-34, -40), (-42, -4)], 18)
+    nose = soften([(-26, -36), (26, -36), (37, -56), (31, -82), (-31, -82), (-37, -56)], 16)
+    tuft = soften([(-27, 28), (-12, 37), (0, 32), (12, 38), (27, 28), (19, 8), (8, 14), (0, 0), (-9, 14), (-19, 8)], 5)
+    edged(horns + ears + [head, nose, tuft])
+    for q in horns:
+        slab(q, horn, 40, 20, 6)
+    for q in ears:
+        slab(q, deep, 40, 16, 5)
+    slab(head, hide, 42, 26, 9)
+    slab(tuft, deep, 60, 16, 5)
+    slab(nose, snout, 56, 24, 9)
+    for q in both(circle(14, -58, 6.5)):
+        slab(q, deep, 74, 10, 2)
+    for q in both(soften([(7, -21), (7, -9), (27, 0), (28, -18)], 4)):
+        slab(q, white, 60, 14, 2)
+    for q in both(circle(15, -14, 5)):
+        slab(q, ink(), 70, 8, 1.5)
+    for q in both(soften([(3, -7), (4, 0), (31, 12), (33, 3)], 2)):          # brows
+        slab(q, deep, 68, 12, 2)
+
+
+def danger_tornado():
+    """A grey twister in front of the sign, hanging from a storm cloud, winding down to a point and throwing up dust."""
+    danger()
+    before = set(bpy.data.objects)
+    top, foot = 80, -86
+    def across(y):                                          # half as wide as the funnel is at a height, and where its middle is
+        t = (y - foot) / (top - foot)
+        return 7 + 72 * t ** 1.5, 27 * math.sin(t * 5.4 + 0.3) * (1 - 0.85 * t)
+    def level(y, tilt=0.0, n=20):                           # the front of a ring round it, from left to right
+        w, x = across(y)
+        return [(x - w * math.cos(math.pi * k / n), y - w * 0.27 * math.sin(math.pi * k / n) + tilt * math.cos(math.pi * k / n) * w) for k in range(n + 1)]
+    cloud = [(-74, 88, 19), (-50, 98, 20), (-22, 100, 20), (6, 99, 20), (34, 100, 20), (60, 96, 20), (80, 87, 17), (-34, 86, 18), (-4, 84, 18), (26, 85, 18), (52, 84, 17)]
+    dust = [(-36, -88, 15), (-13, -94, 18), (14, -94, 19), (38, -88, 15)]
+    levels = [top - (top - foot) * q for q in (0, 0.19, 0.37, 0.54, 0.7, 0.85, 1)]
+    whole = level(top) + [(across(y)[1] + across(y)[0], y) for y in range(top - 6, foot, -6)] + [(across(y)[1] - across(y)[0], y) for y in range(foot, top, 6)]
+    grown = unary_union([Polygon(q).buffer(0.1).buffer(8, 8) for q in (whole, *[circle(*q) for q in cloud + dust])])
+    for part in getattr(grown, "geoms", [grown]):
+        slab(list(part.exterior.coords)[:-1], ink(), 26, 18, 4)
+    light, mid, dark = material("twist_light", "E9F0F6", 0.5, coat=0.2), material("twist_mid", "A9BACB", 0.5, coat=0.2), material("twist_dark", "64788F", 0.6)
+    for x, y, r in cloud:
+        ball(x, y, 62, r, dark, 0.8)
+    for k, (a, b) in enumerate(zip(levels, levels[1:])):    # bands that wind round it
+        slab(level(a - 2, 0.07) + level(b + 3, 0.07)[::-1], light if k % 2 == 0 else mid, 42 + k, 18, 3)
+    for x, y, r in dust:
+        ball(x, y, 58, r, material("dust", "E2B77C", 0.8), 0.8)
+    for o in set(bpy.data.objects) - before:                # drawn large; no larger than the others on the sign
+        o.scale = [v * 0.76 for v in o.scale]
+        o.location.x, o.location.y = o.location.x * 0.76, o.location.y * 0.76 - 0.17
+
+
+def danger_boards():
+    """A bridge of brown boards, broken through the middle, with water splashing in the gap."""
+    danger()
+    tan, brown = material("deck", "D9944F", 0.55, grain=(0.6, 6), dark="BC7636", bump=0.2), material("deck2", "B8743A", 0.55, grain=(0.6, 6), dark="97592A", bump=0.2)
+    raw, water, foam = material("raw", "FFE0A3", 0.6), material("water", "2FA4E0", 0.2, coat=0.8), material("foam", "DDF5FF", 0.3, coat=0.5)
+    rows = []
+    for y, wide, gap in ((23, 37, 12), (-8, 50, 17), (-39, 63, 14), (-70, 76, 20)):
+        h = 13.5
+        rows.append([[(-wide, y + h), (-gap - 6, y + h), (-gap + 5, y + 6), (-gap - 5, y), (-gap + 4, y - 7), (-gap - 3, y - h), (-wide - 6, y - h)],
+                     [(wide + 6, y - h), (gap + 5, y - h), (gap - 5, y - 6), (gap + 4, y + 1), (gap - 4, y + 7), (gap + 5, y + h), (wide, y + h)]])
+    pool = [(-24, 36), (24, 36), (38, -84), (-38, -84)]
+    drops = [circle(x, y, r) for x, y, r in ((0, 57, 8), (-17, 47, 6), (17, 48, 6.5))]
+    edged([pool, *drops, *[q for row in rows for q in row]])
+    slab(pool, water, 38, 10, 3)
+    for y, w in ((8, 9), (-24, 12), (-56, 12)):              # ripples
+        slab(rounded(0, y, w * 2, 5, 2.4), foam, 46, 6, 1.5)
+    for x, y, r in ((0, 57, 8), (-17, 47, 6), (17, 48, 6.5)):
+        ball(x, y, 56, r, water, 0.8)
+    for i, row in enumerate(rows):
+        for q in row:
+            slab(q, tan if i % 2 == 0 else brown, 50, 20, 3.5)
+        for way, q in zip((1, -1), row):                     # splinters, and a nail in each board
+            tips = q[2:5]
+            for x, y in tips[::2]:
+                slab([(x - way * 7, y + 3.5), (x + way * 7, y), (x - way * 7, y - 3.5)], raw, 62, 10, 1)
+        for x in (-1, 1):
+            ball(x * (abs(row[0][0][0]) - 7), (row[0][0][1] + row[0][-1][1]) / 2, 71, 3.6, nail())
+
+
 PIECES = {
     # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
@@ -1117,6 +1228,11 @@ PIECES = {
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
     **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
     "Ride/Flame": (256, 256, flame),
+
+    # What is coming on the chicken run (src/client/Training/RaceDanger.luau)
+    "Danger/Bull": (256, 256, danger_bull),
+    "Danger/Tornado": (256, 256, danger_tornado),
+    "Danger/Boards": (256, 256, danger_boards),
 
     # The sky and the morning bonus
     "Sky/Sun": (256, 256, sun, 2),

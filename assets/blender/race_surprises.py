@@ -2,7 +2,8 @@
 
     python assets/blender/race_surprises.py              # pack, textures, pictures
     python assets/blender/race_surprises.py --draft      # quick low-quality run into /tmp/w1draft
-Options: --no-preview, --no-build, --only tornado,stampede,planks (pictures), --clip <first> <last>
+Options: --no-preview, --no-build, --pack <name> (only that one), --only tornado,stampede,planks,hole (pictures),
+         --clip <first> <last>
 
     Tornado       a funnel 23 high after photos of real ones, with the dust it throws up at its foot and the cloud it
                   hangs from. Funnel, Dust, Cloud and Debris turn round its middle at speeds of their own (client). The
@@ -13,6 +14,7 @@ Options: --no-preview, --no-build, --only tornado,stampede,planks (pictures), --
     PlankA, B     the two halves of a bridge's board that snaps, broken edge at +X and -X; the crack is at x = 0
     Splinters     what flies off as it does
     SignStampede, SignTornado    stand beside the track, ahead of what they warn of, facing the runner
+    Hole          in a pack of its own, W1Pack_RaceHole: lies on a bridge where its boards gave way
 The bulls of the stampede are the game's own (Cow_Bull). The pack rules are those of world1_packs.py.
 """
 import math
@@ -39,7 +41,9 @@ B.PAINTS.update({
     "s_cloud": sol((112, 118, 130), (158, 164, 174), 0.45),
     "s_board": ("planks", dict(c0=(158, 114, 76), c1=(202, 156, 108), w=1.1, mode="h", gap=(98, 66, 44))),
     "s_raw": sol((226, 188, 132), (250, 222, 172), 1.6), "s_warn": sol((246, 184, 44), (255, 214, 92), 0.7),
-    "s_ink": sol((44, 34, 32), (62, 50, 46), 0.8), "s_straw": sol((214, 172, 82), (246, 214, 128), 1.6),
+    "s_ink": sol((44, 34, 32), (62, 50, 46), 0.8), "s_deep": sol((22, 14, 12), (34, 23, 19), 0.8), "s_wall": sol((64, 42, 30), (86, 58, 42), 1.4),
+    "s_water": sol((16, 48, 72), (24, 66, 92), 0.5), "s_water2": sol((26, 84, 114), (42, 112, 142), 0.5), "s_foam": sol((196, 232, 240), (232, 250, 252), 0.8),
+    "s_straw": sol((214, 172, 82), (246, 214, 128), 1.6),
     "s_tin": sol((150, 160, 168), (206, 214, 220), 0.8), "s_gust": sol((236, 236, 232), (252, 252, 250), 0.5), "s_bolt": sol((226, 238, 255), (246, 250, 255), 0.3),
     "s_hat": sol((150, 98, 58), (192, 138, 88), 1.2),
 })
@@ -297,14 +301,69 @@ def signtornado(s):
     s.weight = 1.3
 
 
+HOLE_W, HOLE_L = 4.7, 12.0                                   # RoosterRace.HOLE long, a lane wide
+
+
+def hole(s):
+    """Lies on the boards of a bridge, which can't be cut: a hole broken through them, painted deep. The runner comes
+    from -Y, so they see the far wall of it, and water at the bottom. Broken boards stick in from both sides."""
+    rng, k = random.Random(33), s.k
+    w, l = HOLE_W / 2, HOLE_L / 2
+    def sheet(pts, z, key):
+        k.loft([[V(x, y, q) for x, y in pts] for q in (z, z + 0.02)], key)
+    def ragged(x0, x1, y0, y1, amount, seed):
+        q, pts = random.Random(seed), []
+        n = 9
+        pts += [(x0 + (x1 - x0) * i / 6, y0 + q.uniform(0, amount)) for i in range(7)]
+        pts += [(x1 - q.uniform(0, amount * 0.5), y0 + (y1 - y0) * i / n) for i in range(1, n)]
+        pts += [(x1 - (x1 - x0) * i / 6, y1 - q.uniform(0, amount)) for i in range(7)]
+        pts += [(x0 + q.uniform(0, amount * 0.5), y1 - (y1 - y0) * i / n) for i in range(1, n)]
+        return pts
+    sheet(ragged(-w + 0.3, w - 0.3, -l + 0.25, l - 0.25, 0.3, 4), 0.0, "s_deep")
+    sheet([(-w + 0.6, l - 2.4), (w - 0.6, l - 2.4), (w - 0.5, l - 0.6), (-w + 0.5, l - 0.6)], 0.022, "s_wall")
+    for i in range(1, 6):                                   # the beams the boards lay on
+        x = -w + 0.6 + (HOLE_W - 1.2) * i / 6
+        sheet([(x * 0.96 - 0.04, l - 2.4), (x * 0.96 + 0.04, l - 2.4), (x + 0.05, l - 0.6), (x - 0.05, l - 0.6)], 0.044, "s_deep")
+    sheet(ragged(-w + 0.55, w - 0.55, -l + 0.5, l - 2.2, 0.35, 5), 0.05, "s_water")
+    sheet(ragged(-w + 1.0, w - 1.0, -l + 1.6, l - 3.6, 0.5, 6), 0.072, "s_water2")
+    for x, y, r_ in ((-0.4, -2.4, 0.8), (0.5, 1.2, 0.6), (-0.3, 2.6, 0.35)):   # ripples
+        for q in (1.0, 0.55):
+            k.tube([V(x + math.cos(TAU * j / 20) * r_ * q, y + math.sin(TAU * j / 20) * r_ * q * 1.25, 0.09) for j in range(20)], 0.035, "s_foam", 4, closed=True)
+    rows = 8
+    def stub(pts, tone):
+        k.loft([[V(x, y, z) for x, y in pts] for z in (0.09, 0.17)], tone)
+    for i in range(rows):                                   # what is left of the boards
+        y0 = -l + 0.35 + (HOLE_L - 0.7) * i / rows + 0.03
+        y1 = y0 + (HOLE_L - 0.7) / rows - 0.06
+        for way in (-1, 1):
+            back, long, n = w - (0 if i in (2, 5) else rng.uniform(0.05, 0.4)), rng.uniform(0.6, 1.35), 5
+            tip = [(way * (w - long + rng.uniform(-0.3, 0.3)), y0 + (y1 - y0) * j / n) for j in range(n + 1)]
+            pts = [(way * back, y0)] + tip + [(way * (back - 0.12), y1)]
+            stub(pts if way < 0 else pts[::-1], "s_board")
+            for x, y in tip[1:-1]:
+                RC.cone(k, (x + way * 0.15, y, 0.14), (-way, rng.uniform(-0.3, 0.3), rng.uniform(-0.05, 0.3)), rng.uniform(0.35, 0.8), 0.07, "s_raw", 4)
+    for end in (-1, 1):                                     # and the two boards across its ends, split along
+        for j in range(5):
+            x0 = -w + 0.45 + (HOLE_W - 0.9) * j / 5
+            x1 = x0 + (HOLE_W - 0.9) / 5
+            deep = rng.uniform(0.35, 0.9)
+            pts = [(x0, end * (l - rng.uniform(0, 0.25) * (j % 2))), (x0 + 0.04, end * (l - deep * 0.6)), ((x0 + x1) / 2 + rng.uniform(-0.2, 0.2), end * (l - deep - 0.25)), (x1 - 0.04, end * (l - deep * 0.7)), (x1, end * l)]
+            stub(pts if end < 0 else pts[::-1], "s_board")
+            RC.cone(k, ((x0 + x1) / 2, end * (l - deep), 0.14), (rng.uniform(-0.4, 0.4), -end, rng.uniform(0, 0.4)), rng.uniform(0.35, 0.7), 0.07, "s_raw", 4)
+    s.weight = 1.6
+
+
+HOLE = {"Race_Surprise_Hole": hole}                          # a pack of its own, as it came later
 PIECES = {"Race_Surprise_BoltA": bolta, "Race_Surprise_BoltB": boltb, "Race_Surprise_Crawl": crawl, "Race_Surprise_PlankA": planka, "Race_Surprise_PlankB": plankb, "Race_Surprise_SignStampede": signstampede,
           "Race_Surprise_SignTornado": signtornado, "Race_Surprise_Splinters": splinters, "Race_Surprise_Tornado": tornado}
 WP.PROPS[PACK] = PIECES
+WP.PROPS["RaceHole"] = HOLE
 
 
 def build_model(pack, name):
-    site = P.Site(700 + list(PIECES).index(name[3:]) * 7)
-    PIECES[name[3:]](site)
+    every = {**PIECES, **HOLE}
+    site = P.Site(700 + list(every).index(name[3:]) * 7)
+    every[name[3:]](site)
     out = {n: kit.to_object(n) for n, kit in site.kits.items() if len(kit.bm.faces)}
     if "Tornado" in name or "Sign" in name:
         for o in out.values():
@@ -557,10 +616,33 @@ def show_planks(here, farm):  # a board that has snapped behind the runner
     SA.render(out("planks"), (0, -9, 12.5), (0, 6, 2.6), 30)
 
 
+def show_hole(here, farm):  # the hole ahead in one lane, as RaceSurprises.hole lays it on the boards
+    boards = [RC.flat("board%d" % i, c) for i, c in enumerate(((172, 126, 84), (186, 140, 96), (160, 116, 78)))]
+    def box(x, y, z, w, d, h, mat):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z))
+        o = bpy.context.object
+        o.scale = (w, d, h)
+        o.data.materials.append(mat)
+    for i in range(50):
+        box(0, -22 + i * 1.6, 3.2, 19, 1.5, 0.42, boards[i % 3])
+    put(load(os.path.join(WP.OUT, "W1Pack_RaceHole.glb")), "W1_Race_Surprise_Hole", at(4, 11, 3.41))
+    for i, y in enumerate((7, 11, 15)):
+        for k, name in ((-1, "PlankA"), (1, "PlankB")):
+            t = 0.22 + 0.05 * i
+            put(here, "W1_Race_Surprise_" + name, at(4 + k * (1 + 5 * t), y, 3.5 + 12 * t - 16 * t * t) @ Matrix.Rotation(k * 4 * t, 4, "Y") @ Matrix.Rotation(t * (4 + i), 4, "X") @ Matrix.Scale(0.32, 4))
+    before = set(bpy.data.objects)
+    person(-1, -2)
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None:
+            o.matrix_world = Matrix.Translation((0, 0, 3.4)) @ o.matrix_world
+    SA.render(out("hole"), (0, -21, 12.9), (0, 10, 4.4), 30)
+
+
 def main():
     if "--no-build" not in sys.argv:
-        WP.build_pack(PACK)
-        WP.check(PACK)
+        for pack in [a for a in ("RaceHole", PACK) if "--pack" not in sys.argv or a == sys.argv[sys.argv.index("--pack") + 1]]:
+            WP.build_pack(pack)
+            WP.check(pack)
     if "--clip" in sys.argv:
         clip()
     elif "--no-preview" not in sys.argv:

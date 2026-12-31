@@ -84,6 +84,12 @@ local UIArt = {
 		LoopRight = { id = "114574503088038", size = ICON },
 		Flame = { id = "115703136636659", size = ICON }, -- beside the count of a hot streak
 	} :: { [string]: Picture },
+	-- What is coming on the chicken run (client Training/RaceDanger.luau, assets/UI/Danger)
+	Danger = {
+		Bull = { id = "", size = ICON },
+		Tornado = { id = "", size = ICON },
+		Boards = { id = "", size = ICON },
+	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
 		World_0 = { id = "110457260684150", size = Vector2.new(512, 512) }, -- World_<id>: the look through the portal

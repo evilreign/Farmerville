@@ -71,6 +71,8 @@ local function flawless(seed: number, tier: number): any
 		end
 		if o.kind == "roller" or o.kind == "bull" or o.kind == "tornado" then
 			last.roller = o
+		elseif o.kind == "hole" then
+			last.hole = o
 		else
 			last.lanes[o.lane] = o.kind
 		end
@@ -79,6 +81,9 @@ local function flawless(seed: number, tier: number): any
 	local function cost(g: any, lane: number, tick: number): number
 		if g.roller then
 			return if math.abs(lane - Race.laneOf(g.roller, sim.tier, tick, lane)) < 0.75 then 100 else 0
+		end
+		if g.hole then
+			return if g.hole.open and lane == g.hole.lane then 100 else 0
 		end
 		local corn = false
 		for _, kind in g.lanes do
@@ -121,6 +126,10 @@ local function flawless(seed: number, tier: number): any
 			elseif (kind == "hurdle" or kind == "mud") and sim.jump == 0 and (g.s - sim.s) / sim.v * 30 < 4 then
 				action = Race.JUMP
 			end
+		end
+		local hole = sim.hole -- beside it: not into it
+		if hole and action and action ~= Race.JUMP and (if action == Race.LEFT then math.min(3, sim.lane + 1) else math.max(1, sim.lane - 1)) == hole.lane then
+			action = nil
 		end
 		sim:step(action)
 	end

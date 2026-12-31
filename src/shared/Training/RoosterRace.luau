@@ -14,6 +14,10 @@
 -- sweeps two lanes and leaves the third alone. Neither can be jumped, and neither is ever on
 -- a bridge or right after one, where you would see it late. The racer gets a sign and a shout first.
 --
+-- On one bridge a race the boards give way ahead of you, in whichever lane you are in or heading
+-- for just before you get there. Go round the hole: jumping does not help. Whoever falls in
+-- climbs out at its far end, some seconds later.
+--
 -- Every row you get past cleanly and every corn you grab adds one to your streak, and
 -- so does a close call: getting out of the way of something at the last moment, which is a
 -- little burst of speed too. The streak pays more XP the longer it is, up to MOST. A tumble
@@ -53,6 +57,10 @@ RoosterRace.SAFE_TICKS = 24 -- after a tumble nothing can trip you for this long
 RoosterRace.MAX_TICKS = 80 * 30 -- with the countdown and Config.LATE_SLACK, less than Config.ROUND_LIMIT
 RoosterRace.FIRST_ROW = 46
 RoosterRace.LAST_ROW = 22 -- nothing this close to the finish
+RoosterRace.HOLE = 12 -- studs of boards that give way
+RoosterRace.HOLE_SEEN = 0.95 -- seconds before it that they do, for a runner at full speed...
+RoosterRace.HOLE_NEAR = 26 -- ...but no closer than this
+RoosterRace.FALL_TICKS = 38 -- from falling in to running again
 RoosterRace.HERD = 4 -- lanes from one bull of a stampede to the next: there is always a way between them
 RoosterRace.SURPRISES = { 0.2, 0.52 } -- how far into a race each of the two may come
 
@@ -71,7 +79,7 @@ RoosterRace.WIN_SHARE = 0.1
 RoosterRace.EXTRA = 0.02 -- each thing in a row pays this much more XP...
 RoosterRace.MOST = 0.4 -- ...up to this much
 RoosterRace.HOT = 5 -- things in a row that make a hot streak, which shows
-RoosterRace.PAYS = 0.77 -- of the XP, without a streak
+RoosterRace.PAYS = 0.78 -- of the XP, without a streak
 RoosterRace.MAX_SHARE = RoosterRace.PAYS * (1 + RoosterRace.MOST)
 -- What a step leaves of it: e^-EASED, without math.exp, which not every machine rounds the same.
 local EASED = RoosterRace.LANE_EASE * TICK
@@ -129,12 +137,13 @@ RoosterRace.TIERS = {
 	{ speed = 39, rooster = 0.987, gap = 33.5, bales = 16, hurdles = 22, mixed = 24, corn = 13, rollers = 28, rollSpeed = 1.4 },
 } :: { Tier }
 
-export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller" | "bull" | "tornado"
+export type ObstacleKind = "hurdle" | "bale" | "mud" | "corn" | "roller" | "bull" | "tornado" | "hole"
 -- row: which row it belongs to; 0 = a loose corn between rows.
 -- phase: where in its crossing a roller starts.
 -- way: 1 or -1, the way the bulls run: up through the lanes, or down.
+-- open: a hole that is there. Until then its lane means nothing.
 -- bridge: it stands on one, and looks the part. swings: a roller that hangs from above.
-export type Obstacle = { s: number, lane: number, kind: ObstacleKind, index: number, row: number, phase: number, way: number, bridge: boolean, swings: boolean }
+export type Obstacle = { s: number, lane: number, kind: ObstacleKind, index: number, row: number, phase: number, way: number, bridge: boolean, swings: boolean, open: boolean? }
 export type Event = { kind: string, obstacle: Obstacle? }
 
 export type Sim = typeof(setmetatable(
@@ -150,6 +159,8 @@ export type Sim = typeof(setmetatable(
 		jump: number, -- steps into a jump, 0 = on the ground
 		boost: number,
 		safe: number,
+		falling: number, -- steps until they are out of the hole again
+		hole: Obstacle?, -- the one they are beside
 		rolling: boolean, -- it follows another race on auto: nobody starts from a standstill
 		rooster: number,
 		roosterDone: number?, -- the step it crossed the line
@@ -189,6 +200,27 @@ end
 local CLOSEST, FURTHEST = 0.9, 1.25 -- of the tier's gap
 local ON_BOARDS = 2 -- studs onto a bridge from its foot
 local OVERDUE = 60
+-- Which bridge's boards give way in a race: where its middle is, or nil if none of them is whole in it.
+-- `turn`: whose turn it is before the first. Never the one with something that swings.
+local SWINGS = 2 -- what is left of the turn, by three, for that one
+local function weakBridge(seed: number, turn: number): number?
+	local from = RoosterRace.half(seed) * RoosterRace.DISTANCE
+	local whole = {}
+	for _, bridge in Bridges.LIST do
+		local there = bridge.s - from
+		if there <= 0 then
+			continue
+		end
+		turn += 1
+		if turn % 3 == SWINGS then
+			continue
+		end
+		if there - Bridges.REACH > RoosterRace.FIRST_ROW and there + Bridges.REACH < RoosterRace.DISTANCE then
+			table.insert(whole, there)
+		end
+	end
+	return whole[math.floor(seed / 2) % math.max(1, #whole) + 1]
+end
 local CLEAR_BEFORE, CLEAR_AFTER = 52, 16 -- studs without a bridge round a surprise
 local function nextTo(ways: { number }, lane: number): boolean
 	for _, way in ways do
@@ -228,8 +260,10 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	-- and, where things roll at all, something that swings.
 	local turn = rng:NextInteger(0, 2)
 	local bridge = Bridges.after(from) -- the next one to come
+	local weak = weakBridge(seed, turn)
 	-- The lanes that lead through the row before (all of them when you jump it), and where it was.
 	local before: { number }?, beforeAt = nil, 0
+	local clear = 0 -- no loose corn before this: it would hang over the hole
 	-- Drawn apart from the rest, so that they change nothing about the other rows.
 	local fate = Random.new(seed + 104729)
 	local surprises: { ObstacleKind } = if fate:NextNumber() < 0.5 then { "bull", "tornado" } else { "tornado", "bull" }
@@ -239,12 +273,13 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 	end
 	local surprised = 0
 	while s < RoosterRace.DISTANCE - RoosterRace.LAST_ROW do
-		local top = false
+		local top, gives = false, false
 		if bridge and from + s > bridge.s - tier.gap * CLOSEST then
 			s = bridge.s - from
 			bridge = Bridges.after(bridge.s)
 			turn += 1
 			top = true
+			gives = s == weak
 		end
 		row += 1
 		-- The first rows teach one thing each: dodge, jump, corn.
@@ -270,6 +305,9 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 			end
 			ways = if surprise == "tornado" then { free } else {}
 		end
+		if gives then
+			ways = { 1, 2, 3 }
+		end
 		-- Loose corn halfway between two rows, at most a lane from a way through each, so
 		-- that you can get every one.
 		if before and rng:NextNumber() < RoosterRace.LOOSE_CORN then
@@ -279,10 +317,16 @@ function RoosterRace.course(seed: number, tierIndex: number): { Obstacle }
 					table.insert(lanes, lane)
 				end
 			end
-			add((beforeAt + s) / 2, lanes[rng:NextInteger(1, #lanes)], "corn", 0)
+			add(math.max(beforeAt + (s - beforeAt) * (if gives then 0.4 else 0.5), clear), lanes[rng:NextInteger(1, #lanes)], "corn", 0)
 		end
 		before, beforeAt = ways, s
-		if surprise == "tornado" then -- `lane` is the first of the two it sweeps
+		if gives then
+			add(s, 2, "hole", row)
+			clear = s + RoosterRace.HOLE + 7
+			if roll >= corn then
+				rng:NextNumber() -- what the roller would have drawn, so that the rest stays as it was
+			end
+		elseif surprise == "tornado" then -- `lane` is the first of the two it sweeps
 			add(s, if free == 1 then 2 else 1, "tornado", row, fate:NextNumber(0, 2))
 		elseif surprise == "bull" then
 			add(s, 2, "bull", row, fate:NextNumber(0, RoosterRace.HERD), false, if fate:NextNumber() < 0.5 then 1 else -1)
@@ -369,6 +413,8 @@ function RoosterRace.new(seed: number, tierIndex: number): Sim
 		jump = 0,
 		boost = 0,
 		safe = 0,
+		falling = 0,
+		hole = nil :: Obstacle?,
 		rolling = false,
 		rooster = 0,
 		roosterDone = nil :: number?,
@@ -422,6 +468,15 @@ function RoosterRace.reach(o: Obstacle): number
 end
 local reach = RoosterRace.reach
 
+local function fall(self: Sim, o: Obstacle)
+	self.hits += 1
+	self.streak, self.boost, self.jump = 0, 0, 0
+	self.falling = RoosterRace.FALL_TICKS
+	self.lane = o.lane -- straight down, and out at the end
+	self.hole = nil
+	table.insert(self.events, { kind = "hole", obstacle = o })
+end
+
 local function meet(self: Sim, o: Obstacle)
 	local lane = RoosterRace.laneOf(o, self.tier, self.tick, self.lanePos)
 	local near = math.abs(self.lanePos - lane) < reach(o)
@@ -443,6 +498,9 @@ local function meet(self: Sim, o: Obstacle)
 			else
 				table.insert(self.events, { kind = "clear", obstacle = o })
 			end
+		elseif o.kind == "hole" then -- in the air or not
+			self.rowHit = true
+			fall(self, o)
 		elseif self.safe <= 0 then
 			self.hits += 1
 			self.rowHit = true
@@ -491,6 +549,9 @@ function RoosterRace.step(self: Sim, action: number?)
 	table.clear(self.events)
 	self.tick += 1
 	local lane = self.lane
+	if self.falling > 0 then
+		action = nil
+	end
 	if action == RoosterRace.LEFT then
 		self.lane = math.min(3, self.lane + 1)
 	elseif action == RoosterRace.RIGHT then
@@ -524,7 +585,19 @@ function RoosterRace.step(self: Sim, action: number?)
 	else
 		self.v = math.max(top, self.v - RoosterRace.ACCEL * TICK)
 	end
-	self.s += self.v * TICK
+	if self.falling > 0 then
+		-- Along the bottom to the far end of the hole, and out with a scramble.
+		local o = self.obstacles[self.nextObstacle - 1]
+		self.s += math.max(0, o.s + RoosterRace.HOLE + 1 - self.s) / self.falling
+		self.v = self.tier.speed * 0.25
+		self.falling -= 1
+		if self.falling == 0 then
+			self.safe = RoosterRace.SAFE_TICKS
+			table.insert(self.events, { kind = "out", obstacle = o })
+		end
+	else
+		self.s += self.v * TICK
+	end
 
 	-- The rooster: quick off the line, then steady.
 	if not self.roosterDone then
@@ -534,6 +607,16 @@ function RoosterRace.step(self: Sim, action: number?)
 		end
 	end
 
+	-- The boards give way in the lane they are in, or nearly in.
+	for i = self.nextObstacle, #self.obstacles do
+		local o = self.obstacles[i]
+		if o.s > self.s + math.max(RoosterRace.HOLE_NEAR, self.tier.speed * RoosterRace.HOLE_SEEN) then
+			break
+		elseif o.kind == "hole" and not o.open then
+			o.open, o.lane = true, self.lane
+			table.insert(self.events, { kind = "crack", obstacle = o })
+		end
+	end
 	while true do
 		local o = self.obstacles[self.nextObstacle]
 		if not o or o.s > self.s then
@@ -541,6 +624,18 @@ function RoosterRace.step(self: Sim, action: number?)
 		end
 		self.nextObstacle += 1
 		meet(self, o)
+		if o.kind == "hole" and self.falling == 0 then
+			self.hole = o
+		end
+	end
+	-- Beside the hole they can still step into it.
+	local hole = self.hole
+	if hole then
+		if self.s > hole.s + RoosterRace.HOLE then
+			self.hole = nil
+		elseif self.jump == 0 and math.abs(self.lanePos - hole.lane) < reach(hole) then
+			fall(self, hole)
+		end
 	end
 
 	if self.s >= RoosterRace.DISTANCE then

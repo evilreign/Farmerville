@@ -229,6 +229,15 @@ fakes["src/client/Training/RaceLook"] = { showBird = function() end, buildBird =
 	bird = thing("Model")
 	return bird
 end }
+local dangers = { made = 0, gone = 0, placed = 0, holes = 0, cleared = 0 }
+fakes["src/client/Training/RaceDanger"] = { new = function()
+	dangers.made += 1
+	return { place = function()
+		dangers.placed += 1
+	end, destroy = function()
+		dangers.gone += 1
+	end }
+end }
 local surprises = { herd = 0, tornado = 0, signs = 0, boards = 0, gone = 0 }
 fakes["src/client/Training/RaceSurprises"] = { -- tests/race_surprises checks how they look
 	herd = function()
@@ -252,6 +261,12 @@ fakes["src/client/Training/RaceSurprises"] = { -- tests/race_surprises checks ho
 	sign = function()
 		surprises.signs += 1
 		return thing("Folder")
+	end,
+	hole = function(_, lying, from)
+		dangers.holes += if lying(from + 6, 12).Y > GROUND + 5 then 1 else 0 -- up on the bridge
+		return { update = function() end, clear = function()
+			dangers.cleared += 1
+		end }
 	end,
 	boards = function(_, lying, from, to)
 		return { update = function(s)
@@ -593,6 +608,7 @@ for _, onPhone in { false, true } do
 		end, __newindex = held })
 		local real, cleanups = nil, {}
 		local worst, jump, gaps, missing = 0, 0, 0, 0
+		local deepest = 0 -- when they fall through the bridge
 		local lowest, highest = math.huge, -math.huge -- the racer's feet above the ground
 		local eye = math.huge
 		local top, turn, look = 0, 0, nil
@@ -644,7 +660,8 @@ for _, onPhone in { false, true } do
 					turn = math.max(turn, if look then math.deg(math.acos(math.clamp(look:Dot(self.camera.CFrame.LookVector), -1, 1))) else 0)
 					look = if frames > 200 then self.camera.CFrame.LookVector else nil
 				end
-				feet = if up or link.sim.tick == 0 then feet else Course.HEIGHT
+				feet = if (up or link.sim.tick == 0) and link.sim.falling == 0 then feet else Course.HEIGHT
+				deepest = math.min(deepest, body.Position.Y - self.feet - GROUND - (up or 0))
 				lowest, highest = math.min(lowest, feet), math.max(highest, feet)
 				local under = Course.nearest(self.camera.CFrame.Position.X, self.camera.CFrame.Position.Z)
 				eye = math.min(eye, self.camera.CFrame.Position.Y - GROUND - Bridges.height(under))
@@ -747,6 +764,7 @@ for _, onPhone in { false, true } do
 			table.insert(wrongs, string.format("%s at %.2f", tostring(what), y))
 		end
 		check(name .. "everything is at the height of the ground", #wrongs == 0, table.concat(wrongs, ", "))
+		check(name .. "whoever falls through the bridge drops out of sight, and not into the ground", deepest < -4.5 and deepest > -Bridges.TOP, deepest)
 		check(name .. "the racer runs on top of the track", lowest > 0.25 and lowest < 0.4 and highest < 5.5, string.format("%.2f to %.2f", lowest, highest))
 		check(name .. "over the bridges, and the camera turns gently", top > Bridges.TOP - 0.01 and turn < 2, string.format("%.1f studs up, %.2f degrees a frame", top, turn))
 		check(name .. "the camera and the rooster are above it", eye > 4 and math.abs(bird.Pivot.Position.Y - GROUND - Course.HEIGHT) < 0.01, eye)
@@ -826,7 +844,7 @@ do
 		return true
 	end
 	local tight, fewest, rows, counted, count, tops = math.huge, math.huge, 0, 0, 0, 0
-	local latest, lone, own = math.huge, 0, { hurdle = 0, bale = 0, roller = 0 } :: { [string]: number }
+	local latest, lone, own = math.huge, 0, { hurdle = 0, bale = 0, roller = 0, hole = 0 } :: { [string]: number }
 	local hung = true
 	-- A half has as many as it has farms' paths: three or four.
 	local halves = { 0, 0 }
@@ -874,7 +892,7 @@ do
 	end
 	check("rows are as far apart as ever", tight >= 0.899, tight)
 	check("every row by a bridge is in sight for more than a second", latest > 1, string.format("%.2f seconds", latest))
-	check("a row on top of each bridge, of its own kinds", tops == due and own.hurdle + own.bale + own.roller == tops, string.format("%d to jump, %d to go round, %d swinging", own.hurdle, own.bale, own.roller))
+	check("a row on top of each bridge, of its own kinds", tops == due and own.hurdle + own.bale + own.roller + own.hole == tops and own.hole == count, string.format("%d to jump, %d to go round, %d swinging, %d that give way", own.hurdle, own.bale, own.roller, own.hole))
 	check("something swings in every race, twice at most, and only from a bridge", hung and lone == 0)
 	check("as many rows as ever", fewest >= 20 and rows / counted > 24.5, string.format("%.1f on average, at least %d", rows / counted, fewest))
 	local far, quick = 0, 0
@@ -935,7 +953,7 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 						cost[lane] = if math.abs(lane - Rules.laneOf(o, sim.tier, sim.tick + (o.s - sim.s) / (sim.v * Config.TICK), lane)) < 0.9 then 9 else 0
 					end
 				else
-					cost[o.lane] = if o.kind == "bale" then 9 elseif o.kind == "corn" then -1 else 1
+					cost[o.lane] = if o.kind == "bale" or o.kind == "hole" then 9 elseif o.kind == "corn" then -1 else 1
 				end
 			end
 			local best = 1
@@ -944,7 +962,9 @@ for _, case in { { 1, 11 }, { 9, 12 }, { 18, 13 }, { 15, 18 } } do
 					best = lane
 				end
 			end
-			if best ~= sim.lane then
+			if sim.hole and best ~= sim.lane and (if best > sim.lane then sim.lane + 1 else sim.lane - 1) == sim.hole.lane then
+				action = nil -- not into the hole beside them
+			elseif best ~= sim.lane then
 				action = if best > sim.lane then Rules.LEFT else Rules.RIGHT
 			elseif cost[best] == 1 and row[1].s - sim.s < sim.v * 8 * Config.TICK then
 				action = Rules.JUMP
@@ -1070,6 +1090,8 @@ for _, w in over do
 	astray += if w.away < 32 and w.up > 0 then 0 else 1
 end
 check("what goes wrong or right is said small, over what it is about", words > 10 and astray == 0, `{astray} of {words} astray`)
+check("a sign floats over each danger until it is there", dangers.made > 20 and dangers.placed > dangers.made * 10, dangers.made)
+check("and a hole opens on one bridge a race", dangers.holes > 5 and dangers.cleared > 0 and dangers.holes - dangers.cleared <= 12, `{dangers.holes} holes, {dangers.cleared} cleared`)
 check("each thing is heard", (played.count or 0) > 0 and (played.corn or 0) > 0 and (played.jump or 0) > 0 and (played.land or 0) > 0 and (played.crow or 0) + (played.cheer or 0) > 0 and (played.hot or 0) > 0)
 check("the races had stampedes, tornadoes that lifted off, their signs, and boards that broke on a bridge",
 	surprises.herd > 0 and surprises.tornado > 0 and surprises.gone == 1 and surprises.signs == surprises.herd + surprises.tornado and surprises.boards > 0,
