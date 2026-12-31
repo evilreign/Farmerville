@@ -1764,6 +1764,51 @@ do
 	playerGui.FV_Toasts:Destroy()
 	stubs["src/client/UI/Notifications"] = none
 end
+
+-- A new item: its picture with "+1" and its name
+do
+	stubs["src/client/UI/Notifications"] = nil
+	stubs["src/shared/LoadingScreen"] = { isShown = function()
+		return false
+	end }
+	loaded["src/client/UI/Notifications"] = nil
+	local later: { () -> () } = {}
+	local delay = env.task.delay
+	env.task.delay = function(_, f)
+		table.insert(later, f)
+	end
+	local Notifications = load("src/client/UI/Notifications")
+	local function get(name: string, count: number)
+		Notifications.item(name, count, function()
+			return picture.of(name)
+		end)
+	end
+	for name, screen in { item_phone = PHONE, item_small_phone = SMALL, item_upright_phone = UPRIGHT, item = PC } do
+		on(screen)
+		get("Cow Milk", 1)
+		get("Diamond Gigantic Cow Milk", 1)
+		look(name, screen, { "FV_Toasts" })
+		local toasts = playerGui.FV_Toasts
+		local body = find(toasts, "Text", "+1 Cow Milk").Parent
+		check(name .. ": shows the item", body:FindFirstChild("View_Cow Milk") ~= nil and not body:FindFirstChild("Badge"))
+		get("Cow Milk", 1)
+		check(name .. ": more of the same adds up", find(toasts, "Text", "+2 Cow Milk") ~= nil and find(toasts, "Text", "+1 Cow Milk") == nil)
+		table.remove(later, 1)()
+		check(name .. ": and stays up longer", not body.Parent:GetAttribute("Dismissing"))
+		while #later > 0 do
+			table.remove(later, 1)()
+		end
+		check(name .. ": then all are gone", find(toasts, "Toast") == nil)
+		get("Cow Milk", 1)
+		check(name .. ": and it starts at one again", find(toasts, "Text", "+1 Cow Milk") ~= nil)
+		while #later > 0 do
+			table.remove(later, 1)()
+		end
+	end
+	env.task.delay = delay
+	playerGui.FV_Toasts:Destroy()
+	stubs["src/client/UI/Notifications"] = none
+end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")
 State.current.isAdmin = false
