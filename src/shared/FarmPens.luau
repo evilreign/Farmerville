@@ -12,7 +12,7 @@
 -- (AnimalPlacer) both use it.
 --
 --   FarmPens.build(segments, barn?, tier?) -> Farm   segments: the fences { id, a, b }
---   FarmPens.at(farm, x, z)        -> the pen a point is in, or nil:
+--   FarmPens.at(farm, x, z, up?)   -> the pen a point is in (up: on the barn's loft), or nil:
 --       { key, area, inside, yard }  area: square studs of space for animals; key: BarnPen.KEY in the barn and in every pen joined to it;
 --                                    inside: in the barn itself; yard: the space of
 --                                    the pens joined to it (0: none, or another pen)
@@ -235,9 +235,9 @@ function FarmPens.build(segments: { Segment }, barn: Barn?, tier: Progression.Ba
 	return farm
 end
 
-function FarmPens.at(farm: Farm, x: number, z: number): any
+function FarmPens.at(farm: Farm, x: number, z: number, up: boolean?): any
 	local barn, tier = farm.barn, farm.tier
-	local inside = barn ~= nil and tier ~= nil and BarnPen.covers(barn, tier, x, z)
+	local inside = barn ~= nil and tier ~= nil and BarnPen.covers(barn, tier, x, z, up)
 	if barn and tier and (inside or farm.yard > 0) then
 		local f = if inside then nil else FenceGraph.faceAt(farm.graph, x, z)
 		if inside or (f and farm.joined[f]) then

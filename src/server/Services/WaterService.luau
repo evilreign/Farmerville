@@ -75,7 +75,7 @@ local function troughOf(player: any, uid: string): (any?, Model?, Water.Trough?)
 end
 
 local function penKeyOf(player: any, rec: any): string?
-	local pen = PlotService.penAt(player, rec.x, rec.z)
+	local pen = PlotService.penAt(player, rec.x, rec.z, (rec.y or 0) >= 5) -- that high it is on the barn's loft
 	return if pen then pen.key else nil
 end
 

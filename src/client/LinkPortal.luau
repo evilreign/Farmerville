@@ -26,8 +26,9 @@ local WAKE = { SwirlCore = 0, SwirlBack = 0.2, SwirlArms3 = 0.5, SwirlArms2 = 0.
 local WAKE_SECONDS = 0.9
 
 type Look = { color: Color3, material: Enum.Material, transparency: number }
-local looks: { [BasePart]: Look } = setmetatable({}, { __mode = "k" }) :: any
-type Portal = { model: Model, link: string, awake: boolean, prompt: ProximityPrompt, breath: { Tween } }
+-- `looks` is how each part looks awake. Never a weak table: Roblox drops an Instance key from one
+-- while the part still stands there, and the dead look would then be taken for its own.
+type Portal = { model: Model, link: string, awake: boolean, prompt: ProximityPrompt, breath: { Tween }, looks: { [BasePart]: Look } }
 local portals: { [Instance]: Portal } = {}
 local linking = false
 
@@ -35,8 +36,8 @@ local function parts(portal: Portal): { BasePart }
 	local list = {}
 	for _, d in portal.model:GetDescendants() do
 		if d:IsA("BasePart") and (LIT[d.Name] or WAKE[d.Name]) then
-			if not looks[d] then
-				looks[d] = { color = d.Color, material = d.Material, transparency = d.Transparency }
+			if not portal.looks[d] then
+				portal.looks[d] = { color = d.Color, material = d.Material, transparency = d.Transparency }
 			end
 			table.insert(list, d)
 		end
@@ -76,7 +77,7 @@ end
 local function look(portal: Portal)
 	portal.awake = true
 	for _, part in parts(portal) do
-		local own = looks[part]
+		local own = portal.looks[part]
 		part.Material, part.Color, part.Transparency = own.material, own.color, own.transparency
 	end
 	power(portal, true)
@@ -87,7 +88,7 @@ local function charge(portal: Portal, on: boolean)
 	local info = TweenInfo.new(if on then HOLD_SECONDS else 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	for _, part in parts(portal) do
 		if LIT[part.Name] then
-			local own = looks[part]
+			local own = portal.looks[part]
 			part.Material = if on then own.material else Enum.Material.SmoothPlastic
 			TweenService:Create(part, info, { Color = if on then own.color else STONE }):Play()
 		end
@@ -97,7 +98,7 @@ end
 local function wake(portal: Portal)
 	portal.awake = true
 	for _, part in parts(portal) do
-		local own = looks[part]
+		local own = portal.looks[part]
 		part.Material = own.material
 		if LIT[part.Name] then
 			part.Color = own.color
@@ -158,7 +159,7 @@ local function add(model: Instance)
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
 	prompt.Parent = gate
-	local portal: Portal = { model = model, link = name, awake = false, prompt = prompt, breath = {} }
+	local portal: Portal = { model = model, link = name, awake = false, prompt = prompt, breath = {}, looks = {} }
 	portals[model] = portal
 	local done = false
 	prompt.PromptButtonHoldBegan:Connect(function()

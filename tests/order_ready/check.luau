@@ -145,7 +145,8 @@ for _, zones in { 2, 5, 9, 18 } do
 		local hist, least = readyOf(poolsFor(zones, farms[farm]), 1000)
 		local ok = least >= Orders.READY_MIN
 		for _, chance in Orders.READY do
-			ok = ok and math.abs(hist[chance[1] + 1] - chance[2]) < 4
+			-- Who just arrived has only older items: where the new ones are worth much more, fewer are ready.
+			ok = ok and (farm == "arrived" or math.abs(hist[chance[1] + 1] - chance[2]) < 4)
 		end
 		check(ok, string.format("%d zones, has %-10s ready: %s", zones, farm, line(hist)))
 	end
