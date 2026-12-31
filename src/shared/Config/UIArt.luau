@@ -86,9 +86,9 @@ local UIArt = {
 	} :: { [string]: Picture },
 	-- What is coming on the chicken run (client Training/RaceDanger.luau, assets/UI/Danger)
 	Danger = {
-		Bull = { id = "", size = ICON },
-		Tornado = { id = "", size = ICON },
-		Boards = { id = "", size = ICON },
+		Bull = { id = "116463425373092", size = ICON },
+		Tornado = { id = "106355115295770", size = ICON },
+		Boards = { id = "121856001932446", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
