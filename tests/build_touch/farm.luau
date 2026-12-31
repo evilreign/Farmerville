@@ -271,7 +271,9 @@ local stubs = {
 			end,
 			setTouch = function() end,
 			setPad = function() end,
-			setSnap = function() end,
+			setSnap = function(_, on)
+				ui.snap = on
+			end,
 			destroy = function() end,
 		}
 	end, tile = function() end },

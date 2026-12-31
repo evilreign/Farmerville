@@ -142,7 +142,14 @@ node = function(path: string)
 	})
 end
 local services = {
-	Players = { LocalPlayer = player, PlayerAdded = signal("PlayerAdded"), PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
+	Players = { LocalPlayer = player, GetPlayerByUserId = function(_, id)
+		for _, other in others do
+			if other.UserId == id then
+				return other
+			end
+		end
+		return nil
+	end, PlayerAdded = signal("PlayerAdded"), PlayerRemoving = signal("PlayerRemoving"), GetPlayers = function()
 		return others
 	end },
 	Workspace = { GetServerTimeNow = function()
@@ -644,6 +651,48 @@ for _, s in { { "animal", PC, cow }, { "animal_ready", PC, llama }, { "animal_ph
 	AnimalPanel.show(s[3])
 	fire(find(root, "Close"), "Activated")
 	check(s[1] .. ": closes", find(root, "AnimalPanel") == nil)
+end
+
+-- Somebody else's animal: only its name, what it is, its size and whose it is.
+do
+	local free = true
+	local put = 0
+	AnimalPanel.start(function()
+		return free
+	end, function()
+		put += 1
+	end)
+	local plain = animal("Cow_Holstein", "Bessie", 1.24, { OwnerUserId = 12, OwnerName = "marina_farms" })
+	local gold = animal("Quetzalcoatlus_TealCrest", "Sir Fluffington the Third", 12.75, { OwnerUserId = 13, OwnerName = "a_name_as_long_as_20", Finish = "Gold", Ready = true, Grow = 1e6 })
+	for name, screen in { animal_theirs = PC, animal_theirs_phone = PHONE, animal_theirs_small_phone = SMALL, animal_theirs_upright_phone = UPRIGHT, animal_theirs_tiny_phone = TINY } do
+		on(screen)
+		AnimalPanel.show(gold)
+		look(name .. "_gold", screen, { "FV_AnimalPanel" })
+		local root = playerGui.FV_AnimalPanel.Root
+		check(name .. ": a gold one", find(root, "Finish") ~= nil and find(root, "Kind").Text == "Gigantic Gold Quetzalcoatlus", find(root, "Kind").Text)
+		AnimalPanel.show(plain)
+		look(name, screen, { "FV_AnimalPanel" })
+		check(name .. ": name, size and owner", find(root, "Title", "Bessie") ~= nil and find(find(root, "Size"), "Value").Text == "1.24x" and find(root, "Owner").Text == "Belongs to marina_farms", find(root, "Owner").Text)
+		local button = nil
+		for _, id in { "Collect", "Ride", "Leash", "ToBag", "Hunger", "Harvest" } do
+			button = button or find(root, id)
+		end
+		check(name .. ": nothing to do with it", button == nil, button)
+		fire(find(root, "Close"), "Activated")
+		check(name .. ": closes", AnimalPanel.shown() == nil and find(root, "AnimalPanel") == nil)
+	end
+	on(PC)
+	free = false
+	AnimalPanel.show(plain)
+	check("animal of another: not while something else has the screen", AnimalPanel.shown() == nil)
+	free = true
+	local before = lastInput
+	lastInput = Enum.UserInputType.Gamepad1
+	AnimalPanel.show(plain)
+	check("animal of another, gamepad: shows", AnimalPanel.shown() == plain)
+	bound.FV_AnimalCard("FV_AnimalCard", Enum.UserInputState.Begin)
+	check("animal of another, gamepad: B closes it", AnimalPanel.shown() == nil and bound.FV_AnimalCard == nil)
+	lastInput = before
 end
 
 do
@@ -1780,6 +1829,11 @@ do
 		check(name .. ": nothing new, no number", not new.Visible)
 		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
 		NewItems.Changed:Fire()
+		local bag = find(playerGui.FV_Hud, "Inventory")
+		local plain = bag.BackgroundColor3
+		Hud.setBuildActive(true)
+		check(name .. ": building leaves the Inventory button its color", bag.BackgroundColor3 == plain and not find(playerGui.FV_Hud, "ActiveHalo").Visible)
+		Hud.setBuildActive(false)
 		look(name, screen, { "FV_Hud", "FV_HudTop" })
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
 		State.current.newItems = {}
