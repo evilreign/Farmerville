@@ -193,7 +193,7 @@ ANIMALS = {
         "drink": [T("eleven/duck_drink_bsk87l", 0.01, 1.94, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_L2du8a", 0.05, 1.85, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_Vd9RdF", 0.03, 1.30, low=200, clean=8, tail=0.5, air=2)],
     },
     "Chicken": {
-        "idle": [T("hen_calls", 0.07, 1.47), T("hen_calls", 4.40, 5.80), T("eleven/chicken_idle_VrhSXc", 0.07, 2.32, low=150, clean=8, tail=0.15, air=2)],
+        "idle": [T("hen_calls", 0.07, 1.47), T("hen_calls", 4.40, 5.80), T("eleven/chicken_idle_VrhSXc", 0.07, 2.32, low=150, clean=8, tail=0.15, air=2), T("eleven/chicken_idle_yYwTUx", 0.29, 2.59, low=150, clean=8, tail=0.15, air=2), T("eleven/chicken_idle_MoBr0P", 0.19, 2.55, low=150, clean=8, tail=0.15, air=2)],
         "run": [quiet(T("eleven/chicken_run_DjA6Jv", 0.09, 1.56, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("hen_alarm", 0.28, 0.88, 1.05), T("hen_squawk", 7.78, 8.71, 1.05, tail=0.45), T("eleven/chicken_chase_jBVIC5", 0.09, 2.86, low=150, clean=8, tail=0.15, air=2), T("eleven/chicken_chase_ack2Dr", 0.15, 2.44, low=150, clean=8, tail=0.15, air=2)],
         "struggle": [raw(T("hen_alarm", 7.27, 8.05, 1.12)), raw(T("hen_alarm", 9.24, 9.97, 1.15)), T("hen_squawk", 2.80, 3.45, 1.15, tail=0.4), T("hen_alarm", 17.57, 18.33, 1.15)],
@@ -204,7 +204,7 @@ ANIMALS = {
         "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66), T("rabbit", 32.85, 35.27), T("rabbit", 35.40, 37.35), T("rabbit", 19.97, 21.46, 0.92)],
         "run": [quiet(T("eleven/rabbit_run_9XoCe0", 0.29, 1.42, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_h53WT1", 0.23, 1.48, low=160, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("rabbit", 21.64, 22.66, 1.12), T("rabbit", 20.72, 21.37, 1.15), T("eleven/rabbit_chase_AdljEn", 0.47, 0.73, low=200, clean=8, tail=0.15, air=2)],
-        "struggle": [T("rabbit", 19.97, 21.46, 1.22)],
+        "struggle": [T("rabbit", 19.97, 21.46, 1.22), T("eleven/rabbit_rope_KRyuDc", 0.21, 2.28, low=200, clean=8, tail=0.3, air=2), T("eleven/rabbit_rope_EsE93L", 0.39, 0.87, low=200, clean=8, tail=0.3, air=2)],
         "eat": [raw(M("rabbit_eating", 12.6, 13.2)), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
         "drink": [M("rabbit_drinking", 14.0, 14.8), M("rabbit_drinking", 20.0, 20.8), T("rabbit_drinking", 35.30, 37.39, tail=0.4), T("rabbit_drinking", 22.80, 23.90, tail=0.4)],
     },
