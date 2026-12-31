@@ -68,6 +68,7 @@ local AnimalIndex = require(ReplicatedStorage.Shared.AnimalIndex)
 local AnimalInfo = require(ReplicatedStorage.Shared.AnimalInfo)
 local AnimalNav = require(ReplicatedStorage.Shared.AnimalNav)
 local Animals = require(ReplicatedStorage.Shared.Animals)
+local NewItems = require(ReplicatedStorage.Shared.NewItems)
 local AdminGifts = require(ReplicatedStorage.Shared.Config.AdminGifts)
 local FinishLook = require(ReplicatedStorage.Shared.FinishLook)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
@@ -318,6 +319,7 @@ local function giveItem(player: any, payload: any)
 	else
 		local pile = if kind == "item" then data.inventory elseif kind == "crate" then data.crates else data.goods
 		pile[id] = (pile[id] or 0) + count
+		NewItems.mark(data, kind .. "/" .. id)
 		if kind == "good" then
 			data.goodsAt[id] = os.time()
 		end

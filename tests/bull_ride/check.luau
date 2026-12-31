@@ -677,6 +677,32 @@ do
 	check("every step is worth four bucks", worth)
 	check("at full speed two presses are over a quarter of a second apart", shortest / 1.5 / 30 > 0.25, shortest / 45)
 	check("a move is announced over 0.7 seconds before, at full speed", warned / 45 > 0.7, warned / 45)
+	-- Each move's own clips: a buck lands at each Hit, on the beat that BullRig starts and speeds them up by.
+	local clips = load("src/shared/Clips/Bull").clips
+	local source = fs.readFile("src/client/Training/BullRig.luau")
+	local lead, beat = string.match(source, "MOVE_LEAD, MOVE_BEAT = ([%d.]+), ([%d.]+)")
+	local wrong = {}
+	for id, move in Styles.MOVES do
+		for _, mirrored in if move.mirror then { "", "_M" } else { "" } do
+			for whose, late in { Bull = 0, Ride = 0.05 } do -- the rider is a moment behind the bull
+				local name = whose .. "_Move_" .. string.upper(string.sub(id, 1, 1)) .. string.sub(id, 2) .. mirrored
+				local hits = {}
+				for _, key in if clips[name] then clips[name].keys else {} do
+					if table.find(key.markers, "Hit") then
+						table.insert(hits, key.t - late)
+					end
+				end
+				local fine = #hits == #move.beats
+				for i, at in hits do
+					fine = fine and math.abs(at - tonumber(lead) - move.beats[i] * tonumber(beat)) < 0.002
+				end
+				if not fine then
+					table.insert(wrong, name)
+				end
+			end
+		end
+	end
+	check("every move has clips that land on its beats", #wrong == 0, table.concat(wrong, ", "))
 	check("a ride takes about as long as twenty single bucks", longest < 1.2 and slowest > 0.9, `{slowest} to {longest}`)
 end
 
