@@ -67,7 +67,7 @@ local WARN: { [string]: string } = { bull = "STAMPEDE AHEAD!", tornado = "TORNAD
 local SURPRISE_HITS: { [string]: string } = { bull = "TRAMPLED!", tornado = "WHOOSH!" }
 -- Words stay few and small. What goes wrong is said over what it was; the rest over the runner.
 local SMALL, MEDIUM = 24, 32 -- text sizes on the screen
-local OVER: { [string]: number } = { hurdle = 5.5, mud = 4, bale = 7.5, roller = 7, bull = 8, tornado = 9 } -- studs up
+local OVER: { [string]: number } = { hurdle = 5.5, mud = 5.5, bale = 7.5, roller = 7, bull = 8, tornado = 9 } -- studs up
 local OVER_RUNNER = 7.5
 local WARN_SECONDS = 2.4 -- before you are there
 local SIGN_BEFORE, SIGN_BESIDE = 46, 14.5 -- studs before it, and from the middle of the track
