@@ -206,14 +206,14 @@ ANIMALS = {
         "chase": [T("rabbit", 21.64, 22.66, 1.12)],
         "struggle": [T("rabbit", 19.97, 21.46, 1.22)],
         "eat": [raw(M("rabbit_eating", 12.6, 13.2)), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
-        "drink": [M("rabbit_drinking", 14.0, 14.8), M("rabbit_drinking", 20.0, 20.8)],
+        "drink": [M("rabbit_drinking", 14.0, 14.8), M("rabbit_drinking", 20.0, 20.8), T("rabbit_drinking", 35.30, 36.40, tail=0.4), T("rabbit_drinking", 22.80, 23.90, tail=0.4)],
     },
     "Turkey": {
         "idle": [T("turkey_close", 0.13, 1.2, tail=0.12), raw(T("turkey2", 0, 0.86, tail=0.15))],
         "run": [quiet(T("eleven/turkey_run_FlPYpa", 0.13, 1.56, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_znb9ep", 0.15, 1.58, low=200, clean=8, tail=0.12, air=2), 2)],
-        "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12)],
+        "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12), T("turkey_call", 0.11, 1.06)],
         "struggle": [],
-        "eat": [],
+        "eat": [raw(T("eleven/turkey_eat_5hQWkV", 0.00, 1.68, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/turkey_eat_dYVxhQ", 0.33, 1.92, low=200, clean=8, tail=0.4, air=2)), raw(T("eleven/turkey_eat_UKCrEu", 0.27, 2.04, low=200, clean=8, tail=0.15, air=2))],
         "drink": [T("eleven/turkey_drink_bMm8nR", 0.03, 0.93, low=150, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_SLYRQ6", 0.11, 1.19, low=150, clean=8, tail=0.4, air=2), T("eleven/turkey_drink_NLjU1L", 0.07, 0.99, low=150, clean=8, tail=0.4, air=2)],
     },
     # Zone 2

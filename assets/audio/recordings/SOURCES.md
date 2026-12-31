@@ -48,6 +48,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `donkey3.mp3` | "S02-01 Donkey braying" by craigsmith: https://freesound.org/people/craigsmith/sounds/675411/ | the donkey |
 | `donkey_meadow.mp3` | "Donkey on a meadow" by klausklaerwerk: https://freesound.org/people/klausklaerwerk/sounds/773007/ | the donkey on the rope |
 | `turkey_close.mp3` | "Fowl - Turkey Gobble, Close Perspective, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874270/ | the turkey |
+| `turkey_call.mp3` | "turkey call" by pesticideX: https://freesound.org/people/pesticideX/sounds/678192/ | the turkey in a chase |
 | `goat_close.mp3` | "Single Goat Bleating 2x" by Kinoton: https://freesound.org/people/Kinoton/sounds/581240/ | the goat |
 | `donkey_happy.mp3` | "Donkey Happy" by AnonymousJohn: https://freesound.org/people/AnonymousJohn/sounds/882976/ | the donkey |
 | `donkey_tree.mp3` | "ANMLHors-Samsung Galaxy Smartphone, CU_Donkey, Braying_Nicholas Judy_TDC" by designerschoice: https://freesound.org/people/designerschoice/sounds/803724/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the donkey |
