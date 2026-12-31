@@ -236,6 +236,10 @@ fakes["src/client/Training/RaceSurprises"] = { -- tests/race_surprises checks ho
 			surprises.at = at(o.s, 0)
 		end }
 	end,
+	RIDE_ENDS = 130,
+	ride = function(past, _, across)
+		return math.max(past, 0), across, 0, math.clamp((past - 100) / 30, 0, 1)
+	end,
 	tornado = function()
 		surprises.tornado += 1
 		local m = thing("Folder")
@@ -479,6 +483,18 @@ for _, item in farm do
 end
 check("it keeps off the houses", house > EDGE + 2, house)
 check("it keeps off the farms' gates", gate > EDGE + 2, gate)
+local beside = math.huge -- where the tornado runs along, 15 studs out (RaceSurprises.ride)
+for _, item in farm do
+	if item.folder == "Village.Buildings" or item.folder == "Village.Gates" then
+		for s = 0, Course.LOOP, 2 do
+			for _, across in { -15, 15 } do
+				local p = item.box:PointToObjectSpace(Course.at(s, across).Position)
+				beside = math.min(beside, math.max(math.abs(p.X) - item.size.X / 2, math.abs(p.Z) - item.size.Z / 2))
+			end
+		end
+	end
+end
+check("the foot of the tornado beside the track keeps off the houses and gates", beside > 0, beside)
 local plot, oval, yard = math.huge, math.huge, math.huge
 for s = 0, Course.LOOP, 2 do
 	local p = Course.at(s).Position

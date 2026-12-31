@@ -67,8 +67,7 @@ local WARN: { [string]: string } = { bull = "STAMPEDE AHEAD!", tornado = "TORNAD
 local SURPRISE_HITS: { [string]: string } = { bull = "TRAMPLED!", tornado = "WHOOSH!" }
 local WARN_SECONDS = 2.4 -- before you are there
 local SIGN_BEFORE, SIGN_BESIDE = 46, 14.5 -- studs before it, and from the middle of the track
-local LIFT_OFF = 9 -- studs past a tornado until it is up and away, before the camera gets there
-local SPIN_SECONDS = 0.55 -- once round, when it gets you
+local SPIN_SECONDS, SPIN_TURNS, SPIN_UP = 1.5, 3, 2.6 -- when it gets you: how long, how often round and how many studs up
 local BOARDS_FROM, BOARDS_TO = -Bridges.REACH + 8, Bridges.REACH - 10 -- of a bridge, round its middle
 local HEAR_TORNADO, HEAR_HERD = 150, 110 -- studs from which each is heard
 local HITS: { [string]: string } = { roller = "hurdle", bull = "bale", tornado = "bale" } -- those that share a sound
@@ -225,7 +224,11 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			end, o, tick, 0, LongCourse.HEIGHT)
 		elseif it.tornado then
 			local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
-			it.tornado.place(at(line + o.s, across), clock, math.clamp((s - line - o.s) / LIFT_OFF, 0, 1), 0, across)
+			local on, left, out, gone = RaceSurprises.ride(s - line - o.s, o.lane, across)
+			local there = line + o.s + on
+			-- Beside a bridge it stays down on the ground.
+			local down = Bridges.height((start + there) % LongCourse.LOOP) * out
+			it.tornado.place(at(there, left) - Vector3.new(0, down, 0), clock, gone, 0, left)
 		end
 	end
 	-- Where a roller is at a step. `s` is where it crosses.
@@ -253,7 +256,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if o.kind == "bull" or o.kind == "tornado" then
 				local herd = if o.kind == "bull" then RaceSurprises.herd(tierIndex, session.folder, PhoneMode.level() > 0) else nil
 				local tornado = if o.kind == "tornado" then RaceSurprises.tornado(session.folder, PhoneMode.level() > 0, Motion.isOff(), function(bolt)
-					local share = closeness(line + o.s, HEAR_TORNADO)
+					local share = closeness(math.max(here, line + o.s), HEAR_TORNADO) -- it comes along once you are past
 					if share > 0 and bolt ~= "Crawl" then -- those that reach the ground have thunder
 						sound.play("thunder", 0.35 + 0.65 * share, 0.94 + math.random() * 0.12)
 					end
@@ -321,7 +324,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		end
 		for i, it in shown do
 			local o, model = sim.obstacles[i], it.model
-			if o.s < gone then
+			if o.s < gone and not (it.tornado and s - o.s < RaceSurprises.RIDE_ENDS) then
 				drop(it)
 				shown[i] = nil
 				continue
@@ -330,7 +333,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if it.herd or it.tornado then
 				surprise(it, o, s, 0, tick)
 				if it.tornado then
-					loud.tornado = math.max(loud.tornado, closeness(o.s, HEAR_TORNADO))
+					loud.tornado = math.max(loud.tornado, closeness(math.max(s, o.s), HEAR_TORNADO) * math.clamp((RaceSurprises.RIDE_ENDS - (s - o.s)) / 40, 0, 1))
 				else
 					loud.hooves = math.max(loud.hooves, closeness(o.s, HEAR_HERD))
 				end
@@ -590,7 +593,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		local whirl = 0
 		if spunAt then
 			local t = (clock - spunAt) / SPIN_SECONDS
-			whirl = -2 * math.pi * smooth(t)
+			whirl = -2 * math.pi * SPIN_TURNS * t * (2 - t) -- slower and slower
+			height = math.max(height, SPIN_UP * math.sin(math.pi * math.min(t / 0.8, 1))) -- and down again before the next row
 			if t >= 1 then
 				spunAt, whirl = nil, 0
 			end

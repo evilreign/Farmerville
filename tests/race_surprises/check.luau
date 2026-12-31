@@ -4,7 +4,8 @@
 -- 2. There is a way past both of them whenever you get there.
 -- 3. The bulls you see are where the rules have them, and the row behind leaves the same way open.
 --    They leap over the fence on both sides without touching it, and only appear beyond it.
--- 4. The tornado stands where the rules say, and is gone before the camera gets to it.
+-- 4. The tornado stands where the rules say. Once you are past, it swerves over the fence and keeps
+--    up with you, out of your lanes and in front of the camera, and then goes up.
 --    Its lightning comes one bolt at a time, less than once a second, and strikes beyond the fence.
 -- 5. Boards only snap behind the runner, and nothing of them is left.
 local fs = require("@lune/fs")
@@ -248,6 +249,35 @@ local funnel = twister.model.parts[1]
 check("the tornado stands where it should", (funnel.CFrame.Position - foot.Position).Magnitude < 0.01)
 twister.place(foot, 1.2, 1, 0, 1)
 check("and is up and away when you are past", funnel.CFrame.Y > 20 and funnel.LocalTransparencyModifier == 1)
+
+do
+	local still, jump, near, behind, lasts = true, 0, math.huge, math.huge, 0
+	for _, lane in { 1, 2 } do
+		for _, across in { Layout.laneOffset(lane), Layout.laneOffset(lane + 1) } do
+			local on, left = Surprises.ride(-5, lane, across)
+			still = still and on == 0 and left == across
+			local beforeOn, beforeLeft = Surprises.ride(0, lane, across)
+			for past = 0.1, Surprises.RIDE_ENDS, 0.1 do
+				local on_, left_, _, gone_ = Surprises.ride(past, lane, across)
+				jump = math.max(jump, math.abs(on_ - beforeOn), math.abs(left_ - beforeLeft))
+				beforeOn, beforeLeft = on_, left_
+				behind = math.min(behind, on_ - past)
+				if past > 16 then
+					for you = 1, 3 do
+						near = math.min(near, math.abs(left_ - Layout.laneOffset(you)))
+					end
+				end
+				lasts = if gone_ == 0 then past else lasts
+			end
+			local _, _, _, up = Surprises.ride(Surprises.RIDE_ENDS, lane, across)
+			still = still and up == 1
+		end
+	end
+	check("it stays in its lanes until you are past, and is gone at the end", still)
+	check("then it comes along, never behind you, without a jump", behind >= 0 and jump < 0.5, jump)
+	check("for more than two seconds, even for the fastest", lasts / Rules.TIERS[18].speed / Rules.BOOST > 1.9, lasts / Rules.TIERS[18].speed)
+	check("and out of all your lanes", near > 7, near)
+end
 
 do
 	local flashes, together, outside, lit, dark = 0, 0, true, nil, true

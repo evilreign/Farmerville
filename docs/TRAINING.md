@@ -96,7 +96,8 @@ neither can be jumped.
 
 - **Stampede**: bulls cross the track one after another, four lanes apart (`HERD`), so there is always a way between them. They
   leap over the fence on both sides. They are the game's own `Cow_Bull` with its running clip, which slows down in the air.
-- **Tornado**: sweeps two lanes and never comes into the third.
+- **Tornado**: sweeps two lanes and never comes into the third. Once the racer is past, it swerves out over the fence and tears along
+  beside them for 100 studs before it lifts off (`RaceSurprises.ride`, only for show). Whoever it hits spins round three times.
 - **Breaking boards**: on one bridge a race, boards snap right behind the runner. They are only for show and trip nobody.
 
 A yellow sign stands 46 studs before a stampede or a tornado, and it is called out 2.4 seconds ahead, with a farm bell, and a moo for the bulls. The
