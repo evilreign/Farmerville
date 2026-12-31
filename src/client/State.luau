@@ -49,6 +49,7 @@ export type PlayerState = {
 	goods: { [string]: number }, -- what the animals gave, by key (Config/Goods.luau)
 	goodsAt: { [string]: number }, -- when the last one of each was collected
 	index: AnimalIndex.Caught, -- what has ever been caught, by variant and size or finish
+	newItems: { [string]: boolean }, -- what came into the inventory and wasn't looked at yet (Shared/NewItems.luau)
 	hotbar: Hotbar.Slots, -- what the numbered bar's slots are for
 	tickets: { [string]: number }, -- zone tickets by Worlds.ticketKey
 	ticketsPaid: { [string]: { number } }, -- what they cost, without the free ones. The last is refunded first
@@ -123,6 +124,7 @@ State.current = {
 	goods = {},
 	goodsAt = {},
 	index = {},
+	newItems = {},
 	hotbar = {},
 	tickets = {},
 	ticketsPaid = {},
@@ -172,6 +174,7 @@ local function sanitize(raw: any): PlayerState
 		goods = if type(s.goods) == "table" then s.goods else {},
 		goodsAt = if type(s.goodsAt) == "table" then s.goodsAt else {},
 		index = if type(s.index) == "table" then s.index else {},
+		newItems = if type(s.newItems) == "table" then s.newItems else {},
 		hotbar = Hotbar.clean(s.hotbar),
 		tickets = if type(s.tickets) == "table" then s.tickets else {},
 		ticketsPaid = if type(s.ticketsPaid) == "table" then s.ticketsPaid else {},

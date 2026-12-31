@@ -41,6 +41,7 @@ local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Config.Catalog)
 local Goods = require(Shared.Config.Goods)
 local Trading = require(Shared.Config.Trading)
+local NewItems = require(Shared.NewItems)
 local TrainingConfig = require(Shared.Training.Config)
 
 local AnimalService = require(script.Parent.AnimalService)
@@ -352,6 +353,17 @@ local function settle(player: any, id: string, answer: string): PlayerData.Bundl
 	end
 	for itemId, count in bundle.items do
 		data.inventory[itemId] = (data.inventory[itemId] or 0) + count
+	end
+	if answer == DONE then -- their own things back are not new
+		for _, rec in bundle.animals do
+			NewItems.mark(data, "animal/" .. rec.uid)
+		end
+		for key in bundle.goods do
+			NewItems.mark(data, "good/" .. key)
+		end
+		for itemId in bundle.items do
+			NewItems.mark(data, "item/" .. itemId)
+		end
 	end
 	data.coins += bundle.coins -- not LevelService.earnCoins: they were earned already
 	PlayerData.markDirty(player)

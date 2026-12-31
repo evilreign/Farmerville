@@ -166,7 +166,7 @@ do
 			pushState = function() end,
 			fail = function(e) return { ok = false, error = e } end,
 		},
-		PlayerData = { onClosing = function() end },
+		PlayerData = { get = function() return {} end, onClosing = function() end },
 		World1Service = { LeftZone = { Event = leftZone } },
 		TravelService = { onTravel = function() end },
 	}

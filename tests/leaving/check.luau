@@ -66,7 +66,7 @@ local function compare(before: any, after: any, new: number, open: boolean?): st
 	if b.session and b.session.open ~= (open == true) then
 		return "session.open is " .. tostring(b.session.open)
 	end
-	for _, key in { "savedAt", "session", "index", "orders" } do
+	for _, key in { "savedAt", "session", "index", "orders", "newItems" } do
 		a[key], b[key] = nil, nil
 	end
 	a.animals, b.animals = {}, {}
