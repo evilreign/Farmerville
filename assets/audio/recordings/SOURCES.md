@@ -77,7 +77,7 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 | `thunder_near.mp3` | "Closeup Thunder Strike 01" by loganzsound: https://freesound.org/people/loganzsound/sounds/840628/ | thunder |
 | `thunder_crash.mp3` | "230713 Thunder, close crack crash big" by TRP: https://freesound.org/people/TRP/sounds/717907/ | thunder |
 | `gallop.mp3` | "Wild Horses Galopp" by D4XX: https://freesound.org/people/D4XX/sounds/564626/ | the stampede: horses, lower, as there was no free recording of running cattle |
-| `wood_break.mp3` | "wood break small 2" by USER460246: https://freesound.org/people/USER460246/sounds/460246/ | breaking boards |
+| `wood_break.mp3` | "wood break small 2" by TheHiraHira: https://freesound.org/people/TheHiraHira/sounds/460246/ | breaking boards |
 | `wood_tear.mp3` | "Wood Break" by Deathscyp: https://freesound.org/people/Deathscyp/sounds/443293/ | breaking boards |
 | `knock.mp3` | "knock" by merle0092: https://freesound.org/people/merle0092/sounds/570296/ | hurdles, gates and the countdown |
 | `body_fall.mp3` | "BODY FALL - V HVY - DIRT" by leonelmail: https://freesound.org/people/leonelmail/sounds/504626/ | landing and tumbles |
@@ -86,4 +86,4 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 | `swishes.mp3` | "throw swish x12 HZA 07-03-2019" by hz37: https://freesound.org/people/hz37/sounds/463763/ | jumps and close calls |
 | `flames.mp3` | "Magic Fire Spell Movement" by TheLittleCrow: https://freesound.org/people/TheLittleCrow/sounds/761330/ | the hot streak |
 | `rooster.mp3` | "Rooster Crowing" by pooky1: https://freesound.org/people/pooky1/sounds/556913/ | the rooster, when it wins |
-| `cheer.mp3` | "Small Audience Cheer" by USER863035: https://freesound.org/people/USER863035/sounds/863035/ | you, when you win |
+| `cheer.mp3` | "Small Audience Cheer" by Robo9418: https://freesound.org/people/Robo9418/sounds/863035/ | you, when you win |
