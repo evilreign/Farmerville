@@ -1791,6 +1791,8 @@ do
 		check(name .. ": and Emotes the emotes", opened == 11)
 		fire(find(playerGui.FV_HudTop, "Settings"), "Activated")
 		check(name .. ": and Settings the settings", opened == 111)
+		local stack = find(playerGui.FV_Hud, "Buttons")
+		check(name .. ": the buttons on the left are a list, so always one column", stack:FindFirstChildOfClass("UIGridLayout") == nil and stack:FindFirstChildOfClass("UIListLayout") ~= nil)
 		local button = find(playerGui.FV_Hud, "Emotes")
 		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == not screen[4] and not find(button, "PadHint").Visible)
 		lastInput = Enum.UserInputType.Gamepad1
