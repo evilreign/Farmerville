@@ -24,7 +24,7 @@ for species, kinds in Voices do
 	for _, kind in { "idle", "run", "chase", "struggle", "eat", "drink" } do
 		fine = fine and (#kinds[kind] > 0) ~= ((SILENT :: any)[species] ~= nil and SILENT[species][kind] == true)
 		for _, part in kinds[kind] do
-			fine = fine and part[1] > last + 0.1 and part[2] > part[1]
+			fine = fine and part[1] > last + 0.1 and (kind ~= "run" or part[2] - part[1] > 0.4) and part[2] > part[1]
 			last = part[2]
 		end
 	end
@@ -46,9 +46,17 @@ local loop: (() -> ())? = nil
 local function instance(class: string): any
 	local it: any = { ClassName = class, gone = false, IsLoaded = true }
 	function it:Play()
-		table.insert(plays, { t = now, name = it.Name, region = it.PlaybackRegion, speed = it.PlaybackSpeed, volume = it.Volume, parent = it.Parent, ends = now + (it.PlaybackRegion.Max - it.PlaybackRegion.Min) / it.PlaybackSpeed })
+		it.on = true
+		table.insert(plays, { it = it, t = now, name = it.Name, region = it.PlaybackRegion, speed = it.PlaybackSpeed, volume = it.Volume, parent = it.Parent, ends = now + (it.PlaybackRegion.Max - it.PlaybackRegion.Min) / it.PlaybackSpeed })
 	end
-	function it:Stop() end
+	function it:Stop()
+		it.on = false
+		for _, p in plays do
+			if p.it == it then
+				p.ends = math.min(p.ends, now)
+			end
+		end
+	end
 	function it:Destroy()
 		it.gone = true
 	end
@@ -73,6 +81,8 @@ local modules = {
 		return name
 	end, sizeOf = function(a)
 		return a.size
+	end, speed = function(_, clip)
+		return if clip == "Flee" then 16 else 10
 	end },
 	SoundIds = setmetatable({}, { __index = function(_, k)
 		return if uploaded and Voices[k] then 1 else 0
@@ -83,7 +93,7 @@ local modules = {
 			fn(a, a.Name, a.clip)
 		end
 	end, playing = function(a)
-		return a.clip
+		return a.clip, { Speed = a.rate or 1 }
 	end },
 	SoundMix = { effect = function(s)
 		s.mixed = true
@@ -222,16 +232,61 @@ check("and eats while its food does", count("eat") >= 8 and count("drink") <= 2,
 table.clear(animals)
 local frog = animal("Frog", 5, "Run")
 frog.size = 1
-run(20)
-check("Its feet are heard while it runs", count("run") >= 10, count("run"))
-frog.size = 8
-run(20)
-local lower = true
-for _, p in plays do
-	lower = lower and p.speed < 0.75
+local function feet(): any
+	local on, n = nil, 0
+	for _, it in made do
+		if it.on and it.Looped then
+			on = it
+			n += 1
+		end
+	end
+	return on, n
 end
-check("A big one is lower", lower)
+run(20)
+local on, many = feet()
+check("One sound of its feet goes round while it runs", count("run") == 1 and many == 1, count("run"))
+run(100)
+check("also after a long while", count("run") == 0 and not on.gone and select(2, feet()) == 1)
+local normal = on.PlaybackSpeed
+frog.rate = 1.7
+run(1)
+check("It goes faster when the animal does", count("run") == 0 and on.PlaybackSpeed > normal * 1.2, on.PlaybackSpeed / normal)
+frog.rate = 0.5
+run(1)
+check("and slower", count("run") == 0 and on.PlaybackSpeed < normal * 0.8, on.PlaybackSpeed / normal)
+frog.rate = 9
+run(1)
+check("but never like a toy", on.PlaybackSpeed <= 1.45 * 1.06, on.PlaybackSpeed)
+frog.rate = 1
+frog.size = 8
+run(1)
+check("A big one is lower", on.PlaybackSpeed < 0.75, on.PlaybackSpeed)
 frog.size = 1
+frog.clip = "Idle"
+run(0.4)
+check("It stops when the animal does", select(2, feet()) == 0)
+frog.clip = "Run"
+run(1)
+check("and starts again", select(2, feet()) == 1)
+frog.Parent = nil
+table.clear(animals)
+run(0.4)
+check("One that is gone has no feet", select(2, feet()) == 0)
+frog.Parent = true
+for i = 1, 12 do
+	animal(({ "Duck", "Rabbit", "Sheep" })[i % 3 + 1], 10 + i * 4, "Run")
+end
+run(5)
+check("Of a running herd three are heard", select(2, feet()) == 3, select(2, feet()))
+table.insert(animals, frog) -- 5 studs away
+run(1)
+local near = false
+for _, it in made do
+	near = near or (it.on and it.Looped and it.Name == "Frog")
+end
+check("and the nearest is one of them", near and select(2, feet()) == 3)
+table.clear(animals)
+table.insert(animals, frog)
 
 -- A chase, with others standing by.
 animal("Turkey", 3, "Idle")
@@ -244,13 +299,14 @@ frog.clip = "Flee"
 AnimalSounds.cue("bolt")
 check("It cries out as it bolts", #plays == 1 and kindOf(plays[1]) == "chase" and plays[1].parent == SoundService)
 run(6)
-check("and as it runs, with its feet", count("chase") >= 2 and count("run") >= 4, count("chase") .. " and " .. count("run"))
+check("and as it runs, with its feet", count("chase") >= 2 and count("run") == 1 and select(2, feet()) == 1, count("chase") .. " and " .. count("run"))
 frog.clip = "Struggle"
 run(8)
 local only = true
 for _, p in plays do
 	only = only and p.name == "Frog"
 end
+check("Its feet stop there", select(2, feet()) == 0)
 check("It struggles on the rope, and nobody else is heard", count("struggle") >= 3 and only, count("struggle"))
 table.clear(plays)
 AnimalSounds.cue("caught")

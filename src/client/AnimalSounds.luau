@@ -6,6 +6,8 @@
 --   AnimalSounds.cue("bolt")             something happens in it: bolt, pull, slip, caught, away
 -- One file per species holds all its sounds (Config/AnimalVoices.luau has the places in it), so
 -- a species is one upload and one download. A species without a file is silent.
+-- Running is one sound that goes round and round for as long as the animal runs, faster and
+-- slower with it.
 --
 -- Cost control: nothing runs per frame. A few times a second it looks at the animals that are
 -- being animated anyway (AnimalAnimator), only those close by can be heard, only MOST sounds
@@ -27,6 +29,9 @@ local HEAR = 70 -- studs; further off an animal is silent
 local FULL = 10 -- studs within which it is at its loudest
 local MOST = 6 -- sounds at once
 local MOST_BUSY = 4 -- of those, feet and meals: a running herd leaves room for calls
+local MOST_FEET = 3 -- animals heard running at once, the nearest ones
+local KEEP_FEET = 6 -- studs that another must be nearer to take over from one that is heard
+local FEET_SPEED = { 0.65, 1.45 } -- of the sound: beyond this, steps sound like toys or like giants
 local PER_SPECIES = 3 -- of those, from one species
 local CALL_EVERY = { 9, 24 } -- seconds between the calls of one animal, at random
 local CALL_GAP = { 0.7, 2.2 } -- seconds between two calls of any animals: a full barn isn't a racket
@@ -35,9 +40,10 @@ local FORGET = 90 -- seconds unheard until a species leaves memory
 local VOLUME = { idle = 0.45, run = 0.3, chase = 0.7, struggle = 0.8, eat = 0.3, drink = 0.3 }
 local MOVES = { Run = true, Flee = true }
 
-type Voice = { sound: Sound, at: Attachment, model: Model?, untilT: number }
+-- round: the last look at which its animal still ran, for a sound that goes round; else nil.
+type Voice = { sound: Sound, at: Attachment, model: Model?, untilT: number, round: number? }
 type Heard = { voices: { Voice }, last: number }
-type Mind = { nextCall: number, nextRun: number, nextMeal: number, water: number?, food: number?, sips: number, bites: number }
+type Mind = { nextCall: number, feet: Voice?, tone: number, nextMeal: number, water: number?, food: number?, sips: number, bites: number }
 
 local heard: { [string]: Heard } = {} -- by sound file
 local minds: { [Model]: Mind } = setmetatable({}, { __mode = "k" }) :: any
@@ -100,12 +106,12 @@ end
 
 -- Big ones are lower, small ones higher.
 local function pitchOf(model: Model): number
-	return math.clamp(Animals.sizeOf(model) ^ -0.22, 0.6, 1.3) * rng:NextNumber(0.95, 1.06)
+	return math.clamp(Animals.sizeOf(model) ^ -0.22, 0.6, 1.3)
 end
 
 -- Plays one of the takes of a kind. Your own chase is heard close up, wherever its camera is.
--- Returns how long it lasts, or nil when it didn't play.
-local function play(model: Model, file: string, kind: string, now: number): number?
+-- Returns how long it lasts and its voice, or nil when it didn't play.
+local function play(model: Model, file: string, kind: string, now: number): (number?, Voice?)
 	local takes = (Voices :: any)[file] and (Voices :: any)[file][kind]
 	if not takes or #takes == 0 or idOf(file) == 0 then
 		return nil
@@ -119,24 +125,25 @@ local function play(model: Model, file: string, kind: string, now: number): numb
 		return nil -- on its way; a late one would be out of place
 	end
 	local part = takes[rng:NextInteger(1, #takes)]
-	local pitch = pitchOf(model)
+	local pitch = pitchOf(model) * rng:NextNumber(0.95, 1.06)
 	local own = model == chased
 	sound.Parent = if own then SoundService else v.at
 	v.at.WorldPosition = model:GetPivot().Position
 	v.model = model
 	sound.PlaybackRegion = NumberRange.new(part[1], part[2])
 	sound.PlaybackSpeed = pitch
+	sound.Looped = false
 	sound.Volume = (VOLUME :: any)[kind]
 	sound:Play()
 	local seconds = (part[2] - part[1]) / pitch
 	v.untilT = now + seconds
-	return seconds
+	return seconds, v
 end
 
 local function mindOf(model: Model, now: number): Mind
 	local m = minds[model]
 	if not m then
-		m = { nextCall = now + rng:NextNumber(1, CALL_EVERY[2]), nextRun = 0, nextMeal = 0, sips = 0, bites = 0 }
+		m = { nextCall = now + rng:NextNumber(1, CALL_EVERY[2]), tone = rng:NextNumber(0.95, 1.06), nextMeal = 0, sips = 0, bites = 0 }
 		minds[model] = m
 	end
 	return m
@@ -161,11 +168,43 @@ local function meal(model: Model, m: Mind, now: number): string?
 	return if now < m.sips then "drink" elseif now < m.bites then "eat" else nil
 end
 
+-- How fast its running sound goes: with how fast it really moves (its clip already follows
+-- that), next to its normal run. Half as much in pitch, for longer strides are part of it too.
+local function feetSpeed(model: Model, species: string, m: Mind): number
+	local clip, track = AnimalAnimator.playing(model)
+	local rate = if track then math.abs(track.Speed) else 1
+	local pace = rate * Animals.speed(species, clip or "Run") / math.max(Animals.speed(species, "Run"), 0.1)
+	return math.clamp(pitchOf(model) * math.sqrt(pace), FEET_SPEED[1], FEET_SPEED[2]) * m.tone
+end
+
+-- It runs: its feet go round until a look at which this isn't called for it any more (tidy).
 local function moving(model: Model, file: string, m: Mind, now: number)
-	if now >= m.nextRun then
-		local seconds = play(model, file, "run", now)
-		m.nextRun = now + (seconds or 0.5) * rng:NextNumber(1, 1.15)
+	local v = m.feet
+	if v and v.round and v.model == model then
+		v.round = now
+		heard[file].last = now
+		v.sound.PlaybackSpeed = feetSpeed(model, file, m)
+		return
 	end
+	local _, new = play(model, file, "run", now)
+	if new then
+		new.sound.Looped = true
+		new.sound.PlaybackSpeed = feetSpeed(model, file, m)
+		new.untilT = math.huge
+		new.round = now
+		m.feet = new
+	end
+end
+
+-- Silences one at once.
+local function hush(v: Voice)
+	v.sound:Stop()
+	v.untilT = 0
+	local m = if v.round and v.model then minds[v.model] else nil
+	if m then
+		m.feet = nil
+	end
+	v.round = nil
 end
 
 local function look(now: number)
@@ -191,6 +230,7 @@ local function look(now: number)
 	end
 	local ear = camera.CFrame.Position
 	local due: { { model: Model, file: string, kind: string, far: number } } = {}
+	local runners: { { model: Model, file: string, far: number } } = {}
 	AnimalAnimator.each(function(model: Model, species: string, clip: string)
 		if not Voices[species] or idOf(species) == 0 then
 			return
@@ -207,7 +247,8 @@ local function look(now: number)
 				m.nextMeal = now + (seconds or 0.3) + rng:NextNumber(0.2, 0.7)
 			end
 		elseif MOVES[clip] then
-			moving(model, species, m, now)
+			local on = m.feet and m.feet.round and m.feet.model == model
+			table.insert(runners, { model = model, file = species, far = far - (if on then KEEP_FEET else 0) })
 		end
 		local call = if clip == "Struggle" then "struggle" else "idle"
 		-- One that has no such sound must not wait here in front of the others.
@@ -215,6 +256,13 @@ local function look(now: number)
 			table.insert(due, { model = model, file = species, kind = call, far = far })
 		end
 	end)
+	table.sort(runners, function(a, b)
+		return a.far < b.far
+	end)
+	for i = 1, math.min(#runners, MOST_FEET) do
+		local r = runners[i]
+		moving(r.model, r.file, mindOf(r.model, now), now)
+	end
 	if #due == 0 or now < nextAny then
 		return
 	end
@@ -235,6 +283,9 @@ local function tidy(now: number)
 	for file, h in heard do
 		for _, v in h.voices do
 			local model = v.model
+			if v.round and v.round < now then
+				hush(v) -- it stands still, or it is gone
+			end
 			if model and now < v.untilT and model.Parent then
 				v.at.WorldPosition = model:GetPivot().Position
 			end
@@ -256,8 +307,7 @@ function AnimalSounds.chase(model: Model?)
 	for _, h in heard do
 		for _, v in h.voices do
 			if now < v.untilT then
-				v.sound:Stop()
-				v.untilT = 0
+				hush(v)
 			end
 		end
 	end

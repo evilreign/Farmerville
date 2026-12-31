@@ -117,6 +117,31 @@ def quiet(make, db=-9):
     return made
 
 
+def steps(x):
+    """When each step in a running take begins, in seconds: where it gets much louder at once."""
+    hop = SR // 200
+    e = 20 * np.log10(np.sqrt(np.convolve(x ** 2, np.ones(2 * hop) / (2 * hop), "same")[::hop]) + 1e-6)
+    top, found = np.percentile(e, 97), []
+    for i in range(2, len(e) - 3):
+        if e[i + 2] - e[max(0, i - 4): i + 1].min() > 9 and e[i: i + 8].max() > top - 16:
+            if not found or i * hop / SR - found[-1] > 0.07:
+                found.append(i * hop / SR)
+    return found
+
+
+def loop(x):
+    """A running take cut from just before its first step to just before a later one, so that it goes
+    round without a break in the rhythm. The game loops it, faster or slower with the animal."""
+    at = steps(x)
+    if len(at) < 3:
+        return x
+    gaps = np.diff(at)
+    late = [i for i in range(2, len(at)) if at[i] - at[0] >= 0.6 * (at[-1] - at[0])]
+    last = min(late, key=lambda i: abs(gaps[i - 1] - np.median(gaps)) - 0.05 * at[i])
+    early = 0.02
+    return fade(x[max(0, int((at[0] - early) * SR)): int((at[last] - early) * SR)], 0.006, 0.006)
+
+
 def raw(make):
     """As it was recorded: only cut to length, at its pitch and as loud as the others. Alex picked
     for each sound by ear whether it is this or the cleaned one."""
@@ -153,7 +178,7 @@ def C(i, pitch=1.0):
 ANIMALS = {
     "Frog": {
         "idle": [T("ribbits", 0.76, 1.33, low=80), raw(T("ribbits", 3.94, 4.55, low=80)), raw(T("ribbits", 6.87, 7.45, low=80)), R(0), lambda: row([0.42], R(1), R(2))],
-        "run": [raw(quiet(T("eleven/frog_run_91mTpF", 0.21, 1.46, low=150, clean=8, tail=0.12, air=2), 2)), quiet(T("eleven/frog_run_t7PnBv", 0.09, 1.48, low=150, clean=8, tail=0.12, air=2), 2)],
+        "run": [quiet(T("eleven/frog_run_t7PnBv", 0.09, 1.48, low=150, clean=8, tail=0.12, air=2), 2)],
         "chase": [lambda: row([0.27], R(0, 1.12), R(1, 1.12), R(2, 1.15)), lambda: row([0.25], R(3, 1.15), R(4, 1.18)), lambda: row([0.24, 0.3], R(5, 1.15), R(2, 1.12), R(0, 1.18), R(4, 1.15))],
         "struggle": [lambda: row([0.2], R(1, 1.25), R(3, 1.3)), lambda: row([0.18], R(4, 1.3), R(0, 1.28), R(2, 1.32)), raw(T("ribbits", 3.94, 4.55, 1.35, low=80))],
         "eat": [T("eleven/frog_eat_Vs7FfQ", 0.05, 0.17, low=150, clean=8, tail=0.4, air=2), T("eleven/frog_eat_YkiuTi", 0.07, 0.21, low=150, clean=8, tail=0.4, air=2)],
@@ -161,7 +186,7 @@ ANIMALS = {
     },
     "Duck": {
         "idle": [T("duck_sweden", 5.05, 6.05, low=300), raw(T("duck_farm", 5.84, 6.1, low=300)), T("duck_female", 2.55, 5.72, low=300), T("duck_sweden", 3.77, 4.05, low=300), T("mallard", 13.8, 14.12, low=500)],
-        "run": [raw(quiet(T("eleven/duck_run_FQasWR", 0.15, 1.32, low=200, clean=8, tail=0.12, air=2), 2)), raw(quiet(T("eleven/duck_run_SDowSh", 0.11, 1.58, low=200, clean=8, tail=0.12, air=2), 2)), raw(quiet(T("eleven/duck_run_PXsy9X", 0.11, 1.22, low=200, clean=8, tail=0.12, air=2), 2))],
+        "run": [raw(quiet(T("eleven/duck_run_FQasWR", 0.15, 1.32, low=200, clean=8, tail=0.12, air=2), 2)), raw(quiet(T("eleven/duck_run_SDowSh", 0.11, 1.58, low=200, clean=8, tail=0.12, air=2), 2))],
         "chase": [T("mallard", 10.38, 11.23, low=500), T("mallard", 9.34, 10.63, low=500), T("mallard", 12.65, 13.50, 1.05, low=500), T("mallard", 8.34, 9.08, 1.05, low=500)],
         "struggle": [T("mallard", 12.65, 13.5, 1.12, low=500), T("mallard", 10.94, 11.75, 1.1, low=500), T("mallard", 9.87, 10.63, 1.12, low=500)],
         "eat": [M("duck_eating", 5.0, 5.5), M("duck_eating", 12.0, 12.5), M("duck_eating", 20.0, 20.5)],
@@ -177,7 +202,7 @@ ANIMALS = {
     },
     "Rabbit": {
         "idle": [T("rabbit", 19.97, 21.46), T("rabbit", 21.64, 22.66)],
-        "run": [quiet(T("eleven/rabbit_run_9XoCe0", 0.29, 1.42, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_h53WT1", 0.23, 1.48, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_Qwouuq", 0.15, 1.26, low=160, clean=8, tail=0.12, air=2), 2)],
+        "run": [quiet(T("eleven/rabbit_run_9XoCe0", 0.29, 1.42, low=160, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/rabbit_run_h53WT1", 0.23, 1.48, low=160, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("rabbit", 21.64, 22.66, 1.12)],
         "struggle": [T("rabbit", 19.97, 21.46, 1.22)],
         "eat": [raw(M("rabbit_eating", 12.6, 13.2)), M("rabbit_eating", 14.6, 15.2), M("rabbit_eating", 30.0, 30.6)],
@@ -185,7 +210,7 @@ ANIMALS = {
     },
     "Turkey": {
         "idle": [T("turkey_close", 0.13, 1.2, tail=0.12), raw(T("turkey2", 0, 0.86, tail=0.15))],
-        "run": [quiet(T("eleven/turkey_run_ouPn9F", 0.13, 1.24, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_FlPYpa", 0.13, 1.56, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_znb9ep", 0.15, 1.58, low=200, clean=8, tail=0.12, air=2), 2)],
+        "run": [quiet(T("eleven/turkey_run_FlPYpa", 0.13, 1.56, low=200, clean=8, tail=0.12, air=2), 2), quiet(T("eleven/turkey_run_znb9ep", 0.15, 1.58, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("turkey_close", 0.13, 1.2, 1.08, tail=0.12)],
         "struggle": [],
         "eat": [],
@@ -244,6 +269,7 @@ def main():
     lines = ["--!strict",
              "-- Made by assets/audio/make_animal_audio.py; change it there. Where each sound of an animal is",
              "-- in its file, in seconds: { from, to }. The files' ids are in Shared/Chase/SoundIds.luau, by species.",
+             "-- The ones for running go round and round: one place is a loop.",
              "return {"]
     for species, kinds in ANIMALS.items():
         if species not in make_these:
@@ -257,8 +283,11 @@ def main():
             places = []
             for make in kinds[kind]:
                 untouched = getattr(make, "untouched", False)
-                x = level(make(), LOUD[kind] + getattr(make, "db", 0))
-                places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + SPARE))
+                x = make()
+                if kind == "run":
+                    x = loop(x)
+                x = level(x, LOUD[kind] + getattr(make, "db", 0))
+                places.append("{ %.3f, %.3f }" % (at / SR, (at + len(x)) / SR + (0 if kind == "run" else SPARE)))
                 whole += [x, gap]
                 at += len(x) + len(gap)
             lines.append("\t\t%s = { %s }," % (kind, ", ".join(places)))
