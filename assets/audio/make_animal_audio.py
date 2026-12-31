@@ -234,15 +234,15 @@ ANIMALS = {
         "drink": [raw(T("eleven/goat_drink_p6PpZW", 0.11, 1.50, low=230, clean=8, tail=0.5, air=2)), raw(T("eleven/goat_drink_xKv7hq", 0.01, 1.56, low=230, clean=8, tail=0.4, air=2)), raw(T("eleven/goat_drink_ymuRf8", 0.15, 1.73, low=230, clean=8, tail=0.4, air=2))],
     },
     "Pig": {
-        "idle": [T("pig2", 0.05, 0.77, low=90), T("pig3", 0.05, 0.31, low=90, tail=0.1), T("pig_eating2", 22.65, 23.60, low=90), T("pig_eating2", 13.73, 14.93, low=90)],
+        "idle": [T("pig2", 0.05, 0.77, low=90), T("pig3", 0.05, 0.31, low=90, tail=0.1), T("pig_eating2", 22.65, 23.60, low=90), T("pig_eating2", 13.73, 14.93, low=90), T("eleven/pig_idle_i54iEH", 0.17, 2.39, low=90, clean=8, tail=0.15, air=2), T("eleven/pig_idle_Ateuaw", 0.07, 2.46, low=90, clean=8, tail=0.15, air=2)],
         "run": [quiet(T("eleven/pig_run_MhbuTG", 0.00, 1.40, low=120, clean=8, tail=0.12, air=2), 4), raw(quiet(T("eleven/pig_run_ptaSwE", 0.19, 1.58, low=120, clean=8, tail=0.12, air=2), 4))],
         "chase": [T("boar", 6.07, 7.39, low=90), raw(T("pig_scream", 0.03, 1.83)), T("boar", 7.49, 8.35, 1.08, low=90)],
-        "struggle": [T("boar", 10.69, 12.23, low=90)],
+        "struggle": [T("boar", 10.69, 12.23, low=90), T("eleven/pig_rope_ws2did", 0.15, 2.66, low=90, clean=8, tail=0.3, air=2), T("eleven/pig_rope_hMCHpL", 0.13, 2.16, low=90, clean=8, tail=0.3, air=2)],
         "eat": [quiet(T("piglet_eating", 6.55, 7.67, low=90, tail=0.5), 0), raw(T("eleven/pig_eat_VdXloO", 0.11, 2.43, low=120, clean=8, tail=0.15, air=2))],
         "drink": [T("eleven/pig_drink_GTbCkQ", 0.11, 2.48, low=80, clean=8, tail=0.15, air=2), T("eleven/pig_drink_p9dMKw", 0.21, 2.71, low=80, clean=8, tail=0.15, air=2)],
     },
     "Llama": {
-        "idle": [quiet(T("eleven/llama_idle_VeOCoh", 0.07, 2.81, 1.4, low=200, clean=8, tail=0.15, air=2), -2), quiet(T("eleven/llama_idle_YNxQ9k", 0.13, 2.73, 1.5, low=200, clean=8, tail=0.15, air=2), -2), quiet(T("eleven/llama_idle_TncTjp", 0.03, 2.73, 1.5, low=200, clean=8, tail=0.15, air=2), -2)],
+        "idle": [quiet(T("eleven/llama_idle_VeOCoh", 0.07, 2.81, 1.4, low=200, clean=8, tail=0.15, air=2), -2), quiet(T("eleven/llama_idle_YNxQ9k", 0.13, 2.73, 1.5, low=200, clean=8, tail=0.15, air=2), -2), quiet(T("eleven/llama_idle_TncTjp", 0.03, 2.73, 1.5, low=200, clean=8, tail=0.15, air=2), -2), T("eleven/llama_idle_DyBlht", 0.21, 2.23, low=200, clean=8, tail=0.15, air=2), T("eleven/llama_idle_JBZBOf", 0.31, 2.49, low=200, clean=8, tail=0.15, air=2)],
         "run": [quiet(T("eleven/llama_run_n6ipjG", 0.11, 2.04, low=80, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/llama_run_lUBSkv", 0.27, 2.72, low=80, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("eleven/llama_chase_97GZMy", 0.00, 2.59, low=200, clean=8, tail=0.15, air=2), T("eleven/llama_chase_4iFlbY", 0.01, 2.84, 0.88, low=200, clean=8, tail=0.15, air=2), T("eleven/llama_chase_Ywdvzm", 0.05, 2.53, 0.8, low=200, clean=8, tail=0.15, air=2)],
         "struggle": [quiet(T("eleven/llama_rope_WdeFHt", 0.93, 2.35, 0.9, low=200, clean=8, tail=0.15, air=2), -3), quiet(T("eleven/llama_rope_Q4cqUh", 0.57, 2.62, 0.8, low=200, clean=8, tail=0.15, air=2), -3)],
@@ -250,7 +250,7 @@ ANIMALS = {
         "drink": [T("eleven/llama_drink_b7ZtT3", 1.48, 2.58, low=100, clean=8, tail=0.15, air=2), T("eleven/llama_drink_BLjbwj", 2.12, 2.92, low=100, clean=8, tail=0.15, air=2), T("eleven/llama_drink_ovGHlh", 1.54, 2.34, low=100, clean=8, tail=0.15, air=2), T("eleven/llama_drink_rdR9Uv", 0.30, 2.12, low=80, clean=8, tail=0.15, air=2)],
     },
     "Donkey": {
-        "idle": [T("donkey3", 3.05, 5.34), T("donkey_call", 0.70, 3.63), raw(T("donkey_loud", 16.00, 18.75))],
+        "idle": [T("donkey3", 3.05, 5.34), T("donkey_call", 0.70, 3.63), raw(T("donkey_loud", 16.00, 18.75)), raw(T("eleven/donkey_idle_Vp42p2", 0.15, 2.85, low=90, clean=8, tail=0.15, air=2)), T("eleven/donkey_idle_GezskM", 0.23, 2.39, low=90, clean=8, tail=0.15, air=2), T("eleven/donkey_idle_mAxsLi", 0.11, 2.83, low=90, clean=8, tail=0.15, air=2)],
         "run": [quiet(T("eleven/donkey_run_BA9oMR", 0.07, 1.24, low=110, clean=8, tail=0.12, air=2), 5)],
         "chase": [T("donkey3", 3.05, 5.34, 1.08), T("donkey_call", 7.39, 9.83), raw(T("donkey_loud", 5.85, 8.67))],
         "struggle": [T("donkey_tree", 2.5, 4.25, 1.05), T("donkey2", 0.32, 1.45, 1.1, tail=0.1), raw(T("donkey_loud", 14.61, 15.91, 1.05))],
