@@ -2,7 +2,9 @@
 -- sections of at most 8 studs (n = ceil(L / 8), each L / n long), exactly like
 -- the server does. Ends snap to existing fence ends within 2 studs, to the side of
 -- the barn (its walls close a pen like a fence does, see Shared/FarmPens) and to the grid, and
--- one just over the edge of the land goes to the inside of the border; directions snap to 15 degree steps unless Shift is held.
+-- one just over the edge of the land goes to the inside of the border; directions snap to 15 degree steps.
+-- With Snap off or Shift held (`freeAngle`) there is no grid and no step, and an end only joins a
+-- fence that is right beside it.
 -- On a touch screen (`fine`) the end stays within a stud or so of where the player looks: the
 -- grid is finer, and a direction only snaps when the end is that close to it.
 --   local tool = FenceTool.new(ctx)
@@ -35,6 +37,7 @@ FenceTool.__index = FenceTool
 
 local SECTION = Catalog.FENCE_SECTION_LENGTH
 local END_SNAP = 2
+local FREE_END_SNAP = 1 -- the same with a free angle; more than the server's, so no gap is left
 local BARN_SNAP = 2.5
 local DEPTH = 1.2 -- of a fence
 local EDGE = 1.5 -- studs a fence may stick out over the land and still be pulled in
@@ -190,8 +193,8 @@ function FenceTool:groundAt(p: Vector3): number
 	return groundAt(p, self.ctx.groundY, self.ctx.itemsFolder())
 end
 
-function FenceTool:nearestEnd(point: Vector3): Vector3?
-	local best, bestDist = nil, END_SNAP * END_SNAP
+function FenceTool:nearestEnd(point: Vector3, reach: number): Vector3?
+	local best, bestDist = nil, reach * reach
 	for _, e in self.ends do
 		local dx, dz = e.X - point.X, e.Z - point.Z
 		local d = dx * dx + dz * dz
@@ -387,7 +390,7 @@ function FenceTool:update(hit: Vector3?, freeAngle: boolean, fine: boolean?)
 	end
 	self.cursorMarker.Transparency = 0.15
 	local raw = flat(hit, groundY)
-	local snappedEnd = self:nearestEnd(raw)
+	local snappedEnd = self:nearestEnd(raw, if freeAngle and not fine then FREE_END_SNAP else END_SNAP)
 	local point: Vector3
 	self.onBarn = false
 	if snappedEnd then

@@ -605,6 +605,7 @@ function BuildUI:refreshSlots()
 	if not groups[chosenGroup] then
 		chosenGroup = "All"
 	end
+	self.group = chosenGroup
 	for id, tab in self.tabs do
 		tab.button.Visible = kinds > 1 and (id == "All" or groups[id] == true)
 		tab.api.setStyle(if id == chosenGroup then "woodOn" else "wood")

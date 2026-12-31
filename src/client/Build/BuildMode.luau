@@ -100,7 +100,7 @@ local TURN_SPEED = 90 -- degrees a second
 local TURN_GRID = 15 -- degrees: the smallest step
 local TURN_REPEAT = 0.15 -- seconds between two of those, for what only turns in steps
 
-local snapping = true -- kept when build mode closes
+local snaps = { fence = false, other = true } -- fences have their own; kept when build mode closes
 local placingCurved = false -- too
 
 local BARN_STAYS = "The barn can't be moved."
@@ -147,8 +147,45 @@ end
 ---------------------------------------------------------------------------
 -- Session helpers
 ---------------------------------------------------------------------------
+-- Which of the two switches the Snap button is: that of the thing in hand or selected, and with
+-- neither that of the tab.
+local function snapKind(): string
+	local s = session
+	local model = (s.moving and s.moving.model) or (s.selected and s.selected.model)
+	if model then
+		return if Placement.isFence(model) then "fence" else "other"
+	end
+	local item = s.itemId and Catalog.get(s.itemId)
+	if item then
+		return if item.category == "Fence" then "fence" else "other"
+	end
+	return if s.ui and s.ui.group == "Fence" then "fence" else "other"
+end
+
+local function snapOn(): boolean
+	return snaps[snapKind()]
+end
+
 local function snapStep(): number
-	return if snapping then SNAP_ON else SNAP_OFF
+	return if snapOn() then SNAP_ON else SNAP_OFF
+end
+
+local function turnStep(): number
+	return if snapOn() then 90 else 15
+end
+
+-- How near a fence's end has to be to another one to join it, when it is moved or turned.
+local function joinReach(): number
+	return (if session.touchMode then 3 else 2) - (if snapOn() then 0 else 1)
+end
+
+local function showSnap()
+	local s = session
+	local on = snapOn()
+	if s.snapShown ~= on then
+		s.snapShown = on
+		s.ui:setSnap(on)
+	end
 end
 
 -- The player's bag and the server, or what stands in for them during the lesson.
@@ -392,7 +429,7 @@ local function rotateSelected(degrees: number)
 			barn = onPlot("Barn"),
 			items = items,
 			step = snapStep(),
-			reach = 2,
+			reach = joinReach(),
 			plotCF = s.plotCF,
 			landSize = s.landSize,
 			groundY = s.groundY,
@@ -984,6 +1021,7 @@ local function update()
 	if s.selected and not s.selected.model.Parent then
 		deselect()
 	end
+	showSnap()
 	-- X and Y are for the selected item on a gamepad, not for a well or a gate nearby.
 	local prompts = not (s.padMode and s.selected)
 	if s.prompts ~= prompts then
@@ -1030,7 +1068,7 @@ local function update()
 				barn = onPlot("Barn"),
 				items = onPlot("Items"),
 				step = snapStep(),
-				reach = if s.touchMode then 3 else 2,
+				reach = joinReach(),
 				plotCF = s.plotCF,
 				landSize = s.landSize,
 				groundY = s.groundY,
@@ -1081,7 +1119,7 @@ local function update()
 			if ray then
 				point = if s.touchMode then Placement.rayPlane(ray, s.groundY) else surfacePoint(ray, nil)
 			end
-			s.fence:update(point, shiftDown(), s.touchMode)
+			s.fence:update(point, shiftDown() or not snapOn(), s.touchMode)
 		end
 	elseif s.mode == "select" and not s.touchMode then
 		-- hover outline
@@ -1322,8 +1360,9 @@ end
 
 local function toggleSnap()
 	local s = session
-	snapping = not snapping
-	s.ui:setSnap(snapping)
+	local kind = snapKind()
+	snaps[kind] = not snaps[kind]
+	showSnap()
 	s.lastCF = nil
 	did("Snap")
 end
@@ -1598,7 +1637,7 @@ function BuildMode.enter(itemId: string?)
 			deselectAndMode("select")
 		end,
 		onPickItem = pickItem,
-		snap = snapping,
+		snap = snaps.other, -- showSnap sets it right
 		curves = placingCurved,
 		touch = s.touchMode,
 		pad = s.padMode,
@@ -1627,10 +1666,10 @@ function BuildMode.enter(itemId: string?)
 				return
 			end
 			s.turn = nil
-			rotate(way * (if snapping then 90 else 15))
+			rotate(way * turnStep())
 		end,
 		onTurnHeld = function(way: number, input: InputObject)
-			pressTurn(if input.UserInputType == Enum.UserInputType.Touch then input else "mouse", way, if snapping then 90 else 15)
+			pressTurn(if input.UserInputType == Enum.UserInputType.Touch then input else "mouse", way, turnStep())
 		end,
 		onConfirm = confirm,
 		onCancel = function()
@@ -1855,7 +1894,7 @@ function BuildMode.enter(itemId: string?)
 				action()
 			end
 		elseif PAD_TURNS[key.Name] then
-			pressTurn(key, PAD_TURNS[key.Name], if snapping then 90 else 15)
+			pressTurn(key, PAD_TURNS[key.Name], turnStep())
 		elseif key == Enum.KeyCode.DPadUp or key == Enum.KeyCode.DPadDown then
 			local id = s.ui:nextItem(if key == Enum.KeyCode.DPadUp then -1 else 1)
 			if id then
@@ -1997,7 +2036,7 @@ function BuildMode.startPractice(inventory: { [string]: number }): any
 	BuildMode.stopPractice()
 	deselectAndMode("select")
 	deselect()
-	s.snapBefore = snapping
+	s.snapBefore = table.clone(snaps)
 	s.practice = Practice.new(inventory, itemsFolder)
 	s.ui:showAll()
 	return s.practice
@@ -2022,9 +2061,9 @@ function BuildMode.stopPractice()
 	deselect()
 	s.practice:clean()
 	s.practice = nil
-	snapping = s.snapBefore
-	s.ui:setSnap(snapping)
+	snaps = s.snapBefore
 	s.ui:showAll()
+	showSnap()
 end
 
 function BuildMode.toggle()
