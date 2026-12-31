@@ -6,6 +6,8 @@
 --   MorningBonus.keepAbove(panel, bottom) -> stop
 --       for a panel in the same corner: it stands `bottom` over the edge of the screen, and
 --       above the sign while that is there. A computer only: on a touch screen they don't meet.
+--   MorningBonus.standOn(top)       the buttons while you ride are in that corner too, up to `top`
+--       over the edge: the sign goes above them. nil: they are gone
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -31,6 +33,15 @@ local ORDER, WORDS_ORDER = 11, 55 -- the words: over the windows, the messages a
 local WORDS_SHOWN = 6 -- seconds, after a tap
 
 local shown, changed = false, Signal.new()
+local under: number? = nil
+local underChanged = Signal.new()
+
+function MorningBonus.standOn(top: number?)
+	if top ~= under then
+		under = top
+		underChanged:Fire()
+	end
+end
 
 function MorningBonus.keepAbove(panel: GuiObject, bottom: number): () -> ()
 	local x = panel.Position.X
@@ -97,11 +108,13 @@ function MorningBonus.start(mayShow: () -> boolean)
 		end
 		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		local at = DockLayout.corner(touch, screen.X, screen.Y, C.currentScale)
-		sign.Position = UDim2.new(1, -at.right, 1, -at.bottom)
-		words.Position = UDim2.new(1, -at.right, 1, -at.bottom - DockLayout.CORNER_HEIGHT - GAP)
+		local bottom = if under then math.max(at.bottom, under + GAP) else at.bottom
+		sign.Position = UDim2.new(1, -at.right, 1, -bottom)
+		words.Position = UDim2.new(1, -at.right, 1, -bottom - DockLayout.CORNER_HEIGHT - GAP)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
 	root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
+	underChanged:Connect(arrange)
 	arrange()
 
 	local pointedAt, tappedFor = false, 0

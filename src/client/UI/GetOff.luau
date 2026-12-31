@@ -1,13 +1,17 @@
 -- The button for getting off the animal you ride, also as somebody's passenger. On screen only
--- while you are on one. Over it, on an animal with room for more, one that says whether
--- others may hop on behind you.
+-- while you are on one. Under it, on an animal with room for more, one that says whether
+-- others may hop on behind you. Both are in the bottom right corner (DockLayout.ride), out of
+-- the way of the animal. The panel of an animal or a player goes there too, and hides them.
 --   GetOff.start(player)
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
 
-local AutoTickets = require(script.Parent.AutoTickets)
+local AnimalPanel = require(script.Parent.AnimalPanel)
 local C = require(script.Parent.Components)
+local DockLayout = require(script.Parent.DockLayout)
+local MorningBonus = require(script.Parent.MorningBonus)
 local NamingScreen = require(script.Parent.NamingScreen)
+local PlayerCard = require(script.Parent.PlayerCard)
 local Theme = require(script.Parent.Theme)
 local Window = require(script.Parent.Window)
 local AnimalPlacer = require(script.Parent.Parent.Build.AnimalPlacer)
@@ -19,9 +23,6 @@ local Rules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"
 local GetOff = {}
 
 local ACTION = "FV_GetOff"
-local WIDTH, HEIGHT = 190, 48
-local FINGER = 40 -- real pixels it is always tall, however small our own scale gets
-local GAP = 10 -- above the auto-buy button, and between the two
 
 local function wording(): string
 	local last = UserInputService:GetLastInputType()
@@ -34,7 +35,7 @@ local function wording(): string
 end
 
 function GetOff.start(player: Player)
-	local _, root = C.screen("FV_GetOff", 12)
+	local gui, root = C.screen("FV_GetOff", 12)
 	local button, api = C.button({
 		Name = "GetOff",
 		text = "Get off",
@@ -42,8 +43,8 @@ function GetOff.start(player: Player)
 		art = true,
 		font = Theme.Fonts.western,
 		textSize = 18,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(DockLayout.RIDE_WIDTH, 48),
 		Parent = root,
 		onClick = Riding.getOff,
 	})
@@ -54,8 +55,8 @@ function GetOff.start(player: Player)
 		art = true,
 		font = Theme.Fonts.western,
 		textSize = 16,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(WIDTH, HEIGHT),
+		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(DockLayout.RIDE_WIDTH, 48),
 		Parent = root,
 		onClick = function()
 			Net.call("RideAlone", { alone = not player:GetAttribute(Rules.ALONE) })
@@ -76,26 +77,30 @@ function GetOff.start(player: Player)
 		return Enum.ContextActionResult.Sink
 	end
 
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- as the HUD does
 	local shown = false
 	task.spawn(function()
 		while true do
 			-- Building and placing have their own use for X and B.
 			local mine = Riding.animal()
 			local on = (mine or Riding.behind()) ~= nil and not (BuildMode.active or AnimalPlacer.active or Window.isOpen() or NamingScreen.isOpen())
-			if on then
-				local tall = math.ceil(math.max(HEIGHT, FINGER / C.currentScale))
-				local bottom = AutoTickets.top(player) + GAP
-				button.Size = UDim2.fromOffset(WIDTH, tall)
-				button.Position = UDim2.new(0.5, 0, 1, -bottom)
+			local two = mine ~= nil and Rules.guests(mine) > 0
+			local seen = on and not AnimalPanel.shown() and not PlayerCard.shown()
+			local screen = gui.AbsoluteSize / C.currentScale
+			local at = DockLayout.ride(touch, screen.X, screen.Y, C.currentScale, two)
+			MorningBonus.standOn(if seen then at.top else nil)
+			if seen then
+				button.Size = UDim2.fromOffset(DockLayout.RIDE_WIDTH, at.tall)
+				button.Position = UDim2.new(1, -at.right, 1, -at.getOff)
 				api.setText(wording())
 				others.Size = button.Size
-				others.Position = UDim2.new(0.5, 0, 1, -bottom - tall - GAP)
+				others.Position = UDim2.new(1, -at.right, 1, -at.passengers)
 				othersApi.setText(if player:GetAttribute(Rules.ALONE) then "Passengers: off" else "Passengers: on")
 			end
-			others.Visible = on and mine ~= nil and Rules.guests(mine) > 0
+			button.Visible = seen
+			others.Visible = seen and two
 			if on ~= shown then
 				shown = on
-				button.Visible = on
 				if on then
 					ContextActionService:BindActionAtPriority(ACTION, onKey, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.X, Enum.KeyCode.ButtonB)
 				else

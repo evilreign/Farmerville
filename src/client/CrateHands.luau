@@ -7,7 +7,6 @@
 local UserInputService = game:GetService("UserInputService")
 
 local CrateShow = require(script.Parent.CrateShow)
-local Riding = require(script.Parent.Riding)
 local AutoTickets = require(script.Parent.UI.AutoTickets)
 local C = require(script.Parent.UI.Components)
 local Theme = require(script.Parent.UI.Theme)
@@ -18,7 +17,6 @@ local CrateHands = {}
 local WIDTH, HEIGHT = 230, 50
 local FINGER = 44 -- real pixels it is always tall, however small our own scale gets
 local GAP = 10
-local GET_OFF = 116 -- the two buttons of UI/GetOff are there while you ride
 
 local player: Player? = nil
 
@@ -67,8 +65,7 @@ function CrateHands.start(localPlayer: Player, mayOpen: () -> boolean)
 	})
 	-- How high the button is over the bottom of the screen
 	local function place(): number
-		local riding = Riding.animal() or Riding.behind()
-		return AutoTickets.top(localPlayer) + GAP + (if riding then GET_OFF else 0)
+		return AutoTickets.top(localPlayer) + GAP
 	end
 	local function tall(): number
 		return math.ceil(math.max(HEIGHT, FINGER / C.currentScale))
