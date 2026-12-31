@@ -4,6 +4,7 @@
 -- the way of the animal. The panel of an animal or a player goes there too, and hides them.
 --   GetOff.start(player)
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local AnimalPanel = require(script.Parent.AnimalPanel)
@@ -22,11 +23,15 @@ local Rules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"
 
 local GetOff = {}
 
-local ACTION = "FV_GetOff"
+local ACTION, ACTION_OTHERS = "FV_GetOff", "FV_Passengers"
+
+local function onPad(): boolean
+	return string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+end
 
 local function wording(): string
 	local last = UserInputService:GetLastInputType()
-	if string.sub(last.Name, 1, 7) == "Gamepad" then
+	if onPad() then
 		return "Get off  [B]"
 	elseif last == Enum.UserInputType.Touch or not UserInputService.KeyboardEnabled then
 		return "Get off"
@@ -48,6 +53,9 @@ function GetOff.start(player: Player)
 		Parent = root,
 		onClick = Riding.getOff,
 	})
+	local function switchOthers()
+		Net.call("RideAlone", { alone = not player:GetAttribute(Rules.ALONE) })
+	end
 	local others, othersApi = C.button({
 		Name = "Passengers",
 		text = "Passengers: on",
@@ -58,9 +66,7 @@ function GetOff.start(player: Player)
 		AnchorPoint = Vector2.new(1, 1),
 		Size = UDim2.fromOffset(DockLayout.RIDE_WIDTH, 48),
 		Parent = root,
-		onClick = function()
-			Net.call("RideAlone", { alone = not player:GetAttribute(Rules.ALONE) })
-		end,
+		onClick = switchOthers,
 	})
 	others.Visible = false
 	others.Selectable = false
@@ -77,8 +83,19 @@ function GetOff.start(player: Player)
 		return Enum.ContextActionResult.Sink
 	end
 
+	-- D-pad left on a gamepad. While the D-pad goes through the buttons of a menu it is for that.
+	local function onOthers(_: string, state: Enum.UserInputState): Enum.ContextActionResult
+		if GuiService.SelectedObject or UserInputService:GetFocusedTextBox() then
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Begin then
+			task.spawn(switchOthers)
+		end
+		return Enum.ContextActionResult.Sink
+	end
+
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled -- as the HUD does
-	local shown = false
+	local shown, othersShown = false, false
 	task.spawn(function()
 		while true do
 			-- Building and placing have their own use for X and B.
@@ -95,10 +112,18 @@ function GetOff.start(player: Player)
 				api.setText(wording())
 				others.Size = button.Size
 				others.Position = UDim2.new(1, -at.right, 1, -at.passengers)
-				othersApi.setText(if player:GetAttribute(Rules.ALONE) then "Passengers: off" else "Passengers: on")
+				othersApi.setText((if player:GetAttribute(Rules.ALONE) then "Passengers: off" else "Passengers: on") .. (if onPad() then "\n[D-pad left]" else ""))
 			end
 			button.Visible = seen
 			others.Visible = seen and two
+			if others.Visible ~= othersShown then
+				othersShown = others.Visible
+				if othersShown then
+					ContextActionService:BindActionAtPriority(ACTION_OTHERS, onOthers, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.DPadLeft)
+				else
+					ContextActionService:UnbindAction(ACTION_OTHERS)
+				end
+			end
 			if on ~= shown then
 				shown = on
 				if on then
