@@ -243,7 +243,7 @@ ANIMALS = {
     },
     "Llama": {
         "idle": [quiet(T("eleven/llama_idle_VeOCoh", 0.07, 2.81, 1.4, low=200, clean=8, tail=0.15, air=2), -2), quiet(T("eleven/llama_idle_YNxQ9k", 0.13, 2.73, 1.5, low=200, clean=8, tail=0.15, air=2), -2), quiet(T("eleven/llama_idle_TncTjp", 0.03, 2.73, 1.5, low=200, clean=8, tail=0.15, air=2), -2)],
-        "run": [],
+        "run": [quiet(T("eleven/llama_run_n6ipjG", 0.11, 2.04, low=80, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/llama_run_lUBSkv", 0.27, 2.72, low=80, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("eleven/llama_chase_97GZMy", 0.00, 1.76, low=200, clean=8, tail=0.15, air=2), T("eleven/llama_chase_4iFlbY", 0.01, 1.70, 0.88, low=200, clean=8, tail=0.15, air=2), T("eleven/llama_chase_Ywdvzm", 0.05, 1.70, 0.8, low=200, clean=8, tail=0.15, air=2)],
         "struggle": [quiet(T("eleven/llama_rope_WdeFHt", 0.93, 2.35, 0.9, low=200, clean=8, tail=0.15, air=2), -3), quiet(T("eleven/llama_rope_Q4cqUh", 0.57, 1.90, 0.8, low=200, clean=8, tail=0.15, air=2), -3)],
         "eat": [T("eleven/llama_eat_PawuVA", 0.31, 1.88, low=120, clean=8, tail=0.15, air=2), T("eleven/llama_eat_jd8Wok", 0.33, 1.44, low=120, clean=8, tail=0.15, air=2)],
