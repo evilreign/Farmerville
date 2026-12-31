@@ -43,6 +43,7 @@ Orders.TOGETHER_CHANCE = 0.75
 -- in their bag, and how often it is that many: { orders, weight }. The weights add up to 100.
 -- With too little in the bag it is as many as that is enough for, and orders for one item their own
 -- animals give make up the least number. With 3 or more of everything they can be asked for, it is more.
+-- With few valuable items in the bag it is less, so that every order is worth enough (LEAST_SHARE).
 Orders.READY = {
 	{ 3, 12 },
 	{ 4, 28 },
@@ -89,12 +90,14 @@ Orders.LAST_WEIGHT = 0.75
 -- they have unlocked, never from further ahead. This is the chance of it, for each board.
 Orders.AHEAD_CHANCE = 0.35
 
--- The items of an order sell for at least this share of what those of the board's orders do on
--- average. One that comes out lower gets another item to make up for it: one they have where that
--- is enough, otherwise one of their animals', otherwise any they have unlocked. An order that is
--- full already swaps its cheapest item for it, never an advertised one. One of the ready orders only
--- ever gets what they have left, so it can stay below this.
-Orders.LEAST_SHARE = 0.3
+-- All orders of a board are worth about the same: the items of each sell for at least this share of
+-- what those of the board's best order do. One that comes out lower gets more items to make up for
+-- it: ones they have where that is enough, otherwise their animals', otherwise any they have unlocked.
+-- An order that is full already swaps its cheapest item, never an advertised one. A ready order takes
+-- them from what is left in the bag, or from another ready one that can miss it. Without any there
+-- it asks for an item they lack and isn't ready any more, but never with only READY_MIN ready ones:
+-- those can stay below this when the bag has nothing better.
+Orders.LEAST_SHARE = 0.25
 
 Orders.TRADER = {
 	name = "Hank",
@@ -819,28 +822,68 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		return { buyer = buyer, items = items, pay = 0, done = false }
 	end
 
-	-- Makes an order that sells for less than `floor` worth it with one more item (LEAST_SHARE).
-	-- A ready one stays ready and the others stay out of reach.
-	local function topUp(order: Order, from: string, first: { string }, floor: number)
-		local value = Orders.sellValue(order)
-		if value >= floor or from == "farm" then
-			return
+	local function has(order: Order, id: string): Item?
+		for _, item in order.items do
+			if item.key == id then
+				return item
+			end
 		end
-		local cheapest: Item? = nil -- to swap, when there is no room for one more
-		if #Orders.units(order) >= Orders.MAX_ITEMS then
-			for _, item in order.items do
-				local keep = 0
-				for _, id in first do
-					keep += if id == item.key then 1 else 0
-				end
-				if item.count > keep and (not cheapest or Orders.price(item.key) < Orders.price(cheapest.key)) then
-					cheapest = item
-				end
+		return nil
+	end
+
+	local function put(order: Order, id: string)
+		local item = has(order, id)
+		if item then
+			item.count += 1
+		else
+			table.insert(order.items, { key = id, count = 1 })
+			asked[id] = (asked[id] or 0) + 1
+		end
+	end
+
+	local function take(order: Order, id: string)
+		local item = has(order, id) :: Item
+		item.count -= 1
+		if item.count == 0 then
+			table.remove(order.items, table.find(order.items, item))
+			asked[id] -= 1
+		end
+	end
+
+	-- What can leave an order, the cheapest first: everything but `first`.
+	local function spare(order: Order, first: { string }): { string }
+		local ids = {}
+		for _, item in order.items do
+			local keep = 0
+			for _, id in first do
+				keep += if id == item.key then 1 else 0
 			end
+			if item.count > keep then
+				table.insert(ids, item.key)
+			end
+		end
+		table.sort(ids, function(a, b)
+			local pa, pb = Orders.price(a), Orders.price(b)
+			return if pa == pb then a < b else pa < pb
+		end)
+		return ids
+	end
+
+	-- One more item for an order that sells for less than `floor` (LEAST_SHARE), or a dearer one for
+	-- its cheapest. False when there is none. A ready one stays ready and the others stay out of
+	-- reach; with `lacking` it gets out of reach.
+	local function topUp(order: Order, from: string, first: { string }, floor: number, lacking: boolean?): boolean
+		local value = Orders.sellValue(order)
+		if value >= floor or (from == "farm" and #first > 0) then -- those ask for one item only
+			return false
+		end
+		local cheapest: string? = nil -- to swap, when there is no room for one more
+		if #Orders.units(order) >= Orders.MAX_ITEMS or from == "farm" then
+			cheapest = spare(order, first)[1]
 			if not cheapest then
-				return
+				return false
 			end
-			value -= Orders.price(cheapest.key)
+			value -= Orders.price(cheapest)
 		end
 		local counts: { [string]: number } = {}
 		for _, item in order.items do
@@ -848,53 +891,74 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 		local wasReady = inBag(counts)
 		if cheapest then
-			counts[cheapest.key] = if cheapest.count > 1 then cheapest.count - 1 else nil
+			counts[cheapest] = if counts[cheapest] > 1 then counts[cheapest] - 1 else nil
 		end
-		local lack = from ~= "bag" and not wasReady and inBag(counts) -- the new item has to be one they lack
+		local lack = from ~= "bag" and (lacking or not wasReady) and inBag(counts) -- the new item has to be one they lack
 		local function fits(id: string): boolean
 			if from == "bag" then
 				return (left[id] or 0) > 0
+			elseif from == "farm" then -- a ready order can need what is in the bag
+				return not pools.bag[id]
 			end
 			return not lack or (counts[id] or 0) + 1 > (pools.bag[id] or 0)
 		end
 		local least = floor - value
 		local id: string? = nil
-		if from == "bag" then
-			id = choose("bag", counts, least)
+		if from == "bag" or from == "farm" then
+			id = choose(from, counts, least, fits)
 		else
 			id = choose("bag", counts, least, fits) or choose("animals", counts, least, fits) or choose("reach", counts, least, fits)
 		end
 		if not id then -- nothing is worth that much by itself: the dearest there is
-			for _, other in pools.reach do
+			for _, other in if from == "farm" then pools.animals else pools.reach do
 				if (counts[other] or (asked[other] or 0) < Orders.SAME_MAX) and fits(other) and (not id or Orders.price(other) > Orders.price(id)) then
 					id = other
 				end
 			end
 		end
-		if not id or (cheapest and Orders.price(id) <= Orders.price(cheapest.key)) then
-			return
+		if not id or (cheapest and Orders.price(id) <= Orders.price(cheapest)) then
+			return false
 		end
 		if cheapest then
-			cheapest.count -= 1
-			if from == "bag" then
-				left[cheapest.key] += 1
-			end
-			if cheapest.count == 0 then
-				table.remove(order.items, table.find(order.items, cheapest))
-				asked[cheapest.key] -= 1
-			end
+			take(order, cheapest)
 		end
+		put(order, id)
 		if from == "bag" then
 			left[id] -= 1
-		end
-		for _, item in order.items do
-			if item.key == id then
-				item.count += 1
-				return
+			if cheapest then
+				left[cheapest] += 1
 			end
 		end
-		table.insert(order.items, { key = id, count = 1 })
-		asked[id] = (asked[id] or 0) + 1
+		return true
+	end
+
+	-- Moves an item from `rich` to `poor`, both ready, for `poor`'s cheapest if that has no room or
+	-- `rich` has nothing else. Only when both are worth `goal` after it.
+	local function share(poor: Order, poorFirst: { string }, rich: Order, richFirst: { string }, goal: number): boolean
+		local full = #Orders.units(poor) >= Orders.MAX_ITEMS
+		local poorValue, richValue = Orders.sellValue(poor), Orders.sellValue(rich)
+		for _, id in spare(rich, richFirst) do
+			local price = Orders.price(id)
+			if poorValue + price >= goal and (has(poor, id) or (has(rich, id) :: Item).count == 1 or asked[id] < Orders.SAME_MAX) then
+				if not full and richValue - price >= goal then
+					take(rich, id)
+					put(poor, id)
+					return true
+				end
+				local back = spare(poor, poorFirst)[1]
+				if back and back ~= id and (has(rich, back) or (has(poor, back) :: Item).count == 1 or asked[back] < Orders.SAME_MAX) then
+					local less = price - Orders.price(back)
+					if poorValue + less >= goal and richValue - less >= goal then
+						take(rich, id)
+						take(poor, back)
+						put(poor, id)
+						put(rich, back)
+						return true
+					end
+				end
+			end
+		end
+		return false
 	end
 
 	local buyers = table.clone(Orders.BUYERS)
@@ -955,7 +1019,7 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 	end
 	-- What each order is made from: those for the shown items first, then more ready ones, then the
 	-- rest. The ready ones are all made before the others, which can't take their items' place then.
-	local list: { Order }, kinds: { string }, value = {}, {}, 0
+	local list: { Order }, kinds: { string } = {}, {}
 	local function make(i: number, kind: string, after: number)
 		local first = plan[i] or {}
 		if kind == "" then
@@ -973,7 +1037,6 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 		end
 		plan[i], kinds[i] = first, kind
 		list[i] = makeOrder(buyers[i], kind, sizes[i], first, after)
-		value += Orders.sellValue(list[i])
 	end
 	local planned = #plan
 	for i = 1, planned do
@@ -1012,8 +1075,88 @@ function Orders.generate(rng: Random, pools: Pools): { Order }
 			make(i, if farm then "farm" else "", 0)
 		end
 	end
-	for i, order in list do
-		topUp(order, kinds[i], plan[i], value / Orders.COUNT * Orders.LEAST_SHARE)
+	-- Make them worth about the same (LEAST_SHARE).
+	local floor = 0
+	local function raise(i: number)
+		for _ = 1, Orders.MAX_ITEMS * 2 do
+			if not topUp(list[i], kinds[i], plan[i], floor) then
+				break
+			end
+		end
+	end
+	-- The ready orders that are worth too little still, the cheapest first.
+	local function poor(): { number }
+		local out = {}
+		for i, order in list do
+			if kinds[i] == "bag" and Orders.sellValue(order) < floor then
+				table.insert(out, i)
+			end
+		end
+		table.sort(out, function(a, b)
+			local va, vb = Orders.sellValue(list[a]), Orders.sellValue(list[b])
+			return if va == vb then a < b else va < vb
+		end)
+		return out
+	end
+	-- With `least` the board has no more ready orders than it must: when the bag is too poor for all
+	-- of those to be worth enough, they share what there is instead of leaving one with next to nothing.
+	local function raiseReady(least: boolean)
+		for _, i in poor() do
+			raise(i)
+		end
+		for _, i in poor() do
+			for _ = 1, Orders.MAX_ITEMS do
+				local value = Orders.sellValue(list[i])
+				local goal = if least then math.min(floor, value * 2) else floor
+				local shared = false
+				for j, rich in list do
+					if value < floor and j ~= i and kinds[j] == "bag" and share(list[i], plan[i], rich, plan[j], goal) then
+						shared = true
+						break
+					end
+				end
+				if not shared then
+					break
+				end
+			end
+		end
+	end
+	-- What an order gets can make it the best one, so again until nothing changes.
+	for _ = 1, 4 do
+		local best = 0
+		for _, order in list do
+			best = math.max(best, Orders.sellValue(order))
+		end
+		if best * Orders.LEAST_SHARE <= floor then
+			break
+		end
+		floor = best * Orders.LEAST_SHARE
+		raiseReady(false)
+		for _, i in poor() do
+			if ready <= Orders.READY_MIN then
+				break
+			end
+			local units = Orders.units(list[i])
+			for _, id in units do
+				left[id] += 1
+			end
+			if topUp(list[i], "reach", plan[i], floor, true) then
+				kinds[i] = "reach"
+				ready -= 1
+			else -- they have enough of everything
+				for _, id in units do
+					left[id] -= 1
+				end
+			end
+		end
+		raiseReady(true) -- with what those gave back
+		for i in list do
+			if kinds[i] ~= "bag" then
+				raise(i)
+			end
+		end
+	end
+	for _, order in list do
 		order.pay = math.ceil(Orders.sellValue(order) * rng:NextNumber(Orders.BONUS_MIN, Orders.BONUS_MAX) / 5) * 5
 	end
 	rng:Shuffle(list)
