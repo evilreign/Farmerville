@@ -566,7 +566,8 @@ A caught animal goes from the bag onto bought land (**Place** on its card).
   harvesting: a bag of the plainest feed it eats when it is hungry, a drop of water when it is
   thirsty (`src/client/NeedBubbles.luau`). It is gone as soon as there is some that
   it can get to in its pen, before it has walked there (`FoodNear`, `WaterNear`), and back if that
-  runs out first. Which feed each
+  runs out first. One that is put down in a pen with food and water starts without one, and goes there
+  at once. Check: `lune run tests/food_near/check.luau`. Which feed each
   species eats: `docs/FEED.md`.
 - Hunger, thirst and growing run while the animal is at home on the farm, not in the bag. The
   rates are in `src/shared/AnimalInfo.luau`.

@@ -306,6 +306,7 @@ local bringIn = luau.load(string.sub(source, from, to - 1) .. "\nreturn bringIn"
 		end,
 		setPenned = function() end,
 		live = function() end,
+		seeNear = function() end,
 		task = { spawn = function() end },
 	},
 })()
