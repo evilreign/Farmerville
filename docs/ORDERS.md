@@ -24,12 +24,14 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
 ## Orders
 
 - The board holds 10 orders. 4 ask for one item, 4 for two and 2 for three (`SIZES_OF_BOARD`), before the next rule. Each can be filled once.
-- No order is worth far less than the others. When its items sell for less than 30% of what the orders of the board do on average
-  (`LEAST_SHARE`), it asks for one more item that makes up for it, and pays for that too: one the player has if that is enough,
-  otherwise one their animals give, otherwise any they have unlocked. An order for three swaps its cheapest item instead, but never an advertised one.
-  A ready order only gets items the player has left, so with only cheap ones in the bag it can pay less.
-  From Zone 2 on, 1 or 2 of the orders for one item become orders for two that way. The best order of a board
-  usually pays 3 to 10 times the worst. What a farm full of the newest animals earns from a board stays the same within a few percent.
+- All orders of a board are worth about the same: the items of each sell for at least 25% of what those of the best one do
+  (`LEAST_SHARE`), so the best order usually pays 3 to 5 times the worst and at most 6. An order that comes out lower asks for more items that
+  make up for it, and pays for those too: ones the player has if that is enough, otherwise ones their animals give, otherwise any they
+  have unlocked. An order for three swaps its cheapest item instead, but never an advertised one.
+  - A ready order (below) takes them from what is left in the bag, or from another ready one that can miss it. When there is nothing, it asks
+    for an item the player lacks and isn't ready any more, so with few valuable items in the bag fewer orders are ready.
+  - The 3 orders that are always ready come first. When the bag, or a farm that makes up for an empty bag, has nothing valuable
+    enough for those, they share what there is and pay less than the others.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
   Each notice shows how many times more, and how many coins more. The open order with
   the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
@@ -46,6 +48,7 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
   - One kind of item can fill at most 4 orders (`SAME_MAX`), so a bag with only that has 3 or 4 ready.
   - With 3 or more of everything they can be asked for, which mostly happens with only Zone 1 unlocked, all 10 are ready.
   - A player with nothing in their bag and no animals has none.
+  - Fewer than the chance gave when the bag can't make them all worth enough, never fewer than 3.
 - The other orders ask for at least one item more than the player has (`Orders.MIX`). There are 7 of these at most, and
   which ones are left out on a board with more ready orders is by chance:
 
