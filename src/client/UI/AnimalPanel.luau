@@ -1,11 +1,18 @@
--- The corner panel for one of your own animals: click it to open.
+-- The corner panel for an animal of a player: click it to open.
+--   AnimalPanel.start(free, opening)     free(): nothing else has the screen or the clicks;
+--                                        opening(): put away what else is up for a click
 --   AnimalPanel.animals() -> { Model }   your animals that are out, which can be clicked
+--   AnimalPanel.theirs() -> { Model }    those of other players
 --   AnimalPanel.show(model) / AnimalPanel.hide()
 --   AnimalPanel.shown() -> Model?   the one it is open for
+--
+-- Somebody else's only has its name, what it is, its size and whose it is. On a gamepad,
+-- which can't point at one, D-pad up beside it opens that and B closes it.
 --
 -- Everything shown comes from the model's attributes, which the server updates
 -- every few seconds (FarmAnimalService); in between the numbers run on here.
 -- The panel closes by itself once you walk away from the animal.
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -16,6 +23,8 @@ local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
 local AnimalCard = require(script.Parent.AnimalCard)
 local Notifications = require(script.Parent.Notifications)
+local Window = require(script.Parent.Window)
+local PadAim = require(script.Parent.Parent.Build.PadAim)
 local Net = require(script.Parent.Parent.Net)
 local Util = require(script.Parent.Parent.Util)
 local Maid = require(script.Parent.Parent.Maid)
@@ -32,6 +41,7 @@ local Animals = require(Shared.Animals)
 local RidingRules = require(Shared.Riding)
 
 local AnimalPanel = {}
+AnimalPanel.PROMPT = "AnimalCardPrompt" -- the name of the gamepad's prompt
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
 
@@ -41,23 +51,42 @@ local WIDTH = 356
 -- further away than the nearest you have been since.
 local CLOSE_DISTANCE = 30
 local WALK_OFF = 15
+local PROMPT_DISTANCE = 8 -- the gamepad's prompt, from the animal's body
+local PAD_ACTION = "FV_AnimalCard"
 
 local root: Frame? = nil
 local current: { maid: any, model: Model }? = nil
+local isFree: () -> boolean = function()
+	return true
+end
+local onOpening: () -> () = function() end
 
 local function attr(model: Model, name: string): number
 	return tonumber(model:GetAttribute(name)) or 0
 end
 
-function AnimalPanel.animals(): { Model }
+local function isTheirs(model: Model): boolean
+	local owner = model:GetAttribute("OwnerUserId")
+	return owner ~= nil and owner ~= Players.LocalPlayer.UserId
+end
+
+local function listed(theirs: boolean): { Model }
 	local list: { Model } = {}
 	local folder = workspace:FindFirstChild("FarmAnimals")
 	for _, model in if folder then folder:GetChildren() else {} do
-		if model:IsA("Model") and model:GetAttribute("AnimalUid") ~= nil and model:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
+		if model:IsA("Model") and model:GetAttribute("AnimalUid") ~= nil and model:GetAttribute("OwnerUserId") ~= nil and isTheirs(model) == theirs then
 			table.insert(list, model)
 		end
 	end
 	return list
+end
+
+function AnimalPanel.animals(): { Model }
+	return listed(false)
+end
+
+function AnimalPanel.theirs(): { Model }
+	return listed(true)
 end
 
 function AnimalPanel.shown(): Model?
@@ -124,23 +153,14 @@ local function gapTo(model: Model, radius: number): number?
 	return math.max(0, (model:GetPivot().Position - part.Position).Magnitude - radius)
 end
 
-function AnimalPanel.show(model: Model)
-	if current and current.model == model then
-		return
-	end
-	AnimalPanel.hide()
+-- The empty board in the corner, and the line round the animal.
+local function open(model: Model): (any, Frame, TextLabel)
 	if not root then
 		local _, r = C.screen("FV_AnimalPanel", 15)
 		root = r
 	end
 	local maid = Maid.new()
 	current = { maid = maid, model = model }
-
-	local variant = tostring(model:GetAttribute("Variant") or model.Name)
-	local size = Animals.sizeOf(model)
-	local finish = Animals.finishOf(model)
-	local info = AnimalInfo.derive(variant, size)
-	local product = (if finish then finish .. " " else "") .. (info.product or "")
 
 	-- Bottom right, left of the Rebirth button, which it is tall enough to reach; on touch screens the jump button is there, so higher up.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -162,6 +182,111 @@ function AnimalPanel.show(model: Model)
 	end
 	C.freeMouse(holder)
 	Theme.list(body, Enum.FillDirection.Vertical, 6)
+
+	local finish = Animals.finishOf(model)
+	local outline = Instance.new("Highlight")
+	outline.FillTransparency = 1
+	outline.OutlineColor = if finish then (Finishes.get(finish) :: Finishes.Finish).color else Color3.fromRGB(255, 236, 170)
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.Adornee = model
+	outline.Parent = root
+	maid:give(outline)
+	return maid, body, sign
+end
+
+-- Keeps it up to date, until the animal is gone or you walk away from it.
+local function follow(maid: any, model: Model, refresh: () -> (), mayStay: (() -> boolean)?)
+	refresh()
+	local radius = model:GetExtentsSize().Magnitude / 2
+	local nearest = math.huge
+	task.spawn(function()
+		while current and current.maid == maid do
+			if not model:IsDescendantOf(workspace) or not model:GetAttribute("AnimalUid") or (mayStay and not mayStay()) then
+				AnimalPanel.hide()
+				return
+			end
+			local gap = gapTo(model, radius)
+			if gap then
+				nearest = math.min(nearest, gap)
+				if gap > math.max(CLOSE_DISTANCE, nearest + WALK_OFF) then
+					AnimalPanel.hide()
+					return
+				end
+			end
+			refresh()
+			task.wait(0.25)
+		end
+	end)
+end
+
+local function line(parent: Instance, name: string, text: string, order: number): TextLabel
+	return C.label({
+		Name = name,
+		Text = text,
+		FontFace = Fonts.bodyBold,
+		TextSize = 17,
+		TextColor3 = Colors.woodTextDim,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 22),
+		LayoutOrder = order,
+		Parent = parent,
+	})
+end
+
+-- Somebody else's animal: only to look at.
+local function showTheirs(model: Model)
+	local maid, body, sign = open(model)
+	local variant = tostring(model:GetAttribute("Variant") or model.Name)
+	local size, finish = Animals.sizeOf(model), Animals.finishOf(model)
+	if finish then
+		local badge = C.frame({ Name = "Badge", Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 1, Parent = body })
+		Theme.list(badge, Enum.FillDirection.Vertical, 0, Enum.HorizontalAlignment.Center)
+		AnimalCard.finishBadge(finish, { Parent = badge })
+	end
+	line(body, "Kind", AnimalInfo.label(variant, size, finish), 2)
+	local plank = C.frame({ Name = "Size", Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 3, Parent = body })
+	Theme.woodSign(plank, 12)
+	C.label({ Name = "Title", Text = "Size", FontFace = Fonts.western, TextSize = 20, TextColor3 = Colors.woodText, TextWrapped = false, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(0.5, -16, 1, 0), Parent = plank })
+	C.label({ Name = "Value", Text = AnimalInfo.sizeText(size), FontFace = Fonts.numberHeavy, TextSize = 28, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, -16, 1, 0), Parent = plank })
+	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId") :: number)
+	line(body, "Owner", "Belongs to " .. (if owner then owner.DisplayName else tostring(model:GetAttribute("OwnerName") or "another player")), 4)
+
+	if PadAim.isOn() then
+		ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState)
+			if state == Enum.UserInputState.Begin then
+				AnimalPanel.hide()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+		maid:give(function()
+			ContextActionService:UnbindAction(PAD_ACTION)
+		end)
+	end
+	follow(maid, model, function()
+		sign.Text = tostring(model:GetAttribute("AnimalName") or AnimalInfo.label(variant, nil, finish))
+	end, function()
+		return isFree() and not Window.isOpen()
+	end)
+end
+
+function AnimalPanel.show(model: Model)
+	if current and current.model == model then
+		return
+	end
+	AnimalPanel.hide()
+	if isTheirs(model) then
+		showTheirs(model)
+		return
+	end
+	local maid, body, sign = open(model)
+
+	local variant = tostring(model:GetAttribute("Variant") or model.Name)
+	local size = Animals.sizeOf(model)
+	local finish = Animals.finishOf(model)
+	local info = AnimalInfo.derive(variant, size)
+	local product = (if finish then finish .. " " else "") .. (info.product or "")
 
 	-- The sign has its name; what it is comes under that, with gold or diamond first.
 	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, if finish then 46 else 20), LayoutOrder = 1, Parent = body })
@@ -318,14 +443,6 @@ function AnimalPanel.show(model: Model)
 		end,
 	})
 
-	local outline = Instance.new("Highlight")
-	outline.FillTransparency = 1
-	outline.OutlineColor = if finish then (Finishes.get(finish) :: Finishes.Finish).color else Color3.fromRGB(255, 236, 170)
-	outline.DepthMode = Enum.HighlightDepthMode.Occluded
-	outline.Adornee = model
-	outline.Parent = root
-	maid:give(outline)
-
 	-- Grow, Water and Food arrive together, so one clock covers them all.
 	local syncedAt = os.clock()
 	for _, name in { "Water", "Food", "Grow" } do
@@ -391,27 +508,55 @@ function AnimalPanel.show(model: Model)
 			status.Text ..= "\nEats " .. feedText .. "\nFence: " .. fenceText
 		end
 	end
-	refresh()
-	local radius = model:GetExtentsSize().Magnitude / 2
-	local nearest = math.huge
-	task.spawn(function()
-		while current and current.maid == maid do
-			if not model:IsDescendantOf(workspace) or not model:GetAttribute("AnimalUid") then
-				AnimalPanel.hide()
-				return
-			end
-			local gap = gapTo(model, radius)
-			if gap then
-				nearest = math.min(nearest, gap)
-				if gap > math.max(CLOSE_DISTANCE, nearest + WALK_OFF) then
-					AnimalPanel.hide()
-					return
-				end
-			end
-			refresh()
-			task.wait(0.25)
+	follow(maid, model, refresh)
+end
+
+-- A gamepad can't point at an animal, so it gets a prompt on the closest one of another player.
+local function closest(): Model?
+	local best: Model?, bestGap = nil, PROMPT_DISTANCE
+	for _, model in AnimalPanel.theirs() do
+		local gap = gapTo(model, model:GetExtentsSize().Magnitude / 2)
+		if gap and gap < bestGap then
+			best, bestGap = model, gap
 		end
-	end)
+	end
+	return best
+end
+
+local function watchPad()
+	local prompt: ProximityPrompt? = nil
+	while true do
+		local model = if PadAim.isOn() and not current and isFree() and not Window.isOpen() then closest() else nil
+		local part = model and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true))
+		if prompt and prompt.Parent ~= part then
+			prompt:Destroy()
+			prompt = nil
+		end
+		if model and part and not prompt then
+			local new = Instance.new("ProximityPrompt")
+			new.Name = AnimalPanel.PROMPT
+			new.GamepadKeyCode = Enum.KeyCode.DPadUp
+			new.KeyboardKeyCode = Enum.KeyCode.KeypadEnter -- it has to have one; it is never up for a keyboard
+			new.ActionText = "View"
+			new.ObjectText = tostring(model:GetAttribute("AnimalName") or "")
+			new.RequiresLineOfSight = false
+			new.MaxActivationDistance = PROMPT_DISTANCE + 2 + model:GetExtentsSize().Magnitude / 2
+			new.Triggered:Connect(function()
+				if isFree() then
+					onOpening()
+					AnimalPanel.show(model)
+				end
+			end)
+			new.Parent = part
+			prompt = new
+		end
+		task.wait(0.2)
+	end
+end
+
+function AnimalPanel.start(free: () -> boolean, opening: () -> ())
+	isFree, onOpening = free, opening
+	task.spawn(watchPad)
 end
 
 return AnimalPanel
