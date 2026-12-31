@@ -417,7 +417,7 @@ local function update()
 	local p = s.plotCF:PointToObjectSpace(point)
 	local half = State.landSize() / 2
 	s.valid = math.abs(p.X) <= half and math.abs(p.Z) <= half
-	local pen = if s.valid then FarmPens.at(s.pens, p.X, p.Z) else nil
+	local pen = if s.valid then FarmPens.at(s.pens, p.X, p.Z, loft ~= nil) else nil
 	local fenced = pen ~= nil
 	local indoors = pen ~= nil and pen.inside
 	local weak = false

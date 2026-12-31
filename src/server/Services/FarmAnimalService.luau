@@ -253,7 +253,7 @@ local function layoutOf(player: any, plot: any): Layout
 			local box = { x = rec.x, z = rec.z, yaw = rec.yaw, sx = item.size.X, sz = item.size.Z }
 			if rec.y < 5 then
 				table.insert(solids, box)
-			elseif here and BarnPen.contains(here.at, here.tier, rec.x, rec.z) then
+			elseif here and BarnPen.contains(here.at, here.tier, rec.x, rec.z, true) then
 				table.insert(loftSolids, box) -- on the loft floor
 			end
 		end
@@ -1053,12 +1053,12 @@ end
 -- Where the others around it stand or are going, on its own side of the barn's walls.
 local function othersEnds(a: Animal, others: { AnimalHerd.Other }, p: Vector2): { Vector2 }
 	local here = barnOf(a.plot)
-	local indoors = here ~= nil and BarnPen.covers(here.at, here.tier, p.X, p.Y)
+	local indoors = here ~= nil and BarnPen.covers(here.at, here.tier, p.X, p.Y, a.up)
 	local ends: { Vector2 } = {}
 	for _, o in others do
 		local w = o.from + o.dir * o.travel
 		local rel = a.plot.info.cframe:PointToObjectSpace(Vector3.new(w.X, 0, w.Y))
-		if (here ~= nil and BarnPen.covers(here.at, here.tier, rel.X, rel.Z)) == indoors then
+		if (here ~= nil and BarnPen.covers(here.at, here.tier, rel.X, rel.Z, a.up)) == indoors then
 			table.insert(ends, Vector2.new(rel.X, rel.Z))
 		end
 	end
@@ -1322,7 +1322,7 @@ local function usable(a: Animal, p: Vector2, pen: any, trough: any, share: numbe
 	local spine, need = bodyAt(a, share)
 	local function fitting(list: { Stand }, reach: number)
 		for _, stand in list do
-			local there = PlotService.penAt(a.player, stand.spot.X, stand.spot.Y)
+			local there = PlotService.penAt(a.player, stand.spot.X, stand.spot.Y, a.up)
 			if
 				there
 				and there.key == pen.key
@@ -1525,7 +1525,7 @@ local function seeNear(a: Animal, all: { [Need]: { any } })
 		local near = false
 		if a.alive and not a.away and AnimalInfo.isLow(a.rec[need.stat], a.info[need.max]) then
 			local p = positionOf(a)
-			local pen = PlotService.penAt(a.player, p.X, p.Y)
+			local pen = PlotService.penAt(a.player, p.X, p.Y, a.up)
 			if pen then
 				all[need] = all[need] or need.troughs(a)
 				for _, t in troughsFor(a, p, pen, need, all[need]) do
@@ -1726,7 +1726,7 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 		for _, a in farm do
 			if a.alive and not a.away then
 				local p = positionOf(a)
-				local pen = PlotService.penAt(player, p.X, p.Y)
+				local pen = PlotService.penAt(player, p.X, p.Y, a.up)
 				if pen then
 					-- About the same size will do; the biggest of them has to get there.
 					local kind = string.format("%s:%s:%s:%s:%d", pen.key, tostring(a.up), tostring(keptOn(a, p)), a.rec.variant, math.floor(a.rec.size * 3))
@@ -1893,7 +1893,7 @@ local function filled(player: any, uid: string, need: Need)
 			continue
 		end
 		local p = positionOf(a)
-		local pen = PlotService.penAt(player, p.X, p.Y)
+		local pen = PlotService.penAt(player, p.X, p.Y, a.up)
 		for _, t in if pen then troughsFor(a, p, pen, need) else {} do
 			if t.uid == uid then
 				a.next[need.stat] = 0
@@ -2062,7 +2062,7 @@ local function live(a: Animal)
 		end
 		local p = positionOf(a)
 		local here = barnOf(a.plot)
-		if a.up and not (here and BarnPen.contains(here.at, here.tier, p.X, p.Y)) then
+		if a.up and not (here and BarnPen.contains(here.at, here.tier, p.X, p.Y, true)) then
 			-- The barn went away under it: it is on the ground now.
 			a.up = false
 			a.model:SetAttribute(AnimalHerd.LOFT, false)
@@ -2072,7 +2072,7 @@ local function live(a: Animal)
 			runOff(a, p)
 			return
 		end
-		local pen = PlotService.penAt(a.player, p.X, p.Y)
+		local pen = PlotService.penAt(a.player, p.X, p.Y, a.up)
 		setPenned(a, pen ~= nil)
 		a.fled = a.fled and pen == nil
 		setWeak(a, pen ~= nil and not a.up and strengthAt(a.player, p) < a.tier)
@@ -2243,7 +2243,7 @@ local function spaceUsed(player: any, key: string, up: boolean?, but: any?): num
 		end
 		local p, _, loft = homeOf(a)
 		if up == nil or loft == up then
-			local pen = PlotService.penAt(player, p.X, p.Y)
+			local pen = PlotService.penAt(player, p.X, p.Y, loft)
 			if pen and pen.key == key then
 				used += a.info.space
 			end
@@ -2396,7 +2396,7 @@ function comeHome(a: Animal)
 	local plot, placed = a.plot, a.rec.placed
 	local home = homeOf(a)
 	local p, yaw = positionOf(a)
-	local pen, homePen = PlotService.penAt(a.player, p.X, p.Y), PlotService.penAt(a.player, home.X, home.Y)
+	local pen, homePen = PlotService.penAt(a.player, p.X, p.Y), PlotService.penAt(a.player, home.X, home.Y, placed.up == true)
 	local same = (pen and pen.key) == (homePen and homePen.key) and not (pen and pen.inside) and not placed.up
 		and (strengthAt(a.player, p) >= a.tier or strengthAt(a.player, home) < a.tier)
 	if not (same and refusalAt(a.player, plot, a.rec, p, yaw, false, nil) == nil) then
@@ -2432,10 +2432,10 @@ local function place(player: any, payload: any): any
 	end
 	local rel = plot.info.cframe:ToObjectSpace(cf)
 	local p, yaw = Vector2.new(rel.X, rel.Z), PlotService.yawOf(rel)
-	local pen = PlotService.penAt(player, p.X, p.Y)
 	-- Up on the loft? The spot it was put down on is near the loft floor.
 	local loft = loftY(plot)
 	local up = loft ~= nil and cf.Position.Y > loft - 2
+	local pen = PlotService.penAt(player, p.X, p.Y, up)
 	local refusal = refusalAt(player, plot, rec, p, yaw, up, pen)
 	if payload.check == true then
 		return { ok = true, noStateChange = true, problem = if refusal then refusal.short else nil }
@@ -2716,7 +2716,7 @@ local function catchUp(player: any, plot: any, home: { Animal })
 	local residents: { OfflineFarm.Resident } = {}
 	for _, a in home do
 		local p = positionOf(a)
-		local pen = PlotService.penAt(player, p.X, p.Y)
+		local pen = PlotService.penAt(player, p.X, p.Y, a.up)
 		local water: { OfflineFarm.Take }, food: { OfflineFarm.Take } = {}, {}
 		for _, trough in if pen then troughsFor(a, p, pen, WATER) else {} do
 			local rec = plot.records[trough.uid]
@@ -2906,7 +2906,7 @@ local function barnMoved(player: any)
 	end
 	for _, a in farm do
 		local p, yaw, up = homeOf(a)
-		if a.alive and BarnPen.contains(old.at, old.tier, p.X, p.Y) then
+		if a.alive and BarnPen.contains(old.at, old.tier, p.X, p.Y, up) then
 			local q = BarnPen.fromBuilding(new.at, new.tier, BarnPen.toBuilding(old.at, old.tier, p.X, p.Y))
 			local turned = yaw + new.at.yaw - old.at.yaw
 			if up and not BarnPen.upperContains(new.at, new.tier, q.X, q.Y) then

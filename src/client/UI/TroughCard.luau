@@ -30,7 +30,8 @@ export type Problem = { title: string, fix: string }
 export type Box = { low: Vector2, high: Vector2 }
 
 function TroughCard.problem(model: Instance): Problem?
-	if model:GetAttribute("TroughActive") ~= true then
+	-- Not there yet while the farm is still being set up: then nothing is known to be wrong.
+	if model:GetAttribute("TroughActive") == false then
 		return {
 			title = "Needs a fence around it",
 			fix = "Close a fence around it and your animals, or put it in the barn.",

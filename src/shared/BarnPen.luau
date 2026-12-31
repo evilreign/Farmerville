@@ -7,16 +7,17 @@
 -- end of the footprint and has 1-stud walls; from tier 9 the front door sits
 -- at the back of a porch.
 --
---   BarnPen.contains(barn, tier, x, z) -> is that point inside the building?
+--   BarnPen.contains(barn, tier, x, z, up?) -> is that point inside the building? up: on the loft,
+--                                      which goes over the porch
 --   BarnPen.area(tier)                 -> square studs of space for animals, both floors
 --   BarnPen.floorArea(tier)            -> square studs of space on one floor
 --   BarnPen.building(barn, tier)       -> outline of the whole building
 --   BarnPen.edges(barn, tier)          -> walls animals never cross, doorways included
---   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip or over the porch)?
+--   BarnPen.upperContains(barn, tier, x, z) -> on the loft floor (not the stair strip)?
 --   BarnPen.upperEdges(barn, tier, height?) -> walls round the loft floor; for an animal that is
 --                                      higher than the side walls, round where the roof is high enough
 --   BarnPen.roofRise(tier, x)          -> how far the roof is over the side walls, x studs from the middle
---   BarnPen.covers(barn, tier, x, z)   -> inside the building or in its walls (not on the porch)?
+--   BarnPen.covers(barn, tier, x, z, up?) -> inside the building or in its walls (not on the porch)?
 --   BarnPen.inWall(barn, tier, spot, y) -> does that rectangle on the ground run into one of its walls?
 --                                      (BarnWalls says what may stand where)
 --   BarnPen.outline(barn, tier)        -> the outside of its walls, in pieces, every doorway one of them
@@ -87,22 +88,22 @@ local function porch(tier: Tier): (number, number)
 end
 
 -- Is a point (measured from the middle) inside the building, `inset` studs from
--- the outside of its walls?
-local function within(tier: Tier, p: Vector2, inset: number): boolean
+-- the outside of its walls? The loft goes over the porch, so with `up` that counts too.
+local function within(tier: Tier, p: Vector2, inset: number, up: boolean?): boolean
 	if math.abs(p.X) > tier.width / 2 - inset or math.abs(p.Y) > tier.depth / 2 - inset then
 		return false
 	end
 	local halfWidth, depth = porch(tier)
-	return depth == 0 or not (math.abs(p.X) <= halfWidth + inset and p.Y < -tier.depth / 2 + depth + inset)
+	return up == true or depth == 0 or not (math.abs(p.X) <= halfWidth + inset and p.Y < -tier.depth / 2 + depth + inset)
 end
 BarnPen.within = within
 
-function BarnPen.contains(barn: Barn, tier: Tier, x: number, z: number): boolean
-	return within(tier, BarnPen.toBuilding(barn, tier, x, z), WALL)
+function BarnPen.contains(barn: Barn, tier: Tier, x: number, z: number, up: boolean?): boolean
+	return within(tier, BarnPen.toBuilding(barn, tier, x, z), WALL, up)
 end
 
-function BarnPen.covers(barn: Barn, tier: Tier, x: number, z: number): boolean
-	return within(tier, BarnPen.toBuilding(barn, tier, x, z), 0)
+function BarnPen.covers(barn: Barn, tier: Tier, x: number, z: number, up: boolean?): boolean
+	return within(tier, BarnPen.toBuilding(barn, tier, x, z), 0, up)
 end
 
 local TOUCH = 0.05 -- something standing right against a wall isn't in it
@@ -328,9 +329,7 @@ end
 
 -- The loft floor animals can stand on: the whole upper deck except the strip
 -- along the left wall with the stair opening (Models/Barn.luau builds the
--- stair 4.6 studs wide up to tier 5 and 5.6 after). The part over the porch is
--- left out by upperContains and upperEdges: the porch is outside the barn, so
--- an animal above it would count as out of its pen.
+-- stair 4.6 studs wide up to tier 5 and 5.6 after). It goes over the porch.
 function BarnPen.roofRise(tier: Tier, x: number): number
 	-- The profile in Models/Barn.luau.
 	local W = tier.width
@@ -379,14 +378,12 @@ end
 
 function BarnPen.upperContains(barn: Barn, tier: Tier, x: number, z: number): boolean
 	local r = BarnPen.upperRect(barn, tier)
-	return PenWalk.inRectangle(Vector2.new(x, z), r.x, r.z, r.yaw, r.sx, r.sz) and BarnPen.contains(barn, tier, x, z)
+	return PenWalk.inRectangle(Vector2.new(x, z), r.x, r.z, r.yaw, r.sx, r.sz) and BarnPen.contains(barn, tier, x, z, true)
 end
 
 function BarnPen.upperEdges(barn: Barn, tier: Tier, height: number?): { PenWalk.Wall }
 	local r = BarnPen.upperRect(barn, tier, height)
-	local walls = PenWalk.rectangle(r.x, r.z, r.yaw, r.sx, r.sz)
-	addPorch(walls, barn, tier)
-	return walls
+	return PenWalk.rectangle(r.x, r.z, r.yaw, r.sx, r.sz)
 end
 
 return BarnPen

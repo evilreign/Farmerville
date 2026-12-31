@@ -1966,10 +1966,10 @@ end
 
 -- The pen around a plot-local point on the player's plot: the barn and the pens
 -- joined to it (key BarnPen.KEY), or another closed fence (see FarmPens.at). Nil
--- when the point is in neither.
-function PlotService.penAt(player: any, x: number, z: number): any
+-- when the point is in neither. up: the point is on the barn's loft, which goes over its porch.
+function PlotService.penAt(player: any, x: number, z: number, up: boolean?): any
 	local pens = PlotService.pensOf(player)
-	return if pens then FarmPens.at(pens, x, z) else nil
+	return if pens then FarmPens.at(pens, x, z, up) else nil
 end
 
 -- Enclosure info for any fence section in any plot, the plot's player, and the
