@@ -1780,6 +1780,11 @@ do
 		check(name .. ": nothing new, no number", not new.Visible)
 		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
 		NewItems.Changed:Fire()
+		local bag = find(playerGui.FV_Hud, "Inventory")
+		local plain = bag.BackgroundColor3
+		Hud.setBuildActive(true)
+		check(name .. ": building leaves the Inventory button its color", bag.BackgroundColor3 == plain and not find(playerGui.FV_Hud, "ActiveHalo").Visible)
+		Hud.setBuildActive(false)
 		look(name, screen, { "FV_Hud", "FV_HudTop" })
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
 		State.current.newItems = {}

@@ -2,7 +2,7 @@
 -- Market / My Farm / Animal Index), Rebirth, Shop, Trade and Emotes on the right side, News and Settings at the very top, a "Flying" indicator and Studio dev tools. All of it is
 -- drawn as matching wooden signs (Theme.woodSign, the "wood" buttons). There is
 -- no Build button: picking an item in the Inventory enters build mode (B still
--- toggles it from the keyboard), and the Inventory button lights up while building.
+-- toggles it from the keyboard).
 -- The Market button teleports straight to the farmers market.
 --   Hud.init({ onInventory, onRebirth, onMarket, onHome, onIndex, onShop, onTrade, onNews, onEmotes, onSettings, onDevCoins })
 --   Hud.start({ isFree, isBusy, window, closeWindow })   once: what is in the way of a minigame goes away in it, and a gamepad can use the buttons
@@ -553,12 +553,8 @@ function Hud.init(handlers: { [string]: any })
 	refresh()
 end
 
--- Build mode is entered from the Inventory, so the Inventory button shows it.
+-- In build mode. The Inventory button keeps its color: the board at the bottom shows it already.
 function Hud.setBuildActive(on: boolean)
-	local b = dock.Inventory
-	if b then
-		b.setActive(on)
-	end
 	-- On a touch screen the turn and place buttons need that side.
 	if rightButtons then
 		rightButtons.Visible = not (on and isTouch())
