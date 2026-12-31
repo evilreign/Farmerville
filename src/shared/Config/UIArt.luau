@@ -85,10 +85,7 @@ local UIArt = {
 		Flame = { id = "115703136636659", size = ICON }, -- beside the count of a hot streak
 	} :: { [string]: Picture },
 	-- What is coming on the chicken run (client Training/RaceDanger.luau, assets/UI/Danger)
-	Danger = {
-		Bull = { id = "", size = ICON },
-		Tornado = { id = "", size = ICON },
-		Boards = { id = "", size = ICON },
+	", size = ICON },
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
