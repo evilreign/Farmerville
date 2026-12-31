@@ -193,7 +193,7 @@ ANIMALS = {
         "drink": [T("eleven/duck_drink_bsk87l", 0.01, 1.94, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_L2du8a", 0.05, 1.85, low=200, clean=8, tail=0.4, air=2), T("eleven/duck_drink_Vd9RdF", 0.03, 1.30, low=200, clean=8, tail=0.5, air=2)],
     },
     "Chicken": {
-        "idle": [T("hen_calls", 0.07, 1.47), T("hen_calls", 4.40, 5.80), T("eleven/chicken_idle_yk0X6Q", 0.25, 2.63, low=150, clean=8, tail=0.15, air=2), T("eleven/chicken_idle_VrhSXc", 0.07, 2.32, low=150, clean=8, tail=0.15, air=2), T("eleven/chicken_idle_Fy4Mrk", 0.35, 2.83, low=150, clean=8, tail=0.15, air=2)],
+        "idle": [T("hen_calls", 0.07, 1.47), T("hen_calls", 4.40, 5.80), T("eleven/chicken_idle_VrhSXc", 0.07, 2.32, low=150, clean=8, tail=0.15, air=2)],
         "run": [quiet(T("eleven/chicken_run_DjA6Jv", 0.09, 1.56, low=200, clean=8, tail=0.12, air=2), 2)],
         "chase": [T("hen_alarm", 0.28, 0.88, 1.05), T("hen_squawk", 7.78, 8.71, 1.05, tail=0.45), T("eleven/chicken_chase_jBVIC5", 0.09, 2.86, low=150, clean=8, tail=0.15, air=2), T("eleven/chicken_chase_ack2Dr", 0.15, 2.44, low=150, clean=8, tail=0.15, air=2)],
         "struggle": [raw(T("hen_alarm", 7.27, 8.05, 1.12)), raw(T("hen_alarm", 9.24, 9.97, 1.15)), T("hen_squawk", 2.80, 3.45, 1.15, tail=0.4), T("hen_alarm", 17.57, 18.33, 1.15)],
@@ -237,7 +237,7 @@ ANIMALS = {
         "idle": [T("pig2", 0.05, 0.77, low=90), T("pig3", 0.05, 0.31, low=90, tail=0.1), T("pig_eating2", 22.65, 23.60, low=90), T("pig_eating2", 13.73, 14.93, low=90)],
         "run": [quiet(T("eleven/pig_run_MhbuTG", 0.00, 1.40, low=120, clean=8, tail=0.12, air=2), 4), raw(quiet(T("eleven/pig_run_ptaSwE", 0.19, 1.58, low=120, clean=8, tail=0.12, air=2), 4))],
         "chase": [T("boar", 6.07, 7.39, low=90), raw(T("pig_scream", 0.03, 1.83)), T("boar", 7.49, 8.35, 1.08, low=90)],
-        "struggle": [T("boar", 10.69, 12.23, low=90), T("boar", 4.69, 6.03, 1.05, low=90), T("boar", 0.05, 1.67, low=90)],
+        "struggle": [T("boar", 10.69, 12.23, low=90)],
         "eat": [quiet(T("piglet_eating", 6.55, 7.67, low=90, tail=0.5), 0), raw(T("eleven/pig_eat_VdXloO", 0.11, 2.43, low=120, clean=8, tail=0.15, air=2))],
         "drink": [T("eleven/pig_drink_GTbCkQ", 0.11, 2.48, low=80, clean=8, tail=0.15, air=2), T("eleven/pig_drink_p9dMKw", 0.21, 2.71, low=80, clean=8, tail=0.15, air=2)],
     },
