@@ -1,4 +1,64 @@
 {
+    "Bull_Move_Buck": {
+        "id": "125210118681099",
+        "print": "120b2c92c2cf70d7"
+    },
+    "Bull_Move_Kick": {
+        "id": "72244962053041",
+        "print": "3f90a3622cf1780a"
+    },
+    "Bull_Move_Shake": {
+        "id": "109037347836547",
+        "print": "bc3d0ca7574f7812"
+    },
+    "Bull_Move_Shake_M": {
+        "id": "106002654958170",
+        "print": "812b15d341049b0a"
+    },
+    "Bull_Move_Spin": {
+        "id": "93002934364038",
+        "print": "a2439b6b3bab537a"
+    },
+    "Bull_Move_Spin_M": {
+        "id": "108478267700137",
+        "print": "667a5e382dd95639"
+    },
+    "Bull_Move_Stampede": {
+        "id": "122935602087667",
+        "print": "1269242b07a39670"
+    },
+    "Bull_Move_Stampede_M": {
+        "id": "135956808025130",
+        "print": "bbfda6ff3aa3f5e5"
+    },
+    "Bull_Move_Stop": {
+        "id": "92491093202409",
+        "print": "27378ebb46db198e"
+    },
+    "Bull_Move_Stop_M": {
+        "id": "119791015280288",
+        "print": "e6946b93309d3aee"
+    },
+    "Bull_Move_Sway": {
+        "id": "79617317931751",
+        "print": "a2192ad5785271e1"
+    },
+    "Bull_Move_Sway_M": {
+        "id": "121716711127896",
+        "print": "783ffd27e46afd8e"
+    },
+    "Bull_Move_Twister": {
+        "id": "115764953751768",
+        "print": "6de668501f7e113b"
+    },
+    "Bull_Move_Twister_M": {
+        "id": "92286821956099",
+        "print": "251842e548dedfd1"
+    },
+    "Bull_Warn": {
+        "id": "107177379304800",
+        "print": "45795a49b8538d7f"
+    },
     "Chicken": {
         "id": "140088354793832",
         "print": "2c7c756f3a89e9ef"
@@ -30,6 +90,62 @@
     "Rabbit": {
         "id": "88555445444271",
         "print": "a29fafdac63a461c"
+    },
+    "Ride_Move_Buck": {
+        "id": "137790066951931",
+        "print": "b5fc16cb0cf5c348"
+    },
+    "Ride_Move_Kick": {
+        "id": "84639920809727",
+        "print": "5ff93bcc52bb9297"
+    },
+    "Ride_Move_Shake": {
+        "id": "98651125433650",
+        "print": "19b3cbf5552a2ce6"
+    },
+    "Ride_Move_Shake_M": {
+        "id": "88321902682160",
+        "print": "484e5e287e7d081b"
+    },
+    "Ride_Move_Spin": {
+        "id": "112249058743552",
+        "print": "4fffb441ea3f27a8"
+    },
+    "Ride_Move_Spin_M": {
+        "id": "74735057692128",
+        "print": "55642f8601b6db75"
+    },
+    "Ride_Move_Stampede": {
+        "id": "79472066107629",
+        "print": "1fcff8022c847f56"
+    },
+    "Ride_Move_Stampede_M": {
+        "id": "98690883441677",
+        "print": "8cbdc1c7ad4447bc"
+    },
+    "Ride_Move_Stop": {
+        "id": "95070609645344",
+        "print": "77b74630c6858cf9"
+    },
+    "Ride_Move_Stop_M": {
+        "id": "115366765465208",
+        "print": "d89f534602089fbd"
+    },
+    "Ride_Move_Sway": {
+        "id": "82238509377161",
+        "print": "4a7c89a4c319b75e"
+    },
+    "Ride_Move_Sway_M": {
+        "id": "138872703399087",
+        "print": "2be9e028d4236f97"
+    },
+    "Ride_Move_Twister": {
+        "id": "119837947810197",
+        "print": "59df48c48198f9b0"
+    },
+    "Ride_Move_Twister_M": {
+        "id": "138133926790149",
+        "print": "ef4be5ca322228be"
     },
     "Sheep": {
         "id": "104927924643676",
