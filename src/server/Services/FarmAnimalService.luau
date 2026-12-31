@@ -76,6 +76,7 @@ local AnimalHerd = require(Shared.AnimalHerd)
 local BarnGate = require(Shared.BarnGate)
 local BarnPen = require(Shared.BarnPen)
 local FarmPens = require(Shared.FarmPens)
+local NewItems = require(Shared.NewItems)
 local PathGround = require(Shared.PathGround)
 local PenGroup = require(Shared.PenGroup)
 local Catalog = require(Shared.Config.Catalog)
@@ -2639,6 +2640,7 @@ local function collect(player: any, payload: any): any
 	if not key or not GoodsService.add(player, key, 1) then
 		return Net.fail(rec.name .. " has nothing to give.")
 	end
+	NewItems.mark(PlayerData.get(player), "good/" .. key)
 	rec.grow = 0
 	a.model:SetAttribute("Grow", 0)
 	-- With a class or a finish, the client shows its prize wheel, which stops on `key`.

@@ -30,6 +30,7 @@ local DockLayout = require(script.Parent.DockLayout)
 local HintArrow = require(script.Parent.HintArrow)
 local LevelBars = require(script.Parent.LevelBars)
 local Notifications = require(script.Parent.Notifications)
+local NewItems = require(script.Parent.Parent.NewItems)
 local PadAim = require(script.Parent.Parent.Build.PadAim)
 local Context = require(script.Parent.Parent.Context)
 local State = require(script.Parent.Parent.State)
@@ -363,7 +364,14 @@ function Hud.init(handlers: { [string]: any })
 			end
 		end
 	end
-	hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
+	local bag = hudButton(stack, "Inventory", "🎒", "Inventory", "I", 1, call("onInventory"))
+	-- How many things in it are new. The key is in the other corner.
+	local setNew = C.countBadge(bag.button, { Position = UDim2.fromOffset(4, 4), textSize = 18 })
+	local function showNew()
+		setNew(NewItems.count())
+	end
+	NewItems.Changed:Connect(showNew)
+	showNew()
 	hudButton(stack, "Market", "🧺", "Market", "K", 2, call("onMarket"))
 	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 3, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 4, call("onIndex"))

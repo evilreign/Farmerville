@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Catalog = require(Shared.Config.Catalog)
 local CrateTool = require(Shared.Models.CrateTool)
+local NewItems = require(Shared.NewItems)
 
 local CrateSpot = require(script.Parent.CrateSpot)
 local Net = require(script.Parent.Net)
@@ -107,6 +108,7 @@ end
 function CrateService.give(player: any, crateId: string)
 	local data = PlayerData.get(player)
 	data.crates[crateId] = (data.crates[crateId] or 0) + 1
+	NewItems.mark(data, "crate/" .. crateId)
 	PlayerData.markDirty(player)
 	hold(player, crateId)
 end
@@ -149,6 +151,7 @@ local function open(player: any, payload: any): any
 	local left = data.crates[crate.id] - 1
 	data.crates[crate.id] = if left > 0 then left else nil
 	data.inventory[item.id] = (data.inventory[item.id] or 0) + 1
+	NewItems.mark(data, "item/" .. item.id)
 
 	PlayerData.markDirty(player)
 	table.insert(standing, { at = at.Position, gone = os.clock() + CrateService.STANDS })

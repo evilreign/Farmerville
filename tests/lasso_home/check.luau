@@ -87,7 +87,9 @@ local modules: any = {
 	end, pushState = function() end, fail = function(e)
 		return { ok = false, error = e }
 	end },
-	PlayerData = { onClosing = function(f)
+	PlayerData = { get = function()
+		return {}
+	end, onClosing = function(f)
 		table.insert(closing, f)
 	end },
 	World1Service = { LeftZone = { Event = leftZone } },
