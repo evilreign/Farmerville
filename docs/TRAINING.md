@@ -83,8 +83,8 @@ heels, which everyone sees who isn't racing (`RaceHeat` on the racer). Both game
 Changing lane at most 9 steps (0.3 seconds) before something would have hit you is a close call: "CLOSE CALL!", a little burst of speed and
 one more on the streak (`CLOSE_TICKS`). A last-moment jump stays a perfect jump.
 
-A race pays 77% of its XP without the extra (`PAYS`), so that a good player gets the same as before there were streaks: 96% of it with 7 rows in
-10 right, 99 to 101% with 9 in 10, and 108% for a flawless race (`MAX_SHARE`, which the sign-up card shows). The numbers are `EXTRA`,
+A race pays 78% of its XP without the extra (`PAYS`), so that a good player gets the same as before there were streaks: 96% of it with 7 rows in
+10 right, 99 to 101% with 9 in 10, and 109% for a flawless race (`MAX_SHARE`, which the sign-up card shows). The numbers are `EXTRA`,
 `MOST`, `HOT` and `PAYS` in `RoosterRace.luau`. The stars don't count the extra. Checks: `lune run tests/race_boosts/check.luau` and
 `lune run tests/bull_ride/balance.luau`.
 
@@ -98,10 +98,13 @@ neither can be jumped.
   leap over the fence on both sides. They are the game's own `Cow_Bull` with its running clip, which slows down in the air.
 - **Tornado**: sweeps two lanes and never comes into the third. Once the racer is past, it swerves out over the fence and tears along
   beside them for 100 studs before it lifts off (`RaceSurprises.ride`, only for show). Whoever it hits spins round three times.
-- **Breaking boards**: on one bridge a race, boards snap right behind the runner. They are only for show and trip nobody.
+- **Breaking bridge**: on one bridge a race, boards snap behind the runner, and then a hole opens ahead, in the lane they are in or
+  heading for (`hole` in `RoosterRace.luau`; `HOLE`, `HOLE_SEEN`, `FALL_TICKS`). It takes the place of the row on top of that bridge,
+  never of the one that swings. Only leaving the lane helps, not jumping. Whoever falls in is under for 1.3 seconds, comes out at the
+  far end at a quarter of their speed, and has lost the streak. That costs about two seconds in all.
 
-A yellow sign stands 46 studs before a stampede or a tornado, and it is called out 2.4 seconds ahead, with a farm bell, and a moo for the bulls. The
-boards are called out as you come up to the bridge. Others on the oval see the bulls (one row) and the tornado, but not the boards.
+A yellow sign stands 46 studs before a stampede or a tornado. 2.4 seconds before any of the three there is a farm bell, a moo for the
+bulls, and the floating sign (see "Words"). Others on the oval see the bulls (one row) and the tornado, but not the bridge.
 Phones get one row of bulls instead of two. `src/client/Training/RaceSurprises.luau` draws them all, and
 `lune run tests/race_surprises/check.luau` checks them, also that the bulls clear the tallest fence.
 
@@ -109,7 +112,11 @@ Phones get one row of bulls instead of two. `src/client/Training/RaceSurprises.l
 
 Few and small, so that the way ahead stays clear. What a runner bumps into says so in small words over itself (`TrainingUI.above`), and
 "Perfect!" and "Close call!" are over the runner. Corn has only its sound and its sparkle. In the middle of the screen are the countdown,
-who won, and what is coming.
+who won.
+
+What is coming has no words either: a road sign with a picture floats over it (`RaceDanger.luau`), with an arrow. The one for the bulls is
+on the side they come from and points the way they run. The one for the tornado goes along with it, and the one for the bridge is over
+the lane that gives way. The pictures are `Danger` in `UIArt.luau` (`assets/UI/Danger`, made by `ui_kit.py`); until they are uploaded it is a plain "!".
 
 ### Sounds
 

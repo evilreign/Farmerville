@@ -33,7 +33,7 @@ local function race(p)
     if seen~=k then seen=k ok=math.random()<p jumpAt=math.random(1,7) end
     if ok then
      local jump,target=false,sim.lane
-     if first.kind=="roller" then local best=-1 local l=Race.laneOf(first,sim.tier,sim.tick+eta) for lane=1,3 do local d=math.abs(lane-l)-0.1*math.abs(lane-sim.lanePos) if d>best then best=d target=lane end end
+     if first.kind=="roller" or first.kind=="bull" or first.kind=="tornado" then local best=-1 for lane=1,3 do local l=Race.laneOf(first,sim.tier,sim.tick+eta,lane) local d=math.abs(lane-l)-0.1*math.abs(lane-sim.lanePos) if d>best then best=d target=lane end end
      else local by={} for _,o in r.list do by[o.lane]=o.kind end
       if by[1]=="hurdle" and by[2]=="hurdle" and by[3]=="hurdle" then jump=true
       else local pick for lane=1,3 do if by[lane]=="corn" then pick=lane end end

@@ -278,7 +278,7 @@ local function newRacer(tier: number, careless: number, seed: number)
 		end
 		if self.decided[o] or not kind or kind == "corn" or kind == "roller" or kind == "bull" or kind == "tornado" then
 			return nil
-		elseif kind == "bale" then
+		elseif kind == "bale" or kind == "hole" then
 			if away < 0.8 then
 				self.wait = 4
 				local free = if now.lane == 1 then 2 elseif now.lane == 3 then 2 else (if row[1] ~= "bale" then 1 else 3)
@@ -299,7 +299,7 @@ local function newRacer(tier: number, careless: number, seed: number)
 			for _, event in self.sim.events do
 				if event.kind == "corn" then
 					self.corn += 1
-				elseif event.obstacle and event.kind ~= "clear" and event.kind ~= "perfect" and event.kind ~= "close" then
+				elseif event.obstacle and event.kind ~= "clear" and event.kind ~= "perfect" and event.kind ~= "close" and event.kind ~= "crack" and event.kind ~= "hole" and event.kind ~= "out" then
 					self.hits += 1
 				end
 			end

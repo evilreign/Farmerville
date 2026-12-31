@@ -479,4 +479,67 @@ function RaceSurprises.boards(parent: Instance?, lying: (s: number) -> CFrame, f
 	}
 end
 
+-- The hole that opens ahead of the runner in one lane, with water at the bottom of it.
+-- `lying`: as for boards(), but in the lane, and for something `long` studs long. It is
+-- RoosterRace.HOLE long, from `from` on.
+local WIDE = 4.7
+local ROWS = 3 -- of boards that fly up
+local WET = Color3.fromRGB(52, 118, 150)
+function RaceSurprises.hole(parent: Instance?, lying: (s: number, long: number) -> CFrame, from: number, clock: number): { update: (clock: number) -> (), clear: () -> () }
+	local all: { Instance } = {}
+	local halves: { { model: Model, at: CFrame, side: number, x: number } } = {}
+	local long = RoosterRace.HOLE / ROWS
+	local small = WIDE / 14.6 -- the boards are as wide as the whole bridge
+	local template_ = Assets.get("World1", "W1_Race_Surprise_Hole")
+	if template_ then
+		table.insert(all, still(Assets.spawn(template_, lying(from + RoosterRace.HOLE / 2, RoosterRace.HOLE), nil, parent)))
+	end
+	for i = 1, ROWS do
+		local at = lying(from + (i - 0.5) * long, long)
+		-- Without the model, only two sheets.
+		for _, sheet in if template_ then {} else { { "Hole", 0, 0.05, Color3.fromRGB(38, 26, 22) }, { "Water", 0.7, 0.07, WET } } :: { any } do
+			local inset = sheet[2]
+			-- The water stops short of both ends, but runs on from one length to the next.
+			local first, last = if i == 1 then inset else 0, if i == ROWS then inset else 0
+			local part = Build.part({ Name = sheet[1], Size = Vector3.new(WIDE - inset * 1.4, 0.06, long - first - last), CFrame = at * CFrame.new(0, sheet[3], (last - first) / 2), Color = sheet[4], Material = Enum.Material.SmoothPlastic, Parent = parent })
+			part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+			table.insert(all, part)
+		end
+		for k, half in HALVES do
+			local template = Assets.get("World1", "W1_Race_Surprise_" .. half.piece)
+			if template then
+				local model = still(Assets.spawn(template, at, nil, parent))
+				model:ScaleTo(model:GetScale() * small)
+				model.WorldPivot = at
+				table.insert(halves, { model = model, at = at, side = if k == 1 then -1 else 1, x = half.x * small })
+				table.insert(all, model)
+			end
+		end
+	end
+	local gone = false
+	return {
+		update = function(now)
+			local t = (now - clock) / FLY
+			if gone then
+				return
+			elseif t >= 1 then
+				gone = true
+				for _, half in halves do
+					half.model:Destroy()
+				end
+				return
+			end
+			-- Up and out to the sides, clear of the hole.
+			for i, half in halves do
+				half.model:PivotTo(half.at * CFrame.new(half.x + half.side * 5 * t, 12 * t - 16 * t * t, 0) * CFrame.Angles(t * (4 + i), 0, -half.side * 4 * t))
+			end
+		end,
+		clear = function()
+			for _, it in all do
+				it:Destroy()
+			end
+		end,
+	}
+end
+
 return RaceSurprises

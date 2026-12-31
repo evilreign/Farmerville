@@ -1089,6 +1089,56 @@ def moon():
                 v.co += v.co.normalized() * push
 
 
+# ---------------------------------------------------------------- danger ahead on the chicken run
+def danger():
+    """A road sign: a yellow triangle with a dark rim. What is coming goes on top, dark, from z = 26."""
+    big, small = [soften([(0, 122 - d), (126 - d * 0.9, -98 + d * 0.55), (-126 + d * 0.9, -98 + d * 0.55)], 34) for d in (0, 24)]
+    slab(big, material("danger_rim", "2B1A12", 0.4, coat=0.3), -14, 32, 9)
+    slab(small, material("danger", "FFC21F", 0.35, coat=0.4), 10, 20, 7)
+
+
+def ink():
+    return material("danger_ink", "2B1A12", 0.45)
+
+
+def danger_bull():
+    """A bull's head from the front."""
+    danger()
+    for k in (1, -1):
+        horn = [(16, 10), (34, 10), (43, 20), (40, 42), (54, 24), (51, 0), (36, -11), (18, -11)]
+        slab(soften([(k * x, y - 4) for x, y in horn], 7), ink(), 28, 16, 3)
+        slab(soften([(k * x, y - 12) for x, y in [(24, -4), (54, -10), (48, -24), (24, -20)]], 7), ink(), 28, 14, 3)
+    slab(soften([(-28, 16), (28, 16), (30, -18), (19, -52), (24, -74), (-24, -74), (-19, -52), (-30, -18)], 14), ink(), 28, 18, 4)
+    yellow = material("danger", "FFC21F", 0.35, coat=0.4)
+    for k in (1, -1):
+        slab(soften([(k * 8, -14), (k * 21, -6), (k * 19, -18)], 3), yellow, 42, 8, 1.2)
+        slab(circle(k * 10, -62, 5), yellow, 42, 8, 1.2)
+
+
+def danger_tornado():
+    """A twister: bands that get narrower and sway."""
+    danger()
+    for x, y, w, h in ((3, 18, 62, 15), (-3, -2, 84, 16), (5, -22, 66, 15), (-5, -41, 46, 14), (4, -59, 28, 13), (-2, -76, 14, 12)):
+        slab([(px, py + 0.09 * (px - x)) for px, py in rounded(x, y, w, h, h / 2 - 0.5)], ink(), 28, 16, 4)
+
+
+def danger_boards():
+    """Boards with a hole broken through the middle."""
+    danger()
+    for y, left, right in ((4, (-44, -13), (14, 44)), (-28, (-64, -22), (6, 64)), (-60, (-84, -12), (22, 84))):
+        h = 12
+        slab([(left[0], y + h), (left[1] - 8, y + h), (left[1] + 5, y + 4), (left[1] - 6, y - 2), (left[1] + 3, y - h), (left[0] - 9, y - h)], ink(), 28, 16, 2.5)
+        slab([(right[0] + 7, y + h), (right[1], y + h), (right[1] + 9, y - h), (right[0] - 4, y - h), (right[0] + 6, y - 3), (right[0] - 5, y + 4)], ink(), 28, 16, 2.5)
+    slab(soften([(-9, 78), (9, 78), (9, 50), (22, 50), (0, 24), (-22, 50), (-9, 50)], 3), ink(), 28, 16, 3)
+
+
+def danger_arrow():
+    """Points down at where the danger is; the game turns it."""
+    pts = way_arrow(-90, 88)
+    slab(list(Polygon(pts).buffer(16, 8).exterior.coords)[:-1], material("danger_rim", "2B1A12", 0.4, coat=0.3), -10, 24, 7)
+    slab(pts, red(), 10, 26, 9)
+
+
 PIECES = {
     # name: (width, height, build, how many times larger the picture is; 1 if left out)
     "Planks": (1024, 512, planks),
@@ -1117,6 +1167,12 @@ PIECES = {
     **{"Ride/Disc" + way: (256, 256, lambda turn=turn: ride_disc(turn)) for way, turn in WAYS.items()},
     **{"Ride/Loop" + way: (256, 256, lambda turn=turn: ride_loop(turn)) for way, turn in WAYS.items()},
     "Ride/Flame": (256, 256, flame),
+
+    # What is coming on the chicken run (src/client/Training/RaceDanger.luau)
+    "Danger/Bull": (256, 256, danger_bull),
+    "Danger/Tornado": (256, 256, danger_tornado),
+    "Danger/Boards": (256, 256, danger_boards),
+    "Danger/Arrow": (256, 256, danger_arrow),
 
     # The sky and the morning bonus
     "Sky/Sun": (256, 256, sun, 2),
