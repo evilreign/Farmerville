@@ -27,6 +27,7 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
 - No order is worth far less than the others. When its items sell for less than 30% of what the orders of the board do on average
   (`LEAST_SHARE`), it asks for one more item that makes up for it, and pays for that too: one the player has if that is enough,
   otherwise one their animals give, otherwise any they have unlocked. An order for three swaps its cheapest item instead, but never an advertised one.
+  A ready order only gets items the player has left, so with only cheap ones in the bag it can pay less.
   From Zone 2 on, 1 or 2 of the orders for one item become orders for two that way. The best order of a board
   usually pays 3 to 10 times the worst. What a farm full of the newest animals earns from a board stays the same within a few percent.
 - An order pays 2 to 3 times what its items sell for, so it always beats selling.
@@ -34,19 +35,27 @@ room, not for earning: keeping the animal gives a whole item every few minutes.
   the highest multiplier is marked **Best deal!** On a tie it is the one that pays more coins.
 - New orders come every 5 minutes, at the same moment for everyone. Each player has their
   own list. It is saved, so leaving and rejoining doesn't give a new one.
-- Each board is partly made for the player (`Orders.MIX`):
+- Every new board has at least 3 orders the player can fill right away, all of them together, with what is in their bag
+  at that moment. How many there are is by chance (`Orders.READY`):
+
+  | Ready orders | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|
+  | Chance | 12% | 28% | 28% | 20% | 7% | 3% | 1.5% | 0.5% |
+
+  - With fewer than 3 items in the bag that can be asked for, it is one order for each. Orders for a single item their own animals give make up the 3.
+  - One kind of item can fill at most 4 orders (`SAME_MAX`), so a bag with only that has 3 or 4 ready.
+  - With 3 or more of everything they can be asked for, which mostly happens with only Zone 1 unlocked, all 10 are ready.
+  - A player with nothing in their bag and no animals has none.
+- The other orders ask for at least one item more than the player has (`Orders.MIX`). There are 7 of these at most, and
+  which ones are left out on a board with more ready orders is by chance:
 
   | Orders | Made from |
   |---|---|
-  | 3 | Items in their bag at that moment, never more than they have (only an item that makes up for a cheap one can be something else) |
   | 2 | Items their own animals give |
   | 2 | Items they don't have, from their newest zone or from animals of the same rarity as theirs (the one that sets feed and fence) |
   | 3 | Anything from the zones they have unlocked |
 
-  When there is nothing for one line, the next one makes that order.
-- Each order of the last two lines has a 20% chance to lean towards the bag as well (`LEAN_CHANCE`), from Zone 2 on: it takes items the
-  player has where it can, and never more than they have. With a well-filled bag 5 or 6 of the 10 orders can be filled at once.
-  Holding a lot of one item doesn't make more orders ask for it than `SAME_MAX`.
+  When there is nothing for one line, the next one makes that order. Checks: `lune run tests/order_ready/check.luau`
 - Newer items come up more. The items of the furthest zone with a ticket weigh 1 together, those of the zone before 0.3, then 0.09, and
   no zone less than 0.05 (`OLDER_WEIGHT`, `OLDEST_WEIGHT`), so every zone keeps coming up. An order with only new items so
   far takes an old one next more easily, and the other way around (`MIXED_WEIGHT`).
