@@ -14,8 +14,8 @@
 --   Hud.button(id)       one button of the dock ("Home", "Market"...)
 --   Hud.setHint(id?)   a pulsing gold rim round one button of the dock and an arrow beside it ("Home", "Market"...), or none (the tutorial)
 -- Everything sits in a ScreenGui that respects the Roblox top bar
--- (CoreUISafeInsets). The dock is one column. On a touch screen DockLayout keeps it
--- that way; a short window on a computer wraps it into a second column. A new button
+-- (CoreUISafeInsets). The dock is one column on every screen: DockLayout makes
+-- the buttons smaller where there is less room. A new button
 -- is one hudButton line in init.
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -367,21 +367,10 @@ function Hud.init(handlers: { [string]: any })
 		Name = "Buttons",
 		Parent = root,
 	})
-	local top = 12 + 56 + 8 + LevelBars.HEIGHT + 14
-	stack.Position = UDim2.fromOffset(16, top)
 	local stackScale = Instance.new("UIScale")
-	stackScale.Scale = DockLayout.COMPUTER_SCALE
 	stackScale.Parent = stack
-	-- Down to the bottom of the screen; the scale also works on the stack's own size.
-	stack.Size = UDim2.new(0, size * 2 + 14, 1 / stackScale.Scale, -(top + 8) / stackScale.Scale)
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(size, size)
-	grid.CellPadding = UDim2.fromOffset(14, DockLayout.GAP)
-	grid.FillDirection = Enum.FillDirection.Vertical
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	grid.VerticalAlignment = Enum.VerticalAlignment.Top
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = stack
+	-- A list, which never starts a second column.
+	Theme.list(stack, Enum.FillDirection.Vertical, DockLayout.GAP)
 
 	local function call(name: string)
 		return function()
@@ -403,27 +392,27 @@ function Hud.init(handlers: { [string]: any })
 	hudButton(stack, "Home", if UIArt.Icons.Farm.id ~= "" then UIArt.Icons.Farm else "🏡", "My Farm", "H", 3, call("onHome"))
 	hudButton(stack, "Index", "📖", "Animal Index", "J", 4, call("onIndex"))
 
-	if touch then
-		local count = 0
-		for _ in dock do
-			count += 1
+	local count = 0
+	for _, entry in dock do
+		count += 1;
+		(entry.button.Parent :: Frame).Size = UDim2.fromOffset(size, size)
+	end
+	stack.Size = UDim2.fromOffset(size, count * size + (count - 1) * DockLayout.GAP)
+	local function arrange()
+		local height = gui.AbsoluteSize.Y / C.currentScale
+		if height <= 1 then
+			return -- not laid out yet
 		end
-		-- One column. The extra gap is slack: rounded to pixels, an exact fit could still wrap.
-		stack.Size = UDim2.fromOffset(size, DockLayout.length(count) + DockLayout.GAP)
-		local function arrange()
-			local height = gui.AbsoluteSize.Y / C.currentScale
-			if height <= 1 then
-				return -- not laid out yet
-			end
-			local layout = DockLayout.touch(height, count, LevelBars.HEIGHT)
-			stack.Position = UDim2.fromOffset(DockLayout.LEFT, layout.top)
-			stackScale.Scale = layout.scale
+		local layout = (if touch then DockLayout.touch else DockLayout.computer)(height, count, LevelBars.HEIGHT)
+		stack.Position = UDim2.fromOffset(DockLayout.LEFT, layout.top)
+		stackScale.Scale = layout.scale
+		if touch then
 			setLevelsBeside(layout.beside)
 		end
-		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
-		root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
-		arrange()
 	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrange)
+	root:GetPropertyChangedSignal("Size"):Connect(arrange) -- C.currentScale changed
+	arrange()
 
 	---------------------------------------------------------------------------
 	-- Rebirth, Shop, Trade and Emotes (the middle of the right side)

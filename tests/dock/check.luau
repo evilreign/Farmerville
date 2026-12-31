@@ -52,7 +52,7 @@ local NOTE_HEIGHT = 190
 local function checkNote(name: string, width: number, height: number, touch: boolean, ui: number)
 	local n = Layout.note(touch, width, height, LEVELS)
 	local left, right, bottom = n.middle - n.width / 2, n.middle + n.width / 2, n.top + NOTE_HEIGHT
-	local l = if touch then Layout.touch(height, BUTTONS, LEVELS) else { scale = Layout.COMPUTER_SCALE, beside = nil, top = 213 }
+	local l = if touch then Layout.touch(height, BUTTONS, LEVELS) else Layout.computer(height, BUTTONS, LEVELS)
 	local levelsRight = Layout.LEFT + (l.beside or 0) + Layout.LEVELS_WIDTH
 	local levelsBottom = Layout.COINS_BOTTOM + Layout.COINS_GAP + LEVELS
 	local r = Layout.right(touch, width, height, if touch then ui else 1)
@@ -119,6 +119,17 @@ end
 checkCorner("small phone upright", 320, 568, true)
 for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 1024, 768 } } do
 	checkCorner(string.format("computer %d x %d", s[1], s[2]), s[1], s[2], false)
+end
+-- On a computer the dock is one column that ends on the screen, in a low window too.
+for _, s in { { 1280, 720 }, { 1920, 1080 }, { 1024, 768 }, { 1280, 480 }, { 1000, 400 }, { 800, 600 }, { 816, 339 } } do
+	local ui = math.clamp(math.min(s[1] / 1280, s[2] / 760), 0.55, 1.25)
+	local height = (s[2] - 58) / ui
+	local l = Layout.computer(height, BUTTONS, LEVELS)
+	local bottom = l.top + (Layout.COMPUTER_BUTTON * BUTTONS + Layout.GAP * (BUTTONS - 1)) * l.scale
+	local r = Layout.right(false, s[1] / ui, height, ui)
+	local ok = bottom <= height and l.scale <= 1.2 and r.rebirth < r.shop and r.shop < r.trade and r.trade < r.emotes and r.emotes + Layout.COMPUTER_BUTTON * r.scale / 2 <= height
+	print(string.format("%scomputer %d x %d: the dock's buttons %.0f px, down to %.0f of %.0f", if ok then "ok    " else "FAIL  ", s[1], s[2], Layout.COMPUTER_BUTTON * l.scale * ui, bottom, height))
+	failed += if ok then 0 else 1
 end
 -- News and Settings fit in the strip at the very top: name, the free width and height of it in pixels.
 for _, s in { { "computer", 1100, 48, true }, { "no strip", 1900, 0, true }, { "iPhone 14", 600, 48, true }, { "iPhone SE (1st)", 400, 46, true }, { "iPhone 14 upright", 214, 46, false }, { "small phone upright", 144, 46, false } } do

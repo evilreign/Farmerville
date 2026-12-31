@@ -2,6 +2,7 @@
 -- Where the HUD's buttons go. The dock is on the left; Rebirth, Shop, Trade and Emotes
 -- are on the right; News and Settings are at the very top. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
+--   DockLayout.computer(height, count, levelsHeight) -> the same
 --   DockLayout.rebirthSignScale(width, height) -> number
 --   DockLayout.rebirthSignAt(touch, width, height, ui) -> number
 --   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, shop, trade, emotes }
@@ -56,6 +57,13 @@ function DockLayout.touch(height: number, count: number, levelsHeight: number): 
 	end
 	local scale = math.clamp((height - under - BOTTOM) / length, SMALLEST, largest)
 	return { top = under, scale = scale, beside = DockLayout.BUTTON * scale + LEVELS_GAP }
+end
+
+-- On a computer: always one column under the level bars. In a low window the buttons get smaller.
+function DockLayout.computer(height: number, count: number, levelsHeight: number): Layout
+	local top = DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP + levelsHeight + LEVELS_GAP
+	local length = count * DockLayout.COMPUTER_BUTTON + (count - 1) * DockLayout.GAP
+	return { top = top, scale = math.clamp((height - top - BOTTOM) / length, SMALLEST, DockLayout.COMPUTER_SCALE), beside = nil }
 end
 
 -- How large the "Time to rebirth!" sign is on this screen. On a narrow phone held sideways it
