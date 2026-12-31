@@ -100,6 +100,8 @@ local anything: any = setmetatable({}, {
 local phone = false
 local now_ = 0
 local popped = {}
+local over: { any } = {} -- small words in the world
+local runnerAt: () -> any = function() end
 local streamed = {}
 local listener = "Camera"
 local fakes: { [string]: any } = {}
@@ -278,6 +280,9 @@ fakes["src/client/Training/TrainingUI"] = {
 	cut = function() end,
 	pop = function(_, text)
 		table.insert(popped, text)
+	end,
+	above = function(_, position, text)
+		table.insert(over, { text = text, away = (position - runnerAt()).Magnitude, up = position.Y - runnerAt().Y })
 	end,
 	raceBar = function()
 		return { destroy = function() end, streak = function(count)
@@ -600,6 +605,9 @@ for _, onPhone in { false, true } do
 		}
 		function session:standIn()
 			return true
+		end
+		runnerAt = function()
+			return held.CFrame.Position
 		end
 		function session:body()
 			return body
@@ -1056,6 +1064,12 @@ end
 check("one of those tips was about a weight that swings", everSwung)
 check("no tip covers what it is about", highest > 3, highest)
 
+local words, astray = 0, 0
+for _, w in over do
+	words += 1
+	astray += if w.away < 32 and w.up > 0 then 0 else 1
+end
+check("what goes wrong or right is said small, over what it is about", words > 10 and astray == 0, `{astray} of {words} astray`)
 check("each thing is heard", (played.count or 0) > 0 and (played.corn or 0) > 0 and (played.jump or 0) > 0 and (played.land or 0) > 0 and (played.crow or 0) + (played.cheer or 0) > 0 and (played.hot or 0) > 0)
 check("the races had stampedes, tornadoes that lifted off, their signs, and boards that broke on a bridge",
 	surprises.herd > 0 and surprises.tornado > 0 and surprises.gone == 1 and surprises.signs == surprises.herd + surprises.tornado and surprises.boards > 0,
