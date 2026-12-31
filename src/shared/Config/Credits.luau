@@ -22,7 +22,15 @@ Credits.LICENSES = {
 	["CC BY 3.0"] = "Creative Commons Attribution 3.0 (CC BY 3.0)",
 }
 
-Credits.LIST = {} :: { Credit }
+Credits.LIST = {
+	{ use = "Donkey", title = "Donkey, Braying", author = "designerschoice", source = "Freesound sound 803724", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Goat", title = "Goat making meeeh sound", author = "ShivamJoker", source = "Freesound sound 875971", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Pig", title = "Wild Boar / Grunting / Squealing", author = "TheVeoMammoth11", source = "Freesound sound 492654", license = "CC BY 3.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Donkey", title = "Donkey braying call field recording", author = "Garuda1982", source = "Freesound sound 539505", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Donkey", title = "Braying donkey, âne brayant", author = "beskhu", source = "Freesound sound 186704", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Donkey eating", title = "Donkey, Munching", author = "designerschoice", source = "Freesound sound 807771", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Chicken", title = "20110503_clucking.05.wav", author = "dobroide", source = "Freesound sound 120587", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+} :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.
 function Credits.words(credit: Credit): (string, { string })

@@ -705,7 +705,10 @@ Each species has one file, `assets/audio/animal_<species>.ogg`, with several tak
 upload and one download each. A species without a file, or whose id in `SoundIds.luau` is still 0, is silent.
 
 - Only animals within 70 studs are heard, at most 6 sounds play at once, and a species nobody has heard for
-  90 seconds leaves memory. The numbers are at the top of the script. Nothing runs per frame.
+  45 seconds leaves memory, and at most 6 species are in memory at once. The numbers are at the top of the script. Nothing runs per frame.
+- A running animal has one sound that goes round and round until it stops, up to 1.45 times as fast when it
+  runs fast. The script cuts `run` takes on their steps, so the rhythm doesn't break. One or two per species
+  are enough. The nearest three runners are heard.
 - Big ones sound lower. In your own chase only your animal is heard, and nothing until it bolts.
 - They follow the Sounds volume in the settings.
 - **Adding a species**: put free recordings in `assets/audio/recordings/animals` and list them in
