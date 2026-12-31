@@ -120,6 +120,38 @@ checkCorner("small phone upright", 320, 568, true)
 for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 }, { 1024, 768 } } do
 	checkCorner(string.format("computer %d x %d", s[1], s[2]), s[1], s[2], false)
 end
+-- The buttons while you ride: right of the middle and of what is over the numbered bar, off the
+-- column on the right and the jump button, with room above them for the morning bonus.
+local function checkRide(name: string, x: number, y: number, taken: number, touch: boolean)
+	local ui = math.clamp(math.min(x / 1280, y / 760), 0.55, 1.25)
+	local width, height = x / ui, (y - taken) / ui
+	local small = math.min(x, y) <= 500
+	local jumpWide, jumpHigh = if small then 95 else 170, if small then 90 else 210
+	for _, two in { true, false } do
+		local at, r = Layout.ride(touch, width, height, ui, two), Layout.right(touch, width, height, ui)
+		local button = (if touch then Layout.BUTTON else Layout.COMPUTER_BUTTON) * r.scale
+		local left = width - at.right - Layout.RIDE_WIDTH
+		local low = if two then at.passengers else at.getOff
+		local ok = at.right >= Layout.EDGE + button + 8
+			and at.tall * ui >= 40
+			and (not two or at.getOff >= at.passengers + at.tall + 8) -- Passengers is the lower one
+			and (not touch or at.right * ui >= jumpWide or low * ui >= jumpHigh)
+			and (low * ui >= 74 or left * ui >= x / 2 + 297)
+			and (left >= width / 2 + 125 or low >= 74 / ui + 110)
+			and at.top + 8 + Layout.CORNER_HEIGHT <= height
+		print(string.format("%s%s, riding%s: %.0f to %.0f px from the right, %.0f to %.0f px up of %d", if ok then "ok    " else "FAIL  ", name, if two then " with room" else "", at.right * ui, (at.right + Layout.RIDE_WIDTH) * ui, low * ui, at.top * ui, y - taken))
+		failed += if ok then 0 else 1
+	end
+end
+for _, s in SCREENS do
+	checkRide(s[1], s[2], s[3], s[4], true)
+end
+checkRide("iPad 9", 1080, 810, 58, true)
+checkRide("iPad 9 upright", 810, 1080, 58, true)
+checkRide("small phone upright", 320, 568, 58, true)
+for _, s in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 3840, 2160 }, { 1024, 768 }, { 800, 600 } } do
+	checkRide(string.format("computer or console %d x %d", s[1], s[2]), s[1], s[2], 58, false)
+end
 -- On a computer the dock is one column that ends on the screen, in a low window too.
 for _, s in { { 1280, 720 }, { 1920, 1080 }, { 1024, 768 }, { 1280, 480 }, { 1000, 400 }, { 800, 600 }, { 816, 339 } } do
 	local ui = math.clamp(math.min(s[1] / 1280, s[2] / 760), 0.55, 1.25)

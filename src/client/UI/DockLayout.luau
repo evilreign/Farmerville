@@ -8,6 +8,7 @@
 --   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, shop, trade, emotes }
 --   DockLayout.strip(width, height) -> { width, height, top, words }
 --   DockLayout.corner(touch, width, height, ui) -> { right, bottom }
+--   DockLayout.ride(touch, width, height, ui, two) -> { right, tall, getOff, passengers, top }
 --   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
@@ -147,6 +148,26 @@ function DockLayout.corner(touch: boolean, width: number, height: number, ui: nu
 		return { right = math.max(right, TABLET_JUMP / ui), bottom = TABLET_LIFT / ui }
 	end
 	return { right = right, bottom = PHONE_LIFT / ui + if height > width then OVER_MIDDLE else 0 }
+end
+
+-- The buttons while you ride (GetOff.luau): in that same corner, Get off with Passengers under it.
+-- All but `tall` are how far something is from the right or the bottom edge.
+export type Ride = { right: number, tall: number, getOff: number, passengers: number, top: number }
+
+DockLayout.RIDE_WIDTH = 190
+local RIDE_HEIGHT, RIDE_GAP = 48, 10
+local FINGER = 40 -- pixels a button is always tall, however small our own units get
+local BAR_HALF, BAR_TOP = 297, 74 -- pixels: half of the numbered bar on a computer; its top
+
+function DockLayout.ride(touch: boolean, width: number, height: number, ui: number, two: boolean): Ride
+	local corner = DockLayout.corner(touch, width, height, ui)
+	local bottom = corner.bottom
+	if not touch and width - corner.right - DockLayout.RIDE_WIDTH < width / 2 + BAR_HALF / ui + RIDE_GAP then
+		bottom = BAR_TOP / ui + RIDE_GAP -- a narrow window: over the bar
+	end
+	local tall = math.ceil(math.max(RIDE_HEIGHT, FINGER / ui))
+	local getOff = bottom + if two then tall + RIDE_GAP else 0
+	return { right = corner.right, tall = tall, getOff = getOff, passengers = bottom, top = getOff + tall }
 end
 
 export type Note = { middle: number, top: number, width: number }
