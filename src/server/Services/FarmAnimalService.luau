@@ -174,7 +174,7 @@ type Animal = {
 	places: { [string]: { [number]: { Stand } } }, -- by trough and share of its body: where it fits (usable)
 	waits: { [string]: number }, -- by need: since when others have kept it from every trough
 	been: { [string]: boolean }, -- the troughs it has got to since the farm last changed
-	reach: { [string]: boolean }, -- by trough: whether it can get there (lookAtTroughs)
+	reach: { [string]: boolean }, -- by trough: whether it can get there (lookAtTroughs). Nil: not looked yet
 	near: { [string]: boolean }, -- by need: it is low on it, and can get to some (seeNear)
 	stuck: number, -- times in a row it found no room to walk
 	paved: number, -- until then it doesn't mind paths: there was no way off them
@@ -1519,6 +1519,7 @@ local LOST_AFTER = 4 -- times in a row it found no way to a trough
 
 -- For each need it is low on: is there some that it can get to? Then it only has to walk
 -- there, and its owner needn't do anything (client/NeedBubbles.luau, OfflineFarm.report).
+-- One that was only just put there counts on the troughs in its pen until lookAtTroughs knows better.
 -- `all` keeps the player's troughs, so that a big farm goes through them only once.
 local function seeNear(a: Animal, all: { [Need]: { any } })
 	for _, need in { WATER, FOOD } do
@@ -1529,7 +1530,7 @@ local function seeNear(a: Animal, all: { [Need]: { any } })
 			if pen then
 				all[need] = all[need] or need.troughs(a)
 				for _, t in troughsFor(a, p, pen, need, all[need]) do
-					near = near or a.been[t.uid] == true or (a.reach[t.uid] == true and a.noWay < LOST_AFTER)
+					near = near or a.been[t.uid] == true or (a.reach[t.uid] ~= false and a.noWay < LOST_AFTER)
 				end
 			end
 		end
@@ -1758,7 +1759,7 @@ local function lookAtTroughs(player: any, stale: () -> boolean)
 					end
 					for _, one in kind.herd do
 						reach[one] = reach[one] or {}
-						reach[one][t.uid] = ok == true
+						reach[one][t.uid] = ok
 					end
 					if ok then
 						reached[t.uid], any = true, true
@@ -1882,7 +1883,10 @@ local function seeTo(a: Animal, p: Vector2, pen: any, need: Need)
 	end
 	-- Full, or it gives up for now: time for the other one.
 	a.goal = nil
-	a.next[need.stat] = if wants(a, need) then os.clock() + FarmAnimalService.DRINK_RETRY else 0
+	-- When it only stood awkwardly it tries again soon, from somewhere else, until it squeezes.
+	local awkward = result == "none" and a.noWay > 0 and a.noWay <= FarmAnimalService.SQUEEZE_AFTER
+	local pause = if awkward then FarmAnimalService.QUEUE_RETRY else FarmAnimalService.DRINK_RETRY
+	a.next[need.stat] = if wants(a, need) then os.clock() + pause else 0
 end
 
 -- Somebody just filled a trough: the hungry, or thirsty, animals that can use it go there
@@ -2045,8 +2049,11 @@ local function walkOnLeash(a: Animal)
 	a.model:SetAttribute("Leashed", nil)
 end
 
-local function live(a: Animal)
-	rest(a, rng:NextNumber(0.5, 2))
+-- `new`: just put down. It goes for food or water at once; a whole farm that wakes up spreads out.
+local function live(a: Animal, new: boolean?)
+	if not (new and (wants(a, WATER) or wants(a, FOOD))) then
+		rest(a, rng:NextNumber(0.5, 2))
+	end
 	while a.alive and a.model.Parent do
 		if a.interrupted or a.patience == 0 or a.patience > FarmAnimalService.PATIENCE then
 			-- One that others keep from a trough keeps the place it was after.
@@ -2410,6 +2417,7 @@ function comeHome(a: Animal)
 	a.heading = -yaw - math.pi / 2
 	a.model:SetAttribute(AnimalHerd.LOFT, a.up)
 	a.away = false
+	seeNear(a, {})
 	savePosition(a)
 	PlayerData.markDirty(a.player)
 	FarmAnimalService.checkTroughs(a.player)
@@ -2457,7 +2465,8 @@ local function place(player: any, payload: any): any
 	end
 	setPenned(a, pen ~= nil)
 	setWeak(a, weak, true)
-	task.spawn(live, a)
+	seeNear(a, {}) -- before its owner sees it, so that no bubble pops up over it
+	task.spawn(live, a, true)
 	FarmAnimalService.checkTroughs(player)
 	return { ok = true }
 end
@@ -3024,7 +3033,8 @@ local function bringIn(player: any, rec: any): boolean
 		return false
 	end
 	setPenned(a, true)
-	task.spawn(live, a)
+	seeNear(a, {})
+	task.spawn(live, a, true)
 	PlayerData.markDirty(player)
 	FarmAnimalService.checkTroughs(player)
 	return true
