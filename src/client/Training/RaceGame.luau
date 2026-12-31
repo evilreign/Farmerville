@@ -424,15 +424,12 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				dangers[i] = nil
 				continue
 			end
-			-- Bulls: on the side they come from, pointing the way they run. The rest: over its lane.
-			local turn: number? = 0
+			-- Bulls: on the side they come from. The rest: over its lane.
 			local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
 			if o.kind == "bull" then
-				across, turn = -o.way * SIGN_SIDE, o.way * 90
-			elseif o.kind == "hole" and not o.open then
-				turn = nil
+				across = -o.way * SIGN_SIDE
 			end
-			danger.place(at(o.s, across).Position + Vector3.new(0, SIGN_UP[o.kind], 0), turn)
+			danger.place(at(o.s, across).Position + Vector3.new(0, SIGN_UP[o.kind], 0))
 		end
 	end
 

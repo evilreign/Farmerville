@@ -229,12 +229,11 @@ fakes["src/client/Training/RaceLook"] = { showBird = function() end, buildBird =
 	bird = thing("Model")
 	return bird
 end }
-local dangers = { made = 0, gone = 0, placed = 0, arrows = 0, holes = 0, cleared = 0 }
+local dangers = { made = 0, gone = 0, placed = 0, holes = 0, cleared = 0 }
 fakes["src/client/Training/RaceDanger"] = { new = function()
 	dangers.made += 1
-	return { place = function(_, turn)
+	return { place = function()
 		dangers.placed += 1
-		dangers.arrows += if turn then 1 else 0
 	end, destroy = function()
 		dangers.gone += 1
 	end }
@@ -1091,7 +1090,7 @@ for _, w in over do
 	astray += if w.away < 32 and w.up > 0 then 0 else 1
 end
 check("what goes wrong or right is said small, over what it is about", words > 10 and astray == 0, `{astray} of {words} astray`)
-check("a sign floats over each danger until it is there", dangers.made > 20 and dangers.placed > dangers.made * 10 and dangers.arrows > dangers.placed / 2, dangers.made)
+check("a sign floats over each danger until it is there", dangers.made > 20 and dangers.placed > dangers.made * 10, dangers.made)
 check("and a hole opens on one bridge a race", dangers.holes > 5 and dangers.cleared > 0 and dangers.holes - dangers.cleared <= 12, `{dangers.holes} holes, {dangers.cleared} cleared`)
 check("each thing is heard", (played.count or 0) > 0 and (played.corn or 0) > 0 and (played.jump or 0) > 0 and (played.land or 0) > 0 and (played.crow or 0) + (played.cheer or 0) > 0 and (played.hot or 0) > 0)
 check("the races had stampedes, tornadoes that lifted off, their signs, and boards that broke on a bridge",

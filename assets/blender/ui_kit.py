@@ -1116,27 +1116,38 @@ def danger_bull():
 
 
 def danger_tornado():
-    """A twister: bands that get narrower and sway."""
+    """A grey twister in front of the sign, hanging from a storm cloud, winding down to a point and throwing up dust."""
     danger()
-    for x, y, w, h in ((3, 18, 62, 15), (-3, -2, 84, 16), (5, -22, 66, 15), (-5, -41, 46, 14), (4, -59, 28, 13), (-2, -76, 14, 12)):
-        slab([(px, py + 0.09 * (px - x)) for px, py in rounded(x, y, w, h, h / 2 - 0.5)], ink(), 28, 16, 4)
+    top, foot = 80, -86
+    def across(y):                                          # half as wide as the funnel is at a height, and where its middle is
+        t = (y - foot) / (top - foot)
+        return 7 + 72 * t ** 1.5, 27 * math.sin(t * 5.4 + 0.3) * (1 - 0.85 * t)
+    def level(y, tilt=0.0, n=20):                           # the front of a ring round it, from left to right
+        w, x = across(y)
+        return [(x - w * math.cos(math.pi * k / n), y - w * 0.27 * math.sin(math.pi * k / n) + tilt * math.cos(math.pi * k / n) * w) for k in range(n + 1)]
+    cloud = [(-74, 88, 19), (-50, 98, 20), (-22, 100, 20), (6, 99, 20), (34, 100, 20), (60, 96, 20), (80, 87, 17), (-34, 86, 18), (-4, 84, 18), (26, 85, 18), (52, 84, 17)]
+    dust = [(-36, -88, 15), (-13, -94, 18), (14, -94, 19), (38, -88, 15)]
+    levels = [top - (top - foot) * q for q in (0, 0.19, 0.37, 0.54, 0.7, 0.85, 1)]
+    whole = level(top) + [(across(y)[1] + across(y)[0], y) for y in range(top - 6, foot, -6)] + [(across(y)[1] - across(y)[0], y) for y in range(foot, top, 6)]
+    grown = unary_union([Polygon(q).buffer(0.1).buffer(8, 8) for q in (whole, *[circle(*q) for q in cloud + dust])])
+    for part in getattr(grown, "geoms", [grown]):
+        slab(list(part.exterior.coords)[:-1], ink(), 26, 18, 4)
+    light, mid, dark = material("twist_light", "E9F0F6", 0.5, coat=0.2), material("twist_mid", "A9BACB", 0.5, coat=0.2), material("twist_dark", "64788F", 0.6)
+    for x, y, r in cloud:
+        ball(x, y, 62, r, dark, 0.8)
+    for k, (a, b) in enumerate(zip(levels, levels[1:])):    # bands that wind round it
+        slab(level(a - 2, 0.07) + level(b + 3, 0.07)[::-1], light if k % 2 == 0 else mid, 42 + k, 18, 3)
+    for x, y, r in dust:
+        ball(x, y, 58, r, material("dust", "E2B77C", 0.8), 0.8)
 
 
 def danger_boards():
     """Boards with a hole broken through the middle."""
     danger()
-    for y, left, right in ((4, (-44, -13), (14, 44)), (-28, (-64, -22), (6, 64)), (-60, (-84, -12), (22, 84))):
+    for y, left, right in ((26, (-31, -11), (10, 31)), (-3, (-48, -21), (7, 48)), (-32, (-65, -14), (19, 65)), (-61, (-83, -24), (12, 83))):
         h = 12
         slab([(left[0], y + h), (left[1] - 8, y + h), (left[1] + 5, y + 4), (left[1] - 6, y - 2), (left[1] + 3, y - h), (left[0] - 9, y - h)], ink(), 28, 16, 2.5)
         slab([(right[0] + 7, y + h), (right[1], y + h), (right[1] + 9, y - h), (right[0] - 4, y - h), (right[0] + 6, y - 3), (right[0] - 5, y + 4)], ink(), 28, 16, 2.5)
-    slab(soften([(-9, 78), (9, 78), (9, 50), (22, 50), (0, 24), (-22, 50), (-9, 50)], 3), ink(), 28, 16, 3)
-
-
-def danger_arrow():
-    """Points down at where the danger is; the game turns it."""
-    pts = way_arrow(-90, 88)
-    slab(list(Polygon(pts).buffer(16, 8).exterior.coords)[:-1], material("danger_rim", "2B1A12", 0.4, coat=0.3), -10, 24, 7)
-    slab(pts, red(), 10, 26, 9)
 
 
 PIECES = {
@@ -1172,7 +1183,6 @@ PIECES = {
     "Danger/Bull": (256, 256, danger_bull),
     "Danger/Tornado": (256, 256, danger_tornado),
     "Danger/Boards": (256, 256, danger_boards),
-    "Danger/Arrow": (256, 256, danger_arrow),
 
     # The sky and the morning bonus
     "Sky/Sun": (256, 256, sun, 2),

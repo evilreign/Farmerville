@@ -114,8 +114,8 @@ Few and small, so that the way ahead stays clear. What a runner bumps into says 
 "Perfect!" and "Close call!" are over the runner. Corn has only its sound and its sparkle. In the middle of the screen are the countdown,
 who won.
 
-What is coming has no words either: a road sign with a picture floats over it (`RaceDanger.luau`), with an arrow. The one for the bulls is
-on the side they come from and points the way they run. The one for the tornado goes along with it, and the one for the bridge is over
+What is coming has no words either: a road sign with a picture floats over it (`RaceDanger.luau`). The one for the bulls is
+on the side they come from. The one for the tornado goes along with it, and the one for the bridge is over
 the lane that gives way. The pictures are `Danger` in `UIArt.luau` (`assets/UI/Danger`, made by `ui_kit.py`); until they are uploaded it is a plain "!".
 
 ### Sounds

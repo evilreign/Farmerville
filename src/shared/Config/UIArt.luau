@@ -89,7 +89,6 @@ local UIArt = {
 		Bull = { id = "", size = ICON },
 		Tornado = { id = "", size = ICON },
 		Boards = { id = "", size = ICON },
-		Arrow = { id = "", size = ICON }, -- points down; the game turns it
 	} :: { [string]: Picture },
 	-- The world portal's menu (assets/blender/portal_menu.py, assets/UI/Portal)
 	Portal = {
