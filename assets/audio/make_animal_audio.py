@@ -230,7 +230,7 @@ ANIMALS = {
         "run": [raw(quiet(T("eleven/goat_run_7jSB4d", 0.25, 1.42, low=230, clean=8, tail=0.12, air=2), 4)), quiet(T("eleven/goat_run_VN5zsR", 0.37, 1.82, low=230, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("goat_kid", 1.44, 2.10), T("goat_buck", 0.12, 0.84, 1.1, tail=0.15), T("goat_meeh", 1.15, 2.59, 1.05), raw(T("goat_meeh", 14.37, 15.89, 1.05))],
         "struggle": [T("goat1", 0.09, 0.67, 1.25), T("goat_meeh", 13.15, 13.81, 1.12), T("goat_meeh", 62.50, 63.55, 1.12)],
-        "eat": [T("eleven/goat_eat_KTyTOc", 0.17, 1.78, low=230, clean=8, tail=0.4, air=2)],
+        "eat": [T("eleven/goat_eat_KTyTOc", 0.17, 1.78, low=230, clean=8, tail=0.4, air=2), T("eleven/goat_eat_QZKAcr", 0.45, 2.46, low=200, clean=20, tail=0.15, air=2)],
         "drink": [raw(T("eleven/goat_drink_p6PpZW", 0.11, 1.50, low=230, clean=8, tail=0.5, air=2)), raw(T("eleven/goat_drink_xKv7hq", 0.01, 1.56, low=230, clean=8, tail=0.4, air=2)), raw(T("eleven/goat_drink_ymuRf8", 0.15, 1.73, low=230, clean=8, tail=0.4, air=2))],
     },
     "Pig": {
