@@ -221,7 +221,7 @@ ANIMALS = {
         "idle": [T("sheep_shetland", 2.58, 3.34), T("sheep_norway", 0.02, 1.72, tail=0.1), T("sheep_field", 1.31, 2.49), T("sheep_field", 5.99, 7.09), T("sheep_field", 12.87, 13.95)],
         "run": [quiet(T("eleven/sheep_run_4Pn9kf", 0.17, 1.64, low=170, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/sheep_run_2KLIf6", 0.11, 1.56, low=170, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("sheep_bleat", 6.72, 7.72), T("sheep_bleat", 22.98, 24.01), T("sheep_field", 21.55, 22.79, 1.08)],
-        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12)],
+        "struggle": [T("sheep_shetland", 2.58, 3.34, 1.15), T("sheep_bleat", 6.72, 7.72, 1.12), T("sheep_field", 21.55, 22.79, 1.15), T("sheep_field", 1.31, 2.49, 1.12)],
         "eat": [raw(T("eleven/sheep_eat_ZBUwoE", 0.21, 1.47, low=170, clean=8, tail=0.4, air=2)), raw(T("eleven/sheep_eat_EKy8yX", 0.43, 1.67, low=170, clean=8, tail=0.4, air=2)), raw(T("eleven/sheep_eat_h9MJYD", 0.21, 1.66, low=170, clean=8, tail=0.4, air=2))],
         "drink": [raw(T("eleven/sheep_drink_H7bQOP", 0.11, 1.89, low=170, clean=8, tail=0.4, air=2)), raw(T("eleven/sheep_drink_fVj6nK", 0.11, 1.74, low=170, clean=8, tail=0.4, air=2)), raw(T("eleven/sheep_drink_2GulS1", 0.15, 1.62, low=170, clean=8, tail=0.4, air=2))],
     },
