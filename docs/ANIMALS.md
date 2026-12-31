@@ -608,7 +608,7 @@ anywhere else it follows on the leash. Riding gives no XP or coins, and training
 - Passengers: anyone who walks up to a ridden animal with room behind its rider gets a *Hop on* button (G, Y on a
   gamepad; `src/client/HopOn.luau`). How many fit follows from the length of its back at its real size
   (`Riding.guests`, at most `MAX_GUESTS`): one behind the rider on a horse, up to 7 on a giant. The rider steers;
-  the *Passengers* button under *Get off*, in the bottom right corner, turns them away. They get off with *Get off* or by jumping, and are put on the
+  the *Passengers* button under *Get off*, in the bottom right corner (D-pad left on a gamepad), turns them away. They get off with *Get off* or by jumping, and are put on the
   ground beside the animal whenever the ride ends, also when the rider takes a portal or leaves.
 - Gates: at a gate the rider gets an Open button of their own (`src/client/RideGates.luau`, request `OpenGate`), on themselves,
   because the gate's own prompt is out of reach from a tall animal. It goes before collecting from an animal nearby.
