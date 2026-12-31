@@ -94,7 +94,7 @@ function PlayerCard.show(other: any)
 	local holder, body = C.panel({
 		Name = "PlayerCard",
 		AnchorPoint = if touch then Vector2.new(1, 0.5) else Vector2.new(1, 1),
-		Position = if touch then UDim2.new(1, -DockLayout.EDGE, 0.42, 0) else UDim2.new(1, -DockLayout.EDGE, 1, -16),
+		Position = if touch then UDim2.new(1, -DockLayout.RIGHT_CLEAR, 0.42, 0) else UDim2.new(1, -DockLayout.RIGHT_CLEAR, 1, -16),
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		style = "board",

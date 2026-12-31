@@ -595,7 +595,7 @@ local function look(name: string, screen, guis: { string })
 		local known, full = pcall(function() -- newer versions of Lune don't know its default
 			return playerGui[gui].IgnoreGuiInset
 		end)
-		tree.full = known and full
+		tree.full = known and full or gui == "FV_HudTop"
 		table.insert(roots, tree)
 	end
 	check(name, why == nil, why)
@@ -1758,9 +1758,11 @@ do
 	State.current.isStudio = false
 	for name, screen in { hud = PC, hud_phone = PHONE, hud_small_phone = SMALL, hud_upright_phone = UPRIGHT, hud_console = { 1920, 1080, 58, false } } do
 		on(screen)
+		measured.FV_HudTop = { Vector2.new(screen[1] - 170, 58), Vector2.new(170, 0) }
 		local old = playerGui:FindFirstChild("FV_Hud")
 		if old then
 			old:Destroy()
+			playerGui.FV_HudTop:Destroy()
 		end
 		local opened = 0
 		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"] = nil, nil
@@ -1778,16 +1780,16 @@ do
 		check(name .. ": nothing new, no number", not new.Visible)
 		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
 		NewItems.Changed:Fire()
-		look(name, screen, { "FV_Hud" })
+		look(name, screen, { "FV_Hud", "FV_HudTop" })
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
 		State.current.newItems = {}
 		NewItems.Changed:Fire()
 		check(name .. ": and none once they were seen", not new.Visible)
-		fire(find(playerGui.FV_Hud, "News"), "Activated")
+		fire(find(playerGui.FV_HudTop, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)
 		fire(find(playerGui.FV_Hud, "Emotes"), "Activated")
 		check(name .. ": and Emotes the emotes", opened == 11)
-		fire(find(playerGui.FV_Hud, "Settings"), "Activated")
+		fire(find(playerGui.FV_HudTop, "Settings"), "Activated")
 		check(name .. ": and Settings the settings", opened == 111)
 		local button = find(playerGui.FV_Hud, "Emotes")
 		check(name .. ": the button shows its key", (button:FindFirstChild("KeyHint") ~= nil) == not screen[4] and not find(button, "PadHint").Visible)
@@ -1795,11 +1797,10 @@ do
 		send("input/LastInputTypeChanged", lastInput)
 		check(name .. ": or the gamepad's button", find(button, "PadHint").Visible and not (button:FindFirstChild("KeyHint") and button.KeyHint.Visible))
 		Hud.setRebirthAlert(true)
-		look(name .. "_gamepad", screen, { "FV_Hud" })
+		look(name .. "_gamepad", screen, { "FV_Hud", "FV_HudTop" })
 		Hud.setRebirthAlert(false)
 		do
-			local Dock = load("src/client/UI/DockLayout")
-			local row, gui = find(playerGui.FV_Hud, "TopButtons"), services.GuiService
+			local strip, column, gui = find(playerGui.FV_HudTop, "Strip"), find(playerGui.FV_Hud, "RightButtons"), services.GuiService
 			local around = { free = true, busy = false, window = nil :: any, closed = 0 }
 			handlers["gui/.SelectedObject"], handlers["input/InputBegan"] = nil, nil
 			Hud.start({ isFree = function()
@@ -1826,7 +1827,7 @@ do
 			check(name .. ": D-pad right does nothing while something else needs it", gui.SelectedObject == nil and bound.FV_HudBack == nil)
 			around.free = true
 			right()
-			check(name .. ": else it goes to the first button at the top", gui.SelectedObject == find(row, "Rebirth") and bound.FV_HudBack ~= nil)
+			check(name .. ": else it goes to the buttons on the right", gui.SelectedObject == find(column, "Rebirth") and bound.FV_HudBack ~= nil)
 			bound.FV_HudBack(nil, Enum.UserInputState.Begin)
 			send("gui/.SelectedObject")
 			check(name .. ": B goes back to walking", gui.SelectedObject == nil and bound.FV_HudBack == nil and around.closed == 0)
@@ -1838,17 +1839,14 @@ do
 			send("gui/.SelectedObject")
 			check(name .. ": and closes that", around.closed == 1 and gui.SelectedObject == nil and bound.FV_HudBack == nil)
 			right()
-			local under = Dock.under
 			around.busy = true
 			send("Heartbeat", 1)
-			check(name .. ": a minigame has the top to itself", under > 0 and not row.Visible and Dock.under == 0 and gui.SelectedObject == nil)
+			check(name .. ": a minigame has the top to itself", not strip.Visible and not find(column, "EmotesSpot").Visible and gui.SelectedObject == nil)
 			around.busy = false
 			send("Heartbeat", 1)
 			send("gui/.SelectedObject")
-			check(name .. ": and then the row is back", row.Visible and Dock.under == under)
-			Hud.setBuildActive(true)
-			check(name .. ": building hides it on a touch screen only", row.Visible == not screen[4])
-			Hud.setBuildActive(false)
+			check(name .. ": and then they are back", strip.Visible and find(column, "EmotesSpot").Visible)
+			check(name .. ": a gamepad gets from there to the top", find(column, if screen[4] then "Shop" else "Rebirth").NextSelectionUp == find(strip, "Settings"))
 		end
 		lastInput = Enum.UserInputType.MouseMovement
 		send("input/LastInputTypeChanged", lastInput)
@@ -1874,7 +1872,7 @@ do
 			fire(sign, "Activated")
 			check(name .. ": a tap says what it does", words.Visible)
 		end
-		look(name .. "_morning", screen, { "FV_Hud", "FV_MorningBonus", "FV_MorningWords" })
+		look(name .. "_morning", screen, { "FV_Hud", "FV_HudTop", "FV_MorningBonus", "FV_MorningWords" })
 		if screen == PC then
 			fire(sign, "MouseLeave")
 		else
@@ -1892,7 +1890,7 @@ do
 			Panel.show(cow)
 			local panel = find(playerGui, "AnimalPanel")
 			check("an animal's panel stands above it", panel.Position.Y.Offset <= -72, panel.Position.Y.Offset)
-			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_MorningBonus", "FV_AnimalPanel" })
+			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_HudTop", "FV_MorningBonus", "FV_AnimalPanel" })
 			serverTime = 900 * 2 + 61
 			send("Heartbeat", 1)
 			check("and comes down when it is gone", panel.Position.Y.Offset == -16, panel.Position.Y.Offset)
@@ -1906,10 +1904,11 @@ do
 		playerGui.FV_MorningWords:Destroy()
 		loaded["src/client/UI/AnimalPanel"] = AnimalPanel -- the one that the rest here uses
 		Menu.open()
-		look(name .. "_changelog", screen, { "FV_Hud", "FV_WindowDim", "FV_Windows" })
+		look(name .. "_changelog", screen, { "FV_Hud", "FV_HudTop", "FV_WindowDim", "FV_Windows" })
 		Window.close()
 	end
 	playerGui.FV_Hud:Destroy()
+	playerGui.FV_HudTop:Destroy()
 	handlers.Heartbeat = nil
 	stubs["src/client/UI/Hud"] = keep
 	on(PC)

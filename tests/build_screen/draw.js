@@ -141,7 +141,10 @@ function draw({ tree, images, sizes, scale, width, height, top, back, bar, at })
       });
     } else for (const k of shown) {
       const [kw, kh] = sizeOf(k, iw, ih), q = k.Position, a = k.AnchorPoint || [0, 0];
-      put(k, p[3] + q[0] * iw + q[1] - a[0] * kw, p[0] + q[2] * ih + q[3] - a[1] * kh, kw, kh, n).to(el);
+      const by = kids(k, 'UIScale')[0]?.Scale ?? 1;
+      const made = put(k, p[3] + q[0] * iw + q[1] - a[0] * kw * by, p[0] + q[2] * ih + q[3] - a[1] * kh * by, kw, kh, n);
+      made.to(el);
+      if (by !== 1) Object.assign(el.lastChild.style, { transformOrigin: '0 0', transform: `scale(${by})` });
     }
     st.isolation = 'isolate';
     return { to: e => e.append(el) };

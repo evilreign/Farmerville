@@ -1,7 +1,7 @@
 # Trading
 
 Two players in the same server swap animals, goods, items and coins. The **Trade** button is with the other
-buttons at the top (**T** on a keyboard). Or click a player: their card shows their name, Speed and Strength, and asks them too.
+buttons on the right (**T** on a keyboard). Or click a player: their card shows their name, Speed and Strength, and asks them too.
 
 ## How it goes
 

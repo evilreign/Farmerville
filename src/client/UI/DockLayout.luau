@@ -1,12 +1,13 @@
 --!strict
--- Where the HUD's buttons go. The dock is on the left; Rebirth, News, Shop, Trade, Emotes
--- and Settings are at the top. All sizes are in the HUD's own units (Components.screen).
+-- Where the HUD's buttons go. The dock is on the left; Rebirth, Shop, Trade and Emotes
+-- are on the right; News and Settings are at the very top. All sizes are in the HUD's own units (Components.screen).
 --   DockLayout.touch(height, count, levelsHeight) -> { top, scale, beside }
 --   DockLayout.rebirthSignScale(width, height) -> number
---   DockLayout.row(touch, width, height, ui, levelsHeight, count) -> { scale, at, bottom }
---   DockLayout.under   how far down that row reaches now
+--   DockLayout.rebirthSignAt(touch, width, height, ui) -> number
+--   DockLayout.right(touch, width, height, ui) -> { scale, rebirth, shop, trade, emotes }
+--   DockLayout.strip(width, height) -> { width, height, top, words }
 --   DockLayout.corner(touch, width, height, ui) -> { right, bottom }
---   DockLayout.note(touch, width, height, levelsHeight, limit?, under?) -> { middle, top, width }
+--   DockLayout.note(touch, width, height, levelsHeight, limit?) -> { middle, top, width }
 --
 -- On a touch screen the dock always stays in one column. It hangs under
 -- the level bars where that leaves room for every button (tablets, a phone held
@@ -19,9 +20,12 @@ DockLayout.COMPUTER_BUTTON = 80
 DockLayout.GAP = 12 -- between two buttons
 DockLayout.LARGEST = 1.28 -- the dock's scale where there is room for it
 DockLayout.COMPUTER_SCALE = 1.2
-DockLayout.EDGE = 16 -- from what is at the right edge to that edge
-DockLayout.SIGN_AT = 0.5 -- the middle of the "Time to rebirth!" sign at the right edge, as a share of the height
-DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100
+DockLayout.REBIRTH_AT = 0.5 -- its middle, as a share of the height, where there is room around it
+DockLayout.RIGHT_SCALE = 1.2 -- of the buttons on the right, at most
+DockLayout.EDGE = 16 -- from those to the edge of the screen
+-- What else belongs at the right edge stays this far from it, to the left of them.
+DockLayout.RIGHT_CLEAR = DockLayout.EDGE + DockLayout.BUTTON * DockLayout.RIGHT_SCALE + 14
+DockLayout.SIGN_WIDTH, DockLayout.SIGN_HEIGHT = 280, 100 -- the "Time to rebirth!" sign, left of Rebirth
 DockLayout.LEFT = 16
 DockLayout.LEVELS_WIDTH = 340 -- of the level bars
 local NOTE_WIDTH, NOTE_TOP = 540, 14 -- the tutorial's note, and room for its beating rim
@@ -61,95 +65,100 @@ function DockLayout.rebirthSignScale(width: number, height: number): number
 		return 1
 	end
 	local middle = MIDDLE * math.clamp(height / 760, 0.93, 1.2) -- as BullUI sizes it
-	return math.clamp((width / 2 - DockLayout.EDGE - middle) / DockLayout.SIGN_WIDTH, 0.7, 1)
+	return math.clamp((width / 2 - DockLayout.RIGHT_CLEAR - middle) / DockLayout.SIGN_WIDTH, 0.7, 1)
 end
 
--- The row at the top.
-export type Row = {
-	scale: number,
-	at: { Vector2 }, -- the middle of each button, from the top left corner of the screen
-	bottom: number, -- of the lowest button
-}
-
-local ROW_TOP = 14 -- the key hints stick out over the buttons
-local ROW_GAP = 14 -- from the row to what is beside it
-local ADMIN_SIDE, ADMIN_BOTTOM = 16 + 92 + 12, 60 -- the Admin button in the corner, with some room
-local PLAYER_LIST = 250 -- pixels: Roblox's list of players in the top right corner of a computer
-local SQUEEZED = 0.7 -- smaller than this on a screen held upright, they go in two lines
-local LINE = 3 -- buttons in each of those
-
--- Rebirth, News, Shop, Trade, Emotes and Settings: one row in the middle of the top, right of the
--- level bars and clear of the Admin button and the list of players. On a phone held upright there
--- is no room for that: two lines, between the level bars and the edge, under the Admin button.
--- ui: how many pixels one of the HUD's units is (Components.currentScale).
-function DockLayout.row(touch: boolean, width: number, height: number, ui: number, levelsHeight: number, count: number): Row
-	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
-	local left = DockLayout.LEFT + DockLayout.LEVELS_WIDTH + ROW_GAP + if touch then DockLayout.touch(height, 4, levelsHeight).beside or 0 else 0
-	local right = width - if touch then ADMIN_SIDE else PLAYER_LIST / ui
-	local function long(buttons: number): number
-		return button * buttons + DockLayout.GAP * (buttons - 1)
-	end
-	local scale, top, columns = math.min(1, (right - left) / long(count)), ROW_TOP, count
-	local start = 0
-	if touch and height > width and scale < SQUEEZED then
-		right = width - DockLayout.EDGE
-		scale, top, columns = math.min(1, (right - left) / long(LINE)), ADMIN_BOTTOM, LINE
-		start = right - long(LINE) * scale
-	else
-		local wide = long(count) * scale
-		start = math.clamp(width / 2 - wide / 2, left, math.max(left, right - wide))
-	end
-	local at, step = {}, (button + DockLayout.GAP) * scale
-	for i = 0, count - 1 do
-		table.insert(at, Vector2.new(start + button * scale / 2 + step * (i % columns), top + button * scale / 2 + step * (i // columns)))
-	end
-	return { scale = scale, at = at, bottom = at[count].Y + button * scale / 2 }
-end
-
--- How far down that row reaches now; 0 while it is away. The HUD keeps it.
-DockLayout.under = 0
-DockLayout.UNDER_GAP = 18 -- from the row to what is under it
+export type Right = { scale: number, rebirth: number, shop: number, trade: number, emotes: number }
 
 -- The morning bonus's sign, at most so large.
 DockLayout.CORNER_WIDTH, DockLayout.CORNER_HEIGHT = 140, 56
 DockLayout.CORNER_BOTTOM = BOTTOM -- on a computer
+local CORNER_GAP = 20 -- from it to the buttons: the rims of both are in between
+
+local ADMIN_BOTTOM = 60 -- the Admin button in the corner, with some room
+local RIGHT_SMALLEST = 0.7
+local RIGHT_GAP = 6 -- between two of them on a screen that is short of room
+local RIGHT_COUNT = 4
+local RACE_BAR = 126 -- how far down a race's bar and place reach
+
+-- The column on the right: its scale, and how far down the middle of each button is. On a computer
+-- it goes down from Rebirth: the list of players is above. On a touch screen Shop is above Rebirth,
+-- and all stay between the Admin button and Roblox's jump button, which is so many pixels large.
+-- ui: how many pixels one of the HUD's units is (Components.currentScale).
+function DockLayout.right(touch: boolean, width: number, height: number, ui: number): Right
+	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
+	local scale, middle = DockLayout.RIGHT_SCALE, height * DockLayout.REBIRTH_AT
+	if not touch then
+		local half, step = button * scale / 2, button * scale + DockLayout.GAP
+		middle = math.min(middle, height - BOTTOM - half - step * (RIGHT_COUNT - 1))
+		return { scale = scale, rebirth = middle, shop = middle + step, trade = middle + step * 2, emotes = middle + step * 3 }
+	end
+	local jump = (if math.min(width, height) * ui <= 500 then 90 else 210) / ui
+	local room = height - jump - ADMIN_BOTTOM
+	scale = math.clamp((room - RIGHT_GAP * (RIGHT_COUNT - 1)) / (button * RIGHT_COUNT), RIGHT_SMALLEST, scale)
+	local gap = math.clamp((room - button * scale * RIGHT_COUNT) / (RIGHT_COUNT - 1), 0, DockLayout.GAP)
+	local step, half = button * scale + gap, button * scale / 2
+	middle = math.max(middle + step / 4, ADMIN_BOTTOM + half + step) -- a little lower: clear of the notes above, and of the bull ride below
+	middle = math.min(middle, height - jump - half - step * 2)
+	return { scale = scale, shop = middle - step, rebirth = middle, trade = middle + step, emotes = middle + step * 2 }
+end
+
+-- How far down the middle of the "Time to rebirth!" sign is: beside Rebirth, but under the bar at the top of a race.
+function DockLayout.rebirthSignAt(touch: boolean, width: number, height: number, ui: number): number
+	return math.max(DockLayout.right(touch, width, height, ui).rebirth, RACE_BAR + DockLayout.SIGN_HEIGHT * DockLayout.rebirthSignScale(width, height) / 2)
+end
+
+-- News and Settings, in the strip beside Roblox's own buttons at the very top of the screen.
+-- All of it is in pixels, as that strip is. width, height: of the part of it that is free.
+export type Strip = { width: number, height: number, top: number, words: boolean }
+
+DockLayout.STRIP_GAP = 8 -- between the two, and to the edge of the screen
+local STRIP_HIGH, STRIP_LOW = 44, 36
+local STRIP_WIDE = 126 -- with its name on it
+function DockLayout.strip(width: number, height: number): Strip
+	local high = math.clamp(height, STRIP_LOW, STRIP_HIGH)
+	local words = width >= STRIP_WIDE * 2 + DockLayout.STRIP_GAP * 3
+	return { width = if words then STRIP_WIDE else high + 6, height = high, top = math.max(0, (height - high) / 2), words = words }
+end
+
 local PHONE_LIFT, TABLET_LIFT = 94, 100 -- pixels: over the jump button; over the numbered bar
 local TABLET_JUMP = 178 -- pixels from the right edge to the left of the jump button
 local OVER_MIDDLE = 110 -- over the buttons above the numbered bar, which reach far on a narrow screen
 
 export type Corner = { right: number, bottom: number } -- from those edges of the screen to the sign
 
--- As far into the bottom right corner as there is nothing else: on a touch screen above the
--- numbered bar and clear of the jump button.
+-- As far into the bottom right corner as there is nothing else: left of the buttons
+-- on the right, and on a touch screen above the numbered bar and clear of the jump button.
 function DockLayout.corner(touch: boolean, width: number, height: number, ui: number): Corner
+	local column = DockLayout.right(touch, width, height, ui)
+	local button = if touch then DockLayout.BUTTON else DockLayout.COMPUTER_BUTTON
+	local right = DockLayout.EDGE + button * column.scale + CORNER_GAP
 	if not touch then
-		return { right = DockLayout.EDGE, bottom = DockLayout.CORNER_BOTTOM }
+		return { right = right, bottom = DockLayout.CORNER_BOTTOM }
 	elseif math.min(width, height) * ui > 500 then
-		return { right = math.max(DockLayout.EDGE, TABLET_JUMP / ui), bottom = TABLET_LIFT / ui }
+		return { right = math.max(right, TABLET_JUMP / ui), bottom = TABLET_LIFT / ui }
 	end
-	return { right = DockLayout.EDGE, bottom = PHONE_LIFT / ui + if height > width then OVER_MIDDLE else 0 }
+	return { right = right, bottom = PHONE_LIFT / ui + if height > width then OVER_MIDDLE else 0 }
 end
 
 export type Note = { middle: number, top: number, width: number }
 
--- Where the tutorial's note goes: under the row at the top, in the middle where there is room for
--- that, and else between the level bars and the edge. On a phone held upright it goes under the
--- level bars too, between the dock and the edge.
--- limit: something else is at the right edge, from there on. under: DockLayout.under, 0 without it.
-function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number, limit: number?, under: number?): Note
+-- Where the tutorial's note goes: at the top, in the middle where there is room for that, and
+-- else between the level bars and the buttons on the right. On a phone held upright it goes
+-- under the level bars, between the dock and the edge: Shop is far below it there.
+-- limit: something else is at the right edge, from there on.
+function DockLayout.note(touch: boolean, width: number, height: number, levelsHeight: number, limit: number?): Note
 	local upright = touch and height > width
-	local left, right, top = DockLayout.LEFT, width - DockLayout.EDGE, NOTE_TOP
+	local left, right, top = DockLayout.LEFT, width - DockLayout.RIGHT_CLEAR, NOTE_TOP
 	if upright then
 		left += DockLayout.BUTTON * DockLayout.LARGEST
+		right = width - DockLayout.EDGE
 		top = DockLayout.COINS_BOTTOM + DockLayout.COINS_GAP + levelsHeight + LEVELS_GAP
 	else
 		left += DockLayout.LEVELS_WIDTH + if touch then DockLayout.touch(height, 4, levelsHeight).beside or 0 else 0
 	end
-	if under and under > 0 then
-		top = math.max(top, under + DockLayout.UNDER_GAP)
-	end
 	left += NOTE_GAP
-	right = math.min(right - NOTE_GAP / 2, limit or math.huge)
+	right = math.min(right - (if upright then NOTE_GAP / 2 else 0), limit or math.huge)
 	local size = math.min(NOTE_WIDTH, right - left)
 	return { middle = math.clamp(width / 2, left + size / 2, right - size / 2), top = top, width = size }
 end

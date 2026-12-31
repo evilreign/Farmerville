@@ -306,6 +306,7 @@ for n, s in SCREENS do
 	local h = viewport.Y / ui
 	local dock = DockLayout.touch(h, 4, LevelBars.HEIGHT)
 	local dockRight = (DockLayout.LEFT + DockLayout.BUTTON * dock.scale) * ui
+	local rebirthLeft = viewport.X - (DockLayout.EDGE + DockLayout.BUTTON * DockLayout.RIGHT_SCALE) * ui
 	local bar = playerGui.TrainingLevel.Root.LevelBar
 	local barTop = viewport.Y + (bar.Position.Y.Offset - bar.Size.Y.Offset) * ui
 	local small = math.min(x, y) <= 500 -- Roblox's own rule for the size of its jump button
@@ -317,6 +318,7 @@ for n, s in SCREENS do
 	need(left >= 0 and right <= viewport.X and top >= 0, "off the screen")
 	need(bottom <= barTop - 3, "over the level bar")
 	need(left >= dockRight, "over the dock")
+	need(right <= rebirthLeft, "over Rebirth or Shop")
 	need(right <= jumpLeft or bottom <= jumpTop, "over the jump button")
 	local least = math.min(card.Body.Note.TextSize, card.Body.Line.TextSize) * scale * ui
 	need(least >= (if x < 350 then 11.5 else 13), "too small to read")

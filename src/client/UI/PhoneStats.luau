@@ -7,7 +7,6 @@ local Stats = game:GetService("Stats")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
-local DockLayout = require(script.Parent.DockLayout)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local PhoneMode = require(script.Parent.Parent.PhoneMode)
 
@@ -33,7 +32,7 @@ local function build(): TextLabel
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.35,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, DockLayout.under + 8),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromOffset(330, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = root,
