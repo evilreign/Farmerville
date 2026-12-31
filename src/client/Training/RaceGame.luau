@@ -28,6 +28,7 @@ local Layout = require(Shared.Config.TrainingLayout)
 local AnimationInfo = require(Shared.Chase.AnimationInfo)
 
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
+local PhoneMode = require(script.Parent.Parent.PhoneMode)
 local ClearWay = require(script.Parent.ClearWay)
 local Input = require(script.Parent.Input)
 local Lesson = require(script.Parent.Lesson)
@@ -36,6 +37,7 @@ local Motion = require(script.Parent.Motion)
 local RaceCourse = require(script.Parent.RaceCourse)
 local RaceLook = require(script.Parent.RaceLook)
 local RaceSound = require(script.Parent.RaceSound)
+local RaceSurprises = require(script.Parent.RaceSurprises)
 local Session = require(script.Parent.Session)
 local Streak = require(script.Parent.Streak)
 local TrainingUI = require(script.Parent.TrainingUI)
@@ -60,6 +62,18 @@ local ROLLER_RADIUS = 1.9
 local TIPS = { bale = "tall", hurdle = "jump", corn = "boost", roller = "roller" }
 local TIP_SECONDS = 0.95
 local WEIGHT = Bridges.ROPE - 0.5 + ROLLER_RADIUS -- from the hook to the middle of what swings: the claw reaches over it
+-- The surprises: what is called out before each, and what running into it shouts.
+local WARN: { [string]: string } = { bull = "STAMPEDE AHEAD!", tornado = "TORNADO AHEAD!" }
+local SURPRISE_HITS: { [string]: string } = { bull = "TRAMPLED!", tornado = "WHOOSH!" }
+local WARN_SECONDS = 2.4 -- before you are there
+local SIGN_BEFORE, SIGN_BESIDE = 46, 14.5 -- studs before it, and from the middle of the track
+local LIFT_OFF = 9 -- studs past a tornado until it is up and away, before the camera gets there
+local SPIN_SECONDS = 0.55 -- once round, when it gets you
+local BOARDS_FROM, BOARDS_TO = -Bridges.REACH + 8, Bridges.REACH - 10 -- of a bridge, round its middle
+local HEAR_TORNADO, HEAR_HERD = 150, 110 -- studs from which each is heard
+local HITS: { [string]: string } = { roller = "hurdle", bull = "bale", tornado = "bale" } -- those that share a sound
+local GATE = "hurdle" -- the bale of a bridge is a wooden gate
+local RISE, HIGHEST = 0.03, 0.5 -- how much higher corn sounds for each on the streak, and at most
 local GOOD, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 170, 150)
 
 -- Asks for the farms and houses along a race, in case this device has let go of them.
@@ -178,7 +192,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 
 	-- Obstacles --------------------------------------------------------------
 	-- What hangs from above has its rope and the gantry it hangs from with it.
-	type Shown = { model: Model, rope: Model?, gantry: Model? }
+	-- A surprise has its sign.
+	type Shown = { model: Model, rope: Model?, gantry: Model?, sign: Model?, herd: RaceSurprises.Herd?, tornado: RaceSurprises.Tornado? }
 	local shown: { [number]: Shown } = {}
 	local nextShown = 1
 	local knocked: { [number]: number } = {} -- index -> when it was hit
@@ -191,6 +206,26 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		if it.rope and it.gantry then
 			it.rope:Destroy()
 			it.gantry:Destroy()
+		end
+		if it.sign then
+			it.sign:Destroy()
+		end
+	end
+	-- How near something at a place on the course is, 0 to 1. What is behind dies away faster.
+	local here = 0
+	local function closeness(there: number, far: number): number
+		local away = there - here
+		return math.clamp(1 - (if away < 0 then -away * 3 else away) / far, 0, 1)
+	end
+	-- A stampede or a tornado, for a race that starts at `line`. The runner is at `s`.
+	local function surprise(it: Shown, o: RoosterRace.Obstacle, s: number, line: number, tick: number)
+		if it.herd then
+			it.herd.place(function(there, offset)
+				return at(line + there, offset)
+			end, o, tick, 0, LongCourse.HEIGHT)
+		elseif it.tornado then
+			local across = Layout.laneOffset(RoosterRace.laneOf(o, tier, tick))
+			it.tornado.place(at(line + o.s, across), clock, math.clamp((s - line - o.s) / LIFT_OFF, 0, 1), 0, across)
 		end
 	end
 	-- Where a roller is at a step. `s` is where it crosses.
@@ -214,6 +249,21 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			local o = obstacles[nextUp]
 			if not o or line + o.s > s + showAhead then
 				break
+			end
+			if o.kind == "bull" or o.kind == "tornado" then
+				local herd = if o.kind == "bull" then RaceSurprises.herd(tierIndex, session.folder, PhoneMode.level() > 0) else nil
+				local tornado = if o.kind == "tornado" then RaceSurprises.tornado(session.folder, PhoneMode.level() > 0, Motion.isOff(), function(bolt)
+					local share = closeness(line + o.s, HEAR_TORNADO)
+					if share > 0 and bolt ~= "Crawl" then -- those that reach the ground have thunder
+						sound.play("thunder", 0.35 + 0.65 * share, 0.94 + math.random() * 0.12)
+					end
+				end) else nil
+				local post = at(line + o.s - SIGN_BEFORE, SIGN_BESIDE) * CFrame.new(0, -LongCourse.HEIGHT, 0) * CFrame.Angles(0, math.pi + 0.25, 0)
+				local it: Shown = { model = (herd or tornado :: any).model, herd = herd, tornado = tornado, sign = RaceSurprises.sign(o.kind, post, session.folder) }
+				surprise(it, o, s, line, 0)
+				models[o.index] = it
+				nextUp += 1
+				continue
 			end
 			local cf = at(line + o.s, Layout.laneOffset(o.lane)) * CFrame.Angles(0, math.pi, 0)
 			local special = if o.bridge then ON_BRIDGE[o.kind] else nil
@@ -254,6 +304,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		return if sim.done then course.ahead else math.max(0, s - RoosterRace.DISTANCE + course.ahead)
 	end
 	local function showObstacles(s: number, tick: number)
+		here = s
+		local loud = { tornado = 0, hooves = 0 }
 		local gone = s - SHOW_BEHIND - kept(s)
 		nextShown = raise(sim.obstacles, shown, nextShown, s, 0)
 		local following = link.nextSeed
@@ -275,7 +327,14 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				continue
 			end
 			local hitAt = knocked[i]
-			if o.kind == "corn" then
+			if it.herd or it.tornado then
+				surprise(it, o, s, 0, tick)
+				if it.tornado then
+					loud.tornado = math.max(loud.tornado, closeness(o.s, HEAR_TORNADO))
+				else
+					loud.hooves = math.max(loud.hooves, closeness(o.s, HEAR_HERD))
+				end
+			elseif o.kind == "corn" then
 				local spot = at(o.s, Layout.laneOffset(o.lane))
 				model:PivotTo(spot * CFrame.new(0, 1.2 + math.sin(clock * 3 + i) * 0.3, 0) * CFrame.Angles(0, clock * 2.4, 0))
 			elseif o.kind == "roller" and (it.rope or not hitAt) then -- what hangs swings on
@@ -285,6 +344,58 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				local spot = at(o.s + t * 6, Layout.laneOffset(if o.kind == "roller" then hitLane[i] or 2 else o.lane))
 				model:PivotTo(spot * CFrame.new(0, math.sin(t * math.pi) * 2, 0) * CFrame.Angles(-t * math.pi / 2, math.pi, 0))
 			end
+		end
+		for name, share in loud do
+			sound.near(name, share)
+		end
+	end
+
+	-- Boards of one bridge snap behind them, another one each race.
+	local boards: { update: (s: number, clock: number) -> (), clear: () -> () }? = nil
+	local bridgeAt: number? = nil -- where the first of them is
+	local spunAt: number? = nil -- when a tornado got them
+	local warned: { [number]: boolean } = {}
+	local function pickBridge()
+		local from = start % LongCourse.LOOP
+		local whole = {}
+		for _, bridge in Bridges.LIST do
+			local there = bridge.s - from
+			if there - Bridges.REACH > RoosterRace.FIRST_ROW and there + Bridges.REACH < RoosterRace.DISTANCE then
+				table.insert(whole, there)
+			end
+		end
+		if boards then
+			boards.clear()
+		end
+		boards, bridgeAt = nil, nil
+		if #whole > 0 then
+			local middle = whole[math.floor(sim.seed / 2) % #whole + 1]
+			bridgeAt = middle + BOARDS_FROM
+			local line = start
+			boards = RaceSurprises.boards(session.folder, function(s)
+				return LongCourse.resting(line + s, 0, 1.5) + Vector3.new(0, courseY, 0)
+			end, middle + BOARDS_FROM, middle + BOARDS_TO, function()
+				sound.play("crack", 1, 0.92 + math.random() * 0.16)
+			end)
+		end
+	end
+	pickBridge()
+	-- Calls out what is coming.
+	local function warnOf(s: number)
+		for i = sim.nextObstacle, #sim.obstacles do
+			local o = sim.obstacles[i]
+			if o.s > s + sim.v * WARN_SECONDS then
+				break
+			elseif WARN[o.kind] and not warned[o.index] then
+				warned[o.index] = true
+				TrainingUI.pop(bar.root, WARN[o.kind], BAD, 0.24, 1)
+				sound.warn(o.kind)
+			end
+		end
+		if bridgeAt and s > bridgeAt - sim.v * 0.6 then
+			bridgeAt = nil
+			sound.play("warn")
+			TrainingUI.pop(bar.root, "BRIDGE IS BREAKING!", BAD, 0.24, 0.9)
 		end
 	end
 
@@ -301,8 +412,10 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			-- Others see the same side: the real character plays the same clip.
 			local kick = KICKS[math.random(#KICKS)]
 			session:play(if session:track(kick) then kick else KICKS[1], 0.06)
+			sound.play("jump")
 		elseif kind == "land" then
 			session:puff(here, 5, 1.4)
+			sound.play("land")
 			sprint(0.08)
 		elseif kind == "corn" and o then
 			local it = shown[o.index]
@@ -311,19 +424,26 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				shown[o.index] = nil
 			end
 			session:puff(here + Vector3.new(0, 2, 0), 10, 1.5, theme.glow)
+			sound.play("corn", 1, 1 + math.min(HIGHEST, sim.streak * RISE))
 			TrainingUI.pop(bar.root, theme.boost, Color3.fromRGB(255, 220, 120), 0.3, 0.5)
 		elseif kind == "perfect" then
+			sound.play("perfect")
 			TrainingUI.pop(bar.root, "PERFECT JUMP!", GOOD, 0.3, 0.5)
 		elseif kind == "close" then
+			sound.play("close")
 			TrainingUI.pop(bar.root, "CLOSE CALL!", GOOD, 0.3, 0.5)
-		elseif o and theme.hits[kind] then
+		elseif o and (theme.hits[kind] or SURPRISE_HITS[kind]) then
 			knocked[o.index] = clock
 			hitLane[o.index] = sim.lanePos
 			session:overlay("Chase_Stumble")
+			sound.play(if o.bridge and kind == "bale" then GATE else HITS[kind] or kind)
 			session:puff(here, 16, 2.6, theme.tint)
 			-- Jumped at something that can only be run round? Say so.
 			local tooTall = sim.jump > 0 and (kind == "bale" or kind == "roller")
-			local hit = (if o.bridge then BRIDGE_HITS[kind] else nil) or theme.hits[kind]
+			if kind == "tornado" and not Motion.isOff() then
+				spunAt = clock
+			end
+			local hit = (if o.bridge then BRIDGE_HITS[kind] else nil) or theme.hits[kind] or SURPRISE_HITS[kind]
 			TrainingUI.pop(bar.root, if tooTall then "TOO TALL! GO AROUND!" else hit, BAD, 0.3, if tooTall then 0.9 else 0.5)
 		end
 	end
@@ -335,6 +455,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 	local prevS, prevLane, prevLaneV, prevRooster = 0, sim.lanePos, sim.laneV, 0
 	local trail = 0 -- where the rooster still is from the race before, dying away
 	local hurrying = false
+	local wasHot = sim.streak >= RoosterRace.HOT
 	local fov = session.camera.FieldOfView
 	session:play("Train_Set", 0.3)
 	for _, kick in KICKS do
@@ -352,6 +473,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		if not link.again() then
 			return false
 		end
+		sound.play(if won then "cheer" else "crow")
 		TrainingUI.pop(bar.root, if won then "YOU WIN! NEXT RACE!" else theme.rooster .. " wins! NEXT RACE!", if won then GOOD else BAD, 0.3, 1)
 		trail += rooster_ - RoosterRace.DISTANCE
 		for _, it in shown do
@@ -368,7 +490,8 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		-- (The server's seeds take turns at the two halves: RoosterRace.half.)
 		start += LongCourse.LENGTH
 		streamIn(start)
-		knocked, hitLane = {}, {}
+		knocked, hitLane, warned = {}, {}, {}
+		pickBridge()
 		prevS, prevLane, prevLaneV, prevRooster = sim.s, sim.lanePos, sim.laneV, 0
 		hurrying = false
 		sound.hurry(false)
@@ -403,6 +526,7 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			if n < count then
 				count = n
 				TrainingUI.pop(bar.root, tostring(n), nil, 0.34, 0.5)
+				sound.play("count")
 			end
 		elseif not sim.done then
 			if count > 0 then
@@ -425,15 +549,22 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 				end
 				local bonus = sim:bonus()
 				bar.streak(sim.streak, bonus)
-				Streak.heat(flames, bonus, sim.streak >= RoosterRace.HOT)
+				local hot = sim.streak >= RoosterRace.HOT
+				if hot and not wasHot then
+					sound.play("hot")
+				end
+				wasHot = hot
+				Streak.heat(flames, bonus, hot)
 			end
 			if not sim.done then
+				warnOf(sim.s)
 				teach()
 			end
 			if sim.jump == 0 and not sim.done and not lesson.paused then
 				sprint()
 			end
 			if sim.done then
+				sound.play(if sim.won then "cheer" else "crow")
 				sound.stop()
 				TrainingUI.pop(bar.root, if sim.won then "YOU WIN!" else theme.rooster .. " wins!", if sim.won then GOOD else BAD, 0.3, 1.2)
 				session:play(if sim.won then "Chase_Victory" else "Train_Tired", 0.25)
@@ -456,7 +587,15 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 		-- Turned the way they go, as far as they go across.
 		local across = prevLaneV + (sim.laneV - prevLaneV) * a
 		local lean = if sim.done then 0 else math.clamp(across * LEAN, -MAX_LEAN, MAX_LEAN)
-		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean, 0)
+		local whirl = 0
+		if spunAt then
+			local t = (clock - spunAt) / SPIN_SECONDS
+			whirl = -2 * math.pi * smooth(t)
+			if t >= 1 then
+				spunAt, whirl = nil, 0
+			end
+		end
+		local pose = CFrame.new(0, height, 0) * CFrame.Angles(0, lean + whirl, 0)
 		session:stand(real * pose, if sim.tick > 0 and not sim.done and not lesson.paused then real.LookVector * sim.v else nil)
 		session:body().CFrame = spot * pose * CFrame.new(0, session.feet, 0)
 		way.follow()
@@ -467,6 +606,9 @@ function RaceGame.run(session: Session.Session, seed: number, tierIndex: number,
 			rooster:PivotTo(at(r + trail, Layout.ROOSTER_OFFSET))
 		end
 		showObstacles(s, sim.tick - 1 + a)
+		if boards then
+			boards.update(s, clock)
+		end
 
 		if not hurrying and s > RoosterRace.DISTANCE * HOME_STRETCH then
 			hurrying = true

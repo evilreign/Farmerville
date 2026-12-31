@@ -114,6 +114,16 @@ local stubs: { [string]: any } = {
 		model.parts = { part }
 		return model
 	end },
+	-- tests/race_surprises checks how they look
+	["src/client/Training/RaceSurprises"] = { herd = function()
+		local model = make("Model")
+		model.Name = "Herd"
+		return { model = model, place = function() end }
+	end, tornado = function()
+		local model = make("Model")
+		model.Name = "Tornado"
+		return { model = model, place = function() end }
+	end },
 	["src/client/AnimalAnimator"] = { setOverride = function() end },
 	["src/client/Training/RaceLook"] = { buildBird = function()
 		return make("Model")
@@ -266,7 +276,7 @@ local function newRacer(tier: number, careless: number, seed: number)
 		if self.decided[o] == nil then
 			self.decided[o] = chance() < careless -- lets this one hit them
 		end
-		if self.decided[o] or not kind or kind == "corn" or kind == "roller" then
+		if self.decided[o] or not kind or kind == "corn" or kind == "roller" or kind == "bull" or kind == "tornado" then
 			return nil
 		elseif kind == "bale" then
 			if away < 0.8 then
@@ -323,7 +333,7 @@ end
 
 -- Counts what falls over and what is taken, by looking at the models.
 local function things(): number
-	return count("Model", "Hurdle") + count("Model", "Bale") + count("Model", "Mud") + count("Model", "Boost") + count("Model", "Roller")
+	return count("Model", "Hurdle") + count("Model", "Bale") + count("Model", "Mud") + count("Model", "Boost") + count("Model", "Roller") + count("Model", "Herd") + count("Model", "Tornado")
 end
 -- Also how soon after they are passed the first of them goes: `soonest`, in seconds.
 local passed: { [any]: number } = {}
@@ -568,9 +578,11 @@ do
 			end
 			if now ~= row then
 				local filled = string.gsub(row, "%.", "")
-				if string.sub(now, 1, #filled) == filled and #filled < 4 then
+				if string.sub(now, 1, #filled) == filled and #now == #row and #filled < #row then
 					-- one more, and the others are where they were
-				elseif #filled == 4 and string.sub(now, 2) == "..." then
+				elseif row == "" and string.gsub(now, "%.", "") == "" then
+					-- the places of the first step
+				elseif #filled == #row and string.match(now, "^[ox]%.*$") and #now == seen.stepLast[steps + 2] - seen.stepLast[steps + 1] then
 					steps += 1
 				else
 					jumped += 1
@@ -616,12 +628,13 @@ do
 	local ride = WatchArrows.ride(CFrame.new())
 	local buck = sim.bucks[1]
 	local function first()
+		local lowest = nil :: any
 		for _, d in pictures("Disc") do
-			if d.picture == DISCS[buck.press] and near(d.Position.X.Scale, PLACES[buck.press]) then
-				return d
+			if d.picture == DISCS[buck.press] and near(d.Position.X.Scale, PLACES[buck.press]) and (not lowest or d.Position.Y.Scale > lowest.Position.Y.Scale) then
+				lowest = d
 			end
 		end
-		return nil :: any
+		return lowest
 	end
 	local loopY = pictures("Loop")[1].Position.Y.Scale
 	ride.show(sim, buck.tick - 5, "", 0)

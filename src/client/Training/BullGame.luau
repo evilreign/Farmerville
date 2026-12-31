@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BullModels = require(Shared.Training.BullModels)
 local BullRide = require(Shared.Training.BullRide)
+local BullStyles = require(Shared.Training.BullStyles)
 local Config = require(Shared.Training.Config)
 
 local BullLook = require(script.Parent.BullLook)
@@ -29,7 +30,9 @@ local TrainingUI = require(script.Parent.TrainingUI)
 
 local BullGame = {}
 
+local COMBO_KNOCK = 0.6 -- a buck of a combo jolts the camera less: they come so fast
 local GOOD, GREAT, BAD = Color3.fromRGB(170, 240, 130), Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 170, 150)
+local WARNING = Color3.fromRGB(255, 160, 50) -- the name of a move that is coming
 local HOLDS = { "Ride_Sit", "Ride_Slip1", "Ride_Slip2", "Ride_Slip3" }
 -- The first disc gets a tip in the tutorial this many ticks before the buck lands: before the
 -- bull starts to move, and before a press would count.
@@ -124,9 +127,24 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		end
 	end
 
+	-- The rider's part of a move, as long as it lasts.
+	local moving: { move: BullRide.Move, track: AnimationTrack, of: BullRide.Sim }? = nil
+	local function throw(move: BullRide.Move, speed: number)
+		local track = session:track(BullRig.moveClip("Ride", move))
+		if track then
+			track:Play(0.08, math.max(0.15, 1 - sim.slip * 1.1) * Motion.now().bull, speed)
+			track.TimePosition = 0
+			moving = { move = move, track = track, of = sim }
+		end
+	end
+
 	local function shaken(buck: BullRide.Buck)
-		knockSpeed += KNOCKS[buck.way] * KNOCK * Motion.now().knock
+		knockSpeed += KNOCKS[buck.way] * KNOCK * Motion.now().knock * (if buck.move then COMBO_KNOCK else 1)
 		kick = math.max(kick, 0.6)
+	end
+
+	local function announce(move: BullRide.Move)
+		TrainingUI.pop(hud.root, BullStyles.MOVES[move.id].says, WARNING, 0.24, 0.8)
 	end
 
 	local function handle(event: BullRide.Event)
@@ -158,6 +176,10 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 			for _, track in holds do
 				track:Stop(0.1)
 			end
+			if moving then
+				moving.track:Stop(0.05)
+				moving = nil
+			end
 			session:play("Ride_Fall", 0.05)
 		end
 	end
@@ -167,6 +189,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 	hud.grip(0)
 	hud.steps(0)
 	hud.streak(0, 0)
+	hud.temper(BullStyles.LIST[tier].says)
 
 	local function teach()
 		local buck = sim.bucks[sim.at]
@@ -197,6 +220,7 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		else
 			if count > 0 then
 				count = 0
+				hud.temper(nil)
 				link.clear()
 				TrainingUI.pop(hud.root, "HANG ON!", GOOD, 0.34, 0.6)
 			end
@@ -228,7 +252,11 @@ function BullGame.run(session: Session.Session, _seed: number, tier: number, sta
 		-- The bull, and the rider on it ----------------------------------------
 		local pos = sim.pos + (if sim.done then 0 else behind / Config.TICK * sim.pace)
 		if clock >= Config.COUNTDOWN and not fellFrom then
-			rig:follow(show, pos, whip, shaken)
+			rig:follow(show, pos, whip, shaken, announce, throw)
+			local now = moving
+			if now and now.track.IsPlaying then
+				now.track:AdjustSpeed(rig:moveSpeed(now.of, now.move))
+			end
 		end
 		if fellFrom then
 			local t = math.min(over / FALL_SECONDS, 1)

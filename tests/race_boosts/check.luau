@@ -69,7 +69,7 @@ local function flawless(seed: number, tier: number): any
 			last = { s = o.s, lanes = {} :: { [number]: string } }
 			table.insert(groups, last)
 		end
-		if o.kind == "roller" then
+		if o.kind == "roller" or o.kind == "bull" or o.kind == "tornado" then
 			last.roller = o
 		else
 			last.lanes[o.lane] = o.kind
@@ -78,7 +78,7 @@ local function flawless(seed: number, tier: number): any
 	-- What a lane costs there: a tumble is far worse than a missed boost.
 	local function cost(g: any, lane: number, tick: number): number
 		if g.roller then
-			return if math.abs(lane - Race.laneOf(g.roller, sim.tier, tick)) < 0.75 then 100 else 0
+			return if math.abs(lane - Race.laneOf(g.roller, sim.tier, tick, lane)) < 0.75 then 100 else 0
 		end
 		local corn = false
 		for _, kind in g.lanes do

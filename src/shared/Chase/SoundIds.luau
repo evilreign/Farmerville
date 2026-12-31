@@ -23,6 +23,9 @@ return {
 	MusicSavannah = 87405076878689, -- assets/audio/music_savannah.ogg: looped, World 1's savannah zones
 	RaceShot = 94897420538656, -- assets/audio/race_shot.ogg: the shot for "GO!" in the rooster race
 	RaceMusic = 84544216202614, -- assets/audio/race_music.ogg: looped chase tune while you race
+	RaceTornado = 0, -- assets/audio/race_tornado.ogg: looped gale, as loud as the race's tornado is near
+	RaceHooves = 0, -- assets/audio/race_hooves.ogg: looped gallop of the race's stampede
+	RaceEffects = 0, -- assets/audio/race_effects.ogg: the race's short sounds in one file (Config/RaceSounds.luau)
 	RocketLaunch = 135202104263011, -- assets/audio/rocket_launch.ogg: the whole launch, from the hatch to the last of the roar
 	RocketReturn = 118044853526451, -- assets/audio/rocket_return.ogg: the rocket comes back down and the roof shuts
 	Frog = 88572087944816, -- assets/audio/animal_frog.ogg: all of the frog's sounds in one file (Config/AnimalVoices.luau)

@@ -26,6 +26,7 @@ local Search = require(script.Parent.Search)
 local Viewport = require(script.Parent.Viewport)
 local CrateShow = require(script.Parent.Parent.CrateShow)
 local Net = require(script.Parent.Parent.Net)
+local NewItems = require(script.Parent.Parent.NewItems)
 local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -205,9 +206,21 @@ local function tabIcon(tile: GuiObject, tab: Tab, viewportGroup: string, height:
 	})
 end
 
+-- How many things in a tab are new.
+local function countNew(tab: Tab): number
+	return NewItems.count(function(kind, id)
+		if kind == "item" then
+			local item = Catalog.get(id)
+			return item ~= nil and table.find(tab.categories, item.category) ~= nil
+		end
+		return (kind == "animal" and tab.animals == true) or (kind == "good" and tab.goods == true) or (kind == "crate" and tab.crates == true)
+	end)
+end
+
 -- One big icon tile per tab, sharing the full width. In a narrow window a long name takes
 -- two lines. Returns select(tab).
-local function tabRow(parent: Frame, viewportGroup: string, narrow: boolean, onSelect: (Tab) -> ()): (Tab) -> ()
+local function tabRow(win: any, parent: Frame, onSelect: (Tab) -> ()): (Tab) -> ()
+	local viewportGroup: string, narrow: boolean = win.group, win.narrow
 	local row = C.frame({
 		Name = "Tabs",
 		Position = UDim2.fromOffset(INSET, INSET + TITLE_HEIGHT),
@@ -219,6 +232,7 @@ local function tabRow(parent: Frame, viewportGroup: string, narrow: boolean, onS
 	Theme.list(row, Enum.FillDirection.Horizontal, gap)
 	local selected: Tab? = nil
 	local paint: { [Tab]: (hover: boolean) -> () } = {}
+	local setNew: { [Tab]: (number) -> () } = {}
 
 	local function select(tab: Tab)
 		if selected == tab then
@@ -256,6 +270,7 @@ local function tabRow(parent: Frame, viewportGroup: string, narrow: boolean, onS
 			Size = UDim2.new(1, 0, 0, if narrow then 38 else 26),
 			Parent = tile,
 		})
+		setNew[tab] = C.countBadge(tile, { Position = UDim2.new(1, -8, 0, 6), textSize = 18 })
 		paint[tab] = function(hover: boolean)
 			local on = selected == tab
 			tile.BackgroundColor3 = if on then TAB_SELECTED elseif hover then TAB_HOVER else TAB_COLOR
@@ -272,6 +287,13 @@ local function tabRow(parent: Frame, viewportGroup: string, narrow: boolean, onS
 			select(tab)
 		end)
 	end
+	local function showNew()
+		for tab, set in setNew do
+			set(countNew(tab))
+		end
+	end
+	win.maid:give(NewItems.Changed:Connect(showNew))
+	showNew()
 	return select
 end
 
@@ -423,6 +445,7 @@ function Inventory.open()
 			local current = startTab()
 			local query = ""
 			local cards: { [string]: { holder: Frame, api: any } } = {} -- by item or crate id, animal uid or "good/" and its key
+			local new: { [string]: boolean } = {} -- by ref: says "New" until they go to another tab or close the bag
 			local tooltip = AnimalCard.tooltip(content)
 
 			local scroll = C.scroll({ Name = "Grid", Size = UDim2.fromScale(1, 1), ScrollBarImageColor3 = CREAM, Parent = content })
@@ -478,6 +501,26 @@ function Inventory.open()
 					end
 					shown += if on then 1 else 0
 				end
+				-- What is on the screen has been seen, but its card says New for as long as they look.
+				local looked = {}
+				local function mark(card: any, ref: string)
+					if card.holder.Visible and NewItems.has(ref) then
+						new[ref] = true
+						table.insert(looked, ref)
+					end
+					if new[ref] and not card.holder:FindFirstChild("NewTag") then
+						C.pill("New", Theme.Colors.coralDark, Theme.Colors.white, {
+							Name = "NewTag",
+							textSize = 15,
+							tight = true,
+							stroke = Theme.Colors.white,
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.new(0.5, 0, 0, 3), -- between its rarity and how many there are
+							ZIndex = 5,
+							Parent = card.holder,
+						})
+					end
+				end
 				local seen = {}
 				for i, entry in owned do
 					local id = entry.item.id
@@ -511,6 +554,7 @@ function Inventory.open()
 					end
 					card.api.setCount(entry.count)
 					card.holder.LayoutOrder = #animals + #crates + i
+					mark(card, "item/" .. id)
 				end
 				for i, rec in animals do
 					seen[rec.uid] = true
@@ -540,6 +584,7 @@ function Inventory.open()
 						cards[rec.uid] = card
 					end
 					card.api.set(rec)
+					mark(card, "animal/" .. rec.uid)
 					card.holder.LayoutOrder = i
 				end
 				for i, entry in crates do
@@ -559,6 +604,7 @@ function Inventory.open()
 					end
 					card.api.setCount(entry.count)
 					card.api.setHeld(player:GetAttribute("HeldCrate") == id)
+					mark(card, "crate/" .. id)
 					card.holder.LayoutOrder = i
 				end
 				for i, entry in goods do
@@ -578,6 +624,7 @@ function Inventory.open()
 					end
 					card.api.setCount(entry.count)
 					card.api.setHeld(player:GetAttribute("HeldGood") == entry.key)
+					mark(card, id)
 					card.holder.LayoutOrder = i
 				end
 				for id, card in cards do
@@ -587,6 +634,7 @@ function Inventory.open()
 						cards[id] = nil
 					end
 				end
+				NewItems.seen(looked)
 				empty.Visible = shown == 0
 				if shown > 0 then
 					return
@@ -628,7 +676,8 @@ function Inventory.open()
 					refresh()
 				end
 			end)
-			local select = tabRow(panel, win.group, win.narrow, function(tab)
+			local select = tabRow(win, panel, function(tab)
+				table.clear(new)
 				current = tab
 				lastTab = tab
 				tooltip.hide()

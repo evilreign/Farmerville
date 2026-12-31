@@ -254,6 +254,7 @@ hollow and pirate cove, 27 models) and `W1Pack_RaceF.glb` (clockwork city, cloud
 the player who owns that course. World 2's courses are `W1Pack_RaceG.glb` to `W1Pack_RaceL.glb` (three courses and 27 models each, in the order of their
 tiers), made by `race_w2.py`. The 35 roosters are in `assets/Animals` (see
 [ANIMALS.md](ANIMALS.md)). `assets/blender/race_courses.py` makes the first three packs and `race_courses2.py` the others.
+`race_surprises.py` makes `W1Pack_RaceSurprises.glb`, the tornado, warning signs and breaking boards that all courses share (6 models),
 `race_bridges.py` makes `W1Pack_RaceBridges.glb`, the bridges on the racer's way round Farmerville (7 models), and
 `race_bridge_looks.py` makes `W1Pack_RaceBridgeA.glb` (36 models), `W1Pack_RaceBridgeB.glb` and `W1Pack_RaceBridgeC.glb`
 (42 each), and `race_w2.py` makes `W1Pack_RaceBridgeD.glb` to `F` for World 2 (42 each): what the bridges look like on each course, and the obstacles on them. Import all seven together. The square

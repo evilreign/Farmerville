@@ -6,8 +6,8 @@
 --                                      into the loop of its button and fills it as the buck lands.
 --                                      It bursts where it was when they pressed, so how far off that
 --                                      was shows, and over the loop it says how it went. What was
---                                      missed turns grey and falls on. Under the loops are four
---                                      places for the bucks of this step: a star for one they rode,
+--                                      missed turns grey and falls on. Under the loops is a
+--                                      place for each buck of this step: a star for one they rode,
 --                                      an X for a miss. Each stays put until the next step begins.
 --                                      A hot streak shows under those, with how many in a row
 --       ride.destroy()
@@ -50,7 +50,7 @@ local LOOP, DISC = 0.26, 0.23
 local GONE = 14 -- ticks past its loop that a missed one is drawn
 local BURST = 0.25 -- seconds
 local RATING_Y, RATING_SECONDS = LOOP_Y - 0.2, 0.7
-local MARKS, MARK_Y, MARK_SIZE = BullRide.BUCKS, 0.94, 0.09 -- one place for each buck of a step
+local MARK_Y, MARK_SIZE, MARKS_APART, MARKS_WIDE = 0.94, 0.09, 0.1, 0.94 -- one place for each buck of a step, closer together if it has many
 local GREEN, RED = Color3.fromRGB(130, 214, 98), Color3.fromRGB(232, 82, 66)
 local HOT = Color3.fromRGB(255, 160, 50)
 local SPENT = Color3.fromRGB(120, 116, 112) -- an arrow that was missed
@@ -140,23 +140,35 @@ function WatchArrows.ride(pad: CFrame): Ride
 	end
 
 	local dots: { TextLabel } = {}
-	for i = 1, MARKS do
-		local dot = C.label({
-			Name = "Mark",
-			Text = "",
-			TextScaled = true,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = Theme.Colors.white,
-			BackgroundTransparency = 0,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5 + (i - (MARKS + 1) / 2) * 0.1, MARK_Y),
-			Size = UDim2.fromScale(MARK_SIZE, MARK_SIZE),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			BackgroundColor3 = Theme.Colors.ink,
-			Parent = stage,
-		})
-		Theme.corner(dot, 999)
-		dots[i] = dot
+	-- As many as the step has bucks.
+	local function places(count: number)
+		if #dots == count then
+			return
+		end
+		for _, dot in dots do
+			dot:Destroy()
+		end
+		table.clear(dots)
+		local apart = math.min(MARKS_APART, MARKS_WIDE / count)
+		local size = MARK_SIZE * apart / MARKS_APART
+		for i = 1, count do
+			local dot = C.label({
+				Name = "Mark",
+				Text = "",
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextColor3 = Theme.Colors.white,
+				BackgroundTransparency = 0,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5 + (i - (count + 1) / 2) * apart, MARK_Y),
+				Size = UDim2.fromScale(size, size),
+				SizeConstraint = Enum.SizeConstraint.RelativeYY,
+				BackgroundColor3 = Theme.Colors.ink,
+				Parent = stage,
+			})
+			Theme.corner(dot, 999)
+			dots[i] = dot
+		end
 	end
 
 	local function rate(button: number, how: string)
@@ -188,14 +200,16 @@ function WatchArrows.ride(pad: CFrame): Ride
 	end
 
 	-- Only of bucks that have shown, so that a mark never comes before its arrow gets there.
-	local function count(judged: { [number]: Mark })
+	local function count(sim: BullRide.Sim, judged: { [number]: Mark })
 		local last = 0
 		for i in judged do
 			if told[i] then
 				last = math.max(last, i)
 			end
 		end
-		local before = (math.max(last, 1) - 1) // MARKS * MARKS -- the bucks of the steps before this one
+		local step = sim.bucks[math.max(last, 1)].step
+		local before = sim.stepLast[step - 1] or 0 -- the bucks of the steps before this one
+		places(sim.stepLast[step] - before)
 		for i, dot in dots do
 			local mark = if before + i <= last then judged[before + i] else nil
 			local hit = mark ~= nil and RATINGS[mark.how].hit
@@ -210,6 +224,9 @@ function WatchArrows.ride(pad: CFrame): Ride
 		show = function(sim, pos, marks, streak)
 			if marks ~= readFrom then
 				readFrom, judged = marks, WatchArrows.read(marks)
+			end
+			if #dots == 0 then
+				places(sim.stepLast[1])
 			end
 			local fall = sim.tier.gap * BullRide.FALL
 			local new = false
@@ -263,7 +280,7 @@ function WatchArrows.ride(pad: CFrame): Ride
 			end
 			first = false
 			if new then
-				count(judged)
+				count(sim, judged)
 			end
 			-- Not before the arrow it counts has got there.
 			for i in judged do

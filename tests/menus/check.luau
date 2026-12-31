@@ -201,6 +201,7 @@ local State = {
 		inventory = { trough_wooden = 2, feedtrough_wooden = 1, food_common = 12, fence_t2 = 40 },
 		goods = { cow_milk = 6, ["cow_milk:Big"] = 1 },
 		goodsAt = {},
+		newItems = {},
 		index = { Cow_Holstein = { Normal = 5, Big = 1 }, Frog_Green = { Normal = 5 }, Frog_Tree = { Normal = 1 }, Duck_Mallard = { Normal = 3 }, Duck_White = { Normal = 2 }, Llama_White = { Normal = 1, Gold = 1 } },
 		animals = { record("a", "Cow_Holstein", "Holstein Cow", 1.2), record("b", "Llama_White", "Sir Fluffington the Third", 2.1, "Gold"), record("c", "Frog_Tree", "Hoppy", 6), record("d", "Duck_Mallard", "Mallard Duck", 1) },
 	},
@@ -880,6 +881,60 @@ do
 	State.current.animals = herd
 end
 closed("inventory")
+do
+	-- What is new: a number on the tabs, and "New" on the cards for as long as they look.
+	local ours = State.current
+	local before = { ours.inventory, ours.goods, ours.newItems }
+	local function badge(tab: string): any
+		return find(find(playerGui.FV_Windows, "Tab_" .. tab), "NewCount")
+	end
+	local function tag(card: string): any
+		return find(playerGui.FV_Windows, card):FindFirstChild("NewTag")
+	end
+	for name, screen in { inventory_new = PC, inventory_new_phone = PHONE, inventory_new_small_phone = SMALL, inventory_new_upright_phone = UPRIGHT, inventory_new_console = { 1920, 1080, 58, false } } do
+		on(screen)
+		ours.inventory = { trough_wooden = 2, feedtrough_wooden = 1, food_common = 12, fence_t2 = 40 }
+		ours.goods = { cow_milk = 6, ["cow_milk:Big"] = 1, chicken_egg = 3 }
+		Inventory.open()
+		fire(find(playerGui.FV_Windows, "Tab_Fences"), "Activated")
+		ours.newItems = { ["animal/b"] = true, ["animal/c"] = true, ["good/cow_milk:Big"] = true, ["item/food_common"] = true, ["crate/crate_water"] = true }
+		send("State")
+		check(name .. ": every tab says how many", badge("Animals").Text.Text == "2" and badge("Goods").Text.Text == "1" and badge("Food & Water").Visible and badge("Landscape & Decor").Visible and not badge("Fences").Visible)
+		table.clear(asked)
+		fire(find(playerGui.FV_Windows, "Tab_Animals"), "Activated")
+		look(name, screen, { "FV_Windows" })
+		check(name .. ": the new ones say so", tag("Animal_b") ~= nil and tag("Animal_c") ~= nil and tag("Animal_a") == nil)
+		check(name .. ": looking at them counts", asked[1] == "NewItemsSeen" and #lastArgs.refs == 2 and not badge("Animals").Visible and ours.newItems["animal/b"] == nil)
+		send("State")
+		check(name .. ": they say so until another tab", tag("Animal_b") ~= nil and #asked == 1)
+		fire(find(playerGui.FV_Windows, "Tab_Goods"), "Activated")
+		look(name .. "_goods", screen, { "FV_Windows" })
+		check(name .. ": goods too", tag("Good_cow_milk:Big") ~= nil and tag("Good_cow_milk") == nil and not badge("Goods").Visible)
+		ours.goods.cow_milk += 1
+		ours.newItems["good/cow_milk"] = true
+		send("State")
+		check(name .. ": one that comes in while they look", tag("Good_cow_milk") ~= nil and ours.newItems["good/cow_milk"] == nil)
+		fire(find(playerGui.FV_Windows, "Tab_Animals"), "Activated")
+		check(name .. ": back at the first tab nothing is new", tag("Animal_b") == nil)
+		fire(find(playerGui.FV_Windows, "Tab_Landscape & Decor"), "Activated")
+		check(name .. ": crates too", tag("Crate_crate_water") ~= nil)
+		fire(find(playerGui.FV_Windows, "Tab_Food & Water"), "Activated")
+		look(name .. "_items", screen, { "FV_Windows" })
+		check(name .. ": and items", tag("Inv_food_common") ~= nil and next(ours.newItems) == nil)
+		-- What the search leaves out hasn't been seen.
+		ours.newItems = { ["item/food_common"] = true, ["item/trough_wooden"] = true }
+		local box = find(playerGui.FV_Windows, "Search"):FindFirstChildWhichIsA("TextBox", true)
+		box.Text = "trough"
+		fire(box, ".Text")
+		send("State")
+		check(name .. ": but not what the search hides", ours.newItems["item/food_common"] and not ours.newItems["item/trough_wooden"])
+		box.Text = ""
+		fire(box, ".Text")
+		check(name .. ": until it is shown again", next(ours.newItems) == nil)
+		closed(name)
+	end
+	ours.inventory, ours.goods, ours.newItems = before[1], before[2], before[3]
+end
 for name, screen in { inventory_crates = PC, inventory_crates_phone = PHONE, inventory_crates_small_phone = SMALL, inventory_crates_upright_phone = UPRIGHT } do
 	on(screen)
 	Inventory.open()
@@ -1708,10 +1763,10 @@ do
 			old:Destroy()
 		end
 		local opened = 0
-		loaded["src/client/UI/Hud"] = nil
+		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"] = nil, nil
 		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
 		handlers.Heartbeat = nil
-		local Hud = load("src/client/UI/Hud")
+		local Hud, NewItems = load("src/client/UI/Hud"), load("src/client/NewItems")
 		Hud.init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
@@ -1719,7 +1774,15 @@ do
 		end, onSettings = function()
 			opened += 100
 		end })
+		local new = find(find(playerGui.FV_Hud, "Inventory"), "NewCount")
+		check(name .. ": nothing new, no number", not new.Visible)
+		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
+		NewItems.Changed:Fire()
 		look(name, screen, { "FV_Hud" })
+		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
+		State.current.newItems = {}
+		NewItems.Changed:Fire()
+		check(name .. ": and none once they were seen", not new.Visible)
 		fire(find(playerGui.FV_Hud, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)
 		fire(find(playerGui.FV_Hud, "Emotes"), "Activated")

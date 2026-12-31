@@ -15,7 +15,7 @@
 --        a bridge of W1Pack_RaceBridges (race_bridges.py) in that tier's materials, the
 --        middle of its box at cframe. nil until the pack is imported.
 --   Models.preload(tier)
---        starts to download what that tier's bridges need. Returns at once.
+--        starts to download what that tier's bridges and the surprises (client/Training/RaceSurprises) need. Returns at once.
 
 local ContentProvider = game:GetService("ContentProvider")
 
@@ -167,12 +167,19 @@ function Models.bridge(tier: number, name: string, cframe: CFrame, parent: Insta
 end
 
 local ON_BRIDGES = { "BridgeSkin", "BridgeBoards", "BridgeGate", "BridgeTop", "BridgeLine", "BridgeGantry", "BridgeSwing" }
+local SURPRISES = { "Tornado", "SignStampede", "SignTornado", "PlankA", "PlankB", "Splinters", "BoltA", "BoltB", "Crawl" }
 
 -- Nothing in the village has these textures, and a bridge is grey until its own is there.
 function Models.preload(tier: number)
 	local wanted: { Instance } = {}
 	for _, piece in ON_BRIDGES do
 		local template = Assets.get("World1", "W1_Race_" .. Themes[tier].key .. "_" .. piece)
+		if template then
+			table.insert(wanted, template)
+		end
+	end
+	for _, name in SURPRISES do -- all of them are on one picture
+		local template = Assets.get("World1", "W1_Race_Surprise_" .. name)
 		if template then
 			table.insert(wanted, template)
 		end

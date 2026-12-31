@@ -45,7 +45,7 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | Walk up to the portal, press **E** (or walk into it) | Choose a world to travel to |
 | With an animal on your lasso: hold **Backspace**, or the red button | Let it go |
 | Walk up to Tilly beside any zone gate in World 1, press **E** | Buy zone tickets, or sell back unused ones |
-| **I** | Inventory: click an item to place it (this starts build mode), or type in the search bar to find it |
+| **I** | Inventory: click an item to place it (this starts build mode), or type in the search bar to find it. A red number on its button and tabs counts what is new since they last looked, and those cards say New; things taken back from the farm don't count (`src/shared/NewItems.luau`). Check: `lune run tests/new_items/check.luau` |
 | **1** to **9** (or click or tap the slot) | Use what is in that slot of the bar at the bottom: hold it, or start placing it. The same again puts it away. On a gamepad **LB** and **RB** go through what can be held |
 | Drag something from the inventory to the bar | Keeps it in that slot, also the next time you play. Drag a slot to another to swap them, or off the bar to put it back in the inventory. On a touch screen, hold it for a moment first; a swipe still scrolls. Check: `lune run tests/hotbar/check.luau` |
 | The hammer, in slot **1** until you move it | Take out the building hammer, which is build mode. Put it away or take something else in hand to stop. Away from your own farm you can look at your items with it, but not place them (`lune run tests/build_touch/away.luau`) |
