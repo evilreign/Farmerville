@@ -50,6 +50,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `turkey_close.mp3` | "Fowl - Turkey Gobble, Close Perspective, Take 2" by TheKingOfGeeks360: https://freesound.org/people/TheKingOfGeeks360/sounds/874270/ | the turkey |
 | `turkey_call.mp3` | "turkey call" by pesticideX: https://freesound.org/people/pesticideX/sounds/678192/ | the turkey in a chase |
 | `sheep_field.mp3` | "sheep bleat outdoors" by Yuval: https://freesound.org/people/Yuval/sounds/210511/ | the sheep |
+| `hen_calls.mp3` | "20110503_clucking.05.wav" by dobroide: https://freesound.org/people/dobroide/sounds/120587/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the chicken |
 | `goat_meeh.mp3` | "Goat making meeeh sound" by ShivamJoker: https://freesound.org/people/ShivamJoker/sounds/875971/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the goat |
 | `pig_eating2.mp3` | "Big Pig Eating" by gibarroule: https://freesound.org/people/gibarroule/sounds/365136/ | the pig standing around |
 | `boar.mp3` | "Wild Boar / Grunting / Squealing" by TheVeoMammoth11: https://freesound.org/people/TheVeoMammoth11/sounds/492654/. **CC BY 3.0, needs credit** (https://creativecommons.org/licenses/by/3.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the pig in a chase and on the rope (a wild boar) |

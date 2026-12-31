@@ -29,6 +29,7 @@ Credits.LIST = {
 	{ use = "Donkey", title = "Donkey braying call field recording", author = "Garuda1982", source = "Freesound sound 539505", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Donkey", title = "Braying donkey, âne brayant", author = "beskhu", source = "Freesound sound 186704", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Donkey eating", title = "Donkey, Munching", author = "designerschoice", source = "Freesound sound 807771", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Chicken", title = "20110503_clucking.05.wav", author = "dobroide", source = "Freesound sound 120587", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 } :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.
