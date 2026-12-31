@@ -105,6 +105,12 @@ boards are called out as you come up to the bridge. Others on the oval see the b
 Phones get one row of bulls instead of two. `src/client/Training/RaceSurprises.luau` draws them all, and
 `lune run tests/race_surprises/check.luau` checks them, also that the bulls clear the tallest fence.
 
+### Words
+
+Few and small, so that the way ahead stays clear. What a runner bumps into says so in small words over itself (`TrainingUI.above`), and
+"Perfect!" and "Close call!" are over the runner. Corn has only its sound and its sparkle. In the middle of the screen are the countdown,
+who won, and what is coming.
+
 ### Sounds
 
 `RaceSound.luau` plays them all, only for the racer: a gale and a gallop that swell as the tornado and the bulls come nearer (the
