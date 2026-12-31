@@ -243,7 +243,9 @@ local function show(from: Vector3, key: string)
 	if root then
 		sparkle(root.Position, color, 6, 0.5)
 	end
-	Notifications.show("+1 " .. Goods.label(key), "success")
+	Notifications.item(Goods.label(key), 1, function()
+		return Good.build(key)
+	end)
 end
 
 ---------------------------------------------------------------------------

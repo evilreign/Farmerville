@@ -2,6 +2,8 @@
 -- Each one is a Bubble, so it is as wide as its message.
 --   Notifications.init()
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
+--   Notifications.item(name, count, build)   you got something: its picture, "+1" and its name.
+--     build() returns its Model. More of the same while it is up add to its number.
 --   Notifications.setTop(top?)   starts them lower while something else is up there; nil: back
 --   Notifications.pin(message, kind) -> { setText, remove }   one that stays, above the others
 --   Notifications.place(frame)   puts a frame of your own there; its LayoutOrder says where
@@ -9,6 +11,8 @@ local LoadingScreen = require(game:GetService("ReplicatedStorage").Shared.Loadin
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Bubble = require(script.Parent.Bubble)
+local Viewport = require(script.Parent.Viewport)
+local Util = require(script.Parent.Parent.Util)
 
 local Notifications = {}
 
@@ -16,8 +20,13 @@ local container: Frame? = nil
 local counter = 0
 local recent: { [string]: number } = {}
 local MAX_TOASTS = 5
+local PICTURE = 60 -- pixels
 local TOP = 14
 local top = TOP
+
+-- The items that are up now, by name.
+type ItemToast = { toast: Frame, count: number, setText: (string) -> (), latest: number }
+local items: { [string]: ItemToast } = {}
 
 -- Seconds each kind stays up.
 local KINDS = { info = 3.5, success = 3.2, error = 4.5 }
@@ -58,6 +67,8 @@ local function dismiss(toast: Frame)
 				Theme.tween(d, 0.25, { TextTransparency = 1 })
 			elseif d:IsA("UIStroke") then
 				Theme.tween(d, 0.25, { Transparency = 1 })
+			elseif d:IsA("ViewportFrame") then
+				Theme.tween(d, 0.25, { ImageTransparency = 1 })
 			end
 		end
 		Theme.tween(body, 0.25, { BackgroundTransparency = 1 })
@@ -67,26 +78,10 @@ local function dismiss(toast: Frame)
 	end)
 end
 
-function Notifications.show(message: string, kind: string?)
-	if LoadingScreen.isShown() then
-		-- Behind the loading screen nobody would see it.
-		LoadingScreen.whenClear(function()
-			Notifications.show(message, kind)
-		end)
-		return
-	end
-	if not container then
-		Notifications.init()
-	end
+-- Puts a new bubble under the others. `look`: what Bubble.create takes.
+local function post(look: { [string]: any }): (Frame, Bubble.Bubble)
+	Notifications.init()
 	local holder = container :: Frame
-	message = tostring(message)
-	-- swallow exact duplicates fired within a second (e.g. client + server both reporting)
-	local now = os.clock()
-	if recent[message] and now - recent[message] < 1 then
-		return
-	end
-	recent[message] = now
-
 	counter += 1
 
 	-- trim old toasts
@@ -110,20 +105,71 @@ function Notifications.show(message: string, kind: string?)
 		AutomaticSize = Enum.AutomaticSize.XY,
 		LayoutOrder = counter,
 	})
-	local body = Bubble.create({
-		Name = "Body",
-		text = message,
-		kind = if KINDS[kind or ""] then kind else "info",
-		icon = true,
-		Position = UDim2.fromOffset(0, -20),
-		Parent = toast,
-	}).frame
+	look.Name, look.Position, look.Parent = "Body", UDim2.fromOffset(0, -20), toast
+	local bubble = Bubble.create(look)
 	toast.Parent = holder
-	Theme.tween(body, 0.35, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
+	Theme.tween(bubble.frame, 0.35, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
+	return toast, bubble
+end
 
+function Notifications.show(message: string, kind: string?)
+	if LoadingScreen.isShown() then
+		-- Behind the loading screen nobody would see it.
+		LoadingScreen.whenClear(function()
+			Notifications.show(message, kind)
+		end)
+		return
+	end
+	message = tostring(message)
+	-- swallow exact duplicates fired within a second (e.g. client + server both reporting)
+	local now = os.clock()
+	if recent[message] and now - recent[message] < 1 then
+		return
+	end
+	recent[message] = now
+
+	local toast = post({ text = message, kind = if KINDS[kind or ""] then kind else "info", icon = true })
 	task.delay(KINDS[kind or "info"] or KINDS.info, function()
 		if toast.Parent then
 			dismiss(toast)
+		end
+	end)
+end
+
+local function itemText(name: string, count: number): string
+	return string.format("+%s %s", Util.commas(count), name)
+end
+
+function Notifications.item(name: string, count: number, build: () -> Model?)
+	if LoadingScreen.isShown() then
+		LoadingScreen.whenClear(function()
+			Notifications.item(name, count, build)
+		end)
+		return
+	end
+	local up = items[name]
+	if up and up.toast.Parent and not up.toast:GetAttribute("Dismissing") then
+		up.count += count
+		up.setText(itemText(name, up.count))
+	else
+		local toast, bubble = post({ text = itemText(name, count), kind = "success", textSize = 20 })
+		-- It stands still, so it is drawn once and costs next to nothing.
+		Viewport.create(bubble.frame, build, { Name = "Picture", Size = UDim2.fromOffset(PICTURE, PICTURE), LayoutOrder = 1, spin = false, yaw = 24, pitch = 16 })
+		up = { toast = toast, count = count, setText = bubble.setText, latest = 0 }
+		items[name] = up
+	end
+	local mine: ItemToast = up
+	mine.latest += 1
+	local latest = mine.latest
+	task.delay(KINDS.success, function()
+		if mine.latest ~= latest then
+			return -- more came in, so it stays up longer
+		end
+		if items[name] == mine then
+			items[name] = nil
+		end
+		if mine.toast.Parent then
+			dismiss(mine.toast)
 		end
 	end)
 end
