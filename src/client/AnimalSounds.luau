@@ -11,7 +11,8 @@
 --
 -- Cost control: nothing runs per frame. A few times a second it looks at the animals that are
 -- being animated anyway (AnimalAnimator), only those close by can be heard, only MOST sounds
--- play at once, and a species nobody has heard for a while is let go from memory.
+-- play at once, and at most FILES species are in memory: the one unheard for longest makes
+-- way for the next, and a species nobody has heard for a while is let go anyway.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
@@ -35,8 +36,11 @@ local FEET_SPEED = { 0.65, 1.45 } -- of the sound: beyond this, steps sound like
 local PER_SPECIES = 3 -- of those, from one species
 local CALL_EVERY = { 9, 24 } -- seconds between the calls of one animal, at random
 local CALL_GAP = { 0.7, 2.2 } -- seconds between two calls of any animals: a full barn isn't a racket
+local WAITED = 1.5 -- studs nearer that an animal counts for each second its call is overdue
 local CHASE_CALL = { 0.9, 1.7 } -- seconds between calls in your chase
-local FORGET = 90 -- seconds unheard until a species leaves memory
+local FORGET = 45 -- seconds unheard until a species leaves memory
+local FILES = 6 -- species in memory at once: opened up, one takes 2 to 4 MB, on small tablets too
+local HOLD = 12 -- seconds a species stays at least, so that a mixed farm doesn't load all the time
 local VOLUME = { idle = 0.45, run = 0.3, chase = 0.7, struggle = 0.8, eat = 0.3, drink = 0.3 }
 local MOVES = { Run = true, Flee = true }
 
@@ -60,10 +64,48 @@ local function idOf(file: string): number
 	return (SoundIds :: any)[file] or 0
 end
 
+local function forget(file: string)
+	for _, v in heard[file].voices do
+		v.sound:Destroy()
+		v.at:Destroy()
+		local m = if v.model then minds[v.model] else nil
+		if m and m.feet == v then
+			m.feet = nil
+		end
+	end
+	heard[file] = nil
+end
+
+-- Whether that species is in memory or may come in, and if so, which one goes for it. At once:
+-- for your own chase, which doesn't wait.
+local function room(file: string, now: number, atOnce: boolean?): (boolean, string?)
+	if heard[file] then
+		return true
+	end
+	local n, oldest, since = 0, nil :: string?, math.huge
+	for name, h in heard do
+		n += 1
+		local silent = true
+		for _, v in h.voices do
+			silent = silent and now >= v.untilT
+		end
+		if silent and h.last < since and (atOnce or now - h.last >= HOLD) then
+			oldest, since = name, h.last
+		end
+	end
+	return n < FILES or oldest ~= nil, if n < FILES then nil else oldest
+end
+
 -- A free voice for that file, made when it is first needed.
 local function voiceOf(file: string, now: number, most: number): Voice?
 	local h = heard[file]
 	if not h then
+		local free, goes = room(file, now, chased ~= nil)
+		if not free then
+			return nil
+		elseif goes then
+			forget(goes)
+		end
 		h = { voices = {}, last = now }
 		heard[file] = h
 	end
@@ -252,8 +294,8 @@ local function look(now: number)
 		end
 		local call = if clip == "Struggle" then "struggle" else "idle"
 		-- One that has no such sound must not wait here in front of the others.
-		if now >= m.nextCall and not doing and #(Voices :: any)[species][call] > 0 then
-			table.insert(due, { model = model, file = species, kind = call, far = far })
+		if now >= m.nextCall and not doing and #(Voices :: any)[species][call] > 0 and room(species, now) then
+			table.insert(due, { model = model, file = species, kind = call, far = far - (now - m.nextCall) * WAITED })
 		end
 	end)
 	table.sort(runners, function(a, b)
@@ -266,7 +308,8 @@ local function look(now: number)
 	if #due == 0 or now < nextAny then
 		return
 	end
-	-- The nearest one that is due gets its turn; the others keep theirs for later.
+	-- The nearest one that is due gets its turn, or one that has waited long; the others keep
+	-- theirs for later.
 	table.sort(due, function(a, b)
 		return a.far < b.far
 	end)
@@ -291,11 +334,7 @@ local function tidy(now: number)
 			end
 		end
 		if now - h.last > FORGET then
-			for _, v in h.voices do
-				v.sound:Destroy()
-				v.at:Destroy()
-			end
-			heard[file] = nil
+			forget(file)
 		end
 	end
 end

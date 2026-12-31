@@ -218,6 +218,36 @@ run(120)
 check("A full farm never plays more than 6 at once", mostAtOnce() <= 6, mostAtOnce())
 check("and its calls stay apart", count("idle") >= 25 and count("idle") <= 120 / 0.9, count("idle") .. " in 2 minutes")
 
+local function inMemory(): number
+	local names, n = {}, 0
+	for _, it in made do
+		if it.ClassName == "Sound" and not it.gone and not names[it.Name] then
+			names[it.Name] = true
+			n += 1
+		end
+	end
+	return n
+end
+table.clear(animals)
+for i, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey" } do
+	for j = 1, 3 do
+		animal(species, i * 2 + j, if j == 3 then "Run" else "Idle")
+	end
+end
+local mostFiles, calling = 0, {}
+run(240, function()
+	mostFiles = math.max(mostFiles, inMemory())
+end)
+local many10 = 0
+for _, p in plays do
+	if kindOf(p) == "idle" and not calling[p.name] then
+		calling[p.name] = true
+		many10 += 1
+	end
+end
+check("With ten species together, at most 6 are in memory", mostFiles <= 6 and mostFiles >= 5, mostFiles)
+check("and all of them still get their turn", many10 == 10, many10 .. " of 10 heard in 4 minutes")
+
 table.clear(animals)
 local eater = animal("Rabbit", 5, "Graze")
 eater.attributes = { Water = 10, Food = 10 }
