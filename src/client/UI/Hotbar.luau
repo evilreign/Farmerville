@@ -733,6 +733,7 @@ end
 function Hotbar.start(localPlayer: Player?, with: Handlers)
 	player, handlers = localPlayer or Players.LocalPlayer, with
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	Viewport.setGroupActive("hotbar", true) -- smooth edges
 	gui, root = C.screen("FV_Hotbar", ORDER)
 	bar = C.frame({ Name = "Bar", AnchorPoint = Vector2.new(0.5, 1), Active = true, Parent = root }) -- a click between two slots is not for what is behind
 	barScale = Instance.new("UIScale")

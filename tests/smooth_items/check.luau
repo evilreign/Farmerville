@@ -27,6 +27,7 @@ roblox.implementMethod("Model", "GetBoundingBox", function()
 end)
 
 local level, step = 0, nil
+local speeds: { number } = {}
 local fakes = {
 	Theme = {},
 	PhoneMode = {
@@ -36,7 +37,9 @@ local fakes = {
 	},
 	DecorClips = {
 		play = function(model)
-			return if model:GetAttribute("Idle") then { Length = 1, TimePosition = 0 } else nil
+			return if model:GetAttribute("Idle") then { Length = 1, TimePosition = 0, AdjustSpeed = function(_, speed)
+				speeds[#speeds + 1] = speed
+			end } else nil
 		end,
 	},
 }
@@ -70,7 +73,7 @@ local Viewport = luau.load(source, { debugName = "Viewport", environment = env }
 
 local gui = Instance.new("ScreenGui")
 gui.Enabled = true
-local function show(idle: string?)
+local function show(idle: string?, still: boolean?)
 	return Viewport.create(gui, function()
 		local model = Instance.new("Model")
 		Instance.new("Part").Parent = model
@@ -79,7 +82,7 @@ local function show(idle: string?)
 			model:SetAttribute("Idle", idle)
 		end
 		return model
-	end, { group = "shop" })
+	end, { group = "shop", spin = not still })
 end
 local function copies(vp): number
 	local n = 0
@@ -120,11 +123,13 @@ check("computer: it turns in every frame", turns(bag) == 60)
 level = 1
 run(5)
 check("phone: an item is drawn three times", copies(bag) == 2, copies(bag) + 1)
-check("phone: one that plays a clip is drawn once", copies(crate) == 0, copies(crate) + 1)
+check("phone: so is one with a clip", copies(crate) == 2, copies(crate) + 1)
+check("phone: its clip stands still in all three", #speeds == 3 and speeds[1] == 0 and speeds[2] == 0 and speeds[3] == 0)
 local n = turns(bag)
 check("phone: it turns 20 times a second", math.abs(n - 20) <= 1, n)
 check("phone: no more drawing than once in every frame", n * 3 <= 63, n * 3)
-check("phone: one that plays a clip still turns in every frame", turns(crate) == 60)
+n = turns(crate)
+check("phone: one with a clip turns 20 times a second too", math.abs(n - 20) <= 1, n)
 local before = eye(bag).Position
 run(60)
 local after = eye(bag).Position
@@ -145,7 +150,20 @@ check("they come back", copies(bag) == 2)
 for _, slow in { 2, 3 } do
 	level = slow
 	run(5)
-	check(`slow phone, level {slow}: drawn once`, copies(bag) == 0 and turns(bag) == 60)
+	check(`slow phone, level {slow}: both are drawn three times`, copies(bag) == 2 and copies(crate) == 2)
+	run(30)
+	check(`slow phone, level {slow}: and then never again`, turns(bag) == 0 and turns(crate) == 0)
+end
+
+level = 0
+run(5)
+check("back on a computer: four times again, and it turns", copies(bag) == 3 and turns(bag) == 60)
+
+local tab = show(nil, true) -- like the icons of the inventory's tabs
+for on = 0, 3 do
+	level = on
+	run(8)
+	check(`level {on}: a picture that never turns is smooth too`, copies(tab) == (if on == 0 then 3 else 2) and turns(tab) == 0)
 end
 
 print(if failed == 0 then "All good." else failed .. " failed.")
