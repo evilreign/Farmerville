@@ -33,7 +33,7 @@ return {
 	Frog = 0.79,
 	Gallimimus = 0.83,
 	Gazelle = 0.98,
-	GiantTortoise = 0.79,
+	GiantTortoise = 0.82,
 	Giganotosaurus = 0.88,
 	Giraffe = 0.99,
 	GlowcapStag = 1.01,

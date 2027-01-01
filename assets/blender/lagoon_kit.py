@@ -175,7 +175,7 @@ def eye_geometry(eye):
 	# Lids: a shell just over the eyeball from the open edge back into the head, with a turned-in lip.
 	mesh = getattr(eye, "lid_mesh", None)
 	for bone, a0, a1 in ((f"Lid{eye.side}", eye.open_up, eye.open_up + 105), (f"LidLow{eye.side}", -eye.open_low, -eye.open_low - 95)):
-		k_out = 1.115 if bone[3:6] != "Low" else 1.095
+		k_out = getattr(eye, "lid_k", (1.115, 1.095))[bone[3:6] == "Low"]
 		if mesh is None:
 			bs = np.linspace(-86, 86, 10)
 			rows = [(a0, 0.985), (a0, k_out)] + [(a0 + (a1 - a0) * q, k_out) for q in (0.25, 0.5, 0.75, 1.0)]

@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
+import fur_locks  # noqa: E402
 import lagoon_kit as L  # noqa: E402
 import lagoon_skin as K  # noqa: E402
 import numpy as np  # noqa: E402
@@ -37,6 +38,7 @@ class RoughQuad(L.Quad):
 	TRIS_RANGE = (8000, 20000)
 	MAX_KB = 9000
 	SIDE_Y = 1.0  # the middle of the animal along its length, for pictures (studs)
+	LID_K = (1.055, 1.045)  # how far off the ball the lids slide, in radii: under the sculpted ones
 	OPEN = (44.0, 38.0)  # degrees from the gaze to the lids' edges at rest: just inside the sculpted ones
 
 	def __init__(self):
@@ -48,7 +50,7 @@ class RoughQuad(L.Quad):
 		c, r = next(e for e in self.rough.eyes if e[0][0] > 0)
 		self.eyes = L.eye_pair(self.warp(np.asarray(c)), r * self.SCALE, self.GAZE, *self.OPEN)
 		for e in self.eyes:
-			e.lid_mesh = self.LID_MESH
+			e.lid_mesh, e.lid_k = self.LID_MESH, self.LID_K
 
 	def solid(self, P):
 		"""Distance to the whole animal."""
@@ -267,6 +269,7 @@ SHOTS = dict(side=dict(view=(-1, 0, .06)), three=dict(view=(-.8, .85, .32)), fro
 
 def run(sp):
 	"""--look [shots] : a model with its first colour (or those of --variants a,b) and pictures in /tmp/finish/<Species>; clip:frame is a shot too.
+	--keep: with the textures already there.
 	Without it: everything, as lagoon_kit.run_quad."""
 	args = sys.argv[1:]
 	pick = lambda flag, default: args[args.index(flag) + 1].split(",") if flag in args else default
@@ -279,7 +282,7 @@ def run(sp):
 	ob, n0, by_bone, by_kind = sp.body_mesh()
 	ob.data.calc_loop_triangles()
 	print(f"Body: {len(ob.data.vertices)} verts, {len(ob.data.loop_triangles)} tris, {sp.first_left} faces painted")
-	tex = sp.textures(ob, by_kind, out.tex, variants)
+	tex = {v: os.path.join(out.tex, f"{sp.SPECIES}_{v}.png") for v in variants} if "--keep" in args else sp.textures(ob, by_kind, out.tex, variants)
 	mat = kit.make_material(sp, tex[variants[0]])
 	ob.data.materials.append(mat)
 	arm = kit.build_armature(sp)
@@ -301,6 +304,7 @@ def run(sp):
 		return
 	lua = L.game_data(sp.SPECIES, ob, arm, sp.eyes, sp.NECK, n0)
 	paths, clips = [], list(sp.CLIPS)
+	kit.set_variant_image(mat, fur_locks.small(tex[variants[0]]))  # nobody looks at the clips' own bodies
 	for clip in clips:
 		kit.remove_actions()
 		L.make_quad_action(anim, clip)

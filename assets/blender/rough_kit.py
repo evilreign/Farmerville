@@ -167,6 +167,7 @@ class Rough:
 		self.most = {}
 		self.cards = []
 		self.jaw = None
+		self.whole = False
 		self.extra = []  # tongue and teeth: (verts, faces, what, on the jaw?)
 		self.marks = {}  # middles of the scales and plates, for the paint to follow
 		self.cuts = []  # boxes whose clay is modelled finer, in a part of its own
@@ -519,12 +520,15 @@ class Rough:
 				o = S.biggest(o)
 			if what != "shell":
 				S.modify(o, "SMOOTH", factor=0.5, iterations=2)
-			S.half(o)
-			n = len(o.data.polygons) * 2
+			lopsided = what == "body" and self.whole   # a snake lying in curves
+			if not lopsided:
+				S.half(o)
+			n = len(o.data.polygons) * (1 if lopsided else 2)
 			most = tris if what == "body" else self.most.get(what, 900)
 			if n > most:
 				S.modify(o, "DECIMATE", ratio=most / n)
-			S.whole(o)
+			if not lopsided:
+				S.whole(o)
 			if j:  # fold it shut, and note what goes with the jaw and what lies inside the mouth
 				q = S.co(o) / scale
 				w = j.weight(q)
