@@ -16,7 +16,7 @@
 --   Heat <part>, Cool <part>   a part slowly begins to glow, or stops (rig.heats), with the lights of that name
 --   Burst <name>               the emitters in the spots of that name (Models/DecorFx) let go once
 --
--- A dragon scale path lights up from one end to the other (Shared/PathMoves): its embers go by the
+-- A wave runs over a whole dragon scale path (Shared/PathMoves): its embers go by the
 -- clock instead of by the marker, and the clips of its tiles are in step with them. Its scales only
 -- show while they are up; at rest there is the picture of the path.
 --
@@ -39,7 +39,6 @@ local DecorClips = {}
 
 local NEAR, FAR = 150, 170 -- studs: starts nearer than NEAR, stops beyond FAR
 local EVERY = 0.2 -- seconds between looks
-local GLOW_AFTER = 0.2 -- seconds that dragon scales show before the embers under them do
 local WAVE_EVERY = 0.06 -- seconds between looks at the waves of dragon scale paths
 -- Seconds the clip of a tile may be off the wave of its path: while its scales are up, so that they never
 -- jump, and while nobody sees them.
@@ -274,11 +273,10 @@ end
 -------------------------------------------------------------------------------
 type Entry = {
 	track: AnimationTrack?,
-	clip: string?, -- the idle clip that `track` is
 	speed: number,
 	awake: AnimationTrack?,
 	embers: { Attachment }?,
-	up: { BasePart }?, -- the dragon scales and embers that show now
+	up: { BasePart }?, -- the dragon scales that show now
 	upUntil: number?,
 	quiet: boolean?, -- does the clip not count, as somebody stands on it?
 }
@@ -306,10 +304,9 @@ local function steppedOn(model: Model): boolean
 end
 
 -- The scales of a dragon path come out of its picture, or go back into it.
--- Nothing here may fade. Flat scales look like the picture, so they come and go at once; half see-through
+-- Flat scales look like the picture, so they come and go at once. Nothing here may fade: half see-through
 -- over the picture (a Texture, which is see-through to Roblox too) the square can turn dark for a moment.
--- The embers under them are a bright sheet: half see-through, or without scales over them, they flash orange.
-local function lift(model: Model, entry: Entry, up: boolean, atOnce: boolean?)
+local function lift(model: Model, entry: Entry, up: boolean)
 	local shown = entry.up
 	if up == (shown ~= nil) then
 		return
@@ -324,19 +321,9 @@ local function lift(model: Model, entry: Entry, up: boolean, atOnce: boolean?)
 	local parts: { BasePart } = {}
 	entry.up = parts
 	for _, part in model:GetDescendants() do
-		local what = part:GetAttribute(PathSurface.LIFTS)
-		if not (what and part:IsA("BasePart")) then
-			continue
-		end
-		table.insert(parts, part)
-		if what ~= "glow" or atOnce then
+		if part:GetAttribute(PathSurface.LIFTS) and part:IsA("BasePart") then
+			table.insert(parts, part)
 			part.Transparency = 0
-		else
-			task.delay(GLOW_AFTER, function()
-				if entry.up == parts then
-					part.Transparency = 0
-				end
-			end)
 		end
 	end
 end
@@ -344,19 +331,10 @@ end
 local function look(model: Model, entry: Entry, eye: Vector3)
 	local distance = (model:GetPivot().Position - eye).Magnitude
 	local track = entry.track
-	local idle = model:GetAttribute("Idle")
-	if track and entry.clip ~= idle and not entry.up then
-		-- The path was laid on, and runs another way here now.
-		track:Stop(0)
-		track:Destroy()
-		track, entry.track = nil, nil
-	end
 	if not track then
 		if distance < NEAR then
-			local rig = rigOf(model)
-			-- A new clip that isn't uploaded yet: the one that the model has by itself.
-			track = DecorClips.play(model) or (if rig and rig.idle ~= idle then DecorClips.play(model, rig.idle) else nil)
-			entry.track, entry.clip, entry.quiet = track, idle :: any, nil
+			track = DecorClips.play(model)
+			entry.track, entry.quiet = track, nil
 			if track and track.Length > 0 and not (rigOf(model) or {}).hides then
 				track.TimePosition = rng:NextNumber() * track.Length -- not all in step
 			end
@@ -434,7 +412,7 @@ local function waves(now: number, passed: number)
 				entry.quiet = quiet
 				entry.track:AdjustWeight(if quiet then 0.01 else 1, 0)
 			end
-			lift(model, entry, stepped or wave, stepped)
+			lift(model, entry, stepped or wave)
 			local embers = entry.embers
 			if not embers then
 				embers = {}

@@ -535,7 +535,7 @@ function PathShape.join(paths: { Record }, lifts: { number }, known: Known?): { 
 				out[i] = before.group[n]
 			end
 		else
-			PathMoves.plan(paths, out, group, close)
+			PathMoves.plan(paths, out, group)
 			before = { group = {} }
 			for n, i in group do
 				before.group[n] = out[i] :: Shape

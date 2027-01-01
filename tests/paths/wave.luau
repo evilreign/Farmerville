@@ -1,12 +1,10 @@
 -- The wave of a joined dragon scale path as a player sees it: plays the real client/DecorClips.luau with a
 -- clock of its own, and looks at every square sixty times a second.
 --   lune run tests/paths/wave.luau [folder of the game]
--- 1. The bright embers under the scales never show without closed scales over them (an orange flash).
---    Nor are scales ever half see-through: that can flash dark.
+-- 1. Only scales come up, all at once: never half see-through, and never the bright embers under them.
 -- 2. A scale that is up can be seen, from its first move until it is flat again.
--- 3. The rows rise in the order in which the lights run, whichever way the path goes over its picture.
--- 4. Every tile lights up, and those that lie on each other do it together.
--- 5. Embers lie only under rows that show.
+-- 3. The rows rise in one wave over the whole path: tiles that touch or lie on each other are in step.
+-- 4. Every tile lights up that has room, no row sticks out of the path, and none lies in another.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -241,11 +239,21 @@ local function build(p, shape)
 		new.Name, new.Size, new.CFrame, new.Parent = name, size, stand * cf, m
 		return new
 	end
-	m.PrimaryPart = part("Body", CFrame.new(0, -0.2, 0), Vector3.new(8, 0.7, 8))
+	m.PrimaryPart = part("Root", CFrame.identity, Vector3.new(1, 1, 1))
+	m.PrimaryPart.Transparency = 1
+	local body = part("Body", CFrame.new(0, -0.2, 0), Vector3.new(8, 0.7, 8))
 	part("Ember", CFrame.new(0, 0.09, 0), Vector3.new(7.94, 0.05, 7.94))
 	for row = 0, 7 do
-		for _, half in { "A", "B" } do
-			part("PathScale" .. row .. half, CFrame.new(0, 0.15, 3.5 - row), Vector3.new(8, 0.1, 1))
+		-- As in FarmPack_Paths: two halves with a gap in turn, each hinged at its back.
+		for n, half in { "A", "B" } do
+			local name = "PathScale" .. row .. half
+			local size = Vector3.new(if row % 2 == 0 or n == 2 then 6.98 else 7.98, 0.14, 1.6)
+			local aside = if row % 2 == 0 then (if n == 1 then 0.5 else -0.5) else 0
+			local joint = Instance.new("Motor6D")
+			joint.Name = name
+			joint.C0, joint.C1 = CFrame.new(0, 0.25, 4 - row), CFrame.new(-aside, 0, 0.8)
+			joint.Part0, joint.Part1 = body, part(name, CFrame.new(aside, 0.05, 3.2 - row), size)
+			joint.Parent = body
 		end
 	end
 	local controller = Instance.new("AnimationController")
@@ -258,7 +266,7 @@ local function build(p, shape)
 	return m
 end
 
-type Seen = { asleep: number, apart: number, flashes: number, half: number, unseen: number, late: number, bare: number, rows: number }
+type Seen = { asleep: number, out: number, twice: number, all: number, apart: number, flashes: number, half: number, unseen: number, late: number, rows: number }
 local function visible(part): number
 	local tween = tweens[keyOf(part)]
 	if tween then
@@ -314,38 +322,57 @@ local function play(paths, step: number?, curved: boolean): Seen
 	for i, p in paths do
 		table.insert(models, build(p, shapes[i]))
 	end
-	-- Which tiles have scales that rise, and do those on each other rise as one?
-	local asleep, apart = 0, 0
+	-- Where every row of scales is.
+	local asleep, out, twice, all = 0, 0, 0, 0
+	local picture, rects = {}, {}
 	for i, shape in shapes do
-		local rows = 0
-		for row = 0, 7 do
-			rows += if models[i]:FindFirstChild("PathScale" .. row .. "A"):GetAttribute(PathSurface.LIFTS) then 1 else 0
-		end
-		-- Each has some, unless the ones on it have taken all its room.
-		local free = { PathFaces.square(paths[i].x, paths[i].z, paths[i].yaw, 8, 8) }
-		for j, other in shapes do
-			local cell = other.moves.cell
-			if j ~= i and cell then
-				for row = 1, 8 do
-					if not other.moves.rows or other.moves.rows[row] then
-						local q = CFrame.new(cell.x, 0, cell.z) * CFrame.Angles(0, cell.yaw, 0) * Vector3.new(0, 0, 4.5 - row)
-						free = PathFaces.without(free, PathFaces.square(q.X, q.Z, cell.yaw, 8, 1))
-					end
-				end
+		for _, faces in { shape.faces or { PathFaces.square(paths[i].x, paths[i].z, paths[i].yaw, 8, 8) }, shape.more } do
+			for _, face in faces do
+				table.insert(picture, face)
 			end
 		end
-		asleep += if rows == 0 and PathFaces.areaOf(free) > 24 then 1 else 0
-		for j = i + 1, #paths do
-			local shared = 64 - PathFaces.areaOf(PathFaces.without({ PathFaces.square(paths[i].x, paths[i].z, paths[i].yaw, 8, 8) }, PathFaces.square(paths[j].x, paths[j].z, paths[j].yaw, 8, 8)))
-			if shared > 16 then
-				local a, b = models[i], models[j]
-				apart += if a:GetAttribute(PathSurface.RUN) == b:GetAttribute(PathSurface.RUN) and a:GetAttribute("Idle") == b:GetAttribute("Idle") then 0 else 1
+		for row = 0, 7 do
+			local from, to, hinge = math.huge, -math.huge, nil
+			for _, d in models[i]:GetDescendants() do
+				if d:IsA("Motor6D") and string.match(d.Name, "^PathScale" .. row) and d.Part1:GetAttribute(PathSurface.LIFTS) then
+					hinge = d.Part0.CFrame * d.C0
+					from, to = math.min(from, -d.C1.X - d.Part1.Size.X / 2), math.max(to, -d.C1.X + d.Part1.Size.X / 2)
+				end
+			end
+			if hinge then
+				local q = hinge * Vector3.new((from + to) / 2, 0, -0.5)
+				local look = hinge.LookVector
+				table.insert(rects, { i = i, face = PathFaces.square(q.X, q.Z, math.atan2(-look.X, -look.Z), to - from, 1) })
 			end
 		end
 	end
+	local function left(face, others): number
+		local rest = { face }
+		for _, other in others do
+			rest = PathFaces.without(rest, other)
+		end
+		return PathFaces.areaOf(rest)
+	end
+	local lit = {}
+	for n, a in rects do
+		table.insert(lit, a.face)
+		out = math.max(out, left(a.face, picture))
+		for m = n + 1, #rects do
+			twice = math.max(twice, PathFaces.areaOf({ a.face }) - left(a.face, { rects[m].face }))
+		end
+	end
+	local size, dark = 0, 0
+	for i, p in paths do
+		local own = PathFaces.square(p.x, p.z, p.yaw, 8, 8)
+		size += 64 - left(own, picture)
+		local still = left(own, lit)
+		dark += still
+		asleep += if still - left(own, picture) > 40 then 1 else 0
+	end
+	all = 1 - dark / size
 	loaded["src/client/DecorClips"] = nil
 	run("src/client/DecorClips").start()
-	local seen = { asleep = asleep, apart = apart, flashes = 0, half = 0, unseen = 0, late = 0, bare = 0, rows = 0 }
+	local seen = { asleep = asleep, out = out, twice = twice, all = all, flashes = 0, half = 0, unseen = 0, late = 0, apart = 0, rows = 0 }
 	local peaks = {}
 	local list = {}
 	for i, m in models do
@@ -358,17 +385,8 @@ local function play(paths, step: number?, curved: boolean): Seen
 		end
 		local glows = {}
 		for _, part in m:GetChildren() do
-			if (part.Name == "Ember" or part.Name == "Glow") and part:GetAttribute(PathSurface.LIFTS) then
+			if part:IsA("BasePart") and not string.match(part.Name, "^PathScale%d") and part.Name ~= "Surface" and part.Name ~= "Under" and part.Name ~= "Edge" then
 				table.insert(glows, part)
-				local size = 0
-				for _, scale in scales do
-					if string.sub(scale.Name, -1) == "A" then
-						size += 1
-					end
-				end
-				if part.Size.Z > size + 0.01 then
-					seen.bare += 1
-				end
 			end
 		end
 		list[i] = { scales = scales, glows = glows, animator = m:FindFirstChildWhichIsA("Animator", true) }
@@ -396,7 +414,7 @@ local function play(paths, step: number?, curved: boolean): Seen
 				seen.half += if much > 0 and much < 1 then 1 else 0
 			end
 			for _, part in one.glows do
-				if visible(part) > 0 and least < 1 then
+				if visible(part) > 0 then
 					seen.flashes += 1
 				end
 			end
@@ -432,12 +450,28 @@ local function play(paths, step: number?, curved: boolean): Seen
 	end
 	for _, peak in peaks do
 		local run = shapes[peak.i].run
-		local p = peak.part.CFrame.Position
+		local p
+		for _, d in models[peak.i]:GetDescendants() do
+			if d:IsA("Motor6D") and d.Part1 == peak.part then
+				p = d.Part0.CFrame * d.C0 * Vector3.new(0, 0, -0.5) -- nothing plays here, so the part itself isn't there
+			end
+		end
 		-- The middle of the wave is at a tile a little before its scales are all up.
 		local due = PathMoves.WAVE.at + PathMoves.runAt(run, p.X, p.Z, true) * PathMoves.WAVE.pace
 		local off = (peak.at - due + 9) % 18 - 9
 		seen.late = math.max(seen.late, math.abs(off - 0.1))
 		seen.rows += 1
+		peak.p = p
+	end
+	-- Between two rows near each other there is no more time than the wave needs from one to the other.
+	for _, a in peaks do
+		for _, b in peaks do
+			local way = (a.p - b.p).Magnitude
+			if a.i < b.i and way < 10 then
+				local off = math.abs((a.at - b.at + 9) % 18 - 9)
+				seen.apart = math.max(seen.apart, off - way * PathMoves.WAVE.pace)
+			end
+		end
 	end
 	for _, m in models do
 		m:Destroy()
@@ -452,14 +486,13 @@ for n = 1, #scenes do
 end
 for _, one in scenes do
 	local seen = play(one.paths, one.step, one.curved)
-	check(one.name .. ": every tile lights up", seen.asleep == 0, seen.asleep .. " don't")
-	check(one.name .. ": tiles on each other light up together", seen.apart == 0, seen.apart .. " pairs don't")
-	check(one.name .. ": no orange flash", seen.flashes == 0, seen.flashes .. " frames")
+	check(one.name .. ": every tile lights up", seen.asleep == 0 and seen.all > 0.6, string.format("%d don't, %.0f%% of the path does", seen.asleep, seen.all * 100))
+	check(one.name .. ": no row sticks out or lies in another", seen.out < 0.5 and seen.twice < 0.05, string.format("%.2f, %.2f", seen.out, seen.twice))
+	check(one.name .. ": near tiles are in step", seen.apart < 0.2, string.format("%.2f s", seen.apart))
+	check(one.name .. ": nothing but scales shows", seen.flashes == 0, seen.flashes .. " frames")
 	check(one.name .. ": never half see-through", seen.half == 0, seen.half)
-	check(one.name .. ": embers only under rows that show", seen.bare == 0, seen.bare)
 	check(one.name .. ": scales are seen while they are up", seen.unseen == 0, seen.unseen .. " frames")
-	-- Across a tile all its rows rise at once, so half a tile (4 studs) is the most that one can be off.
-	check(one.name .. ": rows rise with the lights", seen.rows > 0 and seen.late < 4 * PathMoves.WAVE.pace + 0.1, string.format("%d halves of rows, %.2f s off at most", seen.rows, seen.late))
+	check(one.name .. ": rows rise with the lights", seen.rows > 0 and seen.late < 0.3, string.format("%d halves of rows, %.2f s off at most", seen.rows, seen.late))
 end
 -- The see-through preview of a tile that you place is only the picture.
 do

@@ -27,22 +27,21 @@ local MORE = 0.005 -- blocks are this much bigger on each side, so that no line 
 local BAND = 0.75 -- width of the strip over a seam
 local BAND_REPEAT = 2
 local BAND_LIFT = 0.008
-local OURS = { Surface = true, Under = true, Edge = true, Seam = true, Disc = true, Glow = true }
+local OURS = { Surface = true, Under = true, Edge = true, Seam = true, Disc = true }
 local LOOK = "PathLook" -- attribute: how the path is drawn now
 local WAS = "PathShown" -- attribute of the parts of a moving path: how see-through they are
 local HOME = "PathHome" -- attribute of those parts and their joints: where they are in a model by itself
+local HOME_1 = "PathHome1" -- the other end of a joint of a scale, and on the scale its size
 PathSurface.RUN = "PathRun" -- attribute: how far along its path a tile or an ember is; false if it is covered
--- Attribute of the parts that only show while a dragon's scales are up: "scale", or "glow" for the embers
--- under them, which would shine through scales that are still coming or going.
+-- Attribute of the scales, which only show while they are up.
 PathSurface.LIFTS = "PathLifts"
 PathSurface.TAG = "FV_Path" -- the models of the paths on farms
 PathSurface.KIND = "PathKind"
 -- A part that moves over the picture is this much higher than in its model. A cog has a dark window under
 -- it, so that the cog in the picture isn't seen.
 local OVER = { PathFish = 0.09, PathFishB = 0.09, PathPadA = 0.12, PathPadB = 0.12, PathCogA = 0.11, PathCogB = 0.11, PathCogC = 0.11 }
-local RAISE = 0.1 -- a square of dragon scales: its embers lie over the picture
+local RAISE = 0.04 -- a square of dragon scales lies this much higher, so that they come out just over the picture
 local DISC = { color = rgb(80, 63, 71), radius = 1.41, top = 0.21 }
-local GLOW = { color = rgb(255, 112, 32), top = 0.115 } -- as the part Ember of the model (DecorRigs)
 
 -- The loose stuff of each path: its sides, its slope into the grass, and what lies over the seam to
 -- another kind, where the one with the lower number wins. `slope` is how far it runs out.
@@ -194,11 +193,33 @@ local function surface(pool: Pool, id: string, home: CFrame, piece: Piece, frame
 	part.Parent = pool.model
 end
 
+-- Makes a row of dragon scales as wide as its path is there.
+local function fit(joint: Motor6D, name: string, moves: PathMoves.Moves)
+	local number = string.match(name, "^PathScale(%d+)")
+	local part = joint.Part1
+	if not (number and part) then
+		return
+	end
+	if joint:GetAttribute(HOME_1) == nil then
+		joint:SetAttribute(HOME_1, joint.C1)
+		part:SetAttribute(HOME_1, part.Size)
+	end
+	local row = if moves.rows then moves.rows[(tonumber(number) :: number) + 1] else false
+	local x, wide = 0, 1
+	if row then
+		x, wide = row.x, row.wide
+	end
+	local c1, size = joint:GetAttribute(HOME_1) :: CFrame, part:GetAttribute(HOME_1) :: Vector3
+	part.Size = Vector3.new(size.X * wide, size.Y, size.Z)
+	joint.C1 = CFrame.new(c1.X * wide, c1.Y, c1.Z) * c1.Rotation
+	joint.C0 = CFrame.new(x, 0, 0) * joint.C0
+end
+
 -- Puts the moving parts of a path where they go. `stand` is where its model stands.
 local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: CFrame)
 	local model = pool.model
 	local cell = moves.cell
-	local at = if cell then home * CFrame.new(cell.x, if moves.shown then 0 else RAISE + (moves.over or 0), cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
+	local at = if cell then home * CFrame.new(cell.x, if moves.shown then 0 else RAISE, cell.z) * CFrame.Angles(0, cell.yaw, 0) else stand
 	local parts, joints = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("Motor6D") then
@@ -237,19 +258,18 @@ local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: 
 			end
 		else
 			joint.C0 = base
+			fit(joint, name, moves)
 		end
 	end
 	for _, part in parts do
 		local shows = cell ~= nil or moves.spots[part.Name] ~= nil
 		local row = string.match(part.Name, "^PathScale(%d+)")
 		if row and moves.rows then
-			shows = moves.rows[(tonumber(row) :: number) + 1]
+			shows = moves.rows[(tonumber(row) :: number) + 1] ~= false
 		end
 		if cell and not moves.shown then
-			-- The model's own embers lie under all rows; without some of them they would cover the picture.
-			local glow = part.Name == "Ember"
-			local lifts = shows and part.Name ~= "Body" and not (glow and moves.rows)
-			part:SetAttribute(PathSurface.LIFTS, if not lifts then nil elseif glow then "glow" else "scale")
+			-- Nothing but the scales: the embers of the model are a bright sheet that would show round them.
+			part:SetAttribute(PathSurface.LIFTS, if shows and row then true else nil)
 			shows = false
 		else
 			part:SetAttribute(PathSurface.LIFTS, nil)
@@ -264,25 +284,6 @@ local function arrange(pool: Pool, moves: PathMoves.Moves, home: CFrame, stand: 
 			part:SetAttribute(WAS, nil)
 			part.CanCollide, part.CanQuery = part.Name == "Body", part.Name == "Body"
 		end
-	end
-	local rows = moves.rows
-	if cell and rows then
-		local count = PathMoves.KINDS[SCALES].rows
-		local size = PathShape.sizeOf(SCALES)
-		local first, last = table.find(rows, true) or 1, 0
-		for n = 1, count do
-			last = if rows[n] then n else last
-		end
-		local depth = size / count
-		local glow = take(pool, "Part", "Glow")
-		glow.Size = Vector3.new(size - 0.06, 0.05, (last - first + 1) * depth)
-		glow.CFrame = at * CFrame.new(0, GLOW.top - 0.025, size / 2 - (first - 1 + last) / 2 * depth)
-		glow.Color = GLOW.color
-		glow.Material = Enum.Material.Neon
-		glow.Transparency = 1
-		glow.CanCollide, glow.CanQuery = false, false
-		glow:SetAttribute(PathSurface.LIFTS, "glow")
-		glow.Parent = model
 	end
 end
 
@@ -362,9 +363,9 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 	local moves = shape.moves
 	if moves then
 		local cell = moves.cell
-		table.insert(words, if cell then from(cell.x, cell.z) .. string.format(" %.4f %.3f", (cell.yaw - rec.yaw) % (2 * math.pi), moves.over or 0) else "-")
-		for n, row in moves.rows or {} do
-			table.insert(words, if row then tostring(n) else "")
+		table.insert(words, if cell then from(cell.x, cell.z)  else "-")
+		for _, row in moves.rows or {} do
+			table.insert(words, if row then string.format("%.2f*%.3f", row.x, row.wide) else "")
 		end
 		for _, part in PathMoves.KINDS[id].parts do
 			local spot = moves.spots[part.name]
@@ -400,12 +401,17 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 		local cell = moves and moves.cell
 		local far = if cell then PathMoves.runAt(run, cell.x, cell.z, true) :: number else run.at
 		model:SetAttribute(PathSurface.RUN, math.round(far * 100) / 100)
-		model:SetAttribute("Idle", run.clip)
 		for _, spot in model:GetDescendants() do
 			if spot:IsA("Attachment") and string.match(spot.Name, "^Wave%d") then
 				local p = home:PointToObjectSpace(spot.WorldPosition)
-				local far = PathMoves.runAt(run, p.X, p.Z)
-				spot:SetAttribute(PathSurface.RUN, if far then math.round(far * 100) / 100 else false)
+				-- Embers fly where a scale rises.
+				local flies = cell ~= nil
+				if cell and moves and moves.rows then
+					local q = (CFrame.new(cell.x, 0, cell.z) * CFrame.Angles(0, cell.yaw, 0)):PointToObjectSpace(p)
+					local row = moves.rows[math.clamp(math.floor(PathShape.sizeOf(id) / 2 - q.Z) + 1, 1, #moves.rows)]
+					flies = row and math.abs(q.X - row.x) < row.wide * PathShape.sizeOf(id) / 2 or false
+				end
+				spot:SetAttribute(PathSurface.RUN, if flies then math.round((PathMoves.runAt(run, p.X, p.Z, true) :: number) * 100) / 100 else false)
 			end
 		end
 	end
@@ -418,7 +424,7 @@ function PathSurface.still(model: Model)
 		return
 	end
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and (d.Name == "Glow" or d.Name == "Ember" or d.Name == "Body" or string.match(d.Name, "^PathScale%d")) then
+		if d:IsA("BasePart") and (d.Name == "Ember" or d.Name == "Body" or string.match(d.Name, "^PathScale%d")) then
 			d.Transparency = 1
 		end
 	end

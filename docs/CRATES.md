@@ -96,19 +96,19 @@ Paths of one kind that touch are one path, at any angle:
   same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
 - The brook, the cogs and the dragon scales have models of their own from `FarmPack_Paths.glb`, which move. `src/shared/PathMoves.luau`
   finds places for their parts in the shape. Cogs, koi and lily pads lie on the picture; the bodies of those models never show, because a
-  model beside the picture leaves lines. Dragon scales only come as a full square: it lies over the picture
-  where one is free, and `client/DecorClips.luau` shows it only while the scales are up (the wave, or somebody on it). At rest there is
-  only the picture. Where fewer than four rows
-  fit in the picture (a turned or stacked tile), a tile has its scales where and how it lies itself, a little higher than the others.
-- Dragon tiles that lie on each other, or side by side across a wide path, light up at the same moment (`Run.together`). Tiles laid edge to
-  edge follow each other in order. The preview while placing is only the picture (`PathSurface.still`).
+  model beside the picture leaves lines.
+- Dragon scales always lie in rows with those of the picture, also on turned and curved tiles. Every row of a model is as wide as the path
+  is there, and tiles that lie on each other share it (`scales` in `PathMoves`, `fit` in `PathSurface`). `client/DecorClips.luau` shows
+  them only while they are up (the wave, or somebody on the tile). At rest, and in the preview while placing (`PathSurface.still`), there is
+  only the picture.
 - In a picture nothing may end at the edge in every row: `path_sheets.py` lets bricks and scales run over it (`OPEN`).
-- A dragon scale path lights up from one end to the other, into every arm of a crossing. The server gives each ember its distance along the
-  path (`PathRun`), and `client/DecorClips.luau` lights them by the server's clock. The clip `Path_Dragon_Idle` has its wave at
-  `PathMoves.WAVE`: change both together. Where the path runs against the scales of the picture, or across them, the tile plays
-  `Path_Dragon_Back` or `Path_Dragon_Across` instead (`PathMoves.CLIPS`), so that its rows rise in the order of the lights.
-- The embers under the scales (`Ember`, or `Glow` where only some rows show) are a bright sheet over the picture. They may only
-  show while closed or lifted scales lie over them, never fade: a half see-through square is an orange flash. The scales themselves come and go at once too: half see-through they can flash dark.
+- One wave runs over a whole dragon scale path, from back to front as the scales point, and a little later to the side
+  (`PathMoves.runAt`). It only depends on the place, so tiles near each other are always in step. The server gives each tile and ember its
+  distance (`PathRun`), and the client plays them by the server's clock. The clip `Path_Dragon_Idle` has its wave at `PathMoves.WAVE`:
+  change both together.
+- The embers under the scales (`Ember`) are a bright sheet, so they never show on a farm: from the front you would look at it under the
+  lifted scales. The undersides of the scales have a glowing red of their own (`scale_under` in `decor_pack.py`). Scales come and go at
+  once: half see-through they can flash dark.
 - `client/PathReady.luau` hides the paths of a kind until their pictures are loaded.
 - All paths lie at one height. Where different kinds overlap, the lower one is cut away under the upper one: Roblox draws a `Texture`
   nearer to the camera than it is, more so from afar, so of two that lie over each other the wrong one can show. A new or moved path
