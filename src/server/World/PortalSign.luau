@@ -13,7 +13,7 @@
 --
 -- They go in World.Village.Signposts as PortalSign_<name> and ChickenRunSign_<name>. It works on the world as it
 -- stands, like PlotSign: no new bake is needed, and a sign that was moved by hand is left
--- alone. Delete one in Studio and it is put back, aimed from its first spot.
+-- alone. So is one that was deleted by hand (MapEdits.luau). A new spot on the list needs sortAssets().
 
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")

@@ -119,7 +119,9 @@ function ChickenArena.ensure(world: Instance?): number
 	if not (root and training) or not ready() then
 		return 0
 	end
-	clearWay(root)
+	if not root:GetAttribute("MapBase") then -- baked with room for it; what stands there now was put there by hand
+		clearWay(root)
+	end
 	if training:FindFirstChild(ChickenArena.NAME) then
 		return 0
 	end

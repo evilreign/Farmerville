@@ -18,7 +18,7 @@ looks at its place id and takes the other worlds out (`WorldBuilder.keepOwnWorld
 clears their terrain (`clearOtherLand`): Roblox shows distant land however far players stream. In Studio every world is there and nobody
 is teleported. To see a place as its server does, set the number attribute `TestWorld` (0, 1 or 2)
 on Workspace before Play, and remove it before saving. Going from place to place only works in the
-published game.
+published game. Things that were added by hand straight into `World`, or in a new folder in it, go by where they stand.
 
 ## Setting it up, once
 

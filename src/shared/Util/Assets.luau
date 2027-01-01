@@ -174,6 +174,17 @@ local function prepare(model: Model, category: string)
 	end
 end
 
+-- On each model in Assets: its category. A copy of it that was pasted into the world by hand can be
+-- told from a new import of the same model by it (server/MapEdits.luau).
+Assets.TEMPLATE = "FV_Template"
+
+-- The same for such a copy.
+function Assets.settle(model: Model, category: string)
+	prepare(model, category)
+	model:SetAttribute("AssetName", model.Name)
+	model:SetAttribute("AssetCategory", category)
+end
+
 -- Makes a mesh collide as it looks. Studio can refuse while the mesh is still loading, right
 -- after an import: such ones are kept for finishShapes.
 local EXACT = Enum.CollisionFidelity.PreciseConvexDecomposition
@@ -232,6 +243,9 @@ function Assets.prepareTemplates(): number
 	for _, cat in Assets.CATEGORIES do
 		local folder = root:FindFirstChild(cat)
 		if folder then
+			for _, template in folder:GetChildren() do
+				template:SetAttribute(Assets.TEMPLATE, cat)
+			end
 			local soft = SOFT[cat] == true
 			for _, d in folder:GetDescendants() do
 				if d:IsA("MeshPart") and (soft or nameHas(d.Name, LEAF_HINTS)) then
