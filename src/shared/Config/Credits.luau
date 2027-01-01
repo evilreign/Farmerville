@@ -30,6 +30,9 @@ Credits.LIST = {
 	{ use = "Donkey", title = "Braying donkey, âne brayant", author = "beskhu", source = "Freesound sound 186704", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Donkey eating", title = "Donkey, Munching", author = "designerschoice", source = "Freesound sound 807771", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Chicken", title = "20110503_clucking.05.wav", author = "dobroide", source = "Freesound sound 120587", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Horse", author = "dobroide", source = "Freesound sound 116267", license = "CC BY 4.0", changes = "Cut short, noise removed." },
+	{ use = "Tree frog", title = "2014-tree-frogs4", author = "alienistcog", source = "Freesound sound 241978", license = "CC BY 3.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Tree frog", title = "European tree frog", author = "reinsamba", source = "Freesound sound 15691", license = "CC BY 4.0", changes = "Cut short, noise removed." },
 } :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.
