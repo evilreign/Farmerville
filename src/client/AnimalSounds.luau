@@ -41,7 +41,7 @@ local CHASE_CALL = { 0.9, 1.7 } -- seconds between calls in your chase
 local FORGET = 45 -- seconds unheard until a species leaves memory
 local FILES = 6 -- species in memory at once: opened up, one takes 2 to 4 MB, on small tablets too
 local HOLD = 12 -- seconds a species stays at least, so that a mixed farm doesn't load all the time
-local VOLUME = { idle = 0.45, run = 0.3, chase = 0.7, struggle = 0.8, eat = 0.3, drink = 0.3 }
+local VOLUME = { idle = 0.7, run = 0.4, chase = 0.9, struggle = 1, eat = 0.45, drink = 0.45 }
 local MOVES = { Run = true, Flee = true }
 
 -- round: the last look at which its animal still ran, for a sound that goes round; else nil.
