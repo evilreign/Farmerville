@@ -251,7 +251,7 @@ check("and all of them still get their turn", many10 == 10, many10 .. " of 10 he
 table.clear(animals)
 local eater = animal("Rabbit", 5, "Graze")
 eater.attributes = { Water = 10, Food = 10 }
-run(20, function()
+run(30, function() -- long enough for 8 drinks even when the takes and gaps it picks are the longest
 	eater.attributes.Water += 0.2
 end)
 check("It drinks while its water goes up", count("drink") >= 8 and count("eat") == 0, count("drink"))
