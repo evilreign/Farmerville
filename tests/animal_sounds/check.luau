@@ -188,7 +188,7 @@ check("Nothing plays or is made before the upload", #plays == 0 and #made == 0)
 uploaded = true
 
 run(240)
-check("A duck standing by calls now and then", count("idle") >= 8 and count("idle") <= 30 and count("idle") == #plays, count("idle") .. " in 4 minutes")
+check("A duck standing by calls often", count("idle") >= 20 and count("idle") <= 55 and count("idle") == #plays, count("idle") .. " in 4 minutes")
 check("It goes through the sounds volume", made[2].mixed == true)
 
 table.clear(animals)
@@ -216,7 +216,7 @@ for i = 1, 60 do
 end
 run(120)
 check("A full farm never plays more than 6 at once", mostAtOnce() <= 6, mostAtOnce())
-check("and its calls stay apart", count("idle") >= 25 and count("idle") <= 120 / 0.9, count("idle") .. " in 2 minutes")
+check("and its calls stay apart", count("idle") >= 25 and count("idle") <= 120 / 0.6, count("idle") .. " in 2 minutes")
 
 local function inMemory(): number
 	local names, n = {}, 0
