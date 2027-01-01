@@ -47,4 +47,5 @@ return {
 	Toucan = 136804140197362, -- assets/audio/animal_toucan.ogg: all of the toucan's sounds in one file (Config/AnimalVoices.luau)
 	Sloth = 83741307263839, -- assets/audio/animal_sloth.ogg: all of the sloth's sounds in one file (Config/AnimalVoices.luau)
 	Lemur = 101477356318499, -- assets/audio/animal_lemur.ogg: all of the lemur's sounds in one file (Config/AnimalVoices.luau)
+	Koala = 0, -- assets/audio/animal_koala.ogg: all of the koala's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }

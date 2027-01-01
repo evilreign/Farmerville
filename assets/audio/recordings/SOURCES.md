@@ -95,6 +95,9 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `horse_snorts.mp3` | "horse snort.wav" by bruno.auzet: https://freesound.org/people/bruno.auzet/sounds/538697/ | the horse |
 | `horse_snort_close.mp3` | Horse snort by dobroide: https://freesound.org/people/dobroide/sounds/116267/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short sounds, noise removed. | the horse |
 | `sloth_whistle_1.mp3`, `sloth_whistle_2.mp3`, `sloth_whistle_4.mp3`, `sloth_rope_1.mp3` | Not recordings: whistles made from scratch in code, to the measurements (pitch, slide, length) of a real three-toed sloth's whistle. No part of any recording is in them | the sloth |
+| `koala_grunts.mp3` | "Grunting koala" by Cobi Calyx on iNaturalist: https://www.inaturalist.org/observations/252689328 (sound 1255660, GBIF 4987543023). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
+| `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://www.inaturalist.org/observations/196230531 (sound 873636, GBIF 4510473570). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
+| `koala_zoo.mp3` | Movie S1, "A video recording of a bellowing male koala (Andy)", by Benjamin D. Charlton and others, from "Perception of Male Caller Identity in Koalas (Phascolarctos cinereus): Acoustic Analysis and Playback Experiments", PLoS ONE 2011: https://doi.org/10.1371/journal.pone.0020329. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: sound only, cut into short takes, noise removed | the koala |
 
 # Recordings used in the chicken run's sounds (`race/`)
 

@@ -329,6 +329,14 @@ ANIMALS = {
         "eat": [T("eleven/lemur_eat_X1iFu8", 0.15, 1.58, low=120, clean=8, tail=0.4, air=2), T("eleven/lemur_eat_c41O93", 0.29, 1.67, low=120, clean=8, tail=0.4, air=2), T("eleven/lemur_eat_a0foy4", 0.15, 1.62, low=120, clean=8, tail=0.4, air=2)],
         "drink": [raw(T("eleven/lemur_drink_xjCXrA", 0.09, 1.64, low=120, clean=8, tail=0.4, air=2)), raw(T("eleven/lemur_drink_rTy59Y", 0.18, 2.88, low=150, clean=8, tail=0.15, air=2)), T("eleven/lemur_drink_LNt2dA", 0.48, 1.47, low=150, clean=8, tail=0.15, air=2)],
     },
+    "Koala": {
+        "idle": [T("koala_grunts", 1.12, 2.78, low=80, tail=0.5), T("koala_zoo", 15.80, 18.36, low=110, clean=14, tail=0.14, air=2), T("koala_zoo", 18.42, 20.56, low=110, clean=14, tail=0.14, air=2), T("koala_zoo", 14.20, 16.46, low=110, clean=14, tail=0.14, air=2), T("koala_zoo", 12.53, 14.15, low=110, clean=14, tail=0.14, air=2)],
+        "run": [raw(quiet(T("eleven/koala_run_n6V6fx", 0.03, 1.24, low=200, clean=8, tail=0.12, air=2), 2)), raw(quiet(T("eleven/koala_run_ecykkg", 0.13, 1.50, low=200, clean=8, tail=0.12, air=2), 2))],
+        "chase": [raw(T("koala1", 7.8, 10.40, 1.05, low=80, high=2300, tail=0.5)), T("eleven/koala_chase_5aZV09", 0.17, 2.63, low=60, clean=8, tail=0.15, air=2), T("eleven/koala_chase_iN3yLu", 0.13, 2.13, low=100, clean=8, tail=0.15, air=2)],
+        "struggle": [T("eleven/koala_rope_eBaupy", 0.07, 2.57, low=60, clean=8, tail=0.3, air=2), T("eleven/koala_rope_m3rJid", 0.41, 2.67, low=60, clean=8, tail=0.3, air=2), T("eleven/koala_rope_CH2g7R", 0.27, 2.65, low=60, clean=8, tail=0.3, air=2)],
+        "eat": [raw(T("eleven/koala_eat_yTbb5I", 0.15, 1.52, low=120, clean=8, tail=0.4, air=2)), T("eleven/koala_eat_xxnbPR", 0.07, 1.65, low=120, clean=8, tail=0.4, air=2)],
+        "drink": [T("eleven/koala_drink_Qt3Sew", 0.07, 1.78, low=120, clean=8, tail=0.4, air=2), T("eleven/koala_drink_1koDdB", 0.74, 2.85, low=120, clean=8, tail=0.15, air=2)],
+    },
 }
 
 

@@ -31,7 +31,7 @@ for species, kinds in Voices do
 	check(species .. " has at most two sounds of running", #kinds.run <= 2)
 	check(species .. " has each kind it should, apart in the file", fine)
 end
-for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey", "Emu", "Cow", "Horse", "Ostrich", "Buffalo", "TreeFrog", "Toucan", "Sloth", "Lemur" } do
+for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey", "Emu", "Cow", "Horse", "Ostrich", "Buffalo", "TreeFrog", "Toucan", "Sloth", "Lemur", "Koala" } do
 	check(species .. " has its sounds", Voices[species] ~= nil)
 end
 
