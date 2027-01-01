@@ -86,9 +86,8 @@ The same service (`World1Service.luau`) runs World 2's zones, numbered 10 and up
 2. In the Command Bar: `require(game.ServerScriptService.Server.Fresh).sortAssets()`
 3. Then: `require(game.ServerScriptService.Server.Fresh).bake()`, and save the place.
 
-Baking rebuilds the whole world, so anything you moved by hand in `Workspace.World` goes
-back to where it was. If you'd rather keep a world you baked earlier, skip step 3: the
-game then builds World 1 each time it starts.
+Baking rebuilds the whole world, and then puts back what you changed by hand in
+`Workspace.World` ([MAP_EDITING.md](MAP_EDITING.md)).
 
 To look around before the portal is in, press Play and run this in the Command Bar (on
 the client):

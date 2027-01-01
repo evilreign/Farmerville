@@ -158,8 +158,12 @@ if atHome then
 	timed("Stall goods", require(script.World.StallGoods).ensure)
 	timed("Trading post", require(script.World.TradingPost).ensure)
 	timed("Training grounds", require(script.World.Training).ensure)
-	timed("Village props", require(script.World.VillageProps).swap)
-	timed("Signs to the portal", require(script.World.PortalSign).ensure)
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	if not (world and world:GetAttribute("MapBase")) then
+		-- For an older bake. In a newer one sortAssets does this, and a sign that is missing was deleted by hand.
+		timed("Village props", require(script.World.VillageProps).swap)
+		timed("Signs to the portal", require(script.World.PortalSign).ensure)
+	end
 	timed("Suggestion board", require(script.World.SuggestionBoard).ensure)
 	timed("Leaderboards", function()
 		boards = require(script.World.Leaderboards).ensure()

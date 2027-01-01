@@ -14,6 +14,7 @@
 --   require(game.ServerScriptService.Server.Fresh).sortAssets()
 --   require(game.ServerScriptService.Server.Fresh).sortImported()   (animals: Animals.sortImported)
 --   require(game.ServerScriptService.Server.Fresh).snapToGround()
+--   require(game.ServerScriptService.Server.Fresh).handEdits()
 --
 -- This module is cached too: after a pull that changes this file, reopen the place.
 
@@ -74,6 +75,19 @@ end
 -- Sorts the imported animals and builds their clips (docs/ANIMALS.md).
 function Fresh.sortImported()
 	return runIn("Animals", "sortImported")
+end
+
+-- What was changed by hand in the world (docs/MAP_EDITING.md).
+function Fresh.handEdits()
+	return run("handEdits")
+end
+
+function Fresh.keepAsIs(path: string)
+	return run("keepAsIs", path)
+end
+
+function Fresh.forgetHandEdits()
+	return run("forgetHandEdits")
 end
 
 function Fresh.snapToGround()

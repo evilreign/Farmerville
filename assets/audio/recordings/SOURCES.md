@@ -98,6 +98,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `koala_grunts.mp3` | "Grunting koala" by Cobi Calyx on iNaturalist: https://www.inaturalist.org/observations/252689328 (sound 1255660, GBIF 4987543023). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
 | `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://www.inaturalist.org/observations/196230531 (sound 873636, GBIF 4510473570). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
 | `koala_zoo.mp3` | Movie S1, "A video recording of a bellowing male koala (Andy)", by Benjamin D. Charlton and others, from "Perception of Male Caller Identity in Koalas (Phascolarctos cinereus): Acoustic Analysis and Playback Experiments", PLoS ONE 2011: https://doi.org/10.1371/journal.pone.0020329. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: sound only, cut into short takes, noise removed | the koala |
+| `baboon_scream.mp3` | "Baboon" by Mings: https://freesound.org/people/Mings/sounds/160380/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut short, noise removed. | the baboon, chased |
 
 # Recordings used in the chicken run's sounds (`race/`)
 
@@ -124,3 +125,11 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 # Made with ElevenLabs (`animals/eleven/`)
 
 Not recordings of the animal: made on 2026-12-30 and 31 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. Every prompt names the animal, after checking that it really makes that sound, and takes recognised as another animal were left out. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
+
+# In Roblox's own store (no file here)
+
+Professional recordings by Pro Sound Effects that Roblox offers for free to every game, and only in Roblox. They can't be downloaded, so the game plays them from the store by id: `store(id, from, to)` in `make_animal_audio.py`.
+
+| Id | What it is | For |
+|---|---|---|
+| 9113227674 | "Baboon, Grunts, Screams" | the baboon, standing around |

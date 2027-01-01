@@ -5,7 +5,10 @@
 --      the Fresh runner so Studio's module cache can't run old code:
 --        require(game.ServerScriptService.Server.Fresh).bake()
 --      Clears any old baked world and the terrain, builds everything, marks
---      workspace.World as Baked, then reminds you to save the place.
+--      workspace.World as Baked, then reminds you to save the place. What was
+--      changed by hand comes back (MapEdits.luau, docs/MAP_EDITING.md).
+--   WorldBuilder.handEdits()   -> says what was changed by hand
+--   WorldBuilder.forgetHandEdits() -> the next bake is as the code has it
 --   WorldBuilder.clear()       -> removes the baked world (and, by default, the terrain)
 --   WorldBuilder.isBaked()     -> true if workspace.World is a baked world
 --   WorldBuilder.snapToGround() -> Studio command bar: re-seats every object in
@@ -50,6 +53,7 @@ local Ground = require(Shared.Util.Ground)
 local Places = require(Shared.Config.Places)
 local WorldLayout = require(Shared.Config.WorldLayout)
 local Worlds = require(Shared.Config.Worlds)
+local MapEdits = require(script.Parent.MapEdits)
 
 local WorldBuilder = {}
 
@@ -71,6 +75,12 @@ local CONTAINER_OF = {
 	World2 = "World2",
 	Training = "Training",
 }
+
+-- The folders in World that the code makes.
+local OWN: { [string]: boolean } = { Spawn = true, Misc = true }
+for _, name in CONTAINER_OF do
+	OWN[name] = true
+end
 
 -- Group names builders commonly use for containers (always Folders).
 WorldBuilder.CONTAINER_NAMES = {
@@ -692,6 +702,11 @@ function WorldBuilder.swapProps(world: Instance?): number
 	local signs = modules and modules:FindFirstChild("PlotSign") -- and the farms' new gates
 	local portal = modules and modules:FindFirstChild("PortalSign") -- and the arrows to the portal
 	local arena = modules and modules:FindFirstChild("ChickenArena") -- and the arena round the race track
+	local boards = modules and modules:FindFirstChild("Leaderboards") -- and room for the leaderboards
+	local root = world or Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	if boards and root then
+		(require(boards) :: any).makeRoom(root)
+	end
 	local training = modules and modules:FindFirstChild("Training") -- and the path to it
 	if training then
 		(require(training) :: any).clearBlades()
@@ -719,7 +734,7 @@ function WorldBuilder.ensureWorld1()
 	-- The hub's notice board stood in front of the Zone 1 ticket booth and was
 	-- removed (owner's request); older bakes still have it.
 	local hub = world and world:FindFirstChild("World1") and world.World1:FindFirstChild("Hub")
-	if hub then
+	if hub and not (world :: Instance):GetAttribute(MapEdits.BASE) then
 		for _, m in hub:GetChildren() do
 			if m.Name == "Prop_NoticeBoard" or m:GetAttribute("AssetName") == "Prop_NoticeBoard" then
 				m:Destroy()
@@ -742,8 +757,8 @@ function WorldBuilder.ensureWorld2()
 end
 
 -- All of the worlds are in the file that every place is published from (Config/Places.luau). Takes
--- out the ones that this place isn't for. Their terrain stays: clients only get the land near them.
--- Returns how many things went.
+-- out the ones that this place isn't for, and their land: Roblox draws terrain from thousands of
+-- studs away, whatever the streaming distance. Returns how many things went.
 function WorldBuilder.keepOwnWorlds(): number
 	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
 	local gone = 0
@@ -753,14 +768,21 @@ function WorldBuilder.keepOwnWorlds(): number
 	end
 	for _, child in if world then world:GetChildren() else {} do
 		local id = tonumber(string.match(child.Name, "^World(%d+)$"))
-		if child.Name == "Portal" then
-			-- The portals and ticket sellers of all worlds together. The worlds are far apart, so
-			-- where one stands says whose it is.
-			for _, thing in child:GetChildren() do
-				if thing:IsA("PVInstance") and not Places.holds(WorldBuilder.worldAt((thing :: any):GetPivot().Position)) then
-					remove(thing)
+		if child.Name == "Portal" or not (id or OWN[child.Name]) then
+			-- The portals and ticket sellers of all worlds together, and what was put straight into World
+			-- or in a new folder by hand. The worlds are far apart, so where one stands says whose it is.
+			local function sortOut(thing: Instance)
+				if thing:IsA("PVInstance") then
+					if not Places.holds(WorldBuilder.worldAt((thing :: any):GetPivot().Position)) then
+						remove(thing)
+					end
+				else
+					for _, inside in thing:GetChildren() do
+						sortOut(inside)
+					end
 				end
 			end
+			sortOut(child)
 		elseif not Places.holds(id or Worlds.HOME) then
 			remove(child)
 		end
@@ -778,8 +800,54 @@ function WorldBuilder.keepOwnWorlds(): number
 		local folder = Build.folder("Spawn", world)
 		local layout = require(Shared.Config:FindFirstChild("World" .. here .. "Layout")) :: any
 		WorldBuilder.buildSpawn(folder, layout.ARRIVAL_CFRAME)
+		local plate = Workspace:FindFirstChild("Baseplate") -- Studio's template too, under the market
+		if plate then
+			remove(plate)
+		end
 	end
+	WorldBuilder.clearOtherLand()
 	return gone
+end
+
+-- Where a world's terrain is: two corners on the ground, with room to spare.
+local LAND_MARGIN = 128 -- its builders write blocks of this size
+local function landOf(worldId: number): (Vector3?, Vector3?)
+	if worldId == Worlds.HOME then
+		local half = WorldLayout.WORLD_HALF + LAND_MARGIN
+		return Vector3.new(-half, 0, -half), Vector3.new(half, 0, half)
+	end
+	local module = Shared.Config:FindFirstChild("World" .. worldId .. "Layout")
+	if not module then
+		return nil, nil
+	end
+	local layout = require(module) :: any
+	local out = layout.EDGE_WIDTH + LAND_MARGIN
+	local x = layout.VALLEY_HALF_WIDTH + out
+	return layout.toWorld(-x, 0, layout.VALLEY_END_Z - out), layout.toWorld(x, 0, layout.HUB_RADIUS + out)
+end
+
+-- Takes the land of the worlds that aren't in this place out of the terrain.
+local LAND_PIECE = 256 -- Roblox fills only so much at once
+local LAND_BOTTOM, LAND_TOP = -128, 384 -- under the lowest ground, over the highest hills and the cave's roof
+function WorldBuilder.clearOtherLand()
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then
+		return
+	end
+	local size = Vector3.new(LAND_PIECE, LAND_TOP - LAND_BOTTOM, LAND_PIECE)
+	for _, info in Worlds.LIST do
+		local from, to = landOf(info.id)
+		if not from or not to or Places.holds(info.id) then
+			continue
+		end
+		-- On the grid of the voxels, or a thin rim would stay.
+		local x0, z0 = math.floor(from.X / LAND_PIECE) * LAND_PIECE, math.floor(from.Z / LAND_PIECE) * LAND_PIECE
+		for x = x0, to.X, LAND_PIECE do
+			for z = z0, to.Z, LAND_PIECE do
+				terrain:FillBlock(CFrame.new(Vector3.new(x, LAND_BOTTOM, z) + size / 2), size, Enum.Material.Air)
+			end
+		end
+	end
 end
 
 -- The world whose portal is nearest.
@@ -807,6 +875,7 @@ end
 function WorldBuilder.clear(clearTerrain: boolean?)
 	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
 	if world then
+		WorldBuilder.handEdits() -- written down first; if that fails, the world stays
 		world:Destroy()
 	end
 	-- Old runtime-era containers, if a previous version left any behind.
@@ -912,6 +981,8 @@ function WorldBuilder.bake(): Folder
 	if cave then
 		require(Shared.Util.Assets).matchShapes(cave)
 	end
+	MapEdits.remember(world)
+	local edits = MapEdits.apply(world)
 	world:SetAttribute("Baked", true)
 	world:SetAttribute("BakedAt", os.time())
 	world:SetAttribute("BakedVersion", WorldBuilder.VERSION)
@@ -949,8 +1020,8 @@ function WorldBuilder.bake(): Folder
 	for _, l in WorldBuilder.verifyTerrain() do
 		table.insert(lines, l)
 	end
-	table.insert(lines, "  Every object in workspace.World is its own Model: click it and move it.")
-	table.insert(lines, "  Moved things by hand? Re-seat them on the ground with WorldBuilder.snapToGround().")
+	table.insert(lines, "  " .. MapEdits.describe(edits) .. ". All of that is back.")
+	table.insert(lines, "  Every object in workspace.World is its own Model: click it and move it (docs/MAP_EDITING.md).")
 	table.insert(lines, "  Plots are still built when the game runs (they depend on owners).")
 	table.insert(lines, "  >>> Now SAVE the place (File > Save, or Ctrl+S) to keep the baked world. <<<")
 	table.insert(lines, "  To rebuild later, run the same command again (it replaces the old world).")
@@ -959,13 +1030,51 @@ function WorldBuilder.bake(): Folder
 	return world
 end
 
+-- Command bar: require(game.ServerScriptService.Server.Fresh).handEdits()
+-- Writes down what was changed by hand in the world, and says how much that is. Bake, clear and
+-- sortAssets do this by themselves.
+function WorldBuilder.handEdits()
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	if not world then
+		return
+	end
+	local pasted = MapEdits.adopt(world, WorldBuilder.worldAt)
+	if pasted > 0 then
+		print(string.format("[Farmerville] Moved %d pasted models from Workspace into the world", pasted))
+	end
+	local edits = MapEdits.capture(world)
+	if edits then
+		print("[Farmerville] " .. MapEdits.describe(edits))
+	else
+		warn("[Farmerville] This world has no list of what the code built yet, so handwork in it isn't known. sortAssets() or bake() makes one.")
+	end
+end
+
+-- Command bar: require(game.ServerScriptService.Server.Fresh).keepAsIs("Market/Decor/Fountain")
+-- For something that was changed by hand before the list of what the code built was made.
+function WorldBuilder.keepAsIs(path: string)
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	assert(world, "There is no world")
+	print(string.format("[Farmerville] %d things called %s stay as they are now, also after a bake", MapEdits.keepAsIs(world, path), path))
+	WorldBuilder.handEdits()
+end
+
+-- Command bar: require(game.ServerScriptService.Server.Fresh).forgetHandEdits()
+function WorldBuilder.forgetHandEdits()
+	MapEdits.forget()
+	print("[Farmerville] What was changed by hand is forgotten: the next bake is as the code has it.")
+end
+
 -- Command bar: require(game.ServerScriptService.Server.Fresh).sortAssets()
 -- Moves freshly imported asset models from Workspace into ReplicatedStorage.Assets.
 -- When the village's props are among them, the world gets them right away.
 function WorldBuilder.sortAssets(): number
 	local Assets = require(game:GetService("ReplicatedStorage").Shared.Util.Assets)
+	WorldBuilder.handEdits()
 	local moved = Assets.sortImported(workspace)
-	if WorldBuilder.swapProps() > 0 then
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	local swapped = if world then MapEdits.around(world, WorldBuilder.swapProps) else 0
+	if swapped > 0 then
 		print("[Farmerville] The world has new props. Save the place to keep them.")
 	end
 	return moved

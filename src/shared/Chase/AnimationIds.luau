@@ -64,8 +64,6 @@ return {
 	Path_Cogs_Idle = 116752373835941,
 	Path_Dragon_Idle = 139360254021265,
 	Path_Dragon_Awake = 118348319943621,
-	Path_Dragon_Back = 136080035796150,
-	Path_Dragon_Across = 93556666018003,
 	Garden_Gnome_Idle = 75401461208184,
 	Garden_Birdhouse_Idle = 77833565449510,
 	Garden_Flowerbed_Idle = 89759665142149,

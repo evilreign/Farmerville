@@ -107,7 +107,7 @@ B.PAINTS.update({
     "crate_t": ("planks", dict(c0=(132, 88, 56), c1=(166, 116, 74), w=9.0, mode="y", gap=(90, 62, 44), grain=1.0)),
     "crate_in": sol((84, 58, 42), (112, 78, 56)), "crate_iron": sol((74, 76, 92), (112, 116, 134), 0.8),
     "scale_a": sol((104, 6, 22), (164, 18, 34), 0.9), "scale_b": sol((128, 10, 26), (194, 34, 40), 0.9), "scale_c": sol((160, 22, 24), (222, 60, 34), 0.9),
-    "scale_l": sol((226, 84, 30), (255, 150, 60), 1.2), "scale_rim": sol((226, 140, 24), (255, 202, 74), 1.0), "scale_bed": sol((40, 22, 30), (64, 38, 46), 1.0),
+    "scale_l": sol((226, 84, 30), (255, 150, 60), 1.2), "scale_rim": sol((226, 140, 24), (255, 202, 74), 1.0), "scale_bed": sol((40, 22, 30), (64, 38, 46), 1.0), "scale_under": sol((206, 60, 30), (222, 78, 38), 1.0),
     "beak": sol((240, 156, 40), (255, 190, 76), 1.4), "bead": sol((34, 28, 38), (54, 46, 58), 1.0),
     "blue_a": sol((44, 104, 186), (78, 146, 218), 1.2), "blue_b": sol((30, 78, 150), (56, 112, 186), 1.2), "breast": sol((238, 142, 82), (255, 184, 120), 1.2),
     "fluff": sol((244, 236, 222), (255, 252, 244), 1.2), "robin": sol((126, 96, 78), (160, 126, 102), 1.2), "robin_w": sol((98, 74, 62), (128, 100, 84), 1.2), "red_breast": sol((222, 74, 40), (248, 112, 62), 1.2),
@@ -734,6 +734,9 @@ class Pack:
                 for p in me.polygons:                              # recalc may have turned a flat sheet over
                     if abs(p.normal.z) > 0.9 and p.normal.z < 0:
                         p.flip()
+            for p in me.polygons:                                  # the same: an underside has to look down, or nobody sees it
+                if p.normal.z > 0.5 and me.materials and "scale_under" in me.materials[p.material_index].name:
+                    p.flip()
             if soft is not None:
                 want = [Vector(d.vector) for d in me.attributes["soft"].data]
                 for p in me.polygons:

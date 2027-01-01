@@ -444,7 +444,7 @@ function VillageProps.swap(world: Instance?): number
 	local count = 0
 	local function visit(folder: Instance?)
 		for _, m in if folder then folder:GetChildren() else {} do
-			if not m:IsA("Model") or m:GetAttribute(DONE) or m:GetAttribute("AssetName") then
+			if not m:IsA("Model") or m:GetAttribute(DONE) or m:GetAttribute("AssetName") or m:GetAttribute("FV_Hand") then
 				continue
 			end
 			local whole, inside = simple[m.Name], parts[m.Name]

@@ -812,6 +812,18 @@ and re-imports every file to check the triangle count, bone names, clips,
 ground contact and size. Then import the changed `Combined/` files again. A
 changed clip needs no import: sync with Rojo and run `sortImported()`.
 
+### Mouths that open
+
+`assets/blender/mouths.py` gives an animal whose mouth was only painted on a real one: it cuts the finished `.glb` files along the
+painted line and adds lips, gums, a tongue and teeth. Nine animals have theirs from it: duck, goat, emu, flamingo, toucan, sloth,
+lemur, gorilla and Komodo dragon. The bones and clips stay as they are: the clips turned the `Jaw` bone already. Their own
+generators write bodies without a mouth, so after running one of those, run `mouths.py <species>`, then `mouths.py gold` if the gold
+skins were built again, then `combine_variants.py`.
+
+To bring them into the place: import the nine files from `assets/Animals/Combined/`, their `_Diamond.glb` bodies and
+`Gorilla_Gold.glb` from `assets/Animals/`, and `FarmPack_GoldAnimals1` to `3` from `assets/Finishes/`, then run `sortImported()` and
+`sortAssets()`. Bodies and gold skins must go in together. No clips to upload.
+
 ## Gold and diamond
 
 `assets/blender/finishes.py` makes both looks from the ordinary files; `src/shared/FinishLook.luau`

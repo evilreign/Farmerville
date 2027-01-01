@@ -68,8 +68,8 @@ water mill and rewrites the terrain without the creek.
 require(game.ServerScriptService.Server.Fresh).bake()
 ```
 
-- Run it again any time to throw away the baked world and build a fresh one
-  (it asks nothing, so save first if you hand-moved things you want to keep).
+- Run it again any time to build the world anew. What you changed by hand comes back
+  ([MAP_EDITING.md](MAP_EDITING.md)), except changes to the terrain.
 - When `Workspace.World` is baked, Play uses it as is and only builds the plots.
   Without a bake, the world is built from code at the start of each Play.
 - Always bake through `Server.Fresh`. Studio's Command Bar keeps the first

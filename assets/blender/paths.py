@@ -510,7 +510,7 @@ def path_dragon(s, rng):
             v = q.loft([keel(0.5, 0.82, 0.058), keel(0.07, 0.7, 0.085)], "scale_b" if tone == "scale_a" else "scale_c" if tone == "scale_b" else "scale_l", caps=False)
             q.bm.faces.new(v[len(shape):]).material_index = q.mi("scale_l")
             low_ = [q.bm.verts.new(P) for P in ring(1.0, 0.0)]
-            q.bm.faces.new(low_[::-1]).material_index = q.mi("scale_bed")
+            q.bm.faces.new(low_[::-1]).material_index = q.mi("scale_under")   # seen from the front when they are up; face_down in decor_pack.py
 
 
 def sign(plate, disc, below):
