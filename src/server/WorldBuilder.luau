@@ -742,8 +742,8 @@ function WorldBuilder.ensureWorld2()
 end
 
 -- All of the worlds are in the file that every place is published from (Config/Places.luau). Takes
--- out the ones that this place isn't for. Their terrain stays: clients only get the land near them.
--- Returns how many things went.
+-- out the ones that this place isn't for, and their land: Roblox draws terrain from thousands of
+-- studs away, whatever the streaming distance. Returns how many things went.
 function WorldBuilder.keepOwnWorlds(): number
 	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
 	local gone = 0
@@ -778,8 +778,54 @@ function WorldBuilder.keepOwnWorlds(): number
 		local folder = Build.folder("Spawn", world)
 		local layout = require(Shared.Config:FindFirstChild("World" .. here .. "Layout")) :: any
 		WorldBuilder.buildSpawn(folder, layout.ARRIVAL_CFRAME)
+		local plate = Workspace:FindFirstChild("Baseplate") -- Studio's template too, under the market
+		if plate then
+			remove(plate)
+		end
 	end
+	WorldBuilder.clearOtherLand()
 	return gone
+end
+
+-- Where a world's terrain is: two corners on the ground, with room to spare.
+local LAND_MARGIN = 128 -- its builders write blocks of this size
+local function landOf(worldId: number): (Vector3?, Vector3?)
+	if worldId == Worlds.HOME then
+		local half = WorldLayout.WORLD_HALF + LAND_MARGIN
+		return Vector3.new(-half, 0, -half), Vector3.new(half, 0, half)
+	end
+	local module = Shared.Config:FindFirstChild("World" .. worldId .. "Layout")
+	if not module then
+		return nil, nil
+	end
+	local layout = require(module) :: any
+	local out = layout.EDGE_WIDTH + LAND_MARGIN
+	local x = layout.VALLEY_HALF_WIDTH + out
+	return layout.toWorld(-x, 0, layout.VALLEY_END_Z - out), layout.toWorld(x, 0, layout.HUB_RADIUS + out)
+end
+
+-- Takes the land of the worlds that aren't in this place out of the terrain.
+local LAND_PIECE = 256 -- Roblox fills only so much at once
+local LAND_BOTTOM, LAND_TOP = -128, 384 -- under the lowest ground, over the highest hills and the cave's roof
+function WorldBuilder.clearOtherLand()
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then
+		return
+	end
+	local size = Vector3.new(LAND_PIECE, LAND_TOP - LAND_BOTTOM, LAND_PIECE)
+	for _, info in Worlds.LIST do
+		local from, to = landOf(info.id)
+		if not from or not to or Places.holds(info.id) then
+			continue
+		end
+		-- On the grid of the voxels, or a thin rim would stay.
+		local x0, z0 = math.floor(from.X / LAND_PIECE) * LAND_PIECE, math.floor(from.Z / LAND_PIECE) * LAND_PIECE
+		for x = x0, to.X, LAND_PIECE do
+			for z = z0, to.Z, LAND_PIECE do
+				terrain:FillBlock(CFrame.new(Vector3.new(x, LAND_BOTTOM, z) + size / 2), size, Enum.Material.Air)
+			end
+		end
+	end
 end
 
 -- The world whose portal is nearest.

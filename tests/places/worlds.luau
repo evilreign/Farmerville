@@ -62,6 +62,10 @@ local function server(placeId: number, split: boolean): (any, any, any)
 		local folder = Instance.new("Folder")
 		folder.Name, folder.Parent = name, world
 	end
+	local terrain = Instance.new("Terrain")
+	terrain.Parent = workspace
+	local plate = Instance.new("Part")
+	plate.Name, plate.Parent = "Baseplate", workspace
 	-- What Studio's template left in the file, outside of the world.
 	local loose = Instance.new("SpawnLocation")
 	loose.Parent = workspace
@@ -95,12 +99,51 @@ roblox.implementMethod("Model", "GetPivot", function(model)
 	return model.PrimaryPart.CFrame
 end)
 
+-- The land that is taken out, as boxes { low corner, high corner }.
+local cleared: { any } = {}
+roblox.implementMethod("Terrain", "FillBlock", function(_, at, size, material)
+	assert(material == roblox.Enum.Material.Air, "only air")
+	table.insert(cleared, { at.Position - size / 2, at.Position + size / 2 })
+end)
+local function isCleared(x: number, y: number, z: number): boolean
+	for _, box in cleared do
+		if x >= box[1].X and x <= box[2].X and y > box[1].Y and y < box[2].Y and z >= box[1].Z and z <= box[2].Z then
+			return true
+		end
+	end
+	return false
+end
+-- Every corner and the middle of each world's land, with its hills and its roof.
+local LANDS = {
+	[0] = { { -945, 945 }, { -945, 945 } },
+	[1] = { { 5000 - 176, 5000 + 176 }, { -3606 - 96, 46 + 96 } },
+	[2] = { { 10000 - 120, 10000 + 120 }, { -3646 - 40, 46 + 40 } },
+}
+local function checkLand(own: number?)
+	for id, land in LANDS do
+		local all, none = true, true
+		for _, x in { land[1][1], (land[1][1] + land[1][2]) / 2 + 1, land[1][2] } do
+			for step = 0, 20 do
+				for _, y in { -30, 5, 250 } do
+					local gone = isCleared(x, y, land[2][1] + (land[2][2] - land[2][1]) * step / 20)
+					all, none = all and gone, none and not gone
+				end
+			end
+		end
+		local stays = own == nil or own == id
+		check(string.format("  the land of world %d %s", id, if stays then "stays" else "goes"), if stays then none else all)
+	end
+	table.clear(cleared)
+end
+
 local world = server(80522668374362, false)
 check("one place for everything: nothing goes", names(world) == ALL and #world.Portal:GetChildren() == 7, names(world))
 world = server(5, true)
 check("a place nobody knows keeps everything", names(world) == ALL)
+checkLand(nil)
 world = server(80522668374362, true)
 check("the farm's place", names(world) == "Market Nature Portal Spawn TradingPost Training Village" and names(world.Portal) == "P0", names(world) .. " / " .. names(world.Portal))
+checkLand(0)
 for id, placeId in { 111, 222 } do
 	local run, workspace
 	world, run, workspace = server(placeId, true)
@@ -114,6 +157,8 @@ for id, placeId in { 111, 222 } do
 		spawns += if thing:IsA("SpawnLocation") then 1 else 0
 	end
 	check("  and no other spawn", spawns == 1, spawns)
+	check("  nor Studio's baseplate", workspace:FindFirstChild("Baseplate") == nil)
+	checkLand(id)
 end
 if failed > 0 then
 	error(failed .. " failed")
