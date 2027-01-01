@@ -9,6 +9,7 @@
 --   MapEdits.around(world, change)        runs code that changes a baked world (new models in the place
 --        of old ones, WorldBuilder.swapProps), without taking its changes for handwork
 --   MapEdits.adopt(world) -> number       copies of our models that were pasted into Workspace go into the world
+--   MapEdits.keepAsIs(world, path) -> number   counts a thing as changed by hand, for handwork from before the list
 --   MapEdits.forget() / describe(summary)
 --
 -- WorldBuilder.bake, clear and sortAssets call all of this by themselves.
@@ -35,6 +36,7 @@ MapEdits.BASE = "MapBase" -- on the world: which list belongs to it. Server star
 local ID = "FV_MapId"
 local HAND = "FV_Hand" -- on what was added by hand
 local PATH = "MapPath"
+local FOR, FOR_AT = "MapFor", "MapForAt" -- on an altered copy: whose place it takes, and where the code puts that
 local CHUNK = 100000 -- a StringValue holds 200,000 characters
 local SAME_SPOT, SAME_HEIGHT = 0.75, 6 -- studs; the height depends on the terrain
 
@@ -309,26 +311,41 @@ function MapEdits.capture(world: Instance?): Summary?
 	local moved: { Edit }, gone: { Edit }, needed: { string } = {}, {}, {}
 	local kept = Instance.new("Folder")
 	kept.Name = "Kept"
-	local function keep(found: Found)
+	local function keep(found: Found, row: Row?)
 		local copy = found.thing:Clone()
+		if row then
+			copy:SetAttribute(FOR, row.path .. "/" .. row.name)
+			copy:SetAttribute(FOR_AT, row.at.Position)
+		end
 		copy:SetAttribute(ID, nil)
 		copy:SetAttribute(HAND, true)
 		copy:SetAttribute(PATH, found.path)
 		copy.Parent = kept
+	end
+	local function isReplaced(row: Row): boolean
+		for _, found in extra do
+			if found.thing:GetAttribute(FOR) == row.path .. "/" .. row.name then
+				local off = (found.thing:GetAttribute(FOR_AT) :: Vector3) - row.at.Position
+				if Vector3.new(off.X, 0, off.Z).Magnitude < SAME_SPOT then
+					return true
+				end
+			end
+		end
+		return false
 	end
 	for _, row in rows do
 		local found = owner[row.id]
 		if not found then
 			-- A whole world or the market that isn't there wasn't decorating.
 			local top = string.match(row.path, "^[^/]+")
-			if row.needed then
+			if row.needed and not isReplaced(row) then
 				table.insert(needed, row.name)
 			elseif not top or world:FindFirstChild(top) then
 				table.insert(gone, editFrom(row))
 			end
 		elseif not looksSame(row.look, lookOf(found.thing)) or found.thing.Name ~= row.name then
 			table.insert(gone, editFrom(row))
-			keep(found)
+			keep(found, row)
 		elseif found.path ~= row.path or not standsSame(row.at, pivotOf(found.thing)) then
 			local edit = editFrom(row)
 			edit.to = { pivotOf(found.thing):GetComponents() }
@@ -506,6 +523,21 @@ function MapEdits.adopt(world: Instance, worldAt: (Vector3) -> number): number
 			count += 1
 		end
 	end
+	return count
+end
+
+-- "Market/Decor/Fountain": a bake puts back exactly what stands there now. How many things have that name.
+function MapEdits.keepAsIs(world: Instance, path: string): number
+	assert(hasList(world), "This world has no list of what the code built: run sortAssets() first.")
+	local rows = readRows()
+	local count = 0
+	for _, row in rows do
+		if row.path .. "/" .. row.name == path then
+			row.look = { -1, -1, -1, -1, -1 } -- like nothing that can stand there
+			count += 1
+		end
+	end
+	writeRows(rows)
 	return count
 end
 

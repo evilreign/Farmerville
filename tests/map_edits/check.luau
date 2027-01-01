@@ -266,11 +266,35 @@ if sign then
 	check("  and the house that was not moved still counts as the code's", (T.getPivot(other).Position - otherAt.Position).Magnitude < 1.5, T.getPivot(other).Position - otherAt.Position)
 end
 
+-- Handwork from before the list -------------------------------------------------------------------------
+local old = firstAsset(world.Village.Gates, 3)
+local oldName = old.Name
+local middle = CFrame.new(T.getPivot(old).Position)
+for _, p in T.partsOf(old) do -- turned round its middle, with its pivot left behind
+	p.CFrame = middle * CFrame.Angles(0, math.pi, 0) * middle:Inverse() * p.CFrame
+end
+MapEdits.remember(world)
+s = MapEdits.capture(world)
+local wasAt = T.partsOf(old)[2].CFrame
+check("handwork from before the list isn't known", s.kept == 0)
+check("  until it is named", MapEdits.keepAsIs(world, "Village/Gates/" .. oldName) == 1)
+world = bake(world)
+world = bake(world)
+local same = 0
+for _, g in world.Village.Gates:GetChildren() do
+	same += if g.Name == oldName then 1 else 0
+end
+check("  then it stays, once, exactly as it was", same == 1 and (T.partsOf(world.Village.Gates[oldName])[2].CFrame.Position - wasAt.Position).Magnitude < 0.01)
+
+world.Village.Gates[oldName]:Destroy()
+world = bake(world)
+check("  and when that is deleted, the code's own is back", world.Village.Gates:FindFirstChild(oldName) ~= nil)
+
 -- Code that builds less for once, and then again ------------------------------------------------------
 firstAsset(world.Nature.Trees, 6):PivotTo(CFrame.new(41, 2, 61))
 firstAsset(world.Nature.Trees, 14):Destroy()
 world, s = bake(world)
-local usual = s.waiting -- the sign, which isn't part of the builds here
+local usual = s.waiting
 mine = picture(world)
 MapEdits.capture(world)
 world:Destroy()
@@ -284,7 +308,7 @@ world:Destroy()
 world = build()
 MapEdits.remember(world)
 s = MapEdits.apply(world)
-check("  and come back with it", s.waiting == usual and usual == 1 and difference(picture(world), mine) == 0, string.format("%d: %s", difference(picture(world), mine)))
+check("  and come back with it", s.waiting == usual and difference(picture(world), mine) == 0, string.format("%d: %s", difference(picture(world), mine)))
 
 -- Start over ---------------------------------------------------------------------------------------------
 MapEdits.forget()
