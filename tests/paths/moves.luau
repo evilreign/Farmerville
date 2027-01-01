@@ -1,9 +1,9 @@
 -- The moving parts of paths that are joined (src/shared/PathMoves.luau, Models/PathSurface.luau).
 --   lune run tests/paths/moves.luau [folder for the parts of the scenes, to draw them]
 -- 1. Every tile of the brook and the cogs still moves, however it lies on others; so do dragon scales
---    wherever a full square is free.
+--    wherever a row of them has room.
 -- 2. The picture is everywhere, and no two models are in one place.
--- 3. The embers of a dragon scale path light up in order from one end to the other.
+-- 3. The embers of a dragon scale path light up in one wave from the back to the front.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -170,8 +170,8 @@ for farm = 1, 40 do
 			local shown = {}
 			for row = 1, if moves.rows then 8 else 0 do
 				if moves.rows[row] then
-					local q = CFrame.new(moves.cell.x, 0, moves.cell.z) * CFrame.Angles(0, moves.cell.yaw, 0) * Vector3.new(0, 0, 4.5 - row)
-					table.insert(shown, PathFaces.square(q.X, q.Z, moves.cell.yaw, 8, 1))
+					local q = CFrame.new(moves.cell.x, 0, moves.cell.z) * CFrame.Angles(0, moves.cell.yaw, 0) * Vector3.new(moves.rows[row].x, 0, 4.5 - row)
+					table.insert(shown, PathFaces.square(q.X, q.Z, moves.cell.yaw, 8 * moves.rows[row].wide, 1))
 				end
 			end
 			local face = PathFaces.square(moves.cell.x, moves.cell.z, moves.cell.yaw, 8, 8)
@@ -341,7 +341,7 @@ do
 		end
 		-- At rest only the picture shows.
 		if body.Transparency ~= 1 or body:GetAttribute(PathSurface.LIFTS) or m:FindFirstChild("PathScale0A").Transparency ~= 1
-			or (m:FindFirstChild("PathScale0A"):GetAttribute(PathSurface.LIFTS) ~= nil) ~= (cell ~= nil and (not shapes[i].moves.rows or shapes[i].moves.rows[1])) then
+			or (m:FindFirstChild("PathScale0A"):GetAttribute(PathSurface.LIFTS) ~= nil) ~= (cell ~= nil and (not shapes[i].moves.rows or shapes[i].moves.rows[1] ~= false)) then
 			wrong += 1
 		end
 	end
@@ -409,8 +409,8 @@ end
 for _, n in { -2, -1, 1, 2 } do
 	table.insert(crossing, at("path_dragon", 0, n * 8))
 end
-check("on a crossing into every arm", (inOrder(crossing, { 1, 2, 3, 4, 5, 6, 7 }) and inOrder(crossing, { 4, 10, 11 }) and inOrder(crossing, { 4, 9, 8 }))
-	or (inOrder(crossing, { 7, 6, 5, 4, 3, 2, 1 }) and inOrder(crossing, { 4, 10, 11 }) and inOrder(crossing, { 4, 9, 8 })))
+-- It starts at the back.
+check("on a crossing into every arm", inOrder(crossing, { 11, 10, 4, 9, 8 }) and inOrder(crossing, { 4, 5, 6, 7 }) and inOrder(crossing, { 4, 3, 2, 1 }))
 local bend = {}
 for n = 0, 8 do
 	table.insert(bend, at("path_dragon", 20 * math.sin(n * 0.35), 20 * math.cos(n * 0.35), n * 20))
