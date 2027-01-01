@@ -168,6 +168,7 @@ class Rough:
 		self.cards = []
 		self.jaw = None
 		self.extra = []  # tongue and teeth: (verts, faces, what, on the jaw?)
+		self.marks = {}  # middles of the scales and plates, for the paint to follow
 		self.cuts = []  # boxes whose clay is modelled finer, in a part of its own
 
 	@contextmanager
@@ -484,6 +485,7 @@ class Rough:
 				keep = np.concatenate([keep, p[None]])
 		if mirror:
 			keep = np.concatenate([keep, keep[keep[:, 0] > 1e-6] * (-1, 1, 1)])
+		self.marks.setdefault("plates", keep)
 		def fn(P):
 			_, near, d = cells(P, keep)
 			return where(P) * (deep * (sm(d, 0, line) - 1) + puff * sm(d, 0, line * 4))
@@ -528,7 +530,7 @@ class Rough:
 				w = j.weight(q)
 				q = j.shut(q, w, 0)
 				a, b = j.ab(q)
-				inner = (j.dist(q) < -.6 * j.inset) & (a > 0) & (np.abs(b) < 1.3 * max(j.up, j.down)) & j.near(q, a)
+				inner = (j.dist(q) < -.45 * j.inset) & (a > 0) & (np.abs(b) < 1.3 * max(j.up, j.down)) & j.near(q, a)
 				o.data.attributes.new("jaw", "FLOAT", "POINT").data.foreach_set("value", w)
 				o.data.attributes.new("inner", "FLOAT", "POINT").data.foreach_set("value", inner.astype(float))
 				o.data.vertices.foreach_set("co", (j.shut(q, w * .6 / j.gape, 0) * scale).astype(np.float32).ravel())

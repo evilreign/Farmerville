@@ -223,7 +223,7 @@ def tortoise():
 			return -on * (.1 * a ** 3 + .03 * b ** 3)
 		r.dent(folds)
 		r.dent(lambda P: -.03 * (1 - np.abs(np.sin(P[:, 1] * 9 + 4 * P[:, 2] + np.sin(P[:, 0] * 4)))) ** 5 * sm(P[:, 1], 7.6, 8) * (1 - sm(P[:, 2], 4.6, 4.95)) * (1 - sm(P[:, 1], 9.2, 9.6)))
-		r.mouth([(8.05, 5.19), (8.4, 5.27), (8.9, 5.3), (9.35, 5.36), (9.7, 5.36), (10.05, 5.3)], gape=20, up=.13, down=.16, inset=.1)
+		r.mouth([(8.05, 5.19), (8.4, 5.27), (8.9, 5.3), (9.35, 5.36), (9.7, 5.36), (10.05, 5.3)], gape=20, up=.13, down=.16, inset=.17)
 	# columns for legs, the front ones bowed out
 	r.loft([(1.7, 2.2, 2.4, 1.0, 1.1), (2.5, 3.2, 2.0, 1.0, 1.1), (2.95, 4.0, 1.3, 0.92, 1.0), (3.05, 4.35, 0.5, 1.0, 1.08), (3.05, 4.4, 0, 1.05, 1.12)], 0.4, True)
 	r.loft([(1.7, -2.5, 2.4, 1.0, 1.1), (2.3, -3.2, 2.0, 1.0, 1.1), (2.55, -3.8, 1.2, 0.95, 1.0), (2.55, -3.7, 0.5, 1.0, 1.08), (2.55, -3.65, 0, 1.05, 1.12)], 0.4, True)
@@ -273,6 +273,7 @@ def tortoise():
 		return np.maximum(d, cut) + h * h * k * 0.25
 	with r.on("shell"):
 		r.field(shell, 0.05)
+	r.marks.update(leg=np.array(keep), shell=allseeds, scutes=len(seeds))
 	r.most = dict(shell=4600, horn=700, head=9000)
 	return r, 7.7, 3.2, 4600, (0, 8.3, 5.3), 4.6
 

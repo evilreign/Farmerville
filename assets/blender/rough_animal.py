@@ -1,0 +1,319 @@
+"""From an approved rough shape (rough_shapes.py) to a finished four-legged animal: one body with one texture, skinned to the
+shared skeleton, with lagoon_kit.py's eyes and lids, clips, checks and export.
+
+A species subclasses RoughQuad and sets what lagoon_kit.Quad wants except build_parts, eye and the grid, plus
+    GAZE                     the way the right eye looks
+    weights(P, kind, jaw)    {bone: how much of each point it carries}
+    relief(P, N, T)          height in studs of what is too fine for the mesh: wrinkles, scales
+    paint(P, N, T, variant)  colours. T: kind (see KINDS), inner (0..1, the lining of the mouth), hide (lagoon_skin.py)
+Everything is in the rough shape's own units (studs / SCALE) unless it says studs. The right half alone is unwrapped and painted; the
+left one wears the same picture, which doubles the detail.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy  # noqa: E402
+import lagoon_kit as L  # noqa: E402
+import lagoon_skin as K  # noqa: E402
+import numpy as np  # noqa: E402
+import rabbit as kit  # noqa: E402
+import rough_shapes  # noqa: E402
+import sculpt as S  # noqa: E402
+from dino_common import jpeg_images  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+from scipy.ndimage import map_coordinates  # noqa: E402
+from scipy.spatial import cKDTree  # noqa: E402
+
+KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j"]
+
+
+class RoughQuad(L.Quad):
+	TEX = 2048
+	TRIS_RANGE = (8000, 20000)
+	MAX_KB = 9000
+	SIDE_Y = 1.0  # the middle of the animal along its length, for pictures (studs)
+	OPEN = (44.0, 38.0)  # degrees from the gaze to the lids' edges at rest: just inside the sculpted ones
+
+	def __init__(self):
+		self.CLIPS = dict(self.CLIPS, Squint=L.SQUINT_FRAMES)
+		self.BONE_ORDER = list(self.BONE_ORDER) + list(L.LIDS)
+		self.REQUIRED_BONES = list(self.BONE_ORDER)
+		self.rough, units, studs, self.tris, self.look_at, self.look_size = rough_shapes.ALL[self.SPECIES]()
+		self.SCALE = studs / units
+		c, r = next(e for e in self.rough.eyes if e[0][0] > 0)
+		self.eyes = L.eye_pair(self.warp(np.asarray(c)), r * self.SCALE, self.GAZE, *self.OPEN)
+		for e in self.eyes:
+			e.lid_mesh = self.LID_MESH
+
+	def solid(self, P):
+		"""Distance to the whole animal."""
+		out = np.full(len(P), 3.0)
+		for c in [self.rough.c, *self.rough.parts.values()]:
+			np.minimum(out, map_coordinates(np.clip(c.d, -3, 3), ((P - c.lo) / c.step).T, order=1, mode="constant", cval=3.0), out=out)
+		return out
+
+	def drop(self, P, kind):
+		"""Faces (by their middles) nobody can ever see."""
+		return np.zeros(len(P), bool)
+
+	def tuck(self, P, kind):
+		"""Moves points of a part where the rough shape let it stick out through another."""
+		return P
+
+	def weights(self, P, kind, jaw):
+		raise NotImplementedError
+
+	def depth(self, what, P):
+		"""Distance to one part alone."""
+		c = self.rough.parts[what]
+		return map_coordinates(np.clip(c.d, -3, 3), ((P - c.lo) / c.step).T, order=1, mode="constant", cval=3.0)
+
+	# -- mesh --
+	def body_mesh(self):
+		V, F, kinds, jaw, inner, twin = [], [], [], [], [], []  # twin: for a left face, its right one's corners
+		at = 0
+		for o, what in self.rough.objects(self.tris, self.SCALE):
+			if what == "eye":
+				continue
+			me = o.data
+			me.calc_loop_triangles()
+			v, f = S.co(o).astype(float), np.array([t.vertices[:] for t in me.loop_triangles])
+			v = self.warp(self.tuck(self.unwarp(v), what))
+			f = f[~self.drop(self.unwarp(v[f].mean(1)), what)]
+			_, one = np.unique(np.sort(f, 1), axis=0, return_index=True)  # no face twice, none without a surface
+			f = f[np.sort(one)]
+			f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+			far, mate = cKDTree(v).query(v * (-1, 1, 1))
+			mate[far > 2e-4] = -1
+			have = {tuple(sorted(t)) for t in f.tolist()}
+			for t in f.tolist():
+				m = mate[t]
+				left = v[t, 0].mean() < -1e-6 and (m >= 0).all() and tuple(sorted(m)) in have
+				twin.append([int(q) + at for q in m] if left else None)
+			get = lambda n: (lambda a: (me.attributes[n].data.foreach_get("value", a), a)[1])(np.zeros(len(v), np.float32)) if n in me.attributes else np.zeros(len(v))
+			V.append(v), F.append(f + at), kinds.append(np.full(len(f), KINDS.index(what))), jaw.append(get("jaw")), inner.append(get("inner"))
+			at += len(v)
+		for o in list(bpy.data.objects):
+			bpy.data.objects.remove(o)
+		V, F, kinds, self.jaw, self.inner = (np.concatenate(a) for a in (V, F, kinds, jaw, inner))
+		own = [i for i, t in enumerate(twin) if t is None]
+		used, flat = np.unique(F[own], return_inverse=True)
+		half = S.to_object("Body", V[used], flat.reshape(-1, 3))
+		assert len(half.data.polygons) == len(own), (len(half.data.polygons), len(own))
+		half.data.uv_layers.new(name="UVMap")
+		kit.unwrap(self, half)
+		n1, by_bone, by_kind = L.add_eyes(half, self.eyes)
+		hm = half.data
+		hv, uv = S.co(half).astype(float), hm.uv_layers.active.data
+		n0 = len(V)
+		move = lambda q: int(used[q]) if q < n1 else q - n1 + n0
+		faces, uvs, kd, seen = [], [], [], {}
+		for p in hm.polygons:
+			vs = [move(q) for q in p.vertices]
+			u = [tuple(uv[i].uv) for i in p.loop_indices]
+			faces.append(vs), uvs.append(u)
+			kd.append(kinds[own[p.index]] if p.index < len(own) else -1)
+			if p.index < len(own):
+				seen[tuple(sorted(vs))] = dict(zip(vs, u))
+		self.first_left = len(faces)
+		for i, t in enumerate(twin):
+			if t is not None:
+				u = seen[tuple(sorted(t))]
+				faces.append(F[i].tolist()), uvs.append([u[q] for q in t]), kd.append(kinds[i])
+		bpy.data.objects.remove(half)
+		me = bpy.data.meshes.new("Body")
+		me.from_pydata(np.concatenate([V, hv[n1:]]).tolist(), [], faces)
+		lay = me.uv_layers.new(name="UVMap")
+		lay.data.foreach_set("uv", np.array([c for u in uvs for c in u], np.float32).ravel())
+		me.shade_smooth()
+		me.update()
+		ob = bpy.data.objects.new("Body", me)
+		bpy.context.scene.collection.objects.link(ob)
+		self.n0, self.face_kind = n0, np.array(kd)
+		shift = lambda d: {k: [q - n1 + n0 for q in ids] for k, ids in d.items()}
+		return ob, n0, shift(by_bone), shift(by_kind)
+
+	def texels(self, ob):
+		"""Flat over the painted texels: place, normal (studs), kind, lining; and the mask."""
+		me, T = ob.data, self.TEX
+		uvd = np.empty(len(me.loops) * 2, np.float32)
+		me.uv_layers.active.data.foreach_get("uv", uvd)
+		uvd = uvd.reshape(-1, 2).astype(float) * T - .5
+		co, vn = S.co(ob).astype(float), S.normals(ob).astype(float)
+		tri, w = np.full((T, T), -1, np.int32), np.zeros((T, T, 3), np.float32)
+		ids = []
+		for p in me.polygons:
+			if p.index >= self.first_left or self.face_kind[p.index] < 0:
+				continue
+			q = uvd[list(p.loop_indices)]
+			a, v0, v1 = q[0], q[1] - q[0], q[2] - q[0]
+			den = v0[0] * v1[1] - v1[0] * v0[1]
+			if abs(den) < 1e-12:
+				continue
+			x0, y0 = np.maximum(np.floor(q.min(0)).astype(int) - 1, 0)
+			x1, y1 = np.minimum(np.ceil(q.max(0)).astype(int) + 1, T - 1)
+			X, Y = np.meshgrid(np.arange(x0, x1 + 1) - a[0], np.arange(y0, y1 + 1) - a[1])
+			l1, l2 = (X * v1[1] - v1[0] * Y) / den, (v0[0] * Y - X * v0[1]) / den
+			l0, e = 1 - l1 - l2, -.75 * max(1 / math.sqrt(abs(den)), .02)
+			ok = (l0 > e) & (l1 > e) & (l2 > e)
+			ok &= (tri[y0:y1 + 1, x0:x1 + 1] < 0) | (np.minimum(np.minimum(l0, l1), l2) > -1e-6)
+			tri[y0:y1 + 1, x0:x1 + 1][ok] = p.index
+			w[y0:y1 + 1, x0:x1 + 1][ok] = np.stack([l0, l1, l2], -1)[ok]
+		M = tri >= 0
+		corner = np.zeros((len(me.polygons), 3), np.int64)
+		for p in me.polygons:
+			corner[p.index] = p.vertices[:3]
+		c, b = corner[tri[M]], w[M][..., None]
+		P, N = (co[c] * b).sum(1), (vn[c] * b).sum(1)
+		N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+		return P, N, self.face_kind[tri[M]], np.clip((self.inner[c] * b[..., 0]).sum(1), 0, 1), M
+
+	def textures(self, ob, by_kind, folder, variants):
+		P, N, kind, inner, M = self.texels(ob)
+		full = lambda a: (lambda A: (A.__setitem__(M, a), A)[1])(np.zeros(M.shape + a.shape[1:]))
+		T = dict(kind=kind, inner=inner)
+		shim = type("Shim", (), dict(unwarp=staticmethod(self.unwarp), relief=lambda _, parts, p, n: self.relief(p, n, T)))()
+		T["hide"] = K.bake(shim, None, full(P), full(N), M, self.solid, (.3, .9, 2.0))
+		p, out = self.unwarp(P), {}
+		for v in variants:
+			img = full(np.clip(self.paint(p, N, T, v), 0, 1))
+			img = L.overlay_eyes(kit.dilate(img, M), M, ob.data, self.eyes, by_kind, self.n0, self.LOOK[v], self.LID[v], lash=self.LASH, top=(self.LID_TOP or {}).get(v),
+				under=L.skin_depth(ob.data, self.n0), depth=self.LID_DEPTH, blend=self.LID_BLEND, lip_k=self.LID_LIP_K)
+			out[v] = os.path.join(folder, f"{self.SPECIES}_{v}.png")
+			L.save_png(img, out[v], f"{self.SPECIES}_{v}")
+		return out
+
+	def shade(self, T, col, crease, deep=.55):
+		"""The baked relief and soft shadows over a colour."""
+		k = T["hide"]
+		col = kit.mix(col, crease, .6 * k["groove"])
+		col = kit.mix(col * (1 - .6 * deep * k["groove"])[:, None], np.minimum(col * 1.25 + .03, 1), .3 * k["ridge"])
+		return np.clip(col * k["light"][:, None] * (.62 + .42 * kit.smoothstep(0, .9, k["ao"]))[:, None], 0, 1)
+
+	# -- skin --
+	def skin(self, ob, arm, by_bone):
+		V = self.unwarp(S.co(ob).astype(float))[:self.n0]
+		kind = np.zeros(self.n0, int)
+		for p, k in zip(ob.data.polygons, self.face_kind):
+			if k >= 0:
+				kind[list(p.vertices)] = k
+		W = self.weights(V, kind, self.jaw)
+		names = list(W)
+		A = np.maximum(np.stack([W[b] for b in names], 1), 0)
+		A /= np.maximum(A.sum(1, keepdims=True), 1e-9)
+		keep = np.zeros_like(A, bool)
+		np.put_along_axis(keep, np.argsort(-A, 1)[:, :4], True, 1)
+		A = np.where(keep & (A > .02), A, 0)
+		A /= np.maximum(A.sum(1, keepdims=True), 1e-9)
+		for b in self.BONE_ORDER:
+			ob.vertex_groups.new(name=b)
+		for j, b in enumerate(names):
+			g = ob.vertex_groups[b]
+			for i in np.nonzero(A[:, j])[0]:
+				g.add([int(i)], float(A[i, j]), "REPLACE")
+		L.weight_eyes(ob, by_bone)
+		ob.modifiers.new("Armature", "ARMATURE").object = arm
+		ob.parent = arm
+
+	# -- pictures --
+	def stage(self, res, samples):
+		sc = bpy.context.scene
+		sc.world = sc.world or bpy.data.worlds.new("w")
+		sc.world.use_nodes = True
+		bg = sc.world.node_tree.nodes["Background"]
+		bg.inputs[0].default_value, bg.inputs[1].default_value = (.66, .74, .82, 1), .8
+		for rot, e in (((.7, -.35, -.5), 3.4), ((.9, 0, 2.4), .8)):
+			s = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
+			s.data.energy, s.data.angle, s.rotation_euler = e, .2, rot
+			sc.collection.objects.link(s)
+		bpy.ops.mesh.primitive_plane_add(size=4000)
+		g = bpy.context.object
+		m = bpy.data.materials.new("ground")
+		m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.20, .30, .12, 1)
+		m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
+		g.data.materials.append(m)
+		cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+		sc.collection.objects.link(cam)
+		sc.camera, cam.data.type, cam.data.clip_end = cam, "ORTHO", 2000
+		sc.render.engine, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", samples, True
+		sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ.get("THREADS", "4"))
+		sc.render.resolution_x = sc.render.resolution_y = res
+		sc.view_settings.view_transform = "Standard"
+		return cam
+
+	def shoot(self, cam, arm, anim, path, view, clip=None, f=0, at=None, wide=None, jaw=0.0):
+		basis = anim.pose(clip, f) if clip else {}
+		for pb in arm.pose.bones:
+			pb.matrix_basis = basis.get(pb.name, Matrix.Identity(4))
+		if jaw:
+			pb = arm.pose.bones["Jaw"]
+			pb.matrix_basis = anim.rig.basis_from_axes("Jaw", kit.Rx(-jaw), None)
+		v = Vector(view).normalized()
+		(_, _), (_, long), (_, tall) = self.SIZE_RANGE
+		c = Vector(at) if at is not None else Vector((0, self.SIDE_Y, tall * .45))
+		cam.location, cam.rotation_euler, cam.data.ortho_scale = c + v * 60, (-v).to_track_quat("-Z", "Y").to_euler(), wide or long * 1.12
+		bpy.context.scene.render.filepath = path
+		bpy.ops.render.render(write_still=True)
+
+
+SHOTS = dict(side=dict(view=(-1, 0, .06)), three=dict(view=(-.8, .85, .32)), front=dict(view=(0, 1, .08)), back=dict(view=(-.75, -.85, .4)),
+	head=dict(view=(-.75, .8, .12), head=1), profile=dict(view=(-1, 0, 0), head=1), face=dict(view=(0, 1, 0), head=1), open=dict(view=(-.75, .8, -.02), head=1, jaw=20))
+
+
+def run(sp):
+	"""--look [shots] : a model with its first colour (or those of --variants a,b) and pictures in /tmp/finish/<Species>; clip:frame is a shot too.
+	Without it: everything, as lagoon_kit.run_quad."""
+	args = sys.argv[1:]
+	pick = lambda flag, default: args[args.index(flag) + 1].split(",") if flag in args else default
+	look = "--look" in args
+	variants = pick("--variants", sp.VARIANTS[:1] if look else sp.VARIANTS)
+	out = L.Out(sp.SPECIES, look)
+	tmp = f"/tmp/finish/{sp.SPECIES}"
+	os.makedirs(tmp, exist_ok=True)
+	kit.clear_scene()
+	ob, n0, by_bone, by_kind = sp.body_mesh()
+	ob.data.calc_loop_triangles()
+	print(f"Body: {len(ob.data.vertices)} verts, {len(ob.data.loop_triangles)} tris, {sp.first_left} faces painted")
+	tex = sp.textures(ob, by_kind, out.tex, variants)
+	mat = kit.make_material(sp, tex[variants[0]])
+	ob.data.materials.append(mat)
+	arm = kit.build_armature(sp)
+	sp.skin(ob, arm, by_bone)
+	anim = kit.Animator(sp, kit.Rig(sp, arm))
+	if look:
+		bpy.ops.wm.save_as_mainfile(filepath=f"{tmp}/model.blend")
+		cam = sp.stage(int(os.environ.get("RES", "640")), int(os.environ.get("SAMPLES", "12")))
+		for v in variants:
+			kit.set_variant_image(mat, tex[v])
+			for name in pick("--look", ["side", "three", "head", "open"]):
+				s = dict(SHOTS.get(name) or dict(view=(-.9, .55, .22)))
+				if s.pop("head", 0):
+					s.update(at=sp.warp(sp.look_at), wide=sp.look_size * sp.SCALE)
+				if name not in SHOTS:
+					c, f = name.split(":")
+					s.update(clip=c, f=int(f))
+				sp.shoot(cam, arm, anim, f"{tmp}/{v}_{name.replace(':', '')}.png", **s)
+		return
+	lua = L.game_data(sp.SPECIES, ob, arm, sp.eyes, sp.NECK, n0)
+	paths, clips = [], list(sp.CLIPS)
+	for clip in clips:
+		kit.remove_actions()
+		L.make_quad_action(anim, clip)
+		paths.append(L.export(out.clip(clip), arm, ob, clip == "Squint"))
+	kit.remove_actions()
+	for clip in clips:
+		L.make_quad_action(anim, clip)
+	arm.animation_data.action = bpy.data.actions["Idle"]
+	for v in tex:
+		kit.set_variant_image(mat, tex[v])
+		paths.append(L.export(out.variant(v), arm, ob))
+	for p in paths:
+		jpeg_images(p)
+	print(f"planted feet out of reach (studs): { {c: round(v, 3) for c, v in anim.excess.items() if v > .001} or 'none'}")
+	L.finish(out, list(tex), dict(sp.VIEW, frames=sp.CLIPS), paths, lambda: kit.verify(sp, paths), lua)
+	print("Ground speed: " + ", ".join(f"{c} {g['v']:g}" for c, g in sp.GAITS.items()) + " studs/s")

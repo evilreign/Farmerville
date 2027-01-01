@@ -146,8 +146,9 @@ def _blur(a, m, r):
 	return np.where(m, num / np.maximum(den, 1e-6), 0.0)
 
 
-def bake(sp, parts, P, N, M):
-	"""P, N (S, S, 3) and the mask of the body's texels -> the `hide` dict described above, flat over M."""
+def bake(sp, parts, P, N, M, full=None, near=(0.15, 0.4, 0.9)):
+	"""P, N (S, S, 3) and the mask of the body's texels -> the `hide` dict described above, flat over M. full: the distance to the whole animal, if it isn't made of
+	parts; near: how far off the skin it looks for what shades it."""
 	p, n = sp.unwarp(P[M]), N[M]
 	h = sp.relief(parts, p, n)
 	H = np.zeros(M.shape)
@@ -176,9 +177,9 @@ def bake(sp, parts, P, N, M):
 	lit = lambda v: 0.62 + 0.38 * (v @ sky)
 	light = np.clip(lit(fine) / lit(n), 0.5, 1.4) * (1 - 0.16 * np.minimum(size_g[:, 0], 1.0))
 	c = (H - _blur(H, M, 6))[M] / 0.035
-	full = lambda q: kit.full_sdf(parts, q)
+	full = full or (lambda q: kit.full_sdf(parts, q))
 	ao = np.zeros(len(p))
-	for d, w in ((0.15, 0.4), (0.4, 0.35), (0.9, 0.25)):
+	for d, w in zip(near, (0.4, 0.35, 0.25)):
 		for k in range(0, len(p), 200000):
 			s = slice(k, k + 200000)
 			ao[s] += w * np.clip((full(p[s] + n[s] * d) + 0.02) / d, 0, 1)
