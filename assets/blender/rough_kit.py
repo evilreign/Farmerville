@@ -346,10 +346,12 @@ class Rough:
 				o = S.biggest(o)
 			if what != "shell":
 				S.modify(o, "SMOOTH", factor=0.5, iterations=2)
-			n = len(o.data.polygons)
+			S.half(o)
+			n = len(o.data.polygons) * 2
 			most = tris if what == "body" else self.most.get(what, 900)
 			if n > most:
 				S.modify(o, "DECIMATE", ratio=most / n)
+			S.whole(o)
 			o.data.shade_smooth()
 			out.append((o, what))
 		for what in sorted({s[2] for s in self.soft}):
