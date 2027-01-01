@@ -18,6 +18,15 @@ local Frames = setmetatable({ lookAt = function(at: any, to: any): any
 	return CFrame.new(at) * CFrame.Angles(0, math.atan2(-way.X, -way.Z), 0)
 end }, { __index = CFrame })
 
+local function names(folder: any): string
+	local list = {}
+	for _, child in folder:GetChildren() do
+		table.insert(list, child.Name)
+	end
+	table.sort(list)
+	return table.concat(list, " ")
+end
+local handmade = "" -- what is left of it after that
 local function server(placeId: number, split: boolean): (any, any, any)
 	local workspace = Instance.new("Folder")
 	local loaded: { [string]: any } = {}
@@ -83,16 +92,28 @@ local function server(placeId: number, split: boolean): (any, any, any)
 		put("First" .. id, layout.SELLERS[1].cframe)
 		put("Last" .. id, layout.SELLERS[#layout.SELLERS].cframe)
 	end
-	run("src/server/WorldBuilder").keepOwnWorlds()
-	return world, run, workspace
-end
-local function names(folder: any): string
-	local list = {}
-	for _, child in folder:GetChildren() do
-		table.insert(list, child.Name)
+	-- Put there by hand: in a folder of its own, and straight into World.
+	local own = Instance.new("Folder")
+	own.Name, own.Parent = "My things", world
+	for id = 0, 2 do
+		local at = if id == 0 then CFrame.new(60, 2, 200) else run("src/shared/Config/World" .. id .. "Layout").ARRIVAL_CFRAME * CFrame.new(3, 0, 9)
+		for name, into in { Mine = own, Loose = world } do
+			local model, part = Instance.new("Model"), Instance.new("Part")
+			part.CFrame, part.Parent = at, model
+			model.PrimaryPart = part
+			model.Name, model.Parent = name .. id, into
+		end
 	end
-	table.sort(list)
-	return table.concat(list, " ")
+	run("src/server/WorldBuilder").keepOwnWorlds()
+	handmade = names(own)
+	for _, child in world:GetChildren() do
+		if string.match(child.Name, "^Loose") then
+			handmade ..= " " .. child.Name
+			child:Destroy()
+		end
+	end
+	own:Destroy()
+	return world, run, workspace
 end
 local ALL = "Market Nature Portal Spawn TradingPost Training Village World1 World2"
 roblox.implementMethod("Model", "GetPivot", function(model)
@@ -138,16 +159,19 @@ end
 
 local world = server(80522668374362, false)
 check("one place for everything: nothing goes", names(world) == ALL and #world.Portal:GetChildren() == 7, names(world))
+check("  nor what was put there by hand", handmade == "Mine0 Mine1 Mine2 Loose0 Loose1 Loose2", handmade)
 world = server(5, true)
 check("a place nobody knows keeps everything", names(world) == ALL)
 checkLand(nil)
 world = server(80522668374362, true)
 check("the farm's place", names(world) == "Market Nature Portal Spawn TradingPost Training Village" and names(world.Portal) == "P0", names(world) .. " / " .. names(world.Portal))
+check("  with what was put there by hand", handmade == "Mine0 Loose0", handmade)
 checkLand(0)
 for id, placeId in { 111, 222 } do
 	local run, workspace
 	world, run, workspace = server(placeId, true)
 	check("World " .. id .. "'s place", names(world) == "Portal Spawn World" .. id, names(world))
+	check("  with what was put there by hand", handmade == string.format("Mine%d Loose%d", id, id), handmade)
 	check("  with its own portal and all its sellers", names(world.Portal) == string.format("First%d Last%d P%d", id, id, id), names(world.Portal))
 	local spawn = world.Spawn:FindFirstChildWhichIsA("SpawnLocation", true)
 	local at = run("src/shared/Config/World" .. id .. "Layout").ARRIVAL_CFRAME.Position

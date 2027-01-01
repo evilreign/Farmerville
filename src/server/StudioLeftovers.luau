@@ -5,6 +5,7 @@
 --   StudioLeftovers.clear() -> how many instances went
 -- - Assets.Animals.Clips: the animals' clips as Studio plays them. The live game plays the uploaded
 --   ones (Animals.clipSource), so only a clip without an id stays.
+-- - ServerStorage.MapEdits: what was changed by hand in the world, for the next bake (MapEdits.luau).
 -- - InitialPoses in the animal models: the importer's own notes for importing clips.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,17 +13,24 @@ local RunService = game:GetService("RunService")
 local StudioLeftovers = {}
 
 function StudioLeftovers.clear(): number
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local animals = assets and assets:FindFirstChild("Animals")
-	if RunService:IsStudio() or not animals then
+	if RunService:IsStudio() then
 		return 0
 	end
-	local Animals = require(ReplicatedStorage.Shared.Animals) :: any
 	local gone = 0
 	local function remove(inst: Instance)
 		gone += 1 + #inst:GetDescendants()
 		inst:Destroy()
 	end
+	local edits = game:GetService("ServerStorage"):FindFirstChild("MapEdits")
+	if edits then
+		remove(edits)
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local animals = assets and assets:FindFirstChild("Animals")
+	if not animals then
+		return gone
+	end
+	local Animals = require(ReplicatedStorage.Shared.Animals) :: any
 	local clips = animals:FindFirstChild("Clips")
 	for _, clip in if clips then clips:GetChildren() else {} do
 		local species, name = string.match(clip.Name, "^(.+)_([^_]+)$")

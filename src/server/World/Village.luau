@@ -1785,7 +1785,7 @@ function Village.ensureSignposts(world: Instance?): number
 	local root = world or Workspace:FindFirstChild("World")
 	local village = root and root:FindFirstChild("Village")
 	local signs, plants = village and village:FindFirstChild("Signposts"), village and village:FindFirstChild("Plants")
-	if not (root and signs and plants) then
+	if not (root and signs and plants) or root:GetAttribute("MapBase") then -- one that is missing now was deleted by hand
 		return 0
 	end
 	resolveTerrain()
