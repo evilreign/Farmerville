@@ -82,6 +82,10 @@ function Fresh.handEdits()
 	return run("handEdits")
 end
 
+function Fresh.keepAsIs(path: string)
+	return run("keepAsIs", path)
+end
+
 function Fresh.forgetHandEdits()
 	return run("forgetHandEdits")
 end

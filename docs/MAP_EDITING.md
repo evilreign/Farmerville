@@ -39,7 +39,9 @@ their places look empty.
 - Everything is in `ServerStorage.MapEdits`, saved with the place, not in this repository. Don't delete it.
   A live server takes it out as it starts.
 - The first `sortAssets()` or `bake()` with this code makes the list of what the code built. What was
-  moved before that isn't known, and goes with the next bake.
+  moved before that isn't known, and goes with the next bake, unless `keepAsIs("Market/Decor/Fountain")`
+  is run for it: folder and name of the thing. It is then kept as your copy. The fountain is the one that needs it: it
+  was given half a turn in the place on December 29. (The farm gates get theirs from the code.)
 - On a world with that list (attribute `MapBase`) a server no longer clears plants or puts signs back
   at start. So a new spot for a sign, or a new prop in the place of an old one, needs `sortAssets()`.
 
