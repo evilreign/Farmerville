@@ -299,8 +299,8 @@ function TravelService.arrive(player: any)
 			warn("[Travel] onArrive listener failed: " .. tostring(err))
 		end
 	end
-	-- Who joined while the server was still starting can stand where the farm's spawn was: the
-	-- market's land is in this place too, without the market.
+	-- Who joined while the server was still starting can stand where the farm's spawn was,
+	-- and there is no land in this place.
 	if here and rootOf(player) and standsIn(player) ~= here then
 		TravelService.put(player, (TravelService.spots(here) :: Spots).arrival)
 	end

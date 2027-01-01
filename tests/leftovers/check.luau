@@ -15,7 +15,7 @@ local function add(class: string, name: string, parent: any): any
 	return made
 end
 
-local function run(studio: boolean): (any, number)
+local function run(studio: boolean): (any, number, any)
 	local storage = Instance.new("Folder")
 	local animals = add("Folder", "Animals", add("Folder", "Assets", storage))
 	local clips = add("Folder", "Clips", animals)
@@ -26,10 +26,12 @@ local function run(studio: boolean): (any, number)
 	add("CFrameValue", "Hips", add("Folder", "InitialPoses", cow))
 	add("MeshPart", "Body", cow)
 	local shared = add("Folder", "Shared", storage)
+	local own = Instance.new("Folder") -- ServerStorage
+	add("StringValue", "1", add("Folder", "Moved", add("Folder", "MapEdits", own)))
 	add("ModuleScript", "Animals", shared)
 	local gone = luau.load(fs.readFile("src/server/StudioLeftovers.luau"), { environment = {
 		game = { GetService = function(_, name)
-			return if name == "ReplicatedStorage" then storage else { IsStudio = function()
+			return if name == "ReplicatedStorage" then storage elseif name == "ServerStorage" then own else { IsStudio = function()
 				return studio
 			end }
 		end },
@@ -39,15 +41,16 @@ local function run(studio: boolean): (any, number)
 			end }
 		end,
 	} :: any })().clear()
-	return animals, gone
+	return animals, gone, own
 end
 
-local animals, gone = run(false)
+local animals, gone, own = run(false)
 check("live: an uploaded clip goes, one without an id stays", animals.Clips:FindFirstChild("Cow_Walk") == nil and animals.Clips:FindFirstChild("Cow_New") ~= nil)
 check("live: the importer's poses go, the animal stays", animals.Cow_Holstein:FindFirstChild("InitialPoses") == nil and animals.Cow_Holstein:FindFirstChild("Body") ~= nil)
-check("live: it counts them", gone == 4)
-animals, gone = run(true)
-check("Studio: everything stays", gone == 0 and #animals.Clips:GetChildren() == 2 and animals.Cow_Holstein:FindFirstChild("InitialPoses") ~= nil)
+check("live: the list of what was changed by hand in the world goes", #own:GetChildren() == 0)
+check("live: it counts them", gone == 7)
+animals, gone, own = run(true)
+check("Studio: everything stays", gone == 0 and #own:GetChildren() == 1 and #animals.Clips:GetChildren() == 2 and animals.Cow_Holstein:FindFirstChild("InitialPoses") ~= nil)
 if failed > 0 then
 	error(failed .. " failed")
 end

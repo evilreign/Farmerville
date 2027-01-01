@@ -23,8 +23,12 @@ local NAME = "Leaderboards"
 local GLOW = Color3.fromRGB(255, 222, 140)
 local LIFT = 0.14 -- the words float this far in front of the wood, clear of the ribbons
 
--- Plants and village props where the boards stand and in front of them, which an older bake put there.
-local function clear(world: Instance)
+-- Plants and village props where the boards stand and in front of them. Part of a bake (WorldBuilder.swapProps);
+-- what stands there after that was put there by hand, and stays.
+function Leaderboards.makeRoom(world: Instance)
+	if world:GetAttribute("MapBase") then
+		return
+	end
 	for _, name in { "Nature", "Village" } do
 		local container = world:FindFirstChild(name)
 		local doomed = {}
@@ -99,7 +103,7 @@ function Leaderboards.ensure(world: Instance?): { [string]: BasePart }
 			return parts
 		end
 	end
-	clear(root)
+	Leaderboards.makeRoom(root)
 	local folder = Instance.new("Folder")
 	folder.Name = NAME
 	for i, board in Config.LIST do
