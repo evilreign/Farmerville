@@ -5,7 +5,8 @@
 --   AnimalSounds.chase(model)            your chase of this one begins; nil: it is over
 --   AnimalSounds.cue("bolt")             something happens in it: bolt, pull, slip, caught, away
 -- One file per species holds all its sounds (Config/AnimalVoices.luau has the places in it), so
--- a species is one upload and one download. A species without a file is silent.
+-- a species is one upload and one download. A species without a file is silent. A few of its
+-- sounds can be in Roblox's own store instead, each a small file of its own.
 -- Running is one sound that goes round and round for as long as the animal runs, faster and
 -- slower with it.
 --
@@ -45,7 +46,7 @@ local VOLUME = { idle = 0.7, run = 0.4, chase = 0.9, struggle = 1, eat = 0.45, d
 local MOVES = { Run = true, Flee = true }
 
 -- round: the last look at which its animal still ran, for a sound that goes round; else nil.
-type Voice = { sound: Sound, at: Attachment, model: Model?, untilT: number, round: number? }
+type Voice = { sound: Sound, id: number, at: Attachment, model: Model?, untilT: number, round: number? }
 type Heard = { voices: { Voice }, last: number }
 type Mind = { nextCall: number, feet: Voice?, tone: number, nextMeal: number, water: number?, food: number?, sips: number, bites: number }
 
@@ -96,8 +97,9 @@ local function room(file: string, now: number, atOnce: boolean?): (boolean, stri
 	return n < FILES or oldest ~= nil, if n < FILES then nil else oldest
 end
 
--- A free voice for that file, made when it is first needed.
-local function voiceOf(file: string, now: number, most: number): Voice?
+-- A free voice for that file, made when it is first needed. store: for a sound that isn't in the
+-- file but in Roblox's store, its id there.
+local function voiceOf(file: string, now: number, most: number, store: number?): Voice?
 	local h = heard[file]
 	if not h then
 		local free, goes = room(file, now, chased ~= nil)
@@ -110,38 +112,37 @@ local function voiceOf(file: string, now: number, most: number): Voice?
 		heard[file] = h
 	end
 	h.last = now
-	local playing = 0
+	local playing, ofThese = 0, 0
 	for _, other in heard do
 		for _, v in other.voices do
 			if now < v.untilT then
 				playing += 1
+				ofThese += if other == h then 1 else 0
 			end
 		end
 	end
-	if playing >= most then
+	if playing >= most or ofThese >= PER_SPECIES then
 		return nil
 	end
+	local id = store or idOf(file)
 	for _, v in h.voices do
-		if now >= v.untilT then
+		if v.id == id and now >= v.untilT then
 			return v
 		end
-	end
-	if #h.voices >= PER_SPECIES then
-		return nil
 	end
 	local at = Instance.new("Attachment")
 	at.Name = "AnimalSound"
 	at.Parent = workspace.Terrain
 	local sound = Instance.new("Sound")
 	sound.Name = file
-	sound.SoundId = "rbxassetid://" .. idOf(file)
+	sound.SoundId = "rbxassetid://" .. id
 	sound.PlaybackRegionsEnabled = true
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance = FULL
 	sound.RollOffMaxDistance = HEAR
 	SoundMix.effect(sound)
 	sound.Parent = at
-	local v = { sound = sound, at = at, model = nil, untilT = 0 }
+	local v = { sound = sound, id = id, at = at, model = nil, untilT = 0 }
 	table.insert(h.voices, v)
 	return v
 end
@@ -158,15 +159,25 @@ local function play(model: Model, file: string, kind: string, now: number): (num
 	if not takes or #takes == 0 or idOf(file) == 0 then
 		return nil
 	end
-	local v = voiceOf(file, now, if kind == "run" or kind == "eat" or kind == "drink" then MOST_BUSY else MOST)
-	if not v then
+	local most = if kind == "run" or kind == "eat" or kind == "drink" then MOST_BUSY else MOST
+	-- One that is still on its way would come late and out of place, so the next one that is here
+	-- goes instead.
+	local first = rng:NextInteger(1, #takes)
+	local part, v = nil :: { number }?, nil :: Voice?
+	for i = 0, #takes - 1 do
+		local take = takes[(first + i - 1) % #takes + 1]
+		local free = voiceOf(file, now, most, take[3])
+		if not free then
+			return nil
+		elseif free.sound.IsLoaded then
+			part, v = take, free
+			break
+		end
+	end
+	if not part or not v then
 		return nil
 	end
 	local sound = v.sound
-	if not sound.IsLoaded then
-		return nil -- on its way; a late one would be out of place
-	end
-	local part = takes[rng:NextInteger(1, #takes)]
 	local pitch = pitchOf(model) * rng:NextNumber(0.95, 1.06)
 	local own = model == chased
 	sound.Parent = if own then SoundService else v.at
@@ -353,7 +364,15 @@ function AnimalSounds.chase(model: Model?)
 	if model then
 		local file = Animals.speciesOf(model.Name)
 		if Voices[file] and idOf(file) ~= 0 then
-			voiceOf(file, now, MOST) -- downloads during the standoff
+			-- They download during the standoff.
+			voiceOf(file, now, MOST)
+			for _, takes in (Voices :: any)[file] do
+				for _, take in takes do
+					if take[3] then
+						voiceOf(file, now, MOST, take[3])
+					end
+				end
+			end
 		end
 	else
 		nextAny = now + between(CALL_GAP)

@@ -36,6 +36,7 @@ Credits.LIST = {
 	{ use = "Koala", title = "Bellowing male koala (Andy), Movie S1", author = "Benjamin D. Charlton and others", source = "PLoS ONE 2011, article 0020329", license = "CC BY 4.0", changes = "Cut short, noise removed." },
 	{ use = "Koala", title = "Grunting koala", author = "Cobi Calyx", source = "iNaturalist observation 252689328", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Koala", author = "Scott Warner", source = "iNaturalist observation 196230531", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
+	{ use = "Baboon", title = "Baboon", author = "Mings", source = "Freesound sound 160380", license = "CC BY 4.0", changes = "Cut short, noise removed." },
 } :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.

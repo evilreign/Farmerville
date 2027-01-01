@@ -15,6 +15,7 @@ what is below that many Hz, "high" what is above, "clean" is how much hiss to ta
 "to" is where the call itself is over; it then dies away over "tail" more seconds. The script
 says so when a take is still loud there, which would sound cut off.
 
+store(...) takes are Pro Sound Effects recordings of the real animal in Roblox's store.
 Takes from "eleven/" are not the real animal: they were made with ElevenLabs (see SOURCES.md).
 """
 import os
@@ -115,6 +116,12 @@ def quiet(make, db=-9):
         return make()
     made.db = db
     return made
+
+
+def store(sound, start, end):
+    """A recording from Roblox's own store, by its id there: free to use, but it can't be downloaded,
+    so it isn't in the animal's file. The game plays that part of it straight from the store."""
+    return (sound, start, end)
 
 
 def steps(x):
@@ -337,6 +344,38 @@ ANIMALS = {
         "eat": [raw(T("eleven/koala_eat_yTbb5I", 0.15, 1.52, low=120, clean=8, tail=0.4, air=2)), T("eleven/koala_eat_xxnbPR", 0.07, 1.65, low=120, clean=8, tail=0.4, air=2)],
         "drink": [T("eleven/koala_drink_Qt3Sew", 0.07, 1.78, low=120, clean=8, tail=0.4, air=2), T("eleven/koala_drink_1koDdB", 0.74, 2.85, low=120, clean=8, tail=0.15, air=2)],
     },
+    "Iguana": {
+        "idle": [T("eleven/iguana_idle_EgTeqG", 0.25, 2.45, low=100, clean=8, tail=0.15, air=2), T("eleven/iguana_idle_Lr2uwo", 0.13, 2.17, low=100, clean=8, tail=0.15, air=2), T("eleven/iguana_idle_9ew0XB", 0.47, 0.85, low=100, clean=8, tail=0.15, air=2), T("eleven/iguana_idle_ySmjME", 0.53, 2.55, low=100, clean=8, tail=0.15, air=2)],
+        "run": [quiet(T("eleven/iguana_run_JLrUHo", 0.11, 1.42, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("eleven/iguana_chase_wfvNCi", 0.07, 2.51, low=100, clean=8, tail=0.15, air=2), T("eleven/iguana_chase_Suza9O", 0.57, 0.87, low=100, clean=8, tail=0.15, air=2), raw(T("eleven/iguana_chase_udNDn2", 0.45, 1.79, low=100, clean=8, tail=0.15, air=2))],
+        "struggle": [T("eleven/iguana_rope_baI2Sg", 0.17, 2.51, low=100, clean=8, tail=0.3, air=2), raw(T("eleven/iguana_rope_dkno8N", 0.13, 1.31, low=100, clean=8, tail=0.3, air=2)), T("eleven/iguana_rope_XFDyEr", 0.35, 1.07, low=100, clean=8, tail=0.3, air=2)],
+        "eat": [T("eleven/iguana_eat_UWLOu3", 0.47, 2.49, low=100, clean=8, tail=0.15, air=2), T("eleven/iguana_eat_U5BUEC", 0.19, 2.27, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [T("eleven/iguana_drink_PIEowR", 0.51, 2.63, low=100, clean=8, tail=0.15, air=2), T("eleven/iguana_drink_FRUDKD", 0.17, 2.40, low=100, clean=8, tail=0.15, air=2)],
+    },
+    "Armadillo": {
+        "idle": [T("eleven/armadillo_idle_qm7GAC", 0.17, 2.23, low=120, clean=8, tail=0.15, air=2), T("eleven/armadillo_idle_twqtCA", 0.37, 1.91, low=120, clean=8, tail=0.15, air=2), T("eleven/armadillo_idle_WkgKrQ", 0.47, 2.19, low=120, clean=8, tail=0.15, air=2), T("eleven/armadillo_idle_aEJH1C", 0.73, 1.65, low=120, clean=8, tail=0.15, air=2), T("eleven/armadillo_idle_EaGQMm", 0.11, 1.99, low=120, clean=8, tail=0.15, air=2)],
+        "run": [quiet(T("eleven/armadillo_run_rXmxc0", 0.41, 1.52, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("eleven/armadillo_chase_HmC6mt", 0.39, 2.53, low=120, clean=8, tail=0.15, air=2), T("eleven/armadillo_chase_Ojmev1", 0.25, 1.15, low=120, clean=8, tail=0.15, air=2), T("eleven/armadillo_chase_WOkarR", 0.07, 2.57, low=120, clean=8, tail=0.15, air=2)],
+        "struggle": [T("eleven/armadillo_rope_hvSKD0", 0.23, 2.15, low=120, clean=8, tail=0.3, air=2), raw(T("eleven/armadillo_rope_JLv9tT", 0.15, 2.63, low=120, clean=8, tail=0.3, air=2)), T("eleven/armadillo_rope_8HLyaX", 0.07, 2.73, low=120, clean=8, tail=0.3, air=2)],
+        "eat": [T("eleven/armadillo_eat_6Ofn6b", 0.19, 2.00, low=100, clean=8, tail=0.15, air=2), T("eleven/armadillo_eat_5bSR3A", 0.13, 2.49, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [T("eleven/armadillo_drink_gF0dVJ", 0.19, 2.47, low=100, clean=8, tail=0.15, air=2), T("eleven/armadillo_drink_3EaGCW", 0.25, 2.73, low=100, clean=8, tail=0.15, air=2)],
+    },
+    "Warthog": {
+        "idle": [T("eleven/warthog_idle_WYHG9o", 0.03, 2.49, low=50, clean=8, tail=0.15, air=2), T("eleven/warthog_idle_33qfji", 0.35, 2.69, low=50, clean=8, tail=0.15, air=2), T("eleven/warthog_idle_owrkUI", 0.15, 2.45, low=50, clean=8, tail=0.15, air=2), T("eleven/warthog_idle_KTo101", 0.21, 2.23, low=50, clean=8, tail=0.15, air=2), T("eleven/warthog_idle_1ZzmrQ", 0.23, 2.61, low=50, clean=8, tail=0.15, air=2)],
+        "run": [quiet(T("eleven/warthog_run_XqNumx", 0.17, 1.40, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("eleven/warthog_chase_TkIgOW", 0.01, 2.81, low=50, clean=8, tail=0.15, air=2), T("eleven/warthog_chase_EswAG1", 0.13, 2.63, low=50, clean=8, tail=0.15, air=2), T("eleven/warthog_chase_fzZqVx", 0.09, 2.73, low=50, clean=8, tail=0.15, air=2), raw(T("eleven/warthog_chase_OVB14D", 0.25, 1.97, low=50, clean=8, tail=0.15, air=2))],
+        "struggle": [T("eleven/warthog_rope_LF6ALI", 0.41, 2.75, low=50, clean=8, tail=0.3, air=2), T("eleven/warthog_rope_h2V5v3", 0.13, 2.07, low=50, clean=8, tail=0.3, air=2), T("eleven/warthog_rope_2SvFVg", 0.49, 2.49, low=50, clean=8, tail=0.3, air=2)],
+        "eat": [T("eleven/warthog_eat_B04RTl", 0.13, 2.49, low=100, clean=8, tail=0.15, air=2), raw(T("eleven/warthog_eat_x6pBaW", 0.11, 2.05, low=100, clean=8, tail=0.15, air=2))],
+        "drink": [raw(T("eleven/warthog_drink_Skl49r", 0.35, 2.65, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/warthog_drink_X6nYlf", 0.19, 2.27, low=100, clean=8, tail=0.15, air=2))],
+    },
+    "Baboon": {
+        "idle": [T("eleven/baboon_idle_16JmlB", 0.31, 1.83, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_tLxNW6", 0.13, 2.21, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_BNjXlL", 0.01, 2.73, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_LfoK11", 0.23, 1.25, low=70, clean=8, tail=0.15, air=2), store(9113227674, 0, 9.2)],
+        "run": [quiet(T("eleven/baboon_run_BknqE1", 0.29, 1.83, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("baboon_scream", 0.50, 1.62, low=100, clean=6, tail=0.2), raw(T("eleven/baboon_chase_bclK4y", 0.03, 2.39, low=70, clean=8, tail=0.15, air=2)), raw(T("eleven/baboon_chase_hUhYxg", 0.00, 2.61, low=70, clean=8, tail=0.15, air=2))],
+        "struggle": [T("eleven/baboon_rope_6BCf6b", 0.85, 2.71, low=70, clean=8, tail=0.3, air=2), T("eleven/baboon_rope_uohYof", 0.11, 2.65, low=70, clean=8, tail=0.3, air=2), quiet(T("eleven/baboon_rope_4AXRmE", 0.25, 1.27, low=70, clean=8, tail=0.3, air=2), -10)],
+        "eat": [T("eleven/baboon_eat_GwZLt8", 0.21, 2.57, low=100, clean=8, tail=0.15, air=2), T("eleven/baboon_eat_Mu6tCa", 0.00, 2.03, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [raw(T("eleven/baboon_drink_Vd4MvW", 0.15, 2.75, low=100, clean=8, tail=0.15, air=2)), T("eleven/baboon_drink_P0ZAeh", 0.11, 2.62, low=100, clean=8, tail=0.15, air=2)],
+    },
 }
 
 
@@ -349,6 +388,7 @@ def main():
     lines = ["--!strict",
              "-- Made by assets/audio/make_animal_audio.py; change it there. Where each sound of an animal is",
              "-- in its file, in seconds: { from, to }. The files' ids are in Shared/Chase/SoundIds.luau, by species.",
+             "-- A third number is the id of a recording in Roblox's store that the sound is in instead.",
              "-- The ones for running go round and round: one place is a loop.",
              "return {"]
     for species, kinds in ANIMALS.items():
@@ -362,6 +402,9 @@ def main():
         for kind in KINDS:
             places = []
             for make in kinds[kind]:
+                if isinstance(make, tuple):
+                    places.append("{ %.3f, %.3f, %d }" % (make[1], make[2], make[0]))
+                    continue
                 untouched = getattr(make, "untouched", False)
                 x = make()
                 if kind == "run":

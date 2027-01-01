@@ -48,4 +48,8 @@ return {
 	Sloth = 83741307263839, -- assets/audio/animal_sloth.ogg: all of the sloth's sounds in one file (Config/AnimalVoices.luau)
 	Lemur = 101477356318499, -- assets/audio/animal_lemur.ogg: all of the lemur's sounds in one file (Config/AnimalVoices.luau)
 	Koala = 93040192024783, -- assets/audio/animal_koala.ogg: all of the koala's sounds in one file (Config/AnimalVoices.luau)
+	Iguana = 0, -- assets/audio/animal_iguana.ogg: all of the iguana's sounds in one file (Config/AnimalVoices.luau)
+	Armadillo = 0, -- assets/audio/animal_armadillo.ogg: all of the armadillo's sounds in one file (Config/AnimalVoices.luau)
+	Warthog = 0, -- assets/audio/animal_warthog.ogg: all of the warthog's sounds in one file (Config/AnimalVoices.luau)
+	Baboon = 0, -- assets/audio/animal_baboon.ogg: all of the baboon's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }
