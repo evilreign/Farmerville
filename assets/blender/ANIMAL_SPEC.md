@@ -133,7 +133,7 @@ Small animals are a little bigger than life so they read well in a game.
 | Lemur | 2.4 to the ear tips, 3.7 to the tip of the raised tail |
 | Flamingo | 5.5 to the top of the head |
 | Macaque | 3.4 to the top of the head, 4.4 long with its tail |
-| Giant Tortoise | 3.7 to the top of the shell, 5.9 long |
+| Giant Tortoise | 3.25 to the top of the shell, 6.65 long, 3.5 wide |
 | Crocodile | 2.8 tall, 14.4 long |
 | Baby Crocodile | 0.8 tall, 4.6 long (asset only, not in the game yet) |
 | Hippo | 5.9 tall, 13.8 long (the file is 4.4 by 10.2; the game stands it 1.35 times as big, `scale` in `Animals.SPECIES`) |
