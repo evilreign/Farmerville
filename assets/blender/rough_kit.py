@@ -408,11 +408,11 @@ def hair_picture(path, strips=4, size=(1024, 512)):
 		for i in range(150):
 			x0 = sw * (s + .08 + .84 * rng.random())
 			mid = (x0 / sw - s - .5) * 2
-			L = H * min(.995, (1 - .35 * mid * mid) * rng.uniform(.5, 1.05))
+			L = H * min(.995, (1 - .35 * mid * mid) * rng.uniform(.62, 1.05))
 			bend, wave, ph = rng.gauss(0, .09) * sw, rng.uniform(0, .02) * sw, rng.random() * 6
 			g, r0 = int(rng.gauss(165, 38)), rng.uniform(3.2, 6.0)
 			g = max(70, min(250, g))
-			root = H * (.02 + .3 * mid * mid + rng.uniform(0, .1))
+			root = H * min(.45, .02 + .2 * mid * mid + .42 * rng.random() ** 1.1)
 			q = None
 			for j in range(25):
 				t = j / 24
@@ -420,7 +420,7 @@ def hair_picture(path, strips=4, size=(1024, 512)):
 				x = min(max(x, sw * (s + .03)), sw * (s + .97))
 				p = (x, H - root - (L - root) * t)
 				if q:
-					d.line([q, p], fill=(*(int(g * (.72 + .28 * t) * q_) for q_ in (.76, .68, .6)), 255), width=max(2, int(r0 * (1 - t * .75) * min(1, .35 + t * 5) * k / 2)))
+					d.line([q, p], fill=(*(int(g * (.72 + .28 * t) * q_) for q_ in (.76, .68, .6)), 255), width=max(2, int(r0 * (1 - t * .75) * min(1, .15 + t * 4) * k / 2)))
 				q = p
 	im.resize(size, Image.LANCZOS).save(path)
 	return path
