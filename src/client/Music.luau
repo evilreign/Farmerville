@@ -18,7 +18,7 @@ local Training = require(script.Parent.Training.Controller)
 
 local Music = {}
 
-local VOLUME = 0.7
+local VOLUME = 0.25
 local FADE_IN, FADE_OUT, FADE_TO_QUIET = 3, 2.5, 0.8 -- seconds
 local SETTLE = 1.5 -- seconds in a new place before its music starts, so that a gate doesn't flicker
 local REAL = 0.7 -- seconds a chase must last to count: one the server turns down is over sooner
