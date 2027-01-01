@@ -1050,6 +1050,15 @@ function WorldBuilder.handEdits()
 	end
 end
 
+-- Command bar: require(game.ServerScriptService.Server.Fresh).keepAsIs("Market/Decor/Fountain")
+-- For something that was changed by hand before the list of what the code built was made.
+function WorldBuilder.keepAsIs(path: string)
+	local world = Workspace:FindFirstChild(WorldBuilder.WORLD_NAME)
+	assert(world, "There is no world")
+	print(string.format("[Farmerville] %d things called %s stay as they are now, also after a bake", MapEdits.keepAsIs(world, path), path))
+	WorldBuilder.handEdits()
+end
+
 -- Command bar: require(game.ServerScriptService.Server.Fresh).forgetHandEdits()
 function WorldBuilder.forgetHandEdits()
 	MapEdits.forget()
