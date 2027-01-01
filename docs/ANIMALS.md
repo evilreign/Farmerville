@@ -820,6 +820,8 @@ lemur, gorilla and Komodo dragon. The bones and clips stay as they are: the clip
 generators write bodies without a mouth, so after running one of those, run `mouths.py <species>`, then `mouths.py gold` if the gold
 skins were built again, then `combine_variants.py`.
 
+The Komodo dragon's forked tongue is made there too, on the bone `Tongue` that its clips already flick out.
+
 To bring them into the place: import the nine files from `assets/Animals/Combined/`, their `_Diamond.glb` bodies and
 `Gorilla_Gold.glb` from `assets/Animals/`, and `FarmPack_GoldAnimals1` to `3` from `assets/Finishes/`, then run `sortImported()` and
 `sortAssets()`. Bodies and gold skins must go in together. No clips to upload.
