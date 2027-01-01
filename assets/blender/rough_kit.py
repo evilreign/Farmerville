@@ -22,6 +22,140 @@ def curve(pts, n):
 	return S.through(pts, n)
 
 
+class Jaw:
+	"""A mouth that works. The head is drawn shut; here it is cut along the lips, hollowed and meshed with the jaw hanging open, so that it has real
+	lips and an inside, then folded shut. `weight` says how much of each point goes with the jaw bone, which turns about `hinge`, the corner of the mouth.
+	line: the lips seen from the side, (y, z) from the corner to past the front. gape: degrees. up, down: how high and deep the hollow is; inset: how
+	thick the lips are; deep: how far under the lips the jaw ends, over a neck; bow: how much the lips rise or dip to the sides, (x, height); bare: a clay of what lies before the chin; chin: where the jaw ends, if a trunk or a hanging lip lies before it; back: how far behind the corner the throat gives, in lengths of the mouth."""
+	def __init__(self, clay, line, gape=20, up=.12, down=.12, inset=.12, back=.55, chin=None, start=.1, deep=9, bow=((0, 0), (1, 0)), bare=None):
+		L = np.array(line, float)
+		self.c, self.gape, self.up, self.down, self.inset, self.chin = clay, gape, up, down, inset, chin
+		self.hinge = np.array((0, *L[0]))
+		self.bare = bare
+		self.bow = np.array(bow, float)
+		t = math.atan2(L[-1, 1] - L[0, 1], L[-1, 0] - L[0, 0])
+		self.f, self.u = np.array((0, math.cos(t), math.sin(t))), np.array((0, -math.sin(t), math.cos(t)))
+		q = np.c_[np.zeros(len(L)), L] - self.hinge
+		self.la, self.lb = q @ self.f, q @ self.u
+		self.long = self.la[-1]
+		self.back, self.start, self.deep = back * self.long, start * self.long, deep * self.long
+
+	def dist(self, P):
+		return map_coordinates(np.clip(self.c.d, -3, 3), ((P - self.c.lo) / self.c.step).T, order=1, mode="constant", cval=3.0)
+
+	def ab(self, P):
+		q = P - self.hinge
+		a = q @ self.f
+		return a, q @ self.u - np.interp(a, self.la, self.lb) - np.interp(np.abs(P[:, 0]), self.bow[:, 0], self.bow[:, 1])
+
+	def swing(self, P, deg):
+		"""Turns points about the hinge; + shuts."""
+		t = np.radians(deg)
+		q = P - self.hinge
+		c, k = np.cos(t), np.sin(t)
+		return np.stack([q[:, 0], q[:, 1] * c - q[:, 2] * k, q[:, 1] * k + q[:, 2] * c], 1) + self.hinge
+
+	def give(self, a, b):
+		return sm(-b, .04 * self.long, .22 * self.long) * sm(a, -self.back, 0) * (1 - sm(-b, self.deep, 1.5 * self.deep))
+
+	def room(self, P, depth, a, b):
+		return np.maximum(np.maximum(self.dist(P) + self.inset, np.abs(b) - depth), self.start - a)
+
+	def trunk(self, P):
+		c = self.bare
+		return map_coordinates(np.clip(c.d, -3, 3), ((P - c.lo) / c.step).T, order=1, mode="constant", cval=3.0)
+
+	def nape(self, a, b):
+		"""What stays behind when the jaw drops: everything under a slope from the corner of the mouth down to the throat."""
+		return b + self.deep - (self.deep - .12 * self.long) * (1 - sm(a, -.1 * self.long, .35 * self.long))
+
+	def web(self, d, neck):
+		"""The throat runs on into the neck."""
+		k = .05 * self.long
+		return np.minimum(d, neck) - np.maximum(k - np.abs(d - neck), 0) ** 2 / (4 * k)
+
+	def halves(self, P):
+		a, b = self.ab(P)
+		cut = -b if self.chin is None else np.minimum(-b, (self.chin + .03) * self.long - a)
+		d = self.dist(P)
+		up = np.maximum(d, cut)
+		if self.bare is not None:  # only the trunk or the lip lies before the jaw, not the chin's own clay
+			up = np.maximum(d, np.minimum(-b, self.trunk(P) - .05))
+		up = np.maximum(up, -self.room(P, self.up, a, b))
+		neck = np.maximum(d, self.nape(a, b))
+		C = self.swing(P, self.gape)
+		a, b = self.ab(C)
+		low = np.maximum(np.maximum(self.dist(C), b), -self.room(C, self.down, a, b))
+		if self.chin is not None:
+			k, e = .12 * self.long, a - self.chin * self.long
+			low = np.maximum(low, e) + np.maximum(k - np.abs(low - e), 0) ** 2 / (4 * k)
+		low = np.maximum(low, -b - self.deep)
+		if self.bare is not None:
+			low = np.maximum(low, .03 - self.trunk(C))
+		if self.deep < 9 * self.long:
+			low = self.web(low, neck)
+		return up, low
+
+	def near(self, P, a):
+		return (a > -self.back) & (np.linalg.norm(P[:, 1:] - self.hinge[1:], axis=1) < 1.9 * self.long)
+
+	def field(self, P):
+		a, b = self.ab(P)
+		near = self.near(P, a)
+		d = self.dist(P)
+		if near.any():
+			d[near] = self.dist(self.swing(P[near], self.give(a[near], b[near]) * self.gape))
+			if self.deep < 9 * self.long:
+				k = near & (a <= 0) & (a > -.3 * self.long)
+				d[k] = np.minimum(d[k], np.maximum(self.dist(P[k]), self.nape(a[k], b[k])))
+			m = near & (a > 0)
+			up, low = self.halves(P[m])
+			d[m] = np.minimum(np.minimum(up, low), np.maximum(d[m], a[m]))
+		return d
+
+	def weight(self, P):
+		"""For points of the open model: 0 head, 1 jaw."""
+		w = np.zeros(len(P))
+		a, b = self.ab(P)
+		m = self.near(P, a) & (b < .3 * self.long)
+		if m.any():
+			up, low = self.halves(P[m])
+			g, am = self.give(a[m], b[m]), a[m]
+			own = (low < up).astype(float)
+			t = sm(am, 0, .08 * self.long)
+			w[m] = np.where(am > 0, own * t + (1 - t) * g, g) * (1 - sm(-b[m], self.deep, 1.5 * self.deep))
+		return w
+
+	def shut(self, P, w, more=.6):
+		return self.swing(P, w * (self.gape + more))
+
+	def mesh(self):
+		"""The open head: vertices and faces, on the clay's own lattice with room added under it for the jaw."""
+		from skimage.measure import marching_cubes
+		c = self.c
+		k = int(math.ceil(self.long * 1.5 * math.sin(math.radians(self.gape)) / c.step)) + 2
+		n, lo = c.n + (0, 0, k), c.lo - (0, 0, k * c.step)
+		d = np.empty(n, np.float32)
+		Y, Z = np.meshgrid(lo[1] + c.step * np.arange(n[1]), lo[2] + c.step * np.arange(n[2]), indexing="ij")
+		half = np.arange(n[0])
+		for i in half:
+			d[i] = self.field(np.stack([np.full(Y.size, lo[0] + c.step * i), Y.ravel(), Z.ravel()], 1)).reshape(Y.shape)
+		d[0], d[-1], d[:, 0], d[:, -1], d[:, :, 0], d[:, :, -1] = 1, 1, 1, 1, 1, 1
+		v, f, _, _ = marching_cubes(d, 0.0)
+		return v * c.step + lo, f
+
+	def width(self, a, b):
+		"""Half the room between the cheeks at a place in the shut mouth."""
+		x = np.linspace(0, 4, 200)
+		p = self.hinge + self.f * a + self.u * (np.interp(a, self.la, self.lb) + b)
+		out = self.dist(np.stack([x, np.full(200, p[1]), np.full(200, p[2])], 1)) > -self.inset
+		return float(x[out.argmax()]) if out.any() else 0.0
+
+	def at(self, a, b, x=0.0):
+		p = self.hinge + self.f * a + self.u * (np.interp(a, self.la, self.lb) + b)
+		return np.array((x, p[1], p[2]))
+
+
 class Rough:
 	def __init__(self, lo, hi, step):
 		self.c = S.Clay(lo, hi, step)
@@ -32,6 +166,8 @@ class Rough:
 		self.eyes = []
 		self.most = {}
 		self.cards = []
+		self.jaw = None
+		self.extra = []  # tongue and teeth: (verts, faces, what, on the jaw?)
 		self.cuts = []  # boxes whose clay is modelled finer, in a part of its own
 
 	@contextmanager
@@ -166,6 +302,39 @@ class Rough:
 		for _ in range(times):
 			P = P - self.normal(P) * self.value(P)[:, None] * 0.9
 		return P
+
+	# -- mouth --
+	def mouth(self, line, tongue=.55, tip=.78, teeth=(), **how):
+		"""Makes the mouth open along line (see Jaw). tongue: its width as a share of the room. teeth: (share of the way to the front, share of the
+		half width, length, radius, on the jaw?)."""
+		j = self.jaw = Jaw(self.c, line, **how)
+		if tongue:
+			n, V = 10, []
+			T = np.linspace(.12, tip, 8)
+			for i, t in enumerate(T):
+				w = max(j.width(t * j.long, -j.down * .5), .02) * tongue * (.8 if i == 0 else .6 if i == len(T) - 1 else 1)
+				c = j.at(t * j.long, -j.down * .4)
+				h = min(j.down * .5, w * .5)
+				V += [c + np.array((w * math.cos(q), 0, 0)) + j.u * h * math.sin(q) * (1 if math.sin(q) < 0 else 1 - .35 * math.exp(-(math.cos(q) / .25) ** 2)) for q in np.arange(n) * math.tau / n]
+			F = []
+			for i in range(len(T) - 1):
+				for k in range(n):
+					a, b, c, d = i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k
+					F += [(a, b, c), (a, c, d)]
+			e = (len(T) - 1) * n
+			F += [(0, k + 1, k) for k in range(1, n - 1)] + [(e, e + k, e + k + 1) for k in range(1, n - 1)]
+			self.extra.append((np.array(V), np.array(F)[:, ::-1], "tongue", True))
+		for t, x, long, rad, low in teeth:
+			s = 1 if low else -1
+			w = j.width(t * j.long, 0) * x
+			for sx in ((1, -1) if x > 0 else (1,)):
+				root, n = j.at(t * j.long, -s * (j.down if low else j.up) * .95 * (1 if x else 1), sx * w), 6
+				tip = root + j.u * s * long - j.f * long * .12
+				mid = root + j.u * s * long * .55
+				ring = lambda p, r: [p + np.array((r * math.cos(q), 0, 0)) + j.f * r * math.sin(q) for q in np.arange(n) * math.tau / n]
+				V = np.array(ring(root, rad) + ring(mid, rad * .75) + [tip])
+				F = [t_ for k in range(n) for t_ in ((k, (k + 1) % n, n + (k + 1) % n), (k, n + (k + 1) % n, n + k), (n + k, n + (k + 1) % n, 2 * n))]
+				self.extra.append((V, np.array(F), "tooth", low))
 
 	# -- strands --
 	def strand(self, pts, radii, what="hair", sides=5, flat=1.0, up=None, n=None, mirror=False):
@@ -335,12 +504,14 @@ class Rough:
 		todo = {"body": self.c, **self.parts}
 		for what, c in todo.items():
 			c.d = np.maximum(c.d, -(c.lo[2] + c.step * np.arange(c.n[2]))[None, None, :]).astype(np.float32)  # flat soles
-			v, f = c.mesh()
-			m = v[f].mean(1)
+			j = self.jaw if what == "head" else None
+			v, f = j.mesh() if j else c.mesh()
+			flat = (lambda q: j.shut(q, j.weight(q))) if j else (lambda q: q)
+			m = flat(v[f].mean(1))
 			for lo, hi in self.cuts:  # no lids where the two parts meet, so the shading runs on
 				b = np.maximum(lo - m, m - hi).max(1) + (.25 if what == "body" else 0 if what == "head" else 1e6)
-				f = f[np.abs(b) > 1.3 * c.step]
-				m = v[f].mean(1)
+				keep = np.abs(b) > 1.3 * c.step
+				f, m = f[keep], m[keep]
 			o = S.to_object(what, v * scale, f)
 			if what == "body":
 				o = S.biggest(o)
@@ -352,6 +523,18 @@ class Rough:
 			if n > most:
 				S.modify(o, "DECIMATE", ratio=most / n)
 			S.whole(o)
+			if j:  # fold it shut, and note what goes with the jaw and what lies inside the mouth
+				q = S.co(o) / scale
+				w = j.weight(q)
+				q = j.shut(q, w, 0)
+				a, b = j.ab(q)
+				inner = (j.dist(q) < -.6 * j.inset) & (a > 0) & (np.abs(b) < 1.3 * max(j.up, j.down)) & j.near(q, a)
+				o.data.attributes.new("jaw", "FLOAT", "POINT").data.foreach_set("value", w)
+				o.data.attributes.new("inner", "FLOAT", "POINT").data.foreach_set("value", inner.astype(float))
+				o.data.vertices.foreach_set("co", (j.shut(q, w * .6 / j.gape, 0) * scale).astype(np.float32).ravel())
+				o.data.update()
+			if what.endswith("_j"):
+				o.data.attributes.new("jaw", "FLOAT", "POINT").data.foreach_set("value", np.ones(len(o.data.vertices)))
 			o.data.shade_smooth()
 			out.append((o, what))
 		for what in sorted({s[2] for s in self.soft}):
@@ -361,7 +544,18 @@ class Rough:
 					V.append(a), F.append(b + at)
 					at += len(a)
 			h = S.to_object(what, np.concatenate(V) * scale, np.concatenate(F))
+			if what.endswith("_j"):  # goes with the jaw
+				h.data.attributes.new("jaw", "FLOAT", "POINT").data.foreach_set("value", np.ones(at))
 			out.append((h, what))
+		for what in sorted({s[2:] for s in self.extra}):
+			V, F, at = [], [], 0
+			for a, b, *w in self.extra:
+				if tuple(w) == what:
+					V.append(a), F.append(b + at)
+					at += len(a)
+			h = S.to_object(what[0], np.concatenate(V) * scale, np.concatenate(F))
+			h.data.attributes.new("jaw", "FLOAT", "POINT").data.foreach_set("value", np.full(at, float(what[1])))
+			out.append((h, what[0]))
 		if self.cards:
 			V, F, U, N = [], [], [], []
 			for a, b, nn, pic in self.cards:
