@@ -25,6 +25,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LoadingScreen = require(Shared:WaitForChild("LoadingScreen"))
@@ -72,10 +73,13 @@ local SHOT_VARIANTS = 3
 local MAX_ANIMAL_CLIP_RATE = 2.2 -- small animals scurry fast; above this the legs are a blur
 local PLAYER_SPRING = 5.5 -- how quickly the player closes on the gap target (1/s)
 local HOLD_AT_END = { "Chase_Notice", "Chase_Dive", "Chase_Leap", "Chase_Victory", "Chase_Victory_B", "Chase_Lasso", "Chase_Fail" }
+local MUSIC_VOLUME, JINGLE_VOLUME = 0.45, 0.6
+local TUNES = { "ChaseMusic", "ChaseMusic2" } -- they take turns, a chase each
 local LAUNCH_BLEND = 0.9 -- seconds for the player to swing onto the path after launching
 
 local player = Players.LocalPlayer
 local busy = false
+local tunesPlayed = 0
 local TUG_BLEND = 0.6 -- seconds for the animal to swing from its flee line into the tug
 local TUG_ANGLE = math.rad(50) -- how far off the rope line the animal's body points as it pulls
 local LUNGE_ANGLE = math.rad(28) -- how far to the side the rope swings when it lunges
@@ -120,8 +124,9 @@ local function clamp01(x: number): number
 	return math.clamp(x, 0, 1)
 end
 
--- A chase sound (Shared.Chase.SoundIds), if it has been uploaded.
-local function playSound(name: string, volume: number, looped: boolean): Sound?
+-- A chase sound (Shared.Chase.SoundIds), if it has been uploaded. It loads from here on;
+-- playSound also starts it.
+local function makeSound(name: string, volume: number, looped: boolean): Sound?
 	local id = (SoundIds :: any)[name]
 	if type(id) ~= "number" or id == 0 then
 		return nil
@@ -133,13 +138,28 @@ local function playSound(name: string, volume: number, looped: boolean): Sound?
 	snd.Looped = looped
 	SoundMix.effect(snd)
 	snd.Parent = game:GetService("SoundService")
-	snd:Play()
 	if not looped then
 		snd.Ended:Once(function()
 			snd:Destroy()
 		end)
 	end
 	return snd
+end
+
+local function playSound(name: string, volume: number, looped: boolean): Sound?
+	local snd = makeSound(name, volume, looped)
+	if snd then
+		snd:Play()
+	end
+	return snd
+end
+
+-- Turns a sound down to nothing in that many seconds, and then it's gone.
+local function fadeAway(snd: Sound, seconds: number)
+	TweenService:Create(snd, TweenInfo.new(seconds), { Volume = 0 }):Play()
+	task.delay(seconds + 0.1, function()
+		snd:Destroy()
+	end)
 end
 
 local function smooth(x: number): number
@@ -477,6 +497,20 @@ local function run(animal: Model, info: { [string]: any })
 	local done = false
 	inCinematic = true
 	AnimalSounds.chase(animal)
+	-- The tune of the chase, from the bolt to the outcome, and the jingle of a catch. Made
+	-- now, so that both have loaded by the time they are heard.
+	local music = makeSound(TUNES[tunesPlayed % #TUNES + 1], MUSIC_VOLUME, true)
+	if music then
+		SoundMix.music(music)
+	end
+	local jingle = makeSound("CatchJingle", JINGLE_VOLUME, false)
+	local function stopMusic(seconds: number)
+		local playing = music
+		music = nil
+		if playing then
+			fadeAway(playing, seconds)
+		end
+	end
 	local promptTimer: thread? = nil
 	local reported = false
 	local caughtOnServer: boolean? = nil
@@ -539,6 +573,11 @@ local function run(animal: Model, info: { [string]: any })
 			play("Chase_Victory", 0.2)
 			cine:event("success")
 			AnimalSounds.cue("caught")
+			stopMusic(0.15)
+			if jingle then
+				jingle:Play() -- it rings out over the end of the scene
+				jingle = nil
+			end
 		else
 			-- The noose slips off (or never cinched).
 			lassoState = nil
@@ -549,6 +588,7 @@ local function run(animal: Model, info: { [string]: any })
 			play("Chase_Fail", 0.15)
 			cine:event("fail", { reason = reason or "loose" })
 			AnimalSounds.cue("away")
+			stopMusic(1.2)
 		end
 		ui:result(success, profile, animalScale)
 		report(success)
@@ -729,6 +769,11 @@ local function run(animal: Model, info: { [string]: any })
 			end
 		end)
 		squintAnimal = nil
+		stopMusic(0.5) -- left, or cut short
+		if jingle then
+			jingle:Destroy() -- nothing was caught
+			jingle = nil
+		end
 		for _, snd in sounds do
 			pcall(snd.Destroy, snd)
 		end
@@ -944,6 +989,10 @@ local function run(animal: Model, info: { [string]: any })
 				cine:event("bolt")
 				AnimalSounds.cue("bolt")
 				playSound("StandoffSting", 1, false)
+				if music then
+					music:Play()
+					tunesPlayed += 1
+				end
 				if squintAnimal then
 					squintAnimal()
 					squintAnimal = nil
@@ -951,10 +1000,7 @@ local function run(animal: Model, info: { [string]: any })
 				local wind = sounds.wind
 				if wind then
 					sounds.wind = nil
-					game:GetService("TweenService"):Create(wind, TweenInfo.new(1.2), { Volume = 0 }):Play()
-					task.delay(1.3, function()
-						wind:Destroy()
-					end)
+					fadeAway(wind, 1.2)
 				end
 			end
 			if not introFlags.launch and phaseTime >= Config.INTRO.launch then
