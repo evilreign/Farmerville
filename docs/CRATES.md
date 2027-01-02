@@ -34,6 +34,7 @@ right trigger or the button over the hotbar opens it.
 2. A wheel of everything that can be in it rises out, each item on a disc of its rarity's colour, and dips back into the crate at the bottom.
    It slows down like the prize wheel (`PrizeSpin`), hangs between two items and tips onto the one the server picked.
 3. That one comes to the front, grows and turns, with its name and rarity. A Rare or better gets a column of light.
+4. It flies to the player, and the crate sinks into the ground with its lid open (`CrateSpin.sunk`) and is gone.
 
 The times and places are in `UI/CrateSpin.luau`; its LAND, AGAIN and OPEN are the markers of the clip, and `tests/crate_show/check.luau`
 compares them. The camera goes to a place from which all of it fits on the screen, and walking off takes it back.

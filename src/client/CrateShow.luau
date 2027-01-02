@@ -2,7 +2,8 @@
 -- A crate opening in the world, for whoever opens it and everybody near. It drops to the ground,
 -- bounces, rattles and throws its lid open (the clip Crate_Drop). A wheel of everything that can
 -- be inside rises out of it, turns, slows down and stops with the item the server has picked at
--- the top, which then comes to the front. When things happen is in UI/CrateSpin.luau.
+-- the top, which then comes to the front. At the end the crate sinks into the ground.
+-- When things happen is in UI/CrateSpin.luau.
 --
 --   CrateShow.start(player, mayOpen)   once. mayOpen() is false while something else goes on
 --   CrateShow.open(crateId)            asks the server to open one of yours
@@ -527,7 +528,7 @@ local function run(info: Info, me: Mine?, clean: { any })
 	end
 
 	local rate = 1
-	while t < leaveAt + CrateSpin.LEAVE do
+	while t < leaveAt + CrateSpin.SINK do
 		local dt = math.min(RunService.RenderStepped:Wait(), 0.05)
 		makeNext()
 		local wanted = if me and t < chosenAt then me.rate else 1
@@ -541,7 +542,9 @@ local function run(info: Info, me: Mine?, clean: { any })
 		if me and me.closing and t < leaveAt then
 			t = leaveAt
 		end
-		if not track then
+		if t >= leaveAt then
+			model:PivotTo(base - Vector3.new(0, CrateSpin.sunk(t - leaveAt), 0))
+		elseif not track then
 			model:PivotTo(base + Vector3.new(0, fallen(t), 0))
 		end
 
@@ -613,6 +616,11 @@ local function run(info: Info, me: Mine?, clean: { any })
 			end
 		end
 
+		if prizes[0] and due("home", leaveAt + CrateSpin.LEAVE) then
+			dropPrize(prizes[0])
+			prizes[0] = nil
+		end
+
 		-- The one that was picked
 		local won = prizes[0]
 		if won and t >= chosenAt then
@@ -667,10 +675,14 @@ local function run(info: Info, me: Mine?, clean: { any })
 				end
 			end
 			inside.close()
-			dust(spot, ground + Vector3.new(0, 1, 0), 0.8)
+			dust(spot, ground, 0.8)
+		end
+		if due("under", leaveAt + CrateSpin.SINK - CrateSpin.FADE) then
+			dust(spot, ground, 0.55)
+			-- On an upper floor or a slope some of it can still be seen.
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") and d.Transparency < 1 then
-					Theme.tween(d, CrateSpin.LEAVE, { Transparency = 1 })
+					Theme.tween(d, CrateSpin.FADE, { Transparency = 1 })
 				end
 			end
 		end

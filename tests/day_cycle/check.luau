@@ -32,8 +32,8 @@ local workspace: any = {
 local DayCycle = luau.load(fs.readFile("src/shared/DayCycle.luau"), { environment = { workspace = workspace } })()
 
 print("-- the numbers")
-check("the day lasts 10 minutes, the night half of that", DayCycle.DAY == 600 and DayCycle.NIGHT == 300)
-check("sunrise, noon, sunset, midnight", near(DayCycle.clock(0), 6) and near(DayCycle.clock(300), 12) and near(DayCycle.clock(600), 18) and near(DayCycle.clock(750), 0))
+check("the day lasts 30 minutes, the night 10", DayCycle.DAY == 1800 and DayCycle.NIGHT == 600)
+check("sunrise, noon, sunset, midnight", near(DayCycle.clock(0), 6) and near(DayCycle.clock(900), 12) and near(DayCycle.clock(1800), 18) and near(DayCycle.clock(2100), 0))
 check("the sun never jumps", (function()
 	for s = 0, DayCycle.LENGTH do
 		local step = (DayCycle.clock(s + 1) - DayCycle.clock(s)) % 24
@@ -51,21 +51,21 @@ night, glow = DayCycle.sky(18)
 check("sunset glows", glow > 0.8 and night > 0.3 and night < 1, glow)
 
 print("-- the morning bonus")
-check("one minute from sunrise, twice as fast", DayCycle.pace(0) == 2 and DayCycle.pace(59.9) == 2 and DayCycle.pace(60) == 1 and DayCycle.pace(899) == 1 and DayCycle.morningLeft(12) == 48)
+check("three minutes from sunrise, twice as fast", DayCycle.pace(0) == 2 and DayCycle.pace(179.9) == 2 and DayCycle.pace(180) == 1 and DayCycle.pace(2399) == 1 and DayCycle.morningLeft(12) == 168)
 check("nothing left to grow takes no time", DayCycle.growTime(0, 0) == 0 and DayCycle.growTime(-5, 0) == 0)
 check("all in the morning", near(DayCycle.growTime(80, 0), 40))
-check("partly in the morning", near(DayCycle.growTime(180, 0), 120))
-check("into the next morning", near(DayCycle.growTime(180, 800), 140))
+check("partly in the morning", near(DayCycle.growTime(480, 0), 300))
+check("into the next morning", near(DayCycle.growTime(180, 2300), 140))
 check("how much grows is that the other way around", (function()
-	for _, start in { 0, 30, 59, 60, 500, 880 } do
+	for _, start in { 0, 90, 179, 180, 1500, 2380 } do
 		if not near(DayCycle.grown(DayCycle.growTime(1410, start), start), 1410) then
 			return false
 		end
 	end
-	return DayCycle.grown(0, 30) == 0
+	return DayCycle.grown(0, 90) == 0
 end)())
 check("as long as growing second by second", (function()
-	for _, start in { 0, 30, 59, 60, 500, 880 } do
+	for _, start in { 0, 90, 179, 180, 1500, 2380 } do
 		local grown, seconds = 0, 0
 		while grown < 1410 do
 			grown += DayCycle.pace(start + seconds)
@@ -178,30 +178,30 @@ local function at(seconds: number)
 	serverTime = 1e9 - 1e9 % DayCycle.LENGTH + seconds
 	beat(1)
 end
-at(300)
+at(900)
 check("noon looks as it always did", lighting.ClockTime == 12 and lighting.Brightness == 2.6 and air.Haze == 1.35 and clouds.Cover == 0.5 and lamp.Brightness == 1.4)
-at(750)
+at(2100)
 check("midnight is dark and blue, and the golden lamp is softer", lighting.ClockTime == 0 and lighting.OutdoorAmbient.B > lighting.OutdoorAmbient.R and air.Haze == 0.7 and near(lamp.Brightness, 0.6))
 cave.on = true
 lighting.Brightness, air.Haze = 1.1, 0
-at(760)
+at(2110)
 check("the cave keeps its own light", lighting.Brightness == 1.1 and air.Haze == 0 and near(lighting.ExposureCompensation, 0.15))
 cave.on = false
 lighting.Brightness = 2.6 -- what the cave puts back
 cave.left()
 check("and outside it is night again at once", near(lighting.ExposureCompensation, 0.75) and lighting.OutdoorAmbient.B > lighting.OutdoorAmbient.R)
-at(DayCycle.LENGTH + 300)
+at(DayCycle.LENGTH + 900)
 check("the next noon is the same as the first", lighting.Brightness == 2.6 and air.Haze == 1.35 and near(lamp.Brightness, 1.4))
 
 phoneLevel = 1
-at(DayCycle.LENGTH + 300) -- a second later on the same clock: no step of the sun yet
+at(DayCycle.LENGTH + 900) -- a second later on the same clock: no step of the sun yet
 local steps, both, most, clock = 0, 0, 0, lighting.ClockTime
 local function looks(): { any }
 	return { lighting.OutdoorAmbient, air.Haze, color.TintColor, clouds.Cover }
 end
 local before = looks()
 for i = 1, 60 * 60 do -- a minute round sunset, at 60 frames a second
-	serverTime = 1e9 - 1e9 % DayCycle.LENGTH + DayCycle.LENGTH + 560 + i / 60
+	serverTime = 1e9 - 1e9 % DayCycle.LENGTH + DayCycle.LENGTH + 1760 + i / 60
 	beat(1 / 60)
 	local moved, changed, now = lighting.ClockTime ~= clock, 0, looks()
 	for n, value in now do
@@ -229,7 +229,7 @@ local function count(seconds: number): (number, number)
 	end
 	return n / seconds, largest
 end
-at(DayCycle.LENGTH * 2 + 200)
+at(DayCycle.LENGTH * 2 + 600)
 ahead = true
 local often, degrees = count(20)
 check("it glides on a phone while you look at it", often > 4 and often < 7 and degrees < 0.1, `{often} a second, {degrees} degrees`)
@@ -241,7 +241,7 @@ often = count(20)
 check("where it takes far fewer steps out of sight too", often > 3 and often < 5, often)
 phoneLevel = 1
 for _ = 1, 8 do
-	at(DayCycle.LENGTH * 2 + 750)
+	at(DayCycle.LENGTH * 2 + 2100)
 end
 check("it ends up as dark as on a computer", lighting.ClockTime == 0 and near(lighting.ExposureCompensation, 0.75) and air.Haze == 0.7 and near(clouds.Cover, 0.4) and near(lamp.Brightness, 0.6))
 

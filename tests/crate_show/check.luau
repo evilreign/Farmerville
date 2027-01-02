@@ -99,9 +99,12 @@ for _, aspect in { 16 / 9, 390 / 844 } do
 	local one, two = CrateSpin.distance(aspect, 70), CrateSpin.distance(aspect, 70, 4.5)
 	check("two crates fit", two >= one and (two - 0.5) * math.tan(math.rad(35)) * aspect >= CrateSpin.SIDE + 4.5 - 1e-6, string.format("%.1f studs", two))
 end
+-- At the end it goes into the ground, with its lid open: that is hinged 3.3 studs up and 4 long.
+check("it sinks from where it stands until nothing of it is left", CrateSpin.sunk(0) == 0 and CrateSpin.sunk(CrateSpin.SINK) > 3.3 + 4)
+check("the item is home before the crate is gone", CrateSpin.LEAVE < CrateSpin.SINK)
 -- The server keeps a crate's place free of others until it is gone.
 local stands = tonumber(string.match(fs.readFile("src/server/Services/CrateService.luau"), "CrateService%.STANDS = ([%d%.]+)")) :: number
-local lasts = CrateSpin.WHEEL + PrizeSpin.plan(CrateSpin.PACE).total + CrateSpin.REVEAL + CrateSpin.HOLD + CrateSpin.LEAVE
+local lasts = CrateSpin.WHEEL + PrizeSpin.plan(CrateSpin.PACE).total + CrateSpin.REVEAL + CrateSpin.HOLD + CrateSpin.SINK
 check("the server knows how long it stands there", stands >= lasts and stands < lasts + 2, string.format("%.2f of %.0f seconds", lasts, stands))
 
 if failed > 0 then

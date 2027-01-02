@@ -475,7 +475,7 @@ local function quiet(name: string)
 	table.clear(stands)
 	table.clear(took)
 end
-local SHOW = CrateSpin.WHEEL + load("src/client/UI/PrizeSpin").plan(CrateSpin.PACE).total + CrateSpin.REVEAL + CrateSpin.HOLD + CrateSpin.LEAVE
+local SHOW = CrateSpin.WHEEL + load("src/client/UI/PrizeSpin").plan(CrateSpin.PACE).total + CrateSpin.REVEAL + CrateSpin.HOLD + CrateSpin.SINK
 
 -- One, as it always was
 start("crate_path")
@@ -486,7 +486,14 @@ check("one: you can skip it or open another", has("Skip") and has("Open another 
 pass(SHOW - 5)
 check("one: the item is told in the middle", largeName() == "Item one" and #lines() == 0, largeName())
 check("one: and Done is there", has("Done"))
-pass(10)
+local deepest, last, upAgain = 0, 0, false
+pass(10, function()
+	local crate = world:FindFirstChild("crate_path")
+	local y = if crate then crate:GetAttribute("At").Y else last
+	upAgain = upAgain or y > last + 1e-4
+	deepest, last = math.min(deepest, y), y
+end)
+check("one: the crate sinks into the ground before it goes", deepest < -0.9 * CrateSpin.DEPTH and not upAgain, string.format("%.1f studs", deepest))
 quiet("one")
 
 -- Three, one after another
@@ -585,7 +592,7 @@ task.spawn(buttons.Skip.click)
 pass(2.2)
 check("Skip hurries them all", #lines() + (if largeName() then 1 else 0) == 6 and has("Done"), #lines())
 task.spawn(buttons.Done.click)
-pass(1.5)
+pass(CrateSpin.SINK + 1)
 quiet("skipped")
 
 -- Pressed twice before the server has answered

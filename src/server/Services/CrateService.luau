@@ -36,7 +36,7 @@ local SEEN_FROM = 140 -- studs: players this near see it open
 
 -- Seconds from opening a crate until it is gone again and its place is free
 -- (UI/CrateSpin.luau; tests/crate_show compares them).
-CrateService.STANDS = 12
+CrateService.STANDS = 13
 
 local rng = Random.new()
 local standing: { { at: Vector3, gone: number } } = {} -- everybody's open crates
