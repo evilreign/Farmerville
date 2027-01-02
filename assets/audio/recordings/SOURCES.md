@@ -126,6 +126,8 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 
 Not recordings of the animal: made on 2026-12-30 and 31 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. Every prompt names the animal, after checking that it really makes that sound, and takes recognised as another animal were left out. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
 
+The music in `chase/` was made on 2027-01-02 with ElevenLabs Music (model `eleven_music_v2_5`), from the same plan. Its terms allow games by small makers ("Indie Games": under $500,000 earned by the game, and under $1,000,000 a year by its maker), not larger ones: https://elevenlabs.io/music-terms. `make_chase_music.py` cuts the chase tune and the catch jingle from it.
+
 # In Roblox's own store (no file here)
 
 Professional recordings by Pro Sound Effects that Roblox offers for free to every game, and only in Roblox. They can't be downloaded, so the game plays them from the store by id: `store(id, from, to)` in `make_animal_audio.py`.

@@ -8,6 +8,8 @@
 return {
 	StandoffWhistle = 130686519058263, -- assets/audio/standoff_whistle.ogg: the whistle as the standoff begins
 	StandoffSting = 70498373393007, -- assets/audio/standoff_sting.ogg: the guitar hit as the animal bolts
+	ChaseMusic = 0, -- assets/audio/chase_music.ogg: looped tune of a chase, from the bolt to the outcome
+	CatchJingle = 0, -- assets/audio/catch_jingle.ogg: the jingle when you catch the animal
 	Wind = 97534124423507, -- assets/audio/wind_loop.ogg: looped desert wind under the standoff
 	PosterWheel = 94161877614330, -- assets/audio/poster_wheel.ogg: the prize wheel's tick, stop and loss in one file
 	BullMooLong = 126934843347721, -- assets/audio/bull_moo_long.ogg: a long moo, when you are bucked off
