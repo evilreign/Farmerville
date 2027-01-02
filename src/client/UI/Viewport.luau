@@ -8,6 +8,9 @@
 --           sway (deg): swing this far to each side of yaw instead of turning round
 --           aim(model) -> (Vector3?, number): show this much of its height around this spot,
 --           for a close-up; the model stands at the origin, facing -Z. nil: all of it
+--           many (bool): for a page with hundreds of them, such as the animal index. The model is only
+--           built when it is nearly scrolled into view, and goes again when enough others were seen since.
+--           It turns as on a phone on every device, and not at all while the page scrolls.
 --   Viewport.setGroupActive(group, on)  only active groups spin, and have smooth edges
 --   The camera orbits the model (cheap) instead of moving its parts.
 --
@@ -54,6 +57,8 @@ type Entry = {
 	layers: { Layer }?,
 	smoothing: Smoothing?, -- what `layers` are made after
 	waited: number, -- seconds since a phone turned it
+	build: (() -> Model?)?, -- only with `many`: how to make it, again and again
+	seen: number, -- when it was last on screen
 }
 
 local entries: { Entry } = {}
@@ -94,6 +99,12 @@ STILL.every, STILL.turns = 0.25, false -- only looks whether its size on screen 
 SMOOTHING[2], SMOOTHING[3] = STILL, STILL
 local SMALLER = 1.5 -- pixels that the lowest one is less high, or its hard edge would show
 local SCREEN_SCALE = 1.25 -- pixels in one of Roblox's: 1 to 1.5 on most computers, and it doesn't tell
+
+-- With `many`:
+local KEPT = 60 -- models at once; a screen shows about 20
+local AHEAD = 0.5 -- of the page's height: how far outside it they are built already
+local MANY_SECONDS = 0.003 -- of a frame, for building them
+local REST = 0.15 -- seconds since a page last moved, before its pictures turn and get their copies
 
 local function placeCamera(entry: Entry)
 	local yaw = math.rad(entry.yaw)
@@ -239,7 +250,9 @@ local function present(entry: Entry, model: Model)
 	if model:FindFirstChildOfClass("AnimationController") then
 		local world = Instance.new("WorldModel") -- joints only work in one
 		model.Parent = world
-		local original = world:Clone()
+		-- Without a clip nothing in it ever changes, so the one on show can be copied.
+		local plays = entry.clip ~= nil or model:GetAttribute("Idle") ~= nil
+		local original = if plays then world:Clone() else world
 		world.Parent = entry.vp
 		entry.track = DecorClips.play(model, entry.clip)
 		entry.original, entry.shown = original, world
@@ -251,8 +264,18 @@ local function present(entry: Entry, model: Model)
 	entry.ready = true
 end
 
-local function onScreen(entry: Entry): boolean
+-- Whether it can be seen. `ahead`: or nearly, that many times the height of its page away.
+local function onScreen(entry: Entry, ahead: number?): boolean
 	local vp = entry.vp
+	local scroller = entry.scroller
+	if scroller then
+		local p, s = vp.AbsolutePosition, vp.AbsoluteSize
+		local sp, ss = scroller.AbsolutePosition, scroller.AbsoluteSize
+		local more = ss.Y * (ahead or 0)
+		if p.Y > sp.Y + ss.Y + more or p.Y + s.Y < sp.Y - more or p.X > sp.X + ss.X or p.X + s.X < sp.X then
+			return false
+		end
+	end
 	-- every ancestor must be visible and enabled
 	local node: Instance? = vp
 	while node do
@@ -274,17 +297,85 @@ local function onScreen(entry: Entry): boolean
 	if not entry.scrollerChecked then
 		entry.scrollerChecked = true
 		entry.scroller = vp:FindFirstAncestorWhichIsA("ScrollingFrame")
-	end
-	local scroller = entry.scroller
-	if scroller then
-		local ok, inside = pcall(function()
-			local p, s = vp.AbsolutePosition, vp.AbsoluteSize
-			local sp, ss = scroller.AbsolutePosition, scroller.AbsoluteSize
-			return not (p.Y > sp.Y + ss.Y or p.Y + s.Y < sp.Y or p.X > sp.X + ss.X or p.X + s.X < sp.X)
-		end)
-		return ok and inside
+		if entry.scroller then
+			return onScreen(entry, ahead)
+		end
 	end
 	return true
+end
+
+-- Whether the page that it is on is being scrolled.
+local pages: { [ScrollingFrame]: { at: Vector2, moved: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function scrolling(entry: Entry, now: number): boolean
+	local scroller = entry.scroller
+	if not scroller then
+		return false
+	end
+	local at = scroller.CanvasPosition
+	local page = pages[scroller]
+	if not page then
+		pages[scroller] = { at = at, moved = -math.huge }
+		return false
+	elseif page.at ~= at then
+		page.at, page.moved = at, now
+	end
+	return now - page.moved < REST
+end
+
+local function buildInto(entry: Entry, build: () -> Model?)
+	local ok, model = pcall(build)
+	if ok and model then
+		present(entry, model)
+	else
+		entry.build = nil -- it would fail again
+		if not ok then
+			warn("[Viewport] build failed:", model)
+		end
+	end
+end
+
+-- Those with `many`: what is on screen is built first, then what is close to it. Lets go of the one
+-- not seen for the longest time when there are too many. Returns whether it built any.
+local function stepMany(now: number): boolean
+	local first: { Entry }, later: { Entry } = {}, {}
+	local built = 0
+	local oldest: Entry? = nil
+	for _, entry in entries do
+		if not (entry.build and entry.vp.Parent and activeGroups[entry.group]) then
+			continue
+		end
+		if onScreen(entry) then
+			entry.seen = now
+			if not entry.ready then
+				table.insert(first, entry)
+			end
+		elseif not entry.ready then
+			if onScreen(entry, AHEAD) then
+				table.insert(later, entry)
+			end
+		elseif (not oldest or entry.seen < oldest.seen) and not onScreen(entry, AHEAD) then
+			oldest = entry
+		end
+		built += if entry.ready then 1 else 0
+	end
+	table.move(later, 1, #later, #first + 1, first)
+	local budgetEnd = os.clock() + MANY_SECONDS
+	for _, entry in first do
+		entry.seen = now
+		buildInto(entry, entry.build :: () -> Model?)
+		built += 1
+		if os.clock() >= budgetEnd then
+			break
+		end
+	end
+	if built > KEPT and oldest then
+		rough(oldest)
+		if oldest.shown then
+			oldest.shown:Destroy()
+		end
+		oldest.shown, oldest.original, oldest.ready = nil, nil, false
+	end
+	return #first > 0
 end
 
 local function step(dt: number)
@@ -292,34 +383,35 @@ local function step(dt: number)
 	local budgetEnd = os.clock() + 0.006
 	while #buildQueue > 0 and os.clock() < budgetEnd do
 		local job = table.remove(buildQueue, 1) :: any
-		local entry: Entry = job.entry
-		if entry.vp.Parent then
-			local ok, model = pcall(job.build)
-			if ok and model then
-				present(entry, model)
-			elseif not ok then
-				warn("[Viewport] build failed:", model)
-			end
+		if job.entry.vp.Parent then
+			buildInto(job.entry, job.build)
 		end
 	end
+	local now = os.clock()
+	local busy = now >= budgetEnd
+	busy = stepMany(now) or busy
 	-- smooth the visible previews in active groups, and turn those that spin
-	local smoothing = SMOOTHING[PhoneMode.level()]
+	local level = PhoneMode.level()
 	local made = false -- one a frame gets its copies, so that a full shop never hitches
 	for i = #entries, 1, -1 do
 		local entry = entries[i]
 		if not entry.vp.Parent then
 			table.remove(entries, i)
 		elseif entry.ready and activeGroups[entry.group] then
+			if entry.build and scrolling(entry, now) then
+				continue -- nothing is drawn again or copied until the page rests
+			end
 			if not onScreen(entry) then
 				rough(entry) -- only what you see has copies
 				continue
 			end
 			-- A see-through picture (the index's dark shapes) can't be mixed.
+			local smoothing = SMOOTHING[if entry.build then math.max(level, 1) else level]
 			local how = if smoothing and entry.vp.ImageTransparency == 0 then smoothing else nil
 			if entry.layers and entry.smoothing ~= how then
 				rough(entry)
 			end
-			if how and not made and not entry.layers and entry.original and os.clock() < budgetEnd then
+			if how and not made and not entry.layers and entry.original and not busy then
 				made = true
 				smooth(entry, how)
 				entry.waited = how.every * (i % 3) / 3 -- they don't all turn in the same frame
@@ -330,7 +422,7 @@ local function step(dt: number)
 			if how and how.clips then
 				inStep(entry)
 			end
-			if not entry.spin or (how and not how.turns) then
+			if not entry.spin or (smoothing and not smoothing.turns) then
 				entry.yaw = entry.front
 			elseif entry.sway then
 				entry.swing = (entry.swing + entry.speed * 2 * dt) % 360
@@ -338,7 +430,8 @@ local function step(dt: number)
 			else
 				entry.yaw = (entry.yaw + entry.speed * dt) % 360
 			end
-			local every = if how and entry.layers then how.every else 0
+			-- (A dark shape goes as slowly as the others, or it would be drawn more often than they are.)
+			local every = if smoothing and (entry.layers or not how) then smoothing.every else 0
 			entry.waited += dt
 			if entry.waited >= every then
 				entry.waited = if every > 0 then entry.waited % every else 0
@@ -401,9 +494,13 @@ function Viewport.create(parent: Instance, build: () -> Model?, opts: { [string]
 		layers = nil,
 		smoothing = nil,
 		waited = 0,
+		build = if o.many then build else nil,
+		seen = 0,
 	}
 	table.insert(entries, entry)
-	table.insert(buildQueue, { entry = entry, build = build })
+	if not o.many then
+		table.insert(buildQueue, { entry = entry, build = build })
+	end
 	vp.Parent = parent
 	return vp
 end

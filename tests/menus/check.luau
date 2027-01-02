@@ -868,6 +868,35 @@ do
 	ours.newIndex = {}
 end
 local usual = table.clone(ANIMALS)
+do
+	-- Hundreds of cards: only those near the screen have something in them.
+	for i = 1, 60 do
+		table.insert(ANIMALS, "Cow_Test" .. i)
+	end
+	on(PC)
+	measured.Place = { Vector2.new(174, 178), Vector2.new(0, 5000) } -- far below the screen
+	Index.open()
+	local function filled(): number
+		local n = 0
+		for _, d in find(playerGui.FV_Windows, "AnimalsSizes"):GetDescendants() do
+			n += if d.Name == "Place" and #d:GetChildren() > 0 then 1 else 0
+		end
+		return n
+	end
+	send("Heartbeat")
+	check("index_many: it opens with the first cards only", filled() == 12, filled())
+	measured.Place = { Vector2.new(174, 178), Vector2.new(0, 100) }
+	for _ = 1, 200 do
+		send("Heartbeat")
+	end
+	check("index_many: the others are filled when they come near", filled() == #ANIMALS, filled())
+	local card = find(find(playerGui.FV_Windows, "AnimalsSizes"), "Index_Cow_Test9")
+	check("index_many: with what they should say", find(card, "Status").Text == "Not caught yet")
+	measured.Place = nil
+	closed("index_many")
+	table.clear(ANIMALS)
+	table.move(usual, 1, #usual, 1, ANIMALS)
+end
 table.clear(ANIMALS) -- the longest names there are
 for _, name in { "KomodoDragon_Black", "KomodoDragon_Olive", "KomodoDragon_Grey" } do
 	table.insert(ANIMALS, name)

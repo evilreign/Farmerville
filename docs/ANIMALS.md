@@ -682,6 +682,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   `CanvasGroup` or `RenderFidelity` make no difference (tried in Studio, December 30, 2026). So
   `UI/Viewport.luau` draws the pictures that turn four times, a fraction of a pixel apart, and mixes them.
   On a phone three times, but it turns them 20 times a second, and on a slow phone or tablet they stand still. Check: `lune run tests/smooth_items/check.luau`
+- The animal index has hundreds of pictures, so it uses `many` in `UI/Viewport.luau`: an animal is only built when it is
+  nearly scrolled into view, about 60 exist at once, they turn 20 times a second on a computer too, and nothing
+  turns while the page scrolls. Its cards are also filled as they come near (`UI/IndexWindow.luau`). Use `many` for
+  any other page that long.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
