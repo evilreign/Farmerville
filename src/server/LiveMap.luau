@@ -19,7 +19,7 @@
 --   { rev, edits = { [key] = Edit } }
 -- An edit knows its thing by its folder, its name and where the published map has it, as in MapEdits. When
 -- an update puts the thing somewhere else, or takes it out, the edit does nothing; it stays in the store.
--- Updating the game doesn't touch any of this.
+-- Updating the game doesn't touch any of this. `tidied`: the crates were thinned out there, see tidy().
 --
 -- After a save the other servers hear of it (MessagingService) and read the store again. Roblox doesn't
 -- promise that every message arrives, so they also look by themselves every few minutes.
@@ -60,13 +60,18 @@ type Entry = {
 	saved: Edit?, -- how the store has it
 	by: number?, -- who changed it since
 }
-type Saved = { rev: number, edits: { [string]: Edit } }
+type Saved = { rev: number, edits: { [string]: Edit }, tidied: boolean? }
 
 local entries: { [string]: Entry } = {}
 local entryOf: { [Instance]: Entry } = {}
 local revs: { [number]: number } = {} -- of each world, as far as this server knows
 local undos: { [number]: { { entry: Entry, before: Edit?, by: number? } } } = {}
 local saving = 0
+
+-- Alex found these too many (January 2, 2027): open boxes of fruit and vegetables. Most of them go, once.
+local TOO_MANY = { ["Village/Props"] = { Crate = true }, ["Market/Decor"] = { Crate_A = true, Crate_Stack = true, ProduceCrates = true, Basket_Produce = true } }
+local KEEP = 0.25 -- of those that nobody touched
+local TOGETHER = 12 -- studs from something an admin put down: that one belongs to it
 
 local function fail(message: string): any
 	return { ok = false, error = message }
@@ -211,6 +216,18 @@ local function readStore(world: number, real: boolean?): (boolean, Saved?)
 	return true, saved
 end
 
+local function tell(world: number, rev: number)
+	if RunService:IsStudio() then
+		return
+	end
+	local ok, err = pcall(function()
+		MessagingService:PublishAsync(TOPIC, { world = world, rev = rev })
+	end)
+	if not ok then
+		warn("[LiveMap] the other servers didn't hear of it, and will look by themselves:", err)
+	end
+end
+
 -- What the store has for a world, done to this server's. Changes that somebody here hasn't saved stay.
 local function take(world: number, saved: Saved): (number, number)
 	if revs[world] and saved.rev < revs[world] then
@@ -253,6 +270,85 @@ local function take(world: number, saved: Saved): (number, number)
 		end
 	end
 	return done, waiting
+end
+
+-- Takes most of TOO_MANY out of the map, one time for all servers, as changes like those an admin makes: "Bring
+-- back deleted" works on them. What an admin moved stays, and so does what stands beside it.
+local function tidy(world: number)
+	local ok, saved = readStore(world)
+	if not ok or (saved and saved.tidied) then
+		return
+	end
+	local put: { Vector3 } = {}
+	for _, entry in entries do
+		if entry.edit and not entry.edit.g then
+			table.insert(put, (entry.thing :: any):GetPivot().Position)
+		end
+	end
+	local function room(at: Vector3, others: { Vector3 }): number
+		local least = math.huge
+		for _, other in others do
+			least = math.min(least, Vector3.new(at.X - other.X, 0, at.Z - other.Z).Magnitude)
+		end
+		return least
+	end
+	local stay: { Vector3 }, left: { { thing: Instance, path: string, at: Vector3 } } = {}, {}
+	for path, names in TOO_MANY do
+		local folder = folderAt(path)
+		for _, thing in if folder then folder:GetChildren() else {} do
+			if names[thing.Name] and thing:IsA("PVInstance") then
+				local at = (thing :: any):GetPivot().Position
+				local entry = entryOf[thing]
+				if (entry and (entry.edit or entry.saved)) or room(at, put) < TOGETHER then
+					table.insert(stay, at)
+				else
+					table.insert(left, { thing = thing, path = path, at = at })
+				end
+			end
+		end
+	end
+	-- The ones that stay are spread out: each time the one that is furthest from those so far.
+	for _ = 1, math.round(#left * KEEP) do
+		local best, most = 1, -1
+		for i, one in left do
+			local free = math.min(room(one.at, stay), 1e6)
+			if free > most then
+				best, most = i, free
+			end
+		end
+		table.insert(stay, (table.remove(left, best) :: any).at)
+	end
+	if #left == 0 then
+		return
+	end
+	local out: { [string]: Edit } = {}
+	for _, one in left do
+		local entry = entryOf[one.thing] or newEntry(one.thing, one.path)
+		local edit = blank(entry)
+		edit.g = true
+		out[entry.key] = edit
+	end
+	local done, now = pcall(function()
+		return (store():UpdateAsync(keyFor(world), function(old: any)
+			local new: Saved = if type(old) == "table" and type(old.edits) == "table" then old else { rev = 0, edits = {} }
+			if new.tidied then
+				return nil -- another server was first
+			end
+			new.rev += 1
+			new.tidied = true
+			for key, edit in out do
+				new.edits[key] = new.edits[key] or edit
+			end
+			return new
+		end))
+	end)
+	if not done then
+		warn("[LiveMap] the crates stay until the next server starts:", now)
+	elseif now then
+		take(world, now :: any)
+		tell(world, (now :: any).rev)
+		print(string.format("[LiveMap] took %d crates of the map away, %d stay", #left, #stay))
+	end
 end
 
 local function refresh(world: number, real: boolean?): (boolean, number, number)
@@ -388,18 +484,6 @@ end
 -------------------------------------------------------------------------------
 -- Saving
 -------------------------------------------------------------------------------
-local function tell(world: number, rev: number)
-	if RunService:IsStudio() then
-		return
-	end
-	local ok, err = pcall(function()
-		MessagingService:PublishAsync(TOPIC, { world = world, rev = rev })
-	end)
-	if not ok then
-		warn("[LiveMap] the other servers didn't hear of it, and will look by themselves:", err)
-	end
-end
-
 local function saveWorld(world: number, list: { Entry }): boolean
 	local wanted: { [string]: Edit | false } = {}
 	for _, entry in list do
@@ -474,6 +558,9 @@ function LiveMap.start()
 				if ok then
 					if count + waiting > 0 then
 						print(string.format("[LiveMap] %d changes made in the game are back in world %d, %d are for things this map doesn't have", count, world, waiting))
+					end
+					if world == Worlds.HOME then
+						tidy(world)
 					end
 					break
 				elseif RunService:IsStudio() then
