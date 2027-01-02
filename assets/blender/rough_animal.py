@@ -174,6 +174,8 @@ class RoughQuad(L.Quad):
 		T = dict(kind=np.full(len(C), KINDS.index("body")), inner=z, hide=dict(h=z, groove=z, ridge=z, light=z + 1, ao=z + .9), hair=True)
 		T["kind"][mid[:, 1] > getattr(self, "HEAD_Y", 1e9)] = KINDS.index("head")
 		tone = np.concatenate([np.clip(self.paint(mid, N, T, v), 0, 1) for v in self.VARIANTS], 1)
+		near = cKDTree(mid).query(mid, 9)[1]
+		tone = .4 * tone + .6 * tone[near].mean(1)     # a strip has one color: close to its neighbours', or the coat looks patched
 		n = HAIRS[0] * HAIRS[1]
 		_, which = kmeans2(tone, n, seed=3, minit="++", iter=40)
 		self.hair_tone = {v: np.array([tone[which == k, 3 * i:3 * i + 3].mean(0) if (which == k).any() else np.zeros(3) for k in range(n)]) for i, v in enumerate(self.VARIANTS)}

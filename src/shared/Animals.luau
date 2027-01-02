@@ -2040,6 +2040,9 @@ local function buildClips(species: string, model: Model, clips: Instance, report
 	return built
 end
 
+-- Species whose fur is strips of fine hair (assets/blender/rough_animal.py).
+Animals.HAIRY = { Rabbit = true } :: { [string]: boolean }
+
 -- Command bar (Edit mode) after importing (docs/ANIMALS.md):
 --   * moves the Horse_*/Cow_* variant models from Workspace into
 --     ReplicatedStorage.Assets.Animals (a lone MeshPart is wrapped in a Model);
@@ -2054,6 +2057,23 @@ end
 --     (AnimalClipBuilder), so clip files need no importing.
 -- Prints what it found and what is still missing. Returns the variants moved.
 function Animals.sortImported(): number
+	-- Fine hair is strips with a see-through picture. Studio's import leaves
+	-- them solid, and only Studio itself may change that.
+	local function hair(model: Instance, species: string)
+		if not Animals.HAIRY[species] then
+			return
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("SurfaceAppearance") then
+				local ok = pcall(function()
+					(d :: any).AlphaMode = Enum.AlphaMode.Transparency
+				end)
+				if not ok then
+					warn("[Farmerville] " .. model.Name .. ": set AlphaMode of its SurfaceAppearance to Transparency, or its fur shows as solid strips.")
+				end
+			end
+		end
+	end
 	local function folderIn(parent: Instance, name: string): Instance
 		local f = parent:FindFirstChild(name)
 		if not f then
@@ -2137,6 +2157,7 @@ function Animals.sortImported(): number
 						d:Destroy()
 					end
 				end
+				hair(v, kind)
 				v.Parent = f
 				moved += 1
 			end
@@ -2169,6 +2190,7 @@ function Animals.sortImported(): number
 				d:Destroy()
 			end
 		end
+		hair(model, kind)
 		model.Parent = f
 		moved += 1
 	end
