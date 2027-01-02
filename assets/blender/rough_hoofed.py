@@ -5,7 +5,7 @@ A species sets, in the units of its rough shape (the right side, x > 0):
     LEGS    {"F"/"B": dict(top, knee, ankle, toe, top_z=(all leg, all body), wide=(all leg, all body))}; knee is the joint that
             shows halfway down: the knee in front, the hock behind
     TRUNK   y of the hips' back end, of the two joints of the back, and the chest's front end, with their heights
-    NECKS   the joints from the chest to the head, then the end of the head;   TAIL  its joints;   EAR  root and tip
+    NECKS   the joints from the chest to the head, then the end of the head;   TAIL  its joints;   EAR  root and tip, or None
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ class Hoofed(R.RoughQuad):
 	SHIFT_MAX, AIR_BLEND, CLEAR, MAX_SLIP = .12, .1, .02, .05
 	EAR_IN = .25  # share of the ear's length from its root over which it turns into head
 	TAIL_WIDE = (1.0, 1.4)
+	LEG_X = .15, .7  # from the middle of the body outwards: where the legs begin, and where all is leg
 	LOW = .6  # all leg below this much over the knee; less for a belly that hangs lower
 	SCRABBLE = {"FL": 0.0, "BR": .25, "FR": .5, "BL": .75}
 
@@ -51,7 +52,8 @@ class Hoofed(R.RoughQuad):
 			last = f"Tail{i + 1}"
 		for s, sx in SIDES.items():
 			side = lambda p: (sx * p[0], p[1], p[2])
-			B["Ear" + s] = (side(self.EAR[0]), side(self.EAR[1]), "Head")
+			if self.EAR:
+				B["Ear" + s] = (side(self.EAR[0]), side(self.EAR[1]), "Head")
 			for fb, g in self.LEGS.items():
 				k = f"Leg{fb}{s}_"
 				B[k + "Upper"] = (side(g["top"]), side(g["knee"]), "Chest" if fb == "F" else "Hips")
@@ -77,7 +79,7 @@ class Hoofed(R.RoughQuad):
 				d = np.minimum.reduce([near(top, kn), near(kn, an), near(an, toe)])
 				mine = (x * sx > 0) & ((y > mid) == (fb == "F"))
 				lo, hi = g["top_z"]
-				on = smoothstep(hi, lo, z) * smoothstep(g["wide"][1], g["wide"][0], d) * smoothstep(.15, .7, np.abs(x))
+				on = smoothstep(hi, lo, z) * smoothstep(g["wide"][1], g["wide"][0], d) * smoothstep(*self.LEG_X, np.abs(x))
 				on = np.where((z < g["knee"][2] + self.LOW) & (d < g["wide"][1]), 1.0, on) * mine
 				on = np.where(hoof & mine, 1.0, on)
 				u = (kn[2] - z) / (kn[2] - an[2])      # down the cannon
@@ -91,7 +93,7 @@ class Hoofed(R.RoughQuad):
 					M = np.column_stack([np.abs(x) * sx, y, z])
 					dm = np.minimum.reduce([near(a, b, M) for a, b in ((top, kn), (kn, an), (an, toe))])
 					b = smoothstep(hi, lo, z) * smoothstep(g["wide"][1], g["wide"][0], dm) * (y < mid)
-					c, above = smoothstep(.15, .7, np.abs(x)), (z > g["knee"][2] + self.LOW) & ~hoof
+					c, above = smoothstep(*self.LEG_X, np.abs(x)), (z > g["knee"][2] + self.LOW) & ~hoof
 					rear = smoothstep(top[1] + 1.2, top[1] - .6, y)      # the flank ahead of the hip goes with the thigh alone
 					ham = np.where(above, (2 * b * (1 - b) + .8 * b * b * (1 - c)) * smoothstep(-.6, .6, x * sx) * rear, 0)
 					W["Ham" + s] += ham
@@ -100,7 +102,7 @@ class Hoofed(R.RoughQuad):
 				W[k + "Upper"] += on * (1 - foot - low)
 				left = left - on
 		left = np.maximum(left, 0)
-		for s, sx in SIDES.items():
+		for s, sx in SIDES.items() if self.EAR else ():
 			a, b = vec(self.EAR[0], sx), vec(self.EAR[1], sx)
 			t = seg_t(P, a, b)
 			ear = smoothstep(-self.EAR_IN * .4, self.EAR_IN, t) * (x * sx > 0) * (near(a, b) < self.EAR[2]) * left

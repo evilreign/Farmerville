@@ -74,7 +74,7 @@ return {
 	RaceChicken = 1.00,
 	RedFox = 0.81,
 	Rhino = 0.81,
-	Sheep = 0.84,
+	Sheep = 0.91,
 	Skunk = 0.82,
 	Sloth = 0.80,
 	Spinosaurus = 0.86,
