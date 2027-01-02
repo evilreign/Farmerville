@@ -308,8 +308,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 5, strength = 4 },
-		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
-		neck = { centre = Vector3.new(0.0, -0.074, -0.049), axis = Vector3.new(0.0, 0.619, 0.785), radius = 0.311, noose = 0.315, wide = 0.80, restCentre = Vector3.new(0.0, -0.044, 0.077), restAxis = Vector3.new(0.0, 0.747, -0.664) },
+		eyes = { left = Vector3.new(-0.173, 0.281, 0.118), right = Vector3.new(0.173, 0.281, 0.118), radius = 0.068, restLeft = Vector3.new(-0.173, 0.104, -0.286), restRight = Vector3.new(0.173, 0.104, -0.286) },
+		neck = { centre = Vector3.new(0, -0.01, -0.16), axis = Vector3.new(0, 0.606, 0.795), radius = 0.283, noose = 0.311, restCentre = Vector3.new(0, -0.16, 0.017), restAxis = Vector3.new(0, 0.765, -0.644) },
 		clipIds = {},
 	},
 	Frog = {
@@ -2040,6 +2040,9 @@ local function buildClips(species: string, model: Model, clips: Instance, report
 	return built
 end
 
+-- Species whose fur is strips of fine hair (assets/blender/rough_animal.py).
+Animals.HAIRY = { Rabbit = true } :: { [string]: boolean }
+
 -- Command bar (Edit mode) after importing (docs/ANIMALS.md):
 --   * moves the Horse_*/Cow_* variant models from Workspace into
 --     ReplicatedStorage.Assets.Animals (a lone MeshPart is wrapped in a Model);
@@ -2054,6 +2057,23 @@ end
 --     (AnimalClipBuilder), so clip files need no importing.
 -- Prints what it found and what is still missing. Returns the variants moved.
 function Animals.sortImported(): number
+	-- Fine hair is strips with a see-through picture. Studio's import leaves
+	-- them solid, and only Studio itself may change that.
+	local function hair(model: Instance, species: string)
+		if not Animals.HAIRY[species] then
+			return
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("SurfaceAppearance") then
+				local ok = pcall(function()
+					(d :: any).AlphaMode = Enum.AlphaMode.Transparency
+				end)
+				if not ok then
+					warn("[Farmerville] " .. model.Name .. ": set AlphaMode of its SurfaceAppearance to Transparency, or its fur shows as solid strips.")
+				end
+			end
+		end
+	end
 	local function folderIn(parent: Instance, name: string): Instance
 		local f = parent:FindFirstChild(name)
 		if not f then
@@ -2137,6 +2157,7 @@ function Animals.sortImported(): number
 						d:Destroy()
 					end
 				end
+				hair(v, kind)
 				v.Parent = f
 				moved += 1
 			end
@@ -2169,6 +2190,7 @@ function Animals.sortImported(): number
 				d:Destroy()
 			end
 		end
+		hair(model, kind)
 		model.Parent = f
 		moved += 1
 	end

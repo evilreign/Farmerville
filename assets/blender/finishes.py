@@ -56,7 +56,7 @@ STRIPED = {"Good_FireSalamanderSkin"}  # orange stripes on a black skin: bright 
 RIMMED = {"Lion"}  # skin is painted on their eyeballs, round a black-rimmed eye
 # Bodies that get a gold body of their own, without loose tufts of up to so many faces: in metal each
 # tuft reflects another way than the skin round it, and hundreds of them read as clustered marks.
-SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16, "Crocodile": 8, "Sheep": 0,
+SLEEK = {"Cheetah": 16, "Jaguar": 16, "Tiger": 16, "Lion_Lioness": 16, "Lion": 2, "Gorilla": 16, "Macaque": 16, "Baboon": 16, "Hyena": 16, "Crocodile": 8, "Sheep": 0, "Rabbit": 12,
          "Skunk": 16, "RedFox": 16, "BighornSheep": 16, "Cougar": 16, "Wolverine": 16, "Dodo": 8, "Procoptodon": 16, "IrishElk": 16,
          "Andrewsarchus": 16, "Megatherium": 16,
          "Carbuncle": 16, "GlowcapStag": 16, "DireWolf": 16, "WoollyRhino": 16, "Yeti": 16, "WoollyMammoth": 16, "Griffin": 16}

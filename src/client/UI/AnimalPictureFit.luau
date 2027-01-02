@@ -70,7 +70,7 @@ return {
 	Pteranodon = 0.89,
 	Pulmonoscorpius = 0.76,
 	Quetzalcoatlus = 0.90,
-	Rabbit = 0.95,
+	Rabbit = 0.90,
 	RaceChicken = 1.00,
 	RedFox = 0.81,
 	Rhino = 0.81,

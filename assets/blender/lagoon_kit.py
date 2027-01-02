@@ -175,7 +175,7 @@ def eye_geometry(eye):
 	# Lids: a shell just over the eyeball from the open edge back into the head, with a turned-in lip.
 	mesh = getattr(eye, "lid_mesh", None)
 	for bone, a0, a1 in ((f"Lid{eye.side}", eye.open_up, eye.open_up + 105), (f"LidLow{eye.side}", -eye.open_low, -eye.open_low - 95)):
-		k_out = 1.115 if bone[3:6] != "Low" else 1.095
+		k_out = getattr(eye, "lid_k", (1.115, 1.095))[bone[3:6] == "Low"]
 		if mesh is None:
 			bs = np.linspace(-86, 86, 10)
 			rows = [(a0, 0.985), (a0, k_out)] + [(a0 + (a1 - a0) * q, k_out) for q in (0.25, 0.5, 0.75, 1.0)]
@@ -303,7 +303,7 @@ def rasterize(me, S, keep=None):
 
 def paint_eyeball(eye, P, look):
 	"""look: iris, pupil (0-255 colours), white (the eyeball round the iris), iris_r, pupil_r (share of r),
-	shape "round", "slit" (upright, crocodile) or "bar" (lying)."""
+	shape "round", "slit" (upright, crocodile), "bar" (lying) or (width, height) in pupil_r."""
 	d = (P - eye.c) / eye.r
 	f, u, g = d @ eye.f, d @ eye.u, d @ eye.g
 	rho = np.where(g > 0, np.hypot(f, u), 2 - np.hypot(f, u))
@@ -314,7 +314,7 @@ def paint_eyeball(eye, P, look):
 	shade = iris * (0.72 + 0.5 * smoothstep(0.6, -0.7, u))[:, None]  # lighter at the bottom, where light gathers
 	col = mix(col, np.clip(shade, 0, 1), ring)
 	col = mix(col, iris * 0.45, smoothstep(ir - 0.16, ir - 0.02, rho) * ring * 0.7)
-	wide = {"round": (1, 1), "slit": (0.3, 1.25), "bar": (1.35, 0.42)}[look.get("shape", "round")]
+	wide = {"round": (1, 1), "slit": (0.3, 1.25), "bar": (1.35, 0.42)}.get(look.get("shape", "round"), look.get("shape"))
 	col = mix(col, pupil, smoothstep(1.1, 0.9, np.hypot(f / wide[0], u / wide[1]) / pr))
 	col = mix(col, rgb(255, 253, 248), smoothstep(1.15, 0.8, np.hypot(f - 0.24, u - 0.33) / 0.17) * (g > 0))
 	col = mix(col, rgb(255, 253, 248), 0.5 * smoothstep(1.2, 0.7, np.hypot(f + 0.3, u + 0.32) / 0.09) * (g > 0))

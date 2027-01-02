@@ -238,9 +238,9 @@ def jpeg_images(path):
 	for i, v in enumerate(js["bufferViews"]):
 		at = v.get("byteOffset", 0)
 		data = binary[at:at + v["byteLength"]]
-		if i in images:
+		if i in images and (im := Image.open(io.BytesIO(data))).convert("RGBA").getextrema()[3][0] == 255:  # see-through hair stays a PNG
 			b = io.BytesIO()
-			Image.open(io.BytesIO(data)).convert("RGB").save(b, "JPEG", quality=95, subsampling=0)
+			im.convert("RGB").save(b, "JPEG", quality=95, subsampling=0)
 			data, images[i]["mimeType"] = b.getvalue(), "image/jpeg"
 		out += b"\0" * (-len(out) % 4)
 		v["byteOffset"], v["byteLength"] = len(out), len(data)

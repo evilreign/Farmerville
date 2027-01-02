@@ -234,6 +234,36 @@ def modify(o, kind, **props):
     bpy.ops.object.modifier_apply(modifier="m")
 
 
+def half(o):
+    """Keeps the right side only, cut clean down the middle. Work on it, then `whole` mirrors it, so both sides match exactly."""
+    import bmesh
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], dist=1e-6, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    bmesh.ops.triangulate(b, faces=b.faces[:])
+    b.to_mesh(o.data)
+    b.free()
+
+
+def whole(o):
+    import bmesh
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    size = max(o.dimensions)
+    for v in b.verts:  # the cut edge back onto the middle, so the two halves close
+        if v.is_boundary and abs(v.co.x) < .004 * size:
+            v.co.x = 0
+    left = {v: v if v.co.x == 0 else b.verts.new((-v.co.x, v.co.y, v.co.z)) for v in b.verts[:]}
+    for f in b.faces[:]:  # turned round, so the left side faces outwards too
+        q = [left[v] for v in reversed(f.verts)]
+        if b.faces.get(q) is None:
+            b.faces.new(q)
+    b.normal_update()
+    b.to_mesh(o.data)
+    b.free()
+    o.data.update()
+
+
 def biggest(o):
     """Throws away loose crumbs."""
     from scipy.sparse import coo_matrix
