@@ -186,7 +186,7 @@ class Turkey(RoughBird):
 			lit = smoothstep(.35, .62, t) * smoothstep(.93, .84, t + .07 * u * u)
 			a = mix(base * (.9 + .2 * own)[:, None], mix(base, sheen, .55 + .35 * own), lit * (1 - .25 * u))
 			a = mix(a, rim, .9 * smoothstep(.86, .93, t + .07 * u * u))
-			a = mix(a, a * .55, .7 * smoothstep(.4, .05, t))
+			a = mix(a, a * (.86 if variant == "White" else .55), .7 * smoothstep(.4, .05, t))
 			# the fan: bars across, a dark band and a pale tip
 			tt = t - .035 * u * u
 			b_ = .5 + .5 * np.sin(tt * math.tau * 9 + 1.1 * u)
