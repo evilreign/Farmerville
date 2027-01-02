@@ -49,17 +49,19 @@ function OrderTruck.look(i: number): string
 end
 
 -------------------------------------------------------------------------------
--- The road. South of the trading post is an open meadow without trees, bushes or paths. The truck stands
--- there with its tailgate to the players, drives straight out, and on its way back turns west and backs in.
+-- The road, in its own space: it starts in the middle of the parked truck and runs straight along +Z. HOME puts
+-- it in the world, between the stall and the leftmost leaderboard, a little turned: south past the
+-- birch behind them. The truck stands with its tailgate to the players, drives straight out, and on its way back
+-- turns west and backs in. tests/order_truck has what stands along it.
 -------------------------------------------------------------------------------
-local LANE = -8.5 -- x, between the order board and the big oak
-OrderTruck.PARK = CFrame.new(LANE, 0, 102) * CFrame.Angles(0, math.pi, 0)
-local FAR = 245 -- z, where it is out of sight
+local HOME = CFrame.new(-19.5, 0, 108) * CFrame.Angles(0, math.rad(-10), 0)
+OrderTruck.PARK = HOME * CFrame.Angles(0, math.pi, 0)
+local FAR = 137 -- where it is out of sight
 local TURN = 13 -- radius of both bends
-local BEND = 112 -- z where the bend it backs out of ends
+local BEND = 36 -- where the bend it backs out of ends: past the birch and the rocks
 local FADE = 26 -- studs over which it fades
 
-OrderTruck.HEAP = CFrame.new(LANE - 5.6, 0, 100.5)
+OrderTruck.HEAP = HOME * CFrame.new(-5.6, 0, -1.5)
 OrderTruck.HEAP_MOST = 8
 function OrderTruck.heap(i: number): CFrame
 	local n = i - 1
@@ -69,10 +71,10 @@ end
 
 -- Seconds and studs of a drive that speeds up, holds its speed and brakes.
 type Drive = { length: number, top: number, up: number, down: number }
-local OUT: Drive = { length = FAR - 102, top = 27, up = 9, down = 1e6 }
+local OUT: Drive = { length = FAR, top = 27, up = 9, down = 1e6 }
 local IN_LANE = FAR - (BEND + 2 * TURN)
 local IN: Drive = { length = IN_LANE + TURN * math.pi / 2, top = 23, up = 1e6, down = 8 }
-local BACK: Drive = { length = TURN * math.pi / 2 + BEND - 102, top = 7, up = 6, down = 5 }
+local BACK: Drive = { length = TURN * math.pi / 2 + BEND, top = 9, up = 6, down = 5 }
 
 local function seconds(d: Drive): number
 	local speeding, braking = d.top / d.up, d.top / d.down
@@ -110,21 +112,21 @@ OrderTruck.COMING = OrderTruck.BACK + OrderTruck.DROP
 export type Pose = { frame: CFrame, speed: number, steer: number, fade: number }
 
 local function heading(x: number, z: number, yaw: number): CFrame
-	return CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
+	return HOME * CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
 end
 
 function OrderTruck.pose(phase: string, elapsed: number): Pose
 	if phase == "leaving" then
 		local s, v = driven(OUT, elapsed - OrderTruck.SHUT)
-		return { frame = heading(LANE, 102 + s, math.pi), speed = v, steer = 0, fade = math.clamp((s - (OUT.length - FADE)) / FADE, 0, 1) }
+		return { frame = heading(0, s, math.pi), speed = v, steer = 0, fade = math.clamp((s - (OUT.length - FADE)) / FADE, 0, 1) }
 	elseif phase == "coming" and elapsed < OrderTruck.BACKING then
-		-- north up the lane, then a bend to the left until it looks west
+		-- back up the lane, then a bend to the left until it looks west
 		local s, v = driven(IN, elapsed)
 		local bend = math.max(0, s - IN_LANE) / TURN
 		local z = FAR - math.min(s, IN_LANE)
 		local still = math.clamp((elapsed - seconds(IN)) / OrderTruck.TURN_ROUND, 0, 1) -- the wheels swing to the other side
 		return {
-			frame = heading(LANE - TURN * (1 - math.cos(bend)), z - TURN * math.sin(bend), bend),
+			frame = heading(-TURN * (1 - math.cos(bend)), z - TURN * math.sin(bend), bend),
 			speed = v,
 			steer = math.clamp((s - IN_LANE + 5) / 8, 0, 1) - 2 * still,
 			fade = math.clamp(1 - s / FADE, 0, 1),
@@ -135,7 +137,7 @@ function OrderTruck.pose(phase: string, elapsed: number): Pose
 		local bend = math.min(s / TURN, math.pi / 2)
 		local back = math.max(0, s - TURN * math.pi / 2)
 		return {
-			frame = heading(LANE - TURN * (1 - math.sin(bend)), BEND + TURN * math.cos(bend) - back, math.pi / 2 + bend),
+			frame = heading(-TURN * (1 - math.sin(bend)), BEND + TURN * math.cos(bend) - back, math.pi / 2 + bend),
 			speed = -v,
 			steer = -math.clamp((TURN * math.pi / 2 + 3 - s) / 6, 0, 1),
 			fade = 0,

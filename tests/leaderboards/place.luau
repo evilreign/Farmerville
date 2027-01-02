@@ -1,7 +1,7 @@
 -- The leaderboards behind the spawn (src/server/World/Leaderboards.luau, WorldLayout.LEADERBOARDS_CFRAME).
 --   lune run tests/leaderboards/place.luau
 -- Puts them up in the real village and market with the models from assets/Props, and checks that they face the
--- market with their words in front of the wood, clear of the paths, the spawn, Hank's stall and
+-- market with their words in front of the wood, clear of the paths, the spawn, Hank's stall, his truck and
 -- each other, that nothing grows on or before them, and that doing it twice changes nothing.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -50,6 +50,24 @@ check("there is one set of boards, also after a second time", folders == 1 and a
 check("the bush of an older bake is gone", bush.Parent == nil)
 
 local spawn, hank = WL.SPAWN_CFRAME.Position, WL.TRADING_POST_CFRAME.Position
+local Truck = T.load(shared.Config.OrderTruck)
+-- How close the truck comes to a box, standing with its tailgate down or on its way: both in steps of a stud.
+local function truckGap(lo, hi, frame)
+	local least = math.huge
+	for _, phase in { "leaving", "coming" } do
+		for t = 0, if phase == "leaving" then Truck.LEAVING else Truck.COMING, 0.1 do
+			local pose = Truck.pose(phase, t).frame
+			for x = -3.2, 3.2, 0.8 do
+				for z = -7.2, 9.2, 0.8 do
+					local p = frame:PointToObjectSpace((pose * T.CFrame.new(x, 0, z)).Position)
+					local dx, dz = math.max(lo.X - p.X, 0, p.X - hi.X), math.max(lo.Z - p.Z, 0, p.Z - hi.Z)
+					least = math.min(least, math.sqrt(dx * dx + dz * dz))
+				end
+			end
+		end
+	end
+	return least
+end
 local boxes = {}
 for i, board in Config.LIST do
 	local text = again[board.id]
@@ -74,7 +92,15 @@ for i, board in Config.LIST do
 	check(board.id .. ": off the paths", path > 2, path)
 	check(board.id .. ": room round the spawn", near > 12, near)
 	check(board.id .. ": clear of Hank", stall > WL.TRADING_POST_RADIUS, stall)
+	local truck = truckGap(lo, hi, spot)
+	check(board.id .. ": room to walk between it and Hank's truck", truck > 2, truck)
 	table.insert(boxes, { lo = lo, hi = hi, spot = spot })
+end
+T.load(T.node("src/server/World/TradingPost")).build(world)
+for _, thing in world.TradingPost:GetChildren() do
+	local lo, hi = T.bounds(T.partsOf(thing), T.CFrame.new())
+	local truck = truckGap(lo, hi, T.CFrame.new())
+	check("room to walk between Hank's truck and " .. thing.Name, truck > 2, truck)
 end
 check("from the left: money, earned, level", again.money.CFrame.Position.X > again.earned.CFrame.Position.X and again.earned.CFrame.Position.X > again.level.CFrame.Position.X)
 for i = 1, 2 do

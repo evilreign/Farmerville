@@ -30,15 +30,25 @@ local Config = run("src/shared/Config/OrderTruck.luau", { Vector3 = Vector3, CFr
 -------------------------------------------------------------------------------
 -- The road
 -------------------------------------------------------------------------------
--- What stands around it in the real place: x, z, radius
+-- What stands around it in the real place, as Studio lists it after the bake of January 1: x, z, radius.
+-- Trees with their trunk, because their leaves are far above the truck. The leaderboards, the stall and the
+-- order board are in tests/leaderboards/place.luau.
 local THINGS = {
-	{ "the order board", -18.2, 92.3, 3.5 },
-	{ "the big oak", 8, 112, 2.5 },
-	{ "the bush at the oak", 2.9, 116, 4 },
-	{ "the other bush", 6.7, 104, 3 },
-	{ "the tree in the west", -58, 117, 8 },
-	{ "the tree in the south", 3.5, 275, 8 },
-	{ "the tree in the south-west", -21.5, 298, 8 },
+	{ "the birch behind the stall", -15.5, 130.7, 2 },
+	{ "the birch in the west", -54.4, 113.9, 2 },
+	{ "the white bush", -43.6, 111.5, 3 },
+	{ "the big rock", -33.8, 118.6, 4 },
+	{ "the rock behind it", -38.5, 122, 2.4 },
+	{ "the small rock", -37.4, 128, 1.6 },
+	{ "the autumn bush", -30.2, 123.3, 2 },
+	{ "the mixed bush", -43.8, 127.3, 3.8 },
+	{ "the bench in the east", 4.3, 185.4, 3 },
+	{ "the bush at the bench", -2.7, 185.6, 2.3 },
+	{ "the rocks in the south-west", -61.5, 202.9, 15 },
+	{ "the bush at the rocks", -53, 202.8, 4.6 },
+	{ "the autumn bush in the south", -13.4, 257.5, 2.6 },
+	{ "the bench in the south", -19.8, 259.1, 3 },
+	{ "the other bench in the south", -24.3, 266.9, 3 },
 	{ "the spawn plaza", 0, 83, 6 },
 }
 for i = 1, Config.HEAP_MOST do
