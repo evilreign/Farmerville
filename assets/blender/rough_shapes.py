@@ -763,7 +763,7 @@ def lion():
 		r.lump((0, 8.0, 7.95), (.55, .6, .32), k=.2)      # under the chin
 		r.groove([(0, 11.75), (0, 12.3), (0, 12.95)], .05, k=.1, out=.9)      # the crease up the forehead
 		r.lump((.7, 7.95, 8.45), (.24, .42, .24), k=.2, mirror=True)      # the corner of the mouth, under the lip
-		r.mouth([(7.5, 8.68), (8.2, 8.7), (9.6, 8.72)], gape=24, up=.75, down=.42, inset=.2, start=.16, flat=True, wide=.9, bow=((0, .44), (.1, .38), (.2, .33), (.36, .24), (.5, .16), (.62, .11), (.8, 0), (1.2, 0)), teeth=[(.66, .42, 1.0, .12, False), (.61, .36, .82, .1, True), (.7, .2, .6, .05, False), (.71, .07, .6, .05, False), (.655, .17, .62, .045, True), (.66, .055, .62, .045, True)], tip=.6, tongue=.36)
+		r.mouth([(7.5, 8.68), (8.2, 8.7), (9.6, 8.72)], gape=24, up=.75, down=.42, inset=.2, start=.16, flat=True, wide=.9, bow=((0, .44), (.1, .38), (.2, .33), (.36, .24), (.5, .16), (.62, .11), (.8, 0), (1.2, 0)), teeth=[(.66, .42, 1.0, .12, False), (.61, .36, .82, .1, True), (.695, .27, .44, .075, False), (.71, .165, .42, .07, False), (.715, .055, .42, .07, False), (.655, .2, .5, .06, True), (.66, .12, .5, .055, True), (.66, .04, .5, .055, True)], tip=.6, tongue=.36)
 		nose_pad(r, 9.95, 1.0, 1.0, 8.9, line=[(0, 0), (.22, .01), (.4, .0), (.52, -.04), (.62, -.11), (.59, -.21), (.44, -.31), (.28, -.41), (.14, -.51), (0, -.58)],
 			hole=[(.55, -.13), (.47, -.16), (.38, -.21), (.3, -.28), (.23, -.35)], wide=(.06, .115, .12, .1, .05), seam=.4)
 	# the hair: short at the edge of the face, standing up off the brow, falling out and down beside the jaw to the chest, lying back over the shoulders
@@ -1927,6 +1927,7 @@ def turkey():
 			r.card([a + d * long * t + (0, .12 - .42 * math.sin(2.6 * t), 0) for t in (0, .33, .68, 1.0)], .6, (.35 * x, -1, .15))
 	r.light = 1.7
 	r.most = dict(head=3800, beak=600, beak_j=250, comb=1700, leg=1900)
+	r.soft = [s for s in r.soft if not (s[2] == "feather" and len(s[0]) == 12 and s[0][0][1] > 3.1 and s[0][0][2] > 8.5)]      # none behind the head, where the bare neck bends
 	return r, 10, 2.75, 2800, (0, 4.3, 8.5), 4.7
 
 
@@ -2575,12 +2576,13 @@ def render(name, out, res=640, samples=16):
 			continue
 		if n.startswith("open") and not gaping:  # drop the jaw
 			gaping = True
+			up = np.array((0, 0, getattr(r, "rise", 0)))      # the joint is where the head was drawn, before the animal was lifted onto its feet
 			g.hide_render = r.whole   # a snake lifts its head to gape
 			for o, _ in obs:
 				if "jaw" in o.data.attributes:
 					a = np.empty(len(o.data.vertices), np.float32)
 					o.data.attributes["jaw"].data.foreach_get("value", a)
-					o.data.vertices.foreach_set("co", (r.jaw.swing(S.co(o) / k, -a * r.jaw.gape) * k).astype(np.float32).ravel())
+					o.data.vertices.foreach_set("co", ((r.jaw.swing(S.co(o) / k - up, -a * r.jaw.gape) + up) * k).astype(np.float32).ravel())
 					o.data.update()
 		v = Vector(v).normalized()
 		for s, rot in suns:  # light from straight ahead for the front views, so both sides can be compared

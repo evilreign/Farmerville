@@ -41,7 +41,7 @@ from scipy.spatial import cKDTree  # noqa: E402
 
 HAIRS = 16, 2  # strips of hair side by side and above each other
 HAIR_ROOM = .25  # share of the texture
-KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot", "dark"]
+KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot", "dark", "comb", "leg"]
 
 
 class RoughQuad(L.Quad):
@@ -92,6 +92,12 @@ class RoughQuad(L.Quad):
 		c = self.rough.parts[what]
 		return map_coordinates(np.clip(c.d, -3, 3), ((P - c.lo) / c.step).T, order=1, mode="constant", cval=3.0)
 
+	def animator(self, arm):
+		return kit.Animator(self, kit.Rig(self, arm))
+
+	def verify(self, paths):
+		return kit.verify(self, paths)
+
 	# -- mesh --
 	def body_mesh(self):
 		V, F, kinds, jaw, inner, twin = [], [], [], [], [], []  # twin: for a left face, its right one's corners
@@ -106,7 +112,7 @@ class RoughQuad(L.Quad):
 				if np.einsum("ij,ij->i", v[f[:, 0]] - v.mean(0), np.cross(v[f[:, 1]] - v.mean(0), v[f[:, 2]] - v.mean(0))).sum() < 0:
 					f = f[:, ::-1]
 				what = what.split("_")[0]
-			elif what in ("horn", "horn_j", "hoof", "dark", "feather"):      # many small closed pieces, each maybe inside out
+			elif what in ("horn", "horn_j", "hoof", "dark", "feather", "comb"):      # many small closed pieces, each maybe inside out
 				piece = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].ravel(), f[:, [1, 2]].ravel())), (len(v), len(v))), directed=False)[1][f[:, 0]]
 				size = np.bincount(piece, np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])))
 				f = np.where((size[piece] < 0)[:, None], f[:, ::-1], f)
@@ -265,6 +271,7 @@ class RoughQuad(L.Quad):
 		for p in me.polygons:
 			corner[p.index] = p.vertices[:3]
 		c, b = corner[tri[M]], w[M][..., None]
+		self.texel_at = c[:, 0]      # a corner of the face under each painted texel
 		P, N = (co[c] * b).sum(1), (vn[c] * b).sum(1)
 		N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 		return P, N, self.face_kind[tri[M]], np.clip((self.inner[c] * b[..., 0]).sum(1), 0, 1), M
@@ -433,7 +440,7 @@ def run(sp):
 		ob.data.materials.append(mat)
 		arm = kit.build_armature(sp)
 		sp.skin(ob, arm, by_bone)
-	anim = kit.Animator(sp, kit.Rig(sp, arm))
+	anim = sp.animator(arm)
 	if look:
 		if "--keep" not in args:
 			bpy.ops.wm.save_as_mainfile(filepath=f"{tmp}/model.blend")
@@ -470,5 +477,5 @@ def run(sp):
 	for p in paths:
 		jpeg_images(p)
 	print(f"planted feet out of reach (studs): { {c: round(v, 3) for c, v in anim.excess.items() if v > .001} or 'none'}")
-	L.finish(out, list(tex), dict(sp.VIEW, frames=sp.CLIPS), paths, lambda: kit.verify(sp, paths), lua)
+	L.finish(out, list(tex), dict(sp.VIEW, frames=sp.CLIPS), paths, lambda: sp.verify(paths), lua)
 	print("Ground speed: " + ", ".join(f"{c} {g['v']:g}" for c, g in sp.GAITS.items()) + " studs/s")

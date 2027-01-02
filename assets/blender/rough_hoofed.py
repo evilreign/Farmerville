@@ -27,6 +27,7 @@ class Hoofed(R.RoughQuad):
 	EAR_IN = .25  # share of the ear's length from its root over which it turns into head
 	TAIL_WIDE = (1.0, 1.4)
 	LEG_X = .15, .7  # from the middle of the body outwards: where the legs begin, and where all is leg
+	BREAST = 0
 	LOW = .6  # all leg below this much over the knee; less for a belly that hangs lower
 	SCRABBLE = {"FL": 0.0, "BR": .25, "FR": .5, "BL": .75}
 
@@ -80,6 +81,8 @@ class Hoofed(R.RoughQuad):
 				mine = (x * sx > 0) & ((y > mid) == (fb == "F"))
 				lo, hi = g["top_z"]
 				on = smoothstep(hi, lo, z) * smoothstep(g["wide"][1], g["wide"][0], d) * smoothstep(*self.LEG_X, np.abs(x))
+				if fb == "F" and self.BREAST:      # the breast before the leg stays with the chest when the leg swings back
+					on = on * (1 - self.BREAST * smoothstep(top[1] + .3, top[1] + 1.5, y) * smoothstep(lo - .3, lo + 1, z))
 				on = np.where((z < g["knee"][2] + self.LOW) & (d < g["wide"][1]), 1.0, on) * mine
 				on = np.where(hoof & mine, 1.0, on)
 				u = (kn[2] - z) / (kn[2] - an[2])      # down the cannon

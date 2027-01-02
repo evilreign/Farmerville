@@ -83,7 +83,10 @@ class Llama(Hoofed):
 		b = {}
 		for n, d in body.items():
 			at = d.get("loc")
-			b[n] = (d["rot"].to_matrix(), None if at is None else at * old.K)
+			q = d["rot"]
+			if clip == "Graze" and n == "Neck":      # the lips reach the grass, not the ground under it
+				q = type(q)().slerp(q, .94)
+			b[n] = (q.to_matrix(), None if at is None else at * old.K)
 		R_, at = b["Hips"]
 		b["Hips"] = (R_, (at if at is not None else V(0, 0, 0)) + V(0, 0, dz * old.K + dict(Walk=-.05, Run=-.1, Flee=-.05).get(clip, 0)))
 		return b
