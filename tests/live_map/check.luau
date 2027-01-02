@@ -422,6 +422,53 @@ local later = newServer(CRATES)
 S.run(5)
 check("and it isn't taken away again", #crates(later) == #now + 1 and #crates(early) == #now + 1, #crates(later))
 
+-- The fences with things inside are thinned out, once, each with what is in it
+local PENS = { { "Village/Fences", "RailFence", 0, 900 }, { "Village/Props", "HayBale", 15, 900 }, { "Village/Props", "HayBale", 17, 900 } } -- a fence along a path, hay beside it
+for i = 1, 8 do
+	local x = i * 60
+	for _, one in { { "Fences", "RailFence", 0, 0 }, { "Props", "HayBale", 5, 0 }, { "Props", "Trough", -6, 0 }, { "Props", "MilkChurn", 0, 8 }, { "Props", "Cart", 20, 0 }, { "Props", "Bench", 12, 0 } } do
+		table.insert(PENS, { "Village/" .. one[1], one[2], x + one[3], one[4] })
+	end
+end
+local function pens(server: any): (number, number, number)
+	local fences, whole, things = 0, 0, 0
+	for i = 1, 8 do
+		local n = 0
+		for _, one in { { "RailFence", 0 }, { "HayBale", 5 }, { "Trough", -6 }, { "MilkChurn", 0 }, { "Cart", 20 } } do
+			n += if server.at(one[1], i * 60 + one[2]) then 1 else 0
+		end
+		fences += if server.at("RailFence", i * 60) then 1 else 0
+		whole += if n == 5 then 1 else 0
+		things += n
+	end
+	return fences, whole, things
+end
+store.saved.World0 = nil
+store.fails = function()
+	return "before"
+end
+early = newServer(PENS)
+store.fails = function()
+	return nil
+end
+local moe = early.join(31)
+early.map.move(moe, early.at("HayBale", 125), to(127)) -- in the second one
+ask(early.map.save, moe)
+local fenced = newServer(PENS)
+S.run(5)
+local fences, whole, things = pens(fenced)
+check("most fenced spots go, and one that an admin changed stays", fences == 3 and fenced.at("HayBale", 127) ~= nil and fenced.at("RailFence", 120) ~= nil and fenced.at("Cart", 140) ~= nil, fences)
+check("each goes whole or stays whole", whole == 2 and things == 14, whole .. " " .. things)
+check("a fence along a path stays, and benches", fenced.at("RailFence", 0) ~= nil and fenced.at("HayBale", 15) ~= nil and fenced.at("Bench", 72) ~= nil and fenced.at("Bench", 492) ~= nil)
+check("the crates' mark doesn't stop it", store.read("World0").thinned == true)
+local ida = fenced.join(32)
+fenced.map.bringBack(ida, Vector3.new(300, 3, 0))
+ask(fenced.map.save, ida)
+local again = newServer(PENS)
+S.run(5)
+local _, _, after = pens(again)
+check("and it happens only once", after == things + 1, after)
+
 check("no errors", #S.errors == 0, S.errors[1])
 print(if failed == 0 then "all fine" else failed .. " failed")
 if failed > 0 then
