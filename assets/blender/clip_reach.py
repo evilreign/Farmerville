@@ -1,9 +1,9 @@
 """Change how far one bone moves in finished clips, and leave every other key alone.
 
-    python assets/blender/clip_reach.py Komodo      # the tongue comes 0.95 out, not 0.6
+    python assets/blender/clip_reach.py Komodo      # the tongue comes 1.25 out, not 0.6, and hangs over the lip
     python assets/blender/clip_reach.py Millipede   # the pincers open wider, and open in Walk, Run and Flee too
 
-Run once, on clips from before the change; the same numbers stand in komodo_dragon.py and arthropleura.py. Then run
+Run once, on clips from before the change (arthropleura.py has the same numbers, komodo_dragon.py does not: run this after it). Then run
 clips_to_data.py for the species, and upload the changed clips again.
 """
 import json
@@ -75,12 +75,78 @@ class Clip:
 			f.write(struct.pack("<4sIIII", b"glTF", 2, 28 + len(j) + len(self.bin), len(j), 0x4E4F534A) + j + struct.pack("<II", len(self.bin), 0x004E4942) + self.bin)
 
 
+OUT, DROOP = 1.25, 65  # how far the tongue comes out, and how many degrees it hangs when it is all the way out
+OVER, GAPE = 0.035, 1.4  # its middle passes this far over the lower lip, and the mouth opens this much more for a flick
+LIP = 3.61, 1.61  # the front of the lower lip: forward, up
+
+
 def komodo():
+	points = skin_of("Tongue", "KomodoDragon_Olive", "mouth")
 	for clip in ("Idle", "Walk", "Graze", "Startle", "Struggle", "Exhausted", "Flee"):
 		k = Clip("KomodoDragon", clip)
 		c, s, rest = k.channel("Tongue", "translation")
-		k.put(c, s, rest + (k.get(s["output"]) - rest) * 0.95 / 0.6)
+		old, when = k.get(s["output"]), k.get(s["input"])[:, 0]
+		out = np.linalg.norm(old - rest, axis=1) / 0.6
+		place, where = rest + (old - rest) * OUT / 0.6, (c, s)
+		jaws = k.channel("Jaw", "rotation")
+		if clip in ("Idle", "Walk", "Graze", "Exhausted"):
+			c, s, rest = k.channel("Jaw", "rotation")
+			d = mul(rest * [-1, -1, -1, 1], k.get(s["output"]))
+			d *= np.sign(d[:, 3:])
+			half = np.arccos(d[:, 3:].clip(-1, 1))
+			d = np.concatenate([d[:, :3] / np.maximum(np.sin(half), 1e-9) * np.sin(half * GAPE), np.cos(half * GAPE)], 1)
+			k.put(c, s, mul(rest, d))
+			jaws = k.channel("Jaw", "rotation")
+		c, s, _ = k.channel("Tongue", "rotation")
+		wag, at = k.get(s["output"]), k.get(s["input"])[:, 0]
+		wag = np.stack([np.interp(when, at, wag[:, i]) for i in range(4)], 1)
+		wag = wag * 0.4 + np.array(k.js["nodes"][c["target"]["node"]]["rotation"]) * 0.6  # so long a tongue needs to swing less
+		h = np.radians(-DROOP * smooth(out, 0.3, 1)) / 2
+		q = mul(wag, np.stack([np.sin(h), 0 * h, 0 * h, np.cos(h)], 1))
+		q /= np.linalg.norm(q, axis=1, keepdims=True)
+		place[:, 2] += over_lip(k, jaws, place, q, when)
+		k.put(*where, place)
+		q = over_ground(k, "Tongue", q, when, points, 90.0)
+		k.put(c, s, q, when[:, None], "LINEAR")
 		k.save()
+
+
+def over_lip(k, jaws, place, q, when):
+	"""How much higher the tongue has to be in each frame to pass over the lower lip, seen from the side in the head's space."""
+	node = {n.get("name"): n for n in k.js["nodes"]}
+	_, s, _ = jaws
+	ts, jq = k.get(s["input"])[:, 0], k.get(s["output"])
+	jaw_at, jaw_rest = np.array(node["Jaw"]["translation"]), turn(node["Jaw"]["rotation"])
+	t_at, t_rest = np.array(node["Tongue"]["translation"]), turn(node["Tongue"]["rotation"])
+	# The middle line of the tongue and its hold on the jaw, as in mouths.py. The bone starts at 2.75 forward and 1.6 up.
+	f = np.linspace(2.6, 3.44, 85)
+	rise = np.interp(f, [2.53, 2.7, 3.0, 3.4, 3.7], [1.55, 1.553, 1.58, 1.605, 1.61]) - 0.012
+	hold = np.interp(f, [2.6, 2.95, 3.44], [0.9, 0.4, 0.0])[:, None]
+	bone = lambda y, z: np.stack([0 * y, y - 2.75, z - 1.6], -1)
+	line = t_at + bone(f, rise) @ t_rest.T
+	lip = t_at + t_rest @ bone(np.array(LIP[0]), np.array(LIP[1]))
+	need = []
+	for t, p, r in zip(when, place, q):
+		J = turn(np.array([np.interp(t, ts, jq[:, i]) for i in range(4)])) @ jaw_rest.T
+		go = lambda x: jaw_at + (x - jaw_at) @ J.T
+		low = go(lip)
+		now = hold * go(line) + (1 - hold) * (p + bone(f, rise) @ turn(r).T)
+		if now[-1, 1] < low[1]:
+			need.append(0.0)
+			continue
+		at = np.argmax(now[:, 1] >= low[1])
+		# As much as the gap allows: its middle stays under the upper lip, which does not move.
+		want = min(low[2] + OVER, max((low[2] + lip[2]) / 2, lip[2] - OVER))
+		over = smooth(now[-1, 1] - low[1], 0, 0.15)  # comes in as the tips leave the mouth
+		need.append(max(want - now[at, 2], 0) / (1 - hold[at, 0]) * over)
+	print(f"  raised by {max(need):.3f} at most")
+	return np.array(need)
+
+
+def smooth(out, a, b):
+	"""It stays level until its tip is over the lip."""
+	t = np.clip((out - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
 
 
 WIDER = dict(Idle=3.0, Graze=1.6, Startle=1.4, Struggle=1.5, Exhausted=1.6)
@@ -93,12 +159,12 @@ def turn(q):
 		[2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
-def skin_of(bone):
-	"""The pincer's corners in the space of its bone, from the finished model (pincers.py has run)."""
-	data = open(os.path.join(CLIPS, "..", "Arthropleura_RustBrown.glb"), "rb").read()
+def skin_of(bone, body, mark):
+	"""The bone's own corners in its space, from the finished model (pincers.py or mouths.py has run: mark)."""
+	data = open(os.path.join(CLIPS, "..", body + ".glb"), "rb").read()
 	n = struct.unpack_from("<I", data, 12)[0]
 	js, b = json.loads(data[20:20 + n]), data[28 + n:]
-	assert js["asset"]["extras"]["pincers"]
+	assert mark in {**js["asset"].get("extras", {}), **js["meshes"][0].get("extras", {})}, f"{body} is not finished"
 	def view(i):
 		a = js["accessors"][i]
 		v = js["bufferViews"][a["bufferView"]]
@@ -112,8 +178,8 @@ def skin_of(bone):
 	return P @ B[:3, :3].T + B[:3, 3]
 
 
-def over_ground(k, bone, q, times, points):
-	"""Tilt the pincer up about the head's crosswise axis in the frames where it would dip into the ground."""
+def over_ground(k, bone, q, times, points, limit=15.0):
+	"""Tilt the bone up about the head's crosswise axis in the frames where it would dip into the ground."""
 	nodes = k.js["nodes"]
 	parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
 	keys = {}
@@ -143,7 +209,7 @@ def over_ground(k, bone, q, times, points):
 			h = math.radians(deg) / 2
 			b = mul(np.append(across * math.sin(h), math.cos(h)), a)
 			return (T + (v + points @ turn(b).T) @ R.T)[:, 1].min(), b
-		lo, hi = 0.0, 15.0  # the most: for one frame of Startle the head itself is down
+		lo, hi = 0.0, limit  # for the pincers: for one frame of Startle the head itself is down
 		if low(0)[0] < GROUND:
 			for _ in range(20):
 				mid = (lo + hi) / 2
@@ -161,7 +227,7 @@ GROUND = 0.02
 
 def millipede():
 	axis = {}
-	points = {b: skin_of(b) for b in ("MandibleL", "MandibleR")}
+	points = {b: skin_of(b, "Arthropleura_RustBrown", "pincers") for b in ("MandibleL", "MandibleR")}
 	k = Clip("Arthropleura", "Startle")
 	for bone in ("MandibleL", "MandibleR"):
 		_, s, rest = k.channel(bone, "rotation")
