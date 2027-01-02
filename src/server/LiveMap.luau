@@ -19,7 +19,8 @@
 --   { rev, edits = { [key] = Edit } }
 -- An edit knows its thing by its folder, its name and where the published map has it, as in MapEdits. When
 -- an update puts the thing somewhere else, or takes it out, the edit does nothing; it stays in the store.
--- Updating the game doesn't touch any of this. `tidied`: the crates were thinned out there, see tidy().
+-- Updating the game doesn't touch any of this. `tidied`, `thinned`: the crates and the fenced
+-- spots were thinned out there, see tidy().
 --
 -- After a save the other servers hear of it (MessagingService) and read the store again. Roblox doesn't
 -- promise that every message arrives, so they also look by themselves every few minutes.
@@ -60,7 +61,7 @@ type Entry = {
 	saved: Edit?, -- how the store has it
 	by: number?, -- who changed it since
 }
-type Saved = { rev: number, edits: { [string]: Edit }, tidied: boolean? }
+type Saved = { rev: number, edits: { [string]: Edit }, tidied: boolean?, thinned: boolean? }
 
 local entries: { [string]: Entry } = {}
 local entryOf: { [Instance]: Entry } = {}
@@ -68,8 +69,12 @@ local revs: { [number]: number } = {} -- of each world, as far as this server kn
 local undos: { [number]: { { entry: Entry, before: Edit?, by: number? } } } = {}
 local saving = 0
 
--- Alex found these too many (January 2, 2027): open boxes of fruit and vegetables. Most of them go, once.
+-- Alex found these too many (January 2, 2027). Most of them go, once: open boxes of fruit and vegetables, and
+-- the fences with hay, a cart or a trough inside (two of the scenes in World/Village.luau).
 local TOO_MANY = { ["Village/Props"] = { Crate = true }, ["Market/Decor"] = { Crate_A = true, Crate_Stack = true, ProduceCrates = true, Basket_Produce = true } }
+local FENCES, INSIDE = "Village/Fences", "Village/Props"
+local IN_FENCE = { HayBale = true, Cart = true, Trough = true, MilkChurn = true }
+local CLOSE, LEAST, WHOLE = 14, 3, 23 -- studs from its middle: this many of those make it one, and this far out they are part of it
 local KEEP = 0.25 -- of those that nobody touched
 local TOGETHER = 12 -- studs from something an admin put down: that one belongs to it
 
@@ -272,11 +277,64 @@ local function take(world: number, saved: Saved): (number, number)
 	return done, waiting
 end
 
--- Takes most of TOO_MANY out of the map, one time for all servers, as changes like those an admin makes: "Bring
+type Group = { at: Vector3, near: number, things: { { thing: Instance, path: string } } } -- what goes or stays together
+
+local function crates(): { Group }
+	local groups = {}
+	for path, names in TOO_MANY do
+		local folder = folderAt(path)
+		for _, thing in if folder then folder:GetChildren() else {} do
+			if names[thing.Name] and thing:IsA("PVInstance") then
+				table.insert(groups, { at = (thing :: any):GetPivot().Position, near = TOGETHER, things = { { thing = thing :: Instance, path = path } } })
+			end
+		end
+	end
+	return groups
+end
+
+local function flat(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- The fences that have something inside, each with all of that. A fence along a path isn't one.
+local function fencedSpots(): { Group }
+	local groups = {}
+	local fences, props = folderAt(FENCES), folderAt(INSIDE)
+	if not fences or not props then
+		return groups
+	end
+	for _, fence in fences:GetChildren() do
+		local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+		for _, d in fence:GetDescendants() do
+			if d:IsA("BasePart") then
+				lo, hi = lo:Min(d.CFrame.Position), hi:Max(d.CFrame.Position)
+			end
+		end
+		if not fence:IsA("PVInstance") or lo.X > hi.X then
+			continue
+		end
+		local group: Group = { at = (lo + hi) / 2, near = WHOLE, things = { { thing = fence :: Instance, path = FENCES } } }
+		local close = 0
+		for _, thing in props:GetChildren() do
+			local off = if IN_FENCE[thing.Name] and thing:IsA("PVInstance") then flat((thing :: any):GetPivot().Position, group.at) else math.huge
+			if off < WHOLE then
+				table.insert(group.things, { thing = thing, path = INSIDE })
+				close += if off < CLOSE then 1 else 0
+			end
+		end
+		if close >= LEAST then
+			table.insert(groups, group)
+		end
+	end
+	return groups
+end
+
+-- Takes most of these out of the map, one time for all servers, as changes like those an admin makes: "Bring
 -- back deleted" works on them. What an admin moved stays, and so does what stands beside it.
-local function tidy(world: number)
+-- mark: what in the store says that it was done
+local function tidy(world: number, mark: string, find: () -> { Group })
 	local ok, saved = readStore(world)
-	if not ok or (saved and saved.tidied) then
+	if not ok or (saved and (saved :: any)[mark]) then
 		return
 	end
 	local put: { Vector3 } = {}
@@ -288,23 +346,21 @@ local function tidy(world: number)
 	local function room(at: Vector3, others: { Vector3 }): number
 		local least = math.huge
 		for _, other in others do
-			least = math.min(least, Vector3.new(at.X - other.X, 0, at.Z - other.Z).Magnitude)
+			least = math.min(least, flat(at, other))
 		end
 		return least
 	end
-	local stay: { Vector3 }, left: { { thing: Instance, path: string, at: Vector3 } } = {}, {}
-	for path, names in TOO_MANY do
-		local folder = folderAt(path)
-		for _, thing in if folder then folder:GetChildren() else {} do
-			if names[thing.Name] and thing:IsA("PVInstance") then
-				local at = (thing :: any):GetPivot().Position
-				local entry = entryOf[thing]
-				if (entry and (entry.edit or entry.saved)) or room(at, put) < TOGETHER then
-					table.insert(stay, at)
-				else
-					table.insert(left, { thing = thing, path = path, at = at })
-				end
-			end
+	local stay: { Vector3 }, left: { Group } = {}, {}
+	for _, group in find() do
+		local touched = room(group.at, put) < group.near
+		for _, one in group.things do
+			local entry = entryOf[one.thing]
+			touched = touched or (entry ~= nil and (entry.edit or entry.saved) ~= nil)
+		end
+		if touched then
+			table.insert(stay, group.at)
+		else
+			table.insert(left, group)
 		end
 	end
 	-- The ones that stay are spread out: each time the one that is furthest from those so far.
@@ -322,20 +378,22 @@ local function tidy(world: number)
 		return
 	end
 	local out: { [string]: Edit } = {}
-	for _, one in left do
-		local entry = entryOf[one.thing] or newEntry(one.thing, one.path)
-		local edit = blank(entry)
-		edit.g = true
-		out[entry.key] = edit
+	for _, group in left do
+		for _, one in group.things do
+			local entry = entryOf[one.thing] or newEntry(one.thing, one.path)
+			local edit = blank(entry)
+			edit.g = true
+			out[entry.key] = edit
+		end
 	end
 	local done, now = pcall(function()
 		return (store():UpdateAsync(keyFor(world), function(old: any)
-			local new: Saved = if type(old) == "table" and type(old.edits) == "table" then old else { rev = 0, edits = {} }
-			if new.tidied then
+			local new: any = if type(old) == "table" and type(old.edits) == "table" then old else { rev = 0, edits = {} }
+			if new[mark] then
 				return nil -- another server was first
 			end
 			new.rev += 1
-			new.tidied = true
+			new[mark] = true
 			for key, edit in out do
 				new.edits[key] = new.edits[key] or edit
 			end
@@ -343,11 +401,11 @@ local function tidy(world: number)
 		end))
 	end)
 	if not done then
-		warn("[LiveMap] the crates stay until the next server starts:", now)
+		warn("[LiveMap] the map is thinned out when the next server starts:", now)
 	elseif now then
 		take(world, now :: any)
 		tell(world, (now :: any).rev)
-		print(string.format("[LiveMap] took %d crates of the map away, %d stay", #left, #stay))
+		print(string.format("[LiveMap] %s: %d taken off the map, %d stay", mark, #left, #stay))
 	end
 end
 
@@ -560,7 +618,8 @@ function LiveMap.start()
 						print(string.format("[LiveMap] %d changes made in the game are back in world %d, %d are for things this map doesn't have", count, world, waiting))
 					end
 					if world == Worlds.HOME then
-						tidy(world)
+						tidy(world, "tidied", crates)
+						tidy(world, "thinned", fencedSpots)
 					end
 					break
 				elseif RunService:IsStudio() then

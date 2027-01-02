@@ -83,8 +83,9 @@ has it. Nothing can be added there, resized or recoloured: that is for Studio.
 - It knows a piece by its folder, its name and where the published map has it. When a later version has
   the piece somewhere else, by code or by hand in Studio, that version wins and the change waits.
 - The first farm server of the version after January 2, 2027 takes about three quarters of the crates and baskets of
-  produce away (`tidy` in `LiveMap.luau`), once, as deletions like an admin's: **Bring back deleted** works on them.
-  What an admin had moved by then stays, with what stands within 12 studs of it.
+  produce away, and of the fences with hay, a cart or a trough inside, each with all of that (`tidy` in `LiveMap.luau`).
+  Once, as deletions like an admin's: **Bring back deleted** works on them, a piece at a time.
+  What an admin had moved by then stays, with the crates within 12 studs of it and the whole fenced spot it is in.
 - `takeLiveEdits()`, in Edit mode, needs Game Settings > Security > Enable Studio Access to API Services.
 
 Checks: `lune run tests/live_map/check.luau` (the server), `lune run tests/live_map/screen.luau` (the controls)
