@@ -14,6 +14,7 @@ local function check(name: string, ok: boolean, detail: any?)
 end
 
 local Voices = luau.load(fs.readFile("src/shared/Config/AnimalVoices.luau"))()
+local Footfalls = luau.load(fs.readFile("src/shared/Config/Footfalls.luau"))()
 local ids = fs.readFile("src/shared/Chase/SoundIds.luau")
 
 -- The files and their places. Alex turned down every take there was of these, so they are silent.
@@ -39,6 +40,30 @@ for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goa
 	check(species .. " has its sounds", Voices[species] ~= nil)
 end
 
+-- Their feet: each step lies in a sound of running, and the feet land in order.
+for species, falls in Footfalls do
+	local fine = #falls.steps >= 3
+	for _, step in falls.steps do
+		local inside = false
+		for _, part in Voices[species].run do
+			inside = inside or (step[1] >= part[1] - 1e-3 and step[2] <= part[2] + 1e-3)
+		end
+		fine = fine and inside and step[2] - step[1] > 0.03 and step[2] - step[1] < 0.4 and step[3] >= 0.5 and step[3] <= 1.6
+	end
+	for _, clip in { "Run", "Flee" } do
+		local last = -1
+		for _, at in falls[clip] do
+			fine = fine and at > last and at < 1
+			last = at
+		end
+		fine = fine and #falls[clip] >= 1 and #falls[clip] <= 4
+	end
+	check(species .. " has steps, and its feet land in order", fine)
+end
+for species in Voices do
+	check(species .. " has feet", Footfalls[species] ~= nil)
+end
+
 -- The game around it, with a clock of our own.
 local now = 0
 local uploaded = true
@@ -49,7 +74,8 @@ local camera = { CFrame = { Position = roblox.Vector3.zero } }
 local loop: (() -> ())? = nil
 
 local late: number? = nil -- the id of a sound that is still downloading
-local function instance(class: string): any
+local instance: (class: string) -> any
+function instance(class: string): any
 	local it: any = setmetatable({ ClassName = class, gone = false }, { __index = function(t, k)
 		return if k == "IsLoaded" then late == nil or rawget(t, "SoundId") ~= "rbxassetid://" .. late else nil
 	end })
@@ -64,6 +90,15 @@ local function instance(class: string): any
 				p.ends = math.min(p.ends, now)
 			end
 		end
+	end
+	function it:Clone()
+		local new = instance(class)
+		for k, v in it do
+			if type(v) ~= "function" and k ~= "on" then
+				new[k] = v
+			end
+		end
+		return new
 	end
 	function it:Destroy()
 		it.gone = true
@@ -106,12 +141,13 @@ local modules = {
 		return if uploaded and Voices[k] then 1 else 0
 	end }),
 	AnimalVoices = Voices,
+	Footfalls = Footfalls,
 	AnimalAnimator = { each = function(fn)
 		for _, a in animals do
 			fn(a, a.Name, a.clip)
 		end
 	end, playing = function(a)
-		return a.clip, { Speed = a.rate or 1 }
+		return a.clip, { Speed = a.rate or 1, Length = 0.5, TimePosition = (a.time or 0) % 0.5 }
 	end },
 	SoundMix = { effect = function(s)
 		s.mixed = true
@@ -119,11 +155,14 @@ local modules = {
 }
 local Shared = { WaitForChild = function(_, name)
 	return name
-end, Chase = { SoundIds = "SoundIds" }, Config = { AnimalVoices = "AnimalVoices" } }
+end, Chase = { SoundIds = "SoundIds" }, Config = { AnimalVoices = "AnimalVoices", Footfalls = "Footfalls" } }
 local source = fs.readFile("src/client/AnimalSounds.luau")
+local frame: (() -> ())? = nil
 local AnimalSounds = luau.load(source, { environment = {
 	game = { GetService = function(_, name)
-		return if name == "SoundService" then SoundService elseif name == "TweenService" then TweenService else { WaitForChild = function()
+		return if name == "SoundService" then SoundService elseif name == "TweenService" then TweenService elseif name == "RunService" then { Heartbeat = { Connect = function(_, f)
+			frame = f
+		end } } else { WaitForChild = function()
 			return Shared
 		end }
 	end },
@@ -164,7 +203,13 @@ AnimalSounds.start()
 local function run(seconds: number, each: (() -> ())?)
 	table.clear(plays)
 	for _ = 1, math.floor(seconds / 0.2 + 0.5) do
-		now += 0.2
+		for _ = 1, 12 do
+			now += 1 / 60
+			for _, a in animals do
+				a.time = (a.time or 0) + (a.rate or 1) / 60
+			end
+			(frame :: any)()
+		end
 		if each then
 			each()
 		end
@@ -175,9 +220,14 @@ end
 local function kindOf(p: any): string
 	for kind, parts in Voices[p.name] do
 		for _, part in parts do
-			if math.abs(part[1] - p.region.Min) < 1e-3 then
+			if math.abs(part[1] - p.region.Min) < 1e-3 and math.abs(part[2] - p.region.Max) < 1e-3 then
 				return kind
 			end
+		end
+	end
+	for _, step in Footfalls[p.name].steps do
+		if math.abs(step[1] - p.region.Min) < 1e-3 then
+			return "step"
 		end
 	end
 	return "?"
@@ -194,7 +244,7 @@ local function mostAtOnce(): number
 	for _, p in plays do
 		local n = 0
 		for _, q in plays do
-			n += if q.t <= p.t and q.ends > p.t + 1e-6 then 1 else 0
+			n += if kindOf(q) ~= "step" and q.t <= p.t and q.ends > p.t + 1e-6 then 1 else 0
 		end
 		most = math.max(most, n)
 	end
@@ -313,59 +363,113 @@ check("and eats while its food does", count("eat") >= 8 and count("drink") <= 2,
 table.clear(animals)
 local frog = animal("Frog", 5, "Run")
 frog.size = 1
-local function feet(): any
-	local on, n = nil, 0
-	for _, it in made do
-		if it.on and it.Looped then
-			on = it
+-- How many animals' feet are heard, and how many steps there were.
+local function feet(): (number, number)
+	local who, n = {}, 0
+	for _, p in plays do
+		if kindOf(p) == "step" then
+			who[p.it.Parent] = true
 			n += 1
 		end
 	end
-	return on, n
+	local many = 0
+	for _ in who do
+		many += 1
+	end
+	return many, n
 end
+local lands = #Footfalls.Frog.Run -- each half second here
+run(0.4)
 run(20)
-local on, many = feet()
-check("One sound of its feet goes round while it runs", count("run") == 1 and many == 1, count("run"))
-run(100)
-check("also after a long while", count("run") == 0 and not on.gone and select(2, feet()) == 1)
-local normal = on.PlaybackSpeed
+local many, steps = feet()
+check("Each foot that lands is one step", many == 1 and math.abs(steps - 40 * lands) <= 1, steps .. " steps")
+local onTime, twice, late2 = true, 0, 0
+for i, p in plays do
+	if kindOf(p) == "step" then
+		local at = (frog.time - (now - p.t)) / 0.5 % 1
+		local off = 1
+		for _, land in Footfalls.Frog.Run do
+			off = math.min(off, (at - land) % 1)
+		end
+		onTime = onTime and off <= (1 / 60 + 1e-6) / 0.5
+		late2 = math.max(late2, off * 0.5)
+		for j = i - 1, 1, -1 do
+			if kindOf(plays[j]) == "step" then
+				twice += if plays[j].region.Min == p.region.Min then 1 else 0
+				break
+			end
+		end
+	end
+end
+check("at most one frame after it lands", onTime, late2)
+check("and never the same step twice in a row", twice == 0, twice)
 frog.rate = 1.7
-run(1)
-check("It goes faster when the animal does", count("run") == 0 and on.PlaybackSpeed > normal * 1.2, on.PlaybackSpeed / normal)
-frog.rate = 0.5
-run(1)
-check("and slower", count("run") == 0 and on.PlaybackSpeed < normal * 0.8, on.PlaybackSpeed / normal)
-frog.rate = 9
-run(1)
-check("but never like a toy", on.PlaybackSpeed <= 1.45 * 1.06, on.PlaybackSpeed)
+run(20)
+check("It steps faster when the animal does", math.abs(select(2, feet()) - 68 * lands) <= 2, select(2, feet()))
+local speed = 0
+for _, p in plays do
+	speed = if kindOf(p) == "step" then math.max(speed, p.speed) else speed
+end
+check("without sounding like a toy", speed < 1.15, speed)
+frog.rate = -1
+run(5)
+check("Backwards it is silent", select(2, feet()) == 0)
 frog.rate = 1
 frog.size = 8
-run(1)
-check("A big one is lower", on.PlaybackSpeed < 0.75, on.PlaybackSpeed)
+frog.clip = "Idle"
+run(0.4)
+frog.clip = "Run"
+run(2)
+local low = 9
+for _, p in plays do
+	low = if kindOf(p) == "step" then math.min(low, p.speed) else low
+end
+check("A big one is lower", low < 0.75, low)
 frog.size = 1
 frog.clip = "Idle"
 run(0.4)
+run(5)
 check("It stops when the animal does", select(2, feet()) == 0)
 frog.clip = "Run"
 run(1)
-check("and starts again", select(2, feet()) == 1)
+check("and starts again", feet() == 1)
 frog.Parent = nil
 table.clear(animals)
 run(0.4)
-check("One that is gone has no feet", select(2, feet()) == 0)
+run(2)
+check("One that is gone has no feet", feet() == 0)
 frog.Parent = true
 for i = 1, 12 do
 	animal(({ "Duck", "Rabbit", "Sheep" })[i % 3 + 1], 10 + i * 4, "Run")
 end
+run(0.4)
 run(5)
-check("Of a running herd three are heard", select(2, feet()) == 3, select(2, feet()))
+check("Of a running herd three are heard", feet() == 3, (feet()))
 table.insert(animals, frog) -- 5 studs away
-run(1)
+run(0.4)
+run(2)
 local near = false
-for _, it in made do
-	near = near or (it.on and it.Looped and it.Name == "Frog")
+for _, p in plays do
+	near = near or (p.name == "Frog" and kindOf(p) == "step")
 end
-check("and the nearest is one of them", near and select(2, feet()) == 3)
+check("and the nearest is one of them", near and feet() == 3, (feet()))
+
+-- One without feet, such as a snake.
+local frogFeet = Footfalls.Frog
+table.clear(animals)
+run(60) -- until it has left memory
+Footfalls.Frog = nil
+table.insert(animals, frog)
+run(10)
+local round: any = nil
+for _, p in plays do
+	round = if p.it.Looped then p else round
+end
+check("One without feet has a sound that goes round", count("run") == 1 and round ~= nil and round.it.on)
+frog.clip = "Idle"
+run(0.4)
+check("and stops too", round.it.on == false)
+Footfalls.Frog = frogFeet
 table.clear(animals)
 table.insert(animals, frog)
 
@@ -380,8 +484,9 @@ frog.clip = "Flee"
 AnimalSounds.cue("bolt")
 check("It cries out as it bolts", #plays == 1 and kindOf(plays[1]) == "chase" and plays[1].parent == SoundService)
 run(6)
-check("and as it runs, with its feet", count("chase") >= 2 and count("run") == 1 and select(2, feet()) == 1, count("chase") .. " and " .. count("run"))
+check("and as it runs, with its feet", count("chase") >= 2 and select(2, feet()) >= 10 and plays[#plays].parent == SoundService, count("chase") .. " and " .. select(2, feet()))
 frog.clip = "Struggle"
+run(0.4)
 run(8)
 local only = true
 for _, p in plays do
