@@ -444,7 +444,14 @@ check("at most one frame after it lands", onTime, late2)
 check("and never the same step twice in a row", twice == 0, twice)
 frog.rate = 1.7
 run(20)
-check("It steps faster when the animal does", math.abs(select(2, feet()) - 68 * lands) <= 2, select(2, feet()))
+local heardLands, before = 0, Footfalls.Frog.Run[lands] - 1 -- feet that land within 0.035 seconds are heard as one
+for _, land in Footfalls.Frog.Run do
+	if (land - before) * 0.5 / 1.7 >= 0.035 then
+		heardLands += 1
+		before = land
+	end
+end
+check("It steps faster when the animal does", math.abs(select(2, feet()) - 68 * heardLands) <= 2, select(2, feet()))
 local speed = 0
 for _, p in plays do
 	speed = if kindOf(p) == "step" then math.max(speed, p.speed) else speed
