@@ -63,11 +63,16 @@ has it. Nothing can be added there, resized or recoloured: that is for Studio.
 | Move | the mouse | **Move**, then look around | LT, then look around |
 | Turn | R, Shift+R, a quarter with Q and E | buttons | LB, RB |
 | Raise, lower | T, G | buttons | D-pad up, down |
+| Steps: fine, medium or big | C | **Steps** | X |
+| Exactly on the ground | B | **To the ground** | Y |
 | Delete | Delete | button | D-pad right |
 | Put back where it was at first | button | button | D-pad left |
 | Let go | X, right-click | **Cancel** | B |
 | With nothing in hand: undo, bring back what was deleted, save, leave | Z, buttons | buttons | D-pad left, D-pad right, LT, B |
 
+- A piece follows the ground at the height it had over it, with no corner of its foot in the ground, and
+  stops at walls. A short press turns it 1, 5 or 15 degrees and raises it 0.05, 0.25 or 1 stud; held
+  down it goes on, slower with finer steps. **Move** off (Hold still) keeps its place meanwhile.
 - Everyone in that server sees a change at once. **Save** keeps it for good, and every other running server
   of that world has it within seconds (after five minutes at most). Leaving the game or turning the perks
   off saves too; **Done** asks whether to save or throw it away.
