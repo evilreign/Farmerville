@@ -529,11 +529,14 @@ def add_mouth(path, out, S, square=None):
 				o[:, 1] = np.where(abs(c[:, 1] - ends[0]) < 1e-6, -1, np.where(abs(c[:, 1] - ends[1]) < 1e-6, 1, 0))
 				return o
 			# Its root lies on the floor and goes with the jaw, its tips are free, so they still shoot out.
+			for v in V:  # an outside point has free sight in some direction
+				for d in ((1, 0.03, 0.02), (-1, 0.03, 0.02), (0.02, 1, 0.03), (0.02, 0.03, 1), (0.02, 0.03, -1)):
+					assert tree.ray_cast(Vector(v), Vector(d))[0] is not None, f"the tongue shows with the mouth shut at {v}"
 			flick.append((new.n, len(V)))
-			new.add(V, T, tongue_uv, 0.95 - 0.42 * step(2.7, 3.45, V[:, 1]), out)
-		strip([(0, 2.62, 0.08), (0, 2.8, 0.1), (0, 3.0, 0.095), (0, 3.15, 0.08), (0, 3.22, 0.05)], (0.02, 0.032, 0.03, 0.026, 0.016))
+			new.add(V, T, tongue_uv, 0.9 - 0.82 * step(2.65, 3.1, V[:, 1]), out)
+		strip([(0, 2.6, 0.09), (0, 2.75, 0.115), (0, 2.9, 0.11), (0, 3.0, 0.1), (0, 3.06, 0.07)], (0.025, 0.042, 0.042, 0.038, 0.025))
 		for x in (-1, 1):
-			strip([(x * 0.035, 3.08, 0.04), (x * 0.05, 3.2, 0.036), (x * 0.08, 3.3, 0.028), (x * 0.115, 3.39, 0.018), (x * 0.14, 3.46, 0.005)], (0.018, 0.02, 0.016, 0.012, 0.005))
+			strip([(x * 0.045, 2.92, 0.05), (x * 0.055, 3.04, 0.05), (x * 0.08, 3.17, 0.042), (x * 0.115, 3.31, 0.03), (x * 0.155, 3.44, 0.006)], (0.03, 0.034, 0.029, 0.021, 0.006))
 
 	# Teeth stand on the gums, just inside the lips, and end short of the other side of the hollow.
 	walk = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lipP, axis=0), axis=1))])
