@@ -394,6 +394,30 @@ ANIMALS = {
         "eat": [T("eleven/tiger_eat_kfZ7PH", 0.31, 2.37, low=100, clean=8, tail=0.15, air=2), T("eleven/tiger_eat_qF0iqn", 0.15, 2.16, low=100, clean=8, tail=0.15, air=2)],
         "drink": [raw(T("eleven/tiger_drink_fomeXG", 0.09, 2.54, low=100, clean=8, tail=0.15, air=2)), T("eleven/tiger_drink_aWg5Dq", 0.21, 2.57, low=100, clean=8, tail=0.15, air=2)],
     },
+    "Anaconda": {  # eating, drinking are still to be picked
+        "idle": [store(9119302978, 2.85, 5.95, 0.92), store(9119303369, 5.05, 6.9, 1.25), store(9119303232, 2.4, 4.75, 4.99), store(9119303378, 2.6, 5.0, 1.06), store(9119303167, 2.8, 5.2, 1.07), store(9119303478, 4.1, 6.3, 1.1), store(9119303156, 3.8, 5.9, 1.39)],
+        "run": [],
+        "chase": [store(9119300074, 0.42, 1.5, 1.4), store(9119300283, 0.15, 1.35, 2.25), store(9119302862, 2.87, 4.5, 0.84)],
+        "struggle": [store(9119300024, 0, 1.2, 1.5), store(9119299892, 0, 1.1, 1.47), store(9119300025, 0.18, 0.8, 0.73)],
+        "eat": [],
+        "drink": [],
+    },
+    "Lion": {  # eating, drinking and running are still to be picked
+        "idle": [store(9113971433, 0.04, 1.3, 1.66), store(9113971531, 0, 1.5, 1.94), store(9113971975, 0.05, 2.04, 2.82), store(9113972148, 0.03, 1.5, 1.95), store(9116309699, 0.02, 2.25, 0.81), store(9116309937, 0.1, 3.2, 0.57), store(9116310137, 0.9, 2.57, 0.98), store(9116310339, 0.15, 1.65, 0.48), store(9116296343, 0.38, 1.52, 3.29)],
+        "run": [],
+        "chase": [store(9116287624, 0.05, 2.05, 4.03), store(9116287926, 0.08, 2.1, 3.84), store(9116288334, 0.08, 2.1, 3.71), store(9116288098, 0.07, 1.1, 4.67), store(9116291139, 0.8, 1.52, 1.26), store(9116292118, 0, 1.48, 2.79)],
+        "struggle": [store(9116303194, 0.1, 2.0, 1.16), store(9116303533, 0.33, 2.25, 0.99), store(9116303929, 0.73, 2.68, 0.69), store(9116293484, 0.13, 3.58, 1.34), store(9116293638, 0.28, 3.52, 1.02), store(9116293858, 0.38, 3.65, 1.18)],
+        "eat": [],
+        "drink": [],
+    },
+    "Elephant": {  # eating, drinking and running are still to be picked
+        "idle": [store(9114298269, 0.03, 1.4, 3.88), store(9114298423, 1.78, 2.38, 1.28), store(9114299403, 0.03, 1.68, 0.67), store(9114299417, 0.92, 1.67, 0.79), store(9113173992, 0.1, 1.36, 0.48), store(9113174525, 0.52, 1.85, 2.47), store(9113174757, 0.33, 1.58, 0.43)],
+        "run": [],
+        "chase": [store(9114300941, 0.73, 1.32, 1.35), store(9114300941, 0.08, 0.38, 1.22), store(9114300941, 1.47, 1.82, 3.69)],
+        "struggle": [store(9113172303, 0.84, 2.05, 1.36), store(9113172407, 0.14, 2.0, 0.57), store(9113172410, 0.68, 1.92, 1.84), store(9113172728, 0.38, 2.05, 0.73)],
+        "eat": [],
+        "drink": [],
+    },
 }
 
 
@@ -433,6 +457,9 @@ def main():
                 at += len(x) + len(gap)
             lines.append("\t\t%s = { %s }," % (kind, ", ".join(places)))
         lines.append("\t},")
+        if len(whole) == 1:
+            print("%-8s only from the store: no file" % species)
+            continue
         wav = write_wav("animal_%s.wav" % species.lower(), np.concatenate(whole))
         if to_ogg(wav):
             os.remove(wav)

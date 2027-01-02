@@ -5,8 +5,8 @@
 --   AnimalSounds.chase(model)            your chase of this one begins; nil: it is over
 --   AnimalSounds.cue("bolt")             something happens in it: bolt, pull, slip, caught, away
 -- One file per species holds all its sounds (Config/AnimalVoices.luau has the places in it), so
--- a species is one upload and one download. A species without a file is silent. A few of its
--- sounds can be in Roblox's own store instead, each a small file of its own.
+-- a species is one upload and one download. Some or all of its sounds can be in Roblox's own store
+-- instead, each a small file of its own. A species with neither is silent.
 -- Running is one footstep for each foot that lands: it follows the running clip, and knows from
 -- Config/Footfalls.luau when in it the feet land. Which step it is differs each time, so it never
 -- sounds like a loop. One without feet (a snake) has one sound that goes round and round.
@@ -72,6 +72,12 @@ end
 
 local function idOf(file: string): number
 	return (SoundIds :: any)[file] or 0
+end
+
+-- Whether it has anything to play. Without a file it can still have calls from Roblox's store.
+local function hasSounds(file: string): boolean
+	local kinds = (Voices :: any)[file]
+	return kinds ~= nil and (idOf(file) ~= 0 or (kinds.idle[1] ~= nil and kinds.idle[1][3] ~= nil))
 end
 
 local function forget(file: string)
@@ -168,7 +174,7 @@ end
 -- Returns how long it lasts and its voice, or nil when it didn't play.
 local function play(model: Model, file: string, kind: string, now: number): (number?, Voice?)
 	local takes = (Voices :: any)[file] and (Voices :: any)[file][kind]
-	if not takes or #takes == 0 or idOf(file) == 0 then
+	if not takes or #takes == 0 then
 		return nil
 	end
 	local most = if kind == "run" or kind == "eat" or kind == "drink" then MOST_BUSY else MOST
@@ -178,6 +184,9 @@ local function play(model: Model, file: string, kind: string, now: number): (num
 	local part, v = nil :: { number }?, nil :: Voice?
 	for i = 0, #takes - 1 do
 		local take = takes[(first + i - 1) % #takes + 1]
+		if not take[3] and idOf(file) == 0 then
+			continue -- it is in the file, and that isn't uploaded
+		end
 		local free = voiceOf(file, now, most, take[3])
 		if not free then
 			return nil
@@ -404,7 +413,7 @@ local function look(now: number)
 	local due: { { model: Model, file: string, kind: string, far: number } } = {}
 	local runners: { { model: Model, file: string, far: number } } = {}
 	AnimalAnimator.each(function(model: Model, species: string, clip: string)
-		if not Voices[species] or idOf(species) == 0 then
+		if not hasSounds(species) then
 			return
 		end
 		local far = (model:GetPivot().Position - ear).Magnitude
@@ -482,9 +491,11 @@ function AnimalSounds.chase(model: Model?)
 	end
 	if model then
 		local file = Animals.speciesOf(model.Name)
-		if Voices[file] and idOf(file) ~= 0 then
+		if hasSounds(file) then
 			-- They download during the standoff.
-			voiceOf(file, now, MOST)
+			if idOf(file) ~= 0 then
+				voiceOf(file, now, MOST)
+			end
 			for _, takes in (Voices :: any)[file] do
 				for _, take in takes do
 					if take[3] then
