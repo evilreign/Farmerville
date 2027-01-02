@@ -6,11 +6,14 @@
 --
 -- First pick a piece, then it can be moved, turned, raised, deleted or put back where the published map
 -- has it. Everyone in this server sees each change once it is put down; Save makes it stay, everywhere.
+-- It rests on the ground as it did at home, with all of its foot, and stops at walls. Fine steps are for
+-- getting its height and its turn just right.
 -- Computer: click a piece, it follows the mouse, click again. R / Shift+R / Q / E turn, T / G raise and
---   lower, Delete, X or a right-click lets go, Z undoes.
+--   lower, C changes the steps, B sets it on the ground, Delete, X or a right-click lets go, Z undoes.
 -- Touch screen: tap a piece; after Move it stands where the middle of the screen points.
 -- Gamepad: the middle of the screen points. RT picks and puts down, LT moves or holds still, LB and RB
---   turn, the D-pad raises, lowers, deletes (right) and puts back (left), B lets go and then leaves.
+--   turn, the D-pad raises, lowers, deletes (right) and puts back (left), X changes the steps, Y sets it
+--   on the ground, B lets go and then leaves.
 -- Check: lune run tests/live_map/screen.luau
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -45,8 +48,15 @@ local Colors = Theme.Colors
 local PAD_ACTION = "FV_MapPad"
 local REACH = 1000 -- studs from the camera
 local HOLD = 0.2 -- seconds; a longer press goes on smoothly
-local STEP = { turn = 15, lift = 0.5 } -- of a short press: degrees and studs
-local SPEED = { turn = 90, lift = 6 } -- of a longer one, a second
+-- turn, lift: of a short press, in degrees and studs. turning, lifting: of a longer one, in a second
+local STEPS = {
+	{ name = "Fine", turn = 1, lift = 0.05, turning = 10, lifting = 0.5 },
+	{ name = "Medium", turn = 5, lift = 0.25, turning = 40, lifting = 2.5 },
+	{ name = "Big", turn = 15, lift = 1, turning = 90, lifting = 8 },
+}
+local stepsNow = 2
+local CORNER = 0.8 -- how far out the ground is felt, of the way to the edge of the foot
+local SLOPE = 6 -- studs; a corner's ground that is higher than that is something else
 local FLOOR = 0.35 -- steeper than this is a wall
 local STILL = 12 -- pixels the mouse moves before a piece that was just picked comes along
 local DIM = 0.75 -- how see-through a piece is while its copy is being moved
@@ -79,7 +89,8 @@ local function passers(): { Instance }
 	return list
 end
 
--- The first thing on the way that can be seen. solid: only what you can stand on or bump into.
+-- The first thing on the way that can be seen. solid: only what you can stand on or bump into, and floors
+-- that can't be seen count too (the look over them may let everything through).
 local function cast(from: Vector3, way: Vector3, solid: boolean, except: Instance?): RaycastResult?
 	local skip = passers()
 	if except then
@@ -92,7 +103,7 @@ local function cast(from: Vector3, way: Vector3, solid: boolean, except: Instanc
 	for _ = 1, 12 do
 		params.FilterDescendantsInstances = skip
 		local hit = workspace:Raycast(from, way, params)
-		if not hit or hit.Instance:IsA("Terrain") or hit.Instance.Transparency < 1 then
+		if not hit or hit.Instance:IsA("Terrain") or hit.Instance.Transparency < 1 or (solid and hit.Normal.Y > 0.9) then
 			return hit
 		end
 		table.insert(skip, hit.Instance)
@@ -113,13 +124,101 @@ local function pieceAt(ray: Ray?): (Instance?, string)
 	return MapThings.of(if hit then hit.Instance else nil)
 end
 
--- Where something stands that is put down there.
-local function spotAt(ray: Ray, except: Instance?): Vector3?
-	local hit = cast(ray.Origin, ray.Direction.Unit * REACH, true, except)
-	if hit and hit.Normal.Y < FLOOR then
-		hit = cast(hit.Position + hit.Normal * 0.3, Vector3.new(0, -REACH, 0), true, except)
+type Foot = { x: number, z: number, wide: number, deep: number, bottom: number, tall: number }
+
+-- What a piece stands on, from its pivot, as it is turned now: the middle and half the size of its lowest
+-- solid parts. A tree stands on its trunk, a flower on a point.
+local function footOf(thing: Instance, home: CFrame): Foot
+	local solid: { any }, all: { any } = {}, {}
+	local parts = thing:GetDescendants()
+	table.insert(parts, thing)
+	for _, d in parts do
+		if d:IsA("BasePart") and (d.Transparency < 1 or d.CanCollide) then
+			local cf, half = d.CFrame, d.Size / 2
+			local right, up, look = cf.RightVector * half.X, cf.UpVector * half.Y, cf.LookVector * half.Z
+			local reach = Vector3.new(math.abs(right.X) + math.abs(up.X) + math.abs(look.X), math.abs(right.Y) + math.abs(up.Y) + math.abs(look.Y), math.abs(right.Z) + math.abs(up.Z) + math.abs(look.Z))
+			local one = { lo = cf.Position - home.Position - reach, hi = cf.Position - home.Position + reach }
+			table.insert(all, one)
+			if d.CanCollide then
+				table.insert(solid, one)
+			end
+		end
 	end
-	return if hit then hit.Position else nil
+	local function low(list: { any }): (number, number)
+		local bottom, top = math.huge, -math.huge
+		for _, one in list do
+			bottom, top = math.min(bottom, one.lo.Y), math.max(top, one.hi.Y)
+		end
+		return bottom, top
+	end
+	if #all == 0 then
+		return { x = 0, z = 0, wide = 0, deep = 0, bottom = 0, tall = 0 }
+	elseif #solid == 0 then
+		local bottom, top = low(all)
+		return { x = 0, z = 0, wide = 0, deep = 0, bottom = bottom, tall = top - bottom }
+	end
+	local bottom, top = low(solid)
+	local lo, hi = Vector3.new(math.huge, 0, math.huge), Vector3.new(-math.huge, 0, -math.huge)
+	for _, one in solid do
+		if one.lo.Y <= bottom + math.max(1, (top - bottom) * 0.2) then
+			lo, hi = lo:Min(one.lo), hi:Max(one.hi)
+		end
+	end
+	return { x = (lo.X + hi.X) / 2, z = (lo.Z + hi.Z) / 2, wide = (hi.X - lo.X) / 2, deep = (hi.Z - lo.Z) / 2, bottom = bottom, tall = top - bottom }
+end
+
+-- The ground under a piece with its pivot over `at`: the highest under its foot, so that no corner of it
+-- is in the ground. Looks down from `at`. Nil: there is none.
+local function groundUnder(at: Vector3, yaw: number, foot: Foot, thing: Instance): number?
+	local hit = cast(at, Vector3.new(0, -REACH, 0), true, thing)
+	if not hit then
+		return nil
+	end
+	local highest = hit.Position.Y
+	if foot.wide + foot.deep < 0.5 then
+		return highest
+	end
+	-- Only the same floor: a fence or a bench beside it is nothing to stand on.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { hit.Instance }
+	params.IgnoreWater = true
+	local turn = CFrame.new(at.X, highest + SLOPE, at.Z) * CFrame.Angles(0, math.rad(yaw), 0)
+	for _, corner in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+		local from = turn * Vector3.new(foot.x + corner[1] * foot.wide * CORNER, 0, foot.z + corner[2] * foot.deep * CORNER)
+		local under = workspace:Raycast(from, Vector3.new(0, -SLOPE * 2, 0), params)
+		if under then
+			highest = math.max(highest, under.Position.Y)
+		end
+	end
+	return highest
+end
+
+-- Where a piece stands that is put down there: on the ground, and not in a wall.
+local function spotAt(ray: Ray, held: any): Vector3?
+	local hit = cast(ray.Origin, ray.Direction.Unit * REACH, true, held.thing)
+	if hit and hit.Normal.Y < FLOOR then
+		hit = cast(hit.Position + hit.Normal * 0.3, Vector3.new(0, -REACH, 0), true, held.thing)
+	end
+	if not hit then
+		return nil
+	end
+	local foot: Foot, spot = held.foot, hit.Position
+	local turn = CFrame.Angles(0, math.rad(held.yaw), 0)
+	local middle = spot + turn * Vector3.new(foot.x, 0, foot.z) + Vector3.new(0, math.clamp(foot.tall / 2, 0.5, 3), 0)
+	local away = Vector3.zero
+	for _, side in { Vector3.new(foot.wide, 0, 0), Vector3.new(-foot.wide, 0, 0), Vector3.new(0, 0, foot.deep), Vector3.new(0, 0, -foot.deep) } do
+		if side.Magnitude > 0.1 then
+			local way = turn * side
+			local wall = cast(middle, way, true, held.thing)
+			if wall and math.abs(wall.Normal.Y) < FLOOR then
+				away -= way - (wall.Position - middle)
+			end
+		end
+	end
+	spot += away
+	local ground = groundUnder(spot + Vector3.new(0, 1, 0), held.yaw, foot, held.thing)
+	return if ground then Vector3.new(spot.X, ground, spot.Z) else spot
 end
 
 -- Flowers and grass let every ray through, so that they are in nobody's way. Here they can be picked.
@@ -209,7 +308,9 @@ local function pick(s: any, thing: Instance?, path: string)
 		model.PrimaryPart = copy
 	end
 	local home = (thing :: any):GetPivot() :: CFrame
-	local under = cast(home.Position + Vector3.new(0, 2, 0), Vector3.new(0, -REACH, 0), true, thing)
+	local foot = footOf(thing, home)
+	local bottom = home.Position.Y + foot.bottom
+	local ground = groundUnder(Vector3.new(home.Position.X, bottom + math.max(2, foot.tall / 2), home.Position.Z), 0, foot, thing) or bottom
 	letGo(s)
 	local ghost, highlight = Placement.makeGhost(model)
 	highlight.FillTransparency = 0.85
@@ -220,8 +321,9 @@ local function pick(s: any, thing: Instance?, path: string)
 		name = pretty(thing.Name),
 		ghost = ghost,
 		home = home,
-		spot = home.Position - Vector3.new(0, if under then home.Position.Y - under.Position.Y else 0, 0),
-		rise = if under then home.Position.Y - under.Position.Y else 0, -- of its pivot over the ground, as now
+		foot = foot,
+		spot = Vector3.new(home.Position.X, ground, home.Position.Z),
+		rise = home.Position.Y - ground, -- of its pivot over the ground, as now
 		yaw = 0,
 		lift = 0,
 		follow = not (s.touch or s.pad),
@@ -292,6 +394,19 @@ local function follow(s: any)
 	end
 end
 
+-- Its lowest part exactly on the ground, also when it was in it or over it before.
+local function toGround(s: any)
+	local held = s.held
+	if held then
+		held.lift = -held.foot.bottom - held.rise
+	end
+end
+
+local function nextSteps(s: any)
+	stepsNow = stepsNow % #STEPS + 1
+	arrange(s)
+end
+
 local function push(s: any, key: any, what: string, way: number)
 	if s.held then
 		s.push = { key = key, what = what, way = way, since = os.clock(), last = nil }
@@ -303,7 +418,7 @@ local function release(s: any, key: any)
 	if p and p.key == key then
 		s.push = nil
 		if not p.last and s.held then
-			s.held[if p.what == "turn" then "yaw" else "lift"] += p.way * STEP[p.what]
+			s.held[if p.what == "turn" then "yaw" else "lift"] += p.way * (STEPS[stepsNow] :: any)[p.what]
 		end
 	end
 end
@@ -425,13 +540,19 @@ local function buildBoard(s: any)
 			end
 		end)
 	end
-	button(holding, 7, "Delete", "danger", function()
+	_, s.steps = button(holding, 7, "Steps", "wood", function()
+		nextSteps(s)
+	end)
+	button(holding, 8, "To the ground", "wood", function()
+		toGround(s)
+	end)
+	button(holding, 9, "Delete", "danger", function()
 		onHeld(s, "Delete", "%s is deleted. Undo brings it back.")
 	end)
-	button(holding, 8, "Put back", "wood", function()
+	button(holding, 10, "Put back", "wood", function()
 		onHeld(s, "Reset", "%s is where it was at first.")
 	end)
-	button(holding, 9, "Cancel", "wood", function()
+	button(holding, 11, "Cancel", "wood", function()
 		letGo(s)
 	end)
 	s.free, s.holding = free, holding
@@ -449,15 +570,15 @@ local function buildBoard(s: any)
 		local layout = BuildLayout.place(size.X, size.Y, C.currentScale, s.touch)
 		local wide = math.min(layout.width, 930)
 		local tall = if s.touch then 68 else 42
-		local count = if s.held then 9 else 4
+		local count = if s.held then 11 else 4
 		local inside = wide - C.PANEL_EDGE * 2
-		local columns = if s.held and (s.touch or inside < 800) then 5 else count
+		local columns = if s.held then 6 else count
 		local rows = math.ceil(count / columns)
 		local cell = UDim2.fromOffset(math.floor((inside - GAP * (columns - 1)) / columns), tall)
 		freeGrid.CellSize, holdingGrid.CellSize = cell, cell
 		s.status.TextSize = if s.touch then 24 else 18
 		for _, one in buttons do -- everything is drawn smaller on a phone
-			one.TextSize = if s.touch then 24 else 16
+			one.TextSize = if s.touch then 21 else 16
 			local shown = one:FindFirstChild("Text") -- Art.buttonFace
 			if shown then
 				(shown :: TextLabel).TextSize = one.TextSize
@@ -471,9 +592,9 @@ local function buildBoard(s: any)
 end
 
 local WORDS = {
-	mouse = { free = "Click a piece of the map", held = "click to put it down, R turns, T and G raise and lower, X lets go" },
+	mouse = { free = "Click a piece of the map", held = "click to put it down, R turns, T and G raise and lower, C: finer steps, X lets go" },
 	touch = { free = "Tap a piece of the map", held = "press Move, then look around to carry it" },
-	pad = { free = "RT picks, LT saves, B leaves, D-pad: left undoes, right brings back", held = "RT puts down, LT moves, LB and RB turn, D-pad: up, down, right deletes, B lets go" },
+	pad = { free = "RT picks, LT saves, B leaves, D-pad: left undoes, right brings back", held = "RT puts down, LT moves, LB RB turn, D-pad: height, delete, X steps, Y ground, B lets go" },
 }
 
 arrange = function(s: any)
@@ -486,6 +607,7 @@ arrange = function(s: any)
 	s.save.setStyle(if unsaved > 0 then "gold" else "wood")
 	if held then
 		s.follow.setText(if held.follow then "Hold still" else "Move")
+		s.steps.setText("Steps: " .. STEPS[stepsNow].name)
 		s.follow.setStyle(if held.follow then "gold" else "wood")
 	end
 	s.place()
@@ -538,7 +660,7 @@ local function update(s: any)
 	end
 	local p, clock = s.push, os.clock()
 	if p and (p.last or clock - p.since >= HOLD) then
-		held[if p.what == "turn" then "yaw" else "lift"] += p.way * SPEED[p.what] * math.min(clock - (p.last or clock), 0.1)
+		held[if p.what == "turn" then "yaw" else "lift"] += p.way * (STEPS[stepsNow] :: any)[p.what .. "ing"] * math.min(clock - (p.last or clock), 0.1)
 		p.last = clock
 	end
 	if held.from and not pad and not touch and (UserInputService:GetMouseLocation() - held.from).Magnitude > STILL then
@@ -547,7 +669,7 @@ local function update(s: any)
 	-- On its way to a button of the board the mouse doesn't take the piece along.
 	if held.follow and not held.from and not (not pad and not touch and s.onBoard()) then
 		local ray = pointerRay(s)
-		held.spot = (ray and spotAt(ray, held.thing)) or held.spot
+		held.spot = (ray and spotAt(ray, held)) or held.spot
 	end
 	held.ghost:PivotTo(placeOf(held))
 end
@@ -588,6 +710,10 @@ local function onKey(s: any, key: Enum.KeyCode)
 		push(s, key, hold[1], if back then -hold[2] else hold[2])
 	elseif key == Enum.KeyCode.Q or key == Enum.KeyCode.E then
 		s.held.yaw += if key == Enum.KeyCode.Q then -90 else 90
+	elseif key == Enum.KeyCode.C then
+		nextSteps(s)
+	elseif key == Enum.KeyCode.B then
+		toGround(s)
 	elseif key == Enum.KeyCode.Delete or key == Enum.KeyCode.Backspace then
 		onHeld(s, "Delete", "%s is deleted. Undo brings it back.")
 	elseif key == Enum.KeyCode.X then
@@ -610,6 +736,10 @@ local function onPad(s: any, key: Enum.KeyCode)
 			push(s, key, hold[1], hold[2])
 		elseif key == Enum.KeyCode.ButtonL2 then
 			follow(s)
+		elseif key == Enum.KeyCode.ButtonX then
+			nextSteps(s)
+		elseif key == Enum.KeyCode.ButtonY then
+			toGround(s)
 		elseif key == Enum.KeyCode.DPadRight then
 			onHeld(s, "Delete", "%s is deleted. Undo brings it back.")
 		elseif key == Enum.KeyCode.DPadLeft then
@@ -723,7 +853,7 @@ function MapMode.start()
 		s.pad = true
 		task.spawn(onPad, s, input.KeyCode)
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
 	maid:give(function()
 		ContextActionService:UnbindAction(PAD_ACTION)
 	end)

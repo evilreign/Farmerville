@@ -225,25 +225,75 @@ frames(2)
 check("but not to the buttons", near(F.pivotOf(ghost()), -20, 0, 10), F.pivotOf(ghost()))
 board = nil
 mouse(-20, 0, 10)
+key("C") -- big steps
 key("R")
 key("T")
 click()
 local _, yaw = last().at:ToOrientation()
-check("a click puts it down, turned and raised", last().name == "Move" and last().thing == cart and near(last().at, -20, 0.5, 10) and math.abs(math.deg(yaw) - 15) < 0.1, last().at)
+check("a click puts it down, turned and raised", last().name == "Move" and last().thing == cart and near(last().at, -20, 1, 10) and math.abs(math.deg(yaw) - 15) < 0.1, last().at)
 check("and the hand is empty, with one change to save", not holding() and ghost() == nil and find("Save") ~= nil and #F.sent == 1)
-mouse(-20, 2.5, 8.2)
+mouse(-20, 3, 8.2)
 click()
 check("picked again", holding())
 shift = true
 key("R")
 shift = false
 key("E")
-key("G", 1)
+key("G", 0.75)
 mouse(-20, 0, 2)
 click()
 _, yaw = last().at:ToOrientation()
 check("turned back, a quarter on, and held down it sinks smoothly", math.abs(math.deg(yaw) - 90) < 0.1 and last().at.Y < -3 and last().at.Y > -6, last().at)
 cart:PivotTo(CFrame.new(-8, 0, 6))
+
+-- Fine steps, the ground and walls
+local function at(): any
+	return F.pivotOf(ghost())
+end
+local function wall(name: string, size, x, y, z)
+	local part = Instance.new("Part")
+	part.Name, part.Size, part.CFrame, part.Parent = name, size, CFrame.new(x, y, z), F.workspace
+	return part
+end
+mouse(-8, 2, 4.1)
+click()
+key("C")
+check("C goes round to fine steps", string.find(find("Steps").Text, "Fine") ~= nil, find("Steps").Text)
+key("R")
+key("T")
+_, yaw = at():ToOrientation()
+check("one degree and a hair up", math.abs(math.deg(yaw) - 1) < 0.01 and math.abs(at().Y - 0.05) < 0.001, at())
+key("T", 1)
+check("held down it still creeps", at().Y > 0.3 and at().Y < 0.6, at().Y)
+key("B")
+check("B sets it on the ground", math.abs(at().Y) < 0.001, at().Y)
+key("X")
+cart:PivotTo(CFrame.new(-8, -1.5, 6))
+mouse(-8, 2, 4.1)
+click()
+key("B")
+check("also one that was sunk in", math.abs(at().Y) < 0.001, at().Y)
+key("X")
+cart:PivotTo(CFrame.new(-8, 0, 6))
+mouse(-8, 2, 4.1)
+click()
+local side = wall("Side", Vector3.new(1, 12, 30), -20.5, 6, 6) -- its face is at -20
+mouse(-18.8, 0, 8)
+check("it stops at a wall", math.abs(at().X + 18) < 0.05 and math.abs(at().Y) < 0.01, at())
+side.Parent = nil
+local hill = wall("Hill", Vector3.new(40, 2, 40), -20, 1, 10)
+hill.CFrame = CFrame.new(-20, 1, 10) * CFrame.Angles(0, 0, math.rad(10))
+mouse(-20, 2, 10)
+local under = at().Position
+local high = 1 + (under.X + 1.6 + 20) * math.tan(math.rad(10)) + 1 / math.cos(math.rad(10))
+check("on a slope no corner is in the ground", math.abs(under.Y - high) < 0.1, string.format("%.2f %.2f", under.Y, high))
+hill.Transparency = 1
+frames(1)
+check("nor does it fall through a floor that can't be seen", math.abs(at().Y - high) < 0.6, at().Y)
+hill.Parent = nil
+key("C")
+key("C") -- big again
+key("X")
 
 local count = #F.sent
 mouse(-8, 2, 4.1)
@@ -336,11 +386,18 @@ check("it waits for LT", near(F.pivotOf(ghost()), -8, 0, 6))
 pad("ButtonL2")
 frames(2)
 check("then goes along", near(F.pivotOf(ghost()), -14, 0, 12))
+pad("ButtonX")
+check("X changes the steps", string.find(find("Steps").Text, "Fine") ~= nil)
+pad("DPadUp", 0.5)
+pad("ButtonY")
+check("Y sets it on the ground", math.abs(at().Y) < 0.001)
+pad("ButtonX")
+pad("ButtonX")
 pad("ButtonR1")
 pad("DPadUp")
 pad("ButtonR2")
 _, yaw = last().at:ToOrientation()
-check("RT puts it down, turned and raised", last().name == "Move" and near(last().at, -14, 0.5, 12) and math.abs(math.deg(yaw) + 15) < 0.1, last().at)
+check("RT puts it down, turned and raised", last().name == "Move" and near(last().at, -14, 1, 12) and math.abs(math.deg(yaw) + 15) < 0.1, last().at)
 pad("DPadLeft")
 check("D-pad left undoes", last().name == "Undo")
 pad("DPadRight")
