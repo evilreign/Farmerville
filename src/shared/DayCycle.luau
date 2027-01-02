@@ -3,6 +3,7 @@
 -- on every server sees the same sky, and nothing has to be sent or saved.
 --
 --   DayCycle.now() -> number                     seconds since this day's sunrise, 0 up to LENGTH
+--   DayCycle.today() -> number                   the number of this day, the same on every server
 --   DayCycle.clock(seconds) -> number            Lighting.ClockTime then: sunrise at 6, sunset at 18
 --   DayCycle.sky(clock) -> (number, number)      how much night it is, and how much sunrise or sunset: 0 to 1
 --   DayCycle.morningLeft(seconds) -> number      seconds that the morning bonus still lasts, or 0
@@ -13,11 +14,11 @@
 -- What it looks like: client/DayNight.luau. Check: lune run tests/day_cycle/check.luau
 local DayCycle = {}
 
-DayCycle.DAY = 10 * 60 -- seconds from sunrise to sunset
-DayCycle.NIGHT = DayCycle.DAY / 2
+DayCycle.DAY = 30 * 60 -- seconds from sunrise to sunset
+DayCycle.NIGHT = 10 * 60
 DayCycle.LENGTH = DayCycle.DAY + DayCycle.NIGHT
 -- From sunrise on, animals at home make their items faster for a while.
-DayCycle.MORNING = 60
+DayCycle.MORNING = 3 * 60
 DayCycle.MORNING_PACE = 2
 
 local SUNRISE, SUNSET = 6, 18
@@ -32,6 +33,10 @@ end
 
 function DayCycle.now(): number
 	return workspace:GetServerTimeNow() % DayCycle.LENGTH
+end
+
+function DayCycle.today(): number
+	return workspace:GetServerTimeNow() // DayCycle.LENGTH
 end
 
 function DayCycle.clock(seconds: number): number

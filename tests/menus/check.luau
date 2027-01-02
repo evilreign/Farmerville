@@ -1994,7 +1994,7 @@ do
 		end
 		lastInput = Enum.UserInputType.MouseMovement
 		send("input/LastInputTypeChanged", lastInput)
-		-- The morning bonus: a sign in the corner for a minute, and its words on pointing or a tap.
+		-- The morning bonus: a sign in the corner for three minutes, and its words on pointing or a tap.
 		loaded["src/client/UI/MorningBonus"], loaded["src/client/UI/AnimalPanel"] = nil, nil
 		local free = true
 		load("src/client/UI/MorningBonus").start(function()
@@ -2004,9 +2004,9 @@ do
 		check(name .. ": its words lie over the rest", playerGui.FV_MorningWords.DisplayOrder > 50)
 		check(name .. ": no morning bonus by day", not sign.Visible and not words.Visible)
 		local before = serverTime
-		serverTime = 900 * 2 + 8
+		serverTime = 2400 * 2 + 8
 		send("Heartbeat", 1)
-		check(name .. ": the morning bonus counts down", sign.Visible and not words.Visible and find(sign, "Time").Text == "0:52", find(sign, "Time").Text)
+		check(name .. ": the morning bonus counts down", sign.Visible and not words.Visible and find(sign, "Time").Text == "2:52", find(sign, "Time").Text)
 		if screen == PC then
 			fire(sign, "MouseEnter")
 			check(name .. ": pointing at it says what it does", words.Visible)
@@ -2035,14 +2035,14 @@ do
 			local panel = find(playerGui, "AnimalPanel")
 			check("an animal's panel stands above it", panel.Position.Y.Offset <= -72, panel.Position.Y.Offset)
 			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_HudTop", "FV_MorningBonus", "FV_AnimalPanel" })
-			serverTime = 900 * 2 + 61
+			serverTime = 2400 * 2 + 181
 			send("Heartbeat", 1)
 			check("and comes down when it is gone", panel.Position.Y.Offset == -16, panel.Position.Y.Offset)
 			Panel.hide()
 		end
-		serverTime = 900 * 2 + 61
+		serverTime = 2400 * 2 + 181
 		send("Heartbeat", 1)
-		check(name .. ": after a minute it is gone", not sign.Visible)
+		check(name .. ": after three minutes it is gone", not sign.Visible)
 		serverTime = before
 		playerGui.FV_MorningBonus:Destroy()
 		playerGui.FV_MorningWords:Destroy()
