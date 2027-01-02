@@ -53,4 +53,5 @@ return {
 	Warthog = 123850200359077, -- assets/audio/animal_warthog.ogg: all of the warthog's sounds in one file (Config/AnimalVoices.luau)
 	Baboon = 137502116695042, -- assets/audio/animal_baboon.ogg: all of the baboon's sounds in one file (Config/AnimalVoices.luau)
 	Vulture = 97218178950216, -- assets/audio/animal_vulture.ogg: all of the vulture's sounds in one file (Config/AnimalVoices.luau)
+	Tiger = 0, -- assets/audio/animal_tiger.ogg: all of the tiger's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }
