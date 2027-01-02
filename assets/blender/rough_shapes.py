@@ -1824,6 +1824,71 @@ def horse():
 	return r, 10.1, 4.7, 7000, (0, 9.1, 11.0), 7.0
 
 
+def donkey():
+	r = Rough((-3.2, -8.0, -0.3), (3.2, 11.4, 16.6), 0.09)
+	# narrow and level: flat withers, a straight back, a short sloping croup, the belly round and low
+	r.loft([(0, -4.9, 7.55, .95, 1.2), (0, -3.9, 7.6, 1.45, 1.75), (0, -1.9, 7.25, 1.7, 2.05), (0, .7, 6.95, 1.85, 2.4), (0, 2.9, 7.2, 1.55, 2.15), (0, 4.2, 7.35, 1.2, 1.7)], .4)
+	r.lump((.7, -3.6, 8.15), (.85, 1.45, 1.1), k=.7, mirror=True)
+	r.lump((0, 2.5, 9.0), (.45, 1.5, .5), k=.8)
+	r.lump((.62, 4.0, 6.7), (.62, .8, .95), k=.6, mirror=True)
+	r.lump((1.05, 2.8, 7.3), (.55, 1.1, 1.5), (20, 0, 0), .6, True)
+	# a thick straight neck, carried lower than a horse's
+	r.loft([(0, 3.1, 8.0, 1.0, 1.75), (0, 4.5, 9.05, .85, 1.6), (0, 5.8, 10.3, .74, 1.42), (0, 6.75, 11.3, .68, 1.28), (0, 7.5, 11.95, .6, 1.0)], .7)
+	# the head is laid out along its straight front line: t down the face from the poll, o back into the head from it
+	h = lambda t, o: (8.15 + .56 * t - .83 * o, 12.85 - .83 * t - .56 * o)
+	R_ = lambda t, w, d, o=0: (0, *h(t, d + o), w, d)
+	with r.fine((-2.1, 6.3, 7.3), (2.1, 11.3, 16.5), .035):
+		r.loft([R_(-.1, .6, .7, .12), R_(.5, .8, .98), R_(1.2, .9, 1.14), R_(1.9, .8, 1.1), R_(2.6, .62, .86), R_(3.3, .54, .68), R_(3.85, .55, .6), R_(4.2, .55, .5, .06)], .25, sq=2.5)
+		r.loft([(0, *h(2.0, 1.75), .5, .5), (0, *h(2.7, 1.5), .42, .42), (0, *h(3.3, 1.3), .38, .34), (0, *h(3.75, 1.18), .36, .26)], .25)     # lower jaw
+		r.lump((.51, *h(1.35, 1.5)), (.37, .95, 1.06), (-25, 0, 0), .3, True)          # the big flat cheek
+		e = h(1.3, .52)
+		r.loft([(.5, *h(1.0, .16), .06, .06), (.72, *h(1.0, .32), .1, .09), (.82, *h(.97, .62), .1, .09), (.74, *h(.95, 1.0), .05, .05)], .3, True)       # heavy brow
+		r.loft([(.84, *h(1.75, .6), .07, .07), (.66, *h(2.3, .62), .08, .08), (.5, *h(2.9, .6), .03, .03)], .3, True)
+		r.lump((.3, *h(4.0, .42)), (.29, .32, .36), (-25, 0, 0), .16, True)           # wide square muzzle
+		r.lump((0, *h(4.22, .72)), (.42, .28, .26), k=.16)
+		r.lump((0, *h(4.05, 1.1)), (.4, .36, .27), (-25, 0, 0), .15)
+		r.lump((.5, *h(4.12, .28)), (.15, .25, .27), (-30, 0, -34), .05, True, dig=True)
+		r.lids((.93, *e), .22, (.92, .36, .02), tilt=-24, open=.62, heavy=1.35, bags=1, socket=.9)
+		leaf(r, (.42, 7.55, 12.75), (1.2, 7.35, 15.75), (.27, .4, .48, .47, .34, .05), .1, 30, .65)
+		r.mouth([h(3.2, 1.12), h(3.6, .99), h(3.95, .87), h(4.9, .56)], gape=18, up=.1, down=.09, inset=.1, back=.35, teeth=[(.68, .2, .08, .055, True), (.66, .52, .08, .055, True), (.72, .2, .08, .055, False), (.7, .5, .08, .055, False)], tip=.58)
+	# slim straight legs with plain big knees and hocks
+	r.loft([(.88, 3.3, 6.7, .72, 1.2), (.95, 3.35, 5.6, .55, .78), (.92, 3.4, 4.5, .4, .48), (.9, 3.47, 3.65, .34, .4), (.9, 3.45, 3.25, .32, .36), (.9, 3.34, 2.3, .21, .26), (.9, 3.33, 1.4, .22, .26), (.9, 3.37, 1.05, .28, .31), (.9, 3.5, .66, .24, .28)], .4, True)
+	r.loft([(.85, -3.8, 7.0, .88, 1.55), (1.0, -3.75, 5.8, .72, 1.15), (.96, -4.1, 4.8, .46, .7), (.92, -4.75, 4.0, .31, .5), (.91, -4.85, 3.55, .31, .42), (.9, -4.6, 2.5, .22, .29), (.9, -4.47, 1.45, .23, .27), (.9, -4.42, 1.05, .29, .32), (.9, -4.26, .66, .25, .29)], .4, True)
+	hoof(r, .9, 3.6, .3, .38, .62)
+	hoof(r, .9, -4.16, .3, .38, .62)
+	r.light = .6
+	gen = np.random.default_rng(4)
+
+	def top(x, y):
+		c = r.parts["head"] if y > 6.6 else r.c
+		P = np.array((x, y, 14.2)) - np.linspace(0, 6, 400)[:, None] * (0, 0, 1)
+		k = np.nonzero(map_coordinates(c.d, ((P - c.lo) / c.step).T, order=1, mode="nearest") < 0)[0]
+		return P[k[0]] if len(k) else None
+	# the mane stands straight up in furry tufts, from between the ears to the withers
+	n = 189
+	for i in range(n):
+		t = i / (n - 1)
+		y = np.interp(t, (0, 1), (8.1, 2.6)) + gen.normal(0, .03)
+		p = top((-.13, .13, 0)[i % 3], y)
+		if p is None:
+			continue
+		u = np.array((0, -.5, .86)) if y < 7.4 else np.array((0, np.interp(y, (7.4, 8.1), (-.4, .35)), .95))
+		L = np.interp(t, (0, .08, .3, .7, 1), (.7, 1.0, 1.2, .95, .35)) * (.8 + .35 * gen.random())
+		lean = np.array((.1 * (i % 3 - 1) + gen.normal(0, .05), gen.normal(0, .12), 0))
+		a = math.radians((0, 38, -38)[(i // 3) % 3])
+		r.card([p - u * .12, p + u * L * .35, p + u * L * .7 + lean * .4, p + u * L + lean], .4, (math.cos(a), math.sin(a), 0))
+	# a thin cow-like tail with a brush at the end
+	r.loft([(0, -5.3, 8.5, .28, .3), (0, -5.85, 8.0, .2, .22), (0, -6.05, 6.8, .15, .15), (0, -6.1, 5.4, .12, .12), (0, -6.08, 4.6, .07, .07)], .22)
+	for i in range(30):
+		a = math.tau * i / 30 * 5
+		q = np.array((math.cos(a), math.sin(a), 0))
+		z = 5.7 - 1.1 * (i % 5) / 4
+		L = 1.9 + 1.0 * gen.random()
+		r.card([(.06 * q[0], -6.1 + .06 * q[1], z), (.24 * q[0], -6.12 + .24 * q[1], z - L * .3), (.28 * q[0], -6.12 + .28 * q[1], z - L * .7), (.07 * q[0], -6.08 + .07 * q[1], z - L)], .32, q + (0, 0, .05))
+	r.most = dict(head=7500, hoof=500)
+	return r, 9.5, 3.55, 7000, (0, 8.7, 12.2), 8.6
+
+
 def tiger():
 	r = Rough((-4, -15.6, -0.3), (4, 12.6, 12.6), 0.1)
 	# the longest of the cats: a long level body, shoulders standing over the back, strong straight forelegs
@@ -2038,7 +2103,7 @@ ALL = dict(Cow=cow, Koala=koala, GiantTortoise=tortoise, Armadillo=armadillo, Vu
 	Hippo=hippo, Anaconda=anaconda, Jaguar=jaguar, Zebra=zebra,
 	Gazelle=gazelle, Hyena=hyena, KingCobra=king_cobra, Cheetah=cheetah,
 	Frog=frog, Rabbit=rabbit, Turkey=turkey, Pig=pig, Llama=llama,
-	Horse=horse, Tiger=tiger, Iguana=iguana, Baboon=baboon, Rhino=rhino)
+	Horse=horse, Donkey=donkey, Tiger=tiger, Iguana=iguana, Baboon=baboon, Rhino=rhino)
 TONE = dict(dark=(.11, .095, .085), comb=(.34, .17, .15), leg=(.44, .38, .28), fur=(.3, .25, .2), body=(.36, .31, .27), head=(.36, .31, .27), flap=(.36, .31, .27), hair=(.33, .28, .24), feather=(.28, .235, .20), horn=(.72, .66, .54), hoof=(.13, .11, .10), nose=(.10, .085, .08), ear=(.12, .10, .09),
 	beak=(.42, .40, .35), shell=(.30, .255, .215), eye=(.012, .01, .009), inner=(.20, .055, .055), tongue=(.42, .16, .16), tooth=(.75, .70, .58))
 
