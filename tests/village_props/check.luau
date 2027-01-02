@@ -321,6 +321,40 @@ for _, spot in Layout.CHICKEN_RUN_SIGNS do
 end
 check(PortalSign.ensure(world) == 0, "a second time puts up no more of either")
 
+-- The arrow to the bucking bulls, from the same module.
+local before = #signs:GetChildren()
+for name, parts in readGlb("assets/Props/FarmPack_BuckingBullsSign.glb") do
+	template(props, name, parts)
+end
+check(PortalSign.ensure(world) == #Layout.BULL_SIGNS and #signs:GetChildren() == before + #Layout.BULL_SIGNS, "the sign to the bucking bulls goes up once its model is there, and the others stay")
+for _, spot in Layout.BULL_SIGNS do
+	local s = signs:FindFirstChild("BuckingBullsSign_" .. spot.name)
+	local here = s:FindFirstChild("Post", true).CFrame.Position * Vector3.new(1, 0, 1)
+	local way = ((s:FindFirstChild("Arrow", true).CFrame.Position - here) * Vector3.new(1, 0, 1)).Unit
+	local to = Training.STRENGTH_ARCH.Position * Vector3.new(1, 0, 1) - here
+	local annex, solid = math.huge, 0
+	for reach = -6, 8, 2 do
+		local p = here + way * reach
+		for _, a in Layout.MARKET_ANNEXES do
+			annex = math.min(annex, (p - Vector3.new(a.x, 0, a.z)).Magnitude - a.radius)
+		end
+	end
+	for _, p in partsOf(s) do
+		solid += if p.CanCollide then 1 else 0
+	end
+	local path = Layout.distanceToPath(here.X, here.Z)
+	-- From the spawn it stands beside the portal, not in front of it, and its side is seen, not its edge.
+	local function bearing(v: any): number
+		return math.deg(math.atan2(v.X - Layout.SPAWN_CAMERA.X, Layout.SPAWN_CAMERA.Z - v.Z))
+	end
+	local beside = math.abs(bearing(here) - bearing(Layout.PORTAL_CFRAME.Position))
+	local view = ((here - Layout.SPAWN_CAMERA) * Vector3.new(1, 0, 1)).Unit
+	local side = math.abs(view.X * way.Z - view.Z * way.X)
+	check((here - Vector3.new(spot.x, 0, spot.z)).Magnitude < 0.01 and way:Dot(to.Unit) > 0.999 and path > 2 and annex > 1 and beside > 10 and side > 0.6 and solid == 1,
+		string.format("%s points at the bucking bulls, %.1f from a path, %.1f from the portal's and the bulls' ground, %d degrees beside the portal", spot.name, path, annex, beside))
+end
+check(PortalSign.ensure(world) == 0, "a second time puts up no more of any")
+
 -- The arena round the chicken run (src/server/World/ChickenArena.luau).
 local Arena = load(node("src/server/World/ChickenArena"))
 local training = world:FindFirstChild("Training")

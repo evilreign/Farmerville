@@ -1940,7 +1940,7 @@ function Village.build(parent: Instance?): Folder
 		end
 	end
 
-	for _, list in { WL.PORTAL_SIGNS, WL.CHICKEN_RUN_SIGNS } do -- World/PortalSign puts these up later
+	for _, list in { WL.PORTAL_SIGNS, WL.CHICKEN_RUN_SIGNS, WL.BULL_SIGNS } do -- World/PortalSign puts these up later
 		for _, sign in list do
 			occAdd(sign.x, sign.z, 6)
 		end
