@@ -319,8 +319,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 1, strength = 1 },
-		eyes = { left = Vector3.new(-0.298, 0.143, 0.211), right = Vector3.new(0.298, 0.143, 0.211), radius = 0.119, restLeft = Vector3.new(-0.298, 0.211, -0.143), restRight = Vector3.new(0.298, 0.211, -0.143) },
-		neck = { centre = Vector3.new(0.0, -0.077, -0.103), axis = Vector3.new(0.0, 0.848, 0.53), radius = 0.314, noose = 0.321, restCentre = Vector3.new(0.0, -0.103, 0.077), restAxis = Vector3.new(0.0, 0.53, -0.848), wide = 0.70, across = true },
+		eyes = { left = Vector3.new(-0.247, 0.223, 0.205), right = Vector3.new(0.247, 0.223, 0.205), radius = 0.086, restLeft = Vector3.new(-0.247, 0.232, -0.195), restRight = Vector3.new(0.247, 0.232, -0.195) },
+		neck = { centre = Vector3.new(0, -0.123, -0.166), axis = Vector3.new(0, 0.981, 0.192), radius = 0.372, noose = 0.409, restCentre = Vector3.new(0, -0.18, 0.101), restAxis = Vector3.new(0, 0.316, -0.949), wide = 0.70, across = true },
 		clipIds = {},
 	},
 	TreeFrog = {
@@ -1169,6 +1169,16 @@ Animals.SPECIES = {
 -- Animals.list() leaves them out, so they never turn up in the wild.
 Animals.RACERS = { RaceChicken = "Chicken" } :: { [string]: string }
 
+-- Variants whose body has a skeleton of its own play clips of their own, kept like a species'
+-- (src/server/AnimalClipData/PigHog, PigHog_Walk in Clips). Everything else is their species'.
+Animals.OWN_CLIPS = { Pig_Hog = "PigHog" } :: { [string]: string }
+local ownClipIds: { [string]: { [string]: string } } = {}
+
+-- Whose clips an animal plays, from its variant's name ("Pig_Hog", "Pig_Hog_Gold").
+function Animals.clipsOf(variant: string, species: string): string
+	return Animals.OWN_CLIPS[string.match(variant, "^[^_]+_[^_]+") or variant] or species
+end
+
 -- Uploaded clip ids, written by tools/upload_animal_clips.ps1 (docs/ANIMALS.md,
 -- Publishing). They win over the clips built in Studio, so the live game plays
 -- them; ids typed into a species' clipIds above win over both.
@@ -1179,7 +1189,9 @@ do
 		if ok and type(ids) == "table" then
 			for species, clips in ids :: { [string]: { [string]: string } } do
 				local spec = Animals.SPECIES[species]
-				if spec then
+				if not spec then
+					ownClipIds[species] = clips
+				else
 					for clip, id in clips do
 						if spec.clipIds[clip] == nil then
 							spec.clipIds[clip] = id
@@ -1335,6 +1347,8 @@ function Animals.clipSource(species: string, clip: string): (string | Instance)?
 	end
 	if spec and spec.clipIds[clip] then
 		return spec.clipIds[clip]
+	elseif ownClipIds[species] and ownClipIds[species][clip] then
+		return ownClipIds[species][clip]
 	end
 	if inst and inst:IsA("Animation") then
 		return if inst.AnimationId ~= "" then inst.AnimationId else nil
@@ -2229,6 +2243,12 @@ function Animals.sortImported(): number
 		end
 		if rig then
 			built += buildClips(species, rig, clips, problems)
+		end
+	end
+	for variant, own in Animals.OWN_CLIPS do
+		local rig = f:FindFirstChild(variant)
+		if rig and rig:IsA("Model") then
+			built += buildClips(own, rig, clips, problems)
 		end
 	end
 	if built > 0 then

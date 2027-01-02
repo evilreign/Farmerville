@@ -80,6 +80,7 @@ local LOAD_WAIT = 2 -- seconds for a clip to download before another gait stands
 type Entry = {
 	model: Model,
 	species: string,
+	clips: string, -- whose clips it plays (Animals.clipsOf)
 	animator: Animator?,
 	tracks: { [string]: AnimationTrack },
 	empty: { [string]: number }, -- since when a clip is in but its track isn't filled
@@ -221,10 +222,10 @@ end
 local EMPTY_FOR = 1 -- seconds a track may take to fill once its clip is in
 local function refill(e: Entry, clip: string, t: AnimationTrack): boolean
 	if t.Length > 0 then
-		fetched[e.species .. "_" .. clip] = true
+		fetched[e.clips .. "_" .. clip] = true
 		e.empty[clip] = nil
 		return false
-	elseif not fetched[e.species .. "_" .. clip] then
+	elseif not fetched[e.clips .. "_" .. clip] then
 		return false
 	end
 	local since = e.empty[clip] or os.clock()
@@ -251,7 +252,7 @@ local function track(e: Entry, clip: string): AnimationTrack?
 	if not animator then
 		return nil
 	end
-	local anim = animationFor(e.species, clip)
+	local anim = animationFor(e.clips, clip)
 	if not anim then
 		return nil
 	end
@@ -348,7 +349,7 @@ function AnimalAnimator.preload(model: Model, clips: { string })
 	local anims: { Instance } = {}
 	for _, clip in clips do
 		track(e, clip)
-		local anim = animationFor(e.species, clip)
+		local anim = animationFor(e.clips, clip)
 		if anim then
 			table.insert(anims, anim)
 		end
@@ -429,11 +430,11 @@ end
 local function whenReady(e: Entry)
 	local model = e.model
 	for _, clip in if Animals.SPECIES[e.species] then FIRST_CLIPS else {} do
-		animationFor(e.species, clip) -- starts its download
+		animationFor(e.clips, clip) -- starts its download
 	end
 	local key = textureKey(model)
 	local textured = key == "" or textureReady[key] == true
-	if textured and clipsIn(e.species) then
+	if textured and clipsIn(e.clips) then
 		return
 	end
 	local hiddenAt = os.clock()
@@ -458,7 +459,7 @@ local function whenReady(e: Entry)
 	task.delay(TEXTURE_WAIT, show)
 	-- Its texture is in: now its clips, for what is left of the time.
 	local function showMoving()
-		while not clipsIn(e.species) and os.clock() - hiddenAt < TEXTURE_WAIT do
+		while not clipsIn(e.clips) and os.clock() - hiddenAt < TEXTURE_WAIT do
 			task.wait(0.1)
 		end
 		show()
@@ -505,6 +506,7 @@ local function add(model: Instance)
 	entries[model] = {
 		model = model,
 		species = species,
+		clips = Animals.clipsOf((model:GetAttribute("Variant") :: string?) or model.Name, species),
 		animator = nil,
 		tracks = {},
 		waiting = {},

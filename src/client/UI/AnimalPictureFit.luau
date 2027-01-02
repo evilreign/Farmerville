@@ -30,7 +30,7 @@ return {
 	Emu = 1.01,
 	FireSalamander = 0.86,
 	Flamingo = 1.00,
-	Frog = 0.79,
+	Frog = 0.75,
 	Gallimimus = 0.83,
 	Gazelle = 0.98,
 	GiantTortoise = 0.79,
