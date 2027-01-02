@@ -508,17 +508,8 @@ function Inventory.open()
 						new[ref] = true
 						table.insert(looked, ref)
 					end
-					if new[ref] and not card.holder:FindFirstChild("NewTag") then
-						C.pill("New", Theme.Colors.coralDark, Theme.Colors.white, {
-							Name = "NewTag",
-							textSize = 15,
-							tight = true,
-							stroke = Theme.Colors.white,
-							AnchorPoint = Vector2.new(0.5, 0.5),
-							Position = UDim2.new(0.5, 0, 0, 3), -- between its rarity and how many there are
-							ZIndex = 5,
-							Parent = card.holder,
-						})
+					if new[ref] then
+						C.newTag(card.holder) -- between its rarity and how many there are
 					end
 				end
 				local seen = {}

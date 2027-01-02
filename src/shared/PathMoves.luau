@@ -21,6 +21,7 @@
 --   PathMoves.runAt(run, x, z)   how far along the wave a place on that tile is; nil if it is covered
 --   PathMoves.since(run, now)    seconds since the wave was last at a place
 --   PathMoves.isUp(run, now)     are the scales of a tile up in the wave?
+--   PathMoves.stepped(x, z)      the same wave from where somebody steps, both ways: which clip a tile plays, and when
 --   PathMoves.clipTime(run, now) where the clip of a tile is, so that its scales rise with the wave
 
 local PathFaces = require(script.Parent.PathFaces)
@@ -82,6 +83,9 @@ PathMoves.KINDS = KINDS
 -- Its scales are up from `before` to `after` that.
 local WAVE = { every = 18, at = 12.75, pace = 0.16, before = 1.1, after = 2.2 }
 PathMoves.WAVE = WAVE
+-- The clips Path_Dragon_Step: their first row rises at `lead`, all are flat again at `flat`.
+-- A tile that rose in such a wave stays down for the next one until `rest` seconds after it began.
+PathMoves.STEP = { lead = 0.1, flat = 3.05, rest = 4 }
 local RUNS = "path_dragon"
 local ASIDE = 0.25 -- how much of the way to the side counts for the wave
 
@@ -481,6 +485,15 @@ end
 function PathMoves.isUp(run: number, now: number): boolean
 	local since = PathMoves.since(run, now)
 	return since < WAVE.after or since > WAVE.every - WAVE.before
+end
+
+-- The wave from under somebody's feet, at (x, z) as the model of a tile lies. It goes out from the row they are
+-- on, to the front and to the back. Returns the row of the tile that rises first (from 0: the clip
+-- Path_Dragon_Step<row>), and after how many seconds the clip starts.
+function PathMoves.stepped(x: number, z: number): (number, number)
+	local row = math.floor(HALF - z)
+	local first = math.clamp(row, 0, KINDS[RUNS].rows - 1)
+	return first, (math.abs(row - first) + ASIDE * math.max(math.abs(x) - HALF, 0)) * WAVE.pace
 end
 
 function PathMoves.clipTime(run: number, now: number): number

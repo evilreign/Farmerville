@@ -111,6 +111,7 @@ BuildMode = {
 }
 F.stubs["src/client/Build/BuildMode"] = BuildMode
 F.stubs["src/client/Build/AnimalPlacer"] = { active = false, stop = function() end }
+F.stubs["src/client/Build/MapMode"] = { active = false, init = function() end, start = function() end, stop = function() end }
 F.stubs["src/client/Training/Controller"] = { start = function() end, isPlaying = function()
 	return false
 end }

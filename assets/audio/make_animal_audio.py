@@ -118,10 +118,12 @@ def quiet(make, db=-9):
     return made
 
 
-def store(sound, start, end):
+def store(sound, start, end, volume):
     """A recording from Roblox's own store, by its id there: free to use, but it can't be downloaded,
-    so it isn't in the animal's file. The game plays that part of it straight from the store."""
-    return (sound, start, end)
+    so it isn't in the animal's file. The game plays that part of it straight from the store, and
+    fades its end. volume makes it as loud as the others of its kind, by what
+    tools/measure_store_sounds.luau measured in Studio."""
+    return (sound, start, end, volume)
 
 
 def steps(x):
@@ -369,12 +371,60 @@ ANIMALS = {
         "drink": [raw(T("eleven/warthog_drink_Skl49r", 0.35, 2.65, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/warthog_drink_X6nYlf", 0.19, 2.27, low=100, clean=8, tail=0.15, air=2))],
     },
     "Baboon": {
-        "idle": [T("eleven/baboon_idle_16JmlB", 0.31, 1.83, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_tLxNW6", 0.13, 2.21, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_BNjXlL", 0.01, 2.73, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_LfoK11", 0.23, 1.25, low=70, clean=8, tail=0.15, air=2), store(9113227674, 0, 9.2)],
+        "idle": [T("eleven/baboon_idle_16JmlB", 0.31, 1.83, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_tLxNW6", 0.13, 2.21, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_BNjXlL", 0.01, 2.73, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_LfoK11", 0.23, 1.25, low=70, clean=8, tail=0.15, air=2), store(9113227674, 0.3, 9.1, 0.94)],
         "run": [quiet(T("eleven/baboon_run_BknqE1", 0.29, 1.83, low=100, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("baboon_scream", 0.50, 1.62, low=100, clean=6, tail=0.2), raw(T("eleven/baboon_chase_bclK4y", 0.03, 2.39, low=70, clean=8, tail=0.15, air=2)), raw(T("eleven/baboon_chase_hUhYxg", 0.00, 2.61, low=70, clean=8, tail=0.15, air=2))],
         "struggle": [T("eleven/baboon_rope_6BCf6b", 0.85, 2.71, low=70, clean=8, tail=0.3, air=2), T("eleven/baboon_rope_uohYof", 0.11, 2.65, low=70, clean=8, tail=0.3, air=2), quiet(T("eleven/baboon_rope_4AXRmE", 0.25, 1.27, low=70, clean=8, tail=0.3, air=2), -10)],
         "eat": [T("eleven/baboon_eat_GwZLt8", 0.21, 2.57, low=100, clean=8, tail=0.15, air=2), T("eleven/baboon_eat_Mu6tCa", 0.00, 2.03, low=100, clean=8, tail=0.15, air=2)],
         "drink": [raw(T("eleven/baboon_drink_Vd4MvW", 0.15, 2.75, low=100, clean=8, tail=0.15, air=2)), T("eleven/baboon_drink_P0ZAeh", 0.11, 2.62, low=100, clean=8, tail=0.15, air=2)],
+    },
+    "Vulture": {
+        "idle": [T("eleven/vulture_idle_L9Icxv", 1.71, 2.07, low=150, clean=8, tail=0.15, air=2), T("eleven/vulture_idle_hQT5wX", 0.99, 1.83, low=150, clean=8, tail=0.15, air=2), T("eleven/vulture_idle_OEppxf", 0.17, 0.61, low=150, clean=8, tail=0.15, air=2), raw(T("eleven/vulture_idle_trzrAB", 1.29, 1.51, low=150, clean=8, tail=0.08, air=2)), T("eleven/vulture_idle_ffA1tK", 0.21, 0.68, low=150, clean=8, tail=0.12, air=2), raw(T("eleven/vulture_idle_0eaGAX", 1.15, 1.55, low=150, clean=8, tail=0.15, air=2))],
+        "run": [quiet(T("eleven/vulture_run_6gaBZW", 0.25, 1.70, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [raw(T("eleven/vulture_chase_tu1sXj", 0.37, 1.85, low=150, clean=8, tail=0.15, air=2)), raw(T("eleven/vulture_chase_dQ61Be", 0.45, 1.87, low=150, clean=8, tail=0.15, air=2)), raw(T("eleven/vulture_chase_ceyXE6", 0.21, 1.87, low=150, clean=8, tail=0.15, air=2))],
+        "struggle": [T("eleven/vulture_rope_ViPrXB", 0.19, 2.67, low=150, clean=8, tail=0.30, air=2), T("eleven/vulture_rope_CPyxLD", 0.27, 2.55, low=150, clean=8, tail=0.12, air=2), T("eleven/vulture_rope_ymUJFN", 2.47, 2.85, low=150, clean=8, tail=0.15, air=2)],
+        "eat": [T("eleven/vulture_eat_7NeZuN", 0.07, 2.31, low=100, clean=8, tail=0.15, air=2), T("eleven/vulture_eat_2uIIBr", 0.09, 1.93, low=100, clean=8, tail=0.12, air=2)],
+        "drink": [T("eleven/vulture_drink_ylnWFe", 0.15, 1.88, low=100, clean=8, tail=0.15, air=2), raw(T("eleven/vulture_drink_mfEO3W", 0.13, 2.69, low=100, clean=8, tail=0.15, air=2))],
+    },
+    "Tiger": {
+        "idle": [store(9120033251, 1.1, 2.85, 1.61), store(9120034840, 1.4, 2.15, 1.49), store(9120034993, 0.1, 1.95, 3.39), store(9120033274, 0.1, 1.95, 3.53), store(9120036918, 0.1, 3.45, 2.88), store(9120048117, 0.15, 1.1, 0.98), store(9120048860, 0.1, 3.5, 0.93), store(9120051242, 0.15, 2.25, 3.14)],
+        "run": [quiet(T("eleven/tiger_run_RNtWLJ", 0.79, 2.25, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [store(9120038999, 0, 1.38, 0.28), store(9120047949, 0.1, 2.2, 0.27), store(9120050430, 0.05, 3.3, 0.8)],
+        "struggle": [store(9120038611, 0, 3.55, 0.55), store(9120050240, 0.05, 2.1, 2.28), store(9120049293, 0.1, 2.25, 0.49), store(9120049062, 0.05, 5.8, 0.36), store(9120048329, 0.1, 5.1, 0.55), store(9120048536, 0.15, 1.75, 0.79)],
+        "eat": [T("eleven/tiger_eat_kfZ7PH", 0.31, 2.37, low=100, clean=8, tail=0.15, air=2), T("eleven/tiger_eat_qF0iqn", 0.15, 2.16, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [raw(T("eleven/tiger_drink_fomeXG", 0.09, 2.54, low=100, clean=8, tail=0.15, air=2)), T("eleven/tiger_drink_aWg5Dq", 0.21, 2.57, low=100, clean=8, tail=0.15, air=2)],
+    },
+    "Anaconda": {  # eating, drinking are still to be picked
+        "idle": [store(9119302978, 2.85, 5.95, 0.92), store(9119303369, 5.05, 6.9, 1.25), store(9119303232, 2.4, 4.75, 4.99), store(9119303378, 2.6, 5.0, 1.06), store(9119303167, 2.8, 5.2, 1.07), store(9119303478, 4.1, 6.3, 1.1), store(9119303156, 3.8, 5.9, 1.39)],
+        "run": [],
+        "chase": [store(9119300074, 0.42, 1.5, 1.4), store(9119300283, 0.15, 1.35, 2.25), store(9119302862, 2.87, 4.5, 0.84)],
+        "struggle": [store(9119300024, 0, 1.2, 1.5), store(9119299892, 0, 1.1, 1.47), store(9119300025, 0.18, 0.8, 0.73)],
+        "eat": [],
+        "drink": [],
+    },
+    "Lion": {  # eating, drinking and running are still to be picked
+        "idle": [store(9113971433, 0.04, 1.3, 1.66), store(9113971531, 0, 1.5, 1.94), store(9113971975, 0.05, 2.04, 2.82), store(9113972148, 0.03, 1.5, 1.95), store(9116309699, 0.02, 2.25, 0.81), store(9116309937, 0.1, 3.2, 0.57), store(9116310137, 0.9, 2.57, 0.98), store(9116310339, 0.15, 1.65, 0.48), store(9116296343, 0.38, 1.52, 3.29)],
+        "run": [],
+        "chase": [store(9116287624, 0.05, 2.05, 4.03), store(9116287926, 0.08, 2.1, 3.84), store(9116288334, 0.08, 2.1, 3.71), store(9116288098, 0.07, 1.1, 4.67), store(9116291139, 0.8, 1.52, 1.26), store(9116292118, 0, 1.48, 2.79)],
+        "struggle": [store(9116303194, 0.1, 2.0, 1.16), store(9116303533, 0.33, 2.25, 0.99), store(9116303929, 0.73, 2.68, 0.69), store(9116293484, 0.13, 3.58, 1.34), store(9116293638, 0.28, 3.52, 1.02), store(9116293858, 0.38, 3.65, 1.18)],
+        "eat": [],
+        "drink": [],
+    },
+    "Elephant": {  # eating, drinking and running are still to be picked
+        "idle": [store(9114298269, 0.03, 1.4, 3.88), store(9114298423, 1.78, 2.38, 1.28), store(9114299403, 0.03, 1.68, 0.67), store(9114299417, 0.92, 1.67, 0.79), store(9113173992, 0.1, 1.36, 0.48), store(9113174525, 0.52, 1.85, 2.47), store(9113174757, 0.33, 1.58, 0.43)],
+        "run": [],
+        "chase": [store(9114300941, 0.73, 1.32, 1.35), store(9114300941, 0.08, 0.38, 1.22), store(9114300941, 1.47, 1.82, 3.69)],
+        "struggle": [store(9113172303, 0.84, 2.05, 1.36), store(9113172407, 0.14, 2.0, 0.57), store(9113172410, 0.68, 1.92, 1.84), store(9113172728, 0.38, 2.05, 0.73)],
+        "eat": [],
+        "drink": [],
+    },
+    "DireWolf": {  # eating, drinking and running are still to be picked
+        "idle": [store(9120791804, 0.03, 0.62, 0.73), store(9120792224, 0.9, 1.56, 1.71), store(9120792954, 0.07, 0.53, 1.03), store(9120790529, 0.18, 2.62, 0.39), store(9120790553, 1.04, 4.37, 0.29)],
+        "run": [],
+        "chase": [store(9120790555, 0.05, 1.78, 1.44), store(9120790837, 0.08, 2.53, 3.13), store(9120790847, 0.15, 1.9, 1.65), store(9120791326, 0, 1.72, 3.3)],
+        "struggle": [store(9120788137, 0.08, 2.26, 1.39), store(9120788992, 0.05, 2.82, 1.16), store(9120788662, 1.93, 4.2, 1.74), store(9120789029, 0.05, 2.22, 1.78)],
+        "eat": [],
+        "drink": [],
     },
 }
 
@@ -388,7 +438,7 @@ def main():
     lines = ["--!strict",
              "-- Made by assets/audio/make_animal_audio.py; change it there. Where each sound of an animal is",
              "-- in its file, in seconds: { from, to }. The files' ids are in Shared/Chase/SoundIds.luau, by species.",
-             "-- A third number is the id of a recording in Roblox's store that the sound is in instead.",
+             "-- With four it is in a recording in Roblox's store instead: { from, to, its id there, volume }.",
              "-- The ones for running go round and round: one place is a loop.",
              "return {"]
     for species, kinds in ANIMALS.items():
@@ -403,7 +453,7 @@ def main():
             places = []
             for make in kinds[kind]:
                 if isinstance(make, tuple):
-                    places.append("{ %.3f, %.3f, %d }" % (make[1], make[2], make[0]))
+                    places.append("{ %.3f, %.3f, %d, %.2f }" % (make[1], make[2], make[0], make[3]))
                     continue
                 untouched = getattr(make, "untouched", False)
                 x = make()
@@ -415,6 +465,9 @@ def main():
                 at += len(x) + len(gap)
             lines.append("\t\t%s = { %s }," % (kind, ", ".join(places)))
         lines.append("\t},")
+        if len(whole) == 1:
+            print("%-8s only from the store: no file" % species)
+            continue
         wav = write_wav("animal_%s.wav" % species.lower(), np.concatenate(whole))
         if to_ogg(wav):
             os.remove(wav)

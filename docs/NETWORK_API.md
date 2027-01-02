@@ -32,6 +32,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   hotbar = { ["1"] = ref, ... },       -- what the player keeps in the numbered bar's slots (Config/Hotbar.luau)
   newItems = { [ref] = true },         -- in the inventory and not looked at yet; refs as in hotbar (Shared/NewItems.luau)
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
+  newIndex = { [ref] = true },         -- found for the index and not looked at yet; a ref is a section and a variant ("Gold/Horse_Bay")
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   goodsAt = { [key] = number },         -- os.time() when the last one of each was collected (missing = before this was kept)
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
@@ -87,17 +88,25 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
 | `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets both levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
+| `AdminFindLevels` | `{ userId }` or `{ name }` admins only, somebody's levels and their limit, also of a player in another server or offline who has played before (`AdminLevels`). `where` is `here`, `elsewhere` or `away` | `userId, name, displayName, speed, strength, rebirths, limit, where` |
+| `AdminSetLevels` | `{ userId, speed, strength }` admins only, exactly those levels for that player or for you. Refused over the limit of their rebirths | `speed, strength, where` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `ChangelogSeen` | `{}` the "What's new" menu is open: it doesn't pop up again until the next update | – |
 | `NewItemsSeen` | `{ refs = { ref, ... } }` the inventory shows these now: they are no longer new | – |
+| `IndexSeen` | `{ refs = { ref, ... } }` the index shows these now: they are no longer new | – |
 | `SaveSettings` | `{ settings }` everything in the settings menu as it is now (`Config/Settings.luau`) | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |
 | `AdminRestart` | `{ everywhere: boolean }` admins only. Everyone in this server, or in every server on this version or an older one, moves to a new server on the newest published version after a countdown (`RestartService`). Not in Studio. While it counts down Workspace has the attribute `RestartsAt` (server time); a player being moved has `MovingOn` | `seconds` |
 | `AdminAnnounce` | `{ text, everywhere: boolean }` admins only, 1 to 200 characters (`Config/Announcements.luau`). Shows the message to everyone in this server, or in every server (not from Studio), through the `Announcement` event `{ from, text }`. Refused if Roblox's text filter would change it (`AnnounceService`) | – |
+| `AdminMapMove` | `{ thing, cframe }` admins only, puts a piece of the map there, `thing` being it or a part of it. This server sees it; `AdminMapSave` keeps it (docs/MAP_EDITING.md, `LiveMap`). Refused for what the game needs where it is | `name, unsaved` |
+| `AdminMapDelete` / `AdminMapReset` | `{ thing }` admins only, takes a piece away, or puts it where the published map has it | `name, unsaved` |
+| `AdminMapBringBack` | `{}` admins only, the deleted piece closest to you is back | `name, distance, unsaved` |
+| `AdminMapUndo` | `{}` admins only, takes back your last change | `name, unsaved` |
+| `AdminMapSave` / `AdminMapDiscard` | `{}` admins only, keeps your changes for every server and every update, or throws them away. Leaving or turning the perks off saves them | `unsaved, count` |
 | `AdminListSaves` | `{}` admins only, your saves in order. `current` is the number of the one you play | `saves = { { used, coins, animals, rebirths, land } }, current` |
 | `AdminUseSave` | `{ slot, fresh? }` admins only. The save you play is kept as it is, and you leave and join again in save `slot` (1 to 5), a new farm if it is empty. `fresh = true` starts that one over; not for save 1. In Studio you have to join again yourself | – |
 | `AskTrade` | `{ userId }` asks somebody in the server. If they asked you first, the trade opens (docs/TRADING.md) | – |

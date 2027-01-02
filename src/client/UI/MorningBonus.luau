@@ -2,7 +2,11 @@
 -- The morning bonus in the bottom right corner: a sign with an early bird and the seconds
 -- left, only there while the bonus lasts (Shared/DayCycle.luau). Pointing at it, or tapping
 -- it, says what it does. Those words lie over everything else on the screen.
---   MorningBonus.start(mayShow)     mayShow() -> boolean: is that corner free now?
+-- Once each morning MorningShow.luau makes a party of it, as soon as there is room for that.
+--   MorningBonus.start(mayShow, mayCelebrate, onCelebrate)
+--       mayShow() -> boolean        is that corner free now?
+--       mayCelebrate() -> boolean   and the middle of the screen? Without this there is no show
+--       onCelebrate(on)             the show starts, and is over
 --   MorningBonus.keepAbove(panel, bottom) -> stop
 --       for a panel in the same corner: it stands `bottom` over the edge of the screen, and
 --       above the sign while that is there. A computer only: on a touch screen they don't meet.
@@ -10,6 +14,7 @@
 --       over the edge: the sign goes above them. nil: they are gone
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
@@ -20,17 +25,21 @@ local Signal = require(script.Parent.Parent.Signal)
 local Bubble = require(script.Parent.Bubble)
 local C = require(script.Parent.Components)
 local DockLayout = require(script.Parent.DockLayout)
+local MorningShow = require(script.Parent.MorningShow)
 local Theme = require(script.Parent.Theme)
+local Motion = require(script.Parent.Parent.Training.Motion)
 local Util = require(script.Parent.Parent.Util)
 
 local MorningBonus = {}
 
-MorningBonus.WORDS = string.format("The early bird gets the worm!\nYour animals make items %dx as fast\nfor the first minute of the morning.", DayCycle.MORNING_PACE)
+MorningBonus.WORDS = string.format("The early bird gets the worm!\nYour animals make items %dx as fast\nfor the first %d minutes of the morning.", DayCycle.MORNING_PACE, DayCycle.MORNING // 60)
 
 local ICON = 46
 local GAP = 8 -- from the sign to what is above it
 local ORDER, WORDS_ORDER = 11, 55 -- the words: over the windows, the messages and the minigames
 local WORDS_SHOWN = 6 -- seconds, after a tap
+local WORTH_IT = 15 -- seconds the bonus must still last for the show
+local SEEN = "FV_MorningSeen" -- the last day with a show. It goes along to another world
 
 local shown, changed = false, Signal.new()
 local under: number? = nil
@@ -57,7 +66,7 @@ end
 
 local started = false
 
-function MorningBonus.start(mayShow: () -> boolean)
+function MorningBonus.start(mayShow: () -> boolean, mayCelebrate: (() -> boolean)?, onCelebrate: ((on: boolean) -> ())?)
 	if started then
 		return
 	end
@@ -140,6 +149,25 @@ function MorningBonus.start(mayShow: () -> boolean)
 		end
 	end)
 
+	local pop = C.make("UIScale", { Parent = sign })
+	local stopShow: (() -> ())? = nil
+	local function celebrate()
+		TeleportService:SetTeleportSetting(SEEN, DayCycle.today())
+		if onCelebrate then
+			onCelebrate(true)
+		end
+		stopShow = MorningShow.play(sign, function(landed: boolean)
+			stopShow = nil
+			if onCelebrate then
+				onCelebrate(false)
+			end
+			if landed and not Motion.isOff() then -- the bird lands in the sign
+				pop.Scale = 1.35
+				Theme.tween(pop, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+			end
+		end)
+	end
+
 	local function refresh()
 		local left = DayCycle.morningLeft(DayCycle.now())
 		local on = left > 0 and mayShow()
@@ -153,6 +181,13 @@ function MorningBonus.start(mayShow: () -> boolean)
 			changed:Fire()
 		end
 		show()
+		if stopShow then
+			if not on then
+				stopShow()
+			end
+		elseif on and left > WORTH_IT and mayCelebrate and mayCelebrate() and TeleportService:GetTeleportSetting(SEEN) ~= DayCycle.today() then
+			celebrate()
+		end
 	end
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt: number)

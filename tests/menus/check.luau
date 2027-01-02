@@ -102,6 +102,7 @@ local camera = {
 }
 local player = {
 	DisplayName = "Alex",
+	Name = "alex_farms",
 	UserId = 1,
 	GetAttribute = function() end,
 	GetAttributeChangedSignal = function(_, name)
@@ -209,6 +210,7 @@ local State = {
 		goods = { cow_milk = 6, ["cow_milk:Big"] = 1 },
 		goodsAt = {},
 		newItems = {},
+		newIndex = {},
 		index = { Cow_Holstein = { Normal = 5, Big = 1 }, Frog_Green = { Normal = 5 }, Frog_Tree = { Normal = 1 }, Duck_Mallard = { Normal = 3 }, Duck_White = { Normal = 2 }, Llama_White = { Normal = 1, Gold = 1 } },
 		animals = { record("a", "Cow_Holstein", "Holstein Cow", 1.2), record("b", "Llama_White", "Sir Fluffington the Third", 2.1, "Gold"), record("c", "Frog_Tree", "Hoppy", 6), record("d", "Duck_Mallard", "Mallard Duck", 1) },
 	},
@@ -830,7 +832,71 @@ windows("index_phone", PHONE, Index.open)
 windows("index_upright_phone", UPRIGHT, Index.open)
 windows("index_small_phone", SMALL, Index.open)
 windows("index_tiny_phone", TINY, Index.open)
+do
+	-- What is new: a number on the tabs, and "New" on the cards for as long as they look.
+	local ours = State.current
+	local function badge(tab: string): any
+		return find(find(playerGui.FV_Windows, "Section_" .. tab), "NewCount")
+	end
+	local function tag(page: string, variant: string): any
+		return find(find(playerGui.FV_Windows, "Animals" .. page), "Index_" .. variant):FindFirstChild("NewTag")
+	end
+	for name, screen in { index_new = PC, index_new_phone = PHONE, index_new_small_phone = SMALL, index_new_upright_phone = UPRIGHT, index_new_tiny_phone = TINY, index_new_console = { 1920, 1080, 58, false } } do
+		on(screen)
+		ours.newIndex = { ["Normal/Frog_Tree"] = true, ["Normal/Duck_White"] = true, ["Big/Cow_Holstein"] = true, ["Gold/Llama_White"] = true, ["Huge/Frog_Tree"] = true }
+		table.clear(asked)
+		Index.open()
+		look(name, screen, { "FV_Windows" })
+		check(name .. ": the new ones on the open page say so", tag("Sizes", "Frog_Tree") ~= nil and tag("Sizes", "Duck_White") ~= nil and tag("Sizes", "Cow_Holstein") == nil)
+		check(name .. ": looking at them counts", #asked == 1 and asked[1] == "IndexSeen" and #lastArgs.refs == 2 and not badge("Normal").Visible)
+		check(name .. ": the other tabs say how many", badge("Big").Visible and badge("Big").Text.Text == "1" and badge("Gold").Text.Text == "1")
+		check(name .. ": not one that was never caught", not badge("Huge").Visible)
+		send("State")
+		check(name .. ": they say so until another tab", tag("Sizes", "Frog_Tree") ~= nil and #asked == 1)
+		fire(find(playerGui.FV_Windows, "Section_Big"), "Activated")
+		check(name .. ": the same cards on another page", tag("Sizes", "Cow_Holstein") ~= nil and tag("Sizes", "Frog_Tree") == nil and not badge("Big").Visible)
+		fire(find(playerGui.FV_Windows, "Section_Gold"), "Activated")
+		look(name .. "_gold", screen, { "FV_Windows" })
+		check(name .. ": gold too", #find(playerGui.FV_Windows, "AnimalsGold"):GetDescendants() > 0 and find(playerGui.FV_Windows, "AnimalsGold"):FindFirstChild("NewTag", true) ~= nil and not badge("Gold").Visible)
+		fire(find(playerGui.FV_Windows, "Section_Normal"), "Activated")
+		check(name .. ": back at the first tab nothing is new", tag("Sizes", "Frog_Tree") == nil)
+		ours.newIndex["Normal/Frog_Tree"] = true
+		send("State")
+		check(name .. ": one that comes in while they look", tag("Sizes", "Frog_Tree") ~= nil and ours.newIndex["Normal/Frog_Tree"] == nil)
+		closed(name)
+	end
+	ours.newIndex = {}
+end
 local usual = table.clone(ANIMALS)
+do
+	-- Hundreds of cards: only those near the screen have something in them.
+	for i = 1, 60 do
+		table.insert(ANIMALS, "Cow_Test" .. i)
+	end
+	on(PC)
+	measured.Place = { Vector2.new(174, 178), Vector2.new(0, 5000) } -- far below the screen
+	Index.open()
+	local function filled(): number
+		local n = 0
+		for _, d in find(playerGui.FV_Windows, "AnimalsSizes"):GetDescendants() do
+			n += if d.Name == "Place" and #d:GetChildren() > 0 then 1 else 0
+		end
+		return n
+	end
+	send("Heartbeat")
+	check("index_many: it opens with the first cards only", filled() == 12, filled())
+	measured.Place = { Vector2.new(174, 178), Vector2.new(0, 100) }
+	for _ = 1, 200 do
+		send("Heartbeat")
+	end
+	check("index_many: the others are filled when they come near", filled() == #ANIMALS, filled())
+	local card = find(find(playerGui.FV_Windows, "AnimalsSizes"), "Index_Cow_Test9")
+	check("index_many: with what they should say", find(card, "Status").Text == "Not caught yet")
+	measured.Place = nil
+	closed("index_many")
+	table.clear(ANIMALS)
+	table.move(usual, 1, #usual, 1, ANIMALS)
+end
 table.clear(ANIMALS) -- the longest names there are
 for _, name in { "KomodoDragon_Black", "KomodoDragon_Olive", "KomodoDragon_Grey" } do
 	table.insert(ANIMALS, name)
@@ -1403,11 +1469,29 @@ end, function(other)
 	brought = other
 end)
 local admin = playerGui.FV_Admin
+answers.AdminListSaves = { ok = true, current = 1, saves = {} }
+-- Items and spawn come further down: their long lists are only made then, and make everything after slower.
+local PAGES = { "levels", "players", "quick", "farm", "training", "map", "saves", "talk" }
+local function adminEnd(): number -- where the page and the frame under it end
+	local view = find(admin, "Pages")
+	return find(admin, "Menu").Position.Y.Offset + 39 + 32 + 4 + view.Size.Y.Offset + C.PANEL_EDGE
+end
 fire(find(admin, "Toggle"), "Activated")
+check("admin: opens on the list of pages", find(admin, "Page_home").Visible and not find(admin, "Header").Visible)
 look("admin", PC, { "FV_Admin" })
-fire(find(admin, "Tab2"), "Activated")
-check("admin: second page", find(admin, "Page2").Visible and not find(admin, "Page1").Visible)
-look("admin_2", PC, { "FV_Admin" })
+for _, id in PAGES do
+	fire(find(admin, "Open_" .. id), "Activated")
+	local up = {}
+	for _, frame in find(admin, "Pages"):GetChildren() do
+		if frame.Name ~= "UIListLayout" and frame:IsA("Frame") and frame.Visible then
+			table.insert(up, frame.Name)
+		end
+	end
+	check("admin: opens " .. id, #up == 1 and up[1] == "Page_" .. id and find(admin, "Header").Visible and find(admin, "Heading").Text == find(admin, "Open_" .. id).Text, table.concat(up, " "))
+	look("admin_" .. id .. "_pc", PC, { "FV_Admin" })
+	fire(find(admin, "Back"), "Activated")
+	check("admin: and back to the list", find(admin, "Page_home").Visible and not find(admin, "Header").Visible and not find(admin, "Page_" .. id).Visible)
+end
 for i, everywhere in { false, true } do
 	-- Nothing restarts until the second yes.
 	table.clear(asked)
@@ -1425,22 +1509,24 @@ end
 for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
 	on(screen)
 	fire(admin.Root, ".AbsoluteSize")
-	for page = 1, 2 do
-		fire(find(admin, "Tab" .. page), "Activated")
-		look((if page == 1 then "admin_" else "admin_2_") .. name, screen, { "FV_Admin" })
-		-- What is over the page, the page and the frame under it.
-		local view = find(admin, "Pages")
-		local bottom = find(admin, "Menu").Position.Y.Offset + 39 + 28 + 4 + 32 + 4 + view.Size.Y.Offset + C.PANEL_EDGE
+	for _, page in { "home", "quick", "map", "levels" } do
+		if page == "home" then
+			fire(find(admin, "Back"), "Activated")
+		else
+			fire(find(admin, "Open_" .. page), "Activated")
+		end
+		look("admin_" .. page .. "_" .. name, screen, { "FV_Admin" })
 		local height = (screen[2] - screen[3]) / C.currentScale
-		check(string.format("admin_%s: page %d ends on the screen", name, page), bottom <= height, string.format("%d of %d", bottom, height))
-		check(string.format("admin_%s: page %d scrolls if it has to", name, page), view.ScrollingEnabled == (screen == SMALL))
+		check(string.format("admin_%s: %s ends on the screen", name, page), adminEnd() <= height, string.format("%d of %d", adminEnd(), height))
 	end
+	fire(find(admin, "Back"), "Activated")
+	check(string.format("admin_%s: the list scrolls if it has to", name), find(admin, "Pages").ScrollingEnabled == (screen ~= UPRIGHT), find(admin, "Pages").Size.Y.Offset)
 end
 on(PC)
 fire(admin.Root, ".AbsoluteSize")
 do
 	-- The saves: the one you play, one with a farm in it and three empty ones
-	local page = find(admin, "Page6")
+	local page = find(admin, "Page_saves")
 	local function press(row: string, name: string)
 		fire(find(find(page, row), name), "Activated")
 	end
@@ -1452,7 +1538,7 @@ do
 	for name, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
 		on(screen)
 		fire(admin.Root, ".AbsoluteSize")
-		fire(find(admin, "Tab6"), "Activated")
+		fire(find(admin, "Open_saves"), "Activated")
 		look("admin_saves_" .. name, screen, { "FV_Admin" })
 	end
 	on(PC)
@@ -1481,19 +1567,113 @@ do
 	answer("Yes")
 	check("admin saves: and then does it", #asked == 1 and lastArgs.slot == 2 and lastArgs.fresh == true)
 	answers.AdminListSaves = { ok = false, error = "Your saves couldn't be read. Try again in a moment." }
-	fire(find(admin, "Tab6"), "Activated")
+	fire(find(admin, "Open_saves"), "Activated")
 	look("admin_saves_error", PC, { "FV_Admin" })
 	check("admin saves: says when they can't be read", find(page, "Save1") == nil)
 end
 do
+	-- Anybody's levels
+	local page, editor = find(admin, "Page_levels"), find(admin, "Page_levelEdit")
+	local function press(name: string, root: any?)
+		fire(find(root or editor, name), "Activated")
+	end
+	local function answer(name: string)
+		fire(find(playerGui.FV_Windows, name), "Activated")
+	end
+	local zoe = { UserId = 21, DisplayName = "Zoe", Name = "zoe_1" }
+	others = { player, zoe }
+	press("Open_levels", admin)
+	look("admin_levels", PC, { "FV_Admin" })
+	check("admin levels: you first, then who is here", find(page, "Level_" .. player.Name).LayoutOrder == 1 and find(page, "Level_zoe_1").LayoutOrder == 2)
+	answers.AdminFindLevels = { ok = true, userId = player.UserId, name = player.Name, displayName = player.DisplayName, speed = 40, strength = 12, rebirths = 1, limit = 100, where = "here" }
+	answers.AdminSetLevels = { ok = true, speed = 90, strength = 13, where = "here" }
+	table.clear(asked)
+	press("Level_" .. player.Name, page)
+	check("admin levels: looks them up", asked[1] == "AdminFindLevels" and lastArgs.userId == player.UserId and editor.Visible and not page.Visible)
+	check("admin levels: shows theirs", find(find(editor, "Level_speed"), "Box").Text == "40" and find(find(editor, "Level_strength"), "Box").Text == "12" and string.find(find(editor, "Info").Text, "1 rebirth, levels go up to 100", 1, true) ~= nil, find(editor, "Info").Text)
+	find(find(editor, "Level_speed"), "Box").Text = "90"
+	press("More", find(editor, "Level_strength"))
+	table.clear(asked)
+	press("Set")
+	check("admin levels: yours right away", #asked == 1 and asked[1] == "AdminSetLevels" and lastArgs.userId == player.UserId and lastArgs.speed == 90 and lastArgs.strength == 13, table.concat(asked, " "))
+	check("admin levels: and shows what they are now", string.find(find(editor, "Title_speed").Text, "now 90", 1, true) ~= nil, find(editor, "Title_speed").Text)
+	for typed, level in { ["500"] = 100, ["0"] = 1, ["x"] = 90, [""] = 90, ["7.9"] = 7 } do
+		find(find(editor, "Level_speed"), "Box").Text = "90"
+		fire(find(find(editor, "Level_speed"), "Box"), "FocusLost")
+		find(find(editor, "Level_speed"), "Box").Text = typed
+		press("Set")
+		check(string.format("admin levels: %q", typed), lastArgs.speed == level, lastArgs.speed)
+	end
+	fire(find(admin, "Back"), "Activated")
+	check("admin levels: back to the players", page.Visible and not editor.Visible)
+	table.clear(asked)
+	press("Find", page)
+	check("admin levels: nothing typed, nothing asked", #asked == 0)
+	answers.AdminFindLevels = { ok = false, error = "x" }
+	find(page, "NameBox").Text = "PrincessRrain123"
+	press("Find", page)
+	check("admin levels: nobody found, stays there", lastArgs.name == "PrincessRrain123" and page.Visible)
+	answers.AdminFindLevels = { ok = true, userId = 99, name = "PrincessRrain123", displayName = "PrincessRrain123", speed = 575, strength = 575, rebirths = 6, limit = 575, where = "elsewhere" }
+	press("Find", page)
+	for name, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
+		on(screen)
+		fire(admin.Root, ".AbsoluteSize")
+		look("admin_level_edit_" .. name, screen, { "FV_Admin" })
+		check("admin_level_edit_" .. name .. ": ends on the screen", adminEnd() <= (screen[2] - screen[3]) / C.currentScale, adminEnd())
+	end
+	on(PC)
+	fire(admin.Root, ".AbsoluteSize")
+	find(find(editor, "Level_speed"), "Box").Text = "500"
+	find(find(editor, "Level_strength"), "Box").Text = "500"
+	table.clear(asked)
+	answers.AdminSetLevels = { ok = true, speed = 500, strength = 500, where = "elsewhere" }
+	press("Set")
+	look("admin_level_sure", PC, { "FV_Windows" })
+	check("admin levels: somebody else's only after a question", #asked == 0)
+	answer("No")
+	check("admin levels: cancel changes nothing", #asked == 0)
+	press("Set")
+	answer("Yes")
+	check("admin levels: then once", #asked == 1 and lastArgs.userId == 99 and lastArgs.speed == 500 and lastArgs.strength == 500, table.concat(asked, " "))
+
+	-- With a gamepad
+	local gui = services.GuiService
+	lastInput = Enum.UserInputType.Gamepad1
+	gui.SelectedObject = find(editor, "Set")
+	send("gui/.SelectedObject")
+	press("Set")
+	check("admin, gamepad: the question starts on Cancel", gui.SelectedObject == find(playerGui.FV_Windows, "No"))
+	bound.FV_AreYouSure(nil, Enum.UserInputState.Begin)
+	check("admin, gamepad: B closes it, and back to the button", gui.SelectedObject == find(editor, "Set") and bound.FV_AreYouSure == nil)
+	send("gui/.SelectedObject")
+	bound.FV_AdminMenu(nil, Enum.UserInputState.Begin)
+	check("admin, gamepad: B goes a page back", page.Visible and gui.SelectedObject == find(admin, "Back"))
+	bound.FV_AdminMenu(nil, Enum.UserInputState.Begin)
+	check("admin, gamepad: and to the list, on the page it was", find(admin, "Page_home").Visible and gui.SelectedObject == find(admin, "Open_levels"))
+	press("Open_talk", admin)
+	check("admin, gamepad: a page starts on its back button", gui.SelectedObject == find(admin, "Back"))
+	bound.FV_AdminMenu(nil, Enum.UserInputState.Begin)
+	bound.FV_AdminMenu(nil, Enum.UserInputState.Begin)
+	fire(find(admin, "Menu"), ".Visible")
+	check("admin, gamepad: then B closes the menu and lets go", not find(admin, "Menu").Visible and gui.SelectedObject == nil and bound.FV_AdminMenu == nil)
+	fire(find(admin, "Toggle"), "Activated")
+	check("admin, gamepad: opening it chooses its first button", find(admin, "Menu").Visible and gui.SelectedObject ~= nil and gui.SelectedObject:IsDescendantOf(find(admin, "Menu")))
+	gui.SelectedObject = nil
+	send("gui/.SelectedObject")
+	lastInput = Enum.UserInputType.MouseMovement
+	others = { player }
+	send("PlayerRemoving", zoe)
+	check("admin levels: gone when they leave", find(page, "Level_zoe_1") == nil and find(page, "Level_" .. player.Name) ~= nil)
+end
+do
 	-- Coins to any amount, and any thing in the game
-	local page, list = find(admin, "Page7"), find(admin, "Page8")
+	local page, list = find(admin, "Page_items"), find(admin, "Page_itemList")
 	local function press(name: string, root: any?)
 		fire(find(root or page, name), "Activated")
 	end
 	answers.AdminSetCoins = { ok = true, coins = 5 }
 	answers.AdminGiveItem = { ok = true, name = "x", count = 1 }
-	press("Tab7", admin)
+	press("Open_items", admin)
 	check("admin items: the page is up", page.Visible and not list.Visible)
 	look("admin_items", PC, { "FV_Admin" })
 	local box = find(page, "CoinBox")
@@ -1561,7 +1741,7 @@ do
 	for name, screen in { pc = PC, phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT, tiny_phone = TINY } do
 		on(screen)
 		fire(admin.Root, ".AbsoluteSize")
-		press("Tab7", admin)
+		press("Open_items", admin)
 		look("admin_items_good_" .. name, screen, { "FV_Admin" })
 		local menu = find(admin, "Menu")
 		check("admin items: fits across, " .. name, menu.Size.X.Offset + 20 <= screen[1] / C.currentScale, screen[1] / C.currentScale)
@@ -1580,7 +1760,7 @@ do
 end
 do
 	-- Any animal, in any look, at exactly the size that was typed
-	local page, list = find(admin, "Page3"), find(admin, "Page5")
+	local page, list = find(admin, "Page_spawn"), find(admin, "Page_animalList")
 	local function press(name: string, root: any?)
 		fire(find(root or page, name), "Activated")
 	end
@@ -1591,7 +1771,7 @@ do
 		return lastArgs
 	end
 	answers.AdminSpawnExact = { ok = true, label = "x", size = 1, count = 1, distance = 30 }
-	press("Tab3", admin)
+	press("Open_spawn", admin)
 	check("admin spawn: the page is up", page.Visible and not list.Visible and find(page, "LookName").Text == "Brown Frog", find(page, "LookName").Text)
 	look("admin_spawn", PC, { "FV_Admin" })
 	press("Animal")
@@ -1654,7 +1834,7 @@ do
 		return { UserId = id, DisplayName = name, Name = account }
 	end
 	others = { player }
-	press("Tab4", admin)
+	press("Open_players", admin)
 	check("admin players: alone", find(admin, "Nobody").Visible)
 	look("admin_players_alone", PC, { "FV_Admin" })
 	local zoe, dusty = other(21, "Zoe", "zoe_1"), other(22, "Dusty", "dusty_farms_with_a_very_long_name")
@@ -1677,21 +1857,19 @@ do
 	for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT } do
 		on(screen)
 		fire(admin.Root, ".AbsoluteSize")
-		for tab, title in { [3] = "admin_spawn_", [4] = "admin_players_" } do
-			press("Tab" .. tab, admin)
+		for tab, title in { spawn = "admin_spawn_", players = "admin_players_" } do
+			press("Open_" .. tab, admin)
 			look(title .. name, screen, { "FV_Admin" })
-			local view = find(admin, "Pages")
-			local bottom = find(admin, "Menu").Position.Y.Offset + 39 + 28 + 4 + 32 + 4 + view.Size.Y.Offset + C.PANEL_EDGE
-			check(title .. name .. ": ends on the screen", bottom <= (screen[2] - screen[3]) / C.currentScale, bottom)
+			check(title .. name .. ": ends on the screen", adminEnd() <= (screen[2] - screen[3]) / C.currentScale, adminEnd())
 		end
 	end
 	others = { player }
 	send("PlayerRemoving", dusty)
-	press("Tab1", admin)
+	press("Open_quick", admin)
 end
 do
 	-- Talking to everybody
-	local page = find(admin, "Page9")
+	local page = find(admin, "Page_talk")
 	local box = find(page, "Box")
 	local function press(name: string, root: any)
 		fire(find(root, name), "Activated")
@@ -1704,7 +1882,7 @@ do
 	table.clear(asked)
 	on(PC)
 	fire(admin.Root, ".AbsoluteSize")
-	press("Tab9", admin)
+	press("Open_talk", admin)
 	look("admin_talk_empty", PC, { "FV_Admin" })
 	check("admin talk: nothing to send yet", page.Visible and not find(page, "This server").Active and not find(page, "All servers").Active)
 	write(string.rep("é", 230))
@@ -1713,7 +1891,7 @@ do
 	for name, screen in { phone = PHONE, small_phone = SMALL, upright_phone = UPRIGHT, pc = PC } do
 		on(screen)
 		fire(admin.Root, ".AbsoluteSize")
-		press("Tab9", admin)
+		press("Open_talk", admin)
 		write(text)
 		look("admin_talk_" .. name, screen, { "FV_Admin" })
 		check("admin talk: fits across, " .. name, find(admin, "Menu").Size.X.Offset + 20 <= screen[1] / C.currentScale, screen[1] / C.currentScale)
@@ -1733,7 +1911,7 @@ do
 	press("Yes", playerGui.FV_Windows)
 	check("admin talk: then sends it once", #asked == 1 and lastArgs.text == text and lastArgs.everywhere == true, table.concat(asked, " "))
 	check("admin talk: and empties the box", box.Text == "" and find(page, "Count").Text == "0 / 200", find(page, "Count").Text)
-	press("Tab1", admin)
+	press("Open_quick", admin)
 
 	-- What everybody sees
 	stubs["src/client/UI/Notifications"] = nil
@@ -1859,10 +2037,10 @@ do
 			playerGui.FV_HudTop:Destroy()
 		end
 		local opened = 0
-		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"] = nil, nil
+		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"], loaded["src/client/NewFinds"] = nil, nil, nil
 		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
 		handlers.Heartbeat = nil
-		local Hud, NewItems = load("src/client/UI/Hud"), load("src/client/NewItems")
+		local Hud, NewItems, NewFinds = load("src/client/UI/Hud"), load("src/client/NewItems"), load("src/client/NewFinds")
 		Hud.init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
@@ -1874,6 +2052,11 @@ do
 		check(name .. ": nothing new, no number", not new.Visible)
 		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
 		NewItems.Changed:Fire()
+		local found = find(find(playerGui.FV_Hud, "Index"), "NewCount")
+		check(name .. ": nothing found, no number", not found.Visible)
+		State.current.newIndex = { ["Normal/Frog_Tree"] = true, ["Gold/Llama_White"] = true }
+		NewFinds.Changed:Fire()
+		check(name .. ": two new finds in the index", found.Visible and found.Text.Text == "2", found.Text.Text)
 		local bag = find(playerGui.FV_Hud, "Inventory")
 		local plain = bag.BackgroundColor3
 		Hud.setBuildActive(true)
@@ -1881,8 +2064,10 @@ do
 		Hud.setBuildActive(false)
 		look(name, screen, { "FV_Hud", "FV_HudTop" })
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
-		State.current.newItems = {}
+		State.current.newItems, State.current.newIndex = {}, {}
 		NewItems.Changed:Fire()
+		NewFinds.Changed:Fire()
+		check(name .. ": and no finds", not found.Visible)
 		check(name .. ": and none once they were seen", not new.Visible)
 		fire(find(playerGui.FV_HudTop, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)
@@ -1951,7 +2136,7 @@ do
 		end
 		lastInput = Enum.UserInputType.MouseMovement
 		send("input/LastInputTypeChanged", lastInput)
-		-- The morning bonus: a sign in the corner for a minute, and its words on pointing or a tap.
+		-- The morning bonus: a sign in the corner for three minutes, and its words on pointing or a tap.
 		loaded["src/client/UI/MorningBonus"], loaded["src/client/UI/AnimalPanel"] = nil, nil
 		local free = true
 		load("src/client/UI/MorningBonus").start(function()
@@ -1961,9 +2146,9 @@ do
 		check(name .. ": its words lie over the rest", playerGui.FV_MorningWords.DisplayOrder > 50)
 		check(name .. ": no morning bonus by day", not sign.Visible and not words.Visible)
 		local before = serverTime
-		serverTime = 900 * 2 + 8
+		serverTime = 2400 * 2 + 8
 		send("Heartbeat", 1)
-		check(name .. ": the morning bonus counts down", sign.Visible and not words.Visible and find(sign, "Time").Text == "0:52", find(sign, "Time").Text)
+		check(name .. ": the morning bonus counts down", sign.Visible and not words.Visible and find(sign, "Time").Text == "2:52", find(sign, "Time").Text)
 		if screen == PC then
 			fire(sign, "MouseEnter")
 			check(name .. ": pointing at it says what it does", words.Visible)
@@ -1992,14 +2177,14 @@ do
 			local panel = find(playerGui, "AnimalPanel")
 			check("an animal's panel stands above it", panel.Position.Y.Offset <= -72, panel.Position.Y.Offset)
 			look(name .. "_morning_panel", screen, { "FV_Hud", "FV_HudTop", "FV_MorningBonus", "FV_AnimalPanel" })
-			serverTime = 900 * 2 + 61
+			serverTime = 2400 * 2 + 181
 			send("Heartbeat", 1)
 			check("and comes down when it is gone", panel.Position.Y.Offset == -16, panel.Position.Y.Offset)
 			Panel.hide()
 		end
-		serverTime = 900 * 2 + 61
+		serverTime = 2400 * 2 + 181
 		send("Heartbeat", 1)
-		check(name .. ": after a minute it is gone", not sign.Visible)
+		check(name .. ": after three minutes it is gone", not sign.Visible)
 		serverTime = before
 		playerGui.FV_MorningBonus:Destroy()
 		playerGui.FV_MorningWords:Destroy()

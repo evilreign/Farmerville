@@ -27,6 +27,9 @@
 --                         any tier of your bucket, well, lasso or boots in place of the one you have
 --                         (Config/AdminGifts.luau)
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
+--   AdminFindLevels { userId } or { name }  somebody's levels and how high they can go, also of a
+--                         player who isn't here (AdminLevels)
+--   AdminSetLevels { userId, speed, strength }  exactly those levels for that player, or for you
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
 --   AdminClearIndex {}    shows you an empty animal index (your animals stay)
 --   AdminFillIndex {}     shows you an index with every animal caught at every size.
@@ -40,6 +43,10 @@
 --                         older, and everyone comes back on the newest version (RestartService)
 --   AdminAnnounce { text, everywhere }  shows your message to everyone in this server, or in
 --                         every server (AnnounceService)
+--   AdminMapMove { thing, cframe }, AdminMapDelete { thing }, AdminMapReset { thing }, AdminMapAdd { asset, cframe },
+--   AdminMapBringBack {}, AdminMapUndo {}, AdminMapDiscard {}, AdminMapSave {}
+--                         moving the map's pieces in the game (src/server/LiveMap.luau). What isn't
+--                         saved yet is saved when you leave or turn your perks off
 --   AdminListSaves {}     your saves: which there are, what is in them and which one you play
 --   AdminUseSave { slot, fresh? }  keeps the farm you play as it is and joins you again in save
 --                         `slot`, a new farm if that is empty. fresh: throws away what is in it
@@ -76,6 +83,8 @@ local Sitting = require(ReplicatedStorage.Shared.Util.Sitting)
 local Trading = require(ReplicatedStorage.Shared.Config.Trading)
 local TrainingConfig = require(ReplicatedStorage.Shared.Training.Config)
 local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
+local LiveMap = require(script.Parent.Parent.LiveMap)
+local AdminLevels = require(script.Parent.AdminLevels)
 local AdminList = require(script.Parent.AdminList)
 local AnnounceService = require(script.Parent.AnnounceService)
 local ChaseService = require(script.Parent.ChaseService)
@@ -334,7 +343,9 @@ local function readyAnimals(player: any)
 end
 
 local function clearIndex(player: any)
-	PlayerData.get(player).indexAdmin = {}
+	local data = PlayerData.get(player)
+	data.indexAdmin = {}
+	data.newIndex = {}
 	return { ok = true }
 end
 
@@ -348,7 +359,9 @@ local function fillIndex(player: any)
 	end
 	local filled = {}
 	AnimalIndex.fill(filled, variants)
-	PlayerData.get(player).indexAdmin = filled
+	local data = PlayerData.get(player)
+	data.indexAdmin = filled
+	data.newIndex = {}
 	return { ok = true, count = #variants }
 end
 
@@ -380,6 +393,7 @@ local function setPerks(player: any, payload: any)
 	if not payload.on then
 		player:SetAttribute("BattlesOff", nil)
 		player:SetAttribute("MatchAnimalStats", nil)
+		task.spawn(LiveMap.leave, player)
 	end
 	TicketService.load(player) -- which zone barriers are open for them
 	return { ok = true }
@@ -401,6 +415,32 @@ end
 local function buryMine(player: any)
 	MineService.bury(player)
 	return { ok = true }
+end
+
+-------------------------------------------------------------------------------
+-- The map
+-------------------------------------------------------------------------------
+local function mapMove(player: any, payload: any)
+	local to = Net.check.cframe(payload.cframe)
+	return if to then LiveMap.move(player, payload.thing, to) else Net.fail("Bad request.")
+end
+
+local function mapAdd(player: any, payload: any)
+	local to = Net.check.cframe(payload.cframe)
+	return if to then LiveMap.add(player, payload.asset, to) else Net.fail("Bad request.")
+end
+
+local function mapDelete(player: any, payload: any)
+	return LiveMap.delete(player, payload.thing)
+end
+
+local function mapReset(player: any, payload: any)
+	return LiveMap.reset(player, payload.thing)
+end
+
+local function mapBringBack(player: any)
+	local root = rootOf(player)
+	return if root then LiveMap.bringBack(player, root.Position) else Net.fail("No character.")
 end
 
 -------------------------------------------------------------------------------
@@ -723,6 +763,8 @@ function AdminService.start()
 	register("AdminSetCoins", setCoins)
 	register("AdminGiveItem", giveItem)
 	register("AdminLevelUp", levelUp)
+	register("AdminFindLevels", AdminLevels.find)
+	register("AdminSetLevels", AdminLevels.set)
 	register("AdminReadyAnimals", readyAnimals)
 	register("AdminClearIndex", clearIndex)
 	register("AdminFillIndex", fillIndex)
@@ -734,6 +776,14 @@ function AdminService.start()
 	register("AdminBuryMine", buryMine)
 	register("AdminRestart", restart)
 	register("AdminAnnounce", announce)
+	register("AdminMapMove", mapMove)
+	register("AdminMapAdd", mapAdd)
+	register("AdminMapDelete", mapDelete)
+	register("AdminMapReset", mapReset)
+	register("AdminMapBringBack", mapBringBack)
+	register("AdminMapUndo", LiveMap.undo)
+	register("AdminMapDiscard", LiveMap.discard)
+	register("AdminMapSave", LiveMap.save)
 	register("AdminListSaves", listSaves)
 	register("AdminUseSave", useSave)
 	Net.addStateProvider(function(player, state)

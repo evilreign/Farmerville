@@ -299,7 +299,8 @@ Carbuncle, caihong, pulmonoscorpius, ankylosaurus and kosmoceratops: import the 
 five follow pictures of each animal (`gem_eyes.py`).
 The pulmonoscorpius is a hard shell in separate pieces with four pairs of legs; its rider sits ahead of the sting
 (`REARS` in `measure/seat.py`), and its gold and diamond come from
-`pulmonoscorpius.py --diamond`.
+`pulmonoscorpius.py --diamond`. Its two small eyes on top blink and squint too: `scorpion_lids.py` adds their lids, on bones of their own,
+to the finished files. Run it once after `pulmonoscorpius.py`, its `--diamond` and `blink.py`.
 
 ### See them move
 
@@ -681,6 +682,10 @@ change a name, a description or which animal gives what. The growing time is `gr
   `CanvasGroup` or `RenderFidelity` make no difference (tried in Studio, December 30, 2026). So
   `UI/Viewport.luau` draws the pictures that turn four times, a fraction of a pixel apart, and mixes them.
   On a phone three times, but it turns them 20 times a second, and on a slow phone or tablet they stand still. Check: `lune run tests/smooth_items/check.luau`
+- The animal index has hundreds of pictures, so it uses `many` in `UI/Viewport.luau`: an animal is only built when it is
+  nearly scrolled into view, about 60 exist at once, they turn 20 times a second on a computer too, and nothing
+  turns while the page scrolls. Its cards are also filled as they come near (`UI/IndexWindow.luau`). Use `many` for
+  any other page that long.
 - The prize wheel must not turn into a slot machine (reels, a lever, matching symbols). Roblox
   [bans interactive slot machines](https://create.roblox.com/docs/production/promotion/content-ratings),
   even free ones, and gambling pictures alone raise the age rating to 13 and up.
@@ -705,10 +710,13 @@ Each species has one file, `assets/audio/animal_<species>.ogg`, with several tak
 upload and one download each. A species without a file, or whose id in `SoundIds.luau` is still 0, is silent.
 
 - Only animals within 70 studs are heard, at most 6 sounds play at once, and a species nobody has heard for
-  45 seconds leaves memory, and at most 6 species are in memory at once. The numbers are at the top of the script. Nothing runs per frame.
-- A running animal has one sound that goes round and round until it stops, up to 1.45 times as fast when it
-  runs fast. The script cuts `run` takes on their steps, so the rhythm doesn't break. One or two per species
-  are enough. The nearest three runners are heard.
+  45 seconds leaves memory, and at most 6 species are in memory at once. The numbers are at the top of the script. Only the feet of
+  the three nearest runners are followed every frame.
+- A running animal is heard one footstep at a time: one for each foot that lands in its Run or Flee clip,
+  a different one each time, so it never sounds like a loop and always fits the feet. The nearest three
+  runners are heard. `assets/audio/make_footfalls.py` finds the landings in the clips and the single steps in
+  the `run` takes, and writes `src/shared/Config/Footfalls.luau`. Run it again after `make_animal_audio.py`,
+  and when one of those clips changes. An animal without feet (a snake) has one sound that goes round instead.
 - Big ones sound lower. In your own chase only your animal is heard, and nothing until it bolts.
 - They follow the Sounds volume in the settings.
 - **Adding a species**: put free recordings in `assets/audio/recordings/animals` and list them in
@@ -819,6 +827,14 @@ painted line and adds lips, gums, a tongue and teeth. Nine animals have theirs f
 lemur, gorilla and Komodo dragon. The bones and clips stay as they are: the clips turned the `Jaw` bone already. Their own
 generators write bodies without a mouth, so after running one of those, run `mouths.py <species>`, then `mouths.py gold` if the gold
 skins were built again, then `combine_variants.py`.
+
+The Komodo dragon's forked tongue is made there too, on the bone `Tongue`: long, thin, pale and split deep. `clip_reach.py Komodo` changes its clips to
+match: the tongue comes further out, hangs over the lower lip, and stays clear of the lip and the ground. After `komodo_dragon.py` makes the clips anew, run it
+again, then `clips_to_data.py KomodoDragon`, and upload them: `tools\upload_animal_clips.ps1 -Only KomodoDragon -Force`.
+
+The giant millipede has pincers for a mouth. `pincers.py` made them bigger in its finished files, and `clip_reach.py` opened them wider in its clips
+(also in Walk, Run and Flee) and keeps them off the ground. `arthropleura.py` has the same numbers, for when it is made anew.
+Changed clips need a new upload: `tools\upload_animal_clips.ps1 -Only Arthropleura -Force`.
 
 To bring them into the place: import the nine files from `assets/Animals/Combined/`, their `_Diamond.glb` bodies and
 `Gorilla_Gold.glb` from `assets/Animals/`, and `FarmPack_GoldAnimals1` to `3` from `assets/Finishes/`, then run `sortImported()` and

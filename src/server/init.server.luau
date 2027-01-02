@@ -98,6 +98,7 @@ local FarmAnimalService = require(Services.FarmAnimalService)
 local ReleaseService = require(Services.ReleaseService)
 local BarnGateService = require(Services.BarnGateService)
 local SwingService = require(Services.SwingService)
+local BenchService = require(Services.BenchService)
 local AdminService = require(Services.AdminService)
 local TravelService = require(Services.TravelService)
 local RocketService = require(Services.RocketService)
@@ -169,6 +170,8 @@ if atHome then
 		boards = require(script.World.Leaderboards).ensure()
 	end)
 end
+require(script.LiveMap).start() -- the world is complete: what admins moved in the game goes back to its place
+timed("Benches to sit on", BenchService.start)
 LeaderboardService.start(boards)
 TrainingService.start()
 timed("World 1 animals", World1Service.start)
@@ -233,6 +236,7 @@ Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(onPlayerRemoving)
 RestartService.start()
 require(Services.AnnounceService).start()
+require(Services.AdminLevels).start()
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end

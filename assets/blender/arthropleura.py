@@ -36,6 +36,7 @@ import zone8_common as Z8  # noqa: E402
 from zone6_common import (FPS, TAU, Part, Rx, Ry, Rz, _len, assign, const_w, ease, find_action, mix, noise3, pulse, rgb,  # noqa: E402
 	sd_ellipsoid, sd_roundcone, smin, smoothstep, spline)
 
+JAW_SIZE = (1.35, 1.75, 1.5)  # the pincers' breadth, length and height, over the lines they are drawn with
 # The noise is laid out askew to the body, or its lattice shows as lines along and across the plates.
 TURN = np.array((Rz(37) @ Rx(28) @ Ry(33)))
 PLATE, LEG, BELLY, ANTENNA, JAW = 4, 5, 6, 7, 8  # vertex kinds, after those of zone6_common
@@ -200,7 +201,7 @@ class Arthropleura(Z8.Zone8Animal):
 				par = b
 		h = self.H0
 		B["Head"] = (at(Y_HEAD), at(Y_HEAD + 0.9), "Neck2")
-		self.feelers, self.feet = {}, {}
+		self.feelers, self.pincers, self.feet = {}, {}, {}
 		for s, sx in Z.SIDES.items():
 			p = h + np.array(self.ANTENNA) * [sx, 1, 1]
 			B["Antenna" + s] = (tuple(p[0]), tuple(p[3]), "Head")
@@ -357,7 +358,12 @@ class Arthropleura(Z8.Zone8Animal):
 			rad[-1] *= 0.75
 			S.tube(line, rad, 5, ANTENNA, i, t, scale=1.3)
 			q = self.H0 + np.array([(0.28, 0.25, -0.28), (0.42, 0.48, -0.36), (0.44, 0.74, -0.42), (0.31, 0.96, -0.46), (0.09, 1.05, -0.48)]) * [sx, 1, 1]
+			n0 = len(S.V)
 			S.tube(q, [0.13, 0.135, 0.105, 0.07, 0.012], 7, JAW, i, [0, 1, 2, 3, 4], scale=1.4, flat=0.8)
+			pivot = self.H0 + np.array([sx * 0.32, 0.3, -0.32])  # the root of its bone
+			for k in range(n0, len(S.V)):  # big enough to see from the player's height (pincers.py did it to the finished files)
+				S.V[k] = tuple(pivot + (np.array(S.V[k]) - pivot) * JAW_SIZE)
+			self.pincers[s] = [tuple(v) for v in S.V[n0:]]
 		return S
 
 	def unwrap(self, ob):
@@ -662,7 +668,7 @@ class Arthropleura(Z8.Zone8Animal):
 				heading=lambda y: 5.0 * k * np.sin(TAU * (y / 11 + wv * t)) * (0.6 + 0.4 * smoothstep(-1, -5, y) + 0.3 * smoothstep(1, 5, y)),
 				pitch=lambda y: 1.3 * k * np.sin(TAU * (y / 5.5 - t)),
 				at=(0.09 * k * s(1, 0.1), 0.015 * k * s(2)),
-				head=(-3 * k * s(1, 0.45), 2 * k * s(1, 0.2), 0))
+				head=(-3 * k * s(1, 0.45), 2 * k * s(1, 0.2), 0), jaw={"Walk": 8, "Run": 14, "Flee": 20}[clip] + 6 * s(1))
 			if clip == "Walk":
 				out["feel"] = ((7 * s(1), 9 * s(1, 0.2), 8 * s(1, 0.4)), (7 * s(1, 0.5), 9 * s(1, 0.7), 8 * s(1, 0.9)))
 			else:  # laid back
@@ -672,7 +678,7 @@ class Arthropleura(Z8.Zone8Animal):
 			br = 0.5 - 0.5 * math.cos(TAU * 2 * t)
 			look = q((0, 0), (14, 0), (24, 9), (38, 9), (50, -7), (62, -7), (72, 0))
 			out.update(taps=tap(30), at=(0, 0.03 * br), pitch=lambda y: 0.5 * br * np.sin(TAU * y / 9), heading=lambda y: look * 0.3 * smoothstep(3, 5, y) + 2.5 * s(1) * smoothstep(-3, -5.5, y),
-				head=(look * 0.75, 2.5 * s(2, 0.1), 2 * s(1, 0.2)), jaw=4 * pulse(t, 0.3, 0.05) + 4 * pulse(t, 0.4, 0.05),
+				head=(look * 0.75, 2.5 * s(2, 0.1), 2 * s(1, 0.2)), jaw=12 * pulse(t, 0.3, 0.05) + 12 * pulse(t, 0.4, 0.05),
 				feel=((12 * z(2) + 6 * z(3, 0.2), 14 * z(3, 0.1) + 6 * z(1), 12 * z(4, 0.3)), (12 * z(1, 0.3) + 7 * z(3, 0.6), 14 * z(2, 0.45) + 7 * z(5), 12 * z(3, 0.1))))
 		elif clip == "Graze":
 			out["taps"] = tap(40)
@@ -681,25 +687,25 @@ class Arthropleura(Z8.Zone8Animal):
 			move = 7 * s(1)
 			feel = lambda ph: max(0.0, s(6, ph)) ** 2
 			out.update(pitch=lambda y: -6.5 * down * smoothstep(3.1, 4.6, y) + 0.5 * s(2) * np.sin(TAU * y / 9), heading=lambda y: move * smoothstep(3, 5, y), at=(0, 0.02 * s(2)),
-				head=(move * 0.9, -6 * down + 1.6 * chew, 2 * s(1, 0.2)), jaw=16 * chew * (1 - pulse(t, 0.62, 0.1)),
+				head=(move * 0.9, -6 * down + 1.6 * chew, 2 * s(1, 0.2)), jaw=25.6 * chew * (1 - pulse(t, 0.62, 0.1)),
 				feel=((7 * s(2), 24 - 20 * feel(0), 9 * s(3)), (7 * s(2, 0.4), 24 - 20 * feel(0.5), 9 * s(3, 0.4))))
 		elif clip == "Startle":
 			up = q((0, 0), (3, -0.08), (9, 0.95), (12, 1), (20, 0.95), (28, 0.12), (33, 0))
 			shake = up * math.sin(f * 1.5)
 			out.update(pitch=lambda y: up * np.interp(y, [-0.9, 0.3, 1.4, 2.6, 3.6, 4.6, 5.4], [0, 14, 40, 66, 74, 52, 24]), heading=lambda y: 5 * shake * smoothstep(1, 4, y),
-				at=(0, -0.1 * max(up, 0)), head=(6 * shake, -30 * up, 0), jaw=34 * max(up, 0), splay=0.12 * max(up, 0), wiggle=max(up, 0),
+				at=(0, -0.1 * max(up, 0)), head=(6 * shake, -30 * up, 0), jaw=47.6 * max(up, 0), splay=0.12 * max(up, 0), wiggle=max(up, 0),
 				feel=((-14 * up, 26 * up + 6 * shake, -12 * up), (-14 * up, 26 * up - 6 * shake, -12 * up)))
 		elif clip == "Struggle":
 			b = 0.5 + 0.5 * s(2)
 			out.update(heading=lambda y: 17 * np.sin(TAU * (y / 9.5 + t)) * smoothstep(0.3, 3.5, np.abs(y - Y0)),
 				roll=lambda y: 8 * np.sin(TAU * (y / 13 + t + 0.15)) * (0.4 + 0.6 * smoothstep(0.5, 4, np.abs(y - Y0))) * (1 - 0.65 * smoothstep(-2.5, -5, y)),
 				pitch=lambda y: 24 * b * smoothstep(0.6, 3.2, y) * smoothstep(6.2, 4.2, y) - 22 * (1 - b) * smoothstep(-1.8, -4.2, y),
-				at=(0.14 * s(1, 0.2), 0.1 + 0.05 * s(2, 0.2)), head=(15 * s(1, 0.6), 8 * s(2, 0.3), 9 * s(1)), jaw=14 + 10 * s(3), wiggle=1,
+				at=(0.14 * s(1, 0.2), 0.1 + 0.05 * s(2, 0.2)), head=(15 * s(1, 0.6), 8 * s(2, 0.3), 9 * s(1)), jaw=21 + 15 * s(3), wiggle=1,
 				feel=((14 * s(2), 18 * s(2, 0.2), 16 * s(2, 0.4)), (14 * s(2, 0.5), 18 * s(2, 0.7), 16 * s(2, 0.9))))
 		elif clip == "Exhausted":
 			br = 0.5 - 0.5 * math.cos(TAU * 3 * t)
 			out.update(taps=tap(24), at=(0, -0.17 + 0.07 * br), pitch=lambda y: -4.5 * smoothstep(2.6, 4.6, y) - 1.6 * br * smoothstep(1.5, 4, y) + 2.2 * br * smoothstep(-2, -4.5, y) + 1.5 * smoothstep(-2, -4.5, y),
-				heading=lambda y: 4 * np.sin(TAU * y / 12 + 0.6), roll=lambda y: 0.8 * s(1) + 0 * y, head=(6 + s(1), 1 + 3 * br, 4), jaw=8 + 8 * br, splay=0.24,
+				heading=lambda y: 4 * np.sin(TAU * y / 12 + 0.6), roll=lambda y: 0.8 * s(1) + 0 * y, head=(6 + s(1), 1 + 3 * br, 4), jaw=12.8 + 12.8 * br, splay=0.24,
 				feel=((14 + 2 * s(1), -8 - 3 * br, 8), (20 + 2 * s(1, 0.3), -8 - 3 * br, 10)))
 		return out
 
@@ -751,7 +757,13 @@ class Arthropleura(Z8.Zone8Animal):
 				if min((C @ Vector(p)).z for p in self.feelers[s][3:]) > 0.05:
 					break
 				lift, bend = lift + 0.7, bend + 1.4
-			basis["Mandible" + s] = rig.basis("Mandible" + s, Rz(-sx * S["jaw"]))
+			jaw, up = "Mandible" + s, 0
+			while True:  # its point stays over the ground too
+				basis[jaw] = rig.basis(jaw, Rx(up) @ Rz(-sx * S["jaw"]))
+				C = rig.frame0(P, jaw) @ basis[jaw] @ rig.rest[jaw].inverted()
+				if up >= 15 or min((C @ Vector(p)).z for p in self.pincers[s]) > 0.02:
+					break
+				up += 0.5
 		for name, L in self.feet.items():
 			put(name, *self.leg(clip, t, S, P, name, L))
 		return basis

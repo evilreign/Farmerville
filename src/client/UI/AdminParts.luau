@@ -1,10 +1,12 @@
--- What the Admin menu's Spawn and Items pages are built from. A page is a frame with a vertical
--- list in it. Only for AdminSpawn and AdminItems.
+-- What the Admin menu's pages are built from. A page is a frame with a vertical list in it. Only
+-- for the Admin menu (AdminPanel and the modules of its pages).
 --   AdminParts.line(page, order, name, height) -> Frame      an empty row
 --   AdminParts.textBox(parent, props) -> TextBox
 --   AdminParts.choices(page, order, name, texts, onClick(i), textSize?) -> (row, apis)   buttons side by side
 --   AdminParts.between(page, order, name, left, right, onStep(-1 or 1)) -> (row, apis)
 --       two small buttons with room for something in the middle
+--   AdminParts.person(parent, name, who, onClick) -> (button, api)
+--       a button with somebody's face, display name and username. who: { UserId, DisplayName, Name }
 --   AdminParts.picker(list, sections, none, onPick(id), turnTo)   fills `list` with a button for
 --       each row, under the titles, and a search over them. `none`: what it says when nothing fits
 local Theme = require(script.Parent.Theme)
@@ -85,24 +87,34 @@ function AdminParts.between(page: Frame, order: number, name: string, left: stri
 	return row, apis
 end
 
+AdminParts.PERSON = 44 -- how high one is
+
+function AdminParts.person(parent: Instance, name: string, who: any, onClick: () -> ()): (any, any)
+	local button, api = C.button({
+		Name = name,
+		text = "",
+		style = "wood",
+		art = true,
+		Size = UDim2.new(1, 0, 0, AdminParts.PERSON),
+		Parent = parent,
+		onClick = onClick,
+	})
+	local function words(label: string, text: string, y: number, height: number, font: Font, color: Color3)
+		C.label({ Name = label, Text = text, FontFace = font, TextSize = height - 3, TextColor3 = color, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(50, y), Size = UDim2.new(1, -60, 0, height), ZIndex = 3, Parent = button })
+	end
+	local face = C.make("ImageLabel", { Name = "Face", Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=48&h=48", who.UserId), BackgroundColor3 = Colors.paperInset, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(32, 32), ZIndex = 3, Parent = button })
+	Theme.corner(face, 8)
+	words("Display", who.DisplayName, 4, 20, Fonts.bodyHeavy, Colors.woodText)
+	words("Account", "@" .. who.Name, 23, 16, Fonts.bodyBold, Colors.woodTextDim)
+	return button, api
+end
+
 -- words: what the search looks through, when that is more than the name
 export type Section = { title: string, rows: { { id: string, name: string, words: string? } } }
 
 function AdminParts.picker(list: Frame, sections: { Section }, none: string, onPick: (string) -> (), turnTo: (boolean) -> ())
 	local top = C.frame({ Name = "Top", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 1, Parent = list })
-	C.button({
-		Name = "Back",
-		text = "<",
-		style = "wood",
-		art = true,
-		textSize = 20,
-		Size = UDim2.fromOffset(38, ROW),
-		Parent = top,
-		onClick = function()
-			turnTo(false)
-		end,
-	})
-	local search = AdminParts.textBox(top, { Name = "Search", Text = "", PlaceholderText = "Search...", TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(46, 2), Size = UDim2.new(1, -48, 1, -4) })
+	local search = AdminParts.textBox(top, { Name = "Search", Text = "", PlaceholderText = "Search...", TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4) })
 	Theme.padding(search, 0, 10, 0, 10)
 	local nothing = C.label({ Name = "None", Text = none, FontFace = Fonts.bodyBold, TextSize = 16, TextColor3 = Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 2, Parent = list })
 	local groups: { { title: GuiObject, rows: { { button: GuiObject, words: string } } } } = {}

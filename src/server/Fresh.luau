@@ -15,6 +15,7 @@
 --   require(game.ServerScriptService.Server.Fresh).sortImported()   (animals: Animals.sortImported)
 --   require(game.ServerScriptService.Server.Fresh).snapToGround()
 --   require(game.ServerScriptService.Server.Fresh).handEdits()
+--   require(game.ServerScriptService.Server.Fresh).takeLiveEdits()
 --
 -- This module is cached too: after a pull that changes this file, reopen the place.
 
@@ -80,6 +81,11 @@ end
 -- What was changed by hand in the world (docs/MAP_EDITING.md).
 function Fresh.handEdits()
 	return run("handEdits")
+end
+
+-- What admins moved in the game itself, into this map (docs/MAP_EDITING.md).
+function Fresh.takeLiveEdits()
+	return run("takeLiveEdits")
 end
 
 function Fresh.keepAsIs(path: string)

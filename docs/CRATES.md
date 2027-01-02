@@ -34,6 +34,7 @@ right trigger or the button over the hotbar opens it.
 2. A wheel of everything that can be in it rises out, each item on a disc of its rarity's colour, and dips back into the crate at the bottom.
    It slows down like the prize wheel (`PrizeSpin`), hangs between two items and tips onto the one the server picked.
 3. That one comes to the front, grows and turns, with its name and rarity. A Rare or better gets a column of light.
+4. It flies to the player, and the crate sinks into the ground with its lid open (`CrateSpin.sunk`) and is gone.
 
 The times and places are in `UI/CrateSpin.luau`; its LAND, AGAIN and OPEN are the markers of the clip, and `tests/crate_show/check.luau`
 compares them. The camera goes to a place from which all of it fits on the screen, and walking off takes it back.
@@ -93,7 +94,8 @@ Paths of one kind that touch are one path, at any angle:
   materials (`LOOSE`, `BAND`) lies over a seam. No EditableMesh, so no game setting and no memory budget.
 - The pictures come from `python assets/blender/path_sheets.py`, which looks at the models of `paths.py` from above. Upload
   `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
-  same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
+  same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`). The cobblestones have stones of their own in
+  `assets/blender/path_cobble.py`, in a pattern of 8 x 8 studs.
 - The brook, the cogs and the dragon scales have models of their own from `FarmPack_Paths.glb`, which move. `src/shared/PathMoves.luau`
   finds places for their parts in the shape. Cogs, koi and lily pads lie on the picture; the bodies of those models never show, because a
   model beside the picture leaves lines.
@@ -106,6 +108,10 @@ Paths of one kind that touch are one path, at any angle:
   (`PathMoves.runAt`). It only depends on the place, so tiles near each other are always in step. The server gives each tile and ember its
   distance (`PathRun`), and the client plays them by the server's clock. The clip `Path_Dragon_Idle` has its wave at `PathMoves.WAVE`:
   change both together.
+- Where somebody steps on a dragon scale path the same wave starts under their feet and runs out to the front and the back
+  (`steps` in `client/DecorClips.luau`, `PathMoves.stepped`). A tile plays `Path_Dragon_Step0` to `7`: the row that rises first. Tiles behind
+  the player play 7, so their rows rise the other way round. Another wave starts once the player is 4 studs on and the tile there has rested
+  (`PathMoves.STEP`). Every screen works it out from where the players are. The orange lights (`Lit` in `DecorFx/Paths.luau`) come and go with the scales.
 - The embers under the scales (`Ember`) are a bright sheet, so they never show on a farm: from the front you would look at it under the
   lifted scales. The undersides of the scales have a glowing red of their own (`scale_under` in `decor_pack.py`). Scales come and go at
   once: half see-through they can flash dark.

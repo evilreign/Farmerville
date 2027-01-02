@@ -19,6 +19,40 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 141,
+		date = "Jan 2",
+		title = "Western chases and longer days",
+		lines = {
+			"Chases have western music, and a catch has its own jingle.",
+			"Days last 30 minutes, and items come 2x as fast for the first 3 of them.",
+			"Dragon path scales rise in a wave from where you step.",
+			"Cobblestone paths have new round stones, also the ones already on farms.",
+			"Sit down on the benches around the market and the village.",
+			"See when a friend goes to another world.",
+			"The giant scorpion blinks with all its eyes.",
+			"A new arrow sign shows the way to the bucking bulls.",
+			"Crates sink into the ground after you open them.",
+			"Troughs can't overlap, and Hank's truck no longer parks in the leaderboard.",
+		},
+	},
+	{
+		version = 139,
+		date = "Jan 1",
+		title = "Louder, livelier animals",
+		lines = {
+			"New sounds for the tiger, lion, elephant, koala, vulture, baboon and more.",
+			"Nine animals have mouths that open, from the duck to the gorilla.",
+			"The Komodo dragon has a long forked tongue, and the giant millipede bigger pincers.",
+			"Animals are louder and call more often, and the music is quieter.",
+			"Footsteps match the feet of running animals.",
+			"Dragon scale paths light up in one smooth wave.",
+			"New springs and glowing archway lights in Zone 8.",
+			"Food troughs remember their feed. Run out, and you pour the next rarity down.",
+			"The Animal Index shows which finds are new.",
+			"Cleaner portals and less flickering in World 1.",
+		},
+	},
+	{
 		version = 122,
 		date = "Dec 30",
 		title = "World 2 goes a lot faster",

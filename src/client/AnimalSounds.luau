@@ -5,22 +5,26 @@
 --   AnimalSounds.chase(model)            your chase of this one begins; nil: it is over
 --   AnimalSounds.cue("bolt")             something happens in it: bolt, pull, slip, caught, away
 -- One file per species holds all its sounds (Config/AnimalVoices.luau has the places in it), so
--- a species is one upload and one download. A species without a file is silent. A few of its
--- sounds can be in Roblox's own store instead, each a small file of its own.
--- Running is one sound that goes round and round for as long as the animal runs, faster and
--- slower with it.
+-- a species is one upload and one download. Some or all of its sounds can be in Roblox's own store
+-- instead, each a small file of its own. A species with neither is silent.
+-- Running is one footstep for each foot that lands: it follows the running clip, and knows from
+-- Config/Footfalls.luau when in it the feet land. Which step it is differs each time, so it never
+-- sounds like a loop. One without feet (a snake) has one sound that goes round and round.
 --
--- Cost control: nothing runs per frame. A few times a second it looks at the animals that are
--- being animated anyway (AnimalAnimator), only those close by can be heard, only MOST sounds
+-- Cost control: only the feet of the nearest MOST_FEET runners are followed every frame. A few
+-- times a second it looks at the animals that are being animated anyway (AnimalAnimator), only those close by can be heard, only MOST sounds
 -- play at once, and at most FILES species are in memory: the one unheard for longest makes
 -- way for the next, and a species nobody has heard for a while is let go anyway.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
 local SoundIds = require(Shared.Chase.SoundIds)
 local Voices = require(Shared.Config.AnimalVoices)
+local Footfalls = require(Shared.Config.Footfalls)
 local AnimalAnimator = require(script.Parent.AnimalAnimator)
 local SoundMix = require(script.Parent.SoundMix)
 
@@ -34,6 +38,8 @@ local MOST_BUSY = 4 -- of those, feet and meals: a running herd leaves room for 
 local MOST_FEET = 3 -- animals heard running at once, the nearest ones
 local KEEP_FEET = 6 -- studs that another must be nearer to take over from one that is heard
 local FEET_SPEED = { 0.65, 1.45 } -- of the sound: beyond this, steps sound like toys or like giants
+local STEP_SOUNDS = 3 -- for the feet of one animal: a step may still ring as the next ones land
+local STEP_APART = 0.035 -- seconds: feet that land closer together than this are heard as one
 local PER_SPECIES = 3 -- of those, from one species
 local CALL_EVERY = { 4, 11 } -- seconds between the calls of one animal, at random
 local CALL_GAP = { 0.2, 0.9 } -- seconds between two calls of any animals: a full barn isn't a racket
@@ -43,10 +49,13 @@ local FORGET = 45 -- seconds unheard until a species leaves memory
 local FILES = 6 -- species in memory at once: opened up, one takes 2 to 4 MB, on small tablets too
 local HOLD = 12 -- seconds a species stays at least, so that a mixed farm doesn't load all the time
 local VOLUME = { idle = 0.7, run = 0.4, chase = 0.9, struggle = 1, eat = 0.45, drink = 0.45 }
+local FADE = 0.25 -- seconds: a store sound is cut out of a longer one, so its end goes soft
 local MOVES = { Run = true, Flee = true }
 
 -- round: the last look at which its animal still ran, for a sound that goes round; else nil.
-type Voice = { sound: Sound, id: number, at: Attachment, model: Model?, untilT: number, round: number? }
+type Voice = { sound: Sound, id: number, at: Attachment, model: Model?, untilT: number, round: number?, fade: Tween?, steps: Steps? }
+-- The feet of one that runs. at: where its clip was at the last look, 0 to 1; last: the step it played.
+type Steps = { sounds: { Sound }, next: number, clip: string?, at: number, last: number, lastT: number, pitch: number }
 type Heard = { voices: { Voice }, last: number }
 type Mind = { nextCall: number, feet: Voice?, tone: number, nextMeal: number, water: number?, food: number?, sips: number, bites: number }
 
@@ -65,8 +74,17 @@ local function idOf(file: string): number
 	return (SoundIds :: any)[file] or 0
 end
 
+-- Whether it has anything to play. Without a file it can still have calls from Roblox's store.
+local function hasSounds(file: string): boolean
+	local kinds = (Voices :: any)[file]
+	return kinds ~= nil and (idOf(file) ~= 0 or (kinds.idle[1] ~= nil and kinds.idle[1][3] ~= nil))
+end
+
 local function forget(file: string)
 	for _, v in heard[file].voices do
+		for _, sound in if v.steps then v.steps.sounds else {} do
+			sound:Destroy()
+		end
 		v.sound:Destroy()
 		v.at:Destroy()
 		local m = if v.model then minds[v.model] else nil
@@ -156,7 +174,7 @@ end
 -- Returns how long it lasts and its voice, or nil when it didn't play.
 local function play(model: Model, file: string, kind: string, now: number): (number?, Voice?)
 	local takes = (Voices :: any)[file] and (Voices :: any)[file][kind]
-	if not takes or #takes == 0 or idOf(file) == 0 then
+	if not takes or #takes == 0 then
 		return nil
 	end
 	local most = if kind == "run" or kind == "eat" or kind == "drink" then MOST_BUSY else MOST
@@ -166,6 +184,9 @@ local function play(model: Model, file: string, kind: string, now: number): (num
 	local part, v = nil :: { number }?, nil :: Voice?
 	for i = 0, #takes - 1 do
 		local take = takes[(first + i - 1) % #takes + 1]
+		if not take[3] and idOf(file) == 0 then
+			continue -- it is in the file, and that isn't uploaded
+		end
 		local free = voiceOf(file, now, most, take[3])
 		if not free then
 			return nil
@@ -186,9 +207,19 @@ local function play(model: Model, file: string, kind: string, now: number): (num
 	sound.PlaybackRegion = NumberRange.new(part[1], part[2])
 	sound.PlaybackSpeed = pitch
 	sound.Looped = false
-	sound.Volume = (VOLUME :: any)[kind]
+	if v.fade then
+		v.fade:Cancel() -- of its last sound, should that have been cut short
+		v.fade = nil
+	end
+	sound.Volume = (VOLUME :: any)[kind] * (part[4] or 1)
 	sound:Play()
 	local seconds = (part[2] - part[1]) / pitch
+	if part[3] then
+		local out = math.min(FADE, seconds * 0.3) -- a macaque's call is only 0.3 s long
+		local fade = TweenService:Create(sound, TweenInfo.new(out, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, seconds - out), { Volume = 0 })
+		fade:Play()
+		v.fade = fade
+	end
 	v.untilT = now + seconds
 	return seconds, v
 end
@@ -230,13 +261,51 @@ local function feetSpeed(model: Model, species: string, m: Mind): number
 	return math.clamp(pitchOf(model) * math.sqrt(pace), FEET_SPEED[1], FEET_SPEED[2]) * m.tone
 end
 
--- It runs: its feet go round until a look at which this isn't called for it any more (tidy).
+-- Its steps, to be played as its feet land (footfalls). Made once per voice, and kept with it.
+local function stepper(v: Voice, model: Model, m: Mind, own: boolean)
+	local steps = v.steps
+	if not steps then
+		local sounds = { v.sound }
+		for i = 2, STEP_SOUNDS do
+			sounds[i] = v.sound:Clone()
+		end
+		steps = { sounds = sounds, next = 1, clip = nil, at = 0, last = 0, lastT = 0, pitch = 1 }
+		v.steps = steps
+	end
+	local s = steps :: Steps
+	s.clip = nil
+	s.pitch = pitchOf(model) * m.tone
+	for _, sound in s.sounds do
+		sound.Looped = false
+		sound.Parent = if own then SoundService else v.at
+	end
+end
+
+-- It runs: its feet are heard until a look at which this isn't called for it any more (tidy).
 local function moving(model: Model, file: string, m: Mind, now: number)
 	local v = m.feet
 	if v and v.round and v.model == model then
 		v.round = now
 		heard[file].last = now
-		v.sound.PlaybackSpeed = feetSpeed(model, file, m)
+		if not (Footfalls :: any)[file] then
+			v.sound.PlaybackSpeed = feetSpeed(model, file, m)
+		end
+		return
+	end
+	if (Footfalls :: any)[file] and idOf(file) ~= 0 then
+		local new = voiceOf(file, now, MOST_BUSY)
+		if new and new.sound.IsLoaded then
+			if new.fade then
+				new.fade:Cancel()
+				new.fade = nil
+			end
+			new.model = model
+			new.at.WorldPosition = model:GetPivot().Position
+			stepper(new, model, m, model == chased)
+			new.untilT = math.huge
+			new.round = now
+			m.feet = new
+		end
 		return
 	end
 	local _, new = play(model, file, "run", now)
@@ -249,9 +318,68 @@ local function moving(model: Model, file: string, m: Mind, now: number)
 	end
 end
 
+-- One step, of those it has: not the one before again, and none exactly like another.
+local function footstep(steps: Steps, takes: { { number } }, now: number)
+	if now - steps.lastT < STEP_APART then
+		return
+	end
+	local which = rng:NextInteger(1, #takes - 1)
+	if which >= steps.last then
+		which += 1
+	end
+	local take = takes[which]
+	local sound = steps.sounds[steps.next]
+	steps.next = steps.next % #steps.sounds + 1
+	steps.last, steps.lastT = which, now
+	sound.PlaybackRegion = NumberRange.new(take[1], take[2])
+	sound.PlaybackSpeed = steps.pitch * rng:NextNumber(0.96, 1.04)
+	sound.Volume = VOLUME.run * take[3] * rng:NextNumber(0.8, 1)
+	sound:Play()
+end
+
+-- Every frame, for the few whose feet are heard: a step for each foot that landed since the last one.
+local function footfalls()
+	local now = os.clock()
+	for file, h in heard do
+		for _, v in h.voices do
+			local steps, model = v.steps, v.model
+			if not v.round or not steps or not model then
+				continue
+			end
+			local falls = (Footfalls :: any)[file]
+			local clip, track = AnimalAnimator.playing(model)
+			if not clip or not track or not MOVES[clip] or not falls[clip] or track.Length <= 0 then
+				steps.clip = nil
+				continue
+			end
+			local at = track.TimePosition / track.Length % 1
+			local before = steps.at
+			steps.at = at
+			if steps.clip ~= clip then
+				steps.clip = clip -- it only just began: nothing has landed yet
+				continue
+			end
+			local went = (at - before) % 1
+			if went > 0.5 then
+				continue -- backwards, or put somewhere else
+			end
+			for _, land in falls[clip] do
+				local since = (at - land) % 1
+				if since < went then
+					footstep(steps, falls.steps, now)
+				end
+			end
+		end
+	end
+end
+
 -- Silences one at once.
 local function hush(v: Voice)
-	v.sound:Stop()
+	if v.round and v.steps then
+		v.steps.clip = nil -- its last step still rings out
+	else
+		v.sound:Stop()
+	end
 	v.untilT = 0
 	local m = if v.round and v.model then minds[v.model] else nil
 	if m then
@@ -285,7 +413,7 @@ local function look(now: number)
 	local due: { { model: Model, file: string, kind: string, far: number } } = {}
 	local runners: { { model: Model, file: string, far: number } } = {}
 	AnimalAnimator.each(function(model: Model, species: string, clip: string)
-		if not Voices[species] or idOf(species) == 0 then
+		if not hasSounds(species) then
 			return
 		end
 		local far = (model:GetPivot().Position - ear).Magnitude
@@ -363,9 +491,11 @@ function AnimalSounds.chase(model: Model?)
 	end
 	if model then
 		local file = Animals.speciesOf(model.Name)
-		if Voices[file] and idOf(file) ~= 0 then
+		if hasSounds(file) then
 			-- They download during the standoff.
-			voiceOf(file, now, MOST)
+			if idOf(file) ~= 0 then
+				voiceOf(file, now, MOST)
+			end
 			for _, takes in (Voices :: any)[file] do
 				for _, take in takes do
 					if take[3] then
@@ -402,6 +532,7 @@ function AnimalSounds.start()
 		return
 	end
 	started = true
+	RunService.Heartbeat:Connect(footfalls)
 	task.spawn(function()
 		while true do
 			local now = os.clock()

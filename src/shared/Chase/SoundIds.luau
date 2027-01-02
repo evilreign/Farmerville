@@ -8,6 +8,9 @@
 return {
 	StandoffWhistle = 130686519058263, -- assets/audio/standoff_whistle.ogg: the whistle as the standoff begins
 	StandoffSting = 70498373393007, -- assets/audio/standoff_sting.ogg: the guitar hit as the animal bolts
+	ChaseMusic = 92765507235708, -- assets/audio/chase_music.ogg: looped bluegrass tune of a chase, from the bolt to the outcome
+	ChaseMusic2 = 85613698090941, -- assets/audio/chase_music2.ogg: looped spaghetti western one, for every second chase
+	CatchJingle = 135857281177348, -- assets/audio/catch_jingle.ogg: the jingle when you catch the animal
 	Wind = 97534124423507, -- assets/audio/wind_loop.ogg: looped desert wind under the standoff
 	PosterWheel = 94161877614330, -- assets/audio/poster_wheel.ogg: the prize wheel's tick, stop and loss in one file
 	BullMooLong = 126934843347721, -- assets/audio/bull_moo_long.ogg: a long moo, when you are bucked off
@@ -52,4 +55,6 @@ return {
 	Armadillo = 91809668227084, -- assets/audio/animal_armadillo.ogg: all of the armadillo's sounds in one file (Config/AnimalVoices.luau)
 	Warthog = 123850200359077, -- assets/audio/animal_warthog.ogg: all of the warthog's sounds in one file (Config/AnimalVoices.luau)
 	Baboon = 137502116695042, -- assets/audio/animal_baboon.ogg: all of the baboon's sounds in one file (Config/AnimalVoices.luau)
+	Vulture = 97218178950216, -- assets/audio/animal_vulture.ogg: all of the vulture's sounds in one file (Config/AnimalVoices.luau)
+	Tiger = 98038696877393, -- assets/audio/animal_tiger.ogg: all of the tiger's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }

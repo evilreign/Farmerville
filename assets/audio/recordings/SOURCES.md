@@ -126,6 +126,8 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 
 Not recordings of the animal: made on 2026-12-30 and 31 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. Every prompt names the animal, after checking that it really makes that sound, and takes recognised as another animal were left out. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
 
+The music in `chase/` was made on 2027-01-02 with ElevenLabs Music (model `eleven_music_v2_5`), from the same plan. Its terms allow games by small makers ("Indie Games": under $500,000 earned by the game, and under $1,000,000 a year by its maker), not larger ones: https://elevenlabs.io/music-terms. `make_chase_music.py` cuts the chase tune and the catch jingle from it.
+
 # In Roblox's own store (no file here)
 
 Professional recordings by Pro Sound Effects that Roblox offers for free to every game, and only in Roblox. They can't be downloaded, so the game plays them from the store by id: `store(id, from, to)` in `make_animal_audio.py`.
@@ -133,3 +135,62 @@ Professional recordings by Pro Sound Effects that Roblox offers for free to ever
 | Id | What it is | For |
 |---|---|---|
 | 9113227674 | "Baboon, Grunts, Screams" | the baboon, standing around |
+| 9119302978 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119303369 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119303232 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119303378 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119303167 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119303478 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119303156 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, standing around |
+| 9119300074 | "Snake attack Vocal, Hissing, Burst, Whiplash, Threatening, Scary" | the anaconda, chased |
+| 9119300283 | "Snake attack Vocal, Hissing, Burst, Whiplash, Threatening, Scary" | the anaconda, chased |
+| 9119302862 | "Snake Hiss, Airy, Varied attack Lengths" | the anaconda, chased |
+| 9119300024 | "Snake attack Vocal, Hissing, Burst, Whiplash, Threatening, Scary" | the anaconda, on the rope |
+| 9119299892 | "Snake attack Vocal, Hissing, Burst, Whiplash, Threatening, Scary" | the anaconda, on the rope |
+| 9119300025 | "Snake attack Vocal, Hissing, Burst, Whiplash, Threatening, Scary" | the anaconda, on the rope |
+| 9113971433 | "Creature Growls, Lion, Deep Quiet Breathy Vocalizations, Rumbling, Throaty" | the lion, standing around |
+| 9113971531 | "Creature Growls, Lion, Deep Quiet Breathy Vocalizations, Rumbling, Throaty" | the lion, standing around |
+| 9113971975 | "Creature Growls, Lion, Deep Quiet Breathy Vocalizations, Rumbling, Throaty, Slow Tubular Ticking" | the lion, standing around |
+| 9113972148 | "Creature Growls, Lion, Deep Quiet Breathy Vocalizations, Rumbling, Throaty, Slow Tubular Ticking" | the lion, standing around |
+| 9116309699 | "Lions, Groaning, Beastly, Whining, Heavy Panting" | the lion, standing around |
+| 9116309937 | "Lions, Groaning, Beastly, Whining, Heavy Panting" | the lion, standing around |
+| 9116310137 | "Lions, Groaning, Beastly, Whining, Heavy Panting" | the lion, standing around |
+| 9116310339 | "Lions, Groaning, Beastly, Whining, Heavy Panting" | the lion, standing around |
+| 9116296343 | "Lion Roar, Deep Yawning Bellows, CU" | the lion, standing around |
+| 9116287624 | "Lion, Big Guttural Growl, Snarl" | the lion, chased |
+| 9116287926 | "Lion, Big Guttural Growl, Snarl" | the lion, chased |
+| 9116288334 | "Lion, Big Guttural Growl, Snarl" | the lion, chased |
+| 9116288098 | "Lion, Big Guttural Growl, Snarl" | the lion, chased |
+| 9116291139 | "Lion Growls, Huge Bellows, Snarls, Gurgles, Pitched Down" | the lion, chased |
+| 9116292118 | "Lion Growls, Huge Bellows, Snarls, Gurgles, Pitched Down" | the lion, chased |
+| 9116303194 | "Lion Roar, Snarl, Growl, Inhale, Exhale, Breath, Short Burst" | the lion, on the rope |
+| 9116303533 | "Lion Roar, Snarl, Growl, Inhale, Exhale, Breath, Short Burst" | the lion, on the rope |
+| 9116303929 | "Lion Roar, Snarl, Growl, Inhale, Exhale, Breath, Short Burst" | the lion, on the rope |
+| 9116293484 | "Lion Roar, Big Snarl, Growl, Inhale, Exhale, Breath, Snap, Rumble" | the lion, on the rope |
+| 9116293638 | "Lion Roar, Big Snarl, Growl, Inhale, Exhale, Breath, Snap, Rumble" | the lion, on the rope |
+| 9116293858 | "Lion Roar, Big Snarl, Growl, Inhale, Exhale, Breath, Snap, Rumble" | the lion, on the rope |
+| 9114298269 | "Elephant Grumble, Squeak, Los Angeles Zoo" | the elephant, standing around |
+| 9114298423 | "Elephant Grumble, Squeak, Los Angeles Zoo" | the elephant, standing around |
+| 9114299403 | "Elephant Grumble, Squeak, Los Angeles Zoo" | the elephant, standing around |
+| 9114299417 | "Elephant Grumble, Squeak, Los Angeles Zoo" | the elephant, standing around |
+| 9113173992 | "Asian Elephant, Squeaks, Grunts, Blows, Painful Shrills, Low Groan and Growls, Squawks Purring, Trumpets" | the elephant, standing around |
+| 9113174525 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Low Groan and Growl, Squawk Purring, Trumpet" | the elephant, standing around |
+| 9113174757 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Low Groan and Growl, Squawk Purring, Trumpet" | the elephant, standing around |
+| 9114300941 | "Elephant, Trumpets, Grunts" | the elephant, chased |
+| 9113172303 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
+| 9113172407 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
+| 9113172410 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
+| 9113172728 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
+| 9120791804 | "Wolf, Sniffs, Snorts, Snarls" | the dire wolf, standing around (real wolves) |
+| 9120792224 | "Wolf, Sniffs, Snorts, Snarls" | the dire wolf, standing around (real wolves) |
+| 9120792954 | "Wolf, Sniffs, Snorts, Snarls" | the dire wolf, standing around (real wolves) |
+| 9120790529 | "Wolf Howl, Single CU, Two Versions, Classic" | the dire wolf, standing around (real wolves) |
+| 9120790553 | "Wolf Howl, Single CU, Two Versions, Classic" | the dire wolf, standing around (real wolves) |
+| 9120790555 | "Wolf Snarl, CU, Whiplash Snarls, Definitely Not in a Petting Mood" | the dire wolf, chased (real wolves) |
+| 9120790837 | "Wolf Snarl, CU, Snapping, Growling, Quite Angry" | the dire wolf, chased (real wolves) |
+| 9120790847 | "Wolf Snarl, CU, Whiplash Snarls, Definitely Not in a Petting Mood" | the dire wolf, chased (real wolves) |
+| 9120791326 | "Wolf Snarl, CU, Snapping, Growling, Quite Angry" | the dire wolf, chased (real wolves) |
+| 9120788137 | "Wolf Growl, CU, Angry Snarl, Not in a Petting Mood, Lots of Long Nasty Ones" | the dire wolf, on the rope (real wolves) |
+| 9120788992 | "Wolf Growls, CU, Angry Snarls, Nasty Breathing" | the dire wolf, on the rope (real wolves) |
+| 9120788662 | "Wolf Growl, CU, Angry Snarl, Not in a Petting Mood, Lots of Long Nasty Ones" | the dire wolf, on the rope (real wolves) |
+| 9120789029 | "Wolf Growls, CU, Angry Snarls, Nasty Breathing" | the dire wolf, on the rope (real wolves) |

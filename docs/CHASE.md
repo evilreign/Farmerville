@@ -195,6 +195,12 @@ uploaded, and their ids are in `src/shared/Chase/SoundIds.luau`. If you change
 one, set its id there to 0 and run `tools/upload_clips_and_sounds.ps1` (see Publishing). A sound with
 id 0 is skipped.
 
+As the animal bolts a western tune starts: bluegrass (`ChaseMusic`) in one chase,
+spaghetti western (`ChaseMusic2`) in the next. It plays through the sprint and the
+tug, and fades when the animal gets away or you leave. A catch cuts it off for a short jingle
+(`CatchJingle`). The Music setting turns the tune up and down, the Sounds setting the jingle.
+All three are cut from takes made with ElevenLabs Music by `assets/audio/make_chase_music.py`.
+
 Each chase picks one of three shot sets for the camera, so two chases don't
 look the same. It also picks one of two sprint styles. The tug cuts between
 a side-on two-shot, a low shot down the rope over your shoulder, and one from

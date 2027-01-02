@@ -27,6 +27,7 @@ local BarnWalls = require(script.Parent.BarnWalls)
 local FarmPens = require(script.Parent.FarmPens)
 local FenceGraph = require(script.Parent.FenceGraph)
 local PathLayers = require(script.Parent.PathLayers)
+local TroughSpace = require(script.Parent.TroughSpace)
 local Catalog = require(script.Parent.Config.Catalog)
 local Progression = require(script.Parent.Config.Progression)
 
@@ -240,6 +241,10 @@ function PenGroup.problem(group: Group, records: { [any]: Record }, members: { [
 		end
 		if BarnWalls.blocks(barn, tier, to) or (barn and rec.len and BarnPen.covers(barn, tier, to.x, to.z)) then
 			return BarnWalls.MESSAGE
+		end
+		-- A trough at a fence of the pen may stick out of it.
+		if TroughSpace.blocks(to, records, members) then
+			return TroughSpace.MESSAGE
 		end
 	end
 

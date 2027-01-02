@@ -12,6 +12,7 @@
 --   LevelService.earnCoins(player, amount)    -> coins paid, with the rebirth bonus. For anything a
 --                                                player earns by playing; not refunds or admin gifts.
 --   LevelService.skipLevels(player, stat, n)  admin menu: up n levels
+--   LevelService.setLevels(player, { speed, strength })   admin menu: exactly these levels, never past the limit
 --   LevelService.refreshRunSpeed(player)      after Riding.SPEED on their character changed
 --   LevelService.LevelledUp / Rebirthed       BindableEvents: (player, stat, level) / (player, count)
 --
@@ -169,6 +170,24 @@ function LevelService.skipLevels(player: any, stat: Levels.Stat, count: number):
 	return apply(player, data, stat, math.max(0, xp - entry.xp))
 end
 
+-- After their levels were set rather than earned: no celebration.
+local function changed(player: any)
+	local data = PlayerData.get(player)
+	if data then
+		toldMaxed[player] = nil
+		publish(player, data)
+		Net.pushState(player)
+	end
+end
+
+-- Admin menu: both stats at exactly these levels, up or down.
+function LevelService.setLevels(player: any, wanted: { speed: number, strength: number })
+	local data = PlayerData.get(player)
+	data.levels = Levels.set(data.levels, data.rebirths, wanted)
+	PlayerData.markDirty(player)
+	changed(player)
+end
+
 function LevelService.coinMultiplier(player: any): number
 	local data = PlayerData.get(player)
 	return Levels.rebirthPreview(if data then data.rebirths else 0).coinMultiplier
@@ -227,6 +246,13 @@ end
 
 function LevelService.start()
 	Net.register("Rebirth", rebirth)
+	PlayerData.onLevelsEdited(function(player)
+		changed(player)
+		local data = PlayerData.get(player)
+		if data then
+			Net.notify(player, string.format("An admin set your levels: Speed %d, Strength %d.", data.levels.speed.level, data.levels.strength.level), "info")
+		end
+	end)
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		local now = Levels.rebirthPreview(data.rebirths)

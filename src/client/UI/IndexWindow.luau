@@ -1,15 +1,20 @@
 -- The animal index: every kind of animal in the game, with a section for each
 -- size, and for gold and diamond ones (Shared/AnimalIndex.luau). Kinds the player
 -- has caught there are shown in colour, the rest as dark shapes. Admins can clear or max out their
--- own index from the admin panel.
+-- own index from the admin panel. A red number on a tab counts what was found there since
+-- they last looked, and those cards say New (NewFinds).
+-- There are hundreds of cards, so each starts as an empty place. What is in it is made when it is
+-- nearly scrolled into view (fill), and so is the animal (`many` in Viewport).
 --   IndexWindow.open() / IndexWindow.toggle()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local AnimalCard = require(script.Parent.AnimalCard)
 local Viewport = require(script.Parent.Viewport)
+local NewFinds = require(script.Parent.Parent.NewFinds)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
@@ -39,24 +44,30 @@ local FINISH_VIEW = 0.92 -- gold and diamond, at any size
 
 local NOTHING_IMPORTED = "No animals have been imported yet (see docs/ANIMALS.md)."
 
-type Card = { info: AnimalIndex.Card, set: (count: number, section: number) -> () }
+local AT_ONCE = 12 -- cards filled before a page first shows, so that it never opens empty
+local AHEAD = 0.5 -- of the page's height: how far outside it cards are filled already
+local FILL_SECONDS = 0.003 -- of a frame
+
+type Card = { info: AnimalIndex.Card, set: (count: number, section: number, new: boolean) -> (), fill: () -> () }
+-- A species on a page, and its cards that are still empty.
+type Block = { frame: Frame, empty: { { place: Frame, card: Card } } }
 
 -- The sizes share one list of cards. Gold and diamond have one each, made when first opened.
-type Page = { scroll: ScrollingFrame, cards: { Card } }
+type Page = { scroll: ScrollingFrame, cards: { Card }, blocks: { Block } }
 
-local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: string?, order: number, group: string): Card
+-- Returns what sets the card's count, size section and whether it is new.
+local function fillCard(parent: Instance, info: AnimalIndex.Card, finishId: string?, group: string): (number, number, boolean) -> ()
 	local variant = info.variant
 	local finish = Finishes.get(finishId)
 	local accent = if finish then finish.color else Colors.leaf
 	local small = C.currentScale < SMALL_SCREEN
 	local holder, body = C.panel({
 		Name = "Index_" .. variant,
-		Size = if small then UDim2.fromOffset(CARD_SMALL.X, CARD_SMALL.Y) else UDim2.fromOffset(CARD.X, CARD.Y),
+		Size = UDim2.fromScale(1, 1),
 		style = "paper",
 		radius = 10,
 		shadowStrength = 0.6,
 		shadowOffset = 3,
-		LayoutOrder = order,
 	})
 	local border = body:FindFirstChildOfClass("UIStroke")
 	Theme.padding(body, 7)
@@ -67,7 +78,7 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	local unlit = Viewport.backdrop(area, Colors.woodAccent)
 	local preview = Viewport.create(area, function()
 		return Animals.build(variant, nil, finishId)
-	end, { group = group, ZIndex = 2, yaw = 55, pitch = 12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+	end, { group = group, many = true, ZIndex = 2, yaw = 55, pitch = 12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	C.label({
 		Name = "Kind",
 		Text = AnimalInfo.label(variant, nil, finishId),
@@ -92,7 +103,15 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	})
 	holder.Parent = parent
 
-	local function set(count: number, section: number)
+	local function set(count: number, section: number, new: boolean)
+		if new then
+			C.newTag(holder)
+		else
+			local tag = holder:FindFirstChild("NewTag")
+			if tag then
+				tag:Destroy()
+			end
+		end
 		local shown = count > 0
 		lit.Visible = shown
 		unlit.Visible = not shown
@@ -109,7 +128,72 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 			border.Transparency = 0
 		end
 	end
-	return { info = info, set = set }
+	return set
+end
+
+local function createCard(block: Block, grid: Instance, info: AnimalIndex.Card, finishId: string?, order: number, group: string): Card
+	local place = C.frame({ Name = "Place", LayoutOrder = order, Parent = grid }) -- the grid gives it its size
+	local setNow: ((number, number, boolean) -> ())? = nil
+	local last: { any }? = nil
+	local card: Card = {
+		info = info,
+		set = function(count, section, new)
+			last = { count, section, new }
+			if setNow then
+				setNow(count, section, new)
+			end
+		end,
+		fill = function()
+			local set = fillCard(place, info, finishId, group)
+			setNow = set
+			if last then
+				set(last[1], last[2], last[3])
+			end
+		end,
+	}
+	table.insert(block.empty, { place = place, card = card })
+	return card
+end
+
+local function near(inst: GuiObject, scroll: ScrollingFrame, more: number): boolean
+	local top, page = inst.AbsolutePosition.Y, scroll.AbsolutePosition.Y
+	return top <= page + scroll.AbsoluteSize.Y + more and top + inst.AbsoluteSize.Y >= page - more
+end
+
+-- Fills the empty cards that are on screen, then those close to it, for a part of a frame.
+local function fill(page: Page)
+	local stop = os.clock() + FILL_SECONDS
+	for _, ahead in { 0, AHEAD } do
+		local more = page.scroll.AbsoluteSize.Y * ahead
+		for _, block in page.blocks do
+			if #block.empty == 0 or not near(block.frame, page.scroll, more) then
+				continue
+			end
+			local i = 1
+			while i <= #block.empty do
+				local one = block.empty[i]
+				if near(one.place, page.scroll, more) then
+					table.remove(block.empty, i)
+					one.card.fill()
+					if os.clock() >= stop then
+						return
+					end
+				else
+					i += 1
+				end
+			end
+		end
+	end
+end
+
+local function fillFirst(page: Page)
+	local left = AT_ONCE
+	for _, block in page.blocks do
+		while left > 0 and #block.empty > 0 do
+			table.remove(block.empty, 1).card.fill()
+			left -= 1
+		end
+	end
 end
 
 -- "Zone 2  ·  Speed 5  ·  Strength 3  ·  Gives Feather"
@@ -130,20 +214,22 @@ end
 
 -- A species: its name and facts, then its cards: one for each of its colours, or
 -- in gold and diamond one for each of its bodies. In a narrow window the facts go under the name.
-local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, section: AnimalIndex.Section, order: number, viewportGroup: string, cards: { Card }, narrow: boolean)
+local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, section: AnimalIndex.Section, order: number, viewportGroup: string, page: Page, narrow: boolean)
 	local infos = AnimalIndex.cards(group.variants, section)
 	if #infos == 0 then
 		return
 	end
-	local block = C.frame({
+	local frame = C.frame({
 		Name = "Species_" .. group.species,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = order,
 		Parent = parent,
 	})
-	Theme.list(block, Enum.FillDirection.Vertical, 8)
-	local sign = C.frame({ Name = "Sign", Size = if narrow then UDim2.fromScale(1, 0) else UDim2.fromOffset(0, 36), AutomaticSize = if narrow then Enum.AutomaticSize.Y else Enum.AutomaticSize.X, LayoutOrder = 1, Parent = block })
+	local block: Block = { frame = frame, empty = {} }
+	table.insert(page.blocks, block)
+	Theme.list(frame, Enum.FillDirection.Vertical, 8)
+	local sign = C.frame({ Name = "Sign", Size = if narrow then UDim2.fromScale(1, 0) else UDim2.fromOffset(0, 36), AutomaticSize = if narrow then Enum.AutomaticSize.Y else Enum.AutomaticSize.X, LayoutOrder = 1, Parent = frame })
 	Theme.woodSign(sign, Theme.Radius.small)
 	local edge = if narrow then 6 else 0
 	Theme.padding(sign, edge, 14, edge, 14)
@@ -159,7 +245,7 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, s
 		Size = if narrow then UDim2.fromScale(1, 0) else UDim2.fromScale(0, 1),
 		Parent = sign,
 	})
-	local grid = C.frame({ Name = "Cards", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = block })
+	local grid = C.frame({ Name = "Cards", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = frame })
 	local layout = Instance.new("UIGridLayout")
 	local card = if C.currentScale < SMALL_SCREEN then CARD_SMALL else CARD
 	layout.CellSize = UDim2.fromOffset(card.X, card.Y)
@@ -167,7 +253,7 @@ local function speciesBlock(parent: Instance, group: AnimalIndex.SpeciesGroup, s
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	for i, info in infos do
-		table.insert(cards, createCard(grid, info, section.finish, i, viewportGroup))
+		table.insert(page.cards, createCard(block, grid, info, section.finish, i, viewportGroup))
 	end
 end
 
@@ -196,8 +282,7 @@ function IndexWindow.open()
 	for _, model in Animals.list() do
 		table.insert(variants, model.Name)
 	end
-	-- Admins can already walk into the worlds that are still closed.
-	variants = AnimalIndex.inZones(variants, if State.current.isAdmin then Animals.ZONES else OpenZones.of(Animals.ZONES))
+	variants = AnimalIndex.inZones(variants, NewFinds.zones())
 	Window.open({
 		name = WINDOW_NAME,
 		title = "Animal Index",
@@ -207,6 +292,8 @@ function IndexWindow.open()
 			local groups = AnimalIndex.group(variants, Animals.ZONES)
 			local pages: { [string]: Page } = {}
 			local tabs = {}
+			local setNew: { (number) -> () } = {}
+			local new: { [AnimalIndex.Card]: boolean } = {} -- says "New" until they go to another tab or close the index
 			local selected = 1
 			for i, section in sections do
 				if section.id == lastSection then
@@ -224,11 +311,12 @@ function IndexWindow.open()
 					local scroll = C.scroll({ Name = "Animals" .. id, ScrollBarImageColor3 = Colors.woodEdge, ScrollBarImageTransparency = 0.1, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Parent = win.content })
 					Theme.padding(scroll, 6, 12, 14, 6)
 					Theme.list(scroll, Enum.FillDirection.Vertical, 20)
-					local page: Page = { scroll = scroll, cards = {} }
+					local page: Page = { scroll = scroll, cards = {}, blocks = {} }
 					pages[id] = page
 					for i, group in groups do
-						speciesBlock(scroll, group, section, i, win.group, page.cards, win.narrow)
+						speciesBlock(scroll, group, section, i, win.group, page, win.narrow)
 					end
+					fillFirst(page)
 				end
 				return pages[id]
 			end
@@ -255,14 +343,22 @@ function IndexWindow.open()
 				for _, page in pages do
 					page.scroll.Visible = page == shown
 				end
+				-- What is on the page has been seen, but its card says New for as long as they look.
+				local looked = {}
 				for _, card in shown.cards do
-					card.set(AnimalIndex.countCard(caught, card.info, section.id), selected)
+					local ref = NewFinds.of(card.info, section.id)
+					if ref then
+						new[card.info] = true
+						table.insert(looked, ref)
+					end
+					card.set(AnimalIndex.countCard(caught, card.info, section.id), selected, new[card.info] == true)
 				end
+				NewFinds.seen(looked)
 			end
 
 			local n = #sections
 			for i, section in sections do
-				local _, api = C.button({
+				local button, api = C.button({
 					Name = "Section_" .. section.id,
 					style = "wood",
 					art = true,
@@ -272,6 +368,7 @@ function IndexWindow.open()
 					LayoutOrder = i,
 					Parent = row,
 					onClick = function()
+						table.clear(new)
 						selected = i
 						lastSection = section.id
 						pageFor(section).scroll.CanvasPosition = Vector2.zero
@@ -279,9 +376,20 @@ function IndexWindow.open()
 					end,
 				})
 				tabs[i] = api
+				setNew[i] = C.countBadge(button, { Position = UDim2.new(1, -8, 0, 4), textSize = if win.narrow then 14 else 16 })
 			end
+			local function showNew()
+				for i, section in sections do
+					setNew[i](NewFinds.count(section.id))
+				end
+			end
+			win.maid:give(NewFinds.Changed:Connect(showNew))
+			showNew()
 			refresh()
 			win.maid:give(State.Changed:Connect(refresh))
+			win.maid:give(RunService.Heartbeat:Connect(function()
+				fill(pageFor(sections[selected]))
+			end))
 		end,
 	})
 end

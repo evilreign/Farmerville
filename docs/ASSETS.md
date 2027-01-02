@@ -220,6 +220,8 @@ Zones 7 to 9 have five packs in `assets/World1`: `W1Pack_SavannahTrees` (12 tree
 barrier gate and two animal tunnels). That is 70 models from 5 imports. Import them and run
 `sortAssets()` as above; with just these five it prints 70.
 
+`Lamp1` to `Lamp5` and `Bulbs` on `W1_BaobabArch` are its lanterns and strings of lights: the game makes them glow.
+
 `W1_CaveMouth_E` and `W1_CaveMouth_F` have `Void` and `SwirlGlow` in the same places as the other
 tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole and the falls, and
 `Glow` the lanterns, headlights and fires.
@@ -233,7 +235,10 @@ A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one
 and `Void` marks the end of the tunnel. After importing it, run `sortAssets()`: a baked world gets the new mine
 and the hole in the hill behind it (`World1.ensureMine`). Save the place.
 
-`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
+A seventh, `W1Pack_SavannahPool`, is Baobab Springs' water hole with its spring, `W1_SpringPool` (one model). It takes the place
+of `W1_WateringHole` from `W1Pack_Savannah8`. After importing it, run `sortAssets()` and `bake()`. `world1_spring_pool.py` makes it.
+
+`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make the rest,
 and `world1_packs.py` exports them, as for the meadow.
 
 ### The training grounds packs
@@ -326,6 +331,17 @@ above and holds 4 models: `Stall_Trading`, `NPC_Trading`, `Prop_OrderBoard` and 
 
 Until then simple shapes stand in. The script is `assets/blender/trading_post.py`.
 See [ORDERS.md](ORDERS.md).
+
+### Market pieces to place in the game
+
+One file, `assets/Props/FarmPack_MarketDecor.glb`, with two textures. It is a pack like the ones above and holds 23 models,
+`Prop_Mkt_…`: tables, shelves and pallets to put things on, decorations, and small things for on a table.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props`.
+
+It doesn't need a bake: nothing puts them in the world but an admin, with **Add a piece** in the map tool
+([MAP_EDITING.md](MAP_EDITING.md)). The script is `assets/blender/market_decor.py`. Pictures: `assets/previews/market_*.png`.
 
 ## What the animals give
 
@@ -452,6 +468,15 @@ lane, west of the trading post, pointing at the start of the race track. Import 
 
 Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, give the spot a new name too, and the old sign is taken down. The script is
 `assets/blender/chicken_run_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
+
+## The sign to the bucking bulls
+
+One file, `assets/Props/FarmPack_BuckingBullsSign.glb`, with one texture. It holds one model, `Prop_BuckingBullsSign`: the same
+wooden arrow, saying BUCKING BULLS, with a bucking bull and a rodeo flag on top. `PortalSign.luau` puts up one beside the market lane,
+in front of the world portal and to its left, pointing at the bulls' arch. Import it like the portal's sign (it prints "Put up 1 signs to the bucking bulls").
+
+Where it stands is `BULL_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, give the spot a new name too, and the old sign is taken down. The script is
+`assets/blender/bucking_bulls_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
 
 ## The arena round the chicken run
 

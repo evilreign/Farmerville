@@ -124,7 +124,7 @@ local OPEN_SHAPES = {
 	"W1_JungleGate", "W1_JungleTemple", "W1_Lagoon", "W1_MangroveRoots", "W1_RopeBridge", "W1_StiltHut", "W1_TempleArch", "W1_VineArch",
 	-- the savannah
 	"W1_AbandonedMine", "W1_AcaciaLog", "W1_BaobabArch", "W1_Boardwalk", "W1_BoneRibs", "W1_Campfire", "W1_CaveMouth_E", "W1_CaveMouth_F", "W1_LionRock", "W1_RockArch",
-	"W1_SafariTent", "W1_SafariTower", "W1_SafariTruck", "W1_SavannahFalls", "W1_SavannahGate", "W1_WateringHole",
+	"W1_SafariTent", "W1_SafariTower", "W1_SafariTruck", "W1_SavannahFalls", "W1_SavannahGate", "W1_SpringPool", "W1_WateringHole",
 }
 
 -- Words in the names of World 2 models you can walk under or into: their Body collides as it looks, not as a box round it.
@@ -306,6 +306,14 @@ function Assets.prepareTemplates(): number
 	for _, d in if cafe then cafe:GetDescendants() else {} do
 		if d:IsA("MeshPart") then
 			exactShape(d)
+		end
+	end
+	-- Things are put on the market's tables and shelves, and people walk under its arch.
+	local props = root:FindFirstChild("Props")
+	for _, model in if props then props:GetChildren() else {} do
+		local body = if string.sub(model.Name, 1, 9) == "Prop_Mkt_" then model:FindFirstChild("Body", true) else nil
+		if body then
+			exactShape(body)
 		end
 	end
 	finishShapes()

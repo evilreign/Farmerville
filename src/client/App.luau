@@ -50,7 +50,9 @@ local TroughSigns = require(script.Parent.TroughSigns)
 local BoardText = require(script.Parent.UI.BoardText)
 local Notifications = require(script.Parent.UI.Notifications)
 local Announcement = require(script.Parent.UI.Announcement)
+local FriendTravel = require(script.Parent.UI.FriendTravel)
 local RestartNotice = require(script.Parent.UI.RestartNotice)
+local LoadingScreen = require(game:GetService("ReplicatedStorage").Shared.LoadingScreen)
 local Window = require(script.Parent.UI.Window)
 local Hud = require(script.Parent.UI.Hud)
 local ShopWindow = require(script.Parent.UI.ShopWindow)
@@ -82,6 +84,7 @@ local PlayerCard = require(script.Parent.UI.PlayerCard)
 local BuildMode = require(script.Parent.Build.BuildMode)
 local Building = require(script.Parent.Build.Building)
 local Hammer = require(script.Parent.Build.Hammer)
+local MapMode = require(script.Parent.Build.MapMode)
 local Placement = require(script.Parent.Build.Placement)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
@@ -193,7 +196,7 @@ local PLAYER_RANGE = 300
 
 local function mayInspect(): boolean
 	-- With a crate in your arms a click opens that.
-	return not (BuildMode.active or AnimalPlacer.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.watching() or RocketShow.riding())
+	return not (BuildMode.active or AnimalPlacer.active or MapMode.active or Training.isPlaying() or Chase.isBusy() or CrateHands.held() or CrateShow.watching() or RocketShow.riding())
 end
 
 -- The animal on or near a click, and what shows how it is doing. A few have nothing
@@ -454,7 +457,15 @@ function App.start(player: Player?)
 	-- flight (F / admin menu / mobile buttons)
 	Flight.init(localPlayer)
 	FlightControls.init()
-	AdminPanel.init(visitPlayer, bringPlayer)
+	AdminPanel.init(visitPlayer, bringPlayer, function()
+		if Training.isPlaying() or Chase.isBusy() or RocketShow.riding() then
+			return
+		end
+		Building.stop()
+		closeLooks()
+		MapMode.start()
+	end)
+	MapMode.init()
 	Hud.start({
 		isFree = function()
 			return mayInspect() and not NamingScreen.isOpen()
@@ -482,6 +493,7 @@ function App.start(player: Player?)
 			AnimalPanel.hide()
 			PlayerCard.hide()
 			AnimalPlacer.stop()
+			MapMode.stop()
 		end
 	end)
 	-- A click in build mode does what it does outside when it is on an animal in
@@ -519,6 +531,7 @@ function App.start(player: Player?)
 		if BuildMode.active then
 			BuildMode.exit()
 		end
+		MapMode.stop()
 		AnimalPanel.hide()
 		AnimalPlacer.start(uid)
 	end
@@ -546,7 +559,9 @@ function App.start(player: Player?)
 				placeAnimal(uid)
 			end
 		end,
-		away = Chase.isBusy,
+		away = function()
+			return Chase.isBusy() or MapMode.active
+		end,
 	})
 
 	-- network
@@ -580,7 +595,7 @@ function App.start(player: Player?)
 		Notifications.show(message, kind)
 	end)
 	local function mayOpenCrate(): boolean
-		return not (BuildMode.active or AnimalPlacer.active or NamingScreen.isOpen() or Training.isPlaying() or Chase.isBusy())
+		return not (BuildMode.active or AnimalPlacer.active or MapMode.active or NamingScreen.isOpen() or Training.isPlaying() or Chase.isBusy())
 	end
 	CrateShow.start(localPlayer, mayOpenCrate) -- before the first event can come
 	Net.init()
@@ -614,7 +629,7 @@ function App.start(player: Player?)
 			mouseDown = if processed or not mayInspect() then nil else UserInputService:GetMouseLocation()
 			return
 		end
-		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or NamingScreen.isOpen() or Training.isPlaying() then
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or NamingScreen.isOpen() or Training.isPlaying() or MapMode.active then
 			return
 		end
 		local key = input.KeyCode
@@ -665,7 +680,7 @@ function App.start(player: Player?)
 		if UserInputService:GetFocusedTextBox() then
 			return Enum.ContextActionResult.Pass
 		end
-		if inputState == Enum.UserInputState.Begin and not NamingScreen.isOpen() and not Training.isPlaying() then
+		if inputState == Enum.UserInputState.Begin and not NamingScreen.isOpen() and not Training.isPlaying() and not MapMode.active then
 			Inventory.toggle()
 		end
 		return Enum.ContextActionResult.Sink
@@ -673,7 +688,7 @@ function App.start(player: Player?)
 	-- Shift turns on Shift Lock for players who have that setting, which holds the
 	-- mouse in the middle. While placing things it means something else.
 	ContextActionService:BindActionAtPriority("FV_NoShiftLock", function()
-		return if BuildMode.active or AnimalPlacer.active then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+		return if BuildMode.active or AnimalPlacer.active or MapMode.active then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 	end, false, first, Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -746,6 +761,7 @@ function App.start(player: Player?)
 	Announcement.start(function()
 		return minigame() or Chase.isBusy()
 	end)
+	FriendTravel.start(localPlayer)
 	Riding.start(localPlayer, minigame)
 	SaddleReady.start()
 	Tack.start()
@@ -762,7 +778,11 @@ function App.start(player: Player?)
 	DayNight.start()
 	MorningBonus.start(function()
 		-- A chase, building and the minigames have their own buttons in that corner.
-		return not (BuildMode.active or AnimalPlacer.active or Chase.isBusy() or minigame())
+		return not (BuildMode.active or AnimalPlacer.active or MapMode.active or Chase.isBusy() or minigame())
+	end, function()
+		return not (LoadingScreen.isShown() or NamingScreen.isOpen() or Window.isOpen())
+	end, function(on)
+		LevelUp.hold("Morning", on)
 	end)
 	LevelUp.start()
 	Training.start()

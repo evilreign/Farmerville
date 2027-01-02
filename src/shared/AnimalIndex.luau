@@ -7,7 +7,10 @@
 --   AnimalIndex.SECTIONS                          one per size, smallest first, then gold and diamond
 --   AnimalIndex.shown(caught)                     -> the sections this player gets to see
 --   AnimalIndex.sectionOf(2.3)                    -> "Big"
---   AnimalIndex.record(caught, "Horse_Bay", 2.3, "Gold")  a new catch: counts in Big and in Gold
+--   AnimalIndex.record(caught, "Horse_Bay", 2.3, "Gold")  a new catch: counts in Big and in Gold.
+--                                                 Returns the refs of the cards it is the first on
+--   AnimalIndex.cleanNew(raw, caught)             -> those refs from a save, without the ones that aren't real
+--   AnimalIndex.split("Gold/Horse_Bay")           -> "Gold", "Horse_Bay": a ref is a section and a variant
 --   AnimalIndex.count(caught, "Horse_Bay", "Big") -> how many were caught
 --   AnimalIndex.cards(variants, section)          -> the cards on that section's page
 --   AnimalIndex.inZones(variants, zones)          -> only those that live in a zone
@@ -24,6 +27,9 @@ local AnimalIndex = {}
 
 -- Saved as PlayerData data.index: variant -> section id -> number caught.
 export type Caught = { [string]: { [string]: number } }
+
+-- Saved as PlayerData data.newIndex: the refs of what was found and not looked at yet.
+export type Refs = { [string]: boolean }
 
 export type Section = {
 	id: string,
@@ -82,15 +88,58 @@ function AnimalIndex.count(caught: Caught, variant: string, section: string): nu
 	return sizes and sizes[section] or 0
 end
 
-function AnimalIndex.record(caught: Caught, variant: string, size: number, finish: string?)
-	local sizes = caught[variant] or {}
-	caught[variant] = sizes
-	local section = AnimalIndex.sectionOf(size)
-	sizes[section] = (sizes[section] or 0) + 1
+-- Whether any animal on this one's card in a section was caught: in gold and diamond
+-- the colours that look the same share one (AnimalIndex.cards).
+local function cardFound(caught: Caught, variant: string, section: string): boolean
+	if AnimalIndex.count(caught, variant, section) > 0 then
+		return true
+	elseif not Finishes.get(section) then
+		return false
+	end
+	local name = AnimalInfo.label(variant, 1, section)
+	for other in caught do
+		if AnimalIndex.count(caught, other, section) > 0 and AnimalInfo.label(other, 1, section) == name then
+			return true
+		end
+	end
+	return false
+end
+
+function AnimalIndex.record(caught: Caught, variant: string, size: number, finish: string?): { string }
+	local first = {}
+	local sections = { AnimalIndex.sectionOf(size) }
 	local special = Finishes.clean(finish)
 	if special then
-		sizes[special] = (sizes[special] or 0) + 1
+		table.insert(sections, special)
 	end
+	for _, section in sections do
+		if not cardFound(caught, variant, section) then
+			table.insert(first, section .. "/" .. variant)
+		end
+		local sizes = caught[variant] or {}
+		caught[variant] = sizes
+		sizes[section] = (sizes[section] or 0) + 1
+	end
+	return first
+end
+
+function AnimalIndex.split(ref: any): (string?, string)
+	if type(ref) ~= "string" then
+		return nil, ""
+	end
+	local section, variant = string.match(ref, "^([^/]+)/(.+)$")
+	return section, variant or ""
+end
+
+function AnimalIndex.cleanNew(raw: any, caught: Caught): Refs
+	local out: Refs = {}
+	for ref in if type(raw) == "table" then raw else {} do
+		local section, variant = AnimalIndex.split(ref)
+		if section and AnimalIndex.count(caught, variant, section) > 0 then
+			out[ref] = true
+		end
+	end
+	return out
 end
 
 -- Gold and diamond hide an animal's colour, so on those pages all the variants

@@ -7,6 +7,7 @@ local State = require(script.Parent.Parent.State)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local BarnWalls = require(Shared.BarnWalls)
+local TroughSpace = require(Shared.TroughSpace)
 local PathSurface = require(Shared.Models.PathSurface)
 local Catalog = require(Shared.Config.Catalog)
 local Progression = require(Shared.Config.Progression)
@@ -130,10 +131,32 @@ function Placement.inBarnWall(itemId: string?, cf: CFrame, size: Vector3, plotCF
 	})
 end
 
+-- Would this trough stand in another one? moving: the placed one it is, when it is moved.
+-- Mirrors the server check.
+function Placement.inTrough(itemId: string?, cf: CFrame, plotCF: CFrame, moving: Model?): boolean
+	local plot = State.plotModel()
+	local items = plot and plot:FindFirstChild("Items")
+	if not items or not itemId or not Catalog.isTrough(itemId) then
+		return false
+	end
+	local function record(id: string, at: CFrame): any
+		local p = plotCF:PointToObjectSpace(at.Position)
+		return { id = id, x = p.X, y = p.Y, z = p.Z, yaw = math.rad(Placement.yawOf(at, plotCF)) }
+	end
+	local others = {}
+	for _, model in items:GetChildren() do
+		local id = model:GetAttribute("ItemId")
+		if model ~= moving and model:IsA("Model") and type(id) == "string" and Catalog.isTrough(id) then
+			table.insert(others, record(id, model:GetPivot()))
+		end
+	end
+	return TroughSpace.blocks(record(itemId, cf), others)
+end
+
 -- Why an item can't stand there: a few words for the sign over it, and the sentence for a
 -- press. Nil when it can.
 export type Refusal = { sign: string, notice: string }
-function Placement.refusal(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame, landSize: number, groundY: number): Refusal?
+function Placement.refusal(itemId: string?, cf: CFrame, size: Vector3, plotCF: CFrame, landSize: number, groundY: number, moving: Model?): Refusal?
 	local ok, reason = Placement.isValid(cf, size, plotCF, landSize, groundY)
 	if not ok then
 		if reason == "outside" then
@@ -143,6 +166,9 @@ function Placement.refusal(itemId: string?, cf: CFrame, size: Vector3, plotCF: C
 	end
 	if Placement.inBarnWall(itemId, cf, size, plotCF) then
 		return { sign = "The barn is in the way", notice = BarnWalls.MESSAGE }
+	end
+	if Placement.inTrough(itemId, cf, plotCF, moving) then
+		return { sign = "Another trough is in the way", notice = TroughSpace.MESSAGE }
 	end
 	return nil
 end

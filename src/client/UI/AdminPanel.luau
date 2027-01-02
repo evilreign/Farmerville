@@ -1,10 +1,18 @@
 -- The Admin button in the top-right corner and the menu under it. Only shown
 -- to players the server lists as admins (src/server/Admins.luau); the server
 -- checks again on every action (src/server/Services/AdminService.luau).
---   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
--- Pages 1 and 2 are here, the Spawn page in AdminSpawn, the Items page in AdminItems, the Players
--- page in AdminPlayers, the Saves page in AdminSaves and the Talk page in AdminTalk.
+--   AdminPanel.init(visit, bring, moveMap)   visit(other): goes to that player; bring(other): brings them;
+--       moveMap(): starts moving the map's pieces (App, Build/MapMode)
+-- It opens on a list of its pages (PAGES), which scrolls where the screen is too low for it. A page has
+-- a button back to the list. The simple pages are here, the others in AdminLevels, AdminSpawn,
+-- AdminItems, AdminPlayers, AdminSaves and AdminTalk.
+--
+-- To add a page: a line in PAGES, and what is on it in `pages.<its id>`.
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+
 local AdminItems = require(script.Parent.AdminItems)
+local AdminLevels = require(script.Parent.AdminLevels)
 local AdminPlayers = require(script.Parent.AdminPlayers)
 local AdminSaves = require(script.Parent.AdminSaves)
 local AreYouSure = require(script.Parent.AreYouSure)
@@ -15,6 +23,7 @@ local C = require(script.Parent.Components)
 local Notifications = require(script.Parent.Notifications)
 local PhoneStats = require(script.Parent.PhoneStats)
 local Context = require(script.Parent.Parent.Context)
+local PadAim = require(script.Parent.Parent.Build.PadAim)
 local Flight = require(script.Parent.Parent.Flight)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -28,19 +37,41 @@ local Upgrades = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 
 local AdminPanel = {}
 
-local WIDTH = 390 -- the tabs side by side
+-- The list, in this order.
+local PAGES = {
+	{ id = "levels", title = "Levels" },
+	{ id = "items", title = "Coins and items" },
+	{ id = "players", title = "Go to or bring players" },
+	{ id = "quick", title = "Fly and quick spawns" },
+	{ id = "spawn", title = "Spawn any animal" },
+	{ id = "farm", title = "My farm and index" },
+	{ id = "training", title = "Chases and training" },
+	{ id = "map", title = "Map and servers" },
+	{ id = "saves", title = "My saves" },
+	{ id = "talk", title = "Message everyone" },
+}
+-- Pages that another page leads to, and back to.
+local UNDER = {
+	{ id = "animalList", title = "Choose an animal", parent = "spawn" },
+	{ id = "itemList", title = "Choose an item", parent = "items" },
+	{ id = "levelEdit", title = "Change levels", parent = "levels" },
+}
+local HOME = "home"
+
+local WIDTH = 390
 local ROW, GAP = 32, 4 -- how high a button is, and what is between two
+local OPEN = 44 -- and one in the list of pages
 local TOP = 54 + C.PANEL_SIGN
 local HALF = UDim2.new(0.5, -4, 0, ROW)
 local SMALLER = 14 -- text on a half button that has more of it
--- From the top of the screen to the page: the menu's place, its sign, the numbers and the perks
--- switch. Then the frame under the page.
-local ABOVE = TOP + 39 + 28 + GAP + ROW + GAP
+-- From the top of the screen to the page: the menu's place, its sign and the perks switch, or the
+-- header in its place. Then the frame under the page.
+local ABOVE = TOP + 39 + ROW + GAP
 local BELOW = C.PANEL_EDGE + 4
-local LIST_OF = { [5] = 3, [8] = 7 } -- a list to choose from -> the page it belongs to
+local PAD_ACTION = "FV_AdminMenu"
 local started = false
 
-function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
+function AdminPanel.init(visit: (any) -> (), bring: (any) -> (), moveMap: () -> ())
 	if started then
 		return
 	end
@@ -65,17 +96,21 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	menu.Visible = false
 	C.freeMouse(menu)
 	Theme.list(body, Enum.FillDirection.Vertical, GAP)
-	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 0, Visible = false, Parent = body })
-	Theme.list(header, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center)
+	-- Over a page: back to where it was opened from, and what it is.
+	local header = C.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 0, Visible = false, Parent = body })
+	local heading = C.label({ Name = "Heading", Text = "", FontFace = Theme.Fonts.western, TextSize = 18, TextColor3 = Theme.Colors.woodText, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, Position = UDim2.fromOffset(86, 0), Size = UDim2.new(1, -86, 1, 0), Parent = header })
 
 	-- As high as its page, or what the screen has room for: then the page scrolls.
-	local view = C.scroll({ Name = "Pages", Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2, Visible = false, ScrollBarImageColor3 = Theme.Colors.woodEdge, ScrollBarImageTransparency = 0, Parent = body })
+	local view = C.scroll({ Name = "Pages", Size = UDim2.new(1, 0, 0, 0), LayoutOrder = 2, Visible = false, ScrollBarImageColor3 = Theme.Colors.woodEdge, ScrollBarImageTransparency = 0, Selectable = false, Parent = body })
 
-	-- The pages, and the buttons under the sign that switch them.
-	local pages: { Frame } = {}
-	local tabs: { any } = {}
-	local onShow: { [number]: () -> () } = {}
-	local shownPage = 1
+	local pages: { [string]: Frame } = {}
+	local titles: { [string]: string } = {}
+	local parents: { [string]: string } = {}
+	local openers: { [string]: GuiObject } = {} -- the buttons in the list
+	local onShow: { [string]: () -> () } = {}
+	local shownPage = HOME
+	local perks: GuiObject -- the switch that turns them on
+	local back: GuiObject
 	local function fit()
 		local content = -GAP
 		for _, item in pages[shownPage]:GetChildren() do
@@ -90,57 +125,87 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		pages[shownPage].Size = UDim2.new(1, if scrolls then -6 else 0, 0, 0) -- beside the scroll bar
 	end
 	-- With the perks off there are no pages, only the switch to turn them on.
-	local function showPage(number: number)
-		shownPage = number
-		header.Visible = State.current.isAdmin
-		view.Visible = State.current.isAdmin
-		for i, frame in pages do
-			frame.Visible = State.current.isAdmin and i == number
-			if tabs[i] then
-				tabs[i].setStyle(if i == number or i == LIST_OF[number] then "gold" else "wood")
-			end
+	local function showPage(id: string)
+		local on = State.current.isAdmin
+		shownPage = if on then id else HOME
+		header.Visible = shownPage ~= HOME
+		heading.Text = titles[shownPage] or ""
+		perks.Visible = shownPage == HOME
+		view.Visible = on
+		for name, frame in pages do
+			frame.Visible = on and name == shownPage
 		end
 		fit()
 	end
-	-- Without a `tab` only another page leads there.
-	local function newPage(number: number, tab: string?, width: number?): Frame
+	-- A gamepad's selection goes along, or it would be left on a button that is out of sight.
+	local function choose(button: GuiObject)
+		local chosen = GuiService.SelectedObject
+		if PadAim.isOn() and chosen and chosen:IsDescendantOf(gui) then
+			GuiService.SelectedObject = button
+		end
+	end
+	local listAt = Vector2.zero -- how far the list was scrolled
+	local function open(id: string)
+		if shownPage == HOME then
+			listAt = view.CanvasPosition
+		end
+		view.CanvasPosition = Vector2.zero
+		if onShow[id] then
+			onShow[id]()
+		end
+		showPage(id)
+		choose(back)
+	end
+	local function goBack()
+		local from = shownPage
+		showPage(parents[from] or HOME)
+		view.CanvasPosition = if shownPage == HOME then listAt else Vector2.zero
+		choose(if shownPage == HOME then openers[from] or perks else back)
+	end
+	back = C.button({
+		Name = "Back",
+		text = "< Back",
+		style = "wood",
+		art = true,
+		textSize = 16,
+		Size = UDim2.fromOffset(80, ROW),
+		Parent = header,
+		onClick = goBack,
+	})
+	local function newPage(id: string, title: string, parent: string?)
 		local frame = C.frame({
-			Name = "Page" .. number,
+			Name = "Page_" .. id,
 			Size = UDim2.fromScale(1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			LayoutOrder = number,
+			Visible = false,
 			Parent = view,
 		})
 		Theme.list(frame, Enum.FillDirection.Vertical, GAP)
-		pages[number] = frame
-		if not tab then
-			return frame
+		pages[id], titles[id] = frame, title
+		if parent then
+			parents[id] = parent
 		end
-		local _, api = C.button({
-			Name = "Tab" .. number,
-			text = tab,
+	end
+	newPage(HOME, "")
+	for i, page in PAGES do
+		newPage(page.id, page.title)
+		openers[page.id] = C.button({
+			Name = "Open_" .. page.id,
+			text = page.title,
 			style = "wood",
 			art = true,
-			textSize = 14,
-			Size = UDim2.fromOffset(width or 26, 28),
-			LayoutOrder = number,
-			Parent = header,
+			textSize = 18,
+			Size = UDim2.new(1, 0, 0, OPEN),
+			LayoutOrder = i,
+			Parent = pages[HOME],
 			onClick = function()
-				view.CanvasPosition = Vector2.zero
-				if onShow[number] then
-					onShow[number]()
-				end
-				showPage(number)
+				open(page.id)
 			end,
 		})
-		tabs[number] = api
-		return frame
 	end
-	local page1, page2 = newPage(1, "1"), newPage(2, "2")
-	local spawnPage, playersPage, animalList = newPage(3, "Spawn", 54), newPage(4, "Players", 62), newPage(5)
-	local savesPage = newPage(6, "Saves", 50)
-	local itemsPage, itemList = newPage(7, "Items", 50), newPage(8)
-	local talkPage = newPage(9, "Talk", 42)
+	for _, page in UNDER do
+		newPage(page.id, page.title, page.parent)
+	end
 
 	local toggle = C.button({
 		Name = "Toggle",
@@ -154,6 +219,9 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	})
 	toggle.Activated:Connect(function()
 		menu.Visible = not menu.Visible
+		if menu.Visible and PadAim.isOn() then
+			GuiService.SelectedObject = if shownPage == HOME then perks else back
+		end
 	end)
 
 	local function row(page: Frame, order: number, text: string, onClick: () -> (), size: UDim2?, textSize: number?)
@@ -187,7 +255,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	-- An on/off button for a Player attribute that the server sets, gold while the
 	-- attribute is there. `inverted`: having the attribute means off.
 	local player = Context.player
-	local function switch(page: Frame, order: number, text: string, name: string, attribute: string, inverted: boolean?, size: UDim2?)
+	local function switch(page: Frame, order: number, text: string, name: string, attribute: string, inverted: boolean?, size: UDim2?): GuiObject
 		local function isOn(): boolean
 			return (player:GetAttribute(attribute) == true) ~= (inverted == true)
 		end
@@ -203,6 +271,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		end
 		player:GetAttributeChangedSignal(attribute):Connect(show)
 		show()
+		return page:FindFirstChild("Row" .. order) :: GuiObject
 	end
 
 	-- A title over the tier you have now, with arrows to the one before and after,
@@ -255,22 +324,24 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		show()
 	end
 
-	switch(body, 1, "Admin perks", "AdminSetPerks", "AdminPerksOn")
+	perks = switch(body, 1, "Admin perks", "AdminSetPerks", "AdminPerksOn")
 
+	-- Fly and quick spawns
+	local quick = pages.quick
 	-- Two buttons on one row, so that the page fits on a phone.
-	local pair = C.frame({ Name = "Pair", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 1, Parent = page1 })
+	local pair = C.frame({ Name = "Pair", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 1, Parent = quick })
 	Theme.list(pair, Enum.FillDirection.Horizontal, 8)
 	local fly = row(pair, 1, "Fly: off", Flight.toggle, HALF)
 	switch(pair, 2, "Battles", "AdminSetBattles", "BattlesOff", true, HALF)
 
-	action(page1, 3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
+	action(quick, 3, "Spawn 100 animals", "AdminSpawnAnimals", function(result)
 		return string.format("Spawning %d animals around you.", result.count)
 	end)
 	-- One random animal of a chosen size, ordinary unless the button beside the title
 	-- says gold or diamond. The button isn't there where the server would refuse it.
 	local finishes = { "Ordinary" }
 	local finish = 1
-	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 4, Parent = page1 })
+	local title = C.frame({ Name = "SizesTitle", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 4, Parent = quick })
 	C.label({ Name = "Text", Text = "Spawn one", FontFace = Theme.Fonts.western, TextColor3 = Theme.Colors.woodText, Size = UDim2.new(1, -100, 1, 0), Parent = title })
 	for i = #Finishes.LIST, 1, -1 do -- rarest first there
 		local id = Finishes.LIST[i].id
@@ -300,7 +371,7 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 			end,
 		})
 	end
-	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, ROW * 2 + GAP), LayoutOrder = 5, Parent = page1 })
+	local sizes = C.frame({ Name = "Sizes", Size = UDim2.new(1, 0, 0, ROW * 2 + GAP), LayoutOrder = 5, Parent = quick })
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.new(0.5, -4, 0, ROW)
 	grid.CellPadding = UDim2.fromOffset(8, GAP)
@@ -327,50 +398,50 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		})
 	end
 
-	action(page1, 6, "Clear spawned animals", "AdminClearAnimals", function(result)
+	action(quick, 6, "Clear spawned animals", "AdminClearAnimals", function(result)
 		return string.format("Clearing %d animals.", result.count)
 	end)
-	action(page1, 8, "Level up both stats", "AdminLevelUp", function(result)
-		return string.format("Speed %d, Strength %d", result.speed, result.strength)
-	end)
-	action(page1, 11, "Animals ready to collect", "AdminReadyAnimals", function(result)
+	-- My farm and index
+	local farm = pages.farm
+	action(farm, 1, "Animals ready to collect", "AdminReadyAnimals", function(result)
 		return if result.count > 0 then string.format("%d animals are ready.", result.count) else "Place an animal on your farm first."
 	end)
-
-	action(page1, 9, "Max out my index", "AdminFillIndex", function(result)
-		return string.format("All %d animals filled in at every size.", result.count)
-	end)
-	action(page1, 10, "Clear my index", "AdminClearIndex", function()
-		return "Your animal index is empty."
-	end)
-
-	-- Page 2
-	action(page2, 2, "Max my farm size", "AdminMaxLand", function(result)
+	action(farm, 2, "Max my farm size", "AdminMaxLand", function(result)
 		return string.format("Your farm is now %d x %d.", result.size, result.size)
 	end)
-	switch(page2, 3, "Match animal stats", "AdminMatchStats", "MatchAnimalStats")
-	tierPicker(page2, 4, "Race chicken", "race", "speed")
-	tierPicker(page2, 5, "Training bull", "bull", "strength")
+	action(farm, 3, "Max out my index", "AdminFillIndex", function(result)
+		return string.format("All %d animals filled in at every size.", result.count)
+	end)
+	action(farm, 4, "Clear my index", "AdminClearIndex", function()
+		return "Your animal index is empty."
+	end)
+	action(farm, 5, "Replay tutorial", "AdminReplayTutorial", function()
+		return "The tutorial starts again from the first step."
+	end)
 
+	-- Chases and training
+	switch(pages.training, 1, "Match animal stats", "AdminMatchStats", "MatchAnimalStats")
+	tierPicker(pages.training, 2, "Race chicken", "race", "speed")
+	tierPicker(pages.training, 3, "Training bull", "bull", "strength")
+
+	-- Map and servers
+	local map = pages.map
+	row(map, 1, "Move map pieces", function()
+		menu.Visible = false
+		moveMap()
+	end)
+	action(map, 2, "Bury the mine", "AdminBuryMine", function()
+		return "The mine at the end of World 1 is buried, and World 2's portal isn't linked."
+	end)
 	local stats: any
-	stats = row(page2, 7, "Performance numbers: off", function()
+	stats = row(map, 3, "Performance numbers: off", function()
 		local on = PhoneStats.toggle()
 		stats.setText(if on then "Performance numbers: on" else "Performance numbers: off")
 		stats.setStyle(if on then "gold" else "wood")
 	end)
 
-	local again = C.frame({ Name = "Again", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 8, Parent = page2 })
-	Theme.list(again, Enum.FillDirection.Horizontal, 8)
-	action(again, 8, "Replay tutorial", "AdminReplayTutorial", function()
-		return "The tutorial starts again from the first step."
-	end, HALF, SMALLER)
-
-	action(again, 9, "Bury the mine", "AdminBuryMine", function()
-		return "The mine at the end of World 1 is buried, and World 2's portal isn't linked."
-	end, HALF, SMALLER)
-
 	-- Everybody moves to a new server, on the version that was published last.
-	local restarts = C.frame({ Name = "Restarts", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 9, Parent = page2 })
+	local restarts = C.frame({ Name = "Restarts", Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = 4, Parent = map })
 	Theme.list(restarts, Enum.FillDirection.Horizontal, 8)
 	for i, everywhere in { false, true } do
 		local api: any
@@ -395,17 +466,56 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 		end, HALF, SMALLER)
 	end
 
-	onShow[3] = AdminSpawn.build(spawnPage, animalList, function(choosing)
-		view.CanvasPosition = Vector2.zero
-		showPage(if choosing then 5 else 3)
+	-- turnTo for a page with a list to choose from: over to the list, and back.
+	local function between(page: string, list: string): (boolean) -> ()
+		return function(choosing)
+			view.CanvasPosition = Vector2.zero
+			local before = shownPage
+			showPage(if choosing then list else page)
+			if shownPage ~= before then -- not after every letter of a search
+				choose(back)
+			end
+		end
+	end
+	onShow.levels = AdminLevels.build(pages.levels, pages.levelEdit, between("levels", "levelEdit"), fit)
+	onShow.spawn = AdminSpawn.build(pages.spawn, pages.animalList, between("spawn", "animalList"))
+	onShow.items = AdminItems.build(pages.items, pages.itemList, between("items", "itemList"))
+	onShow.players = AdminPlayers.build(pages.players, visit, bring, fit)
+	onShow.saves = AdminSaves.build(pages.saves, fit)
+	AdminTalk.build(pages.talk)
+
+	-- B on a gamepad: back to the list, and from there out of the menu.
+	local bound = false
+	local function padBack()
+		local chosen = GuiService.SelectedObject
+		local on = menu.Visible and chosen ~= nil and chosen:IsDescendantOf(menu)
+		if on == bound then
+			return
+		end
+		bound = on
+		if not on then
+			ContextActionService:UnbindAction(PAD_ACTION)
+			return
+		end
+		ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState)
+			if state == Enum.UserInputState.Begin then
+				if shownPage ~= HOME then
+					goBack()
+				else
+					menu.Visible = false
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+	end
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(padBack)
+	menu:GetPropertyChangedSignal("Visible"):Connect(function()
+		local chosen = GuiService.SelectedObject
+		if not menu.Visible and chosen and chosen:IsDescendantOf(gui) then
+			PadAim.letGo() -- so the stick walks again
+		end
+		padBack()
 	end)
-	onShow[7] = AdminItems.build(itemsPage, itemList, function(choosing)
-		view.CanvasPosition = Vector2.zero
-		showPage(if choosing then 8 else 7)
-	end)
-	onShow[4] = AdminPlayers.build(playersPage, visit, bring, fit)
-	onShow[6] = AdminSaves.build(savesPage, fit)
-	AdminTalk.build(talkPage)
 
 	Flight.Changed:Connect(function(flying)
 		fly.setText(if flying then "Fly: on" else "Fly: off")

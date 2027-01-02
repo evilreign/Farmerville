@@ -4,6 +4,7 @@
 --   CrateSpin.order(ids, chosen, rng) -> { string }   every item once, the chosen one first
 --   CrateSpin.slot(offset, slots, out) -> x, y, front  where an item is on the wheel: offset 0 is
 --                                     the top, out goes from 0 (all in the crate) to 1
+--   CrateSpin.sunk(seconds) -> number   studs the crate is in the ground
 --   CrateSpin.distance(aspect, fov, wide?, tall?) -> number   from the camera to a crate to see it
 --                                     all. wide, tall: how far others stand to each side and up or down
 --
@@ -24,7 +25,10 @@ CrateSpin.RISE = 0.7 -- and take this long
 CrateSpin.PACE = { seconds = 3.7, turns = 2.9, hang = 0.75 }
 CrateSpin.REVEAL = 0.5 -- from the wheel to its place in the middle
 CrateSpin.HOLD = 3.4
-CrateSpin.LEAVE = 0.45
+CrateSpin.LEAVE = 0.45 -- the item flies to whoever opened it
+CrateSpin.SINK = 1.4 -- meanwhile the crate goes into the ground
+CrateSpin.FADE = 0.2 -- at the end of that
+CrateSpin.DEPTH = 8 -- studs, until the lid that stands open is under it too
 
 CrateSpin.SLOTS = 8
 CrateSpin.RADIUS = 3.1
@@ -63,6 +67,11 @@ function CrateSpin.slot(offset: number, slots: number, out: number): (number, nu
 	local y = middle + math.cos(angle) * radius
 	y -= math.max(CrateSpin.MOUTH - y, 0) * CrateSpin.DIP
 	return math.sin(angle) * radius, y, math.clamp(1 - math.abs(offset), 0, 1) * out
+end
+
+-- How far the crate is in the ground, this long after it began to sink: slowly at first.
+function CrateSpin.sunk(seconds: number): number
+	return CrateSpin.DEPTH * math.clamp(seconds / CrateSpin.SINK, 0, 1) ^ 2
 end
 
 function CrateSpin.distance(aspect: number, fov: number, wide: number?, tall: number?): number

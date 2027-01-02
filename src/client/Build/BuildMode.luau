@@ -67,6 +67,7 @@ local EnclosurePopup = require(script.Parent.Parent.UI.EnclosurePopup)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
 local BarnWalls = require(Shared.BarnWalls)
+local TroughSpace = require(Shared.TroughSpace)
 local Catalog = require(Shared.Config.Catalog)
 local Places = require(Shared.Config.Places)
 local Progression = require(Shared.Config.Progression)
@@ -443,6 +444,10 @@ local function rotateSelected(degrees: number)
 	end
 	if Placement.inBarnWall(model:GetAttribute("ItemId"), newCF, Placement.modelSize(model), s.plotCF) then
 		notify(BarnWalls.MESSAGE, "error")
+		return
+	end
+	if Placement.inTrough(model:GetAttribute("ItemId"), newCF, s.plotCF, model) then
+		notify(TroughSpace.MESSAGE, "error")
 		return
 	end
 	s.busy = true
@@ -1098,15 +1103,19 @@ local function update()
 		end
 		local stays = drag ~= nil and not drag.away
 		local cf = Placement.makeCFrame(base, s.yaw, s.plotCF)
-		if s.lastCF ~= cf then
+		local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
+		local isNew = s.lastCF ~= cf
+		if isNew then
 			s.lastCF = cf
 			s.ghost:PivotTo(if isPath and not stays then overPaths(cf, s.ghost, paths, s.plotCF) else cf)
-			-- It stands where the player points, also where it can't be put: there it is red.
-			local itemId = if s.moving then s.moving.model:GetAttribute("ItemId") else s.itemId
+		end
+		-- It stands where the player points, also where it can't be put: there it is red. A trough
+		-- is looked at all the time: where one was just put down, the next can't go.
+		if isNew or Catalog.isTrough(itemId or "") then
 			s.refusal = if s.away
 				then NOT_HERE
 				elseif s.moving and s.moving.pen then s.moving.pen:refusal(cf, s.landSize)
-				else Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY)
+				else Placement.refusal(itemId, cf, s.ghostSize, s.plotCF, s.landSize, s.groundY, if s.moving then s.moving.model else nil)
 			s.valid = s.refusal == nil
 			showRefusal(if s.refusal then s.refusal.sign else nil)
 			Placement.setGhostValid(s.ghostHighlight, s.valid, s.away and s.mode == "place")

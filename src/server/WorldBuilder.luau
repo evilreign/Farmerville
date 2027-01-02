@@ -8,6 +8,7 @@
 --      workspace.World as Baked, then reminds you to save the place. What was
 --      changed by hand comes back (MapEdits.luau, docs/MAP_EDITING.md).
 --   WorldBuilder.handEdits()   -> says what was changed by hand
+--   WorldBuilder.takeLiveEdits() -> puts what admins changed in the game itself into this map
 --   WorldBuilder.forgetHandEdits() -> the next bake is as the code has it
 --   WorldBuilder.clear()       -> removes the baked world (and, by default, the terrain)
 --   WorldBuilder.isBaked()     -> true if workspace.World is a baked world
@@ -731,6 +732,13 @@ function WorldBuilder.ensureWorld1()
 			(require(module) :: any).build(world)
 		end)
 	end
+	-- Older bakes have tunnels with a grey frame round the black.
+	local valley = world and world:FindFirstChild("World1")
+	local tunnels = valley and valley:FindFirstChild("Tunnels")
+	local kit = modules and modules:FindFirstChild("ValleyKit")
+	if tunnels and kit then
+		(require(kit) :: any).blackLining(tunnels)
+	end
 	-- The hub's notice board stood in front of the Zone 1 ticket booth and was
 	-- removed (owner's request); older bakes still have it.
 	local hub = world and world:FindFirstChild("World1") and world.World1:FindFirstChild("Hub")
@@ -1063,6 +1071,15 @@ end
 function WorldBuilder.forgetHandEdits()
 	MapEdits.forget()
 	print("[Farmerville] What was changed by hand is forgotten: the next bake is as the code has it.")
+end
+
+-- Command bar: require(game.ServerScriptService.Server.Fresh).takeLiveEdits()
+-- What admins moved, turned and deleted in the game itself (LiveMap.luau), done to this map too. From
+-- then on it is handwork like any other. Without this it only shows in the game.
+function WorldBuilder.takeLiveEdits()
+	WorldBuilder.handEdits()
+	print("[Farmerville] " .. (require(script.Parent:FindFirstChild("LiveMap")) :: any).intoStudio())
+	WorldBuilder.handEdits()
 end
 
 -- Command bar: require(game.ServerScriptService.Server.Fresh).sortAssets()

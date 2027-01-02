@@ -1,17 +1,19 @@
 --!strict
 -- PortalSign.luau
--- The wooden arrows: those that say NEW ANIMALS and point at the world portal, and the one
--- that says CHICKEN RUN and points at the start of the race track. Where they stand is
--- WorldLayout.PORTAL_SIGNS and WorldLayout.CHICKEN_RUN_SIGNS.
+-- The wooden arrows: those that say NEW ANIMALS and point at the world portal, the one
+-- that says CHICKEN RUN and points at the start of the race track, and the one that says
+-- BUCKING BULLS and points at the bulls' arch. Where they stand is WorldLayout.PORTAL_SIGNS,
+-- CHICKEN_RUN_SIGNS and BULL_SIGNS.
 --
 --   PortalSign.ensure(world?): number   puts up the ones that aren't there yet and takes down the ones
 --                                       that are no longer on the list, returns how many it changed
 --
 -- The models are Prop_PortalSign in assets/Props/FarmPack_PortalSign.glb, made by
--- assets/blender/portal_sign.py, and Prop_ChickenRunSign in FarmPack_ChickenRunSign.glb, by
--- chicken_run_sign.py. Until one is imported there are no signs of its kind.
+-- assets/blender/portal_sign.py, Prop_ChickenRunSign in FarmPack_ChickenRunSign.glb, by
+-- chicken_run_sign.py, and Prop_BuckingBullsSign in FarmPack_BuckingBullsSign.glb, by
+-- bucking_bulls_sign.py. Until one is imported there are no signs of its kind.
 --
--- They go in World.Village.Signposts as PortalSign_<name> and ChickenRunSign_<name>. It works on the world as it
+-- They go in World.Village.Signposts as PortalSign_<name>, ChickenRunSign_<name> and BuckingBullsSign_<name>. It works on the world as it
 -- stands, like PlotSign: no new bake is needed, and a sign that was moved by hand is left
 -- alone. So is one that was deleted by hand (MapEdits.luau). A new spot on the list needs sortAssets().
 
@@ -60,6 +62,15 @@ local KINDS: { Kind } = {
 		spots = WorldLayout.CHICKEN_RUN_SIGNS,
 		target = function()
 			return TrainingLayout.RACE_SIGN_UP.Position
+		end,
+	},
+	{
+		asset = "Prop_BuckingBullsSign",
+		prefix = "BuckingBullsSign_",
+		what = "the bucking bulls",
+		spots = WorldLayout.BULL_SIGNS,
+		target = function()
+			return TrainingLayout.STRENGTH_ARCH.Position
 		end,
 	},
 }

@@ -8,11 +8,19 @@
 --     yesIsRed = true?,        paints the right button red, to warn before it is pressed
 --     yes = fn, no = fn?,      called after the window has closed; the X calls neither
 --   }) -> win
+-- Opened with a gamepad from a button, it starts on the left button, B closes it, and after that
+-- the gamepad is back on the button it came from.
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
+local PadAim = require(script.Parent.Parent.Build.PadAim)
 
 local AreYouSure = {}
+
+local PAD_ACTION = "FV_AreYouSure"
 
 local Colors = Theme.Colors
 local Fonts = Theme.Fonts
@@ -32,6 +40,7 @@ export type Question = {
 }
 
 function AreYouSure.ask(question: Question): any
+	local from = if PadAim.isOn() then GuiService.SelectedObject else nil
 	return Window.open({
 		name = question.name,
 		title = "Are you sure?",
@@ -55,8 +64,8 @@ function AreYouSure.ask(question: Question): any
 			line("Warning", question.warning, 8, 50, { FontFace = Fonts.bodyBold, TextSize = 20, TextColor3 = Colors.woodText })
 			line("Detail", question.detail, 58, 44, { TextSize = 18, TextColor3 = Colors.woodText })
 			line("Last", question.last, 106, 26, { FontFace = Fonts.bodyBold, TextSize = 18, TextColor3 = Colors.woodBad })
-			local function choice(name: string, text: string, style: string, side: number, onClick: (() -> ())?)
-				C.button({
+			local function choice(name: string, text: string, style: string, side: number, onClick: (() -> ())?): GuiObject
+				return (C.button({
 					Name = name,
 					text = text,
 					style = style,
@@ -71,10 +80,27 @@ function AreYouSure.ask(question: Question): any
 							onClick()
 						end
 					end,
-				})
+				}))
 			end
-			choice("No", question.noText, if question.noIsGreen then "woodOn" else "wood", 0, question.no)
+			local no = choice("No", question.noText, if question.noIsGreen then "woodOn" else "wood", 0, question.no)
 			choice("Yes", question.yesText, if question.yesIsRed then "woodOff" elseif question.noIsGreen then "wood" else "woodOn", 1, question.yes)
+			if from then
+				GuiService.SelectedObject = no
+				ContextActionService:BindActionAtPriority(PAD_ACTION, function(_, state: Enum.UserInputState)
+					if state == Enum.UserInputState.Begin then
+						win.close()
+					end
+					return Enum.ContextActionResult.Sink
+				end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+				win.maid:give(function()
+					ContextActionService:UnbindAction(PAD_ACTION)
+					if from.Parent then
+						GuiService.SelectedObject = from
+					else
+						PadAim.letGo() -- so the stick walks again
+					end
+				end)
+			end
 		end,
 	})
 end

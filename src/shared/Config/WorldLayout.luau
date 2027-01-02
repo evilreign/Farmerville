@@ -72,6 +72,11 @@ WorldLayout.PORTAL_SIGNS = {
 WorldLayout.CHICKEN_RUN_SIGNS = {
 	{ name = "Lane", x = -56, z = 56 },
 }
+-- The one that points at the bucking bulls' arch: across from it, on the grass between the lane and the
+-- world portal, beside the view of the portal from the spawn and clear of the street lamp at 45.3, 56.4.
+WorldLayout.BULL_SIGNS = {
+	{ name = "Lane", x = 55, z = 57 },
+}
 
 -- Trading post (docs/ORDERS.md): on the grass outside the lane to the left of
 -- the spawn, turned a little towards it. On the ground, LookVector = front.
@@ -194,18 +199,24 @@ function WorldLayout.onGapSpot(x: number, z: number, r: number): boolean
 	return false
 end
 
--- True if it would stand between the spawn and the arrow to the chicken run.
+-- Where the camera is when a player has just spawned: behind them.
+WorldLayout.SPAWN_CAMERA = (WorldLayout.SPAWN_CFRAME * CFrame.new(0, 0, 12)).Position
+
+-- True if it would stand between the spawn and the arrow to the chicken run or the one to the bulls.
 function WorldLayout.hidesArrow(x: number, z: number, r: number): boolean
-	local from = WorldLayout.SPAWN_CFRAME.Position
-	for _, sign in WorldLayout.CHICKEN_RUN_SIGNS do
-		local dx, dz = sign.x - from.X, sign.z - from.Z
-		local t = math.clamp(((x - from.X) * dx + (z - from.Z) * dz) / (dx * dx + dz * dz), 0, 1)
-		local mx, mz = x - from.X - dx * t, z - from.Z - dz * t
-		if mx * mx + mz * mz < r * r then
-			return true
+	local function between(from: Vector3, signs: { { name: string, x: number, z: number } }, r: number): boolean
+		for _, sign in signs do
+			local dx, dz = sign.x - from.X, sign.z - from.Z
+			local t = math.clamp(((x - from.X) * dx + (z - from.Z) * dz) / (dx * dx + dz * dz), 0, 1)
+			local mx, mz = x - from.X - dx * t, z - from.Z - dz * t
+			if mx * mx + mz * mz < r * r then
+				return true
+			end
 		end
+		return false
 	end
-	return false
+	return between(WorldLayout.SPAWN_CFRAME.Position, WorldLayout.CHICKEN_RUN_SIGNS, r)
+		or between(WorldLayout.SPAWN_CAMERA, WorldLayout.BULL_SIGNS, r - 1.5) -- so that the lamp at 45.3, 56.4 stays where it is
 end
 
 ---------------------------------------------------------------------------

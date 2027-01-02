@@ -20,6 +20,7 @@ local Theme = require(script.Parent.Theme)
 local Window = require(script.Parent.Window)
 local AnimalPlacer = require(script.Parent.Parent.Build.AnimalPlacer)
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Parent.Build.MapMode)
 local Chase = require(script.Parent.Parent.Chase.Controller)
 local Western = require(script.Parent.Parent.Chase.QteUI.Western)
 local Net = require(script.Parent.Parent.Net)
@@ -163,6 +164,7 @@ function LetGo.start(player: Player)
 			animal = if sending
 					or Chase.isBusy()
 					or BuildMode.active
+					or MapMode.active
 					or AnimalPlacer.active
 					or Window.isOpen()
 					or NamingScreen.isOpen()
