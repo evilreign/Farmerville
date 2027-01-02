@@ -556,7 +556,21 @@ function bringToLife(model: Model)
 		if not d:IsA("BasePart") then
 			continue
 		end
-		if d.Name == "Glow" then
+		if d.Name == "Bulbs" or string.match(d.Name, "^Lamp%d$") then -- the baobab arch's lanterns and strings of lights
+			for _, look in d:GetChildren() do
+				if look:IsA("SurfaceAppearance") then
+					look:Destroy()
+				end
+			end
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+			d.Material, d.Color = M.Neon, Color3.fromRGB(255, 190, 96)
+			d.CastShadow, d.CanCollide = false, false
+			if d.Name ~= "Bulbs" then
+				lamp(d, Color3.fromRGB(255, 196, 112), 20)
+			end
+		elseif d.Name == "Glow" then
 			lamp(d, Color3.fromRGB(255, 206, 134), 16)
 		elseif d.Name == "Fan" then
 			local fan = Build.model("FanSpin")

@@ -45,6 +45,7 @@ SIZE = 1024 if DRAFT else 2048
 UV_GAP, UV_BLEED = 2.0, 4                                          # texels between the pieces on the texture, and how far each piece's colour runs over its edge
 GAP = 14.0
 LEAFY = ("Leaves", "Petals")
+NEON = ("Lamp1", "Lamp2", "Lamp3", "Lamp4", "Lamp5", "Bulbs")       # one colour that the game makes shine: they take no room on the texture
 PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS, "SavannahTrees": SWT.PLANTS}
 PROPS = {**P.ZONES, **JP.ZONES, **SP.ZONES, **MP.ZONES}
 
@@ -56,6 +57,15 @@ def sheets(pack):
 
 def sheet(name, alpha):
     return bpy.data.materials.get(name) or SA.tex_material(name, SA.tex(name + ".png"), alpha=alpha, rough=0.9)
+
+
+def neon():
+    m = bpy.data.materials.get("neon")
+    if not m:
+        m = bpy.data.materials.new("neon")
+        m.use_nodes = True
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1.0, 0.52, 0.12, 1.0)
+    return m
 
 
 def leaves_object(mb, part, tex):
@@ -186,7 +196,10 @@ def build_pack(pack, only=None):
         for part, o in parts.items():
             o.location.x += x
             everything.append(o)
-            if pack not in PLANTS and part not in LEAFY + ("Void", "SwirlGlow"):
+            if part in NEON:
+                o.data.materials.clear()
+                o.data.materials.append(neon())
+            elif pack not in PLANTS and part not in LEAFY + ("Void", "SwirlGlow"):
                 solids.append(o)
                 weights.append(w)
         x += hi[0] + GAP

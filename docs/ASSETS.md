@@ -220,6 +220,8 @@ Zones 7 to 9 have five packs in `assets/World1`: `W1Pack_SavannahTrees` (12 tree
 barrier gate and two animal tunnels). That is 70 models from 5 imports. Import them and run
 `sortAssets()` as above; with just these five it prints 70.
 
+`Lamp1` to `Lamp5` and `Bulbs` on `W1_BaobabArch` are its lanterns and strings of lights: the game makes them glow.
+
 `W1_CaveMouth_E` and `W1_CaveMouth_F` have `Void` and `SwirlGlow` in the same places as the other
 tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole and the falls, and
 `Glow` the lanterns, headlights and fires.
