@@ -19,7 +19,24 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
-		version = 140,
+		version = 141,
+		date = "Jan 2",
+		title = "Western chases and longer days",
+		lines = {
+			"Chases have western music, and a catch has its own jingle.",
+			"Days last 30 minutes, and items come 2x as fast for the first 3 of them.",
+			"Dragon path scales rise in a wave from where you step.",
+			"Cobblestone paths have new round stones, also the ones already on farms.",
+			"Sit down on the benches around the market and the village.",
+			"See when a friend goes to another world.",
+			"The giant scorpion blinks with all its eyes.",
+			"A new arrow sign shows the way to the bucking bulls.",
+			"Crates sink into the ground after you open them.",
+			"Troughs can't overlap, and Hank's truck no longer parks in the leaderboard.",
+		},
+	},
+	{
+		version = 139,
 		date = "Jan 1",
 		title = "Louder, livelier animals",
 		lines = {
