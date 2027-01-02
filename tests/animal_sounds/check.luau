@@ -22,6 +22,7 @@ local SILENT = {
 	Anaconda = { run = true, eat = true, drink = true },
 	Lion = { run = true, eat = true, drink = true },
 	Elephant = { run = true, eat = true, drink = true },
+	DireWolf = { run = true, eat = true, drink = true },
 }
 -- All of its sounds are in Roblox's store: it has no file of its own, and none in SoundIds.
 local function allFromStore(species: string): boolean
