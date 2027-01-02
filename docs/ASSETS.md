@@ -332,6 +332,17 @@ above and holds 4 models: `Stall_Trading`, `NPC_Trading`, `Prop_OrderBoard` and 
 Until then simple shapes stand in. The script is `assets/blender/trading_post.py`.
 See [ORDERS.md](ORDERS.md).
 
+### Market pieces to place in the game
+
+One file, `assets/Props/FarmPack_MarketDecor.glb`, with two textures. It is a pack like the ones above and holds 23 models,
+`Prop_Mkt_…`: tables, shelves and pallets to put things on, decorations, and small things for on a table.
+
+1. Import it (scale 1, keep the names).
+2. Run `require(game.ServerScriptService.Server.Fresh).sortAssets()`. The models land in `Props`.
+
+It doesn't need a bake: nothing puts them in the world but an admin, with **Add a piece** in the map tool
+([MAP_EDITING.md](MAP_EDITING.md)). The script is `assets/blender/market_decor.py`. Pictures: `assets/previews/market_*.png`.
+
 ## What the animals give
 
 Fifteen files in `assets/Goods`, each with one texture. They are packs like the ones above, and hold

@@ -1,10 +1,11 @@
 -- LiveMap.luau
--- Things in Workspace.World that an admin moved, turned or deleted in the game itself, without Studio
+-- Things in Workspace.World that an admin moved, turned, deleted or added in the game itself, without Studio
 -- (docs/MAP_EDITING.md, "In the game"). AdminService checks who asks; client/Build/MapMode.luau is the screen.
 --
 --   LiveMap.start()                          once the world stands: puts back what was saved, and listens
 --   LiveMap.move(player, thing, to)          -> Result. Everyone in this server sees it right away
 --   LiveMap.delete(player, thing)            -> Result
+--   LiveMap.add(player, asset, to)           -> Result: a new piece, one of shared/MapPieces.luau
 --   LiveMap.reset(player, thing)             -> Result: to where the published map has it
 --   LiveMap.bringBack(player, near)          -> Result: the deleted thing closest to `near`
 --   LiveMap.undo(player)                     -> Result: this player's last change
@@ -19,6 +20,8 @@
 --   { rev, edits = { [key] = Edit } }
 -- An edit knows its thing by its folder, its name and where the published map has it, as in MapEdits. When
 -- an update puts the thing somewhere else, or takes it out, the edit does nothing; it stays in the store.
+-- The edit of an added piece has its model too (`a`), and its key is "new|" and a number of its own. Each server
+-- makes the piece from that; where the place file has it already (intoStudio), the attribute FV_Added is its key.
 -- Updating the game doesn't touch any of this. `tidied`, `thinned`: the crates and the fenced
 -- spots were thinned out there, see tidy().
 --
@@ -26,6 +29,7 @@
 -- promise that every message arrives, so they also look by themselves every few minutes.
 -- Check: lune run tests/live_map/check.luau
 
+local HttpService = game:GetService("HttpService")
 local DataStoreService = game:GetService("DataStoreService")
 local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
@@ -33,6 +37,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local MapPieces = require(Shared.MapPieces)
 local MapThings = require(Shared.MapThings)
 local Places = require(Shared.Config.Places)
 local Worlds = require(Shared.Config.Worlds)
@@ -45,10 +50,13 @@ local TOPIC = "MapChanged"
 local LOOK_AGAIN = 300 -- seconds
 local TRIES = 4
 local MAX_UNDO = 200
+local ADDED = "FV_Added"
+local MOST_ADDED = 300 -- in one world, for the phones
 local LOWEST, HIGHEST = -300, 1500 -- studs; further down Roblox destroys things
 
--- p, n, f: the thing's folder, name and place in the published map. t: where it goes. g: it is deleted
-type Edit = { p: string, n: string, f: { number }, t: { number }?, g: boolean? }
+-- p, n, f: the thing's folder, name and place in the published map. t: where it goes. g: it is deleted.
+-- a: the model of a piece that was added; p is where it is kept then, and f where it was put first
+type Edit = { p: string, n: string, f: { number }, t: { number }?, g: boolean?, a: string? }
 type Entry = {
 	key: string,
 	world: number,
@@ -60,6 +68,7 @@ type Entry = {
 	edit: Edit?, -- how it is now
 	saved: Edit?, -- how the store has it
 	by: number?, -- who changed it since
+	added: string?, -- its model. Without an edit it isn't in the world
 }
 type Saved = { rev: number, edits: { [string]: Edit }, tidied: boolean?, thinned: boolean? }
 
@@ -125,7 +134,7 @@ end
 
 local function blank(entry: Entry): Edit
 	local p = entry.home.Position
-	return { p = entry.path, n = entry.name, f = { round(p.X, 1000), round(p.Y, 1000), round(p.Z, 1000) } }
+	return { p = entry.path, n = entry.name, f = { round(p.X, 1000), round(p.Y, 1000), round(p.Z, 1000) }, a = entry.added }
 end
 
 -- Makes the thing in the world be as `edit` says; nil is how the published map has it.
@@ -134,7 +143,7 @@ end
 local function put(entry: Entry, edit: Edit?)
 	entry.edit = edit
 	local old = entry.thing
-	if edit and edit.g then
+	if (edit and edit.g) or (entry.added and not edit) then
 		old.Parent = nil
 		return
 	end
@@ -180,6 +189,41 @@ local function find(edit: Edit): Entry?
 		return nil
 	end
 	return entryOf[thing] or newEntry(thing, edit.p)
+end
+
+-- A piece that was added, not in the world yet: put() does that. Nil: this game doesn't have the model (yet),
+-- or not that part of the world.
+local function newPiece(key: string, asset: string, path: string, at: CFrame): Entry?
+	local folder = folderAt(path)
+	local thing = if folder then MapPieces.build(asset) else nil
+	if not folder or not thing then
+		return nil
+	end
+	thing:SetAttribute(ADDED, key)
+	local entry: Entry = { key = key, world = worldOf(path, at.Position), path = path, name = thing.Name, home = at, folder = folder, thing = thing, added = asset }
+	entries[key], entryOf[thing] = entry, entry
+	return entry
+end
+
+-- The same for a saved edit.
+local function findAdded(key: string, edit: Edit): Entry?
+	local folder = folderAt(edit.p)
+	for _, child in if folder then folder:GetChildren() else {} do
+		if child:GetAttribute(ADDED) ~= key then
+			continue
+		end
+		-- The place file has it. Moved by hand in Studio since, it stays there.
+		local at = (child :: any):GetPivot() :: CFrame
+		for _, known in { edit.f, edit.t or edit.f } do
+			if (at.Position - Vector3.new(known[1], known[2], known[3])).Magnitude < 0.1 then
+				local entry: Entry = { key = key, world = worldOf(edit.p, at.Position), path = edit.p, name = child.Name, home = at, folder = folder :: Instance, thing = child, added = edit.a }
+				entries[key], entryOf[child] = entry, entry
+				return entry
+			end
+		end
+		return nil
+	end
+	return newPiece(key, edit.a :: string, edit.p, CFrame.new(edit.f[1], edit.f[2], edit.f[3]))
 end
 
 -------------------------------------------------------------------------------
@@ -255,7 +299,7 @@ local function take(world: number, saved: Saved): (number, number)
 	for key, edit in saved.edits do
 		local entry = entries[key]
 		if not entry then
-			entry = find(edit) :: any
+			entry = (if edit.a then findAdded(key, edit) else find(edit)) :: any
 			if entry and entry.key ~= key then
 				-- It stands a little differently since the update. From now on it goes by its old key.
 				entries[entry.key] = nil
@@ -487,10 +531,40 @@ function LiveMap.delete(player: any, thing: any): any
 	return change(player, entry, edit)
 end
 
+function LiveMap.add(player: any, asset: any, to: CFrame): any
+	if not MapPieces.nameOf(asset) then
+		return fail("That piece can't be added.")
+	end
+	local p = to.Position
+	if p.Y < LOWEST or p.Y > HIGHEST then
+		return fail("That's too far away.")
+	end
+	local world = worldOf("", p)
+	local count = 0
+	for _, entry in entries do
+		if entry.added and entry.world == world and entry.edit and not entry.edit.g then
+			count += 1
+		end
+	end
+	if count >= MOST_ADDED then
+		return fail(string.format("There are %d added pieces here, and that's the most. Delete one first.", count))
+	end
+	local path = if world == Worlds.HOME then "Village/Props" else "World" .. world .. "/Props"
+	local entry = newPiece("new|" .. HttpService:GenerateGUID(false), asset, path, to)
+	if not entry then
+		return fail("That piece isn't in this version of the game yet.")
+	end
+	local edit = blank(entry)
+	edit.t = numbers(to:Orthonormalize())
+	return change(player, entry, edit)
+end
+
 function LiveMap.reset(player: any, thing: any): any
 	local entry, why = asked(thing)
 	if not entry then
 		return fail(why :: string)
+	elseif entry.added then
+		return fail("You added that one, so it has no first place. Delete takes it away.")
 	elseif not entry.edit then
 		return fail("It's already where it was.")
 	end

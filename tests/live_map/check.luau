@@ -64,12 +64,17 @@ local function copyWorld(at: any): number
 	return if at.X > 7500 then 2 elseif at.X > 2500 then 1 else 0
 end
 
+local guid = 0
+local imported = true -- whether the pieces to add are in the game
 -- holds: the worlds of this place
-local function newServer(map: any, holds: { number }?, studio: string?): any
+local function newServer(map: any, holds: { number }?, studio: string?, extra: any?): any
 	local server: any = { told = {}, requests = {}, admins = {} }
 	local place = Instance.new("Folder")
 	buildWorld(map, place)
 	server.world = place:FindFirstChild("World")
+	if extra then
+		extra:Clone().Parent = server.world.Village.Props
+	end
 	local players, closing = {}, {}
 	local left: { (any) -> () } = {}
 	local services: any
@@ -87,6 +92,12 @@ local function newServer(map: any, holds: { number }?, studio: string?): any
 		end },
 		CollectionService = { GetTags = function(_, inst)
 			return inst:GetTags()
+		end, AddTag = function(_, inst, tag)
+			inst:AddTag(tag)
+		end },
+		HttpService = { GenerateGUID = function()
+			guid += 1
+			return "G" .. guid
 		end },
 		DataStoreService = { GetDataStore = function(_, name)
 			assert(name == "FarmervilleMap_v1")
@@ -111,6 +122,18 @@ local function newServer(map: any, holds: { number }?, studio: string?): any
 		return next, {}
 	end })
 	local stubs = {
+		["src/shared/Util/Assets"] = { get = function(_, name)
+			return if imported then name else nil
+		end, spawn = function(name)
+			local model = Instance.new("Model")
+			model.Name = name
+			for _, part in { "Body", "Soft", "Glow" } do
+				local made = Instance.new("Part")
+				made.Name, made.Size, made.CFrame, made.Parent = part, Vector3.new(2, 2, 2), CFrame.new(), model
+			end
+			model.PrimaryPart = model:FindFirstChild("Body")
+			return model
+		end },
 		["src/shared/Config/Places"] = { holds = function(world)
 			return not holds or table.find(holds, world) ~= nil
 		end },
@@ -137,7 +160,7 @@ local function newServer(map: any, holds: { number }?, studio: string?): any
 	}
 	local loaded = {}
 	services.ReplicatedStorage = { Shared = T.node("src/shared") }
-	local REAL = { ["src/shared/MapThings"] = true, ["src/server/LiveMap"] = true, ["src/server/Services/AdminService"] = true }
+	local REAL = { ["src/shared/MapThings"] = true, ["src/shared/MapPieces"] = true, ["src/server/LiveMap"] = true, ["src/server/Services/AdminService"] = true }
 	local function load(module: any): any
 		local path = module.path
 		if path == nil then
@@ -371,13 +394,76 @@ check("twice does no harm", type(text) == "string" and edit.at("Oak", 12) ~= nil
 c.admin().start()
 local cat = c.join(7)
 cat.GetAttribute = function() end
-local names = { "AdminMapMove", "AdminMapDelete", "AdminMapReset", "AdminMapBringBack", "AdminMapUndo", "AdminMapDiscard", "AdminMapSave" }
+local names = { "AdminMapMove", "AdminMapAdd", "AdminMapDelete", "AdminMapReset", "AdminMapBringBack", "AdminMapUndo", "AdminMapDiscard", "AdminMapSave" }
 for _, name in names do
 	local answer = c.requests[name](cat, { thing = c.at("Oak", 12), cframe = to(13) })
 	check(name .. " is refused to a player", answer.ok == false and c.at("Oak", 12) ~= nil)
 end
 c.admins[7] = true
 check("and works for an admin", c.requests.AdminMapMove(cat, { thing = c.at("Oak", 12), cframe = to(13) }).ok and c.at("Oak", 13) ~= nil and not c.requests.AdminMapMove(cat, { thing = c.at("Oak", 13) }).ok)
+
+-- Adding pieces
+store.saved.World0 = nil
+local one, two = newServer(MAP), newServer(MAP)
+local amy, ben = one.join(21), two.join(22)
+local PIE = "Prop_Mkt_Pie"
+local function pies(server: any): number
+	local n = 0
+	for _, d in server.world:GetDescendants() do
+		n += if d.Name == PIE then 1 else 0
+	end
+	return n
+end
+check("only pieces of the list can be added", not one.map.add(amy, "Prop_Cart", to(30)).ok and not one.map.add(amy, nil, to(30)).ok and not one.map.add(amy, PIE, CFrame.new(0, -400, 0)).ok)
+result = one.map.add(amy, PIE, to(30, 90))
+check("a piece is added", result.ok and result.unsaved == 1 and result.name == PIE and one.at(PIE, 30) ~= nil and math.abs(T.getPivot(one.at(PIE, 30)).LookVector.X) > 0.99, result.error)
+local glow = one.at(PIE, 30):FindFirstChild("Glow"):FindFirstChildOfClass("PointLight")
+check("its leaves are soft, and its lantern is lit at night", one.at(PIE, 30):FindFirstChild("Soft").CanCollide == false and one.at(PIE, 30):FindFirstChild("Body").CanCollide and glow:HasTag("NightLight"))
+one.map.undo(amy)
+check("undo takes it away", one.at(PIE, 30) == nil and one.map.save(amy).unsaved == 0)
+one.map.add(amy, PIE, to(30))
+one.map.add(amy, PIE, to(35))
+one.map.move(amy, one.at(PIE, 35), to(37))
+check("it can be moved, but has no first place", one.at(PIE, 37) ~= nil and not one.map.reset(amy, one.at(PIE, 37)).ok)
+result = ask(one.map.save, amy)
+check("saved, the other server has both", result.ok and result.unsaved == 0 and two.at(PIE, 30) ~= nil and two.at(PIE, 37) ~= nil, result.error)
+local three = newServer(MAP)
+check("and a new one too, once each", three.at(PIE, 30) ~= nil and three.at(PIE, 37) ~= nil)
+two.map.move(ben, two.at(PIE, 30), to(32))
+two.map.delete(ben, two.at(PIE, 37))
+ask(two.map.save, ben)
+check("somebody else moves one and deletes the other", one.at(PIE, 32) ~= nil and one.at(PIE, 30) == nil and one.at(PIE, 37) == nil and three.at(PIE, 32) ~= nil)
+result = three.map.bringBack(three.join(23), Vector3.new(37, 3, 0))
+check("which can be brought back", result.ok and three.at(PIE, 37) ~= nil)
+imported = false
+local four = newServer(MAP)
+check("without the models nothing breaks", four.at(PIE, 32) == nil and not four.map.add(four.join(24), PIE, to(50)).ok)
+imported = true
+S.run(310)
+check("and they come once it has them", four.at(PIE, 32) ~= nil and pies(four) == 1)
+-- Into the place file and published from there
+local file = newServer(MAP, nil, "edit")
+ask(file.map.intoStudio)
+ask(file.map.intoStudio)
+check("taken into the place file it is there once", pies(file) == 1 and file.at(PIE, 32) ~= nil, pies(file))
+check("and carries its key", file.at(PIE, 32):GetAttribute("FV_Added") ~= nil)
+local published = newServer(MAP, nil, nil, file.at(PIE, 32))
+check("a server of that place doesn't make a second one", pies(published) == 1 and published.at(PIE, 32) ~= nil, pies(published))
+published.map.move(published.join(25), published.at(PIE, 32), to(34))
+check("and it can still be moved", published.at(PIE, 34) ~= nil and pies(published) == 1)
+-- Another world of the same place, and the most there can be
+check("in World 1 it goes in that world's folder", one.map.add(amy, PIE, to(5020)).ok and string.find(one.at(PIE, 5020):GetFullName(), "World1") ~= nil)
+local more = 0
+while one.map.add(amy, PIE, to(200)).ok and more < 400 do
+	more += 1
+end
+check("there is a most", more == 299, more)
+check("and adding is for admins, with a place to go", one.map.discard(amy).unsaved == 0 and pies(one) == 1)
+one.admin().start()
+one.admins[21] = true
+amy.GetAttribute = function() end
+check("an admin's request adds it", one.requests.AdminMapAdd(amy, { asset = PIE, cframe = to(50) }).ok and not one.requests.AdminMapAdd(amy, { asset = PIE }).ok and one.at(PIE, 50) ~= nil)
+one.map.discard(amy)
 
 -- The crates are thinned out, once
 local CRATES = {}
