@@ -815,7 +815,7 @@ class Animator:
 		u = dv.normalized()
 		par = leg.parent
 		Rp = P[par].to_3x3() @ rig.rest[par].to_3x3().inverted()
-		pole = Rp @ leg.pole0
+		pole = Rp @ (self.sp.pole(leg, Rp.inverted() @ u) if hasattr(self.sp, "pole") else leg.pole0)
 		perp = pole - u * pole.dot(u)
 		if perp.length < 1e-6:
 			perp = Rp @ Vector((0, 1, 0))
@@ -886,7 +886,7 @@ class Animator:
 		Fp, thp = self.stance(P, leg, 0.0)
 		Fc = self.carried(P, leg) + Vector((dx, dy, dz))
 		h = Fc.z - Fp.z
-		if h <= 0:
+		if h <= 1e-5:
 			return Fp, thp, True
 		w = ease(min(1.0, h / self.sp.AIR_BLEND))
 		F = Vector((Fp.x + (Fc.x - Fp.x) * w, Fp.y + (Fc.y - Fp.y) * w, Fc.z))
@@ -1805,7 +1805,10 @@ def gait_checks(sp, arm, ob, errors):
 			if prev is not None:
 				both = (c[:, 2] < 0.004) & (prev[:, 2] < 0.004)
 				if both.any():
-					slide.append(np.abs((c[both, 1] - prev[both, 1]) + v / FPS).max())
+					off = np.abs((c[both, 1] - prev[both, 1]) + v / FPS)
+					slide.append(off.max())
+					if slide[-1] > sp.MAX_SLIP:
+						print(f"  {clip} frame {f}: {(off > sp.MAX_SLIP).sum()} of {both.sum()} planted points slip, the worst at rest at {co_rest[allids][both][off.argmax()].round(2)}, now {c[both][off.argmax()].round(3)}, before {prev[both][off.argmax()].round(3)}")
 			prev = c
 		slide = max(slide) if slide else 0.0
 		lo = min(lows)

@@ -8,6 +8,10 @@ A species subclasses RoughQuad and sets what lagoon_kit.Quad wants except build_
     paint(P, N, T, variant)  colours. T: kind (see KINDS), inner (0..1, the lining of the mouth), hide (lagoon_skin.py)
 Everything is in the rough shape's own units (studs / SCALE) unless it says studs. The right half alone is unwrapped and painted; the
 left one wears the same picture, which doubles the detail.
+
+Fine hair (rough_kit.py's see-through strips) becomes part of the same body: the bottom quarter of the texture holds HAIRS strips of hair,
+each in one of the colours the strips have where they grow, and every strip takes the nearest. The texture is a PNG with alpha then, and
+Animals.sortImported() lets Studio draw it see-through.
 """
 
 from __future__ import annotations
@@ -27,10 +31,15 @@ import rough_shapes  # noqa: E402
 import sculpt as S  # noqa: E402
 from dino_common import jpeg_images  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+from PIL import Image  # noqa: E402
+from rough_kit import hair_picture  # noqa: E402
+from scipy.cluster.vq import kmeans2  # noqa: E402
 from scipy.ndimage import map_coordinates  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
-KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j"]
+HAIRS = 16, 2  # strips of hair side by side and above each other
+HAIR_ROOM = .25  # share of the texture
+KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot"]
 
 
 class RoughQuad(L.Quad):
@@ -80,7 +89,7 @@ class RoughQuad(L.Quad):
 		V, F, kinds, jaw, inner, twin = [], [], [], [], [], []  # twin: for a left face, its right one's corners
 		at = 0
 		for o, what in self.rough.objects(self.tris, self.SCALE):
-			if what == "eye":
+			if what in ("eye", "fur"):
 				continue
 			me = o.data
 			me.calc_loop_triangles()
@@ -128,17 +137,76 @@ class RoughQuad(L.Quad):
 				u = seen[tuple(sorted(t))]
 				faces.append(F[i].tolist()), uvs.append([u[q] for q in t]), kd.append(kinds[i])
 		bpy.data.objects.remove(half)
+		V = np.concatenate([V, hv[n1:]])
+		self.hair = None
+		if self.rough.cards:
+			if min(v for u in uvs for _, v in u) >= 0:
+				uvs = [[(a, HAIR_ROOM + (1 - HAIR_ROOM) * b) for a, b in u] for u in uvs]
+			hv_, hf, hu = self.hairs(len(V))
+			self.hair = len(V)
+			V = np.concatenate([V, hv_])
+			faces += hf
+			uvs += hu
+			kd += [-2] * len(hf)
 		me = bpy.data.meshes.new("Body")
-		me.from_pydata(np.concatenate([V, hv[n1:]]).tolist(), [], faces)
+		me.from_pydata(V.tolist(), [], faces)
 		lay = me.uv_layers.new(name="UVMap")
 		lay.data.foreach_set("uv", np.array([c for u in uvs for c in u], np.float32).ravel())
 		me.shade_smooth()
 		me.update()
+		if self.hair:
+			n = np.array([v.normal[:] for v in me.vertices])
+			n[self.hair:] = self.hair_n
+			me.normals_split_custom_set_from_vertices(n.tolist())
 		ob = bpy.data.objects.new("Body", me)
 		bpy.context.scene.collection.objects.link(ob)
 		self.n0, self.face_kind = n0, np.array(kd)
 		shift = lambda d: {k: [q - n1 + n0 for q in ids] for k, ids in d.items()}
 		return ob, n0, shift(by_bone), shift(by_kind)
+
+	def hairs(self, at):
+		"""The strips of hair: places (studs), faces counted from `at`, and the corners' places in the texture."""
+		C = self.rough.cards
+		mid, N = np.array([(a[1] + b[1]) / 2 for a, b, *_ in C]), np.array([c[2] for c in C])
+		mid[:, 0] = np.abs(mid[:, 0])
+		N[:, 0] *= np.sign(mid[:, 0] + 1e-9)
+		z = np.zeros(len(C))
+		T = dict(kind=np.full(len(C), KINDS.index("body")), inner=z, hide=dict(h=z, groove=z, ridge=z, light=z + 1, ao=z + .9), hair=True)
+		T["kind"][mid[:, 1] > getattr(self, "HEAD_Y", 1e9)] = KINDS.index("head")
+		tone = np.concatenate([np.clip(self.paint(mid, N, T, v), 0, 1) for v in self.VARIANTS], 1)
+		n = HAIRS[0] * HAIRS[1]
+		_, which = kmeans2(tone, n, seed=3, minit="++", iter=40)
+		self.hair_tone = {v: np.array([tone[which == k, 3 * i:3 * i + 3].mean(0) if (which == k).any() else np.zeros(3) for k in range(n)]) for i, v in enumerate(self.VARIANTS)}
+		V, F, U, nn = [], [], [], []
+		for (a, b, nrm, _), k in zip(C, which):
+			i0, m = at + len(V), len(a)
+			u0, v0 = k % HAIRS[0] / HAIRS[0], k // HAIRS[0] * HAIR_ROOM / HAIRS[1]
+			uv = lambda s, j: (u0 + s / HAIRS[0], v0 + (.01 + .98 * j / (m - 1)) * HAIR_ROOM / HAIRS[1])
+			for j in range(m):
+				V += [a[j], b[j]]
+				nn += [nrm, nrm]
+			for j in range(m - 1):
+				q = i0 + 2 * j
+				F += [[q, q + 1, q + 3], [q, q + 3, q + 2]]
+				U += [[uv(.02, j), uv(.98, j), uv(.98, j + 1)], [uv(.02, j), uv(.98, j + 1), uv(.02, j + 1)]]
+		self.hair_n = np.array(nn)
+		return self.warp(np.array(V)), F, U
+
+	def hair_strips(self, img, variant):
+		"""Paints the strips into the bottom of a finished texture (rows bottom-up) -> with alpha."""
+		T = self.TEX
+		w, h = T // HAIRS[0], int(T * HAIR_ROOM) // HAIRS[1]
+		pic = np.asarray(Image.open(hair_picture(f"/tmp/finish/hair_{w}.png", 4, (w * 4, h))).convert("RGBA"))[::-1].astype(float) / 255
+		out = np.concatenate([img, np.ones((T, T, 1))], 2)
+		for k, c in enumerate(self.hair_tone[variant]):
+			p = pic[:, k % 4 * w:(k % 4 + 1) * w]
+			lum, a = p[..., :3].mean(2), p[..., 3]
+			lum = np.where(a > .3, lum / lum[a > .5].mean(), 1)
+			up = np.linspace(0, 1, h)[:, None]
+			y, x = k // HAIRS[0] * h, k % HAIRS[0] * w
+			out[y:y + h, x:x + w, :3] = np.clip(c * (.55 + .45 * lum * (.86 + .3 * up))[..., None], 0, 1)
+			out[y:y + h, x:x + w, 3] = a
+		return out
 
 	def texels(self, ob):
 		"""Flat over the painted texels: place, normal (studs), kind, lining; and the mask."""
@@ -187,7 +255,11 @@ class RoughQuad(L.Quad):
 			img = L.overlay_eyes(kit.dilate(img, M), M, ob.data, self.eyes, by_kind, self.n0, self.LOOK[v], self.LID[v], lash=self.LASH, top=(self.LID_TOP or {}).get(v),
 				under=L.skin_depth(ob.data, self.n0), depth=self.LID_DEPTH, blend=self.LID_BLEND, lip_k=self.LID_LIP_K)
 			out[v] = os.path.join(folder, f"{self.SPECIES}_{v}.png")
-			L.save_png(img, out[v], f"{self.SPECIES}_{v}")
+			if self.hair:
+				img = self.hair_strips(img, v)
+				Image.fromarray((img[::-1] * 255 + .5).astype(np.uint8), "RGBA").save(out[v])
+			else:
+				L.save_png(img, out[v], f"{self.SPECIES}_{v}")
 		return out
 
 	def shade(self, T, col, crease, deep=.55):
@@ -218,6 +290,13 @@ class RoughQuad(L.Quad):
 			g = ob.vertex_groups[b]
 			for i in np.nonzero(A[:, j])[0]:
 				g.add([int(i)], float(A[i, j]), "REPLACE")
+		if self.hair:  # hair goes with the skin it lies on
+			H = self.unwarp(S.co(ob).astype(float))[self.hair:]
+			_, near = cKDTree(V).query(H)
+			for j, b in enumerate(names):
+				a, g = A[near, j], ob.vertex_groups[b]
+				for i in np.nonzero(a)[0]:
+					g.add([int(i) + self.hair], float(a[i]), "REPLACE")
 		L.weight_eyes(ob, by_bone)
 		ob.modifiers.new("Armature", "ARMATURE").object = arm
 		ob.parent = arm
@@ -264,7 +343,11 @@ class RoughQuad(L.Quad):
 
 
 SHOTS = dict(side=dict(view=(-1, 0, .06)), three=dict(view=(-.8, .85, .32)), front=dict(view=(0, 1, .08)), back=dict(view=(-.75, -.85, .4)),
-	head=dict(view=(-.75, .8, .12), head=1), profile=dict(view=(-1, 0, 0), head=1), face=dict(view=(0, 1, 0), head=1), open=dict(view=(-.75, .8, -.02), head=1, jaw=20))
+	head=dict(view=(-.75, .8, .12), head=1), profile=dict(view=(-1, 0, 0), head=1), face=dict(view=(0, 1, 0), head=1), open=dict(view=(-.75, .8, .02), head=1, jaw=20))
+
+
+def nt_alpha(mat):
+	return mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].is_linked
 
 
 def run(sp):
@@ -278,28 +361,40 @@ def run(sp):
 	out = L.Out(sp.SPECIES, look)
 	tmp = f"/tmp/finish/{sp.SPECIES}"
 	os.makedirs(tmp, exist_ok=True)
-	kit.clear_scene()
-	ob, n0, by_bone, by_kind = sp.body_mesh()
-	ob.data.calc_loop_triangles()
-	print(f"Body: {len(ob.data.vertices)} verts, {len(ob.data.loop_triangles)} tris, {sp.first_left} faces painted")
-	tex = {v: os.path.join(out.tex, f"{sp.SPECIES}_{v}.png") for v in variants} if "--keep" in args else sp.textures(ob, by_kind, out.tex, variants)
-	mat = kit.make_material(sp, tex[variants[0]])
-	ob.data.materials.append(mat)
-	arm = kit.build_armature(sp)
-	sp.skin(ob, arm, by_bone)
+	if look and "--keep" in args:  # the model as it was last built: unwrapping it again would not fit the picture
+		bpy.ops.wm.open_mainfile(filepath=f"{tmp}/model.blend")
+		arm, ob = (next(o for o in bpy.data.objects if o.type == t) for t in ("ARMATURE", "MESH"))
+		mat = ob.data.materials[0]
+		tex = {v: os.path.join(out.tex, f"{sp.SPECIES}_{v}.png") for v in variants}
+	else:
+		kit.clear_scene()
+		ob, n0, by_bone, by_kind = sp.body_mesh()
+		ob.data.calc_loop_triangles()
+		print(f"Body: {len(ob.data.vertices)} verts, {len(ob.data.loop_triangles)} tris, {sp.first_left} faces painted")
+		tex = sp.textures(ob, by_kind, out.tex, variants)
+		mat = kit.make_material(sp, tex[variants[0]])
+		if sp.hair:
+			nt = mat.node_tree
+			nt.links.new(nt.nodes["Tex"].outputs["Alpha"], nt.nodes["Principled BSDF"].inputs["Alpha"])
+		ob.data.materials.append(mat)
+		arm = kit.build_armature(sp)
+		sp.skin(ob, arm, by_bone)
 	anim = kit.Animator(sp, kit.Rig(sp, arm))
 	if look:
-		bpy.ops.wm.save_as_mainfile(filepath=f"{tmp}/model.blend")
+		if "--keep" not in args:
+			bpy.ops.wm.save_as_mainfile(filepath=f"{tmp}/model.blend")
+		if nt_alpha(mat):
+			fur_locks.cull(mat)  # one-sided, as in the game
 		cam = sp.stage(int(os.environ.get("RES", "640")), int(os.environ.get("SAMPLES", "12")))
 		for v in variants:
 			kit.set_variant_image(mat, tex[v])
 			for name in pick("--look", ["side", "three", "head", "open"]):
-				s = dict(SHOTS.get(name) or dict(view=(-.9, .55, .22)))
+				s = dict(SHOTS.get(name) or dict(view=eval(os.environ.get("EYE", "(-.9, .55, .22)"))))
 				if s.pop("head", 0):
 					s.update(at=sp.warp(sp.look_at), wide=sp.look_size * sp.SCALE)
 				if name not in SHOTS:
 					c, f = name.split(":")
-					s.update(clip=c, f=int(f))
+					s.update(clip=c, f=int(f), wide=float(os.environ.get("WIDE", "0")) or None)
 				sp.shoot(cam, arm, anim, f"{tmp}/{v}_{name.replace(':', '')}.png", **s)
 		return
 	lua = L.game_data(sp.SPECIES, ob, arm, sp.eyes, sp.NECK, n0)

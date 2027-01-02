@@ -303,7 +303,7 @@ def rasterize(me, S, keep=None):
 
 def paint_eyeball(eye, P, look):
 	"""look: iris, pupil (0-255 colours), white (the eyeball round the iris), iris_r, pupil_r (share of r),
-	shape "round", "slit" (upright, crocodile) or "bar" (lying)."""
+	shape "round", "slit" (upright, crocodile), "bar" (lying) or (width, height) in pupil_r."""
 	d = (P - eye.c) / eye.r
 	f, u, g = d @ eye.f, d @ eye.u, d @ eye.g
 	rho = np.where(g > 0, np.hypot(f, u), 2 - np.hypot(f, u))
@@ -314,7 +314,7 @@ def paint_eyeball(eye, P, look):
 	shade = iris * (0.72 + 0.5 * smoothstep(0.6, -0.7, u))[:, None]  # lighter at the bottom, where light gathers
 	col = mix(col, np.clip(shade, 0, 1), ring)
 	col = mix(col, iris * 0.45, smoothstep(ir - 0.16, ir - 0.02, rho) * ring * 0.7)
-	wide = {"round": (1, 1), "slit": (0.3, 1.25), "bar": (1.35, 0.42)}[look.get("shape", "round")]
+	wide = {"round": (1, 1), "slit": (0.3, 1.25), "bar": (1.35, 0.42)}.get(look.get("shape", "round"), look.get("shape"))
 	col = mix(col, pupil, smoothstep(1.1, 0.9, np.hypot(f / wide[0], u / wide[1]) / pr))
 	col = mix(col, rgb(255, 253, 248), smoothstep(1.15, 0.8, np.hypot(f - 0.24, u - 0.33) / 0.17) * (g > 0))
 	col = mix(col, rgb(255, 253, 248), 0.5 * smoothstep(1.2, 0.7, np.hypot(f + 0.3, u + 0.32) / 0.09) * (g > 0))

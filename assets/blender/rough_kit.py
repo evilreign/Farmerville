@@ -386,7 +386,7 @@ class Rough:
 				F += [(0, j + 1, j), ((m - 1) * sides, (m - 1) * sides + j, (m - 1) * sides + j + 1)]
 			self.soft.append((np.array(V), np.array(F), what))
 
-	def coat(self, where, flow, length, width, count, lift=0.25, gap=None, what="hair", flat=0.45, sag=0.0, mirror=False, fine=2.4, hug=1.0):
+	def coat(self, where, flow, length, width, count, lift=0.25, gap=None, what="hair", flat=0.45, sag=0.0, mirror=False, fine=2.4, hug=1.0, rows=None):
 		"""Locks of hair growing out of the surface. where(P, N) is how likely a point gets one, flow(P, N) the way it lies;
 		length and width may be functions of P. Lock tips stand off the skin by lift x their length, and hang by sag. hug < 1 presses them to the skin."""
 		v, f = self.c.mesh()
@@ -421,7 +421,7 @@ class Rough:
 				q = q + n * (L * lift * t ** 1.3 + w * 0.25 * hug * (1 - t)) + np.array([0, 0, -sag * L * t * t])
 				pts.append(q)
 			if fine:
-				self.card(pts, w * fine, n, lift=w * .7 * hug)
+				self.card(pts, w * fine, n, rows, lift=w * .7 * hug)
 			else:
 				self.strand(pts, [w, w * 0.9, w * 0.55, w * 0.05], what, 3, flat, up=n, n=4)
 		print("   locks", len(done))
