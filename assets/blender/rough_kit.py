@@ -22,6 +22,25 @@ def curve(pts, n):
 	return S.through(pts, n)
 
 
+def unfold(o):
+	"""Decimating can leave a lone triangle folded over its neighbours, which shows as a bright nick. Ease those flat (not the toes)."""
+	import bmesh
+	b = bmesh.new()
+	b.from_mesh(o.data)
+	low = .12 * max(v.co.z for v in b.verts)
+	for _ in range(6):
+		b.normal_update()
+		bad = [f for f in b.faces if f.calc_center_median().z > low and any(g.normal.dot(f.normal) < .4 for e in f.edges for g in e.link_faces if g is not f)]
+		if not bad:
+			break
+		for v in {v for f in bad for v in f.verts}:
+			near = [e.other_vert(v).co for e in v.link_edges]
+			v.co = v.co * .4 + sum(near, near[0] * 0) * (.6 / len(near))
+	b.to_mesh(o.data)
+	b.free()
+	o.data.update()
+
+
 class Jaw:
 	"""A mouth that works. The head is drawn shut; here it is cut along the lips, hollowed and meshed with the jaw hanging open, so that it has real
 	lips and an inside, then folded shut. `weight` says how much of each point goes with the jaw bone, which turns about `hinge`, the corner of the mouth.
@@ -527,6 +546,8 @@ class Rough:
 			most = tris if what == "body" else self.most.get(what, 900)
 			if n > most:
 				S.modify(o, "DECIMATE", ratio=most / n)
+				if what == "body":
+					unfold(o)
 			if not lopsided:
 				S.whole(o)
 			if j:  # fold it shut, and note what goes with the jaw and what lies inside the mouth
