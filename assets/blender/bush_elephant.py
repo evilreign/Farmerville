@@ -238,11 +238,33 @@ class Elephant(Hoofed):
 		ring = np.maximum(crease(4.3 * z + .5 * y + bow) * (.25 + .75 * some(45)), .7 * crease(7.1 * z - .6 * y + bend) * some(47, .8))
 		return .8 * hang * (1 - leg) + .8 * ring * leg * smoothstep(.6, 1.2, z)
 
+	@staticmethod
+	def ear_folds(P):
+		"""The ear's broad folds (-1 to 1) and the veins that stand up on it, fanning out from the joint as rough_shapes.py sculpts them."""
+		u, v = np.abs(P[:, 0]) - 1.18, P[:, 2]
+		a, r = np.arctan2(v - 8.3, u + .5), np.hypot(v - 8.3, u + .5)
+		low = smoothstep(8.9, 7.4, v)
+		fan = np.sin(a * 10 + .9 * np.sin(r * 1.7) + .6 * np.sin(a * 5)) * smoothstep(1.2, 3.2, r) * (.5 + .5 * low)
+		one, two = 1 - np.abs(np.sin(a * 4.5 + .35 * np.sin(r * 2.6) + .5)), 1 - np.abs(np.sin(a * 9 - .5 * np.sin(r * 3.1)))
+		return fan, .06 * one ** 6 * smoothstep(.8, 1.4, r) * smoothstep(4.8, 3.4, r) + .035 * two ** 7 * smoothstep(1.8, 2.4, r)
+
 	def relief(self, P, N, T):
 		x, y, z = P.T
 		soft = np.isin(T["kind"], [BODY, HEAD, FLAP]) * (1 - T["inner"])
 		body = soft * (y < 5.2) * (T["kind"] != FLAP)
-		return self.SCALE * (-.03 * self.folds(P) * body + .014 * soft * K.fbm(P, (1.6, 1.4, 2.2), 3, 71))
+		flap = (T["kind"] == FLAP) * (1 - T["inner"])
+		fan, vein = self.ear_folds(P)
+		ear = flap * (.07 * fan * np.where(N[:, 1] > -.1, 1, -1) + vein)      # a fold towards the front is a dent from behind
+		ax = np.abs(x)
+		ring = 1 - np.abs(np.sin(z * 11 + .9 * np.sin(x * 2.5 + z) + .5 * np.sin(x * 7)))      # as rough_shapes.py cuts them, too fine for the mesh
+		trunk = np.maximum(smoothstep(7.4, 8.0, y + .45 * (z - 6)), smoothstep(5.4, 4.9, z)) * smoothstep(8.0, 7.2, z) * smoothstep(.7, 1.2, z)
+		brow = 1 - np.abs(np.sin(z * 6 + .8 * np.cos(x * 2) + .4 * np.sin(x * 9)))
+		cheek = 1 - np.abs(np.sin((y * 1.2 + ax) * 6 + 1.5 * np.sin(z * 2.2)))
+		cross = 1 - np.abs(np.sin(z * 7 - y * 2 + np.sin(y * 5)))
+		side = smoothstep(.7, 1.0, ax) * smoothstep(7.7, 7.2, y) * smoothstep(5.2, 5.7, z) * smoothstep(9.0, 8.3, z)
+		face = soft * (y > 5.2) * (T["kind"] != FLAP) * (np.linalg.norm(np.stack([ax, y, z], 1) - EYE, axis=1) > .3)
+		lines = .016 * ring ** 3 * trunk + .014 * brow ** 4 * smoothstep(6.9, 7.3, y) * smoothstep(7.2, 7.9, z) * smoothstep(9.5, 9.0, z) + side * (.028 * cheek ** 4 + .017 * cross ** 4)
+		return self.SCALE * (ear - lines * face - .03 * self.folds(P) * body + .014 * soft * K.fbm(P, (1.6, 1.4, 2.2), 3, 71))
 
 	COLOURS = {  # back, flank, deep folds, bare pink skin, dust, how much dust, nails, tuft, tusk
 		"Grey": ((112, 103, 96), (136, 126, 117), (78, 70, 66), (168, 134, 122), (150, 134, 114), .35, (196, 184, 164), (44, 38, 36), (240, 230, 204)),
@@ -270,6 +292,9 @@ class Elephant(Hoofed):
 		rim = smoothstep(2.9, 3.9, np.hypot(u - .4, z - 8.0) + .1 * wob)
 		col = mix(col, bare, flap * (.22 if variant != "White" else .4) * smoothstep(0., .5, N[:, 1]))
 		col = mix(col, deep, flap * .32 * rim)
+		fan, vein = self.ear_folds(P)
+		col = mix(col, deep, flap * .3 * smoothstep(.1, -.9, fan * np.where(N[:, 1] > -.1, 1, -1)))
+		col = mix(col, bare, flap * .3 * np.clip(vein / .06, 0, 1))
 		col = mix(col, bare, .45 * trunk * smoothstep(ALONG[-1] - 1.1, ALONG[-1] - .3, s))
 		Q = np.stack([ax, y, z], 1)
 		e = np.linalg.norm(Q - EYE, axis=1)
