@@ -5,6 +5,7 @@
 -- 2. A scale that is up can be seen, from its first move until it is flat again.
 -- 3. The rows rise in one wave over the whole path: tiles that touch or lie on each other are in step.
 -- 4. Every tile lights up that has room, no row sticks out of the path, and none lies in another.
+-- 5. Where somebody steps on it, the same wave runs out from under their feet, to the front and to the back.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -54,6 +55,10 @@ local tweens = {}
 local tweenService = {
 	Create = function(_, inst, info, goal)
 		return { Play = function()
+			if goal.Transparency == nil then
+				inst.Brightness = goal.Brightness -- at once
+				return
+			end
 			tweens[keyOf(inst)] = { from = inst.Transparency, to = goal.Transparency, at = now, takes = info }
 		end }
 	end,
@@ -72,11 +77,13 @@ roblox.implementMethod("Model", "GetPivot", function(m)
 	return m.PrimaryPart.CFrame
 end)
 local tracks = {}
+local clips
 roblox.implementMethod("Animator", "LoadAnimation", function(animator, animation)
 	local track
 	track = {
-		Length = 18, name = animation.AnimationId, at = now, offset = 0, weight = 0, playing = false,
+		Length = clips[animation.AnimationId].keys[#clips[animation.AnimationId].keys].t, name = animation.AnimationId, at = now, offset = 0, weight = 0, playing = false,
 		Play = function(self)
+			self.at, self.offset = now, 0
 			self.playing = true
 		end,
 		Stop = function(self)
@@ -94,7 +101,7 @@ roblox.implementMethod("Animator", "LoadAnimation", function(animator, animation
 	}
 	setmetatable(track, {
 		__index = function(self, key)
-			return if key == "TimePosition" then (now - rawget(self, "at") + rawget(self, "offset")) % 18 else nil
+			return if key == "TimePosition" then now - rawget(self, "at") + rawget(self, "offset") else nil
 		end,
 		__newindex = function(self, key, value)
 			if key == "TimePosition" then
@@ -110,6 +117,7 @@ roblox.implementMethod("Animator", "LoadAnimation", function(animator, animation
 end)
 
 local models = {}
+local walkers = {} -- where each player is
 local character = { PrimaryPart = { Position = Vector3.new(0, -500, 0) } }
 local services = {
 	CollectionService = {
@@ -122,10 +130,11 @@ local services = {
 	},
 	Players = {
 		GetPlayers = function()
-			return { { Character = character } }
+			return #walkers > 0 and walkers or { { Character = character } }
 		end,
 	},
 	TweenService = tweenService,
+	ContentProvider = { PreloadAsync = function() end },
 }
 services.CollectionService.GetInstanceRemovedSignal = services.CollectionService.GetInstanceAddedSignal
 
@@ -188,7 +197,7 @@ loaded["src/shared/Config/Catalog"] = { get = function(id)
 	return { id = id, category = "Paths", size = Vector3.new(8, 0.4, 8) }
 end }
 loaded["src/shared/Models/DecorRig"] = { TAG = "FV_Clips" }
-local clips = run("src/shared/Clips/Decor").clips
+clips = run("src/shared/Clips/Decor").clips
 loaded["src/shared/Chase/ClipBuilder"] = {
 	info = function(name)
 		return clips[name] and { loop = true, priority = clips[name].priority }
@@ -239,8 +248,10 @@ local function build(p, shape)
 		new.Name, new.Size, new.CFrame, new.Parent = name, size, stand * cf, m
 		return new
 	end
-	m.PrimaryPart = part("Root", CFrame.identity, Vector3.new(1, 1, 1))
+	m.PrimaryPart = part("Hitbox", CFrame.identity, Vector3.new(8, 1, 8))
 	m.PrimaryPart.Transparency = 1
+	local root = part("HumanoidRootPart", CFrame.identity, Vector3.new(1, 1, 1))
+	root.Transparency = 1
 	local body = part("Body", CFrame.new(0, -0.2, 0), Vector3.new(8, 0.7, 8))
 	part("Ember", CFrame.new(0, 0.09, 0), Vector3.new(7.94, 0.05, 7.94))
 	for row = 0, 7 do
@@ -252,10 +263,15 @@ local function build(p, shape)
 			local joint = Instance.new("Motor6D")
 			joint.Name = name
 			joint.C0, joint.C1 = CFrame.new(0, 0.25, 4 - row), CFrame.new(-aside, 0, 0.8)
-			joint.Part0, joint.Part1 = body, part(name, CFrame.new(aside, 0.05, 3.2 - row), size)
-			joint.Parent = body
+			joint.Part0, joint.Part1 = root, part(name, CFrame.new(aside, 0.05, 3.2 - row), size)
+			joint.Parent = root
 		end
 	end
+	local lit = Instance.new("Attachment")
+	lit.Name = "Lit"
+	local light = Instance.new("PointLight")
+	light.Brightness, light.Enabled = 5, false
+	light.Parent, lit.Parent = lit, body
 	local controller = Instance.new("AnimationController")
 	Instance.new("Animator").Parent = controller
 	controller.Parent = m
@@ -420,8 +436,8 @@ local function play(paths, step: number?, curved: boolean): Seen
 			end
 			local track, awake
 			for t in tracks[keyOf(one.animator)] or {} do
-				if t.name == "Path_Dragon_Awake" then
-					awake = t
+				if string.match(t.name, "^Path_Dragon_Step") then
+					awake = if t.TimePosition < t.Length then t else awake
 				else
 					track = t
 				end
@@ -429,7 +445,7 @@ local function play(paths, step: number?, curved: boolean): Seen
 			if awake or not track then
 				continue
 			end
-			local time = track.TimePosition
+			local time = track.TimePosition % 18
 			if time < 11.6 or track.full == 0.01 then
 				continue -- between two waves
 			end
@@ -493,6 +509,147 @@ for _, one in scenes do
 	check(one.name .. ": never half see-through", seen.half == 0, seen.half)
 	check(one.name .. ": scales are seen while they are up", seen.unseen == 0, seen.unseen .. " frames")
 	check(one.name .. ": rows rise with the lights", seen.rows > 0 and seen.late < 0.3, string.format("%d halves of rows, %.2f s off at most", seen.rows, seen.late))
+end
+-- From under somebody's feet. `who`: where each player is at a time, or nil.
+local function walk(name: string, paths, seconds: number, who: { (number) -> any }, looks: { [string]: any })
+	for _, p in paths do
+		p.curved = looks.curved or false
+	end
+	local shapes = PathShape.join(paths, PathLayers.lifts(paths))
+	models, tracks, tweens, waiting = {}, {}, {}, {}
+	now = START - START % 18 + (looks.at or 0.5)
+	local from = now
+	for i, p in paths do
+		table.insert(models, build(p, shapes[i]))
+	end
+	walkers = {}
+	for n in who do
+		walkers[n] = { Character = { PrimaryPart = { Position = Vector3.new(0, -500, 0) } } }
+	end
+	loaded["src/client/DecorClips"] = nil
+	run("src/client/DecorClips").start()
+	local rows, list = {}, {}
+	for i, m in models do
+		local animator = m:FindFirstChildWhichIsA("Animator", true)
+		for _, d in m:GetDescendants() do
+			if d:IsA("Motor6D") and d.Part1:GetAttribute(PathSurface.LIFTS) then
+				local p = d.Part0.CFrame * d.C0 * Vector3.new(0, 0, -0.5)
+				table.insert(list, { i = i, part = d.Part1, animator = animator, p = p, ups = {}, middle = m.PrimaryPart.CFrame.Position })
+			end
+		end
+	end
+	local unseen, cut, dark = 0, 0, 0
+	local last = {}
+	for frame = 1, seconds * 60 do
+		now = from + frame / 60
+		for n, where in who do
+			walkers[n].Character.PrimaryPart.Position = where(frame / 60) or Vector3.new(0, -500, 0)
+		end
+		for n = #waiting, 1, -1 do
+			local one = waiting[n]
+			if one.at <= now then
+				table.remove(waiting, n)
+				resume(one.thread)
+			end
+		end
+		for _, one in list do
+			local key = keyOf(one.animator)
+			local track
+			for t in tracks[key] or {} do
+				if string.match(t.name, "^Path_Dragon_Step") and t.TimePosition < t.Length and t.TimePosition >= 0 then
+					cut += if track then 1 else 0 -- two at once
+					track = t
+				end
+			end
+			if not track then
+				continue
+			end
+			local begun = now - track.TimePosition
+			if last[key] and begun - last[key] > 0.05 and begun - last[key] < 3 then
+				cut += 1
+			end
+			last[key] = begun
+			local up = angle(track.name, one.part.Name, track.TimePosition)
+			unseen += if up > 1 and visible(one.part) < 1 then 1 else 0
+			local light = models[one.i]:FindFirstChild("Lit", true):FindFirstChildOfClass("PointLight")
+			dark += if up > 30 and light.Brightness < 5 then 1 else 0
+			local top = one.ups[#one.ups]
+			if up > 30 then
+				if not top or now - top.last > 0.5 then
+					table.insert(one.ups, { at = now, up = up, last = now })
+				elseif up > top.up then
+					top.at, top.up, top.last = now, up, now
+				end
+			end
+		end
+	end
+	for _, d in models do
+		local light = d:FindFirstChild("Lit", true):FindFirstChildOfClass("PointLight")
+		dark += if light.Enabled and looks.ends then 1 else 0
+	end
+	local least, most, off = math.huge, 0, 0
+	local away = math.huge
+	for _, one in list do
+		least, most = math.min(least, #one.ups), math.max(most, #one.ups)
+		if looks.feet and one.ups[1] then
+			-- How far from the feet, in the frame of the path.
+			local frame = shapes[one.i].frame
+			local c, s = math.cos(frame.yaw), math.sin(frame.yaw)
+			local dx, dz = one.p.X - looks.feet.X, one.p.Z - looks.feet.Z
+			local z = dx * s + dz * c
+			local wait = one.ups[1].at - from - looks.steps - 0.38
+			local far = math.abs(z) * PathMoves.WAVE.pace
+			off = math.max(off, far - wait, wait - far - 0.25 * PathMoves.WAVE.pace * math.sqrt(dx * dx + dz * dz))
+			away = math.min(away, wait)
+		end
+	end
+	check(name .. ": everything comes up", least >= 1 and most <= (looks.most or 1), least .. " to " .. most .. " times")
+	check(name .. ": never cut short or unseen", cut == 0 and unseen == 0, cut .. ", " .. unseen)
+	check(name .. ": lit while the scales are up", dark == 0, dark)
+	if looks.feet then
+		check(name .. ": out from the feet, in order", off < 0.25 and away < 0.2, string.format("%.2f s off, %.2f s until the first", off, away))
+	end
+	for _, m in models do
+		m:Destroy()
+	end
+	walkers = {}
+end
+for _, curved in { false, true } do
+	local more = if curved then ", curved" else ""
+	for _, one in scenes do
+		if one.curved == curved and not one.step then
+			for _, k in { 1, math.ceil(#one.paths / 2), #one.paths } do
+				local feet = Vector3.new(one.paths[k].x + 0.3, 3, one.paths[k].z - 0.7)
+				walk("feet on tile " .. k .. ", " .. one.name, one.paths, 11, { function(t)
+					return if t > 1 then feet else nil
+				end }, { feet = feet, steps = 1, curved = curved, ends = true })
+			end
+		end
+	end
+	local long = {}
+	for n = 0, 9 do
+		table.insert(long, at(0, -8 * n))
+	end
+	walk("running along" .. more, long, 11, { function(t)
+		return if t > 1 and t < 6 then Vector3.new(0.5, 3, 3 - 16 * (t - 1)) else nil
+	end }, { most = 3, curved = curved })
+	walk("walking back and forth" .. more, long, 17, { function(t)
+		return Vector3.new(0.5, 3, -36 + 20 * math.sin(t))
+	end }, { most = 5, curved = curved, at = 2 })
+	walk("three players" .. more, long, 12, {
+		function(t)
+			return if t > 1 then Vector3.new(0, 3, 0) else nil
+		end,
+		function(t)
+			return if t > 2 then Vector3.new(0, 3, -72) else nil
+		end,
+		function(t)
+			return if t > 3.5 then Vector3.new(0, 3, -36) else nil
+		end,
+	}, { most = 2, curved = curved })
+	walk("the wave of the path comes by" .. more, long, 12, { function(t)
+		return if t > 2 then Vector3.new(0, 3, -36) else nil
+	end }, { curved = curved, at = 11 })
 end
 -- The see-through preview of a tile that you place is only the picture.
 do

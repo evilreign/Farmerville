@@ -35,6 +35,7 @@ local HOME_1 = "PathHome1" -- the other end of a joint of a scale, and on the sc
 PathSurface.RUN = "PathRun" -- attribute: how far along its path a tile or an ember is; false if it is covered
 -- Attribute of the scales, which only show while they are up.
 PathSurface.LIFTS = "PathLifts"
+PathSurface.WAY = "PathWay" -- attribute: the same for all tiles of a joined path, on one farm and one floor
 PathSurface.TAG = "FV_Path" -- the models of the paths on farms
 PathSurface.KIND = "PathKind"
 -- A part that moves over the picture is this much higher than in its model. A cog has a dark window under
@@ -401,6 +402,7 @@ function PathSurface.apply(model: Model, id: string, shape: PathShape.Shape, rec
 		local cell = moves and moves.cell
 		local far = if cell then PathMoves.runAt(run, cell.x, cell.z, true) :: number else run.at
 		model:SetAttribute(PathSurface.RUN, math.round(far * 100) / 100)
+		model:SetAttribute(PathSurface.WAY, string.format("%.2f %.2f", frame.x, frame.z))
 		for _, spot in model:GetDescendants() do
 			if spot:IsA("Attachment") and string.match(spot.Name, "^Wave%d") then
 				local p = home:PointToObjectSpace(spot.WorldPosition)
