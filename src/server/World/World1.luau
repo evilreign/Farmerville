@@ -1449,6 +1449,7 @@ function World1.build(parent: Instance?): Folder
 	buildTerrain()
 	task.wait() -- let the terrain settle: things are stood on it with raycasts
 	buildTunnels(Random.new(SEED + 1))
+	ValleyKit.blackLining(folders.Tunnels)
 	for _, zone in Layout.ZONES do
 		buildGate(zone)
 	end

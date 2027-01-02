@@ -19,7 +19,8 @@ where the wild animals live. Wild animals don't appear in the farm world.
   walk out of the dark every 5 to 16 seconds until a zone has 16. One that has been there for
   4 to 8 minutes walks back into a tunnel and despawns once it is out of sight, so new ones
   keep coming. It can be chased until it reaches the opening. An animal too big for the
-  opening fades as it goes through. Players can't go in. The admin panel's **Clear spawned
+  opening fades as it goes through. Players can't go in. The game makes the lining (`Throat`) black
+  (`ValleyKit.blackLining`): in the models its front is grey stone. The admin panel's **Clear spawned
   animals** sends its animals out the same way; pressing it again removes any that are still
   walking.
 - **Gold and diamond animals**: a new animal is gold 1 time in 250 and diamond 1 in 1,000, once
