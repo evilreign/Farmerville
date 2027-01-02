@@ -1,7 +1,7 @@
 """Builds World 1's scenery and exports it as packs to import: assets/World1/W1Pack_*.glb.
 
 Six packs for the meadow (Trees, Zone1..Zone4, Rocks), five for the jungle (JungleTrees, Jungle4..Jungle6, JungleRocks)
-and six for the savannah (SavannahTrees, Savannah7..Savannah9, SavannahRocks, SavannahMine).
+and seven for the savannah (SavannahTrees, Savannah7..Savannah9, SavannahRocks, SavannahMine, SavannahPool).
 
     python assets/blender/world1_packs.py                      # textures, all packs, check
     python assets/blender/world1_packs.py --only Zone1,Rocks   # some of them
@@ -36,6 +36,7 @@ import world1_props as P  # noqa: E402
 import world1_savannah_props as SP  # noqa: E402
 import world1_savannah_textures as STX  # noqa: E402
 import world1_savannah_trees as SWT  # noqa: E402
+import world1_spring_pool as PP  # noqa: E402
 import world1_textures as TX  # noqa: E402
 import world1_trees as WT  # noqa: E402
 
@@ -47,7 +48,7 @@ GAP = 14.0
 LEAFY = ("Leaves", "Petals")
 NEON = ("Lamp1", "Lamp2", "Lamp3", "Lamp4", "Lamp5", "Bulbs")       # one colour that the game makes shine: they take no room on the texture
 PLANTS = {"Trees": WT.PLANTS, "JungleTrees": JWT.PLANTS, "SavannahTrees": SWT.PLANTS}
-PROPS = {**P.ZONES, **JP.ZONES, **SP.ZONES, **MP.ZONES}
+PROPS = {**P.ZONES, **JP.ZONES, **SP.ZONES, **MP.ZONES, **PP.ZONES}
 
 
 def sheets(pack):
@@ -262,6 +263,7 @@ SCENES = {
                                           (17, 1.8, "Bush_Thorn Bush_Golden Bush_Aloe Bush_Spear GoldenGrass Papyrus")], 38, 15, 1.6, 34, (1700, 860)),
     "savannah7": ("Savannah7", [(0, 4, "Gourds KraalFence Drums HornPost AcaciaLog"), (20, 6, "TermiteMound RoundHut SafariTower GrainStore TermiteTowers")], 74, 20, 10.5, 34, (1700, 900)),
     "savannah8": ("Savannah8", [(0, 4, "DriftBranch SafariTrunks Campfire Boardwalk"), (20, 6, "SafariTruck BaobabArch SafariTent"), (52, 6, "WateringHole SavannahFalls")], 92, 34, 9.0, 34, (1700, 900)),
+    "savannah_pool": ("SavannahPool", [(0, 5, "SpringPool")], 56, 25, 7.5, 34, (1600, 940)),
     "savannah9": ("Savannah9", [(0, 4, "RedRubble FireBowl LionStatue RockPainting BoneRibs"), (24, 5, "SunTotem BalancedRed RockArch RedSpire"), (74, 5, "LionRock")], 90, 30, 14.0, 34, (1700, 960)),
     "savannah_rocks": ("SavannahRocks", [(0, 30, "SavannahRock_A SavannahRock_B RedRock"), (24, 6, "SavannahCliff_A CaveMouth_E SavannahCliff_B SavannahCliff_C"), (64, 6, "RedCliff_A CaveMouth_F RedCliff_B RedCliff_C")], 215, 58, 10.0, 34, (1900, 860)),
     "savannah_gate": ("SavannahRocks", [(0, 5, "SavannahGate")], 84, 14, 11.0, 34, (1700, 640)),

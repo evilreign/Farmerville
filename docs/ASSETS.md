@@ -235,7 +235,10 @@ A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one
 and `Void` marks the end of the tunnel. After importing it, run `sortAssets()`: a baked world gets the new mine
 and the hole in the hill behind it (`World1.ensureMine`). Save the place.
 
-`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
+A seventh, `W1Pack_SavannahPool`, is Baobab Springs' water hole with its spring, `W1_SpringPool` (one model). It takes the place
+of `W1_WateringHole` from `W1Pack_Savannah8`. After importing it, run `sortAssets()` and `bake()`. `world1_spring_pool.py` makes it.
+
+`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make the rest,
 and `world1_packs.py` exports them, as for the meadow.
 
 ### The training grounds packs

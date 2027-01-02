@@ -1203,7 +1203,7 @@ end
 
 -- Baobab Springs' water holes, where the animals would come to drink.
 local function buildHoles(top: number, rng: Random)
-	local water = new("W1_WateringHole")
+	local water = new("W1_SpringPool") or new("W1_WateringHole") -- the second: a place without its pack yet
 	if not water then
 		return
 	end
@@ -1215,7 +1215,10 @@ local function buildHoles(top: number, rng: Random)
 	for i, spot in HOLES do
 		local x, z = spot[1], top - spot[2]
 		local inward = if x < 0 then 1 else -1
-		put(water, "Props", x, z, 0)
+		local pool = put(water, "Props", x, z, if x < 0 then 0 else math.pi) -- its rocks and tree away from the trail
+		if pool then
+			pool.Name = "W1_WateringHole" -- MapEdits knows things by name: what was done to the old ones by hand stays
+		end
 		if i == 1 then
 			shore("W1_DriftBranch", x, z - 20, 0.6, 6)
 		else
