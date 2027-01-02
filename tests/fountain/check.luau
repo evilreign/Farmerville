@@ -35,8 +35,16 @@ local function count()
 	return n
 end
 check(count() == 1 and decor.Fountain:FindFirstChild("Mosaic", true) == nil, "without the new model the old fountain stands there")
+local paving = world.Market.Paving
+check(paving:FindFirstChild("Flagstone") == nil, "no loose stones are laid round it")
+for _ = 1, 3 do -- as in a world from an older bake
+	local stone = T.Instance.new("Part")
+	stone.Name = "Flagstone"
+	stone.Parent = paving
+end
 Fountain.ensure()
 check(count() == 1, "and stays when the server starts")
+check(paving:FindFirstChild("Flagstone") == nil and paving:FindFirstChild("PlazaFloor") ~= nil, "the stones of an older bake go, the brick floor stays")
 
 T.template(props, "Market_Fountain_Grand", T.readGlb("assets/Props/Market_Fountain_Grand.glb").Market_Fountain_Grand)
 Fountain.ensure()
