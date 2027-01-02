@@ -154,7 +154,8 @@ class Hoofed(R.RoughQuad):
 			B[name] = (n[i], n[i + 1], last)
 			last = name
 		B["Head"] = (n[-2], n[-1], last)
-		h = tuple(self.rough.jaw.hinge)
+		h = self.rough.jaw.hinge
+		h = (h[0], h[1], h[2] + self.rise)
 		B["Jaw"] = (h, (0, h[1] + .7 * (n[-1][1] - h[1]), h[2] - .1), "Head")
 		last = "Hips"
 		for i in range(len(t) - 1):

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 
+import bpy
 import rough_animal as R
 import bird_common as bc
 import lagoon_kit as L
@@ -38,7 +39,29 @@ class BirdAnimator(bc.Animator):
 
 	def __init__(self, sp, rig):
 		super().__init__(sp, rig)
-		self.sp, self.excess = sp, {}
+		self.sp, self.excess, self.swings = sp, {}, {}
+		ob = next((o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" and m.object == rig.arm for m in o.modifiers)), None)
+		self.soles = {}
+		for s, leg in sp.LEGS.items():
+			g = ob and ob.vertex_groups[leg["toe"]].index
+			self.soles[s] = np.array([v.co[:] for v in ob.data.vertices if v.co.z < .15 and any(w.group == g and w.weight > .9 for w in v.groups)] if ob else [])
+
+	def gait_target(self, clip, g, s, leg, t):
+		at = super().gait_target(clip, g, s, leg, t)
+		self.swings[s] = at[0] == "swing"
+		return at
+
+	def solve_leg(self, basis, P, s, leg, F, theta):
+		super().solve_leg(basis, P, s, leg, F, theta)
+		if not self.swings.pop(s, False) or not len(self.soles[s]):
+			return
+		for _ in range(2):      # a foot in the air keeps all its toes and claws clear of the ground
+			M = np.array(P[leg["toe"]] @ self.rig.rest[leg["toe"]].inverted())
+			low = (self.soles[s] @ M[2, :3] + M[2, 3]).min()
+			if low >= .012:
+				break
+			F = F + Vector((0, 0, .014 - low))
+			super().solve_leg(basis, P, s, leg, F, theta)
 
 	def wings(self, b, L, R=None, lowerL=0.0, lowerR=None):
 		"""The wings are sculpted folded: they lift off the body and beat, but open only part of the way."""
@@ -108,6 +131,13 @@ class RoughBird(R.RoughQuad):
 
 	def animator(self, arm):
 		return BirdAnimator(self, BirdRig(self, arm))
+
+	def tired(self, b, wings, crouch=1.):
+		"""Keeps only a share of how far the wings droop and the body sinks: long feathers would reach into the ground."""
+		for n, share in [(n, wings) for n in b if n.startswith("Wing")] + [("Hips", crouch)]:
+			R_, d = b[n]
+			q = R_.to_quaternion()
+			b[n] = (type(q)().slerp(q, share).to_matrix(), None if d is None else d * share)
 
 	def motion(self, clip, t):      # lagoon_kit.Quad.body adds the lids to this; the rest is bird_common.Animator's
 		return {}

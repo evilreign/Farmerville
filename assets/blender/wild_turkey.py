@@ -53,7 +53,7 @@ class Turkey(RoughBird):
 	RUN = dict(duty=.4, exc=.9, lift=.18, curl=50)
 	FLEE = dict(duty=.34, exc=1.1, lift=.21, curl=55)
 	A = dict(bc.Bird.A)
-	A.update(bob=.35, bob_hold=.55, waddle=3., waddle_yaw=2.5, hop=.65, scratch=True, peck_y=1.75, peck_pitch=-35., peck_z=.05, graze_pitch=-30., graze_drop=.12, neck_walk=(.02, -.01), tail_up=.45,
+	A.update(bob=.35, bob_hold=.55, waddle=3., waddle_yaw=2.5, hop=.65, scratch=True, peck_y=1.3, peck_pitch=-35., peck_z=.05, graze_pitch=-38., graze_drop=.12, neck_walk=(.02, -.01), tail_up=.45,
 		run_head=(.1, -.08, -8.), flee_head=(.16, -.14, -10.), run_pitch=-7., flee_pitch=-12.)
 	VIEW = dict(size=3.9, mid=1.6, gap=.7, eye_at=(0, 1.2, 2.5), eye_size=.9, action=dict(Startle=(3, 7, 13, 17, 23), Struggle=(2, 7, 12, 16, 21), Exhausted=(0, 9, 24, 45, 60)))
 	NECK = dict(at=(0, 1.08, 2.35), axis=(0, .15, 1), reach=.22)
@@ -97,6 +97,11 @@ class Turkey(RoughBird):
 		for m, share in (((kind == COMB) & (near < .03), dict(Head=1.)), ((kind == COMB) & (near >= .03), dict(Head=.45, Neck2=.35, Neck=.2)), (kind == BEARD, dict(Chest=1.))):
 			for b in W:
 				W[b][m] = share.get(b, 0.)
+		m = kind == BEARD      # its tip hangs back when the breast leans down
+		if m.any():
+			z = P[m, 2]
+			hang = .5 * smoothstep(z.max() - .3, z.min(), z)
+			W["Root"][m], W["Chest"][m] = hang, 1 - hang
 		return W
 
 	def extra_pose(self, an, clip, b, h, t, f):
@@ -119,6 +124,7 @@ class Turkey(RoughBird):
 			b["Tail1"] = (Rx(16 if clip == "Run" else 24) @ b["Tail1"][0], None)
 		elif clip == "Exhausted":
 			b["Tail1"] = (Rx(24) @ b["Tail1"][0], None)
+			self.tired(b, .15, .6)
 		elif clip == "Struggle":
 			b["Tail2"] = (Rz(6 * math.sin(math.tau * f / 4.0)) @ b["Tail2"][0], None)
 

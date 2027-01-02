@@ -2416,7 +2416,8 @@ def lid_checks(bird, arm, ob, errors, lids=None, clips=None, head_bones=("Head",
 
 def gait_checks(bird, arm, ob, speeds, errors):
 	co_rest = np.array([v.co[:] for v in ob.data.vertices])
-	feet = np.nonzero(co_rest[:, 2] < 0.012)[0]
+	low = co_rest[:, 2].min()
+	feet, down = np.nonzero(co_rest[:, 2] < max(0.012, low + .008))[0], max(0.006, low + .004)
 	for clip in ("Walk", "Run", "Flee"):
 		assign(arm, find_action(clip))
 		n = bird.CLIPS[clip]
@@ -2427,7 +2428,7 @@ def gait_checks(bird, arm, ob, speeds, errors):
 			c = eval_verts(ob)[feet]
 			lows.append(c[:, 2].min())
 			if prev is not None:
-				both = (c[:, 2] < 0.006) & (prev[:, 2] < 0.006)
+				both = (c[:, 2] < down) & (prev[:, 2] < down)
 				if both.any():
 					slide.append(np.abs((c[both, 1] - prev[both, 1]) + v / FPS).max())
 			prev = c

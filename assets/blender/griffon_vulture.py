@@ -87,6 +87,8 @@ class Vulture(RoughBird):
 			b["Tail1"] = (Rz(6 * math.sin(math.tau * 3 * t) * shrug) @ b.get("Tail1", (Rx(0), None))[0], None)
 		elif clip == "Graze":
 			h["hyaw"] += 6 * math.sin(math.tau * 4 * t)      # tears from side to side
+		elif clip == "Exhausted":
+			self.tired(b, .2, .6)
 
 	# -- paint --
 	COLOURS = {  # body, its pale edges, back of the wing, its edges, long quills, ruff, crown, face, beak, beak's end, legs, claws

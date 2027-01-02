@@ -61,6 +61,8 @@ class RoughQuad(L.Quad):
 		self.rough, units, studs, self.tris, self.look_at, self.look_size = rough_shapes.ALL[self.SPECIES]()
 		self.SCALE = studs / units
 		c, r = next(e for e in self.rough.eyes if e[0][0] > 0)
+		self.rise = getattr(self.rough, "rise", 0.)      # how far the drawing is lifted onto its feet; all heights here are the lifted ones
+		c = np.asarray(c, float) + (0, 0, self.rise)
 		self.eyes = L.eye_pair(self.warp(np.asarray(c)), r * self.SCALE, self.GAZE, *self.OPEN)
 		for e in self.eyes:
 			e.lid_mesh, e.lid_k = self.LID_MESH, self.LID_K
@@ -102,7 +104,15 @@ class RoughQuad(L.Quad):
 	def body_mesh(self):
 		V, F, kinds, jaw, inner, twin = [], [], [], [], [], []  # twin: for a left face, its right one's corners
 		at = 0
-		for o, what in self.rough.objects(self.tris, self.SCALE):
+		made = list(self.rough.objects(self.tris, self.SCALE))
+		if self.rise:
+			up = np.array((0, 0, self.rise))
+			for o, _ in made:
+				o.data.transform(Matrix.Translation(Vector(up * self.SCALE)))
+			for c in {id(c): c for c in [self.rough.c, *self.rough.parts.values()]}.values():
+				c.lo = np.asarray(c.lo, float) + up
+			self.rough.cards = [(np.asarray(a, float) + up, np.asarray(b, float) + up, *rest) for a, b, *rest in self.rough.cards]
+		for o, what in made:
 			if what in ("eye", "fur"):
 				continue
 			me = o.data
