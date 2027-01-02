@@ -19,7 +19,7 @@ local ids = fs.readFile("src/shared/Chase/SoundIds.luau")
 
 -- The files and their places. Alex turned down every take there was of these, so they are silent.
 local SILENT = {
-	Anaconda = { run = true, eat = true, drink = true },
+	Anaconda = { run = true },
 	Lion = { run = true, eat = true, drink = true },
 	Elephant = { run = true, eat = true, drink = true },
 	DireWolf = { run = true, eat = true, drink = true },

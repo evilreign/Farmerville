@@ -410,13 +410,21 @@ ANIMALS = {
         "eat": [raw(T("eleven/macaque_eat_budq40", 0.33, 1.91, low=100, clean=8, tail=0.15, air=2)), T("eleven/macaque_eat_EPM8M9", 0.41, 2.27, low=100, clean=8, tail=0.15, air=2)],
         "drink": [raw(T("eleven/macaque_drink_K4bcKO", 0.17, 2.71, low=100, clean=8, tail=0.15, air=2)), T("eleven/macaque_drink_df6bgb", 0.35, 1.75, low=100, clean=8, tail=0.15, air=2)],
     },
-    "Anaconda": {  # eating, drinking are still to be picked
+    "Gorilla": {
+        "idle": [T("eleven/gorilla_idle_SURLC3", 0.09, 2.50, low=45, clean=8, tail=0.15, air=2), T("eleven/gorilla_idle_cpgZpf", 0.00, 2.58, low=45, clean=8, tail=0.15, air=2), T("eleven/gorilla_idle_AKIOMj", 0.16, 2.50, low=45, clean=8, tail=0.15, air=2), T("eleven/gorilla_idle_3VdK5G", 0.10, 1.97, low=45, clean=8, tail=0.15, air=2), T("eleven/gorilla_idle_eiSbyD", 0.10, 1.50, low=45, clean=8, tail=0.15, air=2)],
+        "run": [quiet(T("eleven/gorilla_run_JuU0kV", 0.86, 2.00, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("eleven/gorilla_chase_2g4chN", 0.32, 2.45, low=45, clean=8, tail=0.15, air=2), raw(T("eleven/gorilla_chase_acIY7f", 0.00, 1.40, low=45, clean=8, tail=0.15, air=2)), T("monster_grunt_growl_003", 0.01, 2.18, low=45, clean=0, tail=0.1, air=0)],
+        "struggle": [T("eleven/gorilla_rope_Q4JLWE", 0.08, 2.78, low=45, clean=8, tail=0.30, air=2), raw(T("eleven/gorilla_rope_kEkVCy", 0.17, 2.75, low=45, clean=8, tail=0.30, air=2)), T("monster_grunt_pant", 0.03, 2.42, low=45, clean=0, tail=0.1, air=0), T("monster_grunt_growl_001", 0.01, 1.1, low=45, clean=0, tail=0.06, air=0)],
+        "eat": [raw(T("eleven/gorilla_eat_qh0hXI", 0.13, 2.02, low=100, clean=8, tail=0.15, air=2)), T("eleven/gorilla_eat_ZgeatA", 0.05, 0.95, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [raw(T("eleven/gorilla_drink_fojmP4", 0.06, 1.66, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/gorilla_drink_AyQ2mM", 0.59, 2.59, low=100, clean=8, tail=0.15, air=2))],
+    },
+    "Anaconda": {  # no running sound: Alex doesn't want one for now
         "idle": [store(9119302978, 2.85, 5.95, 0.92), store(9119303369, 5.05, 6.9, 1.25), store(9119303232, 2.4, 4.75, 4.99), store(9119303378, 2.6, 5.0, 1.06), store(9119303167, 2.8, 5.2, 1.07), store(9119303478, 4.1, 6.3, 1.1), store(9119303156, 3.8, 5.9, 1.39)],
         "run": [],
         "chase": [store(9119300074, 0.42, 1.5, 1.4), store(9119300283, 0.15, 1.35, 2.25), store(9119302862, 2.87, 4.5, 0.84)],
         "struggle": [store(9119300024, 0, 1.2, 1.5), store(9119299892, 0, 1.1, 1.47), store(9119300025, 0.18, 0.8, 0.73)],
-        "eat": [],
-        "drink": [],
+        "eat": [raw(T("eleven/anaconda_eat_ZaeatC", 0.13, 1.71, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/anaconda_eat_ZaeatA", 0.07, 1.83, low=100, clean=8, tail=0.15, air=2))],
+        "drink": [T("eleven/anaconda_drink_TYYdDm", 0.11, 2.39, low=100, clean=8, tail=0.15, air=2), T("eleven/anaconda_drink_ZadrinkC", 0.00, 2.11, low=100, clean=8, tail=0.15, air=2)],
     },
     "Lion": {  # eating, drinking and running are still to be picked
         "idle": [store(9113971433, 0.04, 1.3, 1.66), store(9113971531, 0, 1.5, 1.94), store(9113971975, 0.05, 2.04, 2.82), store(9113972148, 0.03, 1.5, 1.95), store(9116309699, 0.02, 2.25, 0.81), store(9116309937, 0.1, 3.2, 0.57), store(9116310137, 0.9, 2.57, 0.98), store(9116310339, 0.15, 1.65, 0.48), store(9116296343, 0.38, 1.52, 3.29)],

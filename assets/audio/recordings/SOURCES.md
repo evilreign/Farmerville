@@ -129,6 +129,9 @@ Downloaded by Alex with a paid ZapSplat plan, whose licence allows use in games 
 | File | From | Used in |
 | --- | --- | --- |
 | `vervet_screech.mp3` | `smartsound_ANIMAL_MONKEY_Vervet_Screech_02`, a vervet monkey | the macaque, chased and on the rope |
+| `monster_grunt_pant.mp3` | `zapsplat_horror_monster_grunt_pant_115929`, a made-up monster, not a real gorilla | the gorilla, on the rope |
+| `monster_grunt_growl_003.mp3` | `zapsplat_horror_monster_grunt_growl_003_115913`, a made-up monster, not a real gorilla | the gorilla, chased |
+| `monster_grunt_growl_001.mp3` | `zapsplat_horror_monster_grunt_growl_001_115911`, a made-up monster, not a real gorilla | the gorilla, on the rope |
 
 # Made with ElevenLabs (`animals/eleven/`)
 
