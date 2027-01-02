@@ -122,6 +122,14 @@ All are Creative Commons 0, and Freesound's preview files. Each licence was read
 | `rooster.mp3` | "Rooster Crowing" by pooky1: https://freesound.org/people/pooky1/sounds/556913/ | the rooster, when it wins, as recorded |
 | `cheer.mp3` | "Small Audience Cheer" by Robo9418: https://freesound.org/people/Robo9418/sounds/863035/ | you, when you win |
 
+# From ZapSplat (`animals/`)
+
+Downloaded by Alex with a paid ZapSplat plan, whose licence allows use in games without a credit (https://www.zapsplat.com/license-agreement). Not Creative Commons: don't pass the files on by themselves.
+
+| File | From | Used in |
+| --- | --- | --- |
+| `vervet_screech.mp3` | `smartsound_ANIMAL_MONKEY_Vervet_Screech_02`, a vervet monkey | the macaque, chased and on the rope |
+
 # Made with ElevenLabs (`animals/eleven/`)
 
 Not recordings of the animal: made on 2026-12-30 and 31 with ElevenLabs' sound effects (model `eleven_text_to_sound_v3`) from Alex's paid plan, which allows commercial use. File names are animal, kind and the first letters of the generation's id. Every prompt names the animal, after checking that it really makes that sound, and takes recognised as another animal were left out. They are used where no good free recording of the real animal exists: running, eating and drinking of most animals, and all of the llama's.
@@ -194,3 +202,9 @@ Professional recordings by Pro Sound Effects that Roblox offers for free to ever
 | 9120788992 | "Wolf Growls, CU, Angry Snarls, Nasty Breathing" | the dire wolf, on the rope (real wolves) |
 | 9120788662 | "Wolf Growl, CU, Angry Snarl, Not in a Petting Mood, Lots of Long Nasty Ones" | the dire wolf, on the rope (real wolves) |
 | 9120789029 | "Wolf Growls, CU, Angry Snarls, Nasty Breathing" | the dire wolf, on the rope (real wolves) |
+| 9116954143 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, standing around (real monkeys) |
+| 9116958996 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, standing around (real monkeys) |
+| 9116956495 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, standing around (real monkeys) |
+| 9116957935 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, chased (real monkeys) |
+| 9116957842 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, on the rope (real monkeys) |
+| 9116956171 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, on the rope (real monkeys) |

@@ -150,7 +150,7 @@ def main():
         places = [(float(a), float(b)) for a, b in re.findall(r"\{ ([\d.]+), ([\d.]+) \}", run)]
         clips = {k: os.path.join(CLIPS, "%s_%s.glb" % (species, k)) for k in KINDS}
         lands = {k: landings(p) for k, p in clips.items() if os.path.exists(p)}
-        parts = footsteps(species, places)
+        parts = footsteps(species, places) if places else []  # no running sound picked yet
         if not parts or not lands.get("Run"):
             print("%-10s goes round" % species)
             continue

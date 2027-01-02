@@ -57,4 +57,6 @@ return {
 	Baboon = 137502116695042, -- assets/audio/animal_baboon.ogg: all of the baboon's sounds in one file (Config/AnimalVoices.luau)
 	Vulture = 97218178950216, -- assets/audio/animal_vulture.ogg: all of the vulture's sounds in one file (Config/AnimalVoices.luau)
 	Tiger = 98038696877393, -- assets/audio/animal_tiger.ogg: all of the tiger's sounds in one file (Config/AnimalVoices.luau)
+	Flamingo = 0, -- assets/audio/animal_flamingo.ogg: all of the flamingo's sounds in one file (Config/AnimalVoices.luau)
+	Macaque = 0, -- assets/audio/animal_macaque.ogg: all of the macaque's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }
