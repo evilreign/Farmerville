@@ -18,15 +18,34 @@ local Footfalls = luau.load(fs.readFile("src/shared/Config/Footfalls.luau"))()
 local ids = fs.readFile("src/shared/Chase/SoundIds.luau")
 
 -- The files and their places. Alex turned down every take there was of these, so they are silent.
-local SILENT = {}
+local SILENT = {
+	Anaconda = { run = true, eat = true, drink = true },
+	Lion = { run = true, eat = true, drink = true },
+	Elephant = { run = true, eat = true, drink = true },
+}
+-- All of its sounds are in Roblox's store: it has no file of its own, and none in SoundIds.
+local function allFromStore(species: string): boolean
+	for _, takes in Voices[species] do
+		for _, take in takes do
+			if not take[3] then
+				return false
+			end
+		end
+	end
+	return true
+end
 for species, kinds in Voices do
-	check(species .. " has a line in SoundIds and a file", string.find(ids, "\t" .. species .. " = %d+, %-%- assets/audio/animal_" .. string.lower(species) .. "%.ogg") ~= nil and fs.isFile("assets/audio/animal_" .. string.lower(species) .. ".ogg"))
+	if allFromStore(species) then
+		check(species .. " is only in the store: no file, and no line in SoundIds", string.find(ids, "\t" .. species .. " = ") == nil and not fs.isFile("assets/audio/animal_" .. string.lower(species) .. ".ogg"))
+	else
+		check(species .. " has a line in SoundIds and a file", string.find(ids, "\t" .. species .. " = %d+, %-%- assets/audio/animal_" .. string.lower(species) .. "%.ogg") ~= nil and fs.isFile("assets/audio/animal_" .. string.lower(species) .. ".ogg"))
+	end
 	local last, fine = 0, true
 	for _, kind in { "idle", "run", "chase", "struggle", "eat", "drink" } do
 		fine = fine and (#kinds[kind] > 0) ~= ((SILENT :: any)[species] ~= nil and SILENT[species][kind] == true)
 		for _, part in kinds[kind] do
 			if part[3] then -- in Roblox's store, not in this file
-				fine = fine and kind ~= "run" and part[1] >= 0 and part[2] > part[1] and part[3] > 1e6 and part[4] > 0 and part[4] <= 5
+				fine = fine and kind ~= "run" and part[1] >= 0 and part[2] > part[1] and part[3] > 1e6 and part[4] > 0 and part[4] <= 7
 				continue
 			end
 			fine = fine and part[1] > last + 0.1 and (kind ~= "run" or part[2] - part[1] > 0.4) and part[2] > part[1]
@@ -60,8 +79,8 @@ for species, falls in Footfalls do
 	end
 	check(species .. " has steps, and its feet land in order", fine)
 end
-for species in Voices do
-	check(species .. " has feet", Footfalls[species] ~= nil)
+for species, kinds in Voices do
+	check(species .. " has feet, if it has a sound of running", (Footfalls[species] ~= nil) == (#kinds.run > 0))
 end
 
 -- The game around it, with a clock of our own.
@@ -255,7 +274,26 @@ uploaded = false
 animal("Duck", 20, "Idle")
 run(60)
 check("Nothing plays or is made before the upload", #plays == 0 and #made == 0)
+table.clear(animals)
+animal("Lion", 20, "Idle")
+animal("Lion", 30, "Run")
+run(120)
+check("One that is only in the store calls without a file", count("idle") >= 8 and count("idle") == #plays, count("idle") .. " in 2 minutes")
+local right = true
+for _, p in plays do
+	local id = tonumber(string.match(p.it.SoundId, "%d+$"))
+	local found = false
+	for _, take in Voices.Lion.idle do
+		found = found or (take[3] == id and math.abs(take[1] - p.region.Min) < 1e-3 and math.abs(take[2] - p.region.Max) < 1e-3)
+	end
+	right = right and found
+end
+check("each from its own place", right)
+table.clear(fades)
 uploaded = true
+table.clear(animals)
+animal("Duck", 20, "Idle")
+run(0)
 
 run(240)
 check("A duck standing by calls often", count("idle") >= 20 and count("idle") <= 55 and count("idle") == #plays, count("idle") .. " in 4 minutes")
