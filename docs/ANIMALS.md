@@ -820,11 +820,9 @@ lemur, gorilla and Komodo dragon. The bones and clips stay as they are: the clip
 generators write bodies without a mouth, so after running one of those, run `mouths.py <species>`, then `mouths.py gold` if the gold
 skins were built again, then `combine_variants.py`.
 
-The Komodo dragon's forked tongue is made there too, on the bone `Tongue`. `clip_reach.py` let its clips push it 0.95 out instead of 0.6.
-
 The giant millipede has pincers for a mouth. `pincers.py` made them bigger in its finished files, and `clip_reach.py` opened them wider in its clips
-(also in Walk, Run and Flee) and keeps them off the ground. `arthropleura.py` and `komodo_dragon.py` have the same numbers, for when they are made anew.
-Changed clips need a new upload: `tools\upload_animal_clips.ps1 -Only Arthropleura,KomodoDragon -Force`.
+(also in Walk, Run and Flee) and keeps them off the ground. `arthropleura.py` has the same numbers, for when it is made anew.
+Changed clips need a new upload: `tools\upload_animal_clips.ps1 -Only Arthropleura -Force`.
 
 To bring them into the place: import the nine files from `assets/Animals/Combined/`, their `_Diamond.glb` bodies and
 `Gorilla_Gold.glb` from `assets/Animals/`, and `FarmPack_GoldAnimals1` to `3` from `assets/Finishes/`, then run `sortImported()` and
