@@ -18,11 +18,13 @@
 --
 -- A wave runs over a whole dragon scale path (Shared/PathMoves): its embers go by the
 -- clock instead of by the marker, and the clips of its tiles are in step with them. Its scales only
--- show while they are up; at rest there is the picture of the path.
+-- show while they are up; at rest there is the picture of the path. Where somebody steps on it the same
+-- wave starts under their feet and runs out both ways (steps()). Orange lights come and go with the scales.
 --
 -- With rig.clock a clip goes by the server's clock, so that a row of them is in step. Whatever its markers
 -- would have done by then is made up for (settle).
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -47,6 +49,8 @@ local OUT_OF_STEP, OUT_AT_REST = 0.3, 0.02
 -- the Glow markers of a clip at least a second apart.
 local GLOW = { into = 0.18, hold = 0.12, out = 0.9 }
 local SHINE = { into = 0.6, hold = 1.6, out = 1.2 }
+local AGAIN = 4 -- studs somebody walks on a dragon scale path before another wave can start under them
+local GLOWS = { into = 0.5, out = 1, early = 0.8 } -- the lights of dragon scales; `early`: they begin to fade before the scales are flat
 local OFF_CLOCK = 0.4 -- seconds that a clip with rig.clock may be off
 local LIGHT, DIM = 1.2, 2 -- seconds a Light and a Dim take
 
@@ -271,13 +275,19 @@ end
 -------------------------------------------------------------------------------
 -- In the world
 -------------------------------------------------------------------------------
+type Start = { at: number, row: number } -- when its clip starts, by the server's clock
 type Entry = {
 	track: AnimationTrack?,
 	speed: number,
 	awake: AnimationTrack?,
 	embers: { Attachment }?,
-	up: { BasePart }?, -- the dragon scales that show now
-	upUntil: number?,
+	-- Of a dragon scale path:
+	up: { BasePart }?, -- the scales that show now
+	starts: { Start }?, -- the waves from somebody's feet that are on their way to it, and the last that came
+	step: Start?, -- the one that it is in
+	steps: { [number]: AnimationTrack }?, -- their clips, by the row that rises first
+	lights: { Light }?,
+	lit: boolean?,
 	quiet: boolean?, -- does the clip not count, as somebody stands on it?
 }
 local entries: { [Model]: Entry } = {}
@@ -328,7 +338,41 @@ local function lift(model: Model, entry: Entry, up: boolean)
 	end
 end
 
+-- The orange lights of its scales.
+local function shine(model: Model, entry: Entry, on: boolean)
+	if on == (entry.lit == true) then
+		return
+	end
+	entry.lit = on
+	if not entry.lights then
+		entry.lights = {}
+		for _, inst in spots(model, "Lit") do
+			if inst:IsA("Light") then
+				inst:SetAttribute("Full", inst:GetAttribute("Full") or inst.Brightness)
+				inst.Brightness, inst.Enabled = 0, false
+				table.insert(entry.lights :: any, inst)
+			end
+		end
+	end
+	for _, light in entry.lights :: { Light } do
+		if on then
+			light.Enabled = true
+		end
+		fade(light, if on then GLOWS.into else GLOWS.out, { Brightness = if on then light:GetAttribute("Full") else 0 })
+	end
+	if not on then
+		task.delay(GLOWS.out + 0.1, function()
+			for _, light in entry.lights :: { Light } do
+				if not entry.lit then
+					light.Enabled = false
+				end
+			end
+		end)
+	end
+end
+
 local function look(model: Model, entry: Entry, eye: Vector3)
+	local idle = model:GetAttribute("Idle")
 	local distance = (model:GetPivot().Position - eye).Magnitude
 	local track = entry.track
 	if not track then
@@ -350,7 +394,13 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 		if (rigOf(model) or {}).clock then
 			settle(model, idle :: any, 0) -- as it stands without a clip
 		end
+		for _, t in entry.steps or {} do
+			t:Stop(0)
+			t:Destroy()
+		end
+		entry.steps, entry.step, entry.starts = nil, nil, nil
 		lift(model, entry, false)
+		shine(model, entry, false)
 		return
 	end
 	local run = model:GetAttribute(PathSurface.RUN)
@@ -384,7 +434,6 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 				entry.awake = DecorClips.play(model, rig.awake, 0.25)
 			elseif entry.awake then
 				local old = entry.awake
-				entry.upUntil = os.clock() + 0.6
 				old:Stop(0.6)
 				task.delay(0.7, function()
 					old:Destroy()
@@ -398,21 +447,161 @@ local function look(model: Model, entry: Entry, eye: Vector3)
 	end
 end
 
--- The embers of the dragon scale paths near you that the wave has come to since the last time.
+-- Where a place is on the model of a dragon tile: its root lies as the scales do.
+local function onScales(model: Model, place: Vector3): Vector3?
+	local root = model:FindFirstChild("HumanoidRootPart")
+	return if root then (root :: BasePart).CFrame:PointToObjectSpace(place) else nil
+end
+
+-- A wave starts where somebody steps onto a dragon scale path, and again as they walk on. Everybody works it out
+-- for themselves from where the players are. A tile goes along with the wave that reaches it first.
+local STEPS = "Path_Dragon_Step" -- and the row that rises first
+local fetched = false
+-- So that the first step doesn't wait for its clip.
+local function fetch()
+	if fetched then
+		return
+	end
+	fetched = true
+	task.spawn(function()
+		local list = {}
+		for row = 0, 7 do
+			local id = AnimationLibrary.contentId(STEPS .. row)
+			if id then
+				local animation = Instance.new("Animation")
+				animation.AnimationId = id
+				table.insert(list, animation)
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(list)
+		end)
+	end)
+end
+
+local walkers: { [Player]: { way: string, from: Vector3? } } = {}
+local function steps(now: number)
+	local STEP = PathMoves.STEP
+	local tiles: { { model: Model, entry: Entry, base: CFrame, half: Vector3, way: string } } = {}
+	for model, entry in entries do
+		local way, base = model:GetAttribute(PathSurface.WAY), model.PrimaryPart
+		if entry.track and base and type(way) == "string" and type(model:GetAttribute(PathSurface.RUN)) == "number" then
+			table.insert(tiles, { model = model, entry = entry, base = base.CFrame, half = base.Size / 2, way = way })
+		end
+	end
+	local function resting(entry: Entry, at: number): boolean
+		for _, start in entry.starts or {} do
+			if start.at <= at and at - start.at < STEP.rest then
+				return true
+			end
+		end
+		return false
+	end
+	if #tiles > 0 then
+		fetch()
+	end
+	local players = if #tiles > 0 then Players:GetPlayers() else {}
+	for player in walkers do
+		if not table.find(players, player) then
+			walkers[player] = nil
+		end
+	end
+	for _, player in players do
+		local root = player.Character and player.Character.PrimaryPart
+		local feet = root and root.Position
+		local under, ready = nil, true
+		for _, tile in if feet then tiles else {} do
+			local d = (feet :: Vector3) - tile.base.Position
+			if math.abs(d.X) < 6 and math.abs(d.Z) < 6 and d.Y > 0 and d.Y < 6 then
+				local p = tile.base:PointToObjectSpace(feet :: Vector3)
+				if math.abs(p.X) <= tile.half.X and math.abs(p.Z) <= tile.half.Z then
+					under = under or tile
+					ready = ready and not resting(tile.entry, now)
+				end
+			end
+		end
+		if not (under and feet) then
+			walkers[player] = nil
+			continue
+		end
+		local walker = walkers[player]
+		if not walker or walker.way ~= under.way then
+			walker = { way = under.way, from = nil }
+			walkers[player] = walker
+		end
+		if not ready or walker.from and (walker.from - feet).Magnitude < AGAIN then
+			continue
+		end
+		walker.from = feet
+		for _, tile in tiles do
+			if tile.way ~= under.way or tile.model.Parent ~= under.model.Parent or math.abs(tile.base.Y - under.base.Y) > 3 then
+				continue
+			end
+			local p = onScales(tile.model, feet)
+			if p then
+				local row, after = PathMoves.stepped(p.X, p.Z)
+				local at = now + after
+				if not resting(tile.entry, at) then
+					local starts = { { at = at, row = row } }
+					for _, start in tile.entry.starts or {} do
+						-- One that would come right after it is left out.
+						if start.at <= at and now - start.at < STEP.rest or start.at - at >= STEP.rest then
+							table.insert(starts, start)
+						end
+					end
+					tile.entry.starts = starts
+				end
+			end
+		end
+	end
+end
+
+-- Plays the clip of the wave from somebody's feet that has come to a tile. Is the tile in one?
+local function stepping(model: Model, entry: Entry, now: number): boolean
+	local STEP = PathMoves.STEP
+	for _, start in entry.starts or {} do
+		if start ~= entry.step and start.at <= now and now - start.at < 1 and (not entry.step or start.at > entry.step.at) then
+			entry.step = start
+			entry.steps = entry.steps or {}
+			local all = entry.steps :: { [number]: AnimationTrack }
+			local track: AnimationTrack? = all[start.row]
+			if track then
+				track:Play(0.15)
+			else
+				track = DecorClips.play(model, STEPS .. start.row, 0.15)
+				all[start.row] = track :: any
+			end
+			if track and track.Length > 0 then
+				track.TimePosition = now - start.at
+			end
+		end
+	end
+	local step = entry.step
+	if step and now - step.at >= STEP.flat then
+		entry.step, step = nil, nil
+	end
+	return step ~= nil
+end
+
+-- The scales, embers and lights of the dragon scale paths near you, where a wave has come since the last time.
 local function waves(now: number, passed: number)
+	local WAVE, STEP = PathMoves.WAVE, PathMoves.STEP
 	for model, entry in entries do
 		if entry.track and type(model:GetAttribute(PathSurface.RUN)) == "number" then
 			local at = model:GetAttribute(PathSurface.RUN) :: number
-			local stepped = entry.awake ~= nil or os.clock() < (entry.upUntil or 0)
+			local stepped = stepping(model, entry, now)
 			local wave = entry.track.Length > 0 and PathMoves.isUp(at, now)
-			-- Between two waves the clip breathes. Without that the scales are flat again when somebody
-			-- has stepped off and they go. Never 0, and only then: the wave needs the whole clip.
+			-- Between two waves the clip breathes. Without that the scales are flat again when a wave from
+			-- somebody's feet has gone by and they go. Never 0, and only then: the wave needs the whole clip.
 			local quiet = stepped and not wave
 			if quiet ~= (entry.quiet == true) then
 				entry.quiet = quiet
 				entry.track:AdjustWeight(if quiet then 0.01 else 1, 0)
 			end
 			lift(model, entry, stepped or wave)
+			local since = PathMoves.since(at, now)
+			local step = entry.step
+			shine(model, entry, (wave and (since < WAVE.after - GLOWS.early or since > WAVE.after)) or (step ~= nil and now - step.at < STEP.flat - GLOWS.early))
 			local embers = entry.embers
 			if not embers then
 				embers = {}
@@ -425,7 +614,15 @@ local function waves(now: number, passed: number)
 			end
 			for _, spot in embers :: { Attachment } do
 				local run = spot:GetAttribute(PathSurface.RUN)
-				if type(run) == "number" and PathMoves.since(run, now) < passed then
+				local comes = type(run) == "number" and PathMoves.since(run, now) < passed
+				if type(run) == "number" and step then
+					local p = onScales(model, spot.WorldPosition)
+					if p then
+						local since = now - step.at - STEP.lead - 0.3 - math.abs(PathMoves.stepped(0, p.Z) - step.row) * WAVE.pace
+						comes = comes or since >= 0 and since < passed
+					end
+				end
+				if comes then
 					for _, inst in spot:GetChildren() do
 						if inst:IsA("ParticleEmitter") then
 							inst:Emit((inst:GetAttribute("EmitCount") :: number?) or 12)
@@ -471,6 +668,7 @@ function DecorClips.start()
 			task.wait(WAVE_EVERY)
 			local now = workspace:GetServerTimeNow()
 			if now > last then
+				steps(now)
 				waves(now, math.min(now - last, 0.5))
 				last = now
 			end

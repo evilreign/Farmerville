@@ -658,7 +658,6 @@ return {
 		sink = 0.55,
 		plain = { Ember = Color3.fromRGB(255, 112, 32) },
 		idle = "Path_Dragon_Idle",
-		awake = "Path_Dragon_Awake",
 		joints = {
 			{ "PathScale0A", "HumanoidRootPart", Vector3.new(0, 0.125, 4) },
 			{ "PathScale0B", "HumanoidRootPart", Vector3.new(0, 0.125, 4) },

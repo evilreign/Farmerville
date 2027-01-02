@@ -106,6 +106,10 @@ Paths of one kind that touch are one path, at any angle:
   (`PathMoves.runAt`). It only depends on the place, so tiles near each other are always in step. The server gives each tile and ember its
   distance (`PathRun`), and the client plays them by the server's clock. The clip `Path_Dragon_Idle` has its wave at `PathMoves.WAVE`:
   change both together.
+- Where somebody steps on a dragon scale path the same wave starts under their feet and runs out to the front and the back
+  (`steps` in `client/DecorClips.luau`, `PathMoves.stepped`). A tile plays `Path_Dragon_Step0` to `7`: the row that rises first. Tiles behind
+  the player play 7, so their rows rise the other way round. Another wave starts once the player is 4 studs on and the tile there has rested
+  (`PathMoves.STEP`). Every screen works it out from where the players are. The orange lights (`Lit` in `DecorFx/Paths.luau`) come and go with the scales.
 - The embers under the scales (`Ember`) are a bright sheet, so they never show on a farm: from the front you would look at it under the
   lifted scales. The undersides of the scales have a glowing red of their own (`scale_under` in `decor_pack.py`). Scales come and go at
   once: half see-through they can flash dark.

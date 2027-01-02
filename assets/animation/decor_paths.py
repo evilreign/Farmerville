@@ -11,7 +11,7 @@ RIGS = {
     "crate_path": CRATE,
     "path_brook": dict(idle="Path_Brook_Idle", joints={"PathFish": TOP, "PathFishB": TOP, "PathPadA": TOP, "PathPadB": TOP}),
     "path_cogs": dict(idle="Path_Cogs_Idle", step=5, joints={"PathCogA": TOP, "PathCogB": TOP, "PathCogC": TOP}),
-    "path_dragon": dict(idle="Path_Dragon_Idle", awake="Path_Dragon_Awake", joints={j: TOP for j in SCALES}),
+    "path_dragon": dict(idle="Path_Dragon_Idle", joints={j: TOP for j in SCALES}),
 }
 
 
@@ -28,8 +28,9 @@ def clips():
 
 
 def dragon():
-    """The scales breathe. Every 18 seconds a wave of embers runs down the path; under somebody's feet they all bristle.
-    When the wave comes is also in PathMoves.WAVE (src/shared)."""
+    """The scales breathe. Every 18 seconds a wave of embers runs down the path; from under
+    somebody's feet the same wave runs out both ways (Path_Dragon_Step0 to 7: the row that rises first).
+    When they come is also in PathMoves.WAVE and STEP (src/shared)."""
     end, wave = 18, 12.0
     rise = lambda t: [(t, (0, 0, 0), SPEED_UP), (t + 0.28, (38, 0, 0), SLOW_DOWN), (t + 0.75, (9, 0, 0), SMOOTH), (t + 1.05, (18, 0, 0), SMOOTH), (t + 1.7, (0, 0, 0), SMOOTH)]
     joints = {}
@@ -41,6 +42,6 @@ def dragon():
             keys += [(t, (0, 0, 0), SMOOTH), (t + 1.2, (6 + 2 * half, 0, 0), SMOOTH), (t + 2.6, (0, 0, 0), SMOOTH)]
         joints[j] = keys + rise(wave + row * 0.16 + half * 0.05) + [(end, (0, 0, 0), SMOOTH)]
     clip("Path_Dragon_Idle", joints, markers=[(wave + 0.3, "Burst Wave1"), (wave + 0.75, "Burst Wave2"), (wave + 1.2, "Burst Wave3")])
-    s = 1.8
-    clip("Path_Dragon_Awake", {j: [(s * k / 4, (17 + 13 * math.sin(math.tau * (k / 4 - (i // 2) / 8) + (i % 2) * 0.7), 0, 0), SMOOTH) for k in range(5)]
-                               for i, j in enumerate(SCALES)}, priority=1)
+    for first in range(8):
+        clip("Path_Dragon_Step%d" % first, {j: [(0, (0, 0, 0), SMOOTH)] + rise(0.1 + abs(i // 2 - first) * 0.16 + i % 2 * 0.05) + [(3.3, (0, 0, 0), SMOOTH)]
+                                            for i, j in enumerate(SCALES)}, loop=False)
