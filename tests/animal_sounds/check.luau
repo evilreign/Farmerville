@@ -25,7 +25,7 @@ for species, kinds in Voices do
 		fine = fine and (#kinds[kind] > 0) ~= ((SILENT :: any)[species] ~= nil and SILENT[species][kind] == true)
 		for _, part in kinds[kind] do
 			if part[3] then -- in Roblox's store, not in this file
-				fine = fine and kind ~= "run" and part[1] >= 0 and part[2] > part[1] and part[3] > 1e6
+				fine = fine and kind ~= "run" and part[1] >= 0 and part[2] > part[1] and part[3] > 1e6 and part[4] > 0 and part[4] <= 5
 				continue
 			end
 			fine = fine and part[1] > last + 0.1 and (kind ~= "run" or part[2] - part[1] > 0.4) and part[2] > part[1]
@@ -84,6 +84,16 @@ local function animal(species: string, x: number, clip: string): any
 end
 
 local SoundService = { Name = "SoundService" }
+local fades: { any } = {}
+local TweenService = { Create = function(_, it, info, goal)
+	local tween = { it = it, info = info, goal = goal, Play = function(self)
+		self.on = true
+	end, Cancel = function(self)
+		self.on = false
+	end }
+	table.insert(fades, tween)
+	return tween
+end }
 local modules = {
 	Animals = { speciesOf = function(name)
 		return name
@@ -113,7 +123,7 @@ end, Chase = { SoundIds = "SoundIds" }, Config = { AnimalVoices = "AnimalVoices"
 local source = fs.readFile("src/client/AnimalSounds.luau")
 local AnimalSounds = luau.load(source, { environment = {
 	game = { GetService = function(_, name)
-		return if name == "SoundService" then SoundService else { WaitForChild = function()
+		return if name == "SoundService" then SoundService elseif name == "TweenService" then TweenService else { WaitForChild = function()
 			return Shared
 		end }
 	end },
@@ -124,6 +134,9 @@ local AnimalSounds = luau.load(source, { environment = {
 	workspace = { CurrentCamera = camera, Terrain = {} },
 	Instance = { new = instance },
 	NumberRange = roblox.NumberRange,
+	TweenInfo = { new = function(seconds, _, _, _, _, wait)
+		return { seconds = seconds, wait = wait }
+	end },
 	Enum = roblox.Enum,
 	Random = { new = function()
 		return { NextNumber = function(_, a, b)
@@ -211,7 +224,7 @@ check("A species that nobody hears leaves memory", kept == 0, kept)
 table.clear(animals)
 animal("Duck", 20, "Idle")
 local quacks = Voices.Duck.idle
-Voices.Duck.idle = { quacks[1], { 1, 2, 9113227674 } }
+Voices.Duck.idle = { quacks[1], { 1, 2, 9113227674, 2 } }
 late = 9113227674
 run(60)
 check("While a store sound downloads, the others are heard", #plays >= 4 and count("idle") == #plays and plays[1].it.SoundId == "rbxassetid://1")
@@ -226,6 +239,16 @@ for _, p in plays do
 	end
 end
 check("Then both are, each from its own place", fromStore >= 2 and fromFile >= 2 and fromStore + fromFile == #plays, fromStore .. " and " .. fromFile)
+local stored: any = nil
+for _, p in plays do
+	stored = if p.it.SoundId == "rbxassetid://9113227674" then p else stored
+end
+local fade, on1 = fades[#fades], 0
+for _, f in fades do
+	on1 += if f.on then 1 else 0
+end
+check("A store sound has its own volume, and its end goes soft", math.abs(stored.volume - 1.4) < 1e-3 and fade.it == stored.it and fade.goal.Volume == 0 and math.abs(stored.t + fade.info.wait + fade.info.seconds - stored.ends) < 1e-3)
+check("and the one before no longer touches it", on1 == 1 and #fades >= fromStore, on1)
 Voices.Duck.idle = quacks
 
 table.clear(animals)

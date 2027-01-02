@@ -16,6 +16,7 @@
 -- way for the next, and a species nobody has heard for a while is let go anyway.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared:WaitForChild("Animals"))
@@ -43,10 +44,11 @@ local FORGET = 45 -- seconds unheard until a species leaves memory
 local FILES = 6 -- species in memory at once: opened up, one takes 2 to 4 MB, on small tablets too
 local HOLD = 12 -- seconds a species stays at least, so that a mixed farm doesn't load all the time
 local VOLUME = { idle = 0.7, run = 0.4, chase = 0.9, struggle = 1, eat = 0.45, drink = 0.45 }
+local FADE = 0.25 -- seconds: a store sound is cut out of a longer one, so its end goes soft
 local MOVES = { Run = true, Flee = true }
 
 -- round: the last look at which its animal still ran, for a sound that goes round; else nil.
-type Voice = { sound: Sound, id: number, at: Attachment, model: Model?, untilT: number, round: number? }
+type Voice = { sound: Sound, id: number, at: Attachment, model: Model?, untilT: number, round: number?, fade: Tween? }
 type Heard = { voices: { Voice }, last: number }
 type Mind = { nextCall: number, feet: Voice?, tone: number, nextMeal: number, water: number?, food: number?, sips: number, bites: number }
 
@@ -186,9 +188,18 @@ local function play(model: Model, file: string, kind: string, now: number): (num
 	sound.PlaybackRegion = NumberRange.new(part[1], part[2])
 	sound.PlaybackSpeed = pitch
 	sound.Looped = false
-	sound.Volume = (VOLUME :: any)[kind]
+	if v.fade then
+		v.fade:Cancel() -- of its last sound, should that have been cut short
+		v.fade = nil
+	end
+	sound.Volume = (VOLUME :: any)[kind] * (part[4] or 1)
 	sound:Play()
 	local seconds = (part[2] - part[1]) / pitch
+	if part[3] then
+		local fade = TweenService:Create(sound, TweenInfo.new(FADE, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, math.max(0, seconds - FADE)), { Volume = 0 })
+		fade:Play()
+		v.fade = fade
+	end
 	v.untilT = now + seconds
 	return seconds, v
 end
