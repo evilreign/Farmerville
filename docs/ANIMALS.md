@@ -299,7 +299,8 @@ Carbuncle, caihong, pulmonoscorpius, ankylosaurus and kosmoceratops: import the 
 five follow pictures of each animal (`gem_eyes.py`).
 The pulmonoscorpius is a hard shell in separate pieces with four pairs of legs; its rider sits ahead of the sting
 (`REARS` in `measure/seat.py`), and its gold and diamond come from
-`pulmonoscorpius.py --diamond`.
+`pulmonoscorpius.py --diamond`. Its two small eyes on top blink and squint too: `scorpion_lids.py` adds their lids, on bones of their own,
+to the finished files. Run it once after `pulmonoscorpius.py`, its `--diamond` and `blink.py`.
 
 ### See them move
 
