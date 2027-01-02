@@ -11,7 +11,7 @@ return {
 	BabyCrocodile = 0.89,
 	BighornSheep = 0.95,
 	Brachiosaurus = 0.91,
-	Buffalo = 0.89,
+	Buffalo = 0.87,
 	Caihong = 0.85,
 	Carbuncle = 0.82,
 	Carnotaurus = 0.86,

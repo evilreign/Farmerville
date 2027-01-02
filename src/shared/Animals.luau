@@ -220,8 +220,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 58, strength = 80 },
-		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
-		neck = { centre = Vector3.new(0.0, 0.1, -0.092), axis = Vector3.new(0.0, 0.941, 0.338), radius = 1.217, noose = 1.240, wide = 0.80, restCentre = Vector3.new(0.0, -0.134, -0.022), restAxis = Vector3.new(0.0, -0.316, -0.949) },
+		eyes = { left = Vector3.new(-0.641, 1.025, -0.444), right = Vector3.new(0.641, 1.025, -0.444), radius = 0.092, restLeft = Vector3.new(-0.641, -0.665, -0.898), restRight = Vector3.new(0.641, -0.665, -0.898) },
+		neck = { centre = Vector3.new(0, -0.032, -0.852), axis = Vector3.new(0, 0.994, -0.107), radius = 1.232, noose = 1.355, restCentre = Vector3.new(0, -0.822, 0.225), restAxis = Vector3.new(0, -0.33, -0.944) },
 		clipIds = {},
 	},
 	Donkey = {
@@ -2055,7 +2055,7 @@ local function buildClips(species: string, model: Model, clips: Instance, report
 end
 
 -- Species whose fur is strips of fine hair (assets/blender/rough_animal.py).
-Animals.HAIRY = { Rabbit = true, Sheep = true, Vulture = true } :: { [string]: boolean }
+Animals.HAIRY = { Rabbit = true, Sheep = true, Vulture = true, Buffalo = true } :: { [string]: boolean }
 
 -- Command bar (Edit mode) after importing (docs/ANIMALS.md):
 --   * moves the Horse_*/Cow_* variant models from Workspace into

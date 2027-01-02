@@ -853,7 +853,7 @@ puts them on. All colours of a species share a body, so they share one gold and 
   The items are `Good_<Item>_Diamond` in `assets/Goods/FarmPack_GoodsDiamond1.glb` to `8`: import them like the other packs
   and run `sortAssets()`.
 - **Gold** is a skin (`SurfaceAppearance`) for the ordinary body or item, in `Assets.Finishes`. Import the
-  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, then `FarmPack_GoldRemade2` to `6` for the animals remade from photos, which replaces their older gold, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2` to `5`) and run
+  packs in `assets/Finishes/` (`FarmPack_GoldAnimals1` to `4`, then `FarmPack_GoldRemade2` to `7` for the animals remade from photos, which replaces their older gold, `FarmPack_GoldGoods` and `FarmPack_GoldGoods2` to `5`) and run
   `sortAssets()`. They hold one small plate per animal and item, only there to carry the skin.
   No clusters of small spots, pits or bumps: engraved in metal they look like holes and upset people
   with trypophobia. `SPOTTED` and `BUMPY` in the script smooth the animals and items that have them.
