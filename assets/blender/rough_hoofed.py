@@ -54,6 +54,8 @@ class Steps(kit.Animator):
 			return None
 		if self.clip not in self.sp.GAITS:      # only as far as the foot needs it
 			d = F - S
+			if self.clip not in self.sp.AIR_CLIPS:      # it stands: the legs stay straight when the chest sinks between them
+				return self.glide(leg, S, F)
 			return d.normalized() * max(0., min(self.sp.GLIDE, d.length - .995 * leg.reach))
 		return self.slide.get(leg.key) or self.glide(leg, S, F)
 
