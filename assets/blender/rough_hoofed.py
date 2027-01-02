@@ -111,8 +111,8 @@ class Steps(kit.Animator):
 		M = P[leg.parent] @ self.rig.rest[leg.parent].inverted()
 		F = M @ ends[0][0].lerp(ends[1][0], e)
 		self.slide[leg.key] = M.to_3x3() @ ends[0][1].lerp(ends[1][1], e)
-		F.z += g["lift"]["F"] * self.sp.STEP_LIFT * math.sin(math.pi * s ** .8)
-		hang = smoothstep(0, .18, s) * smoothstep(1, .62, s)
+		F.z += g["lift"]["F"] * self.sp.STEP_LIFT * math.sin(math.pi * s ** self.sp.LIFT_EARLY)
+		hang = smoothstep(0, .18, s) * smoothstep(*self.sp.REACH_OUT, s)
 		self.loose[leg.key] = hang, math.radians(self.sp.CURL * g["flex"]["F"]) * math.sin(math.pi * s ** .7)
 		th = off * (1 - smoothstep(0, .5, s))
 		Fc = self.clear_ground(leg, F, th)
@@ -139,6 +139,7 @@ class Hoofed(R.RoughQuad):
 	GLIDE = .45      # how far the shoulder glides over the ribs, studs
 	TOE_OFF = 20      # degrees the sole is tipped up when a front foot leaves the ground
 	STEP_LIFT, CURL = .75, .45      # shares of GAITS' lift and flex
+	LIFT_EARLY, REACH_OUT = .8, (1, .62)      # below 1 the foot is highest before halfway; when, in the swing, the folded leg has straightened, from when
 	LOW = .6  # all leg below this much over the knee; less for a belly that hangs lower
 	SCRABBLE = {"FL": 0.0, "BR": .25, "FR": .5, "BL": .75}
 
@@ -309,6 +310,30 @@ class Hoofed(R.RoughQuad):
 	def pulse(t, c, w):
 		d = (t - c + .5) % 1 - .5
 		return 0. if abs(d) >= w else .5 * (1 + math.cos(math.pi * d / w))
+
+	WALK = dict(rise=.045, nod=5.5, sway=1., low=-.05, neck=-3., tail=-6.)
+
+	def walk(self, t):
+		"""The body at a walk, after a real horse's frame by frame (Muybridge, Animal Locomotion, plate 563): the croup is highest over each back leg and
+		the withers over each front leg; the head nods down as the withers rise, once for every front step; the back swings with the legs."""
+		g, w = self.GAITS["Walk"], self.WALK
+		back, front = (g["phase"][k + "L"] + g["duty"][k] / 2 for k in "BF")
+		two = lambda at: math.cos(2 * TAU * (t - at))
+		one = lambda at: math.cos(TAU * (t - at))
+		rx, ry, rz = (lambda a, x=x: Matrix.Rotation(math.radians(a), 3, x) for x in "XYZ")
+		long = (self.TRUNK[2][1] - self.TRUNK[0][1]) * self.SCALE
+		pitch = math.degrees(w["rise"] * (two(front) - two(back)) / long)
+		k, n = w["sway"], w["nod"]
+		b = {
+			"Hips": (rx(pitch * .75) @ ry(2.4 * k * one(back)) @ rz(-2.6 * k * one(back - .31)), V(0, 0, w["low"] + w["rise"] * two(back))),
+			"Spine": (ry(-1.4 * k * one(back)) @ rz(1.6 * k * one(back - .29)), None),
+			"Chest": (rx(pitch * .25) @ ry(-1.6 * k * one(front)) @ rz(1.8 * k * one(back - .26)), None),
+			"Neck": (rx(w["neck"] - n * two(front + .01)) @ rz(-.8 * k * one(back - .26)), None),
+			"Head": (rx(-.7 * w["neck"] + .45 * n * two(front - .03)) @ rz(-.8 * k * one(back - .26)), None),
+			"EarL": (rx(-4 - 3 * two(.1)), None), "EarR": (rx(-4 + 3 * two(.1)), None),
+			"Tail1": (rz(6 * one(.05)) @ rx(w["tail"]), None), "Tail2": (rz(7 * one(.17)), None), "Tail3": (rz(8 * one(.29)), None),
+		}
+		return {n: m for n, m in b.items() if n in self.BONE_ORDER}
 
 	def motion(self, clip, t):
 		return self.OLD.Animator.body(self, clip, t)

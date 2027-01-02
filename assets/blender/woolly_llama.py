@@ -58,9 +58,9 @@ class Llama(Hoofed):
 	EAR = (.55, 6.0, 14.8), (.95, 6.05, 16.7), .8
 	CONTACT = {"F": (-.04, .28), "B": (-.04, .28)}
 	MAXANG = {"F": 45, "B": 50}
-	CLIPS = {"Idle": 72, "Walk": 24, "Run": 12, "Graze": 96, "Startle": old.STARTLE_FRAMES, "Flee": 12, "Struggle": old.STRUGGLE_FRAMES, "Exhausted": 72}
+	CLIPS = {"Idle": 72, "Walk": 28, "Run": 12, "Graze": 96, "Startle": old.STARTLE_FRAMES, "Flee": 12, "Struggle": old.STRUGGLE_FRAMES, "Exhausted": 72}
 	GAITS = {      # a pace: both legs of a side swing nearly together
-		"Walk": dict(v=3.0, phase={"BL": 0.0, "FL": .08, "BR": .5, "FR": .58}, duty={"F": .62, "B": .62}, center={"F": .05, "B": .08}, lift={"F": .3, "B": .26}, flex={"F": 48, "B": 34}),
+		"Walk": dict(v=3.0, phase={"BL": 0.0, "FL": .08, "BR": .5, "FR": .58}, duty={"F": .62, "B": .62}, center={"F": .05, "B": .08}, lift={"F": .36, "B": .3}, flex={"F": 60, "B": 42}),
 		"Run": dict(v=13, phase={"BL": 0.0, "BR": .10, "FL": .32, "FR": .42}, duty={"F": .3, "B": .3}, center={"F": .1, "B": .02}, lift={"F": .6, "B": .5}, flex={"F": 80, "B": 55}, trail={"B": .2}),
 		"Flee": dict(v=18, phase={"BL": 0.0, "BR": .09, "FL": .34, "FR": .43}, duty={"F": .23, "B": .24}, center={"F": .15, "B": .05}, lift={"F": .8, "B": .65}, flex={"F": 95, "B": 65}, trail={"B": .3}),
 	}
@@ -70,6 +70,8 @@ class Llama(Hoofed):
 	LOOK = {v: dict(iris=(62, 40, 28), pupil=(14, 10, 9), white=(70, 52, 44), iris_r=.92, pupil_r=.55) for v in VARIANTS}
 	LID = {"White": (206, 192, 174), "Brown": (128, 88, 58), "Black": (44, 39, 39), "Patched": (112, 92, 80)}
 	LID_LIP_K = False
+	LIFT_EARLY, REACH_OUT = .6, (.92, .4)
+	WALK = dict(Hoofed.WALK, rise=.03, nod=3., low=-.1, neck=-1., tail=-3.)
 	HAIR_SOFT = 30
 	SQUINT_COVER = (.45, .3, 12.0)
 	BONE_ORDER = Hoofed.bone_names(2)
@@ -79,6 +81,11 @@ class Llama(Hoofed):
 		return 1.9 if c[2] > 12.9 else None
 
 	def motion(self, clip, t):
+		if clip == "Walk":
+			b = self.walk(t)
+			q = b["Neck"][0].to_quaternion()
+			b["Neck"], b["Neck2"] = ((type(q)().slerp(q, k).to_matrix(), None) for k in (.6, .4))
+			return b
 		body, _, dz = self.OLD_BODY[clip](t)
 		dz = dz[2] if isinstance(dz, tuple) else dz
 		b = {}
@@ -89,7 +96,7 @@ class Llama(Hoofed):
 				q = type(q)().slerp(q, .94)
 			b[n] = (q.to_matrix(), None if at is None else at * old.K)
 		R_, at = b["Hips"]
-		b["Hips"] = (R_, (at if at is not None else V(0, 0, 0)) + V(0, 0, dz * old.K + dict(Walk=-.05, Run=-.1, Flee=-.05).get(clip, 0)))
+		b["Hips"] = (R_, (at if at is not None else V(0, 0, 0)) + V(0, 0, dz * old.K + dict(Run=-.1, Flee=-.05).get(clip, 0)))
 		return b
 
 	# -- paint --

@@ -50,9 +50,9 @@ class Buffalo(Hoofed):
 	STARTLE_AIR = -.01      # it stamps
 	EASE = dict(Startle=dict(Hips=.6, Chest=.8, Neck=.7, Head=.7), Struggle=dict(Hips=.7))
 	RAISE = dict(Struggle=dict(Neck=7, Head=6), Exhausted=dict(Neck=7), Flee=dict(Neck=3))
-	CLIPS = {c: old.CLIPS[c] for c in ("Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted")}
+	CLIPS = {c: old.CLIPS[c] for c in ("Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted")} | {"Walk": 36}
 	GAITS = {
-		"Walk": dict(v=2.15, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .65, "B": .65}, center={"F": .05, "B": .08}, lift={"F": .25, "B": .22}, flex={"F": 42, "B": 30}),
+		"Walk": dict(v=2.15, phase={"BL": 0.0, "FL": .285, "BR": .5, "FR": .785}, duty={"F": .65, "B": .65}, center={"F": .05, "B": .05}, lift={"F": .36, "B": .3}, flex={"F": 60, "B": 42}),
 		"Run": dict(v=8.79, phase={"BL": 0.0, "BR": .20, "FL": .26, "FR": .46}, duty={"F": .36, "B": .38}, center={"F": .1, "B": .15}, lift={"F": .5, "B": .45}, flex={"F": 75, "B": 55}, trail={"B": .15}),
 		"Flee": dict(v=13.82, phase={"BL": 0.0, "BR": .10, "FL": .38, "FR": .48}, duty={"F": .29, "B": .31}, center={"F": .15, "B": .2}, lift={"F": .6, "B": .55}, flex={"F": 88, "B": 62}, trail={"B": .2}),
 	}
@@ -61,6 +61,8 @@ class Buffalo(Hoofed):
 	LOOK = {v: dict(iris=(74, 48, 32), pupil=(13, 10, 9), white=(92, 70, 58), iris_r=.88, pupil_r=.5) for v in VARIANTS}
 	LID = {"Brown": (72, 54, 44), "Dark": (52, 42, 38), "Tan": (112, 84, 62), "White": (196, 172, 154)}
 	LID_LIP_K = False
+	LIFT_EARLY, REACH_OUT = .6, (.92, .4)
+	WALK = dict(Hoofed.WALK, rise=.03, nod=3.5, low=-.08, neck=0., tail=-3.)
 	HAIR_SOFT = 30
 	SQUINT_COVER = (.45, .3, 12.0)
 	BONE_ORDER = Hoofed.bone_names()
@@ -69,14 +71,16 @@ class Buffalo(Hoofed):
 		return 1.5 if c[1] > 6.6 else None
 
 	def motion(self, clip, t):
+		if clip == "Walk":
+			return self.walk(t)
 		b = {n: (R_, None if d is None else d * old.SCALE) for n, (R_, d) in super().motion(clip, t).items() if n in self.BONE_ORDER}
 		for n in ("Tail1", "Tail2", "Tail3"):      # it hangs close to the rump: thrown straight up it would pull the skin along
 			if n in b and clip in ("Startle", "Struggle", "Flee"):
 				q = b[n][0].to_quaternion()
 				b[n] = (type(q)().slerp(q, .55).to_matrix(), None)
-		if clip in ("Walk", "Run", "Flee"):      # low enough for the feet to stay flat as far as they step
+		if clip in ("Run", "Flee"):      # low enough for the feet to stay flat as far as they step
 			R_, d = b["Hips"]
-			b["Hips"] = (R_, (V(0, 0, 0) if d is None else d) + V(0, 0, dict(Walk=-.05, Run=-.06, Flee=-.02)[clip]))
+			b["Hips"] = (R_, (V(0, 0, 0) if d is None else d) + V(0, 0, dict(Run=-.06, Flee=-.02)[clip]))
 		return b
 
 	def air(self, clip, f, key):

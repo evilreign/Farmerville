@@ -55,7 +55,7 @@ class Armadillo(Hoofed):
 	TRUNK = (0, -4.6, 3.7), (0, -1.6, 4.0), (0, 1.2, 4.0)
 	NECKS = (0, 3.7, 3.9), (0, 5.15, 4.1), (0, 9.5, 2.6)
 	NECK_SOFT, BACK_SOFT = (.9, .6), 2.0
-	TAIL = (0, -5.0, 3.35), (0, -7.5, 1.75), (0, -9.8, .9), (0, -12.2, .55), (0, -14.4, .45)
+	TAIL = (0, -5.75, 2.85), (0, -7.7, 1.68), (0, -9.8, .9), (0, -12.2, .55), (0, -14.4, .45)
 	TAIL_WIDE = (1.3, 1.7)
 	EAR = (.55, 5.5, 4.95), (1.15, 5.05, 6.85), .9
 	CONTACT = {"F": (-.1, .32), "B": (-.14, .3)}
@@ -85,7 +85,7 @@ class Armadillo(Hoofed):
 		"""The soft body where the shell has closed over it, and the shell's inside high up."""
 		if kind != "body":
 			return np.zeros(len(P), bool)
-		return (self.depth("shell", P) < -.3) & (np.abs(P[:, 1]) < 4.0) & (P[:, 2] > 3.0)
+		return (self.depth("shell", P) < -.3) & (P[:, 1] < 4.0) & (P[:, 1] > -5.0) & (P[:, 2] > 3.0)
 
 	def weights(self, P, kind, jaw):
 		W = super().weights(P, np.where(kind == HORN, HOOF, kind), jaw)      # the claws go with the feet
@@ -165,7 +165,7 @@ class Armadillo(Hoofed):
 		b, _, _ = K.cells(P, 5.0, 35, .6)
 		scale = smoothstep(.02, .15, b)
 		# legs: even scales with darker gaps, one color down to the claws
-		a = mix(legs * .72, mix(legs, light, .25 + .2 * big), scale)
+		a = mix(legs * .85, mix(legs, light, .25 + .2 * big), scale)
 		col = mix(col, a, leg)
 		# tail: pale rings on dark ones, as sculpted
 		ring = (-y * .86 - z * .5) / .62 % 1
@@ -178,7 +178,7 @@ class Armadillo(Hoofed):
 		one = (np.sin((i + 1) * 12.9898) * 43758.5453) % 1.0
 		a = mix(plate_c, light, .25 + .3 * one)
 		a = mix(a, dark, .6 * smoothstep(7.2, 5.2, y))
-		a = mix(a, gap, .7 * smoothstep(.06, .01, d))
+		a = mix(a, gap, .28 * smoothstep(.08, .01, d))
 		col = mix(col, a, cap)
 		col = mix(col, snout, (1 - .6 * cap) * .85 * smoothstep(7.6, 9.3, y))
 		e = np.linalg.norm(Q - np.abs(self.unwarp(self.eyes[1].c)), axis=1)
@@ -187,7 +187,7 @@ class Armadillo(Hoofed):
 		# ears: leathery dark outside, pinker inside
 		a = mix(ear_c, mix(ear_c, skin, .75), smoothstep(.1, .6, N[:, 1]))
 		col = mix(col, a, ear)
-		col = self.shade(T, col, col * .55, .5)
+		col = mix(self.shade(T, col, col * .68, .45), col, .85 * cap)      # no dark dots where the plates of the brow meet
 		col = mix(col, snout * .3, smoothstep(1.2, .8, hole))
 		# the shell
 		if (kind == SHELL).any():
@@ -195,14 +195,14 @@ class Armadillo(Hoofed):
 			up = smoothstep(2.0, 7.2, z + .5 * big)
 			base = mix(mix(dark, light, .42), dark, .75 * up)      # darker over the back, paler down the sides
 			dot = mix(light, mix(dark, light, .5), .7 * up)
-			a = mix(base, dot, .8 * smoothstep(.1, .6, shield))
-			a = mix(a, gap, .45 * smoothstep(.12, -.05, shield))
+			a = mix(base, dot, .55 * smoothstep(.1, .6, shield))
+			a = mix(a, gap, .25 * smoothstep(.12, -.05, shield))
 			c = mix(base, dot, np.clip(plate * smoothstep(.15, .6, f), 0, 1))
-			c = mix(c, gap, .4 * (1 - plate))
-			c = mix(c, gap, .85 * seam)
+			c = mix(c, gap, .2 * (1 - plate))
+			c = mix(c, gap, .5 * seam)
 			a = mix(a, c, mid)
 			a = mix(a, gap, .85 * smoothstep(-.25, -.6, nz) * (z < 3.4))      # the underside
-			a = self.shade(T, a, gap, .5)
+			a = self.shade(T, a, mix(base, gap, .6), .4)
 			col = mix(col, a, (kind == SHELL).astype(float))
 		tip = smoothstep(.75, .1, z) * .25
 		col = mix(col, mix(claw, claw * .7, tip), (kind == HORN).astype(float))

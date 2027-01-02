@@ -35,7 +35,6 @@ class Pig(Hoofed):
 	SIDE_Y = .25
 	HEAD_Y = 5.0
 	SIZE_RANGE = ((1.3, 1.8), (4.8, 5.5), (3.2, 3.7))
-	STEPS = False      # as approved
 	LEGS = {
 		"F": dict(top=(1.35, 2.55, 6.3), knee=(1.38, 3.0, 2.9), ankle=(1.35, 2.85, 1.0), toe=(1.35, 3.7, .1), top_z=(4.7, 7.0), wide=(1.5, 2.3)),
 		"B": dict(top=(1.25, -5.0, 7.6), knee=(1.38, -6.55, 3.15), ankle=(1.35, -6.2, 1.0), toe=(1.35, -5.35, .1), top_z=(4.6, 9.8), wide=(1.9, 3.5)),
@@ -48,9 +47,9 @@ class Pig(Hoofed):
 	EAR = (1.35, 5.95, 10.3), (2.45, 6.8, 12.75), 1.5
 	CONTACT = {"F": (-.03, .26), "B": (-.03, .26)}
 	MAXANG = {"F": 45, "B": 50}
-	CLIPS = {"Idle": 72, "Walk": 24, "Run": 12, "Graze": 96, "Startle": 33, "Flee": 11, "Struggle": 24, "Exhausted": 72}
+	CLIPS = {"Idle": 72, "Walk": 30, "Run": 12, "Graze": 96, "Startle": 33, "Flee": 11, "Struggle": 24, "Exhausted": 72}
 	GAITS = {
-		"Walk": dict(v=1.31, phase=WALK, duty={"F": .65, "B": .65}, center={"F": .03, "B": .05}, lift={"F": .17, "B": .15}, flex={"F": 42, "B": 30}),
+		"Walk": dict(v=1.31, phase=WALK, duty={"F": .65, "B": .65}, center={"F": .03, "B": .05}, lift={"F": .22, "B": .19}, flex={"F": 60, "B": 42}),
 		"Run": dict(v=6.25, phase={"BL": 0.0, "BR": .20, "FL": .26, "FR": .46}, duty={"F": .36, "B": .38}, center={"F": .08, "B": .24}, lift={"F": .25, "B": .15}, flex={"F": 65, "B": 42}),
 		"Flee": dict(v=9.3, phase={"BL": 0.0, "BR": .10, "FL": .38, "FR": .48}, duty={"F": .29, "B": .31}, center={"F": .12, "B": .3}, lift={"F": .26, "B": .14}, flex={"F": 70, "B": 45}),
 	}
@@ -61,6 +60,8 @@ class Pig(Hoofed):
 	LID_LIP_K = False
 	SQUINT_COVER = (.45, .3, 12.0)
 	BONE_ORDER = Hoofed.bone_names()
+	LIFT_EARLY, REACH_OUT = .6, (.92, .4)
+	WALK = dict(Hoofed.WALK, rise=.018, nod=3.5, low=-.06, neck=0., tail=-3.)
 	STEADY = 1, 1, 1      # its own gaits are steady already
 
 	def __init__(self):
@@ -71,13 +72,15 @@ class Pig(Hoofed):
 		return 1.5 if c[1] > 5.5 else None
 
 	def motion(self, clip, t):
+		if clip == "Walk":
+			return self.walk(t)
 		b = super().motion(clip, t)
 		move = lambda n, R_, d: (R_ @ b[n][0] if n in b else R_, (b[n][1] if n in b and b[n][1] is not None else V(0, 0, 0)) + d)
 		if clip in ("Run", "Flee"):      # a heavy body: it pitches and bobs little, so the thighs never swing far out behind it
 			R_, d = b["Hips"]
 			b["Hips"] = (type(R_.to_quaternion())().slerp(R_.to_quaternion(), .5).to_matrix(), d * .5)
-		if clip in ("Walk", "Run", "Flee"):      # low enough for the feet to stay flat as far as they step
-			b["Hips"] = move("Hips", Rx(0), V(0, 0, dict(Walk=-.06, Run=-.08, Flee=-.02)[clip]))
+		if clip in ("Run", "Flee"):      # low enough for the feet to stay flat as far as they step
+			b["Hips"] = move("Hips", Rx(0), V(0, 0, dict(Run=-.08, Flee=-.02)[clip]))
 		elif clip == "Graze":      # on straight front legs: the long neck of this one does the reaching
 			b["Chest"] = (b["Chest"][0], V(0, 0, -.1))
 			b["Neck"] = move("Neck", Rx(-8), V(0, 0, 0))

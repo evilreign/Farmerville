@@ -35,7 +35,6 @@ class Sheep(Hoofed):
 	HEAD_Y = 7.6
 	TRIS_RANGE = (8000, 24000)
 	SIZE_RANGE = ((1.4, 2.0), (4.2, 5.1), (2.9, 3.6))
-	STEPS = False      # as approved
 	LEGS = {
 		"F": dict(top=(1.35, 3.7, 6.2), knee=(1.33, 4.25, 2.3), ankle=(1.32, 4.0, .75), toe=(1.32, 4.65, .1), top_z=(4.0, 6.8), wide=(1.3, 2.1)),
 		"B": dict(top=(1.3, -3.3, 6.4), knee=(1.38, -5.1, 2.35), ankle=(1.35, -4.8, .75), toe=(1.35, -4.15, .1), top_z=(4.2, 7.4), wide=(1.4, 2.4)),
@@ -48,9 +47,9 @@ class Sheep(Hoofed):
 	EAR = (.8, 7.85, 10.25), (2.65, 7.62, 9.8), 1.0
 	CONTACT = {"F": (-.05, .2), "B": (-.05, .2)}
 	MAXANG = {"F": 45, "B": 50}
-	CLIPS = {"Idle": 72, "Walk": 24, "Run": 14, "Graze": 96, "Startle": 30, "Flee": 12, "Struggle": 24, "Exhausted": 72}
+	CLIPS = {"Idle": 72, "Walk": 32, "Run": 14, "Graze": 96, "Startle": 30, "Flee": 12, "Struggle": 24, "Exhausted": 72}
 	GAITS = {
-		"Walk": dict(v=1.2, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .65, "B": .65}, center={"F": .03, "B": .05}, lift={"F": .17, "B": .15}, flex={"F": 42, "B": 30}),
+		"Walk": dict(v=1.2, phase={"BL": 0.0, "FL": .285, "BR": .5, "FR": .785}, duty={"F": .65, "B": .65}, center={"F": .03, "B": .03}, lift={"F": .22, "B": .19}, flex={"F": 60, "B": 42}),
 		"Run": dict(v=4.71, phase={"BL": 0.0, "BR": .20, "FL": .26, "FR": .46}, duty={"F": .38, "B": .4}, center={"F": .06, "B": .1}, lift={"F": .32, "B": .3}, flex={"F": 75, "B": 55}, trail={"B": .1}),
 		"Flee": dict(v=8.53, phase={"BL": 0.0, "BR": .10, "FL": .38, "FR": .48}, duty={"F": .29, "B": .31}, center={"F": .1, "B": .14}, lift={"F": .4, "B": .38}, flex={"F": 90, "B": 65}, trail={"B": .15}),
 	}
@@ -59,6 +58,8 @@ class Sheep(Hoofed):
 	NECK = dict(at=(0, 1.75, 2.45), axis=(0, .8, .6), reach=.8)
 	LOOK = {v: dict(iris=(150, 112, 58), pupil=(16, 12, 10), white=(120, 90, 66), iris_r=.86, pupil_r=.45) for v in VARIANTS}
 	LID = {"White": (226, 206, 190), "Cream": (222, 198, 172), "Black": (50, 44, 42), "Suffolk": (40, 36, 36)}
+	LIFT_EARLY, REACH_OUT = .6, (.92, .4)
+	WALK = dict(Hoofed.WALK, rise=.018, nod=4., low=-.05, neck=-1., tail=-3.)
 	HAIR_SOFT = 40
 	LID_LIP_K = False
 	SQUINT_COVER = (.45, .3, 12.0)
@@ -68,10 +69,12 @@ class Sheep(Hoofed):
 		return 1.9 if c[1] > 7.6 else None
 
 	def motion(self, clip, t):
+		if clip == "Walk":
+			return self.walk(t)
 		b = super().motion(clip, t)
 		move = lambda n, R_, d: (R_ @ b[n][0] if n in b else R_, (b[n][1] if n in b and b[n][1] is not None else V(0, 0, 0)) + d)
-		if clip in ("Walk", "Run", "Flee"):      # low enough for the feet to stay flat as far as they step
-			b["Hips"] = move("Hips", Rx(0), V(0, 0, dict(Walk=-.03, Run=-.04, Flee=0)[clip]))
+		if clip in ("Run", "Flee"):      # low enough for the feet to stay flat as far as they step
+			b["Hips"] = move("Hips", Rx(0), V(0, 0, dict(Run=-.04, Flee=0)[clip]))
 		return b
 
 	# -- paint --

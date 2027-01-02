@@ -26,6 +26,7 @@ from rabbit import V, mix, rgb, seg_t, smoothstep  # noqa: E402
 from rough_hoofed import Hoofed  # noqa: E402
 
 BODY, HEAD, TONGUE, TOOTH, NOSE, HOOF = (R.KINDS.index(k) for k in ("body", "head", "tongue", "tooth", "nose", "hoof"))
+TAU = 2 * math.pi
 EYE = (.84, 9.38, 10.42)
 
 
@@ -59,9 +60,9 @@ class Horse(Hoofed):
 	EAR = (.42, 8.45, 11.4), (.76, 8.62, 12.75), .6
 	CONTACT = {"F": (-.06, .36), "B": (-.06, .36)}
 	MAXANG = {"F": 45, "B": 50}
-	CLIPS = {"Idle": 72, "Walk": old.WALK_FRAMES, "Run": old.RUN_FRAMES, "Graze": 96, "Startle": old.STARTLE_FRAMES, "Flee": old.FLEE_FRAMES, "Struggle": old.STRUGGLE_FRAMES, "Exhausted": 72}
+	CLIPS = {"Idle": 72, "Walk": 34, "Run": old.RUN_FRAMES, "Graze": 96, "Startle": old.STARTLE_FRAMES, "Flee": old.FLEE_FRAMES, "Struggle": old.STRUGGLE_FRAMES, "Exhausted": 72}
 	GAITS = {
-		"Walk": dict(v=4.05, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .62, "B": .62}, center={"F": .05, "B": .05}, lift={"F": .4, "B": .34}, flex={"F": 55, "B": 42}),
+		"Walk": dict(v=4.05, phase={"BL": 0.0, "FL": .285, "BR": .5, "FR": .785}, duty={"F": .62, "B": .62}, center={"F": .1, "B": 0.0}, lift={"F": .6, "B": .45}, flex={"F": 75, "B": 55}),
 		"Run": dict(v=19.0, phase={"BL": 0.0, "BR": .10, "FL": .30, "FR": .40}, duty={"F": .24, "B": .24}, center={"F": .1, "B": -.1}, lift={"F": 1.1, "B": .75}, flex={"F": 105, "B": 65}, trail={"B": .3}),
 		"Flee": dict(v=26.0, phase={"BL": 0.0, "BR": .09, "FL": .33, "FR": .42}, duty={"F": .22, "B": .22}, center={"F": .15, "B": -.1}, lift={"F": 1.15, "B": .8}, flex={"F": 112, "B": 70}, trail={"B": .35}),
 	}
@@ -75,6 +76,8 @@ class Horse(Hoofed):
 	BONE_ORDER = Hoofed.bone_names(2)
 	HAM = .5, .45, 1.0
 	STEADY = 1, .6, .85
+	LIFT_EARLY, REACH_OUT = .6, (.92, .4)
+	WALK = dict(Hoofed.WALK, low=-.17)
 	OLD_BODY = old_motion()
 
 	def uv_boost(self, c):
@@ -105,6 +108,11 @@ class Horse(Hoofed):
 	CALM = {("Startle", "Hips"): .7, ("Startle", "Neck"): .6, ("Struggle", "Hips"): .7, ("Struggle", "Neck"): .55, ("Flee", "Hips"): .4, ("Run", "Hips"): .5}      # shares of the older horse's swings
 
 	def motion(self, clip, t):
+		if clip == "Walk":
+			b = self.walk(t)
+			q = b["Neck"][0].to_quaternion()
+			b["Neck"], b["Neck2"] = ((type(q)().slerp(q, k).to_matrix(), None) for k in (.6, .4))
+			return b
 		body, _, dz = self.OLD_BODY[clip](t)
 		dz = dz[2] if isinstance(dz, tuple) else dz
 		b = {}
@@ -123,7 +131,7 @@ class Horse(Hoofed):
 		b["Neck"] = (type(q)().slerp(q, .6).to_matrix(), None)
 		b["Neck2"] = (type(q)().slerp(q, .4).to_matrix(), None)
 		R_, at = b["Hips"]
-		b["Hips"] = (R_, (at if at is not None else V(0, 0, 0)) + V(0, 0, dz * old.K + dict(Walk=-.06, Run=.05, Flee=.08, Graze=.05).get(clip, 0)))
+		b["Hips"] = (R_, (at if at is not None else V(0, 0, 0)) + V(0, 0, dz * old.K + dict(Run=.05, Flee=.08, Graze=.05).get(clip, 0)))
 		if clip == "Startle":      # it sits down on its hocks as it rears
 			R_, at = b["Hips"]
 			b["Hips"] = (R_, at + V(0, .1, -.6) * old.sstep((t - .13) / .17) * (1 - old.sstep((t - .58) / .18)))

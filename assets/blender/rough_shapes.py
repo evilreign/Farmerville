@@ -321,7 +321,7 @@ def armadillo():
 			d = r.c.d.reshape(-1) - .06
 			return np.maximum(np.maximum(d, line(y) - z), np.maximum(y - 8.55, 5.15 - y + .2 * np.abs(x)))
 		r.field(helmet, .04)
-		r.plates(lambda P: sm(P[:, 2] - line(P[:, 1]), .02, .1) * (1 - sm(P[:, 1], 8.35, 8.55)) * sm(P[:, 1], 5.2, 5.4), lambda P: .3 - .09 * sm(P[:, 1], 6.8, 8.2), .09, .045, puff=.03)
+		r.plates(lambda P: sm(P[:, 2] - line(P[:, 1]), .02, .1) * (1 - sm(P[:, 1], 8.35, 8.55)) * sm(P[:, 1], 5.2, 5.4), lambda P: .3 - .09 * sm(P[:, 1], 6.8, 8.2), .09, .022, puff=.02)
 		r.lids((1.04, *p(609, 257)), .17, (.93, .34, .08), tilt=-8, open=.7)
 		r.dent(lambda P: -.045 * (1 - np.abs(np.sin(P[:, 1] * 7 - P[:, 2] * 2 + np.sin(P[:, 2] * 3)))) ** 4 * (1 - sm(P[:, 1] + .3 * (P[:, 2] - 3), 5.9, 6.3)) * (1 - sm(P[:, 2] - line(P[:, 1]), -.1, .05)))
 		r.mouth([p(735, 327), p(780, 337), p(825, 345), p(900, 352)], gape=14, up=.07, down=.07, inset=.09, tip=.72)
@@ -346,8 +346,8 @@ def armadillo():
 	# THE SHELL: shoulder shield, nine sliding bands, hip shield. Hangs low over the sides, stands off the legs, with a thick lip.
 	def shell(P):
 		x, y, z = P.T
-		base = np.where(y > 0, 1.9 + 0.5 * np.exp(-((y - 0.2) / 1.1) ** 2), 2.1 + 0.3 * np.exp(-(y / 1.1) ** 2)) + 1.5 * sm(-y, 3.6, 5.0) + 1.5 * sm(y, 3.8, 5.0)
-		e = (np.abs(x / 3.3) ** 2.15 + np.abs((y + .05) / 5.25) ** 2.2 + np.abs(np.maximum(z - 2.4, 0) / 5.0) ** 2.15) ** (1 / 2.17)
+		base = np.where(y > 0, 1.9 + 0.5 * np.exp(-((y - 0.2) / 1.1) ** 2), 2.1 + 0.3 * np.exp(-(y / 1.1) ** 2)) + (.65 + .5 * np.exp(-(x / .85) ** 4)) * sm(-y, 3.4, 5.9) + 1.5 * sm(y, 3.8, 5.0)      # behind, the rim comes down to the root of the tail
+		e = (np.abs(x / 3.3) ** 2.15 + np.abs((y + .05) / np.where(y > -.05, 5.25, 6.75)) ** np.where(y > -.05, 2.2, 2.1) + np.abs(np.maximum(z - 2.4, 0) / 5.0) ** 2.15) ** (1 / 2.17)
 		d = (e - 1) * 3.2
 		# bands: each one slides under the one before it
 		t = (2.0 - y) / 0.5
@@ -360,7 +360,7 @@ def armadillo():
 		row = (y / 0.5)
 		u = ang * 6.5 + 0.5 * (np.floor(row) % 2)
 		b = np.hypot((u % 1.0) - .5, (row % 1.0) - .5)
-		d = d - np.where(mid | (np.abs(y) > 4.7), 0, 0.06 * (1 - sm(b, 0.25, 0.5)))
+		d = d - np.where(mid | (y > 4.7) | (y < -6.1), 0, 0.045 * (1 - sm(b, 0.25, 0.5)))
 		lip = 0.14 * np.exp(-((z - base - 0.12) / .16) ** 2)
 		d = d - lip
 		inner = d + 0.55
@@ -897,7 +897,7 @@ def elephant():
 		bare = r.parts.pop("bare")
 		r.mouth([(6.3, 6.35), (6.8, 5.95), (7.3, 5.6), (7.8, 5.3)], gape=18, up=.12, down=.14, inset=.14, chin=.85, tip=.5, bare=bare)
 	r.most = dict(head=7600, flap=4500, horn=1000)
-	return r, 10.1, 10.5, 5500, (0, 7.0, 7.2), 9.5
+	return r, 10.1, 11.3, 5500, (0, 7.0, 7.2), 9.5
 
 
 def quill(r, top, d, L, w, flat=.14, mirror=True, lift=.1, what="feather"):
