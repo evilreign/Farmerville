@@ -82,6 +82,9 @@ has it. Nothing can be added there, resized or recoloured: that is for Studio.
   publishing doesn't touch it. In Studio, Play uses keys of its own, and the published map stays as it is.
 - It knows a piece by its folder, its name and where the published map has it. When a later version has
   the piece somewhere else, by code or by hand in Studio, that version wins and the change waits.
+- The first farm server of the version after January 2, 2027 takes about three quarters of the crates and baskets of
+  produce away (`tidy` in `LiveMap.luau`), once, as deletions like an admin's: **Bring back deleted** works on them.
+  What an admin had moved by then stays, with what stands within 12 studs of it.
 - `takeLiveEdits()`, in Edit mode, needs Game Settings > Security > Enable Studio Access to API Services.
 
 Checks: `lune run tests/live_map/check.luau` (the server), `lune run tests/live_map/screen.luau` (the controls)

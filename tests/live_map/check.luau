@@ -379,6 +379,49 @@ end
 c.admins[7] = true
 check("and works for an admin", c.requests.AdminMapMove(cat, { thing = c.at("Oak", 12), cframe = to(13) }).ok and c.at("Oak", 13) ~= nil and not c.requests.AdminMapMove(cat, { thing = c.at("Oak", 13) }).ok)
 
+-- The crates are thinned out, once
+local CRATES = {}
+for i = 0, 19 do
+	table.insert(CRATES, { "Village/Props", "Crate", i * 40, 0 })
+end
+table.insert(CRATES, { "Village/Props", "Barrel", 20, 0 })
+store.saved.World0 = nil
+local function crates(server: any): { number }
+	local list = {}
+	for _, d in server.world:GetDescendants() do
+		if d.Name == "Crate" then
+			table.insert(list, math.round(T.getPivot(d).X))
+		end
+	end
+	table.sort(list)
+	return list
+end
+-- As it was before: an admin moves one beside another
+store.saved.World0 = nil
+store.fails = function()
+	return "before"
+end
+local early = newServer(CRATES)
+check("no crate goes while the store is out of reach", #crates(early) == 20)
+store.fails = function()
+	return nil
+end
+local eve = early.join(8)
+early.map.move(eve, early.at("Crate", 40), to(126))
+ask(early.map.save, eve)
+local tidied = newServer(CRATES)
+S.run(5)
+local now = crates(tidied)
+check("most crates go", #now >= 5 and #now <= 8, table.concat(now, " "))
+check("not the one that was moved, nor the one it was put beside", table.find(now, 126) ~= nil and table.find(now, 120) ~= nil, table.concat(now, " "))
+check("nor anything else", tidied.at("Barrel", 20) ~= nil)
+local tim = tidied.join(9)
+check("one can be brought back", tidied.map.bringBack(tim, Vector3.new(0, 3, 0)).ok and #crates(tidied) == #now + 1)
+ask(tidied.map.save, tim)
+local later = newServer(CRATES)
+S.run(5)
+check("and it isn't taken away again", #crates(later) == #now + 1 and #crates(early) == #now + 1, #crates(later))
+
 check("no errors", #S.errors == 0, S.errors[1])
 print(if failed == 0 then "all fine" else failed .. " failed")
 if failed > 0 then
