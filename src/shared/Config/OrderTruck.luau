@@ -52,14 +52,15 @@ end
 -- The road. South of the trading post is an open meadow without trees, bushes or paths. The truck stands
 -- there with its tailgate to the players, drives straight out, and on its way back turns west and backs in.
 -------------------------------------------------------------------------------
-local LANE = -8.5 -- x, between the order board and the big oak
-OrderTruck.PARK = CFrame.new(LANE, 0, 102) * CFrame.Angles(0, math.pi, 0)
+local LANE = -17.5 -- x, between Hank's stall and the leftmost leaderboard
+local STAND = 107 -- z of its middle: the tailgate comes down clear of the order board
+OrderTruck.PARK = CFrame.new(LANE, 0, STAND) * CFrame.Angles(0, math.pi, 0)
 local FAR = 245 -- z, where it is out of sight
 local TURN = 13 -- radius of both bends
-local BEND = 112 -- z where the bend it backs out of ends
+local BEND = 117 -- z where the bend it backs out of ends
 local FADE = 26 -- studs over which it fades
 
-OrderTruck.HEAP = CFrame.new(LANE - 5.6, 0, 100.5)
+OrderTruck.HEAP = CFrame.new(LANE - 5.6, 0, STAND - 1.5)
 OrderTruck.HEAP_MOST = 8
 function OrderTruck.heap(i: number): CFrame
 	local n = i - 1
@@ -69,10 +70,10 @@ end
 
 -- Seconds and studs of a drive that speeds up, holds its speed and brakes.
 type Drive = { length: number, top: number, up: number, down: number }
-local OUT: Drive = { length = FAR - 102, top = 27, up = 9, down = 1e6 }
+local OUT: Drive = { length = FAR - STAND, top = 27, up = 9, down = 1e6 }
 local IN_LANE = FAR - (BEND + 2 * TURN)
 local IN: Drive = { length = IN_LANE + TURN * math.pi / 2, top = 23, up = 1e6, down = 8 }
-local BACK: Drive = { length = TURN * math.pi / 2 + BEND - 102, top = 7, up = 6, down = 5 }
+local BACK: Drive = { length = TURN * math.pi / 2 + BEND - STAND, top = 7, up = 6, down = 5 }
 
 local function seconds(d: Drive): number
 	local speeding, braking = d.top / d.up, d.top / d.down
@@ -116,7 +117,7 @@ end
 function OrderTruck.pose(phase: string, elapsed: number): Pose
 	if phase == "leaving" then
 		local s, v = driven(OUT, elapsed - OrderTruck.SHUT)
-		return { frame = heading(LANE, 102 + s, math.pi), speed = v, steer = 0, fade = math.clamp((s - (OUT.length - FADE)) / FADE, 0, 1) }
+		return { frame = heading(LANE, STAND + s, math.pi), speed = v, steer = 0, fade = math.clamp((s - (OUT.length - FADE)) / FADE, 0, 1) }
 	elseif phase == "coming" and elapsed < OrderTruck.BACKING then
 		-- north up the lane, then a bend to the left until it looks west
 		local s, v = driven(IN, elapsed)

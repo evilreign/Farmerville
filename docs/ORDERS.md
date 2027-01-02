@@ -109,7 +109,7 @@ and `lune run tests/advertise/check.luau`.
 
 ## The delivery truck
 
-Hank's truck stands beside the order board with its tailgate down, on the grass between the board and the big oak.
+Hank's truck stands beside the order board with its tailgate down, on the grass between his stall and the leftmost leaderboard.
 
 - Every order you fill hops into the bed as one box. The truck holds 18.
 - 30 seconds after the last box it shuts its tailgate, the driver waves, and it drives south over the meadow and fades out.
