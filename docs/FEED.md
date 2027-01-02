@@ -76,8 +76,15 @@ inventory. Holding **E** at a trough:
    leaves the bag shut;
 2. the bag is tipped and pours. A full bag takes 5 seconds, and the trough fills as it runs.
 
+Each trough remembers its feed (`rec.lastFeed`, saved): the first one poured into it. **E** pours that one,
+also when you carry another bag home from the shop or from the trough before. The prompt says which. Without it
+you pour the nearest plainer one you have, or with no plainer one the nearest better one
+(`Feed.nearestOwned`). The trough still goes back to its own feed once you have that again. To change
+it, take a bag out yourself, from the hotbar or with **Hold**: the next trough you pour it into remembers that one.
+Check: `lune run tests/trough_memory/check.luau`
+
 What is left in an opened bag is saved. An empty bag is thrown away and the next one of the same
-kind comes out. Packing up a trough puts its feed back into bags.
+kind comes out, or a plainer one when that was the last. Packing up a trough puts its feed back into bags.
 
 ## Animations
 
