@@ -1,7 +1,8 @@
 -- The animal index: every kind of animal in the game, with a section for each
 -- size, and for gold and diamond ones (Shared/AnimalIndex.luau). Kinds the player
 -- has caught there are shown in colour, the rest as dark shapes. Admins can clear or max out their
--- own index from the admin panel.
+-- own index from the admin panel. A red number on a tab counts what was found there since
+-- they last looked, and those cards say New (NewFinds).
 --   IndexWindow.open() / IndexWindow.toggle()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,7 @@ local C = require(script.Parent.Components)
 local Window = require(script.Parent.Window)
 local AnimalCard = require(script.Parent.AnimalCard)
 local Viewport = require(script.Parent.Viewport)
+local NewFinds = require(script.Parent.Parent.NewFinds)
 local State = require(script.Parent.Parent.State)
 local Util = require(script.Parent.Parent.Util)
 
@@ -39,7 +41,7 @@ local FINISH_VIEW = 0.92 -- gold and diamond, at any size
 
 local NOTHING_IMPORTED = "No animals have been imported yet (see docs/ANIMALS.md)."
 
-type Card = { info: AnimalIndex.Card, set: (count: number, section: number) -> () }
+type Card = { info: AnimalIndex.Card, set: (count: number, section: number, new: boolean) -> () }
 
 -- The sizes share one list of cards. Gold and diamond have one each, made when first opened.
 type Page = { scroll: ScrollingFrame, cards: { Card } }
@@ -92,7 +94,15 @@ local function createCard(parent: Instance, info: AnimalIndex.Card, finishId: st
 	})
 	holder.Parent = parent
 
-	local function set(count: number, section: number)
+	local function set(count: number, section: number, new: boolean)
+		if new then
+			C.newTag(holder)
+		else
+			local tag = holder:FindFirstChild("NewTag")
+			if tag then
+				tag:Destroy()
+			end
+		end
 		local shown = count > 0
 		lit.Visible = shown
 		unlit.Visible = not shown
@@ -196,8 +206,7 @@ function IndexWindow.open()
 	for _, model in Animals.list() do
 		table.insert(variants, model.Name)
 	end
-	-- Admins can already walk into the worlds that are still closed.
-	variants = AnimalIndex.inZones(variants, if State.current.isAdmin then Animals.ZONES else OpenZones.of(Animals.ZONES))
+	variants = AnimalIndex.inZones(variants, NewFinds.zones())
 	Window.open({
 		name = WINDOW_NAME,
 		title = "Animal Index",
@@ -207,6 +216,8 @@ function IndexWindow.open()
 			local groups = AnimalIndex.group(variants, Animals.ZONES)
 			local pages: { [string]: Page } = {}
 			local tabs = {}
+			local setNew: { (number) -> () } = {}
+			local new: { [AnimalIndex.Card]: boolean } = {} -- says "New" until they go to another tab or close the index
 			local selected = 1
 			for i, section in sections do
 				if section.id == lastSection then
@@ -255,14 +266,22 @@ function IndexWindow.open()
 				for _, page in pages do
 					page.scroll.Visible = page == shown
 				end
+				-- What is on the page has been seen, but its card says New for as long as they look.
+				local looked = {}
 				for _, card in shown.cards do
-					card.set(AnimalIndex.countCard(caught, card.info, section.id), selected)
+					local ref = NewFinds.of(card.info, section.id)
+					if ref then
+						new[card.info] = true
+						table.insert(looked, ref)
+					end
+					card.set(AnimalIndex.countCard(caught, card.info, section.id), selected, new[card.info] == true)
 				end
+				NewFinds.seen(looked)
 			end
 
 			local n = #sections
 			for i, section in sections do
-				local _, api = C.button({
+				local button, api = C.button({
 					Name = "Section_" .. section.id,
 					style = "wood",
 					art = true,
@@ -272,6 +291,7 @@ function IndexWindow.open()
 					LayoutOrder = i,
 					Parent = row,
 					onClick = function()
+						table.clear(new)
 						selected = i
 						lastSection = section.id
 						pageFor(section).scroll.CanvasPosition = Vector2.zero
@@ -279,7 +299,15 @@ function IndexWindow.open()
 					end,
 				})
 				tabs[i] = api
+				setNew[i] = C.countBadge(button, { Position = UDim2.new(1, -8, 0, 4), textSize = if win.narrow then 14 else 16 })
 			end
+			local function showNew()
+				for i, section in sections do
+					setNew[i](NewFinds.count(section.id))
+				end
+			end
+			win.maid:give(NewFinds.Changed:Connect(showNew))
+			showNew()
 			refresh()
 			win.maid:give(State.Changed:Connect(refresh))
 		end,

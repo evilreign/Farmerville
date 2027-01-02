@@ -42,6 +42,7 @@
 --                             -- that restock window (ShopService)
 --     hotbar = { ["1"] = ref }       -- the numbered bar's slots (Shared/Config/Hotbar.luau)
 --     newItems = { [ref] = true }    -- in the inventory and not looked at yet (Shared/NewItems.luau)
+--     newIndex = { [ref] = true }    -- found for the index and not looked at yet (Shared/AnimalIndex.luau)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     changelogSeen = number        -- the newest version whose changes they have seen (Config/Changelog.luau)
@@ -230,6 +231,7 @@ function PlayerData.defaultData()
 		crateBuys = { window = 0, bought = {} },
 		hotbar = {},
 		newItems = {},
+		newIndex = {},
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 		changelogSeen = Changelog.LATEST, -- a new player has not missed anything
@@ -556,6 +558,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 		return false
 	end)
 	data.newItems = NewItems.clean(raw.newItems)
+	data.newIndex = AnimalIndex.cleanNew(raw.newIndex, data.indexAdmin or data.index)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
@@ -807,6 +810,7 @@ function PlayerData.serialize(data: any)
 		crateBuys = cleanCrateBuys(data.crateBuys),
 		hotbar = Hotbar.clean(data.hotbar),
 		newItems = NewItems.clean(data.newItems),
+		newIndex = table.clone(data.newIndex),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		changelogSeen = data.changelogSeen,

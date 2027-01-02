@@ -60,7 +60,7 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | On a gamepad: **D-pad right** | Goes to the buttons on the right, and up from there to News and Settings. The D-pad moves on, **A** presses one, **B** closes what it opened and goes back to walking |
 | **C**, or Emotes under Trade | Emotes: a wave and four dances. A dance goes on until you walk or jump. On a gamepad **D-pad down** opens it, the D-pad chooses, **A** starts it and **B** closes; the button shows which one to press. The clips come from `assets/animation/emotes_r15.py`, the pictures from `assets/blender/emotes.py`. Check: `lune run tests/emotes/check.luau` |
 | **T** | Trade with somebody in the server |
-| **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught |
+| **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught. A red number on its button and tabs counts what was found since they last looked, and those cards say New (`src/client/NewFinds.luau`). Check: `lune run tests/new_finds/check.luau` |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
 | In build mode: drag with the mouse | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
