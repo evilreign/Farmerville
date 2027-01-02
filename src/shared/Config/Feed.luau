@@ -244,6 +244,21 @@ function Feed.mostOf(mix: Mix?): Bag?
 	return best
 end
 
+-- The bag a player pours when they would want `wanted`: that one if they have it, else the
+-- nearest plainer one, else the nearest better one.
+function Feed.nearestOwned(inventory: { [string]: number }, wanted: Bag): Bag?
+	local function owned(from: number, to: number, step: number): Bag?
+		for tier = from, to, step do
+			local bag = Feed.BAGS[tier]
+			if (inventory[bag.id] or 0) > 0 then
+				return bag
+			end
+		end
+		return nil
+	end
+	return owned(wanted.tier, 1, -1) or owned(wanted.tier + 1, #Feed.BAGS, 1)
+end
+
 local function finite(v: any): boolean
 	return type(v) == "number" and v == v and math.abs(v) ~= math.huge
 end

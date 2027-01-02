@@ -4,9 +4,13 @@
 --     (HoldFeed), or by pressing E at an empty-handed food trough.
 --   * Holding E at your own food trough tears the top off a new bag, then tips it
 --     and pours it out slowly. What is left in an opened bag is kept.
+--   * A trough remembers its feed: the first one poured into it, or the last one the player
+--     took out themselves for it. E pours that one, whatever bag they happen to carry (one
+--     they just bought, or from the trough before). Without it, the nearest plainer one
+--     (Feed.nearestOwned); that doesn't change what the trough remembers.
 --   * A trough only works inside a closed fence or the barn (PlotService.penAt).
 --
---   FeedService.hold(player, bagId) -> boolean   into their hands, if they have one
+--   FeedService.hold(player, bagId, chosen?) -> boolean   into their hands, if they have one
 --
 -- For animals (see WaterService, which has the same two):
 --   FeedService.troughs(player) -> { { uid, x, z, y, yaw, sizeX, sizeZ, feed, capacity, penKey? } }
@@ -14,7 +18,8 @@
 --
 -- Request: HoldFeed { itemId? }   without an id, puts the bag away
 --
--- Saved as rec.feed on the placed trough, and data.inventory with data.feedOpen
+-- Saved as rec.feed and rec.lastFeed (the bag id it remembers) on the placed trough, and
+-- data.inventory with data.feedOpen
 -- for the bags (Shared/Config/Feed.luau). The client goes by these attributes:
 --   trough model  Feed, FeedCapacity, FeedMix, TroughActive
 --   Player        FeedBag (id, nil without one), FeedLeft,
@@ -52,6 +57,7 @@ type Hold = {
 	duration: number,
 	ripAt: number?, -- a sealed bag is opened then
 	pourAt: number,
+	remember: boolean, -- the trough goes on with this feed from now on
 	pour: string, -- the FeedAction for it: tall troughs need the bag held higher
 }
 local holds: { [any]: Hold } = {}
@@ -104,20 +110,20 @@ local function findTool(player: any): Tool?
 	return nil
 end
 
--- The bag E at a trough pours from: the one they have out, else the last one
--- they had, else the plainest.
-local function nextBag(player: any, data: any): Feed.Bag?
+-- On a bag's Tool. CHOSEN: they took it out themselves, so the next trough gets this feed.
+-- PUT_AWAY: it is on the hotbar; the client takes it out again without asking the server.
+local CHOSEN, PUT_AWAY = "FV_Chosen", "FV_PutAway"
+
+-- The bag E at this trough pours from: the one they chose, else what the trough remembers,
+-- else the one they have out or had last. True as well if the trough is to remember it.
+local function nextBag(player: any, data: any, rec: any): (Feed.Bag?, boolean)
 	local tool = findTool(player)
-	local id = if tool then tool:GetAttribute("FV_FeedBag") else lastBag[player]
-	if id and owned(data, id :: string) > 0 then
-		return Feed.BAGS_BY_ID[id :: string]
+	local inHand = if tool then tool:GetAttribute("FV_FeedBag") :: string else nil
+	if tool and inHand and tool:GetAttribute(CHOSEN) and owned(data, inHand) > 0 then
+		return Feed.BAGS_BY_ID[inHand], true
 	end
-	for _, bag in Feed.BAGS do
-		if owned(data, bag.id) > 0 then
-			return bag
-		end
-	end
-	return nil
+	local wanted = rec.lastFeed or inHand or lastBag[player]
+	return Feed.nearestOwned(data.inventory, Feed.BAGS_BY_ID[wanted :: any] or Feed.BAGS[1]), rec.lastFeed == nil
 end
 
 -------------------------------------------------------------------------------
@@ -159,6 +165,21 @@ end
 -------------------------------------------------------------------------------
 local refreshPrompts, startHold, finishHold
 
+local function watchTool(player: any, tool: Tool)
+	tool.Unequipped:Connect(function()
+		tool:SetAttribute(CHOSEN, nil)
+		tool:SetAttribute(PUT_AWAY, true)
+		refreshPrompts(player)
+	end)
+	tool.Equipped:Connect(function()
+		if tool:GetAttribute(PUT_AWAY) then
+			tool:SetAttribute(PUT_AWAY, nil)
+			tool:SetAttribute(CHOSEN, true)
+			refreshPrompts(player)
+		end
+	end)
+end
+
 -- Into the player's hands: the bag they have out already, or a new one.
 local function bringBag(player: any, data: any, bag: Feed.Bag): Tool?
 	local character = player.Character
@@ -172,8 +193,10 @@ local function bringBag(player: any, data: any, bag: Feed.Bag): Tool?
 		putAway(player)
 		tool = FeedBag.tool(bag, data.feedOpen[bag.id] ~= nil, FeedGrip.scale(character))
 		FeedBag.fit(tool, character)
+		watchTool(player, tool :: Tool)
 		tool.Parent = backpack
 	end
+	(tool :: Tool):SetAttribute(PUT_AWAY, nil)
 	if (tool :: Tool).Parent ~= character then
 		humanoid:EquipTool(tool)
 	end
@@ -182,13 +205,17 @@ local function bringBag(player: any, data: any, bag: Feed.Bag): Tool?
 	return tool
 end
 
-function FeedService.hold(player: any, bagId: string): boolean
+-- chosen: they picked this bag to pour, so the next trough gets it. Not so for one just bought.
+function FeedService.hold(player: any, bagId: string, chosen: boolean?): boolean
 	local data = PlayerData.get(player)
 	local bag = Feed.BAGS_BY_ID[bagId]
 	if not data or not bag or owned(data, bagId) < 1 or holds[player] then
 		return false
 	end
 	local tool = bringBag(player, data, bag)
+	if tool and chosen then
+		tool:SetAttribute(CHOSEN, true)
+	end
 	refreshPrompts(player)
 	return tool ~= nil
 end
@@ -241,12 +268,12 @@ function refreshPrompts(player: any)
 	if not state or not data or holds[player] then
 		return
 	end
-	local bag = nextBag(player, data)
 	for uid, rec in state.records do
 		local info = Feed.TROUGHS_BY_ID[rec.id]
 		local model = state.models[uid]
 		local root = model and model.PrimaryPart
 		if info and root then
+			local bag = nextBag(player, data, rec)
 			local prompt = ensurePrompt(player, root, info.size.X / 2 + Feed.TROUGH_REACH, uid)
 			local amount = if bag then math.min(leftIn(data, bag), info.capacity - Feed.total(rec.feed)) else 0
 			prompt.ObjectText = info.name
@@ -331,6 +358,13 @@ local function pour(player: any, data: any, hold: Hold, seconds: number): boolea
 	local mix: Feed.Mix = rec.feed or {}
 	mix[bag.id] = (mix[bag.id] or 0) + amount
 	rec.feed = mix
+	if hold.remember then
+		rec.lastFeed = bag.id
+		local tool = findTool(player)
+		if tool then
+			tool:SetAttribute(CHOSEN, nil) -- the next trough gets its own feed again
+		end
+	end
 	if left - amount > 1e-6 then
 		data.feedOpen[bag.id] = left - amount
 	else
@@ -388,12 +422,12 @@ function startHold(player: any, uid: string, prompt: ProximityPrompt)
 	if holds[player] or not data or not withinReach(player, prompt) then
 		return
 	end
-	local bag = nextBag(player, data)
-	if not bag or not bringBag(player, data, bag) then
+	local rec, _, info = troughOf(player, uid)
+	if not rec or not info then
 		return
 	end
-	local _, _, info = troughOf(player, uid)
-	if not info then
+	local bag, remember = nextBag(player, data, rec)
+	if not bag or not bringBag(player, data, bag) then
 		return
 	end
 	local sealed = data.feedOpen[bag.id] == nil
@@ -406,6 +440,7 @@ function startHold(player: any, uid: string, prompt: ProximityPrompt)
 		duration = prompt.HoldDuration,
 		ripAt = if sealed then Feed.RIP_AT else nil,
 		pourAt = pourStart(data, bag),
+		remember = remember,
 		pour = pourAction,
 	}
 	setAction(player, if sealed then "Tear" else pourAction)
@@ -427,8 +462,13 @@ function finishHold(player: any, completed: boolean)
 	local tool = findTool(player)
 	if tool then
 		FeedBag.pour(tool, false)
-	elseif data and owned(data, hold.bag.id) > 0 then
-		bringBag(player, data, hold.bag) -- that one is empty: on to the next
+	elseif data then
+		-- That one is empty: on to the next of its kind, or a plainer one.
+		local rec = troughOf(player, hold.uid)
+		local bag = if rec then nextBag(player, data, rec) else nil
+		if bag and bag.tier <= hold.bag.tier then
+			bringBag(player, data, bag)
+		end
 	end
 	refreshPrompts(player)
 	Net.pushState(player)
@@ -553,7 +593,7 @@ function FeedService.start()
 			return { ok = true, noStateChange = true }
 		end
 		local id = Net.check.string(payload.itemId)
-		if not id or not FeedService.hold(player, id) then
+		if not id or not FeedService.hold(player, id, true) then
 			return Net.fail("You can't hold that right now.")
 		end
 		return { ok = true, noStateChange = true }

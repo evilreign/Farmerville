@@ -10,7 +10,7 @@
 --     inventory = { [itemId] = count },
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
---     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
+--     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed?, lastFeed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
 --     animals = { { uid, variant, size, finish?, name, water, food, grow, homeward?, placed = { x, z, yaw, loose?, strayed?, up?, oldFence?, oldFeed? }? } }
@@ -452,7 +452,13 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 				local water = if trough and finite(rec.water) then math.clamp(rec.water, 0, trough.capacity) else nil
 				local feedTrough = Feed.TROUGHS_BY_ID[id]
 				local feed = if feedTrough then Feed.cleanMix(rec.feed, feedTrough.capacity) else nil
-				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed, curved = if rec.curved == true and PathLayers.isPath(id) then true else nil })
+				-- The feed it remembers; in a save from before that, what there is most of in it.
+				local lastFeed: string? = nil
+				if feedTrough then
+					local most = Feed.mostOf(feed)
+					lastFeed = if type(rec.lastFeed) == "string" and Feed.BAGS_BY_ID[rec.lastFeed] then rec.lastFeed elseif most then most.id else nil
+				end
+				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed, lastFeed = lastFeed, curved = if rec.curved == true and PathLayers.isPath(id) then true else nil })
 			end
 		end
 		if raw.flatPaths ~= true then
@@ -743,7 +749,7 @@ function PlayerData.serialize(data: any)
 	end
 	local items = {}
 	for _, rec in data.items do
-		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water, feed = rec.feed and table.clone(rec.feed), curved = rec.curved })
+		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water, feed = rec.feed and table.clone(rec.feed), lastFeed = rec.lastFeed, curved = rec.curved })
 	end
 	local animals = {}
 	for _, rec in data.animals do
