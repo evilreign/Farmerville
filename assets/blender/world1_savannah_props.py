@@ -482,8 +482,6 @@ def termitemound(s):
     spire(k, 0, 0, 2.2, 9.4, (0.6, 0.2))
     for x, y, r, h, l in ((-1.8, -0.4, 1.4, 6.0, (-0.6, 0)), (1.9, -0.2, 1.3, 5.2, (0.7, -0.2)), (0.5, -1.6, 1.1, 3.8, (0.1, -0.5)), (-0.5, 1.7, 1.2, 4.6, (0, 0.5)), (-2.8, -1.4, 0.8, 2.2, (-0.3, -0.2))):
         spire(k, x, y, r, h, l)
-    for x, y, z in ((-0.2, -2.0, 4.6), (0.9, -1.7, 6.0), (-1.9, -1.7, 3.0)):
-        k.cyl(0.34, 0.5, (x, y, z), "dark", 8, "Y")
     tufts(s, ((-3.6, 1.0, 3.4), (3.3, -1.4, 3.0)))
 
 
@@ -492,8 +490,6 @@ def termitetowers(s):
     for x, y, r, h, l in ((-2.6, 0.4, 2.0, 12.6, (0.4, 0)), (2.0, 0.9, 1.8, 10.0, (0.8, 0.2)), (-0.4, -1.4, 1.5, 6.6, (0.1, -0.4)), (4.6, -0.8, 1.3, 5.4, (0.6, -0.2)), (-5.0, -0.8, 1.3, 6.0, (-0.6, 0)), (0.0, 1.8, 1.6, 7.6, (0, 0.4))):
         spire(k, x, y, r, h, l)
     s.rock((11.4, 5.6, 1.6), (-0.2, 0, 0), "srock", yaw=0.0)
-    for x, y, z in ((-2.7, -1.75, 5.4), (-2.2, -1.5, 8.0), (2.4, -0.8, 5.4), (-0.4, -2.6, 3.8)):
-        k.cyl(0.34, 0.5, (x, y, z), "dark", 8, "Y")
     tufts(s, ((-6.2, 1.4, 3.8), (6.0, 1.2, 4.2), (2.4, -3.0, 2.8)))
 
 
@@ -772,12 +768,73 @@ def savannahfalls(s):
     s.weight = 0.6
 
 
+ARM_R = [4.1, 3.9, 3.7, 3.5, 3.3, 3.1, 2.8, 2.5, 2.2, 2.0, 1.7, 1.3, 0.8]
+
+
+def lantern(s, n, c, top, r):
+    """A big calabash lantern in a wooden cage, its middle at c, hung from height `top`. Its light is the part Lamp<n>."""
+    k, (x, y, z) = s.k, c
+    h = r * 1.12                                             # from the middle to the rims
+    k.tube([(x, y, top), (x, y, z + h + 0.9)], 0.11, "rope", 6)
+    k.lathe([(0, h + 1.0), (0.2, h + 0.95), (0.26, h + 0.7), (0.5 * r, h + 0.5), (1.02 * r, h + 0.12), (1.06 * r, h - 0.06), (0.6 * r, h - 0.1)], 14, "calabash_dark", at=c)
+    k.lathe([(0.66 * r, -h + 0.08), (0.72 * r, -h - 0.06), (0.4 * r, -h - 0.32), (0, -h - 0.4)], 14, "calabash_dark", at=c)
+    belly = [(0.62, -1.0), (0.93, -0.62), (1.09, 0.0), (1.0, 0.55), (0.76, 1.0)]
+    for i in range(7):
+        a = TAU * (i + 0.5) / 7
+        k.tube([V(*c) + polar(a, r * q, h * t) for q, t in belly], 0.085, "acacia", 4)
+    k.lathe([(1.07 * r, -0.13), (1.19 * r, -0.13), (1.19 * r, 0.13), (1.07 * r, 0.13)], 16, "brass", at=c, closed=True, caps=False)
+    s.part("Lamp%d" % n).lathe([(0, -h + 0.02), (0.56 * r, -h + 0.02), (0.86 * r, -0.62 * h), (1.0 * r, 0), (0.92 * r, 0.55 * h), (0.68 * r, h - 0.08), (0, h - 0.08)], 16, "pod", at=c)
+    z -= h + 0.36                                            # beads under it
+    k.tube([(x, y, z + 0.1), (x, y, z - 1.15)], 0.05, "rope", 4)
+    for dz, q, key in ((0.1, 0.2, "ivory"), (0.48, 0.24, "redpaint"), (0.88, 0.18, "bluebead")):
+        k.lathe([(0, -q), (q * 0.8, -q * 0.6), (q, 0), (q * 0.8, q * 0.6), (0, q)], 8, key, at=(x, y, z - dz))
+
+
+def arch_lights(s, arms):
+    """Five lanterns under the baobab arch, and strings of little lights along both of its faces."""
+    k = s.k
+
+    def arm(x, face=0):
+        """The middle and the thickness of the branch over x. Where the two lie side by side: the one in front on that face."""
+        near = []
+        for q in arms.values():
+            n = len(q) - 1
+            for i in range(n):
+                if min(q[i].x, q[i + 1].x) <= x <= max(q[i].x, q[i + 1].x):
+                    u = (x - q[i].x) / (q[i + 1].x - q[i].x)
+                    j = (i + u) * (len(ARM_R) - 1) / n
+                    t = ARM_R[int(j)] + (ARM_R[min(int(j) + 1, len(ARM_R) - 1)] - ARM_R[int(j)]) * (j - int(j))
+                    c = q[i].lerp(q[i + 1], u)
+                    near.append((-face * c.y - t, c, t))
+        return min(near, key=lambda a: a[0])[1:]
+
+    for n, (x, drop, r) in enumerate(((-8.2, 1.7, 1.0), (-4.3, 2.6, 1.15), (0.0, 2.5, 1.35), (4.3, 2.6, 1.15), (8.2, 1.7, 1.0))):
+        c, t = arm(x)
+        lantern(s, n + 1, (x, c.y, c.z - t - drop), c.z - t * 0.5, r)
+    bulbs = s.part("Bulbs")
+    for face in (-1, 1):
+        hooks = []
+        for x in (-14.6, -11.4, -7.0, -2.4, 2.4, 7.0, 11.4, 14.6):
+            c, t = arm(x, face)
+            hooks.append(c + V(0, face * (t + 0.12), 0.1))
+        for p in hooks:
+            k.lathe([(0, -0.16), (0.16, 0), (0, 0.16)], 6, "brass", at=tuple(p))
+        for a, b in zip(hooks[:3] + hooks[4:7], hooks[1:4] + hooks[5:]):       # none over the middle, where the big lantern hangs
+            m = (a + b) / 2 + V(0, face * 0.35, -1.5)
+            line = [a * (1 - u) ** 2 + m * 2 * u * (1 - u) + b * u * u for u in (i / 8 for i in range(9))]
+            k.tube(line, 0.06, "rope", 3)
+            for i in (1, 3, 5, 7):
+                p = line[i]
+                bulbs.lathe([(0, -0.58), (0.2, -0.36), (0.09, 0.0)], 6, "pod", at=tuple(p))
+
+
 def baobabarch(s):
     """Two old baobabs grown together over the trail."""
-    k, rng = s.k, s.rng
+    k, rng, arms = s.k, s.rng, {}
     for e in (-1, 1):
         q = sm([V(e * 18.4, 0, -0.2), V(e * 17.8, 0.2, 6), V(e * 15.4, 0, 13), V(e * 9.6, e * 0.5, 19.4), V(-e * 3.6, e * 1.1, 22.0)])
-        k.tube(q, [4.1, 3.9, 3.7, 3.5, 3.3, 3.1, 2.8, 2.5, 2.2, 2.0, 1.7, 1.3, 0.8], "baobabwood", 14)
+        k.tube(q, ARM_R, "baobabwood", 14)
+        arms[e] = q
         for i in range(8):                                   # folds down into the ground
             a = i * TAU / 8 + 0.2
             c = V(e * 18.2, 0, 0)
@@ -793,12 +850,7 @@ def baobabarch(s):
         k.tube(sm([V(x * 0.7, 0, 21.0), V(x * 0.9, 0.3, 24), V(x, 0, z)]), [0.9 - 0.12 * i for i in range(7)], "baobabwood", 6)
         s.g.puff((x, 0, z + 0.6), (4.0, 3.6, 2.0), 4.0, 1.0)
     s.g.bake_puffs()
-    g = s.part("Glow")
-    for x, L in ((-6.0, 1.6), (0, 1.2), (6.0, 1.6)):              # calabash lanterns
-        z = 19.6 - 0.02 * x * x - L
-        k.tube([(x, 0, z + L + 0.6), (x, 0, z + 1.4)], 0.07, "rope", 4)
-        k.lathe([(0, 1.6), (0.7, 1.15), (0.6, 1.1)], 9, "calabash", at=(x, 0, z))
-        g.lathe([(0, 0), (0.55, 0.1), (0.68, 0.6), (0.6, 1.1), (0, 1.15)], 9, "pod", at=(x, 0, z), caps=False)
+    arch_lights(s, arms)
     s.weight = 0.8
 
 
@@ -809,8 +861,8 @@ def safaritruck(s):
         for e in (-1, 1):
             M = Matrix.Translation((x, e * 2.75, 1.45)) @ Matrix.Rotation(math.pi / 2, 4, "X")
             k.lathe([(0.8, -0.5), (1.3, -0.55), (1.45, -0.35), (1.45, 0.35), (1.3, 0.55), (0.8, 0.5)], 16, "tyre", M=M)
-            k.lathe([(0.8, -0.42), (0.5, -0.5), (0, -0.5)], 12, "truck", M=M)
-            k.lathe([(0.8, 0.42), (0.5, 0.5), (0, 0.5)], 12, "truck", M=M)
+            for q in (-1, 1):                                # the hub stands well clear of the tyre's flat side, or the two flicker
+                k.lathe([(0.8, q * 0.4), (0.74, q * 0.6), (0.5, q * 0.68), (0, q * 0.68)], 12, "truck", M=M)
     k.box((12.6, 4.4, 0.8), (-0.2, 0, 1.9), "metal", 0.1)
     k.box((3.8, 5.0, 2.0), (-4.7, 0, 3.2), "truck", 0.4)          # bonnet
     k.box((8.6, 5.6, 2.3), (1.5, 0, 3.2), "truck", 0.25)
@@ -824,8 +876,8 @@ def safaritruck(s):
     k.tube([(-7.3, -2.4, 2.0), (-7.3, 2.4, 2.0)], 0.26, "steel", 7)
     g = s.part("Glow")
     for e in (-1, 1):
-        k.lathe([(0.5, 0), (0.56, 0.3), (0.45, 0.3)], 11, "steel", M=Matrix.Translation((-6.65, e * 2.05, 3.3)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"))
-        g.lathe([(0.45, 0.2), (0.3, 0.42), (0, 0.46)], 11, "pod", M=Matrix.Translation((-6.65, e * 2.05, 3.3)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), caps=False)
+        k.lathe([(0.5, 0), (0.56, 0.3), (0.45, 0.3)], 11, "steel", M=Matrix.Translation((-6.78, e * 2.05, 3.3)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"))
+        g.lathe([(0.45, 0.2), (0.3, 0.42), (0, 0.46)], 11, "pod", M=Matrix.Translation((-6.78, e * 2.05, 3.3)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), caps=False)
         for x in (-2.7, 1.4, 5.6):                             # posts of the canopy
             k.tube([(x, e * 2.5, 4.2), (x, e * 2.5, 8.2)], 0.16, "steel", 6)
         k.tube([(-1.6, e * 2.7, 5.2), (5.6, e * 2.7, 5.2)], 0.14, "steel", 6)
@@ -863,7 +915,7 @@ def safaritent(s):
             [V(-W * 0.55, -0.1, z + H + 3.4), V(W * 0.55, -0.1, z + H + 3.4), V(W * 0.55, 0.1, z + H + 3.4), V(-W * 0.55, 0.1, z + H + 3.4)]], "safari")
     for i in range(12):                                      # scalloped edge
         x = -W - 0.1 + (2 * W + 0.2) * (i + 0.5) / 12
-        k.lathe([(0.55, -0.08), (0.55, 0.08), (0, 0.08)], 10, "blanket" if i % 2 else "flag_d", M=Matrix.Translation((x, -D - 0.72, z + H - 0.35)) @ FRONT)
+        k.lathe([(0.55, -0.08), (0.55, 0.08), (0, 0.08)], 10, "blanket" if i % 2 else "flag_d", M=Matrix.Translation((x, -D - 0.72 - 0.07 * (i % 2), z + H - 0.35)) @ FRONT)   # every other one in front: they overlap
     k.box((4.0, 0.3, 5.0), (0, -D - 0.02, z + 2.5), "dark", 0.04)
     for e in (-1, 1):
         k.loft([[V(e * 2.1, -D - 0.15, z + 5.1), V(e * 2.1, -D - 0.35, z + 5.1), V(e * 0.3, -D - 0.35, z + 5.1), V(e * 0.3, -D - 0.15, z + 5.1)],
@@ -908,7 +960,7 @@ def campfire(s):
         k.tube([c - d, c + d], 0.66, "acacia", 10)
         for e in (-1, 1):
             q = c + d * e
-            k.tube([q - d.normalized() * e * 0.05, q + d.normalized() * e * 0.06], 0.52, "endgrain", 10)
+            k.tube([q - d.normalized() * e * 0.05, q + d.normalized() * e * 0.12], 0.52, "endgrain", 10)
     k.box((2.2, 1.5, 0.3), polar(0.5, 5.0, 1.3), "blanket", 0.1, rz=0.5 + math.pi / 2)
 
 
@@ -920,16 +972,16 @@ def safaritrunks(s):
         k.box((w, d, h * 0.66), (0, 0, h * 0.33), key, 0.12, M=M)
         k.box((w + 0.12, d + 0.12, h * 0.32), (0, 0, h * 0.84), key, 0.18, M=M)
         for e in (-0.3, 0.3):
-            k.box((0.42, d + 0.24, h + 0.06), (e * w, 0, h * 0.5), "acacia", 0.05, M=M)
-            k.box((0.5, 0.2, 0.5), (e * w, -d / 2 - 0.14, h * 0.66), "brass", 0.05, M=M)
-        for ex in (-1, 1):
-            for zz in (0.25, h - 0.25):
-                k.box((0.55, 0.55, 0.5), (ex * (w / 2 - 0.16), -(d / 2 - 0.16), zz), "brass", 0.08, M=M)
+            k.box((0.42, d + 0.36, h + 0.1), (e * w, 0, (h + 0.1) * 0.5), "acacia", 0.05, M=M)
+            k.box((0.5, 0.3, 0.5), (e * w, -d / 2 - 0.19, h * 0.66), "brass", 0.05, M=M)
+        for ex in (-1, 1):                                   # the corners stand out of the lid on every side: level with it they flicker
+            for z0, z1 in ((0, 0.5), (h - 0.42, h + 0.1)):
+                k.box((0.58, 0.58, z1 - z0), (ex * (w / 2 - 0.11), -(d / 2 - 0.11), (z0 + z1) / 2), "brass", 0.08, M=M)
     trunk(-1.4, 0.6, 0, 4.4, 2.8, 2.4, 0.06, "leather")
     trunk(2.7, 0.8, 0, 2.9, 2.5, 2.0, -0.2, "truck_dark")
-    trunk(-1.0, 0.7, 2.5, 3.4, 2.3, 1.7, -0.12, "calabash_dark")
-    k.lathe([(1.35, 0), (1.3, 0.1), (0.74, 0.2), (0.62, 0.8), (0, 0.95)], 13, "safari_dark", at=(2.6, 0.7, 2.1))      # a sun hat
-    k.lathe([(0.76, 0.2), (0.78, 0.36), (0.70, 0.4)], 13, "blanket", at=(2.6, 0.7, 2.1), caps=False)
+    trunk(-1.0, 0.7, 2.48, 3.4, 2.3, 1.7, -0.12, "calabash_dark")
+    k.lathe([(1.35, 0), (1.3, 0.1), (0.74, 0.2), (0.62, 0.8), (0, 0.95)], 13, "safari_dark", at=(2.6, 0.7, 2.08))      # a sun hat
+    k.lathe([(0.76, 0.2), (0.78, 0.36), (0.70, 0.4)], 13, "blanket", at=(2.6, 0.7, 2.08), caps=False)
     for e in (-1, 1):                                        # binoculars
         k.lathe([(0.22, -0.5), (0.2, 0.1), (0.3, 0.5)], 9, "metal", M=Matrix.Translation((-1.2 + e * 0.3, -0.1, 4.55)) @ FRONT)
     k.box((0.4, 0.5, 0.2), (-1.2, -0.1, 4.6), "metal", 0.03)

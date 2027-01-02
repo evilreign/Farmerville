@@ -21,6 +21,7 @@ local RebirthSign = require(script.Parent.UI.RebirthSign)
 local NamingScreen = require(script.Parent.UI.NamingScreen)
 local Window = require(script.Parent.UI.Window)
 local BuildMode = require(script.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Build.MapMode)
 local State = require(script.Parent.State)
 local Chase = require(script.Parent.Chase.Controller)
 local Training = require(script.Parent.Training.Controller)
@@ -37,6 +38,7 @@ local function busy(player: Player): boolean
 		or Training.isActive()
 		or Chase.isBusy()
 		or BuildMode.active
+		or MapMode.active
 		or NamingScreen.isOpen()
 		or Window.isOpen()
 end

@@ -96,8 +96,8 @@ def blocks(s, x0, x1, y, z0, z1, d, key="temple", wide=(2.4, 4.2), bevel=0.2, al
 
 
 def fret(k, x, y, z, u, key, M=None, flip=1):
-    """A square spiral in relief, 4u wide and 4u tall, facing -Y."""
-    for cx, cz, w, h in ((0, 0.2, 4, 0.7), (1.65, 1.9, 0.7, 2.8), (0.2, 3.4, 3.6, 0.7), (-1.25, 2.45, 0.7, 1.4), (-0.3, 1.75, 1.6, 0.7)):
+    """A square spiral in relief, 4u wide and 4u tall, facing -Y. Its pieces meet and never overlap: their faces are level and would flicker."""
+    for cx, cz, w, h in ((0, 0.2, 4, 0.7), (1.65, 1.8, 0.7, 2.5), (0.2, 3.4, 3.6, 0.7), (-1.25, 2.575, 0.7, 0.95), (-0.55, 1.75, 2.1, 0.7)):
         k.box((w * u, 0.5, h * u), (x + flip * cx * u, y, z + cz * u), key, 0.05, M=M)
 
 
@@ -1133,7 +1133,7 @@ def jungletemple(s):
     z = 0.0
     fronts = []
     for t, (hw, hd, h) in enumerate(tiers):
-        k.box((hw * 2 - 1.0, hd * 2 - 1.0, h), (0, cy, z + h / 2), "temple", 0.3)
+        k.box((hw * 2 - 1.0, hd * 2 - 1.0, h * 0.9), (0, cy, z + h * 0.45), "temple", 0.3)   # ends inside the ledge: level with its top, the floor flickers
         for i in range(3):                                   # face it with blocks, front and sides
             q = h * 0.82 / 3
             blocks(s, -hw, hw, cy - hd + 0.6, z + q * i, z + q * (i + 1), 1.8, wide=(3.6, 6.2), bevel=0.24)
@@ -1153,7 +1153,7 @@ def jungletemple(s):
     # the stair, with side walls ending in serpent heads
     n = 23
     y0, y1 = cy - 17.0 - 5.2, cy - 6.4
-    for i in range(n):
+    for i in range(n - 1):                                   # the top floor itself is the last step
         h = top * (i + 1) / n
         a = y0 + (y1 - y0) * i / n
         k.box((9.6, (y1 - a), top / n - 0.02), (0, (a + y1) / 2, h - top / n / 2), "temple_warm" if i % 5 == 4 else "temple", 0.1)

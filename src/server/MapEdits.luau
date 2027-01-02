@@ -12,7 +12,8 @@
 --   MapEdits.keepAsIs(world, path) -> number   counts a thing as changed by hand, for handwork from before the list
 --   MapEdits.forget() / describe(summary)
 --
--- WorldBuilder.bake, clear and sortAssets call all of this by themselves.
+-- The things the game doesn't work without (MapThings.isNeeded) are back after a bake when they were
+-- deleted; moved ones stay moved. WorldBuilder.bake, clear and sortAssets call all of this by themselves.
 --
 -- Everything is in ServerStorage.MapEdits, so it is saved with the place:
 --   Built    what the code built: a number (also the attribute FV_MapId on the thing), where, how it looks
@@ -21,13 +22,13 @@
 -- A thing is known again after a bake by its folder, its name and where the code puts it.
 -- A live server doesn't need it (StudioLeftovers.luau). Check: lune run tests/map_edits/check.luau
 
-local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Assets = require(Shared.Util.Assets)
+local MapThings = require(Shared.MapThings)
 
 local MapEdits = {}
 
@@ -38,15 +39,7 @@ local HAND = "FV_Hand" -- on what was added by hand
 local PATH = "MapPath"
 local FOR, FOR_AT = "MapFor", "MapForAt" -- on an altered copy: whose place it takes, and where the code puts that
 local CHUNK = 100000 -- a StringValue holds 200,000 characters
-local SAME_SPOT, SAME_HEIGHT = 0.75, 6 -- studs; the height depends on the terrain
-
--- The game doesn't work without these. Deleted ones are back after a bake; moved ones stay moved.
-local NEEDED = {
-	"Nature/Boundary", "Village/Gates", "Market/Stalls", "Market/NPCs", "Market/ShopSpots", "Market/Paving", "Portal", "TradingPost",
-	"Training", "Spawn", "World1/Gate", "World1/Tunnels", "World1/Boundary", "World2/Gate", "World2/Tunnels", "World2/Boundary",
-	"World2/Looks", "World2/Paths",
-}
-local LOOKS_ONLY = { FV_Spin = true, FV_Bob = true, NightLight = true } -- tags that only make a thing move or glow
+local SAME_SPOT = 0.75 -- studs
 
 type Look = { number }
 type Row = { id: number, path: string, name: string, at: CFrame, look: Look, needed: boolean }
@@ -102,20 +95,6 @@ end
 
 local function pivotOf(thing: Instance): CFrame
 	return (thing :: any):GetPivot()
-end
-
--- Every thing in the world: whatever is directly in a folder and has a place. What is inside a model belongs to it.
-local function each(world: Instance, visit: (Instance, string) -> ())
-	local function walk(folder: Instance, path: string)
-		for _, child in folder:GetChildren() do
-			if child:IsA("PVInstance") then
-				visit(child, path)
-			elseif child:IsA("Folder") then
-				walk(child, if path == "" then child.Name else path .. "/" .. child.Name)
-			end
-		end
-	end
-	walk(world, "")
 end
 
 local function folderAt(world: Instance, path: string): Instance
@@ -175,27 +154,6 @@ local function standsSame(a: CFrame, b: CFrame): boolean
 		and (a.UpVector - b.UpVector).Magnitude < 0.002
 end
 
-local function isNeeded(thing: Instance, path: string): boolean
-	for _, start in NEEDED do
-		if path == start or string.sub(path, 1, #start + 1) == start .. "/" then
-			return true
-		end
-	end
-	local all = thing:GetDescendants()
-	table.insert(all, thing)
-	for _, d in all do
-		if d:IsA("ProximityPrompt") then
-			return true
-		end
-		for _, tag in CollectionService:GetTags(d) do
-			if not LOOKS_ONLY[tag] then
-				return true
-			end
-		end
-	end
-	return false
-end
-
 -------------------------------------------------------------------------------
 -- The list of what the code built
 -------------------------------------------------------------------------------
@@ -228,7 +186,7 @@ end
 
 local function rowFor(thing: Instance, path: string, id: number): Row
 	thing:SetAttribute(ID, id)
-	return { id = id, path = path, name = thing.Name, at = pivotOf(thing), look = lookOf(thing), needed = isNeeded(thing, path) }
+	return { id = id, path = path, name = thing.Name, at = pivotOf(thing), look = lookOf(thing), needed = MapThings.isNeeded(thing, path) }
 end
 
 local function hasList(world: Instance): boolean
@@ -238,7 +196,7 @@ end
 
 function MapEdits.remember(world: Instance)
 	local rows = {}
-	each(world, function(thing, path)
+	MapThings.each(world, function(thing, path)
 		table.insert(rows, rowFor(thing, path, #rows + 1))
 	end)
 	writeRows(rows)
@@ -257,7 +215,7 @@ local function match(world: Instance, rows: { Row }): ({ [number]: Found }, { Fo
 	end
 	local owner: { [number]: Found }, score: { [number]: number } = {}, {}
 	local extra: { Found } = {}
-	each(world, function(thing, path)
+	MapThings.each(world, function(thing, path)
 		local id = thing:GetAttribute(ID) :: number?
 		local row = if id then byId[id] else nil
 		local found = { thing = thing, path = path }
@@ -389,14 +347,11 @@ local function redo(world: Instance, edits: { Edit }, things: { Found }): { Edit
 		end
 		seen[spot] = true
 		local list = named[edit.path .. "|" .. edit.name] or {}
-		local best, nearest = nil, SAME_SPOT
+		local standing = {}
 		for i, found in list do
-			local off = pivotOf(found.thing).Position - Vector3.new(edit.from[1], edit.from[2], edit.from[3])
-			local flat = Vector3.new(off.X, 0, off.Z).Magnitude
-			if flat < nearest and math.abs(off.Y) < SAME_HEIGHT then
-				best, nearest = i, flat
-			end
+			standing[i] = found.thing
 		end
+		local best = MapThings.nearest(standing, Vector3.new(edit.from[1], edit.from[2], edit.from[3]))
 		if best then
 			table.insert(todo, { edit = edit, found = table.remove(list, best) :: Found })
 		else
@@ -430,7 +385,7 @@ end
 function MapEdits.apply(world: Instance): Summary
 	local moved, gone = #read("Moved"), #read("Gone")
 	local things: { Found } = {}
-	each(world, function(thing, path)
+	MapThings.each(world, function(thing, path)
 		table.insert(things, { thing = thing, path = path })
 	end)
 	local left = redo(world, allEdits(), things)

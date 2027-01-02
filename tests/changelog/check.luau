@@ -79,6 +79,7 @@ local modules: { [string]: any } = {
 		return busy.loading
 	end },
 	BuildMode = { active = false },
+	MapMode = { active = false },
 	AnimalPlacer = { active = false },
 	Controller = { isBusy = no, isActive = no },
 	CrateShow = { watching = no },

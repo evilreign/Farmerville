@@ -18,6 +18,7 @@ local Animals = require(Shared:WaitForChild("Animals"))
 local Rules = require(Shared:WaitForChild("Riding"))
 
 local BuildMode = require(script.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Build.MapMode)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Riding = require(script.Parent.Riding)
 
@@ -73,7 +74,7 @@ function HopOn.start(player: Player)
 		while true do
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
-			local free = not Riding.animal() and not Riding.behind() and not player:GetAttribute("InMinigame") and not BuildMode.active and not AnimalPlacer.active
+			local free = not Riding.animal() and not Riding.behind() and not player:GetAttribute("InMinigame") and not BuildMode.active and not AnimalPlacer.active and not MapMode.active
 			animal = nil
 			if free and root and root:IsA("BasePart") then
 				animal = HopOn.nearest(CollectionService:GetTagged(Animals.TAG), root.Position, room)

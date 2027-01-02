@@ -346,6 +346,22 @@ local function drynessAt(x: number, z: number): number
 end
 
 -------------------------------------------------------------------------------
+-- Tilly's ticket booths stay clear: nothing that is strewn about and no blade of grass has its middle
+-- closer to the middle of one than this (studs; the booth itself reaches 6.7 from there).
+-------------------------------------------------------------------------------
+local BOOTH_CLEAR: { [string]: number } = { Plants = 17, Rocks = 17, Props = 17, Trees = 22 } -- by folder
+local BOOTH_BLADES = 16
+
+local function byBooth(x: number, z: number, reach: number): boolean
+	for _, seller in Layout.SELLERS do
+		if (x - seller.x) ^ 2 + (z - seller.z) ^ 2 < reach * reach then
+			return true
+		end
+	end
+	return false
+end
+
+-------------------------------------------------------------------------------
 -- Terrain (one voxel pass, like World/Terrain.luau)
 -------------------------------------------------------------------------------
 local function materialAt(x: number, z: number, d: number): Enum.Material
@@ -395,6 +411,9 @@ local function materialAt(x: number, z: number, d: number): Enum.Material
 	local templeZ = Layout.ZONES[TEMPLE.zone].top - TEMPLE.along
 	if x < -40 and math.abs(z - templeZ) < TEMPLE.room then
 		return M.LeafyGrass -- no blades through the temple's steps
+	end
+	if byBooth(x, z, BOOTH_BLADES) then
+		return M.LeafyGrass
 	end
 	if d < -3 and z < Layout.BARRIER_Z and math.noise(x / 38 + 2.2, z / 38, 1.3) > 0.02 then
 		return M.Grass -- the only material that grows blades
@@ -516,6 +535,10 @@ local function put(template: Instance?, folder: string, x: number, z: number, ya
 	if not template then
 		return nil
 	end
+	-- Left out here and not where the spots are picked: other picks would move everything that comes after.
+	if BOOTH_CLEAR[folder] and byBooth(x, z, BOOTH_CLEAR[folder]) then
+		return nil
+	end
 	local at = Layout.toWorld(x, groundY(x, z) - (sink or 0), z)
 	local model = Assets.spawn(template, CFrame.new(at) * CFrame.Angles(0, yaw + importTurn(template), 0), scale, folders[folder])
 	World1.stats[folder] = (World1.stats[folder] or 0) + 1
@@ -533,7 +556,21 @@ function bringToLife(model: Model)
 		if not d:IsA("BasePart") then
 			continue
 		end
-		if d.Name == "Glow" then
+		if d.Name == "Bulbs" or string.match(d.Name, "^Lamp%d$") then -- the baobab arch's lanterns and strings of lights
+			for _, look in d:GetChildren() do
+				if look:IsA("SurfaceAppearance") then
+					look:Destroy()
+				end
+			end
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+			d.Material, d.Color = M.Neon, Color3.fromRGB(255, 190, 96)
+			d.CastShadow, d.CanCollide = false, false
+			if d.Name ~= "Bulbs" then
+				lamp(d, Color3.fromRGB(255, 196, 112), 20)
+			end
+		elseif d.Name == "Glow" then
 			lamp(d, Color3.fromRGB(255, 206, 134), 16)
 		elseif d.Name == "Fan" then
 			local fan = Build.model("FanSpin")
@@ -1166,7 +1203,7 @@ end
 
 -- Baobab Springs' water holes, where the animals would come to drink.
 local function buildHoles(top: number, rng: Random)
-	local water = new("W1_WateringHole")
+	local water = new("W1_SpringPool") or new("W1_WateringHole") -- the second: a place without its pack yet
 	if not water then
 		return
 	end
@@ -1178,7 +1215,10 @@ local function buildHoles(top: number, rng: Random)
 	for i, spot in HOLES do
 		local x, z = spot[1], top - spot[2]
 		local inward = if x < 0 then 1 else -1
-		put(water, "Props", x, z, 0)
+		local pool = put(water, "Props", x, z, if x < 0 then 0 else math.pi) -- its rocks and tree away from the trail
+		if pool then
+			pool.Name = "W1_WateringHole" -- MapEdits knows things by name: what was done to the old ones by hand stays
+		end
 		if i == 1 then
 			shore("W1_DriftBranch", x, z - 20, 0.6, 6)
 		else
@@ -1426,6 +1466,7 @@ function World1.build(parent: Instance?): Folder
 	buildTerrain()
 	task.wait() -- let the terrain settle: things are stood on it with raycasts
 	buildTunnels(Random.new(SEED + 1))
+	ValleyKit.blackLining(folders.Tunnels)
 	for _, zone in Layout.ZONES do
 		buildGate(zone)
 	end

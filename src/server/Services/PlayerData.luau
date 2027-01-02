@@ -10,7 +10,7 @@
 --     inventory = { [itemId] = count },
 --     landTier = number, barnTier = number,
 --     barn = { x, z, yaw }?   -- plot-local barn position; nil = default spot
---     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed? } }  -- plot-local placed items
+--     items = { { uid, id, x, y, z, yaw, len?, gate?, water?, feed?, lastFeed? } }  -- plot-local placed items
 --     bucket = { tier, water }   -- Water.BUCKETS tier and the water in it
 --     feedOpen = { [bag id] = units }   -- what is left in opened bags of feed (Shared/Config/Feed.luau)
 --     animals = { { uid, variant, size, finish?, name, water, food, grow, homeward?, placed = { x, z, yaw, loose?, strayed?, up?, oldFence?, oldFeed? }? } }
@@ -42,6 +42,7 @@
 --                             -- that restock window (ShopService)
 --     hotbar = { ["1"] = ref }       -- the numbered bar's slots (Shared/Config/Hotbar.luau)
 --     newItems = { [ref] = true }    -- in the inventory and not looked at yet (Shared/NewItems.luau)
+--     newIndex = { [ref] = true }    -- found for the index and not looked at yet (Shared/AnimalIndex.luau)
 --     tutorial = { step, replay? }   -- Shared/Config/Tutorial.luau
 --     buildLesson = boolean          -- has had the lesson in build mode (docs/TUTORIAL.md)
 --     changelogSeen = number        -- the newest version whose changes they have seen (Config/Changelog.luau)
@@ -230,6 +231,7 @@ function PlayerData.defaultData()
 		crateBuys = { window = 0, bought = {} },
 		hotbar = {},
 		newItems = {},
+		newIndex = {},
 		tutorial = Tutorial.fresh(),
 		buildLesson = false,
 		changelogSeen = Changelog.LATEST, -- a new player has not missed anything
@@ -452,7 +454,13 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 				local water = if trough and finite(rec.water) then math.clamp(rec.water, 0, trough.capacity) else nil
 				local feedTrough = Feed.TROUGHS_BY_ID[id]
 				local feed = if feedTrough then Feed.cleanMix(rec.feed, feedTrough.capacity) else nil
-				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed, curved = if rec.curved == true and PathLayers.isPath(id) then true else nil })
+				-- The feed it remembers; in a save from before that, what there is most of in it.
+				local lastFeed: string? = nil
+				if feedTrough then
+					local most = Feed.mostOf(feed)
+					lastFeed = if type(rec.lastFeed) == "string" and Feed.BAGS_BY_ID[rec.lastFeed] then rec.lastFeed elseif most then most.id else nil
+				end
+				table.insert(items, { uid = rec.uid, id = id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = if rec.gate == 1 or rec.gate == -1 then rec.gate else nil, water = water, feed = feed, lastFeed = lastFeed, curved = if rec.curved == true and PathLayers.isPath(id) then true else nil })
 			end
 		end
 		if raw.flatPaths ~= true then
@@ -550,6 +558,7 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 		return false
 	end)
 	data.newItems = NewItems.clean(raw.newItems)
+	data.newIndex = AnimalIndex.cleanNew(raw.newIndex, data.indexAdmin or data.index)
 	-- isNew: never got an animal or coins. The rest played before there was a tutorial, and don't get it.
 	local isNew = #data.animals == 0 and next(data.index) == nil and next(data.goods) == nil and data.coins == 0 and data.rebirths == 0
 	data.tutorial = Tutorial.clean(raw.tutorial, isNew)
@@ -743,7 +752,7 @@ function PlayerData.serialize(data: any)
 	end
 	local items = {}
 	for _, rec in data.items do
-		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water, feed = rec.feed and table.clone(rec.feed), curved = rec.curved })
+		table.insert(items, { uid = rec.uid, id = rec.id, x = rec.x, y = rec.y, z = rec.z, yaw = rec.yaw, len = rec.len, gate = rec.gate, water = rec.water, feed = rec.feed and table.clone(rec.feed), lastFeed = rec.lastFeed, curved = rec.curved })
 	end
 	local animals = {}
 	for _, rec in data.animals do
@@ -801,6 +810,7 @@ function PlayerData.serialize(data: any)
 		crateBuys = cleanCrateBuys(data.crateBuys),
 		hotbar = Hotbar.clean(data.hotbar),
 		newItems = NewItems.clean(data.newItems),
+		newIndex = table.clone(data.newIndex),
 		tutorial = Tutorial.toSave(data.tutorial),
 		buildLesson = data.buildLesson,
 		changelogSeen = data.changelogSeen,

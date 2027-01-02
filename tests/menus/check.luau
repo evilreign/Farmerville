@@ -209,6 +209,7 @@ local State = {
 		goods = { cow_milk = 6, ["cow_milk:Big"] = 1 },
 		goodsAt = {},
 		newItems = {},
+		newIndex = {},
 		index = { Cow_Holstein = { Normal = 5, Big = 1 }, Frog_Green = { Normal = 5 }, Frog_Tree = { Normal = 1 }, Duck_Mallard = { Normal = 3 }, Duck_White = { Normal = 2 }, Llama_White = { Normal = 1, Gold = 1 } },
 		animals = { record("a", "Cow_Holstein", "Holstein Cow", 1.2), record("b", "Llama_White", "Sir Fluffington the Third", 2.1, "Gold"), record("c", "Frog_Tree", "Hoppy", 6), record("d", "Duck_Mallard", "Mallard Duck", 1) },
 	},
@@ -830,6 +831,41 @@ windows("index_phone", PHONE, Index.open)
 windows("index_upright_phone", UPRIGHT, Index.open)
 windows("index_small_phone", SMALL, Index.open)
 windows("index_tiny_phone", TINY, Index.open)
+do
+	-- What is new: a number on the tabs, and "New" on the cards for as long as they look.
+	local ours = State.current
+	local function badge(tab: string): any
+		return find(find(playerGui.FV_Windows, "Section_" .. tab), "NewCount")
+	end
+	local function tag(page: string, variant: string): any
+		return find(find(playerGui.FV_Windows, "Animals" .. page), "Index_" .. variant):FindFirstChild("NewTag")
+	end
+	for name, screen in { index_new = PC, index_new_phone = PHONE, index_new_small_phone = SMALL, index_new_upright_phone = UPRIGHT, index_new_tiny_phone = TINY, index_new_console = { 1920, 1080, 58, false } } do
+		on(screen)
+		ours.newIndex = { ["Normal/Frog_Tree"] = true, ["Normal/Duck_White"] = true, ["Big/Cow_Holstein"] = true, ["Gold/Llama_White"] = true, ["Huge/Frog_Tree"] = true }
+		table.clear(asked)
+		Index.open()
+		look(name, screen, { "FV_Windows" })
+		check(name .. ": the new ones on the open page say so", tag("Sizes", "Frog_Tree") ~= nil and tag("Sizes", "Duck_White") ~= nil and tag("Sizes", "Cow_Holstein") == nil)
+		check(name .. ": looking at them counts", #asked == 1 and asked[1] == "IndexSeen" and #lastArgs.refs == 2 and not badge("Normal").Visible)
+		check(name .. ": the other tabs say how many", badge("Big").Visible and badge("Big").Text.Text == "1" and badge("Gold").Text.Text == "1")
+		check(name .. ": not one that was never caught", not badge("Huge").Visible)
+		send("State")
+		check(name .. ": they say so until another tab", tag("Sizes", "Frog_Tree") ~= nil and #asked == 1)
+		fire(find(playerGui.FV_Windows, "Section_Big"), "Activated")
+		check(name .. ": the same cards on another page", tag("Sizes", "Cow_Holstein") ~= nil and tag("Sizes", "Frog_Tree") == nil and not badge("Big").Visible)
+		fire(find(playerGui.FV_Windows, "Section_Gold"), "Activated")
+		look(name .. "_gold", screen, { "FV_Windows" })
+		check(name .. ": gold too", #find(playerGui.FV_Windows, "AnimalsGold"):GetDescendants() > 0 and find(playerGui.FV_Windows, "AnimalsGold"):FindFirstChild("NewTag", true) ~= nil and not badge("Gold").Visible)
+		fire(find(playerGui.FV_Windows, "Section_Normal"), "Activated")
+		check(name .. ": back at the first tab nothing is new", tag("Sizes", "Frog_Tree") == nil)
+		ours.newIndex["Normal/Frog_Tree"] = true
+		send("State")
+		check(name .. ": one that comes in while they look", tag("Sizes", "Frog_Tree") ~= nil and ours.newIndex["Normal/Frog_Tree"] == nil)
+		closed(name)
+	end
+	ours.newIndex = {}
+end
 local usual = table.clone(ANIMALS)
 table.clear(ANIMALS) -- the longest names there are
 for _, name in { "KomodoDragon_Black", "KomodoDragon_Olive", "KomodoDragon_Grey" } do
@@ -1859,10 +1895,10 @@ do
 			playerGui.FV_HudTop:Destroy()
 		end
 		local opened = 0
-		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"] = nil, nil
+		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"], loaded["src/client/NewFinds"] = nil, nil, nil
 		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
 		handlers.Heartbeat = nil
-		local Hud, NewItems = load("src/client/UI/Hud"), load("src/client/NewItems")
+		local Hud, NewItems, NewFinds = load("src/client/UI/Hud"), load("src/client/NewItems"), load("src/client/NewFinds")
 		Hud.init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
@@ -1874,6 +1910,11 @@ do
 		check(name .. ": nothing new, no number", not new.Visible)
 		State.current.newItems = { ["animal/b"] = true, ["good/cow_milk"] = true, ["item/fence_t2"] = true }
 		NewItems.Changed:Fire()
+		local found = find(find(playerGui.FV_Hud, "Index"), "NewCount")
+		check(name .. ": nothing found, no number", not found.Visible)
+		State.current.newIndex = { ["Normal/Frog_Tree"] = true, ["Gold/Llama_White"] = true }
+		NewFinds.Changed:Fire()
+		check(name .. ": two new finds in the index", found.Visible and found.Text.Text == "2", found.Text.Text)
 		local bag = find(playerGui.FV_Hud, "Inventory")
 		local plain = bag.BackgroundColor3
 		Hud.setBuildActive(true)
@@ -1881,8 +1922,10 @@ do
 		Hud.setBuildActive(false)
 		look(name, screen, { "FV_Hud", "FV_HudTop" })
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
-		State.current.newItems = {}
+		State.current.newItems, State.current.newIndex = {}, {}
 		NewItems.Changed:Fire()
+		NewFinds.Changed:Fire()
+		check(name .. ": and no finds", not found.Visible)
 		check(name .. ": and none once they were seen", not new.Visible)
 		fire(find(playerGui.FV_HudTop, "News"), "Activated")
 		check(name .. ": News opens it", opened == 1)

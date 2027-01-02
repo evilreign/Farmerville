@@ -220,6 +220,8 @@ Zones 7 to 9 have five packs in `assets/World1`: `W1Pack_SavannahTrees` (12 tree
 barrier gate and two animal tunnels). That is 70 models from 5 imports. Import them and run
 `sortAssets()` as above; with just these five it prints 70.
 
+`Lamp1` to `Lamp5` and `Bulbs` on `W1_BaobabArch` are its lanterns and strings of lights: the game makes them glow.
+
 `W1_CaveMouth_E` and `W1_CaveMouth_F` have `Void` and `SwirlGlow` in the same places as the other
 tunnels. `Sign` on `W1_SavannahGate` is the board, `Water` marks the water hole and the falls, and
 `Glow` the lanterns, headlights and fires.
@@ -233,7 +235,10 @@ A sixth, `W1Pack_SavannahMine`, is the abandoned mine that leads to World 2, one
 and `Void` marks the end of the tunnel. After importing it, run `sortAssets()`: a baked world gets the new mine
 and the hole in the hill behind it (`World1.ensureMine`). Save the place.
 
-`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make them,
+A seventh, `W1Pack_SavannahPool`, is Baobab Springs' water hole with its spring, `W1_SpringPool` (one model). It takes the place
+of `W1_WateringHole` from `W1Pack_Savannah8`. After importing it, run `sortAssets()` and `bake()`. `world1_spring_pool.py` makes it.
+
+`world1_savannah_textures.py`, `world1_savannah_trees.py` and `world1_savannah_props.py` make the rest,
 and `world1_packs.py` exports them, as for the meadow.
 
 ### The training grounds packs
