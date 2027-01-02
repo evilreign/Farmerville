@@ -49,6 +49,7 @@ class Iguana(Hoofed):
 	WIDE = 5.6
 	HEAD_Y = 4.4
 	SIZE_RANGE = ((1.5, 2.1), (6.0, 7.0), (1.2, 1.9))
+	RAISE = dict(Exhausted=dict(Tail1=-5))
 	LEGS = {
 		"F": dict(top=(.8, 2.7, 2.5), knee=(2.1, 2.1, 1.6), ankle=(2.3, 3.05, .42), toe=(2.4, 4.3, .05), top_z=(3.3, 4.2), wide=(.75, 1.15)),
 		"B": dict(top=(.6, -2.6, 1.6), knee=(2.2, -1.6, 1.65), ankle=(2.25, -3.1, .55), toe=(2.6, -1.1, .05), top_z=(2.7, 3.4), wide=(.85, 1.25)),

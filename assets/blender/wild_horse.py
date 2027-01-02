@@ -62,8 +62,8 @@ class Horse(Hoofed):
 	CLIPS = {"Idle": 72, "Walk": old.WALK_FRAMES, "Run": old.RUN_FRAMES, "Graze": 96, "Startle": old.STARTLE_FRAMES, "Flee": old.FLEE_FRAMES, "Struggle": old.STRUGGLE_FRAMES, "Exhausted": 72}
 	GAITS = {
 		"Walk": dict(v=4.05, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .62, "B": .62}, center={"F": .05, "B": .05}, lift={"F": .4, "B": .34}, flex={"F": 55, "B": 42}),
-		"Run": dict(v=19.0, phase={"BL": 0.0, "BR": .10, "FL": .30, "FR": .40}, duty={"F": .24, "B": .24}, center={"F": .1, "B": .15}, lift={"F": 1.1, "B": .75}, flex={"F": 105, "B": 65}, trail={"B": .3}),
-		"Flee": dict(v=26.0, phase={"BL": 0.0, "BR": .09, "FL": .33, "FR": .42}, duty={"F": .22, "B": .22}, center={"F": .15, "B": .2}, lift={"F": 1.15, "B": .8}, flex={"F": 112, "B": 70}, trail={"B": .35}),
+		"Run": dict(v=19.0, phase={"BL": 0.0, "BR": .10, "FL": .30, "FR": .40}, duty={"F": .24, "B": .24}, center={"F": .1, "B": -.1}, lift={"F": 1.1, "B": .75}, flex={"F": 105, "B": 65}, trail={"B": .3}),
+		"Flee": dict(v=26.0, phase={"BL": 0.0, "BR": .09, "FL": .33, "FR": .42}, duty={"F": .22, "B": .22}, center={"F": .15, "B": -.1}, lift={"F": 1.15, "B": .8}, flex={"F": 112, "B": 70}, trail={"B": .35}),
 	}
 	VIEW = dict(size=10.4, mid=3.2, gap=1.5, eye_at=(0, 5.3, 5.8), eye_size=2.2, action=dict(Startle=(3, 8, 12, 17, 23), Struggle=(3, 8, 11, 16, 20), Exhausted=(0, 6, 18, 36, 54)))
 	NECK = dict(at=(0, 3.3, 5.4), axis=(0, .8, .55), reach=1.2)

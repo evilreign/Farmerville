@@ -47,6 +47,9 @@ class Buffalo(Hoofed):
 	EAR = (1.15, 6.85, 5.95), (2.35, 6.55, 5.45), .5
 	CONTACT = {"F": (-.06, .32), "B": (-.06, .32)}
 	MAXANG = {"F": 45, "B": 50}
+	STARTLE_AIR = -.01      # it stamps
+	EASE = dict(Startle=dict(Hips=.6, Chest=.8, Neck=.7, Head=.7), Struggle=dict(Hips=.7))
+	RAISE = dict(Struggle=dict(Neck=7, Head=6), Exhausted=dict(Neck=7), Flee=dict(Neck=3))
 	CLIPS = {c: old.CLIPS[c] for c in ("Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted")}
 	GAITS = {
 		"Walk": dict(v=2.15, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .65, "B": .65}, center={"F": .05, "B": .08}, lift={"F": .25, "B": .22}, flex={"F": 42, "B": 30}),

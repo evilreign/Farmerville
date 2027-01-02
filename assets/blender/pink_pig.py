@@ -35,6 +35,7 @@ class Pig(Hoofed):
 	SIDE_Y = .25
 	HEAD_Y = 5.0
 	SIZE_RANGE = ((1.3, 1.8), (4.8, 5.5), (3.2, 3.7))
+	STEPS = False      # as approved
 	LEGS = {
 		"F": dict(top=(1.35, 2.55, 6.3), knee=(1.38, 3.0, 2.9), ankle=(1.35, 2.85, 1.0), toe=(1.35, 3.7, .1), top_z=(4.7, 7.0), wide=(1.5, 2.3)),
 		"B": dict(top=(1.25, -5.0, 7.6), knee=(1.38, -6.55, 3.15), ankle=(1.35, -6.2, 1.0), toe=(1.35, -5.35, .1), top_z=(4.6, 9.8), wide=(1.9, 3.5)),

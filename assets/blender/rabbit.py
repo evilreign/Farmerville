@@ -795,6 +795,14 @@ class Animator:
 			th = sign * hi_
 		return at(th), th
 
+	def girdle(self, leg, S, F):
+		"""How far the top of a leg glides along the body to reach F; None: only as far as it must (SHIFT_MAX)."""
+		return None
+
+	def foot_angle(self, leg, cannon, theta):
+		"""The sole's pitch, given the turn of the bone above the foot."""
+		return theta
+
 	def solve_leg(self, basis, P, leg, F, theta, planted, clip):
 		rig = self.rig
 		up, lo, ho = leg.up, leg.lo, leg.ho
@@ -802,8 +810,12 @@ class Animator:
 		S = M0.translation
 		lim = 0.995 * leg.reach
 		d = (F - S).length
-		shift3 = Vector((0, 0, 0))
-		if d > lim:
+		shift3 = self.girdle(leg, S, F)
+		if shift3 is None:
+			shift3 = Vector((0, 0, 0))
+		elif d > lim and planted:
+			self.excess[clip] = max(self.excess.get(clip, 0.0), (F - S - shift3).length - lim)
+		if shift3.length == 0 and d > lim:
 			shift3 = (F - S).normalized() * min(d - lim, self.sp.SHIFT_MAX)
 			if planted:
 				ex = d - lim - min(d - lim, self.sp.SHIFT_MAX)
@@ -838,6 +850,8 @@ class Animator:
 		M2 = rig.frame0(P, ho)
 		r3 = M2.to_3x3()
 		# The foot keeps its rest orientation (no roll about its long axis), pitched by theta.
+		now, was = F - M1.translation, leg.A0 - leg.K0
+		theta = self.foot_angle(leg, math.atan2(now.y, -now.z) - math.atan2(was.y, -was.z), theta)
 		R_des = Matrix.Rotation(theta, 3, "X") @ rig.rest[ho].to_3x3()
 		Bh = (r3.inverted() @ R_des).to_4x4()
 		basis[ho] = Bh

@@ -60,6 +60,7 @@ class Armadillo(Hoofed):
 	EAR = (.55, 5.5, 4.95), (1.15, 5.05, 6.85), .9
 	CONTACT = {"F": (-.1, .32), "B": (-.14, .3)}
 	MAXANG = {"F": 50, "B": 50}
+	RAISE = dict(Graze=dict(Neck=6, Head=6), Struggle=dict(Neck=5, Head=6), Exhausted=dict(Tail1=-4))
 	CLIPS = {"Idle": 72, "Walk": 20, "Run": 10, "Graze": 96, "Startle": 33, "Flee": 8, "Struggle": 24, "Exhausted": 72}
 	GAITS = {
 		"Walk": dict(v=.89, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .62, "B": .62}, center={"F": .02, "B": .06}, lift={"F": .13, "B": .12}, flex={"F": 35, "B": 30}),
