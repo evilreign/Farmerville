@@ -414,7 +414,7 @@ class Rough:
 		length and width may be functions of P. Lock tips stand off the skin by lift x their length, and hang by sag. hug < 1 presses them to the skin.
 		stand (0 to 1, or a function of P) lets a lock leave the skin and follow flow freely, turned to be seen from `face`: a ruff or a beard."""
 		v, f = self.c.mesh()
-		v = v[v[:, 2] > 0.3]
+		v = v[v[:, 2] > 0.3 - getattr(self, "rise", 0)]
 		N = self.normal(v)
 		p = np.clip(where(v, N), 0, 1)
 		gen = np.random.default_rng(7)
@@ -554,7 +554,7 @@ class Rough:
 			c.d = np.maximum(c.d, -box).astype(np.float32)
 		todo = {"body": self.c, **self.parts}
 		for what, c in todo.items():
-			c.d = np.maximum(c.d, -(c.lo[2] + c.step * np.arange(c.n[2]))[None, None, :]).astype(np.float32)  # flat soles
+			c.d = np.maximum(c.d, -(c.lo[2] + c.step * np.arange(c.n[2]) + getattr(self, "rise", 0))[None, None, :]).astype(np.float32)  # flat soles
 			j = self.jaw if what == "head" else None
 			v, f = j.mesh() if j else c.mesh()
 			flat = (lambda q: j.shut(q, j.weight(q))) if j else (lambda q: q)
