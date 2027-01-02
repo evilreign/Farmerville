@@ -27,6 +27,7 @@ Clips (24 fps): Idle 72, Walk 20, Run 9, Graze 96, Startle 33, Flee 7, Struggle 
 Walk, Run and Flee use the alternating tetrapod gait (L1 R2 L3 R4 against R1 L2 R3 L4) with a small wave from the back
 to the front. Ground speeds: Walk 2.03, Run 6.52, Flee 9.09 studs a second.
 About 13,900 triangles: more than 40 round pieces need them for a smooth outline.
+Afterwards (also after --diamond and blink.py) run scorpion_lids.py: it gives the two median eyes lids, 400 triangles more.
 """
 
 from __future__ import annotations
