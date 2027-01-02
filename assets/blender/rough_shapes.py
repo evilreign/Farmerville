@@ -760,9 +760,9 @@ def quill(r, top, d, L, w, flat=.14, mirror=True, lift=.1, what="feather"):
 	r.strand([top - n * w * .25, top + d * L * .5 + n * lift * L, top + d * L + n * lift * .4 * L], [w * .85, w, w * .45], what, 6, flat, up=n, n=4, mirror=mirror)
 
 
-def plume(r, where, flow, length, width, count, gap, lift=.12, seed=7):
+def plume(r, where, flow, length, width, count, gap, lift=.12, seed=7, hug=1.0):
 	"""Loose feathers or wool: picture strips that follow the surface they grow from. The right half is made, the left mirrors it."""
-	r.coat(lambda P, N: where(P) * (P[:, 0] >= -.02), flow, length, width, count, lift=lift, gap=gap)
+	r.coat(lambda P, N: where(P) * (P[:, 0] >= -.02), flow, length, width, count, lift=lift, gap=gap, hug=hug)
 
 
 @contextmanager
@@ -1635,13 +1635,13 @@ def turkey():
 	r.loft([(2.15, 1.9, 7.0, .4, .8), (2.65, 1.0, 6.3, .38, 1.15), (2.8, -.1, 5.0, .32, 1.1), (2.7, -.9, 3.9, .2, .7)], .25, True)
 	for i in range(8):
 		t = i / 7
-		a = (2.95 - .05 * t, .7 - 1.5 * t, 4.9 - .1 * t)
-		e = (2.95 - .25 * t, -.1 - 2.2 * t, 1.35 + .9 * t * t)
-		r.strand([a, (3.12 - .1 * t, (a[1] + e[1]) / 2 + .1, (a[2] + e[2]) / 2), e], [.3, .33, .16], "feather", 6, .12, up=(1, .1, .05), n=5, mirror=True)
+		a = (2.95 - .3 * t, .7 - 2.0 * t, 4.9 - .1 * t)
+		e = (2.95 - 1.15 * t * t, -.1 - 3.1 * t, 1.2 + .7 * t * t)
+		r.strand([a, (3.12 - .55 * t, (a[1] + e[1]) / 2 + .1 - .2 * t, (a[2] + e[2]) / 2), e], [.3, .38, .2], "feather", 6, .12, up=(1, .1 - .8 * t, .05), n=5, mirror=True)
 	# body feathers: broad round scales in overlapping rows
 	v, _ = r.c.mesh()
 	v = v[(v[:, 0] > .05) & (v[:, 2] > 3.1)]
-	v = v[~((np.abs(v[:, 0]) < .8) & (v[:, 1] > 2.3) & (v[:, 2] > 6.7) & (v[:, 2] < 9.9)) & ~(v[:, 1] < -3.5)]
+	v = v[~((np.abs(v[:, 0]) < .8) & (v[:, 1] > 2.3) & (v[:, 2] > 6.7) & (v[:, 2] < 9.9)) & ~((v[:, 1] < -3.5) & (v[:, 2] > 6.2))]
 	v = v[np.argsort(v[:, 2] + gen.normal(0, .12, len(v)))]
 	kept = []
 	for p in v:
@@ -1655,13 +1655,27 @@ def turkey():
 			shingle(r, q + (0, -.1, .03), (.1 * q[0], .7, -1), 1.05, .4)
 			shingle(r, q + (0, .25, .05), (.1 * q[0], -1, .2), 1.05, .4)
 	# the fan: eighteen broad feathers in a half wheel, and a second shorter row before it
-	for row, (L, n, y, w, span) in enumerate(((6.7, 19, -3.35, .66, 101), (4.3, 15, -2.95, .6, 92))):
+	for row, (L, n, y, w, span) in enumerate(((6.7, 19, -4.2, .82, 112), (4.3, 15, -3.8, .68, 96))):
 		for i in range(n):
 			a = math.radians((i / (n - 1) * 2 - 1) * span)
 			d = np.array((math.sin(a), 0, math.cos(a)))
 			o = np.array((0, y - .05 * (i % 2), 6.9))
 			b = lambda t: o + d * L * t + (0, -.13 * L * t * t - .25 * t, 0)
-			r.strand([b(.12), b(.45), b(.8), b(.93), b(1.0)], [w * .35, w * .72, w, w * .86, w * .3], "feather", 6, .06, up=(0, 1, 0), n=8)
+			r.strand([b(.12), b(.45), b(.8), b(.93), b(1.0)], [w * .3, w * .68, w, w * .9, w * .4], "feather", 6, .05, up=(0, 1, 0), n=8)
+	# behind it a soft dark bush hangs from under the tail, over the ends of the quills, with a few broad feathers below
+	for i in range(9):
+		a = math.radians((i / 8 * 2 - 1) * 72)
+		d = np.array((math.sin(a), 0, -math.cos(a)))
+		b = lambda t: np.array((0, -4.3 - .08 * (i % 2), 6.5)) + d * (2.5 + .7 * math.cos(a)) * t + (0, -.3 * math.sin(2.6 * t), 0)
+		r.strand([b(.1), b(.45), b(.8), b(.93), b(1.0)], [.4, .6, .74, .6, .25], "feather", 6, .06, up=(0, -1, 0), n=6)
+	for z, half, L, n, y in ((6.0, 1.35, 2.2, 22, -4.5), (6.5, 1.3, 2.2, 22, -4.58), (7.0, 1.1, 2.2, 20, -4.66), (7.4, .75, 2.1, 16, -4.72), (7.75, .4, 2.0, 10, -4.74)):
+		for i in range(n):
+			x = half * (i / (n - 1) * 2 - 1)
+			a = np.array((x, y, z - .25 * (x / half) ** 2 + gen.normal(0, .06)))
+			d = np.array((.62 * x / half * 1.35 + gen.normal(0, .06), 0, -1.0))
+			long = L * gen.uniform(.85, 1.1) * (1 - .22 * abs(x / half))
+			r.card([a + d * long * t + (0, .12 - .42 * math.sin(2.6 * t), 0) for t in (0, .33, .68, 1.0)], .6, (.35 * x, -1, .15))
+	r.light = 1.7
 	r.most = dict(head=3800, beak=600, beak_j=250, comb=1700, leg=1900)
 	return r, 10, 2.75, 2800, (0, 4.3, 8.5), 4.7
 
@@ -1671,21 +1685,19 @@ def pig():
 	# long and deep, the back a gentle bow, heavy round hams, straight underline
 	r.loft([(0, -6.55, 7.95, 1.45, 1.5), (0, -5.75, 7.9, 1.9, 2.1), (0, -4.6, 7.75, 2.2, 2.58), (0, -2.6, 7.6, 2.3, 2.8), (0, .4, 7.5, 2.4, 2.9), (0, 2.8, 7.55, 2.25, 2.65), (0, 4.2, 7.8, 1.9, 2.35)], .5, sq=2.2)
 	r.loft([(0, 3.2, 8.1, 2.0, 2.4), (0, 4.9, 8.6, 1.7, 2.1), (0, 5.7, 8.9, 1.5, 1.8)], .8)
-	r.loft([(0, 5.6, 9.35, 1.45, 1.6), (0, 6.3, 9.25, 1.46, 1.55), (0, 7.1, 8.9, 1.22, 1.18), (0, 7.8, 8.58, .95, .86), (0, 8.4, 8.48, .76, .68), (0, 8.8, 8.48, .7, .62)], .3, sq=2.2)
-	r.loft([(0, 5.4, 7.6, 1.45, 1.35), (0, 6.6, 7.55, 1.22, .98), (0, 7.5, 7.72, .9, .56), (0, 8.2, 7.75, .66, .36), (0, 8.55, 7.78, .52, .28)], .35)
+	r.loft([(0, 5.6, 9.3, 1.45, 1.6), (0, 6.3, 9.15, 1.44, 1.52), (0, 7.1, 8.9, 1.24, 1.27), (0, 7.8, 8.68, 1.0, 1.02), (0, 8.4, 8.54, .81, .82), (0, 8.8, 8.49, .72, .71)], .45, sq=2.1)
+	r.loft([(0, 4.6, 7.6, 1.5, 1.45), (0, 5.6, 7.6, 1.42, 1.3), (0, 6.6, 7.63, 1.2, 1.05), (0, 7.5, 7.7, .96, .93), (0, 8.2, 7.77, .75, .64), (0, 8.6, 7.83, .58, .42)], .6)
 	with r.fine((-3.0, 4.7, 5.6), (3.0, 10.1, 13.6), .045):
-		# a dished face: wide forehead, sunk bridge, the snout running out to a flat round disc; full jowls
-		r.lump((1.0, 6.1, 8.35), (.62, 1.1, 1.05), (-12, 0, 0), .45, True)
-		r.loft([(.55, 7.35, 9.95, .16, .14), (.95, 7.0, 10.05, .2, .16), (1.22, 6.55, 9.95, .16, .14)], .28, True)      # brow
-		r.lump((.72, 7.55, 9.05), (.3, .6, .26), (-22, 0, 14), .3, True)     # cheekbone
+		# one smooth slope from the forehead to the snout, and from the jowl to the chin; the snout running out to a flat round disc; full jowls
+		r.lump((.95, 6.0, 8.35), (.62, 1.2, 1.1), (-12, 0, 0), .8, True)
+		r.loft([(.7, 7.25, 9.85, .1, .09), (.98, 6.97, 9.93, .14, .11), (1.2, 6.55, 9.85, .1, .09)], .4, True)      # brow
+		r.lump((.7, 7.45, 9.05), (.28, .7, .28), (-22, 0, 14), .6, True)     # cheekbone
 		r.lids((1.12, 7.02, 9.55), .19, (.86, .5, .08), tilt=-14, open=.56, heavy=1.5, bags=2, socket=1.0)
-		for y, z in ((7.95, 9.4), (8.2, 9.28)):   # wrinkles over the snout
-			r.groove([(-.5, z), (0, z + .06), (.5, z)], .03, k=.1, near=3, out=.6)
 		r.loft([(0, 8.95, 8.5, .74, .66), (0, 9.2, 8.5, .8, .72), (0, 9.6, 8.5, .78, .7)], .05)       # the snout: a flat round disc
 		r.field(lambda P: 9.28 + .12 * (P[:, 2] - 8.5) - P[:, 1], .07, dig=True)
 		r.lump((.27, 9.3, 8.52), (.14, .4, .2), (0, 14, 0), .06, True, dig=True)
 		r.groove([(0, 7.9), (0, 7.72)], .03, k=.05, near=1)
-		r.mouth([(7.3, 8.02), (7.7, 7.88), (8.2, 7.86), (9.6, 7.82)], gape=20, up=.14, down=.13, inset=.11, deep=.7, back=.35, teeth=[(.62, .2, .06, .05, True), (.5, .6, .06, .05, True)], tip=.6)
+		r.mouth([(7.55, 8.04), (7.85, 7.9), (8.25, 7.86), (9.6, 7.82)], gape=20, up=.14, down=.13, inset=.11, deep=.7, back=.35, teeth=[(.62, .2, .06, .05, True), (.5, .6, .06, .05, True)], tip=.6)
 		# ears: broad pointed sails, upright and turned a little forward
 		leaf(r, (1.0, 5.75, 10.1), (2.35, 6.5, 12.75), (.62, .86, .98, .86, .55, .08), .17, 34, .45, -.12, k=.25)
 	# legs: thick at the top, short, fine at the ankle
@@ -1759,9 +1771,16 @@ def llama():
 	with head_of(r):
 		plume(r, lambda P: 1. * (P[:, 2] < 15.1) * ((P[:, 1] < 6.2) | ((P[:, 2] < 12.95) & (P[:, 1] < 6.6))), down, .5, .15, 130, .22, .12)
 		plume(r, lambda P: 1. * (P[:, 2] > 14.7) * (P[:, 1] < 6.75) * (P[:, 1] > 5.9) * (P[:, 0] < .5), lambda P, N: np.stack([.5 * P[:, 0], .6 + 0 * P[:, 0], .2 + 0 * P[:, 0]], 1), .38, .14, 26, .17, .5)
+		# light short fur over the face, lying back from the nose, parted round the eye, the nostrils and the lips
+		def face(P):
+			eye = np.linalg.norm((P - (.84, 7.18, 14.15)) * (.5, 1, 1), axis=1)
+			lips = (P[:, 1] > 7.9) & (np.abs(P[:, 2] - np.interp(P[:, 1], (8.02, 8.3, 8.6, 9.3), (13.17, 13.09, 13.06, 13.02))) < .1)
+			nose = np.linalg.norm(P - (0, 9.2, 13.4), axis=1)
+			return 1. * (P[:, 1] > 6.1) * (P[:, 2] < 14.98) * (eye > .36) * (nose > .36) * ~lips 
+		plume(r, face, lambda P, N: P - (0, 9.9, 13.5), .36, .13, 360, .14, .0, hug=.5)
 	mirrored(r, n0)
 	r.light = 1.95
-	r.most = dict(head=6500)
+	r.most = dict(head=5200)
 	return r, 16.7, 6.9, 6000, (0, 7.2, 14.4), 5.4
 
 

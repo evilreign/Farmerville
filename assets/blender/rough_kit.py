@@ -33,7 +33,7 @@ def unfold(o):
 		bad = [f for f in b.faces if f.calc_center_median().z > low and any(g.normal.dot(f.normal) < .4 for e in f.edges for g in e.link_faces if g is not f)]
 		if not bad:
 			break
-		for v in {v for f in bad for v in f.verts}:
+		for v in {v for f in bad for v in f.verts if not v.is_boundary}:
 			near = [e.other_vert(v).co for e in v.link_edges]
 			v.co = v.co * .4 + sum(near, near[0] * 0) * (.6 / len(near))
 	b.to_mesh(o.data)
@@ -386,9 +386,9 @@ class Rough:
 				F += [(0, j + 1, j), ((m - 1) * sides, (m - 1) * sides + j, (m - 1) * sides + j + 1)]
 			self.soft.append((np.array(V), np.array(F), what))
 
-	def coat(self, where, flow, length, width, count, lift=0.25, gap=None, what="hair", flat=0.45, sag=0.0, mirror=False, fine=2.4):
+	def coat(self, where, flow, length, width, count, lift=0.25, gap=None, what="hair", flat=0.45, sag=0.0, mirror=False, fine=2.4, hug=1.0):
 		"""Locks of hair growing out of the surface. where(P, N) is how likely a point gets one, flow(P, N) the way it lies;
-		length and width may be functions of P. Lock tips stand off the skin by lift x their length, and hang by sag."""
+		length and width may be functions of P. Lock tips stand off the skin by lift x their length, and hang by sag. hug < 1 presses them to the skin."""
 		v, f = self.c.mesh()
 		v = v[v[:, 2] > 0.3]
 		N = self.normal(v)
@@ -418,10 +418,10 @@ class Rough:
 				q = P0 + d * L * t
 				s = self.value(q)[0]
 				q = q - self.normal(q[None])[0] * min(s, L) * (0.75 if s > 0 else 1.0)
-				q = q + n * (L * lift * t ** 1.3 + w * 0.25 * (1 - t)) + np.array([0, 0, -sag * L * t * t])
+				q = q + n * (L * lift * t ** 1.3 + w * 0.25 * hug * (1 - t)) + np.array([0, 0, -sag * L * t * t])
 				pts.append(q)
 			if fine:
-				self.card(pts, w * fine, n, lift=w * .7)
+				self.card(pts, w * fine, n, lift=w * .7 * hug)
 			else:
 				self.strand(pts, [w, w * 0.9, w * 0.55, w * 0.05], what, 3, flat, up=n, n=4)
 		print("   locks", len(done))
