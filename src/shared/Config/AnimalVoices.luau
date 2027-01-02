@@ -1,7 +1,7 @@
 --!strict
 -- Made by assets/audio/make_animal_audio.py; change it there. Where each sound of an animal is
 -- in its file, in seconds: { from, to }. The files' ids are in Shared/Chase/SoundIds.luau, by species.
--- A third number is the id of a recording in Roblox's store that the sound is in instead.
+-- With four it is in a recording in Roblox's store instead: { from, to, its id there, volume }.
 -- The ones for running go round and round: one place is a loop.
 return {
 	Frog = {
@@ -189,7 +189,7 @@ return {
 		drink = { { 40.813, 43.383 }, { 43.613, 45.963 } },
 	},
 	Baboon = {
-		idle = { { 0.350, 2.140 }, { 2.370, 4.720 }, { 4.950, 7.940 }, { 8.170, 9.460 }, { 0.000, 9.200, 9113227674 } },
+		idle = { { 0.350, 2.140 }, { 2.370, 4.720 }, { 4.950, 7.940 }, { 8.170, 9.460 }, { 0.300, 9.100, 9113227674, 0.94 } },
 		run = { { 9.690, 10.882 } },
 		chase = { { 11.232, 12.672 }, { 12.902, 15.532 }, { 15.762, 18.642 } },
 		struggle = { { 18.872, 21.152 }, { 21.382, 24.342 }, { 24.572, 26.012 } },
