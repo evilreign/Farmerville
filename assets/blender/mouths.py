@@ -24,7 +24,7 @@ import numpy as np
 import bpy  # noqa: F401  (brings mathutils along)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TYPES = {5126: ("<f4", 4), 5123: ("<u2", 2), 5125: ("<u4", 4), 5121: ("u1", 1)}
@@ -34,7 +34,8 @@ MARK = "mouth"  # in the mesh's extras, once it has one
 # line: the lips from the corner of the mouth to past the tip, (forward, up) in studs. back: how far the hollow goes on
 # behind the corners. up, down: how deep the palate and the floor are at most. ramp: how soon the lower lip is fully free.
 # fine: the longest edge near the lips.
-# tongue: (width, length) as parts of the mouth's; the Komodo dragon has one of its own, with a bone. teeth: see teeth().
+# tongue: (width, length) as parts of the mouth's; fork: a forked one on the bone Tongue, which the clips
+# flick out, in place of the thin one the body came with. teeth: see teeth().
 SPECIES = {
 	"Duck": dict(line=[(0.585, 1.345), (0.65, 1.337), (0.72, 1.333), (0.82, 1.335)], back=0.03, up=0.022, down=0.02, ramp=0.05, tongue=(0.55, 0.8)),
 	"Goat": dict(line=[(2.13, 2.405), (2.2, 2.385), (2.3, 2.36), (2.4, 2.355)], back=0.08, up=0.03, down=0.03, ramp=0.06, tongue=(0.6, 0.8), gum=0.76, teeth="grazer"),
@@ -44,11 +45,12 @@ SPECIES = {
 	"Sloth": dict(line=[(1.635, 1.387), (1.67, 1.368), (1.7, 1.357), (1.8, 1.35)], back=0.11, up=0.035, down=0.035, ramp=0.05, tongue=(0.6, 0.8), gum=0.8, teeth="pegs"),
 	"Lemur": dict(line=[(1.23, 1.943), (1.4, 1.95), (1.6, 1.958)], back=0.05, up=0.035, down=0.03, ramp=0.08, tongue=(0.6, 0.8), gum=0.72, teeth="small", fine=0.15),
 	"Gorilla": dict(line=[(1.91, 3.54), (2.1, 3.545), (2.3, 3.56), (2.5, 3.57)], back=0.15, up=0.09, down=0.09, ramp=0.12, tongue=(0.6, 0.8), gum=0.74, teeth="ape"),
-	"KomodoDragon": dict(line=[(2.53, 1.55), (2.7, 1.553), (3.0, 1.58), (3.4, 1.605), (3.7, 1.61)], back=0.1, up=0.07, down=0.07, ramp=0.15, teeth="lizard", fine=0.1),
+	"KomodoDragon": dict(line=[(2.53, 1.55), (2.7, 1.553), (3.0, 1.58), (3.4, 1.605), (3.7, 1.61)], back=0.1, up=0.07, down=0.07, ramp=0.15, teeth="lizard", fine=0.1, fork=True),
 }
 FLESH, TONGUE, TOOTH = 0, 1, 2
 # Each colour from the front of the mouth to the throat.
 COLOURS = {FLESH: ((178, 84, 86), (58, 20, 26)), TONGUE: ((222, 122, 128), (150, 62, 72)), TOOTH: ((246, 240, 220), (214, 200, 166))}
+PALE = (242, 206, 198)  # the Komodo dragon's tongue, as in Alex's photo
 PATCH = (30, 24, 20, 16, 12, 9)  # pixels of a 512 texture: the largest that fits
 
 
@@ -196,14 +198,19 @@ def free_square(uv, tris, n=512):
 	raise SystemExit("no free square in the texture")
 
 
-def paint(raw, square, kind="colour"):
-	"""The picture with the inside of the mouth painted in the free square."""
+def paint(raw, square, kind="colour", fork=None):
+	"""The picture with the inside of the mouth painted in the free square. fork: where the forked tongue is in it."""
 	im = Image.open(io.BytesIO(raw))
 	form, mode = im.format, im.mode
 	a = np.array(im.convert("RGBA" if "A" in mode else "RGB"))
 	k = a.shape[0] / 512
 	x, y, n = (int(round(c * k)) for c in square)
 	if kind == "colour":
+		if fork is not None:
+			mask = Image.new("L", im.size)
+			for t in fork % 1:
+				ImageDraw.Draw(mask).polygon([(u * im.size[0], v * im.size[1]) for u, v in t], fill=255, outline=255)
+			a[np.array(mask) > 0, :3] = PALE
 		for c, (near, far) in COLOURS.items():
 			row = np.linspace(-0.15, 1.15, n).clip(0, 1)[:, None]
 			a[y:y + n, x + n * c // 3:x + n * (c + 1) // 3, :3] = (np.array(near) * (1 - row) + np.array(far) * row)[:, None]
@@ -217,13 +224,13 @@ def paint(raw, square, kind="colour"):
 	return out.getvalue()
 
 
-def paint_all(glb, mat, square):
+def paint_all(glb, mat, square, fork=None):
 	m = glb.js["materials"][mat]
 	pbr = m["pbrMetallicRoughness"]
 	for tex, kind in ((pbr.get("baseColorTexture"), "colour"), (m.get("normalTexture"), "normal"), (pbr.get("metallicRoughnessTexture"), "metalRough")):
 		if tex:
 			v = glb.js["images"][glb.js["textures"][tex["index"]]["source"]]["bufferView"]
-			glb.views[v] = paint(glb.views[v], square, kind)
+			glb.views[v] = paint(glb.views[v], square, kind, fork)
 
 
 def ruled(rows, close=False):
@@ -287,6 +294,12 @@ def add_mouth(path, out, S, square=None):
 	skin = Skin(data, glb.get(prim["indices"]).reshape(-1, 3).astype(int))
 	before = len(skin.tris)
 	uv_tris = (data["TEXCOORD_0"].copy(), skin.tris.copy())
+	if S.get("fork"):
+		old = full[:, names.index("Tongue")] > 0.5
+		at_old = data["POSITION"][old]
+		tongue_uv = data["TEXCOORD_0"][old][np.lexsort((-at_old[:, 1], abs(at_old[:, 2] + 3.0)))[0]]
+		tongue_was = data["TEXCOORD_0"][skin.tris[old[skin.tris].all(1)]]
+		skin.tris = skin.tris[~old[skin.tris].any(1)]
 
 	line = np.array(S["line"])
 	f0, h0 = line[0]
@@ -505,6 +518,36 @@ def add_mouth(path, out, S, square=None):
 		grid = tuck(grid)
 		new.add(grid, ruled(np.arange(77).reshape(11, 7)), shade(TONGUE, grid[:, 1]), free(grid), lambda c: normal(c[:, 1]))
 
+	flick = []
+	if S.get("fork"):
+		def strip(points, thick):
+			"""A tapering tongue: points are (x, forward, half its width)."""
+			a = np.linspace(0, 2 * np.pi, 8, endpoint=False)
+			rows = []
+			for (x, f, w), h in zip(points, thick):
+				rows.append(np.stack([x + np.cos(a) * w, np.full(8, f), rise(f) - 0.012 + np.sin(a) * h], 1))
+			V = np.concatenate(rows)
+			k = len(rows)
+			T = ruled(np.arange(8 * k).reshape(k, 8), True) + [(0, i, i + 1) for i in range(1, 7)] + [(8 * k - 8, 8 * k - 8 + i, 8 * k - 7 + i) for i in range(1, 7)]
+			heart = np.array([(x, f, rise(f) - 0.012) for x, f, _ in points])
+			ends = heart[0, 1], heart[-1, 1]
+			def out(c):
+				o = c - np.stack([np.interp(c[:, 1], heart[:, 1], heart[:, k]) for k in range(3)], 1)
+				o[:, 1] = np.where(abs(c[:, 1] - ends[0]) < 1e-6, -1, np.where(abs(c[:, 1] - ends[1]) < 1e-6, 1, 0))
+				return o
+			# Its root lies on the floor and goes with the jaw, its tips are free, so they still shoot out.
+			for v in V:  # an outside point has free sight in some direction
+				for d in ((1, 0.03, 0.02), (-1, 0.03, 0.02), (0.02, 1, 0.03), (0.02, 0.03, 1), (0.02, 0.03, -1)):
+					assert tree.ray_cast(Vector(v), Vector(d))[0] is not None, f"the tongue shows with the mouth shut at {v}"
+			flick.append((new.n, len(V)))
+			new.add(V, T, tongue_uv, np.interp(V[:, 1], [2.6, 2.95, 3.44], [0.9, 0.4, 0.0]), out)
+		# Long, thin and split over more than half its length. Short while it is in the mouth: the clips draw it out to twice that.
+		stem = np.linspace(2.6, 3.0, 7)
+		strip([(0, f, w) for f, w in zip(stem, np.interp(stem, [2.6, 2.7, 2.95, 3.0], [0.05, 0.075, 0.072, 0.055]))], np.interp(stem, [2.6, 2.7, 2.95, 3.0], [0.018, 0.028, 0.028, 0.02]))
+		tine = np.linspace(2.94, 3.44, 11)
+		for x in (-1, 1):
+			strip([(x * np.interp(f, [2.94, 3.05, 3.44], [0.033, 0.045, 0.105]), f, w) for f, w in zip(tine, np.interp(tine, [2.94, 3.2, 3.38, 3.44], [0.036, 0.036, 0.025, 0.006]))], np.interp(tine, [2.94, 3.2, 3.38, 3.44], [0.024, 0.023, 0.016, 0.005]))
+
 	# Teeth stand on the gums, just inside the lips, and end short of the other side of the hollow.
 	walk = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(lipP, axis=0), axis=1))])
 	lost = []
@@ -583,6 +626,9 @@ def add_mouth(path, out, S, square=None):
 	k = len(skin.data["POSITION"])
 	extra = np.zeros((len(P), bones))
 	extra[:, jaw], extra[:, head] = w, 1 - w
+	for a, n_in in flick:
+		extra[a:a + n_in, names.index("Tongue")] = extra[a:a + n_in, head]
+		extra[a:a + n_in, head] = 0
 	fresh = {"POSITION": swap(P), "NORMAL": swap(N), "TEXCOORD_0": np.concatenate(new.UV), "bones": extra}
 	if "TANGENT" in skin.data:
 		side_on = np.cross(fresh["NORMAL"], (0.3, 0.9, 0.1))
@@ -605,7 +651,7 @@ def add_mouth(path, out, S, square=None):
 	for a, i in at.items():
 		glb.put(i, {"JOINTS_0": best, "WEIGHTS_0": W}.get(a, every.get(a)))
 	glb.put(prim["indices"], tris.reshape(-1, 1))
-	paint_all(glb, prim["material"], (x0, y0, patch))
+	paint_all(glb, prim["material"], (x0, y0, patch), tongue_was if S.get("fork") and "Diamond" not in path else None)
 	mesh.setdefault("extras", {})[MARK] = [x0, y0, patch]
 	glb.save(out)
 	print(f"{os.path.basename(out)}: {before} to {len(tris)} triangles, colours at {x0}, {y0} ({patch} wide), lips of {n} points, {len(lost)} teeth left out, the inside stays {min(hidden(p) for i, q in enumerate(new.P) if i not in (0, 2) for p in q[len(loop):]):.4f} under the skin", flush=True)
