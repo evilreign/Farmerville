@@ -62,7 +62,7 @@ return {
 	Microraptor = 0.88,
 	Ostrich = 1.01,
 	Pachycephalosaurus = 0.83,
-	Pig = 0.81,
+	Pig = 0.89,
 	Plateosaurus = 0.85,
 	Procoptodon = 1.07,
 	Protoceratops = 0.80,
