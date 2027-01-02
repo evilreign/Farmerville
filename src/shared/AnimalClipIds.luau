@@ -724,6 +724,18 @@ return {
 		Struggle = "rbxassetid://76340783886681",
 		Walk = "rbxassetid://134416406691601",
 	},
+	PigHog = {
+		Blink = "rbxassetid://92716642340250",
+		Exhausted = "rbxassetid://85641428648243",
+		Flee = "rbxassetid://107188720688940",
+		Graze = "rbxassetid://123094758012289",
+		Idle = "rbxassetid://107887333559794",
+		Run = "rbxassetid://138592785382424",
+		Squint = "rbxassetid://100020018903255",
+		Startle = "rbxassetid://134491342239419",
+		Struggle = "rbxassetid://76340783886681",
+		Walk = "rbxassetid://134416406691601",
+	},
 	Plateosaurus = {
 		Blink = "rbxassetid://81295213490140",
 		Exhausted = "rbxassetid://94329535840463",
