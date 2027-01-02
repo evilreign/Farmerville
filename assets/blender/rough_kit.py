@@ -263,6 +263,27 @@ class Rough:
 			d = np.where(k0 < 0.05, -r, k0 * (k0 - 1) / np.maximum(k1, 1e-6))
 			self.c.put(s, d.astype(np.float32), k, dig)
 
+	def profile(self, line, wide, k=.1, round_=.8, most=.7):
+		"""A head cut out along its outline from the side. line: closed (y, z) points traced off a photo, which the middle of the
+		shape follows exactly. wide: (y, z, half width) points, blended in between; the edge is rounded over `round_` of the width."""
+		from scipy.interpolate import RBFInterpolator, splev, splprep
+		from scipy.spatial import cKDTree
+		from skimage.measure import points_in_poly
+		c = self.c
+		L = np.array(line, float)
+		t, _ = splprep(np.vstack([L, L[:1]]).T, s=0, per=True, k=3)
+		D = np.stack(splev(np.linspace(0, 1, 1500), t), 1)
+		ax = [c.lo[i] + c.step * np.arange(c.n[i]) for i in range(3)]
+		Q = np.stack(np.meshgrid(ax[1], ax[2], indexing="ij"), -1).reshape(-1, 2)
+		q = cKDTree(D).query(Q)[0] * np.where(points_in_poly(Q, D), 1, -1)
+		V = np.array(wide, float)
+		w = np.clip(RBFInterpolator(V[:, :2], V[:, 2], kernel="thin_plate_spline", smoothing=.002)(Q), V[:, 2].min() * .8, V[:, 2].max() * 1.05)
+		R = np.minimum(w * round_, most)
+		e = np.maximum(1 - q / R, 0).reshape(1, *c.n[1:])
+		G = np.sqrt((ax[0][:, None, None] / w.reshape(1, *c.n[1:])) ** 2 + e ** 2) - 1
+		g = np.sqrt(sum(a ** 2 for a in np.gradient(G, c.step)))
+		c.put((slice(None),) * 3, np.clip(G / np.maximum(g, .35), -1.5, 1.5).astype(np.float32), k, False)
+
 	def lump(self, at, size, turn=(0, 0, 0), k=0.3, mirror=False, dig=False):
 		for sx in ((1, -1) if mirror else (1,)):
 			at_, size = (at[0] * sx, at[1], at[2]), np.asarray(size, float)
@@ -388,9 +409,10 @@ class Rough:
 				F += [(0, j + 1, j), ((m - 1) * sides, (m - 1) * sides + j, (m - 1) * sides + j + 1)]
 			self.soft.append((np.array(V), np.array(F), what))
 
-	def coat(self, where, flow, length, width, count, lift=0.25, gap=None, what="hair", flat=0.45, sag=0.0, mirror=False, fine=2.4, hug=1.0, rows=None):
+	def coat(self, where, flow, length, width, count, lift=0.25, gap=None, what="hair", flat=0.45, sag=0.0, mirror=False, fine=2.4, hug=1.0, rows=None, stand=None, face=(0, 1, .25)):
 		"""Locks of hair growing out of the surface. where(P, N) is how likely a point gets one, flow(P, N) the way it lies;
-		length and width may be functions of P. Lock tips stand off the skin by lift x their length, and hang by sag. hug < 1 presses them to the skin."""
+		length and width may be functions of P. Lock tips stand off the skin by lift x their length, and hang by sag. hug < 1 presses them to the skin.
+		stand (0 to 1, or a function of P) lets a lock leave the skin and follow flow freely, turned to be seen from `face`: a ruff or a beard."""
 		v, f = self.c.mesh()
 		v = v[v[:, 2] > 0.3]
 		N = self.normal(v)
@@ -413,15 +435,20 @@ class Rough:
 			n, P0 = N[i], v[i]
 			L, w = val(length, P0) * (0.8 + 0.4 * gen.random()), val(width, P0)
 			d = d + gen.normal(0, 0.13, 3)
-			d = d - n * (d @ n)
+			st = val(stand, P0) if stand is not None else 0.0
+			d = d / (np.linalg.norm(d) + 1e-9)
+			d = d - n * (d @ n) * (1 - st)
 			d /= np.linalg.norm(d) + 1e-9
 			pts = [P0 - n * w * 0.7 - d * w * 0.5]
 			for t in (0.35, 0.7, 1.0):
 				q = P0 + d * L * t
 				s = self.value(q)[0]
-				q = q - self.normal(q[None])[0] * min(s, L) * (0.75 if s > 0 else 1.0)
+				q = q - self.normal(q[None])[0] * min(s, L) * (0.75 * (1 - st) if s > 0 else 1.0)
 				q = q + n * (L * lift * t ** 1.3 + w * 0.25 * hug * (1 - t)) + np.array([0, 0, -sag * L * t * t])
 				pts.append(q)
+			if st:
+				n = n * (1 - st) + np.array(face, float) * st
+				n /= np.linalg.norm(n) + 1e-9
 			if fine:
 				self.card(pts, w * fine, n, rows, lift=w * .7 * hug)
 			else:
@@ -645,7 +672,7 @@ def hair_picture(path, strips=4, size=(1024, 512)):
 				x = min(max(x, sw * (s + .03)), sw * (s + .97))
 				p = (x, H - root - (L - root) * t)
 				if q:
-					d.line([q, p], fill=(*(int(g * (.72 + .28 * t) * q_) for q_ in (.76, .68, .6)), 255), width=max(2, int(r0 * (1 - t * .75) * min(1, .15 + t * 4) * k / 2)))
+					d.line([q, p], fill=(*(int(g * (.84 + .16 * t) * q_) for q_ in (.75, .705, .66)), 255), width=max(2, int(r0 * (1 - t * .75) * min(1, .15 + t * 4) * k / 2)))
 				q = p
 	im.resize(size, Image.LANCZOS).save(path)
 	return path
