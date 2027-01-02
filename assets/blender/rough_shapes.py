@@ -763,7 +763,7 @@ def lion():
 		r.lump((0, 8.0, 7.95), (.55, .6, .32), k=.2)      # under the chin
 		r.groove([(0, 11.75), (0, 12.3), (0, 12.95)], .05, k=.1, out=.9)      # the crease up the forehead
 		r.lump((.7, 7.95, 8.45), (.24, .42, .24), k=.2, mirror=True)      # the corner of the mouth, under the lip
-		r.mouth([(7.5, 8.68), (8.2, 8.7), (9.6, 8.72)], gape=24, up=.75, down=.42, inset=.2, start=.16, flat=True, wide=.9, bow=((0, .44), (.1, .38), (.2, .33), (.36, .24), (.5, .16), (.62, .11), (.8, 0), (1.2, 0)), teeth=[(.66, .42, 1.0, .12, False), (.61, .36, .82, .1, True), (.7, .2, .6, .05, False), (.71, .07, .6, .05, False), (.655, .17, .62, .045, True), (.66, .055, .62, .045, True)], tip=.6, tongue=.36)
+		r.mouth([(7.5, 8.68), (8.2, 8.7), (9.6, 8.72)], gape=24, up=.75, down=.42, inset=.2, start=.16, flat=True, wide=.9, bow=((0, .44), (.1, .38), (.2, .33), (.36, .24), (.5, .16), (.62, .11), (.8, 0), (1.2, 0)), teeth=[(.66, .42, 1.0, .12, False), (.61, .36, .82, .1, True), (.695, .27, .44, .075, False), (.71, .165, .42, .07, False), (.715, .055, .42, .07, False), (.655, .2, .5, .06, True), (.66, .12, .5, .055, True), (.66, .04, .5, .055, True)], tip=.6, tongue=.36)
 		nose_pad(r, 9.95, 1.0, 1.0, 8.9, line=[(0, 0), (.22, .01), (.4, .0), (.52, -.04), (.62, -.11), (.59, -.21), (.44, -.31), (.28, -.41), (.14, -.51), (0, -.58)],
 			hole=[(.55, -.13), (.47, -.16), (.38, -.21), (.3, -.28), (.23, -.35)], wide=(.06, .115, .12, .1, .05), seam=.4)
 	# the hair: short at the edge of the face, standing up off the brow, falling out and down beside the jaw to the chest, lying back over the shoulders
@@ -816,24 +816,24 @@ def elephant():
 	r.lump((1.1, -2.8, 7.5), (.7, 1.1, .9), k=.8, mirror=True)
 	r.loft([(0, 3.2, 7.6, 1.5, 1.9), (0, 5.0, 7.7, 1.25, 1.55)], .7)
 	# head, measured on the photo from the side: long from the ear to the face, domed forehead, the face running straight into the trunk
-	trunk = [(0, 5.2, 8.25, 1.25, 1.35), (0, 6.2, 8.15, 1.34, 1.48), (0, 7.0, 7.3, 1.14, 1.33), (0, 7.75, 6.2, .9, 1.12), (0, 8.2, 5.1, .7, .84), (0, 8.35, 4.0, .56, .62), (0, 8.3, 2.6, .46, .48),
+	trunk = [(0, 5.2, 8.25, 1.42, 1.35), (0, 6.2, 8.15, 1.54, 1.48), (0, 7.0, 7.3, 1.3, 1.33), (0, 7.75, 6.2, .98, 1.12), (0, 8.2, 5.1, .7, .84), (0, 8.35, 4.0, .56, .62), (0, 8.3, 2.6, .46, .48),
 		(0, 8.42, 1.35, .36, .37), (0, 8.8, .66, .3, .3), (0, 9.35, .56, .26, .26)]
 	r.loft(trunk, .35, n=90)
 	r.lump((0, 6.85, 8.55), (1.05, .9, .9), (-35, 0, 0), .5)
 	r.lump((.5, 5.9, 9.05), (.75, .95, .6), k=.5, mirror=True)
-	r.lump((1.42, 5.95, 8.55), (.24, .55, .5), k=.45, mirror=True, dig=True)    # the hollow temple
-	r.lump((.85, 6.0, 6.65), (.5, .95, 1.0), (-15, 0, 0), .4, True)              # cheek
+	r.lump((1.64, 5.95, 8.6), (.24, .55, .5), k=.45, mirror=True, dig=True)    # the hollow temple
+	r.lump((1.05, 6.0, 6.7), (.52, .95, 1.0), (-15, 0, 0), .4, True)              # cheek
 	r.loft([(0, 5.3, 6.6, .95, .95), (0, 6.3, 5.95, .72, .6), (0, 6.95, 5.6, .42, .34)], .35)
-	sheath = [(1.0, 6.95, 7.0, .3, .36), (.86, 7.3, 6.1, .34, .38), (.8, 7.55, 5.55, .31, .33)]
+	sheath = [(1.0, 6.95, 7.0, .3, .36), (.86, 7.3, 6.1, .34, .38), (.84, 7.62, 5.48, .33, .34)]
 	r.loft(sheath, .3, True)    # the sheath the tusk grows from
 	for x in (-.09, .09):
 		r.lump((x, 9.62, .56), (.06, .2, .1), k=.03, dig=True)
-	r.loft([(.95, 6.95, 7.72, .12, .1), (1.13, 6.6, 7.84, .15, .13), (1.16, 6.2, 7.72, .1, .1)], .2, True)   # the bone over the eye
-	r.strand([(.74, 7.3, 5.85), (.95, 8.1, 5.05), (1.08, 9.1, 4.65), (1.0, 10.1, 4.8)], [.25, .25, .2, .03], "horn", 10, n=12, mirror=True)
+	r.loft([(1.12, 6.98, 7.74, .14, .11), (1.34, 6.62, 7.88, .18, .15), (1.38, 6.2, 7.74, .12, .11)], .2, True)   # the bone over the eye
+	r.strand([(.76, 6.95, 6.3), (.84, 7.5, 5.6), (1.03, 8.15, 5.0), (1.28, 9.1, 4.6), (1.38, 10.1, 4.75)], [.22, .24, .25, .19, .03], "horn", 10, n=12, mirror=True)
 	# ears: the shape of Africa, standing off the head
 	def ear(P):
 		x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
-		u = (x - 1.0) / 1.0
+		u = x - 1.18
 		v = z
 		poly = np.array([(0, 8.9), (.9, 9.75), (2.2, 9.7), (3.4, 9.0), (3.9, 7.9), (3.5, 6.7), (2.5, 5.6), (1.4, 4.7), (.75, 4.6), (.35, 5.6), (0, 6.9)])
 		m = poly.mean(0)
@@ -850,10 +850,10 @@ def elephant():
 		ra = np.hypot(v - 8.3, u + .5)
 		low = sm(-v, -8.9, -7.4)
 		out = sm(ra, 1.2, 3.6)
-		fan = np.sin(th_ * 13 + .9 * np.sin(ra * 1.7) + .6 * np.sin(th_ * 5))
-		d2 = d2 + (.07 * np.abs(np.sin(th_ * 17 + 1)) + .05 * np.sin(th_ * 41)) * sm(ra, 2, 3) * (.25 + .75 * low)     # ragged rim
+		fan = np.sin(th_ * 10 + .9 * np.sin(ra * 1.7) + .6 * np.sin(th_ * 5))
+		d2 = d2 + (.05 * np.abs(np.sin(th_ * 9 + 1)) + .015 * np.sin(th_ * 31)) * sm(ra, 2, 3) * (.25 + .75 * low)     # ragged rim
 		sheet = 5.1 - .66 * u - .05 * u * u + .1 * np.sin(v * 2.1 + u) * np.clip(u, 0, 2) * .8 + .22 * np.exp(-((u - 3.3) / .7) ** 2)
-		sheet = sheet + .24 * out * (.35 + .65 * low) * fan                                                                    # broad folds
+		sheet = sheet + .15 * out * (.35 + .65 * low) * fan                                                                    # broad folds
 		sheet = sheet - .2 * np.exp(-((u - .8) / .42) ** 2 - ((v - 8.0) / 1.1) ** 2)                                          # the hollow behind the joint
 		vein = 1 - np.abs(np.sin(th_ * 4.5 + .35 * np.sin(ra * 2.6) + .5))
 		vein2 = 1 - np.abs(np.sin(th_ * 9 - .5 * np.sin(ra * 3.1)))
@@ -865,22 +865,22 @@ def elephant():
 		return np.minimum(np.maximum(d2, np.abs(y - sheet) * .8 - th), 0) + np.hypot(q1, q2)
 	with r.on("flap", ((-5.3, 1.2, 4.0), (5.3, 6.4, 10.4), .05)):
 		r.field(ear, .1)
-	r.loft([(.95, 5.1, 9.1, .3, .4), (1.2, 5.1, 8.4, .36, .6), (1.15, 5.1, 7.0, .34, .5), (.95, 5.1, 5.9, .2, .3)], .35, True)     # where it joins
+	r.loft([(1.1, 5.1, 9.1, .3, .4), (1.36, 5.1, 8.4, .36, .6), (1.3, 5.1, 7.0, .34, .5), (1.08, 5.1, 5.9, .2, .3)], .35, True)     # where it joins
 	# legs: straight pillars, no narrow ankles
 	r.loft([(1.15, 2.75, 7.0, .95, 1.55), (1.35, 2.8, 5.0, .92, 1.15), (1.35, 2.9, 3.5, .82, .9), (1.35, 2.85, 2.5, .74, .78), (1.35, 2.75, 1.3, .7, .74), (1.35, 2.85, .5, .84, .92), (1.35, 2.88, .25, .88, .98)], .4, True)
 	r.loft([(1.05, -3.38, 6.6, .99, 1.58), (1.3, -3.8, 4.8, 1.05, 1.48), (1.3, -4.15, 3.3, .82, 1.05), (1.3, -4.3, 2.2, .66, .74), (1.3, -4.35, 1.3, .64, .7), (1.3, -4.2, .5, .78, .88), (1.3, -4.15, .25, .82, .95)], 0.65, True)
 	for y, x in ((3.86, 1.35), (-3.2, 1.3)):
 		for q in (-1, -.35, .35, 1):
 			with r.on("horn"):
-				r.lump((x + q * .6, y - .38 * q * q, .24), (.2, .17, .25), (0, 0, -q * 35), .05, True)
+				r.lump((x + q * .6, y - .38 * q * q, .24), (.19, .13, .2), (0, 0, -q * 35), .05, True)
 	r.loft([(0, -4.9, 7.3, .3, .3), (0, -5.45, 6.4, .2, .2), (0, -5.6, 4.6, .14, .14), (0, -5.55, 3.6, .11, .11)], .3)
 	for i in range(10):
 		a = math.tau * i / 10
 		r.strand([(0, -5.55, 3.8), (.12 * math.cos(a), -5.55 + .12 * math.sin(a), 3.1), (.05 * math.cos(a), -5.55, 2.4)], [.07, .08, .015], "hair", 4, .6, n=4)
-	with r.fine((-1.85, 4.5, -.2), (1.85, 10.2, 10.2), .04):
-		r.lids((1.2, 6.6, 7.48), .155, (.94, .33, .0), tilt=-8, open=.66, heavy=1.35, bags=2)
+	with r.fine((-2.1, 4.5, -.2), (2.1, 10.2, 10.2), .04):
+		r.lids((1.37, 6.6, 7.48), .165, (.94, .33, .0), tilt=-8, open=.66, heavy=1.35, bags=2)
 		near = lambda P: np.exp(-((P[:, 1] - 6.6) ** 2 + (P[:, 2] - 7.4) ** 2) / .9) * (np.abs(P[:, 0]) > .6)
-		r.dent(lambda P: -.03 * near(P) * (1 - np.abs(np.sin(np.hypot(P[:, 1] - 6.6, (P[:, 2] - 7.48) * .8) * 16 + np.sin(P[:, 2] * 5)))) ** 3)
+		r.dent(lambda P: -.05 * near(P) * (1 - np.abs(np.sin(np.hypot(P[:, 1] - 6.6, (P[:, 2] - 7.48) * .8) * 16 + np.sin(P[:, 2] * 5)))) ** 3)
 		def wrinkles(P):
 			x, y, z = P.T
 			ring = 1 - np.abs(np.sin(z * 11 + .9 * np.sin(x * 2.5 + z) + .5 * np.sin(x * 7)))
@@ -889,7 +889,7 @@ def elephant():
 			cheek = 1 - np.abs(np.sin((y * 1.2 + x) * 6 + 1.5 * np.sin(z * 2.2)))
 			cross = 1 - np.abs(np.sin(z * 7 - y * 2 + np.sin(y * 5)))
 			side = sm(np.abs(x), .7, 1.0) * (1 - sm(y, 7.2, 7.7)) * sm(z, 5.2, 5.7) * (1 - sm(z, 8.3, 9.0))
-			return -.075 * ring ** 3 * trunk - .035 * brow ** 4 * sm(y, 6.9, 7.3) * sm(z, 7.2, 7.9) * (1 - sm(z, 9, 9.5)) - side * (.04 * cheek ** 4 + .02 * cross ** 4)
+			return -.055 * ring ** 3 * trunk - .05 * brow ** 4 * sm(y, 6.9, 7.3) * sm(z, 7.2, 7.9) * (1 - sm(z, 9, 9.5)) - side * (.065 * cheek ** 4 + .035 * cross ** 4)
 		r.dent(wrinkles)
 		with r.on("bare", ((-2.2, 4.0, -.5), (2.2, 10.4, 10.2), .08)):
 			r.loft(trunk, .35, n=90)
@@ -1927,6 +1927,7 @@ def turkey():
 			r.card([a + d * long * t + (0, .12 - .42 * math.sin(2.6 * t), 0) for t in (0, .33, .68, 1.0)], .6, (.35 * x, -1, .15))
 	r.light = 1.7
 	r.most = dict(head=3800, beak=600, beak_j=250, comb=1700, leg=1900)
+	r.soft = [s for s in r.soft if not (s[2] == "feather" and len(s[0]) == 12 and s[0][0][1] > 3.1 and s[0][0][2] > 8.5)]      # none behind the head, where the bare neck bends
 	return r, 10, 2.75, 2800, (0, 4.3, 8.5), 4.7
 
 
@@ -2575,12 +2576,13 @@ def render(name, out, res=640, samples=16):
 			continue
 		if n.startswith("open") and not gaping:  # drop the jaw
 			gaping = True
+			up = np.array((0, 0, getattr(r, "rise", 0)))      # the joint is where the head was drawn, before the animal was lifted onto its feet
 			g.hide_render = r.whole   # a snake lifts its head to gape
 			for o, _ in obs:
 				if "jaw" in o.data.attributes:
 					a = np.empty(len(o.data.vertices), np.float32)
 					o.data.attributes["jaw"].data.foreach_get("value", a)
-					o.data.vertices.foreach_set("co", (r.jaw.swing(S.co(o) / k, -a * r.jaw.gape) * k).astype(np.float32).ravel())
+					o.data.vertices.foreach_set("co", ((r.jaw.swing(S.co(o) / k - up, -a * r.jaw.gape) + up) * k).astype(np.float32).ravel())
 					o.data.update()
 		v = Vector(v).normalized()
 		for s, rot in suns:  # light from straight ahead for the front views, so both sides can be compared

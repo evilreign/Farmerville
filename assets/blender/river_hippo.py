@@ -129,8 +129,11 @@ class Hippo(Hoofed):
 			return mix(c, nail * np.ones((len(P), 1)), (kind == HOOF).astype(float))
 
 		if variant == "Spotted":
-			spots = [((2.9, -2.6, 7.4), (1.9, 1.9, 1.7)), ((3.0, 1.9, 5.3), (1.7, 1.8, 1.6)), ((1.0, .6, 10), (1.5, 1.7, 1.2)), ((1.6, 9.9, 3.5), (1.2, 1.3, 1.3)), ((1.9, -5.3, 3.3), (1.3, 1.5, 1.6)), ((2.0, 6.2, 7.6), (1.3, 1.2, 1.3))]
-			d = np.maximum.reduce([1 - np.linalg.norm((Q - c) / r, axis=1) for c, r in spots]) + .3 * big + .12 * wob
+			# uneven patches that run into each other, as on a hippo with pale skin: the outline wanders, never a circle
+			x0, y0, z0 = Q[:, 0], Q[:, 1], Q[:, 2]
+			W = Q + np.stack([.5 * np.sin(1.1 * y0 + .7 * z0), .9 * np.sin(1.25 * z0 + .6 * y0 + 1) + .45 * np.sin(2.7 * z0 - 1.1 * x0), .7 * np.sin(1.05 * y0 + 2) + .4 * np.sin(2.3 * y0 + 1.3 * x0)], axis=1)
+			spots = [((2.6, -3.2, 8.2), (2.4, 2.7, 1.5)), ((3.0, -1.6, 6.3), (1.9, 1.5, 1.7)), ((3.0, 2.6, 4.3), (1.7, 2.6, 1.2)), ((1.9, -5.5, 3.3), (1.4, 1.7, 2.0)), ((1.2, 9.9, 3.2), (1.5, 1.7, 1.1)), ((1.6, 4.6, 8.6), (1.5, 1.6, .9))]
+			d = np.maximum.reduce([1 - np.linalg.norm((W - c) / r, axis=1) for c, r in spots]) + .25 * big + .1 * wob
 			col = mix(skin("Spotted"), skin("Pink"), .9 * smoothstep(-.06, .16, d))
 		else:
 			col = skin(variant)

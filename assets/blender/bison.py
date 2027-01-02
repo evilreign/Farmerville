@@ -34,7 +34,7 @@ class Buffalo(Hoofed):
 	SIDE_Y = 1.1
 	HEAD_Y = 6.5
 	TRIS_RANGE = (8000, 24000)
-	SIZE_RANGE = ((2.5, 3.6), (7.4, 9.0), (5.2, 6.2))
+	SIZE_RANGE = ((2.5, 3.7), (7.4, 9.0), (5.2, 6.2))
 	LEGS = {
 		"F": dict(top=(1.3, 2.7, 5.8), knee=(1.28, 3.1, 2.15), ankle=(1.27, 2.88, .8), toe=(1.27, 3.7, .1), top_z=(3.6, 6.2), wide=(1.3, 2.2)),
 		"B": dict(top=(1.2, -2.5, 6.1), knee=(1.3, -3.95, 2.35), ankle=(1.27, -3.6, .8), toe=(1.27, -2.75, .1), top_z=(3.6, 8.4), wide=(1.8, 3.0)),
@@ -47,6 +47,9 @@ class Buffalo(Hoofed):
 	EAR = (1.15, 6.85, 5.95), (2.35, 6.55, 5.45), .5
 	CONTACT = {"F": (-.06, .32), "B": (-.06, .32)}
 	MAXANG = {"F": 45, "B": 50}
+	STARTLE_AIR = -.01      # it stamps
+	EASE = dict(Startle=dict(Hips=.6, Chest=.8, Neck=.7, Head=.7), Struggle=dict(Hips=.7))
+	RAISE = dict(Struggle=dict(Neck=7, Head=6), Exhausted=dict(Neck=7), Flee=dict(Neck=3))
 	CLIPS = {c: old.CLIPS[c] for c in ("Idle", "Walk", "Run", "Graze", "Startle", "Flee", "Struggle", "Exhausted")}
 	GAITS = {
 		"Walk": dict(v=2.15, phase={"BL": 0.0, "FL": .25, "BR": .5, "FR": .75}, duty={"F": .65, "B": .65}, center={"F": .05, "B": .08}, lift={"F": .25, "B": .22}, flex={"F": 42, "B": 30}),

@@ -35,6 +35,7 @@ class Sheep(Hoofed):
 	HEAD_Y = 7.6
 	TRIS_RANGE = (8000, 24000)
 	SIZE_RANGE = ((1.4, 2.0), (4.2, 5.1), (2.9, 3.6))
+	STEPS = False      # as approved
 	LEGS = {
 		"F": dict(top=(1.35, 3.7, 6.2), knee=(1.33, 4.25, 2.3), ankle=(1.32, 4.0, .75), toe=(1.32, 4.65, .1), top_z=(4.0, 6.8), wide=(1.3, 2.1)),
 		"B": dict(top=(1.3, -3.3, 6.4), knee=(1.38, -5.1, 2.35), ankle=(1.35, -4.8, .75), toe=(1.35, -4.15, .1), top_z=(4.2, 7.4), wide=(1.4, 2.4)),

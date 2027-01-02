@@ -45,6 +45,7 @@ class Llama(Hoofed):
 	HEAD_Y = 6.3
 	TRIS_RANGE = (8000, 24000)
 	SIZE_RANGE = ((1.8, 2.6), (6.2, 7.4), (6.5, 7.2))
+	TOE_OFF, CURL = 12, .25      # soft pads that stay flat
 	LEGS = {
 		"F": dict(top=(1.0, 2.3, 7.0), knee=(.98, 2.78, 3.4), ankle=(.97, 2.58, .85), toe=(.97, 3.5, .1), top_z=(4.7, 7.8), wide=(1.2, 2.0)),
 		"B": dict(top=(1.0, -4.1, 7.2), knee=(1.0, -5.5, 3.6), ankle=(1.0, -4.95, .85), toe=(1.0, -4.05, .1), top_z=(5.2, 8.6), wide=(1.4, 2.5)),
@@ -60,8 +61,8 @@ class Llama(Hoofed):
 	CLIPS = {"Idle": 72, "Walk": 24, "Run": 12, "Graze": 96, "Startle": old.STARTLE_FRAMES, "Flee": 12, "Struggle": old.STRUGGLE_FRAMES, "Exhausted": 72}
 	GAITS = {      # a pace: both legs of a side swing nearly together
 		"Walk": dict(v=3.0, phase={"BL": 0.0, "FL": .08, "BR": .5, "FR": .58}, duty={"F": .62, "B": .62}, center={"F": .05, "B": .08}, lift={"F": .3, "B": .26}, flex={"F": 48, "B": 34}),
-		"Run": dict(v=13, phase={"BL": 0.0, "BR": .10, "FL": .32, "FR": .42}, duty={"F": .3, "B": .3}, center={"F": .1, "B": .16}, lift={"F": .6, "B": .5}, flex={"F": 80, "B": 55}, trail={"B": .2}),
-		"Flee": dict(v=18, phase={"BL": 0.0, "BR": .09, "FL": .34, "FR": .43}, duty={"F": .23, "B": .24}, center={"F": .15, "B": .22}, lift={"F": .8, "B": .65}, flex={"F": 95, "B": 65}, trail={"B": .3}),
+		"Run": dict(v=13, phase={"BL": 0.0, "BR": .10, "FL": .32, "FR": .42}, duty={"F": .3, "B": .3}, center={"F": .1, "B": .02}, lift={"F": .6, "B": .5}, flex={"F": 80, "B": 55}, trail={"B": .2}),
+		"Flee": dict(v=18, phase={"BL": 0.0, "BR": .09, "FL": .34, "FR": .43}, duty={"F": .23, "B": .24}, center={"F": .15, "B": .05}, lift={"F": .8, "B": .65}, flex={"F": 95, "B": 65}, trail={"B": .3}),
 	}
 	HOP = (15, 20, 24)
 	VIEW = dict(size=7.4, mid=3.2, gap=1.2, eye_at=(0, 3.0, 5.9), eye_size=1.9, action=dict(Startle=(4, 8, 14, 20, 26), Struggle=(3, 7, 10, 15, 19), Exhausted=(0, 6, 18, 36, 54)))
@@ -83,7 +84,10 @@ class Llama(Hoofed):
 		b = {}
 		for n, d in body.items():
 			at = d.get("loc")
-			b[n] = (d["rot"].to_matrix(), None if at is None else at * old.K)
+			q = d["rot"]
+			if clip == "Graze" and n == "Neck":      # the lips reach the grass, not the ground under it
+				q = type(q)().slerp(q, .94)
+			b[n] = (q.to_matrix(), None if at is None else at * old.K)
 		R_, at = b["Hips"]
 		b["Hips"] = (R_, (at if at is not None else V(0, 0, 0)) + V(0, 0, dz * old.K + dict(Walk=-.05, Run=-.1, Flee=-.05).get(clip, 0)))
 		return b

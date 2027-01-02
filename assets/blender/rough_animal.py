@@ -41,7 +41,7 @@ from scipy.spatial import cKDTree  # noqa: E402
 
 HAIRS = 16, 2  # strips of hair side by side and above each other
 HAIR_ROOM = .25  # share of the texture
-KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot", "dark"]
+KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot", "dark", "comb", "leg"]
 
 
 class RoughQuad(L.Quad):
@@ -61,6 +61,8 @@ class RoughQuad(L.Quad):
 		self.rough, units, studs, self.tris, self.look_at, self.look_size = rough_shapes.ALL[self.SPECIES]()
 		self.SCALE = studs / units
 		c, r = next(e for e in self.rough.eyes if e[0][0] > 0)
+		self.rise = getattr(self.rough, "rise", 0.)      # how far the drawing is lifted onto its feet; all heights here are the lifted ones
+		c = np.asarray(c, float) + (0, 0, self.rise)
 		self.eyes = L.eye_pair(self.warp(np.asarray(c)), r * self.SCALE, self.GAZE, *self.OPEN)
 		for e in self.eyes:
 			e.lid_mesh, e.lid_k = self.LID_MESH, self.LID_K
@@ -92,11 +94,25 @@ class RoughQuad(L.Quad):
 		c = self.rough.parts[what]
 		return map_coordinates(np.clip(c.d, -3, 3), ((P - c.lo) / c.step).T, order=1, mode="constant", cval=3.0)
 
+	def animator(self, arm):
+		return kit.Animator(self, kit.Rig(self, arm))
+
+	def verify(self, paths):
+		return kit.verify(self, paths)
+
 	# -- mesh --
 	def body_mesh(self):
 		V, F, kinds, jaw, inner, twin = [], [], [], [], [], []  # twin: for a left face, its right one's corners
 		at = 0
-		for o, what in self.rough.objects(self.tris, self.SCALE):
+		made = list(self.rough.objects(self.tris, self.SCALE))
+		if self.rise:
+			up = np.array((0, 0, self.rise))
+			for o, _ in made:
+				o.data.transform(Matrix.Translation(Vector(up * self.SCALE)))
+			for c in {id(c): c for c in [self.rough.c, *self.rough.parts.values()]}.values():
+				c.lo = np.asarray(c.lo, float) + up
+			self.rough.cards = [(np.asarray(a, float) + up, np.asarray(b, float) + up, *rest) for a, b, *rest in self.rough.cards]
+		for o, what in made:
 			if what in ("eye", "fur"):
 				continue
 			me = o.data
@@ -106,7 +122,7 @@ class RoughQuad(L.Quad):
 				if np.einsum("ij,ij->i", v[f[:, 0]] - v.mean(0), np.cross(v[f[:, 1]] - v.mean(0), v[f[:, 2]] - v.mean(0))).sum() < 0:
 					f = f[:, ::-1]
 				what = what.split("_")[0]
-			elif what in ("horn", "horn_j", "hoof", "dark", "feather"):      # many small closed pieces, each maybe inside out
+			elif what in ("horn", "horn_j", "hoof", "dark", "feather", "comb"):      # many small closed pieces, each maybe inside out
 				piece = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].ravel(), f[:, [1, 2]].ravel())), (len(v), len(v))), directed=False)[1][f[:, 0]]
 				size = np.bincount(piece, np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])))
 				f = np.where((size[piece] < 0)[:, None], f[:, ::-1], f)
@@ -265,6 +281,7 @@ class RoughQuad(L.Quad):
 		for p in me.polygons:
 			corner[p.index] = p.vertices[:3]
 		c, b = corner[tri[M]], w[M][..., None]
+		self.texel_at = c[:, 0]      # a corner of the face under each painted texel
 		P, N = (co[c] * b).sum(1), (vn[c] * b).sum(1)
 		N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 		return P, N, self.face_kind[tri[M]], np.clip((self.inner[c] * b[..., 0]).sum(1), 0, 1), M
@@ -433,7 +450,7 @@ def run(sp):
 		ob.data.materials.append(mat)
 		arm = kit.build_armature(sp)
 		sp.skin(ob, arm, by_bone)
-	anim = kit.Animator(sp, kit.Rig(sp, arm))
+	anim = sp.animator(arm)
 	if look:
 		if "--keep" not in args:
 			bpy.ops.wm.save_as_mainfile(filepath=f"{tmp}/model.blend")
@@ -470,5 +487,5 @@ def run(sp):
 	for p in paths:
 		jpeg_images(p)
 	print(f"planted feet out of reach (studs): { {c: round(v, 3) for c, v in anim.excess.items() if v > .001} or 'none'}")
-	L.finish(out, list(tex), dict(sp.VIEW, frames=sp.CLIPS), paths, lambda: kit.verify(sp, paths), lua)
+	L.finish(out, list(tex), dict(sp.VIEW, frames=sp.CLIPS), paths, lambda: sp.verify(paths), lua)
 	print("Ground speed: " + ", ".join(f"{c} {g['v']:g}" for c, g in sp.GAITS.items()) + " studs/s")

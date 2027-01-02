@@ -220,8 +220,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 58, strength = 80 },
-		eyes = { left = Vector3.new(-0.64, 1.11, 0.647), right = Vector3.new(0.64, 1.11, 0.647), radius = 0.147, restLeft = Vector3.new(-0.64, -0.177, -1.272), restRight = Vector3.new(0.64, -0.177, -1.272) },
-		neck = { centre = Vector3.new(0.0, 0.1, -0.092), axis = Vector3.new(0.0, 0.941, 0.338), radius = 1.217, noose = 1.240, wide = 0.80, restCentre = Vector3.new(0.0, -0.134, -0.022), restAxis = Vector3.new(0.0, -0.316, -0.949) },
+		eyes = { left = Vector3.new(-0.641, 1.025, -0.444), right = Vector3.new(0.641, 1.025, -0.444), radius = 0.092, restLeft = Vector3.new(-0.641, -0.665, -0.898), restRight = Vector3.new(0.641, -0.665, -0.898) },
+		neck = { centre = Vector3.new(0, -0.032, -0.852), axis = Vector3.new(0, 0.994, -0.107), radius = 1.232, noose = 1.355, restCentre = Vector3.new(0, -0.822, 0.225), restAxis = Vector3.new(0, -0.33, -0.944) },
 		clipIds = {},
 	},
 	Donkey = {
@@ -242,8 +242,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 32, strength = 25 },
-		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
-		neck = { centre = Vector3.new(0.0, 0.066, -0.388), axis = Vector3.new(0.0, -0.026, 1.0), radius = 0.612, noose = 0.673, restCentre = Vector3.new(0.0, -0.39, 0.052), restAxis = Vector3.new(0.0, 0.963, -0.271), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.667, -0.153), restAxis = Vector3.new(0.000, 0.963, -0.271), noose = 0.807, head = Vector3.new(0.010, -0.094, -0.494), headRadius = 0.681, land = 0.7 } },
+		eyes = { left = Vector3.new(-0.267, 0.504, 0.224), right = Vector3.new(0.267, 0.504, 0.224), radius = 0.093, restLeft = Vector3.new(-0.267, 0.143, -0.532), restRight = Vector3.new(0.267, 0.143, -0.532) },
+		neck = { centre = Vector3.new(0, 0.081, -0.399), axis = Vector3.new(0, 0.118, 0.993), radius = 0.395, noose = 0.435, restCentre = Vector3.new(0, -0.406, -0.019), restAxis = Vector3.new(0, 0.963, -0.27) },
 		clipIds = {},
 	},
 	Chicken = {
@@ -520,8 +520,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 201, strength = 185 },
-		eyes = { left = Vector3.new(-0.155, 0.231, 0.056), right = Vector3.new(0.155, 0.231, 0.056), radius = 0.042, restLeft = Vector3.new(-0.155, 0.102, -0.215), restRight = Vector3.new(0.155, 0.102, -0.215) },
-		neck = { centre = Vector3.new(0, -0.033, -0.057), axis = Vector3.new(0, 0.589, 0.808), radius = 0.146, noose = 0.143, restCentre = Vector3.new(0, -0.063, 0.02), restAxis = Vector3.new(0, 0.912, -0.41) },
+		eyes = { left = Vector3.new(-0.127, 0.168, 0.111), right = Vector3.new(0.127, 0.168, 0.111), radius = 0.039, restLeft = Vector3.new(-0.127, 0.15, -0.135), restRight = Vector3.new(0.127, 0.15, -0.135) },
+		neck = { centre = Vector3.new(0, -0.011, -0.07), axis = Vector3.new(0, 0.568, 0.823), radius = 0.213, noose = 0.234, restCentre = Vector3.new(0, -0.071, -0.007), restAxis = Vector3.new(0, 0.94, -0.342) },
 		clipIds = {},
 	},
 	Warthog = {
@@ -2055,7 +2055,7 @@ local function buildClips(species: string, model: Model, clips: Instance, report
 end
 
 -- Species whose fur is strips of fine hair (assets/blender/rough_animal.py).
-Animals.HAIRY = { Rabbit = true, Sheep = true } :: { [string]: boolean }
+Animals.HAIRY = { Rabbit = true, Sheep = true, Vulture = true, Buffalo = true, Llama = true } :: { [string]: boolean }
 
 -- Command bar (Edit mode) after importing (docs/ANIMALS.md):
 --   * moves the Horse_*/Cow_* variant models from Workspace into

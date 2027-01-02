@@ -12,13 +12,119 @@ from __future__ import annotations
 
 import math
 
+import bpy
 import rough_animal as R
 import lagoon_kit as L
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+import rabbit as kit
 from rabbit import SIDES, V, seg_t, smoothstep, spline  # noqa: F401
 
 TAU = 2 * math.pi
+
+
+class Steps(kit.Animator):
+	"""Front legs that step as real ones do. They have no collarbone: the shoulder glides over the ribs, so the leg stands straight and the sole
+	flat from landing to lift-off. Then the knee folds the lower leg back, the foot hangs from it, and the leg is straight again before it lands."""
+
+	def __init__(self, sp, rig):
+		super().__init__(sp, rig)
+		self.loose, self.slide = {}, {}      # per leg in the air: how far its foot hangs by itself, with its curl; where its shoulder is
+		ob = next((o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" and m.object == rig.arm for m in o.modifiers)), None)
+		self.soles = {}
+		for key, leg in self.legs.items():
+			g = ob and ob.vertex_groups[leg.ho].index
+			at = [v.co[:] for v in ob.data.vertices if v.co.z < .15 and any(w.group == g and w.weight > .9 for w in v.groups)] if ob else []
+			self.soles[key] = np.array(at)
+			ground = [p[1] for p in at if p[2] < .03]
+			if ground:      # it tips over its very toes and claws
+				leg.toe, leg.heel = max(leg.toe, max(ground)), min(leg.heel, min(ground))
+
+	def pose(self, clip, f):
+		self.loose, self.slide = {}, {}
+		self.clip = clip
+		return super().pose(clip, f)
+
+	def glide(self, leg, S, F):
+		d = F - S
+		return d.normalized() * max(-self.sp.GLIDE, min(self.sp.GLIDE, d.length - (leg.A0 - leg.S0).length))
+
+	def girdle(self, leg, S, F):
+		if leg.fb == "B":
+			return None
+		if self.clip not in self.sp.GAITS:      # only as far as the foot needs it
+			d = F - S
+			if self.clip not in self.sp.AIR_CLIPS:      # it stands: the legs stay straight when the chest sinks between them
+				return self.glide(leg, S, F)
+			return d.normalized() * max(0., min(self.sp.GLIDE, d.length - .995 * leg.reach))
+		return self.slide.get(leg.key) or self.glide(leg, S, F)
+
+	def stance(self, P, leg, dy, dx=0.0):
+		A = leg.A0 + Vector((dx, dy, 0))
+		if leg.fb == "F" and (A - self.rig.frame0(P, leg.up).translation).length <= .995 * leg.reach + self.sp.GLIDE:
+			return A, 0.0
+		return super().stance(P, leg, dy, dx)
+
+	def foot_angle(self, leg, cannon, theta):
+		w, curl = self.loose.get(leg.key, (0., 0.))
+		theta = min(theta, .1)      # never on the heel with the toe in the air
+		return theta + (max(min(cannon, .3), -1.9) - curl - theta) * w
+
+	def solve_leg(self, basis, P, leg, F, theta, planted, clip):
+		super().solve_leg(basis, P, leg, F, theta, planted, clip)
+		if planted or not len(self.soles[leg.key]):
+			return
+		want = max(.012, self.sp.CLEAR * self.loose.get(leg.key, (0., 0.))[0])
+		for _ in range(2):      # all of a foot in the air, toes and claws too, folds clear of the ground
+			M = np.array(P[leg.ho] @ self.rig.rest[leg.ho].inverted())
+			low = (self.soles[leg.key] @ M[2, :3] + M[2, 3]).min()
+			if low >= want - .002:
+				break
+			F = F + Vector((0, 0, want - low))
+			super().solve_leg(basis, P, leg, F, theta, planted, clip)
+
+	def toe_off(self, leg, dy, th):
+		pv = Vector((0., leg.toe + dy, 0.))
+		r = leg.A0 + Vector((0, dy, 0)) - pv
+		c, s = math.cos(th), math.sin(th)
+		return Vector((leg.A0.x, r.y * c - r.z * s + pv.y, r.y * s + r.z * c))
+
+	def gait_target(self, clip, g, leg, t, P):
+		if leg.fb == "B":
+			return super().gait_target(clip, g, leg, t, P)
+		self.cycle_s = self.sp.CLIPS[clip] / kit.FPS
+		duty, E, c = self.leg_gait(g, "F")
+		u = (t - g["phase"][leg.key]) % 1.0
+		off = -math.radians(self.sp.TOE_OFF)
+		if u < duty:
+			s = u / duty
+			th, dy = off * smoothstep(.82, 1, s), c + E / 2 - E * s
+			return self.toe_off(leg, dy, th), th, True
+		s = (u - duty) / (1 - duty)
+		ends = []
+		for at, dy, th in (((t - (u - duty)) % 1.0, c - E / 2, off), ((t + (1 - u)) % 1.0, c + E / 2, 0.)):
+			Q = self.rig.fk(self.body_basis(clip, at))
+			F, M = self.toe_off(leg, dy, th), Q[leg.parent] @ self.rig.rest[leg.parent].inverted()
+			S = self.rig.frame0(Q, leg.up).translation
+			ends.append((M.inverted() @ F, M.to_3x3().inverted() @ self.glide(leg, S, F)))
+		e = kit.ease(s)
+		M = P[leg.parent] @ self.rig.rest[leg.parent].inverted()
+		F = M @ ends[0][0].lerp(ends[1][0], e)
+		self.slide[leg.key] = M.to_3x3() @ ends[0][1].lerp(ends[1][1], e)
+		F.z += g["lift"]["F"] * self.sp.STEP_LIFT * math.sin(math.pi * s ** .8)
+		hang = smoothstep(0, .18, s) * smoothstep(1, .62, s)
+		self.loose[leg.key] = hang, math.radians(self.sp.CURL * g["flex"]["F"]) * math.sin(math.pi * s ** .7)
+		th = off * (1 - smoothstep(0, .5, s))
+		Fc = self.clear_ground(leg, F, th)
+		F.z += (Fc.z - F.z) * kit.ease(max(0., min(1., s / .07, (1 - s) / .1)))
+		return F, th, False
+
+	def air_target(self, clip, f, leg, P):
+		F, th, planted = super().air_target(clip, f, leg, P)
+		if leg.fb == "F" and not planted:
+			h = F.z - leg.A0.z
+			self.loose[leg.key] = float(smoothstep(.02, .3, h)), .35 * math.radians(abs(self.sp.air(clip, f, leg.key)[3]))
+		return F, th, planted
 
 
 class Hoofed(R.RoughQuad):
@@ -27,6 +133,12 @@ class Hoofed(R.RoughQuad):
 	EAR_IN = .25  # share of the ear's length from its root over which it turns into head
 	TAIL_WIDE = (1.0, 1.4)
 	LEG_X = .15, .7  # from the middle of the body outwards: where the legs begin, and where all is leg
+	BREAST = 0
+	EASE, RAISE = {}, {}      # per clip and bone, where the head or tail would reach into the ground: the share of its movement that is kept; degrees up
+	STEPS = True      # front legs as in Steps
+	GLIDE = .45      # how far the shoulder glides over the ribs, studs
+	TOE_OFF = 20      # degrees the sole is tipped up when a front foot leaves the ground
+	STEP_LIFT, CURL = .75, .45      # shares of GAITS' lift and flex
 	LOW = .6  # all leg below this much over the knee; less for a belly that hangs lower
 	SCRABBLE = {"FL": 0.0, "BR": .25, "FR": .5, "BL": .75}
 
@@ -44,7 +156,8 @@ class Hoofed(R.RoughQuad):
 			B[name] = (n[i], n[i + 1], last)
 			last = name
 		B["Head"] = (n[-2], n[-1], last)
-		h = tuple(self.rough.jaw.hinge)
+		h = self.rough.jaw.hinge
+		h = (h[0], h[1], h[2] + self.rise)
 		B["Jaw"] = (h, (0, h[1] + .7 * (n[-1][1] - h[1]), h[2] - .1), "Head")
 		last = "Hips"
 		for i in range(len(t) - 1):
@@ -80,6 +193,8 @@ class Hoofed(R.RoughQuad):
 				mine = (x * sx > 0) & ((y > mid) == (fb == "F"))
 				lo, hi = g["top_z"]
 				on = smoothstep(hi, lo, z) * smoothstep(g["wide"][1], g["wide"][0], d) * smoothstep(*self.LEG_X, np.abs(x))
+				if fb == "F" and self.BREAST:      # the breast before the leg stays with the chest when the leg swings back
+					on = on * (1 - self.BREAST * smoothstep(top[1] + .3, top[1] + 1.5, y) * smoothstep(lo - .3, lo + 1, z))
 				on = np.where((z < g["knee"][2] + self.LOW) & (d < g["wide"][1]), 1.0, on) * mine
 				on = np.where(hoof & mine, 1.0, on)
 				u = (kn[2] - z) / (kn[2] - an[2])      # down the cannon
@@ -143,6 +258,9 @@ class Hoofed(R.RoughQuad):
 		return W
 
 	# -- motion --
+	def animator(self, arm):
+		return Steps(self, kit.Rig(self, arm)) if self.STEPS else super().animator(arm)
+
 	STEADY = .5, .4, .65  # at a run: share of the older body's pitch, and of the back and the front feet's lift. The leg has no stifle: a back foot
 	# lifted high folds it so far that the thigh swings out behind and pulls the rump flat
 
@@ -159,6 +277,14 @@ class Hoofed(R.RoughQuad):
 
 	def body(self, an, clip, t):
 		b = super().body(an, clip, t)
+		for n, share in self.EASE.get(clip, {}).items():
+			if n in b:
+				R_, d = b[n]
+				q = R_.to_quaternion()
+				b[n] = (type(q)().slerp(q, share).to_matrix(), None if d is None else d * share)
+		for n, up in self.RAISE.get(clip, {}).items():
+			R_, d = b.get(n, (Matrix.Identity(3), None))
+			b[n] = (Matrix.Rotation(math.radians(up), 3, "X") @ R_, d)
 		if clip in ("Run", "Flee") and "Hips" in b:
 			R_, d = b["Hips"]
 			q = R_.to_quaternion()
