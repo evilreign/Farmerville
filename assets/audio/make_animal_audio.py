@@ -378,6 +378,14 @@ ANIMALS = {
         "eat": [T("eleven/baboon_eat_GwZLt8", 0.21, 2.57, low=100, clean=8, tail=0.15, air=2), T("eleven/baboon_eat_Mu6tCa", 0.00, 2.03, low=100, clean=8, tail=0.15, air=2)],
         "drink": [raw(T("eleven/baboon_drink_Vd4MvW", 0.15, 2.75, low=100, clean=8, tail=0.15, air=2)), T("eleven/baboon_drink_P0ZAeh", 0.11, 2.62, low=100, clean=8, tail=0.15, air=2)],
     },
+    "Vulture": {
+        "idle": [T("eleven/vulture_idle_L9Icxv", 1.71, 2.07, low=150, clean=8, tail=0.15, air=2), T("eleven/vulture_idle_hQT5wX", 0.99, 1.83, low=150, clean=8, tail=0.15, air=2), T("eleven/vulture_idle_OEppxf", 0.17, 0.61, low=150, clean=8, tail=0.15, air=2), raw(T("eleven/vulture_idle_trzrAB", 1.29, 1.51, low=150, clean=8, tail=0.08, air=2)), T("eleven/vulture_idle_ffA1tK", 0.21, 0.68, low=150, clean=8, tail=0.12, air=2), raw(T("eleven/vulture_idle_0eaGAX", 1.15, 1.55, low=150, clean=8, tail=0.15, air=2))],
+        "run": [quiet(T("eleven/vulture_run_6gaBZW", 0.25, 1.70, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [raw(T("eleven/vulture_chase_tu1sXj", 0.37, 1.85, low=150, clean=8, tail=0.15, air=2)), raw(T("eleven/vulture_chase_dQ61Be", 0.45, 1.87, low=150, clean=8, tail=0.15, air=2)), raw(T("eleven/vulture_chase_ceyXE6", 0.21, 1.87, low=150, clean=8, tail=0.15, air=2))],
+        "struggle": [T("eleven/vulture_rope_ViPrXB", 0.19, 2.67, low=150, clean=8, tail=0.30, air=2), T("eleven/vulture_rope_CPyxLD", 0.27, 2.55, low=150, clean=8, tail=0.12, air=2), T("eleven/vulture_rope_ymUJFN", 2.47, 2.85, low=150, clean=8, tail=0.15, air=2)],
+        "eat": [T("eleven/vulture_eat_7NeZuN", 0.07, 2.31, low=100, clean=8, tail=0.15, air=2), T("eleven/vulture_eat_2uIIBr", 0.09, 1.93, low=100, clean=8, tail=0.12, air=2)],
+        "drink": [T("eleven/vulture_drink_ylnWFe", 0.15, 1.88, low=100, clean=8, tail=0.15, air=2), raw(T("eleven/vulture_drink_mfEO3W", 0.13, 2.69, low=100, clean=8, tail=0.15, air=2))],
+    },
 }
 
 
