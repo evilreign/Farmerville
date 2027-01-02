@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Cut the tune of the wild animal chase and the jingle of a catch (Alex asked for them, 2027-01-02).
+"""Cut the two tunes of the wild animal chase and the jingle of a catch (Alex asked for them, 2027-01-02).
 
 The takes in recordings/chase/ were made with ElevenLabs Music from Alex's paid plan (see
 recordings/SOURCES.md). This evens out their loudness, cuts off the silence in front, and makes
-the tune loop on the beat.
+the tunes loop on the beat.
 
 Outputs (in the same folder as this script):
-    chase_music.ogg     the tune, loops without a seam; 150 beats a minute, so a bar is 1.6 s
+    chase_music.ogg     bluegrass, loops without a seam; 150 beats a minute, so a bar is 1.6 s
+    chase_music2.ogg    spaghetti western, the same speed and length
     catch_jingle.ogg    the jingle
 
     pip install numpy      (and ffmpeg on PATH)
-    python3 assets/audio/make_chase_music.py [OUTPUT FOLDER] [TUNE] [JINGLE]
+    python3 assets/audio/make_chase_music.py [OUTPUT FOLDER]
 """
 
 import os
@@ -70,8 +71,7 @@ def jingle(name):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else HERE
-    picks = sys.argv[2:4] if len(sys.argv) > 3 else ["bluegrass", "trumpet1"]
-    for file, x in (("chase_music", tune(picks[0])), ("catch_jingle", jingle(picks[1]))):
+    for file, x in (("chase_music", tune("bluegrass")), ("chase_music2", tune("spaghetti")), ("catch_jingle", jingle("trumpet1"))):
         ffmpeg(x, "-c:a", "libvorbis", "-q:a", "5", os.path.join(out, file + ".ogg"))
         print(file, "%.3f s" % (len(x) / SR))
 

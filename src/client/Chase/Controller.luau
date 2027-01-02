@@ -74,10 +74,12 @@ local MAX_ANIMAL_CLIP_RATE = 2.2 -- small animals scurry fast; above this the le
 local PLAYER_SPRING = 5.5 -- how quickly the player closes on the gap target (1/s)
 local HOLD_AT_END = { "Chase_Notice", "Chase_Dive", "Chase_Leap", "Chase_Victory", "Chase_Victory_B", "Chase_Lasso", "Chase_Fail" }
 local MUSIC_VOLUME, JINGLE_VOLUME = 0.45, 0.6
+local TUNES = { "ChaseMusic", "ChaseMusic2" } -- they take turns, a chase each
 local LAUNCH_BLEND = 0.9 -- seconds for the player to swing onto the path after launching
 
 local player = Players.LocalPlayer
 local busy = false
+local tunesPlayed = 0
 local TUG_BLEND = 0.6 -- seconds for the animal to swing from its flee line into the tug
 local TUG_ANGLE = math.rad(50) -- how far off the rope line the animal's body points as it pulls
 local LUNGE_ANGLE = math.rad(28) -- how far to the side the rope swings when it lunges
@@ -497,7 +499,7 @@ local function run(animal: Model, info: { [string]: any })
 	AnimalSounds.chase(animal)
 	-- The tune of the chase, from the bolt to the outcome, and the jingle of a catch. Made
 	-- now, so that both have loaded by the time they are heard.
-	local music = makeSound("ChaseMusic", MUSIC_VOLUME, true)
+	local music = makeSound(TUNES[tunesPlayed % #TUNES + 1], MUSIC_VOLUME, true)
 	if music then
 		SoundMix.music(music)
 	end
@@ -989,6 +991,7 @@ local function run(animal: Model, info: { [string]: any })
 				playSound("StandoffSting", 1, false)
 				if music then
 					music:Play()
+					tunesPlayed += 1
 				end
 				if squintAnimal then
 					squintAnimal()
