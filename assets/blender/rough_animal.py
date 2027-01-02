@@ -50,6 +50,7 @@ class RoughQuad(L.Quad):
 	MAX_KB = 9000
 	HAIR_SOFT = 0  # over how many neighbours the light on the strips of hair is evened out
 	SIDE_Y = 1.0  # the middle of the animal along its length, for pictures (studs)
+	WIDE = None  # width of the pictures of the whole animal (studs), if not by its length
 	LID_K = (1.055, 1.045)  # how far off the ball the lids slide, in radii: under the sculpted ones
 	OPEN = (44.0, 38.0)  # degrees from the gaze to the lids' edges at rest: just inside the sculpted ones
 
@@ -105,7 +106,7 @@ class RoughQuad(L.Quad):
 				if np.einsum("ij,ij->i", v[f[:, 0]] - v.mean(0), np.cross(v[f[:, 1]] - v.mean(0), v[f[:, 2]] - v.mean(0))).sum() < 0:
 					f = f[:, ::-1]
 				what = what.split("_")[0]
-			elif what in ("horn", "horn_j", "hoof", "dark"):      # many small closed pieces, each maybe inside out
+			elif what in ("horn", "horn_j", "hoof", "dark", "feather"):      # many small closed pieces, each maybe inside out
 				piece = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].ravel(), f[:, [1, 2]].ravel())), (len(v), len(v))), directed=False)[1][f[:, 0]]
 				size = np.bincount(piece, np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])))
 				f = np.where((size[piece] < 0)[:, None], f[:, ::-1], f)
@@ -373,7 +374,7 @@ class RoughQuad(L.Quad):
 		v = Vector(view).normalized()
 		(_, _), (_, long), (_, tall) = self.SIZE_RANGE
 		c = Vector(at) if at is not None else Vector((0, self.SIDE_Y, tall * .45))
-		cam.location, cam.rotation_euler, cam.data.ortho_scale = c + v * 60, (-v).to_track_quat("-Z", "Y").to_euler(), wide or long * 1.12
+		cam.location, cam.rotation_euler, cam.data.ortho_scale = c + v * 60, (-v).to_track_quat("-Z", "Y").to_euler(), wide or self.WIDE or long * 1.12
 		bpy.context.scene.render.filepath = path
 		bpy.ops.render.render(write_still=True)
 
