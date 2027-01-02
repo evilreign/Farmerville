@@ -19,6 +19,23 @@ Changelog.SHOWN = 10
 
 Changelog.LIST = {
 	{
+		version = 140,
+		date = "Jan 1",
+		title = "Louder, livelier animals",
+		lines = {
+			"New sounds for the tiger, lion, elephant, koala, vulture, baboon and more.",
+			"Nine animals have mouths that open, from the duck to the gorilla.",
+			"The Komodo dragon has a long forked tongue, and the giant millipede bigger pincers.",
+			"Animals are louder and call more often, and the music is quieter.",
+			"Footsteps match the feet of running animals.",
+			"Dragon scale paths light up in one smooth wave.",
+			"New springs and glowing archway lights in Zone 8.",
+			"Food troughs remember their feed. Run out, and you pour the next rarity down.",
+			"The Animal Index shows which finds are new.",
+			"Cleaner portals and less flickering in World 1.",
+		},
+	},
+	{
 		version = 122,
 		date = "Dec 30",
 		title = "World 2 goes a lot faster",
