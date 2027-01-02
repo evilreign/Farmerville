@@ -231,6 +231,9 @@ class Cottontail(R.RoughQuad):
 		elif clip == "Startle":
 			R_, at = b["Hips"]
 			b["Hips"] = (R_, V(at.x, at.y, at.z * (1.15 if at.z > 0 else 1)))
+		elif clip == "Exhausted":  # the longer coat under the belly needs a little more room over the ground
+			R_, at = b["Hips"]
+			b["Hips"] = (R_, V(at.x, at.y, at.z + .04))
 		return b
 
 	body_graze, body_hop, body_startle, body_struggle, body_exhausted = Old.body_graze, Old.body_hop, Old.body_startle, Old.body_struggle, Old.body_exhausted

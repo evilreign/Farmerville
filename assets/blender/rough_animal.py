@@ -91,6 +91,7 @@ class RoughQuad(L.Quad):
 		for o, what in self.rough.objects(self.tris, self.SCALE):
 			if what in ("eye", "fur"):
 				continue
+			what = what if what in KINDS else what.split("_")[0]
 			me = o.data
 			me.calc_loop_triangles()
 			v, f = S.co(o).astype(float), np.array([t.vertices[:] for t in me.loop_triangles])
@@ -179,10 +180,11 @@ class RoughQuad(L.Quad):
 		n = HAIRS[0] * HAIRS[1]
 		_, which = kmeans2(tone, n, seed=3, minit="++", iter=40)
 		self.hair_tone = {v: np.array([tone[which == k, 3 * i:3 * i + 3].mean(0) if (which == k).any() else np.zeros(3) for k in range(n)]) for i, v in enumerate(self.VARIANTS)}
-		V, F, U, nn = [], [], [], []
+		V, F, U, nn, roots = [], [], [], [], []
 		for (a, b, nrm, _), k in zip(C, which):
 			i0, m = at + len(V), len(a)
 			u0, v0 = k % HAIRS[0] / HAIRS[0], k // HAIRS[0] * HAIR_ROOM / HAIRS[1]
+			roots += [len(V)] * 2 * m
 			uv = lambda s, j: (u0 + s / HAIRS[0], v0 + (.01 + .98 * j / (m - 1)) * HAIR_ROOM / HAIRS[1])
 			for j in range(m):
 				V += [a[j], b[j]]
@@ -191,7 +193,7 @@ class RoughQuad(L.Quad):
 				q = i0 + 2 * j
 				F += [[q, q + 1, q + 3], [q, q + 3, q + 2]]
 				U += [[uv(.02, j), uv(.98, j), uv(.98, j + 1)], [uv(.02, j), uv(.98, j + 1), uv(.02, j + 1)]]
-		self.hair_n = np.array(nn)
+		self.hair_n, self.hair_root = np.array(nn), np.array(roots)
 		return self.warp(np.array(V)), F, U
 
 	def hair_strips(self, img, variant):
@@ -267,6 +269,8 @@ class RoughQuad(L.Quad):
 	def shade(self, T, col, crease, deep=.55):
 		"""The baked relief and soft shadows over a colour."""
 		k = T["hide"]
+		if self.hair:      # under a coat the baked creases would show between the locks as dark flecks
+			k = dict(k, groove=.25 * k["groove"], ridge=.4 * k["ridge"], light=1 + .3 * (k["light"] - 1), ao=1 - .6 * (1 - np.clip(k["ao"], 0, 1)))
 		col = kit.mix(col, crease, .6 * k["groove"])
 		col = kit.mix(col * (1 - .6 * deep * k["groove"])[:, None], np.minimum(col * 1.25 + .03, 1), .3 * k["ridge"])
 		return np.clip(col * k["light"][:, None] * (.62 + .42 * kit.smoothstep(0, .9, k["ao"]))[:, None], 0, 1)
@@ -292,9 +296,13 @@ class RoughQuad(L.Quad):
 			g = ob.vertex_groups[b]
 			for i in np.nonzero(A[:, j])[0]:
 				g.add([int(i)], float(A[i, j]), "REPLACE")
-		if self.hair:  # hair goes with the skin it lies on
+		if self.hair:  # a lock goes whole with the skin it grows from, so that none is pulled long between a leg and the body
 			H = self.unwarp(S.co(ob).astype(float))[self.hair:]
-			_, near = cKDTree(V).query(H)
+			tree = cKDTree(V)
+			near, root = tree.query(H)[1], tree.query((H[self.hair_root] + H[self.hair_root + 1]) / 2)[1]
+			apart = np.zeros(len(H))      # how far the two disagree, for the whole lock
+			np.maximum.at(apart, self.hair_root, np.abs(A[near] - A[root]).sum(1))
+			near = np.where(apart[self.hair_root] > .5, root, near)
 			for j, b in enumerate(names):
 				a, g = A[near, j], ob.vertex_groups[b]
 				for i in np.nonzero(a)[0]:
@@ -352,6 +360,23 @@ def nt_alpha(mat):
 	return mat.node_tree.nodes["Principled BSDF"].inputs["Alpha"].is_linked
 
 
+def fur_shadow(mat):
+	"""The locks throw no hard shadows on each other in these pictures: the game's soft ones don't show them either, and on a white coat they are dark flecks."""
+	nt = mat.node_tree
+	new, ln = nt.nodes.new, nt.links.new
+	ray, uv, xyz, low, both, keep = new("ShaderNodeLightPath"), new("ShaderNodeUVMap"), new("ShaderNodeSeparateXYZ"), new("ShaderNodeMath"), new("ShaderNodeMath"), new("ShaderNodeMath")
+	low.operation, both.operation, keep.operation = "LESS_THAN", "MULTIPLY", "SUBTRACT"
+	low.inputs[1].default_value = HAIR_ROOM
+	keep.use_clamp = True
+	ln(uv.outputs[0], xyz.inputs[0])
+	ln(xyz.outputs["Y"], low.inputs[0])
+	ln(low.outputs[0], both.inputs[0])
+	ln(ray.outputs["Is Shadow Ray"], both.inputs[1])
+	ln(nt.nodes["Tex"].outputs["Alpha"], keep.inputs[0])
+	ln(both.outputs[0], keep.inputs[1])
+	ln(keep.outputs[0], nt.nodes["Principled BSDF"].inputs["Alpha"])
+
+
 def run(sp):
 	"""--look [shots] : a model with its first colour (or those of --variants a,b) and pictures in /tmp/finish/<Species>; clip:frame is a shot too.
 	--keep: with the textures already there.
@@ -386,8 +411,10 @@ def run(sp):
 		if "--keep" not in args:
 			bpy.ops.wm.save_as_mainfile(filepath=f"{tmp}/model.blend")
 		if nt_alpha(mat):
+			fur_shadow(mat)
 			fur_locks.cull(mat)  # one-sided, as in the game
 		cam = sp.stage(int(os.environ.get("RES", "640")), int(os.environ.get("SAMPLES", "12")))
+		bpy.context.scene.view_settings.exposure = float(os.environ.get("EXPOSURE", "0"))
 		for v in variants:
 			kit.set_variant_image(mat, tex[v])
 			for name in pick("--look", ["side", "three", "head", "open"]):
