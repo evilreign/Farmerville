@@ -55,7 +55,8 @@ Check: `lune run tests/map_edits/check.luau`
 
 Admin menu, page 2, **Move map pieces** (`src/client/Build/MapMode.luau`). Pick a tree, a house or any
 other piece, then move it, turn it, raise or lower it, delete it, or put it back where the published map
-has it. Nothing can be added there, resized or recoloured: that is for Studio.
+has it. **Add a piece** opens a window with new ones: tables, shelves and decorations for the market. Nothing can be
+resized or recoloured there: that is for Studio.
 
 | | Computer | Touch screen | Gamepad |
 |---|---|---|---|
@@ -67,12 +68,19 @@ has it. Nothing can be added there, resized or recoloured: that is for Studio.
 | Exactly on the ground | B | **To the ground** | Y |
 | Delete | Delete | button | D-pad right |
 | Put back where it was at first | button | button | D-pad left |
+| Add a piece, with nothing in hand | N, button | button | Y |
 | Let go | X, right-click | **Cancel** | B |
 | With nothing in hand: undo, bring back what was deleted, save, leave | Z, buttons | buttons | D-pad left, D-pad right, LT, B |
 
 - A piece follows the ground at the height it had over it, with no corner of its foot in the ground, and
   stops at walls. A short press turns it 1, 5 or 15 degrees and raises it 0.05, 0.25 or 1 stud; held
   down it goes on, slower with finer steps. **Move** off (Hold still) keeps its place meanwhile.
+- A piece can be put on top of another: point at the top of a table, or between the boards of a shelf. It doesn't
+  move along when the table is moved after that.
+- What can be added is the list in `src/shared/MapPieces.luau`, models in `Assets/Props` (the market's are
+  `FarmPack_MarketDecor.glb`, [ASSETS.md](ASSETS.md)). At most 300 in one world. An added piece has no first place to go back
+  to; **Delete** takes it away. After `takeLiveEdits()` it is in the place file too: delete it in the game, not in Studio,
+  or the next server makes it again.
 - Everyone in that server sees a change at once. **Save** keeps it for good, and every other running server
   of that world has it within seconds (after five minutes at most). Leaving the game or turning the perks
   off saves too; **Done** asks whether to save or throw it away.

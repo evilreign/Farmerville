@@ -40,7 +40,7 @@
 --                         older, and everyone comes back on the newest version (RestartService)
 --   AdminAnnounce { text, everywhere }  shows your message to everyone in this server, or in
 --                         every server (AnnounceService)
---   AdminMapMove { thing, cframe }, AdminMapDelete { thing }, AdminMapReset { thing },
+--   AdminMapMove { thing, cframe }, AdminMapDelete { thing }, AdminMapReset { thing }, AdminMapAdd { asset, cframe },
 --   AdminMapBringBack {}, AdminMapUndo {}, AdminMapDiscard {}, AdminMapSave {}
 --                         moving the map's pieces in the game (src/server/LiveMap.luau). What isn't
 --                         saved yet is saved when you leave or turn your perks off
@@ -421,6 +421,11 @@ local function mapMove(player: any, payload: any)
 	return if to then LiveMap.move(player, payload.thing, to) else Net.fail("Bad request.")
 end
 
+local function mapAdd(player: any, payload: any)
+	local to = Net.check.cframe(payload.cframe)
+	return if to then LiveMap.add(player, payload.asset, to) else Net.fail("Bad request.")
+end
+
 local function mapDelete(player: any, payload: any)
 	return LiveMap.delete(player, payload.thing)
 end
@@ -766,6 +771,7 @@ function AdminService.start()
 	register("AdminRestart", restart)
 	register("AdminAnnounce", announce)
 	register("AdminMapMove", mapMove)
+	register("AdminMapAdd", mapAdd)
 	register("AdminMapDelete", mapDelete)
 	register("AdminMapReset", mapReset)
 	register("AdminMapBringBack", mapBringBack)

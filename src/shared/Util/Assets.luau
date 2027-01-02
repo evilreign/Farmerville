@@ -308,6 +308,14 @@ function Assets.prepareTemplates(): number
 			exactShape(d)
 		end
 	end
+	-- Things are put on the market's tables and shelves, and people walk under its arch.
+	local props = root:FindFirstChild("Props")
+	for _, model in if props then props:GetChildren() else {} do
+		local body = if string.sub(model.Name, 1, 9) == "Prop_Mkt_" then model:FindFirstChild("Body", true) else nil
+		if body then
+			exactShape(body)
+		end
+	end
 	finishShapes()
 	print(string.format("[Farmerville] Foliage render settings applied to %d parts", changed))
 	return changed

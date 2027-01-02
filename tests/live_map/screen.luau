@@ -75,8 +75,27 @@ F.stubs["src/client/TouchTap"] = { connect = function(a, b)
 	ready, tapped = a, b
 end }
 local windowOpen = false
-F.stubs["src/client/UI/Window"] = { isOpen = function()
-	return windowOpen
+local Window: any = { current = nil }
+function Window.isOpen()
+	return windowOpen or Window.current ~= nil
+end
+function Window.open(def)
+	local win: any = { content = Instance.new("Frame"), group = "window", maid = { give = function(_, one)
+		return one
+	end } }
+	win.close = function()
+		if Window.current == win then
+			Window.current = nil
+		end
+	end
+	Window.current = win
+	def.build(win)
+	return win
+end
+F.stubs["src/client/UI/Window"] = Window
+local previews: { () -> any } = {}
+F.stubs["src/client/UI/Viewport"] = { create = function(_, build)
+	table.insert(previews, build)
 end }
 local question: any = nil
 F.stubs["src/client/UI/AreYouSure"] = { ask = function(q)
@@ -108,9 +127,25 @@ flower:FindFirstChild("Body").CanQuery = false
 piece("Prop_Shop", 0, 14, "FV_Shop")
 F.barn().Parent = nil
 
+-- The pieces that can be added, as they come from Assets: all are a box of 2, with its front marked
+local imported = true
+F.stubs["src/shared/Util/Assets"] = { get = function(category, name)
+	assert(category == "Props")
+	return if imported then { name = name } else nil
+end, spawn = function(template)
+	local model = F.build(template.name, Vector3.new(2, 2, 2))
+	model.Name = template.name
+	local part = model:FindFirstChild("Root")
+	part.Name, part.Transparency = "Body", 0
+	return model
+end }
+F.services.CollectionService.AddTag = function(_, inst, tag)
+	inst:AddTag(tag)
+end
+
 -- The server
 local open, reply = 0, {} :: { [string]: any }
-for _, name in { "Move", "Delete", "Reset", "Undo", "BringBack", "Save", "Discard" } do
+for _, name in { "Move", "Add", "Delete", "Reset", "Undo", "BringBack", "Save", "Discard" } do
 	F.answers["AdminMap" .. name] = function(payload)
 		if reply[name] then
 			return reply[name]
@@ -191,7 +226,7 @@ local function ghost(): any
 end
 local function last(): any
 	local one = F.sent[#F.sent]
-	return one and { name = string.gsub(one.name, "^AdminMap", ""), thing = one.payload.thing, at = one.payload.cframe }
+	return one and { name = string.gsub(one.name, "^AdminMap", ""), thing = one.payload.thing, asset = one.payload.asset, at = one.payload.cframe }
 end
 local function near(p: any, x: number, y: number, z: number): boolean
 	return (p.Position - Vector3.new(x, y, z)).Magnitude < 0.6
@@ -425,6 +460,84 @@ MapMode.start()
 F.State.current.isAdmin = false
 F.State.Changed:Fire()
 check("it ends when the perks go off", not MapMode.active)
+
+---------------------------------------------------------------------------
+-- Adding a piece, and putting it on a table
+---------------------------------------------------------------------------
+F.State.current.isAdmin = true
+local function choose(name: string)
+	signalOf(Window.current.content:FindFirstChild(name, true), "Activated"):Fire()
+	frames(1)
+end
+use("keys")
+MapMode.start()
+press("Add a piece")
+check("the window has a card for every piece", Window.current ~= nil and #previews == 23, #previews)
+check("and a picture on it", previews[1]() ~= nil)
+mouse(-20, 0, 10)
+choose("Prop_Mkt_Table")
+frames(2)
+check("the chosen one is in hand and follows the mouse, on the ground", Window.current == nil and holding() and near(at(), -20, 0, 10) and string.find(find("Status").Text, "^Market table") ~= nil, holding() and at())
+check("without what only works on a piece that is there", not find("Delete").Visible and not find("Put back").Visible and find("Put down").Visible)
+local sent = #F.sent
+click()
+check("a click asks for it", #F.sent == sent + 1 and last().name == "Add" and last().asset == "Prop_Mkt_Table" and near(last().at, -20, 0, 10) and not holding() and ghost() == nil)
+key("N")
+choose("Prop_Mkt_Pie")
+key("Delete")
+check("N works too, and Delete lets go of it", #F.sent == sent + 1 and not holding() and ghost() == nil)
+local top = wall("Top", Vector3.new(8, 0.4, 8), -20, 2.8, 10) -- its top is at 3
+key("N")
+choose("Prop_Mkt_Pie")
+mouse(-20, 3, 10)
+check("it stands on a table", holding() and math.abs(at().Y - 3) < 0.01, at())
+mouse(-20, 3, 13.2)
+check("also at its edge", math.abs(at().Y - 3) < 0.01, at())
+click()
+check("and is put down there", last().name == "Add" and math.abs(last().at.Y - 3) < 0.01)
+mouse(-8, 2, 4.1)
+click()
+mouse(-20, 3, 10)
+check("a piece that was there already goes on it too", holding() and math.abs(at().Y - 3) < 0.01, at())
+key("X")
+local lid = wall("Lid", Vector3.new(8, 0.4, 8), -20, 6.2, 10) -- a shelf: 3 studs between the boards
+key("N")
+choose("Prop_Mkt_Honey")
+mouse(-20, 3, 7)
+check("and between two shelves", math.abs(at().Y - 3) < 0.01, at())
+key("X")
+top.Parent, lid.Parent = nil, nil
+imported = false
+key("N")
+choose("Prop_Mkt_Pie")
+check("one that isn't imported yet says so", not holding() and string.find(F.notices[#F.notices], "isn't in this version") ~= nil)
+imported = true
+MapMode.stop()
+
+use("touch")
+MapMode.start()
+look(-14, 0, 12)
+press("Add a piece")
+choose("Prop_Mkt_Shelf")
+check("on a phone it stands where the middle points", holding() and near(at(), -14, 0, 12), holding() and at())
+press("Put down")
+check("and Put down adds it", last().name == "Add" and last().asset == "Prop_Mkt_Shelf")
+MapMode.stop()
+
+use("pad")
+MapMode.start()
+look(-14, 0, 12)
+pad("ButtonY")
+check("Y opens the window with a card selected", Window.current ~= nil and F.GuiService.SelectedObject ~= nil)
+pad("ButtonB")
+check("B closes only that", Window.current == nil and MapMode.active and F.GuiService.SelectedObject == nil)
+pad("ButtonY")
+choose("Prop_Mkt_Clock")
+look(-20, 0, 14)
+check("the chosen one goes along", holding() and F.GuiService.SelectedObject == nil and near(at(), -20, 0, 14), holding() and at())
+pad("ButtonR2")
+check("RT puts it down", last().name == "Add" and last().asset == "Prop_Mkt_Clock" and not holding())
+MapMode.stop()
 
 -- The board on every screen
 F.State.current.isAdmin = true

@@ -6,14 +6,16 @@
 --
 -- First pick a piece, then it can be moved, turned, raised, deleted or put back where the published map
 -- has it. Everyone in this server sees each change once it is put down; Save makes it stay, everywhere.
+-- "Add a piece" opens a window with new ones (MapPieceWindow); the chosen one is in hand until it is put down.
 -- It rests on the ground as it did at home, with all of its foot, and stops at walls. Fine steps are for
 -- getting its height and its turn just right.
 -- Computer: click a piece, it follows the mouse, click again. R / Shift+R / Q / E turn, T / G raise and
 --   lower, C changes the steps, B sets it on the ground, Delete, X or a right-click lets go, Z undoes.
+--   N adds a piece.
 -- Touch screen: tap a piece; after Move it stands where the middle of the screen points.
 -- Gamepad: the middle of the screen points. RT picks and puts down, LT moves or holds still, LB and RB
 --   turn, the D-pad raises, lowers, deletes (right) and puts back (left), X changes the steps, Y sets it
---   on the ground, B lets go and then leaves.
+--   on the ground, B lets go and then leaves. With nothing in hand Y adds a piece.
 -- Check: lune run tests/live_map/screen.luau
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -25,6 +27,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local BuildLayout = require(script.Parent.BuildLayout)
+local MapPieceWindow = require(script.Parent.MapPieceWindow)
 local PadAim = require(script.Parent.PadAim)
 local Placement = require(script.Parent.Placement)
 local Maid = require(script.Parent.Parent.Maid)
@@ -39,6 +42,7 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local Window = require(script.Parent.Parent.UI.Window)
 
 local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:WaitForChild("Shared")
+local MapPieces = require(Shared.MapPieces)
 local MapThings = require(Shared.MapThings)
 
 local MapMode = {}
@@ -169,7 +173,7 @@ end
 
 -- The ground under a piece with its pivot over `at`: the highest under its foot, so that no corner of it
 -- is in the ground. Looks down from `at`. Nil: there is none.
-local function groundUnder(at: Vector3, yaw: number, foot: Foot, thing: Instance): number?
+local function groundUnder(at: Vector3, yaw: number, foot: Foot, thing: Instance?): number?
 	local hit = cast(at, Vector3.new(0, -REACH, 0), true, thing)
 	if not hit then
 		return nil
@@ -183,10 +187,13 @@ local function groundUnder(at: Vector3, yaw: number, foot: Foot, thing: Instance
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { hit.Instance }
 	params.IgnoreWater = true
-	local turn = CFrame.new(at.X, highest + SLOPE, at.Z) * CFrame.Angles(0, math.rad(yaw), 0)
+	-- Inside a shelf or under an arch: not from above the board over it.
+	local over = workspace:Raycast(hit.Position + Vector3.new(0, 0.05, 0), Vector3.new(0, SLOPE, 0), params)
+	local above = if over then math.max(over.Position.Y - highest - 0.05, 0.05) else SLOPE
+	local turn = CFrame.new(at.X, highest + above, at.Z) * CFrame.Angles(0, math.rad(yaw), 0)
 	for _, corner in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
 		local from = turn * Vector3.new(foot.x + corner[1] * foot.wide * CORNER, 0, foot.z + corner[2] * foot.deep * CORNER)
-		local under = workspace:Raycast(from, Vector3.new(0, -SLOPE * 2, 0), params)
+		local under = workspace:Raycast(from, Vector3.new(0, -above - SLOPE, 0), params)
 		if under then
 			highest = math.max(highest, under.Position.Y)
 		end
@@ -275,7 +282,9 @@ local function letGo(s: any)
 	end
 	s.held, s.push = nil, nil
 	held.ghost:Destroy()
-	dim(held.thing, 0)
+	if held.thing then
+		dim(held.thing, 0)
+	end
 	arrange(s)
 end
 
@@ -332,6 +341,63 @@ local function pick(s: any, thing: Instance?, path: string)
 	arrange(s)
 end
 
+-- A new piece in hand, which the server makes once it is put down.
+local function hold(s: any, asset: string)
+	if session ~= s or s.busy then
+		return
+	end
+	local model = MapPieces.build(asset)
+	if not model then
+		Notifications.show("That piece isn't in this version of the game yet.", "info")
+		return
+	end
+	for _, d in model:GetDescendants() do
+		for _, tag in CollectionService:GetTags(d) do
+			CollectionService:RemoveTag(d, tag)
+		end
+	end
+	local home = model:GetPivot()
+	local foot = footOf(model, home)
+	local me = Players.LocalPlayer and Players.LocalPlayer.Character
+	local root = me and me:FindFirstChild("HumanoidRootPart")
+	local ghost, highlight = Placement.makeGhost(model)
+	highlight.FillTransparency = 0.85
+	highlight.FillColor, highlight.OutlineColor = Placement.SELECT_COLOR, Placement.SELECT_COLOR
+	letGo(s)
+	local held: any = {
+		asset = asset, -- and no `thing`
+		name = MapPieces.nameOf(asset),
+		ghost = ghost,
+		home = home,
+		foot = foot,
+		spot = if root then root.Position else workspace.CurrentCamera.CFrame.Position,
+		rise = -foot.bottom,
+		yaw = 0,
+		lift = 0,
+		follow = true,
+		from = nil,
+	}
+	-- With its front to who looks.
+	local look = workspace.CurrentCamera.CFrame.LookVector
+	held.yaw = math.round(math.deg(math.atan2(-look.X, -look.Z)) / 15) * 15
+	local ray = pointerRay(s)
+	held.spot = (ray and spotAt(ray, held)) or held.spot
+	s.held = held
+	arrange(s)
+end
+
+local function addPiece(s: any)
+	if s.busy or Window.isOpen() then
+		return
+	end
+	s.window = MapPieceWindow.open(s.pad, function(asset)
+		if s.pad then
+			PadAim.letGo()
+		end
+		hold(s, asset)
+	end)
+end
+
 local function placeOf(held: any): CFrame
 	local at = held.spot + Vector3.new(0, held.rise + held.lift, 0)
 	return CFrame.new(at) * CFrame.Angles(0, math.rad(held.yaw), 0) * held.home.Rotation
@@ -362,6 +428,14 @@ local function putDown(s: any)
 		return
 	end
 	local to = placeOf(held)
+	if held.asset then
+		ask(s, "Add", { asset = held.asset, cframe = to }, function()
+			if s.held == held then
+				letGo(s)
+			end
+		end)
+		return
+	end
 	if (to.Position - held.home.Position).Magnitude < 0.01 and held.yaw % 360 == 0 then
 		letGo(s)
 		return
@@ -375,7 +449,9 @@ end
 
 local function onHeld(s: any, action: string, text: string)
 	local held = s.held
-	if held then
+	if held and held.asset then
+		letGo(s) -- it isn't there yet
+	elseif held then
 		ask(s, action, { thing = held.thing }, function()
 			if s.held == held then
 				letGo(s)
@@ -517,6 +593,9 @@ local function buildBoard(s: any)
 	_, s.undo = button(free, 1, "Undo", "wood", function()
 		undo(s)
 	end)
+	button(free, 0, "Add a piece", "gold", function()
+		addPiece(s)
+	end)
 	button(free, 2, "Bring back deleted", "wood", function()
 		bringBack(s)
 	end)
@@ -546,10 +625,10 @@ local function buildBoard(s: any)
 	button(holding, 8, "To the ground", "wood", function()
 		toGround(s)
 	end)
-	button(holding, 9, "Delete", "danger", function()
+	s.delete = button(holding, 9, "Delete", "danger", function()
 		onHeld(s, "Delete", "%s is deleted. Undo brings it back.")
 	end)
-	button(holding, 10, "Put back", "wood", function()
+	s.putBack = button(holding, 10, "Put back", "wood", function()
 		onHeld(s, "Reset", "%s is where it was at first.")
 	end)
 	button(holding, 11, "Cancel", "wood", function()
@@ -570,7 +649,7 @@ local function buildBoard(s: any)
 		local layout = BuildLayout.place(size.X, size.Y, C.currentScale, s.touch)
 		local wide = math.min(layout.width, 930)
 		local tall = if s.touch then 68 else 42
-		local count = if s.held then 11 else 4
+		local count = if not s.held then 5 elseif s.held.asset then 9 else 11
 		local inside = wide - C.PANEL_EDGE * 2
 		local columns = if s.held then 6 else count
 		local rows = math.ceil(count / columns)
@@ -592,9 +671,9 @@ local function buildBoard(s: any)
 end
 
 local WORDS = {
-	mouse = { free = "Click a piece of the map", held = "click to put it down, R turns, T and G raise and lower, C: finer steps, X lets go" },
-	touch = { free = "Tap a piece of the map", held = "press Move, then look around to carry it" },
-	pad = { free = "RT picks, LT saves, B leaves, D-pad: left undoes, right brings back", held = "RT puts down, LT moves, LB RB turn, D-pad: height, delete, X steps, Y ground, B lets go" },
+	mouse = { free = "Click a piece of the map, or N adds one", held = "click to put it down, R turns, T and G raise and lower, C: finer steps, X lets go" },
+	touch = { free = "Tap a piece of the map, or add one", held = "press Move, then look around to carry it" },
+	pad = { free = "RT picks, Y adds one, LT saves, B leaves, D-pad: left undoes, right brings back", held = "RT puts down, LT moves, LB RB turn, D-pad: height, delete, X steps, Y ground, B lets go" },
 }
 
 arrange = function(s: any)
@@ -606,6 +685,7 @@ arrange = function(s: any)
 	s.save.setText(if unsaved > 0 then string.format("Save (%d)", unsaved) else "Save")
 	s.save.setStyle(if unsaved > 0 then "gold" else "wood")
 	if held then
+		s.delete.Visible, s.putBack.Visible = not held.asset, not held.asset
 		s.follow.setText(if held.follow then "Hold still" else "Move")
 		s.steps.setText("Steps: " .. STEPS[stepsNow].name)
 		s.follow.setStyle(if held.follow then "gold" else "wood")
@@ -634,7 +714,7 @@ local function update(s: any)
 		arrange(s)
 	end
 	local held = s.held
-	if held and not held.thing.Parent then
+	if held and held.thing and not held.thing.Parent then
 		-- Somebody else changed it, or it is too far off now.
 		letGo(s)
 		held = nil
@@ -704,6 +784,8 @@ local function onKey(s: any, key: Enum.KeyCode)
 	if not s.held then
 		if key == Enum.KeyCode.Z then
 			undo(s)
+		elseif key == Enum.KeyCode.N then
+			addPiece(s)
 		end
 	elseif hold then
 		local back = key == Enum.KeyCode.R and UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
@@ -745,6 +827,8 @@ local function onPad(s: any, key: Enum.KeyCode)
 		elseif key == Enum.KeyCode.DPadLeft then
 			onHeld(s, "Reset", "%s is where it was at first.")
 		end
+	elseif key == Enum.KeyCode.ButtonY then
+		addPiece(s)
 	elseif key == Enum.KeyCode.ButtonL2 then
 		save(s)
 	elseif key == Enum.KeyCode.DPadLeft then
@@ -760,6 +844,9 @@ function MapMode.stop()
 		return
 	end
 	letGo(s)
+	if s.window then
+		s.window.close()
+	end
 	session = nil
 	MapMode.active = false
 	s.maid:clean()
@@ -841,6 +928,10 @@ function MapMode.start()
 		if state ~= Enum.UserInputState.Begin then
 			release(s, input.KeyCode)
 			return Enum.ContextActionResult.Pass
+		elseif input.KeyCode == Enum.KeyCode.ButtonB and s.window and Window.current == s.window and not GuiService.MenuIsOpen then
+			s.window.close()
+			PadAim.letGo()
+			return Enum.ContextActionResult.Sink
 		elseif GuiService.MenuIsOpen or Window.isOpen() then
 			return Enum.ContextActionResult.Pass
 		elseif GuiService.SelectedObject then
