@@ -4,6 +4,7 @@
 --   ValleyKit.lamp(part, color, range, brightness?)
 --   ValleyKit.lightFires(model, flames, partName?)   sets the model's Glow part, or another, on fire
 --   ValleyKit.voidEffects(tunnel, look, parent, rng) mist, sparks and blinking eyes
+--   ValleyKit.blackLining(tunnels)                   no grey stone round the black of a tunnel
 --   ValleyKit.label(face, part, big, small?, ink)    words on a part
 --   ValleyKit.boundary(layout, parent)               walls round the hub and the valley
 
@@ -193,6 +194,23 @@ function ValleyKit.voidEffects(tunnel: { void: Vector3, inward: Vector3 }, look:
 		end
 		eyes:AddTag("W1_Eyes")
 		eyes.Parent = parent
+	end
+end
+
+-- The models' lining ("Throat") is painted as grey stone at the front, which showed as a frame round
+-- the black and as a grey floor before it. Here it is as black as the dark behind it.
+function ValleyKit.blackLining(tunnels: Instance)
+	for _, d in tunnels:GetDescendants() do
+		if d:IsA("MeshPart") and d.Name == "Throat" then
+			for _, picture in d:GetChildren() do
+				if picture:IsA("SurfaceAppearance") then
+					picture:Destroy()
+				end
+			end
+			d.TextureID = ""
+			d.Material, d.Color = M.Neon, Color3.new()
+			d:SetAttribute("FV_Styled", true) -- Style would make it lighter
+		end
 	end
 end
 
