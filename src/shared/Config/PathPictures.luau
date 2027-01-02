@@ -8,7 +8,7 @@ local PathPictures = {
 
 	path_dirt = { id = "111377037069667" }, -- Path_path_dirt.png, and so on
 	land_path_gravel = { id = "104054399662843" },
-	land_path_cobble = { id = "131734553626832" },
+	land_path_cobble = { id = "113346638732022" },
 	land_path_flagstone = { id = "82701768083974" },
 	land_path_boardwalk = { id = "84198077608166" },
 	path_brick = { id = "105763124798083" },
