@@ -9,11 +9,10 @@ local Players = game:GetService("Players")
 
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local Parts = require(script.Parent.AdminParts)
 local Context = require(script.Parent.Parent.Context)
 
 local AdminPlayers = {}
-
-local ROW = 44
 
 function AdminPlayers.build(page: Frame, visit: (any) -> (), bring: (any) -> (), changed: () -> ()): () -> ()
 	local modes = C.frame({ Name = "Modes", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = 0, Parent = page })
@@ -49,30 +48,15 @@ function AdminPlayers.build(page: Frame, visit: (any) -> (), bring: (any) -> (),
 
 	local function add(other: any)
 		local button, api
-		button, api = C.button({
-			Name = "Visit_" .. other.Name,
-			text = "",
-			style = "wood",
-			art = true,
-			Size = UDim2.new(1, 0, 0, ROW),
-			Parent = page,
-			onClick = function()
-				if not bringing then
-					visit(other)
-					return
-				end
-				api.setEnabled(false)
-				bring(other)
-				api.setEnabled(true)
-			end,
-		})
-		local function words(name: string, text: string, y: number, height: number, font: Font, color: Color3)
-			C.label({ Name = name, Text = text, FontFace = font, TextSize = height - 3, TextColor3 = color, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(50, y), Size = UDim2.new(1, -60, 0, height), ZIndex = 3, Parent = button })
-		end
-		local face = C.make("ImageLabel", { Name = "Face", Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=48&h=48", other.UserId), BackgroundColor3 = Theme.Colors.paperInset, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(32, 32), ZIndex = 3, Parent = button })
-		Theme.corner(face, 8)
-		words("Display", other.DisplayName, 4, 20, Theme.Fonts.bodyHeavy, Theme.Colors.woodText)
-		words("Account", "@" .. other.Name, 23, 16, Theme.Fonts.bodyBold, Theme.Colors.woodTextDim)
+		button, api = Parts.person(page, "Visit_" .. other.Name, other, function()
+			if not bringing then
+				visit(other)
+				return
+			end
+			api.setEnabled(false)
+			bring(other)
+			api.setEnabled(true)
+		end)
 		rows[other] = button
 	end
 

@@ -88,6 +88,8 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `AdminClearAnimals` | `{}` admins only, removes those animals | `count` |
 | `Rebirth` | `{ confirmed = true }` both stats must be at the level limit; resets both levels | `rebirths` |
 | `AdminLevelUp` | `{}` admins only, one level up in both stats, up to the limit | `speed, strength` |
+| `AdminFindLevels` | `{ userId }` or `{ name }` admins only, somebody's levels and their limit, also of a player in another server or offline who has played before (`AdminLevels`). `where` is `here`, `elsewhere` or `away` | `userId, name, displayName, speed, strength, rebirths, limit, where` |
+| `AdminSetLevels` | `{ userId, speed, strength }` admins only, exactly those levels for that player or for you. Refused over the limit of their rebirths | `speed, strength, where` |
 | `AdminReadyAnimals` | `{}` admins only, every animal on your farm is ready to collect from | `count` |
 | `AdminMaxLand` | `{}` admins only, your land at its full size for free | `size` |
 | `TutorialStep` | `{ step }` the step the player is at now, or `"done"`. Only goes forward | – |

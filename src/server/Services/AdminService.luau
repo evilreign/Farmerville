@@ -27,6 +27,9 @@
 --                         any tier of your bucket, well, lasso or boots in place of the one you have
 --                         (Config/AdminGifts.luau)
 --   AdminLevelUp {}       one level up in Speed and Strength, up to your limit
+--   AdminFindLevels { userId } or { name }  somebody's levels and how high they can go, also of a
+--                         player who isn't here (AdminLevels)
+--   AdminSetLevels { userId, speed, strength }  exactly those levels for that player, or for you
 --   AdminReadyAnimals {}  every animal on your farm is ready to collect from
 --   AdminClearIndex {}    shows you an empty animal index (your animals stay)
 --   AdminFillIndex {}     shows you an index with every animal caught at every size.
@@ -81,6 +84,7 @@ local Trading = require(ReplicatedStorage.Shared.Config.Trading)
 local TrainingConfig = require(ReplicatedStorage.Shared.Training.Config)
 local Finishes = require(ReplicatedStorage.Shared.Config.Finishes)
 local LiveMap = require(script.Parent.Parent.LiveMap)
+local AdminLevels = require(script.Parent.AdminLevels)
 local AdminList = require(script.Parent.AdminList)
 local AnnounceService = require(script.Parent.AnnounceService)
 local ChaseService = require(script.Parent.ChaseService)
@@ -759,6 +763,8 @@ function AdminService.start()
 	register("AdminSetCoins", setCoins)
 	register("AdminGiveItem", giveItem)
 	register("AdminLevelUp", levelUp)
+	register("AdminFindLevels", AdminLevels.find)
+	register("AdminSetLevels", AdminLevels.set)
 	register("AdminReadyAnimals", readyAnimals)
 	register("AdminClearIndex", clearIndex)
 	register("AdminFillIndex", fillIndex)
