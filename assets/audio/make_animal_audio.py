@@ -386,6 +386,14 @@ ANIMALS = {
         "eat": [T("eleven/vulture_eat_7NeZuN", 0.07, 2.31, low=100, clean=8, tail=0.15, air=2), T("eleven/vulture_eat_2uIIBr", 0.09, 1.93, low=100, clean=8, tail=0.12, air=2)],
         "drink": [T("eleven/vulture_drink_ylnWFe", 0.15, 1.88, low=100, clean=8, tail=0.15, air=2), raw(T("eleven/vulture_drink_mfEO3W", 0.13, 2.69, low=100, clean=8, tail=0.15, air=2))],
     },
+    "Tiger": {
+        "idle": [store(9120033251, 1.1, 2.85, 1.61), store(9120034840, 1.4, 2.15, 1.49), store(9120034993, 0.1, 1.95, 3.39), store(9120033274, 0.1, 1.95, 3.53), store(9120036918, 0.1, 3.45, 2.88), store(9120048117, 0.15, 1.1, 0.98), store(9120048860, 0.1, 3.5, 0.93), store(9120051242, 0.15, 2.25, 3.14)],
+        "run": [quiet(T("eleven/tiger_run_RNtWLJ", 0.79, 2.25, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [store(9120038999, 0, 1.38, 0.28), store(9120047949, 0.1, 2.2, 0.27), store(9120050430, 0.05, 3.3, 0.8)],
+        "struggle": [store(9120038611, 0, 3.55, 0.55), store(9120050240, 0.05, 2.1, 2.28), store(9120049293, 0.1, 2.25, 0.49), store(9120049062, 0.05, 5.8, 0.36), store(9120048329, 0.1, 5.1, 0.55), store(9120048536, 0.15, 1.75, 0.79)],
+        "eat": [T("eleven/tiger_eat_kfZ7PH", 0.31, 2.37, low=100, clean=8, tail=0.15, air=2), T("eleven/tiger_eat_qF0iqn", 0.15, 2.16, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [raw(T("eleven/tiger_drink_fomeXG", 0.09, 2.54, low=100, clean=8, tail=0.15, air=2)), T("eleven/tiger_drink_aWg5Dq", 0.21, 2.57, low=100, clean=8, tail=0.15, air=2)],
+    },
 }
 
 
