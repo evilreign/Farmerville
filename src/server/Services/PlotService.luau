@@ -42,6 +42,7 @@ local AnimalNav = require(Shared.AnimalNav)
 local BarnGate = require(Shared.BarnGate)
 local BarnGrowth = require(Shared.BarnGrowth)
 local BarnWalls = require(Shared.BarnWalls)
+local TroughSpace = require(Shared.TroughSpace)
 local PenGroup = require(Shared.PenGroup)
 
 local LevelService = require(script.Parent.LevelService)
@@ -1415,6 +1416,9 @@ Net.register("Place", function(player, payload)
 	if BarnWalls.blocks(data.barn, barnTierInfo(data), rec) then
 		return Net.fail(BarnWalls.MESSAGE)
 	end
+	if TroughSpace.blocks(rec, state.records) then
+		return Net.fail(TroughSpace.MESSAGE)
+	end
 	data.inventory[item.id] -= 1
 	if data.inventory[item.id] <= 0 then
 		data.inventory[item.id] = nil
@@ -1634,6 +1638,9 @@ Net.register("Move", function(player, payload)
 	end
 	if BarnWalls.blocks(state.data.barn, barnTierInfo(state.data), moved) then
 		return Net.fail(BarnWalls.MESSAGE)
+	end
+	if TroughSpace.blocks(moved, state.records, { [uid] = true }) then
+		return Net.fail(TroughSpace.MESSAGE)
 	end
 	rec.x, rec.y, rec.z, rec.yaw = x, y, z, yaw
 	if not isPath then

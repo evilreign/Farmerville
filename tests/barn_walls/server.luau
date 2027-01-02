@@ -179,6 +179,35 @@ player, state = farm({
 check("other things can still be placed there", place("deco_gnome", LEFT - 20, 40).ok and state.records.old.x == LEFT and state.records.tree.x == LEFT)
 check("what goes through the barn can be moved away", handlers.Move(player, { uid = "old", cframe = at(LEFT - 20, 20) }).ok and state.records.old.x < LEFT - 19)
 check("and stored", handlers.Store(player, { uid = "tree" }).ok and state.records.tree == nil)
+
+-- No trough goes inside another one.
+local function inTrough(result: any): boolean
+	return not result.ok and result.error == "Another trough is in the way."
+end
+player, state = farm({})
+state.data.inventory.feedtrough_wooden = 5
+check("a trough stands on free ground", place("trough_wooden", 0, 0).ok)
+check("a second one can't stand in the same place", inTrough(place("trough_wooden", 0, 0)))
+check("nor half in it, nor one for food", inTrough(place("trough_wooden", 6, 2)) and inTrough(place("feedtrough_wooden", 0, 3)))
+check("nor in its basin", inTrough(place("trough_wooden", 0, 0, 0.5)))
+check("nothing was taken for those", state.data.inventory.trough_wooden == 4 and state.data.inventory.feedtrough_wooden == 5 and #state.data.items == 1)
+check("one right beside it is fine, on each side", place("trough_wooden", 7.8, 0).ok and place("feedtrough_wooden", 0, 3.66).ok)
+local function turnedAt(x: number, z: number, degrees: number): any
+	return at(x, z) * CFrame.Angles(0, math.rad(degrees), 0)
+end
+-- Turned by 45 degrees its box round it would reach the other, the trough itself doesn't.
+check("a slanted one fits past the corner", handlers.Place(player, { itemId = "trough_wooden", cframe = turnedAt(-7, -5, 45) }).ok)
+check("one the other way round is in it", inTrough(handlers.Place(player, { itemId = "trough_wooden", cframe = turnedAt(-5, 1, 90) })))
+check("other things may still stand there", place("deco_gnome", 0, 0).ok)
+check("one in the loft over another is fine", place("trough_wooden", 0, 0, TIER.groundHeight).ok)
+player, state = farm({
+	{ uid = "a", id = "trough_wooden", x = 0, y = 0, z = 0, yaw = 0 },
+	{ uid = "b", id = "feedtrough_wooden", x = 1, y = 0, z = 1, yaw = 0 },
+	{ uid = "c", id = "trough_wooden", x = 30, y = 0, z = 0, yaw = 0 },
+})
+check("a trough can't be moved into another", inTrough(handlers.Move(player, { uid = "c", cframe = at(2, 0) })) and state.records.c.x == 30)
+check("it can move a little or turn where it is", handlers.Move(player, { uid = "c", cframe = at(31, 0) }).ok and handlers.Move(player, { uid = "c", cframe = turnedAt(31, 0, 90) }).ok)
+check("two from before that are in each other stay until one is moved out", state.records.a.x == 0 and handlers.Move(player, { uid = "b", cframe = at(0, 10) }).ok)
 if failed > 0 then
 	error(failed .. " failed")
 end

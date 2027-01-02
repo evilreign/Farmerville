@@ -63,6 +63,7 @@ A day lasts 10 minutes and a night 5 (`src/shared/DayCycle.luau`), the same for 
 | **J** | Animal index: every animal in the game, by size and in gold and diamond, and which ones you have caught. A red number on its button and tabs counts what was found since they last looked, and those cards say New (`src/client/NewFinds.luau`). Check: `lune run tests/new_finds/check.luau` |
 | **F** | Fly on/off, admins only (Space up, Ctrl down, V fast) |
 | In build mode: click | Place the selected item, or select a placed item |
+| In build mode: troughs | One can't be put inside another, for water or for food: it turns red there. Side by side is fine. `src/shared/TroughSpace.luau`; check: `lune run tests/barn_walls/server.luau` |
 | In build mode: drag with the mouse | Press one of your items and drag it to move it. The barn can't be moved for now (`Progression.BARN_MOVES`) |
 | Release, on an animal in the inventory | Lets it go for good, after a question. It stands where you are, anyone can catch it, and it is gone after 10 minutes. Not on somebody else's farm. Check: `lune run tests/release_animal/check.luau` |
 | Sort, in the inventory's Goods tab | Price (the dearest first, how it starts), Rarity, Name or Newest. Check: `lune run tests/goods_sort/check.luau` |
