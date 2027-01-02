@@ -169,6 +169,7 @@ if atHome then
 		boards = require(script.World.Leaderboards).ensure()
 	end)
 end
+require(script.LiveMap).start() -- the world is complete: what admins moved in the game goes back to its place
 LeaderboardService.start(boards)
 TrainingService.start()
 timed("World 1 animals", World1Service.start)

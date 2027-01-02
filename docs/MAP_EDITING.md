@@ -1,5 +1,7 @@
 # Changing the map by hand
 
+There are two ways: in Studio, or in the game itself (at the end of this page).
+
 Everything in `Workspace.World` can be moved, turned, resized, recoloured, copied and deleted in
 Studio. A bake keeps it: it first compares the world with what the code had built, builds the world
 anew, and then does the same changes again (`src/server/MapEdits.luau`). `sortAssets()` and `clear()`
@@ -44,5 +46,37 @@ their places look empty.
   was given half a turn in the place on December 29. (The farm gates get theirs from the code.)
 - On a world with that list (attribute `MapBase`) a server no longer clears plants or puts signs back
   at start. So a new spot for a sign, or a new prop in the place of an old one, needs `sortAssets()`.
+- What was changed in the game itself doesn't show in Studio, and isn't touched by a bake.
+  `takeLiveEdits()` does it to the map in Studio too, where it is handwork like any other from then on.
 
 Check: `lune run tests/map_edits/check.luau`
+
+## In the game
+
+Admin menu, page 2, **Move map pieces** (`src/client/Build/MapMode.luau`). Pick a tree, a house or any
+other piece, then move it, turn it, raise or lower it, delete it, or put it back where the published map
+has it. Nothing can be added there, resized or recoloured: that is for Studio.
+
+| | Computer | Touch screen | Gamepad |
+|---|---|---|---|
+| Pick, put down | click | tap, **Put down** | RT |
+| Move | the mouse | **Move**, then look around | LT, then look around |
+| Turn | R, Shift+R, a quarter with Q and E | buttons | LB, RB |
+| Raise, lower | T, G | buttons | D-pad up, down |
+| Delete | Delete | button | D-pad right |
+| Put back where it was at first | button | button | D-pad left |
+| Let go | X, right-click | **Cancel** | B |
+| With nothing in hand: undo, bring back what was deleted, save, leave | Z, buttons | buttons | D-pad left, D-pad right, LT, B |
+
+- Everyone in that server sees a change at once. **Save** keeps it for good, and every other running server
+  of that world has it within seconds (after five minutes at most). Leaving the game or turning the perks
+  off saves too; **Done** asks whether to save or throw it away.
+- The same things stay locked as above, and everything else with a prompt or a tag that code uses
+  (`src/shared/MapThings.luau`). Locked pieces get a red outline.
+- It is in the DataStore `FarmervilleMap_v1`, a key for each world (`src/server/LiveMap.luau`), so
+  publishing doesn't touch it. In Studio, Play uses keys of its own, and the published map stays as it is.
+- It knows a piece by its folder, its name and where the published map has it. When a later version has
+  the piece somewhere else, by code or by hand in Studio, that version wins and the change waits.
+- `takeLiveEdits()`, in Edit mode, needs Game Settings > Security > Enable Studio Access to API Services.
+
+Checks: `lune run tests/live_map/check.luau` (the server), `lune run tests/live_map/screen.luau` (the controls)

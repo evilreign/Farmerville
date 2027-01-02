@@ -17,6 +17,7 @@ local Theme = require(script.Parent.Theme)
 local Window = require(script.Parent.Window)
 local AnimalPlacer = require(script.Parent.Parent.Build.AnimalPlacer)
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Parent.Build.MapMode)
 local Net = require(script.Parent.Parent.Net)
 local Riding = require(script.Parent.Parent.Riding)
 local Rules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Riding"))
@@ -100,7 +101,7 @@ function GetOff.start(player: Player)
 		while true do
 			-- Building and placing have their own use for X and B.
 			local mine = Riding.animal()
-			local on = (mine or Riding.behind()) ~= nil and not (BuildMode.active or AnimalPlacer.active or Window.isOpen() or NamingScreen.isOpen())
+			local on = (mine or Riding.behind()) ~= nil and not (BuildMode.active or AnimalPlacer.active or MapMode.active or Window.isOpen() or NamingScreen.isOpen())
 			local two = mine ~= nil and Rules.guests(mine) > 0
 			local seen = on and not AnimalPanel.shown() and not PlayerCard.shown()
 			local screen = gui.AbsoluteSize / C.currentScale
