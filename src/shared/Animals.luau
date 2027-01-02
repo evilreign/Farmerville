@@ -242,8 +242,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 32, strength = 25 },
-		eyes = { left = Vector3.new(-0.327, 0.479, 0.17), right = Vector3.new(0.327, 0.479, 0.17), radius = 0.094, restLeft = Vector3.new(-0.327, 0.021, -0.508), restRight = Vector3.new(0.327, 0.021, -0.508) },
-		neck = { centre = Vector3.new(0.0, 0.066, -0.388), axis = Vector3.new(0.0, -0.026, 1.0), radius = 0.612, noose = 0.673, restCentre = Vector3.new(0.0, -0.39, 0.052), restAxis = Vector3.new(0.0, 0.963, -0.271), base = { bone = "Neck", restCentre = Vector3.new(0.000, 0.667, -0.153), restAxis = Vector3.new(0.000, 0.963, -0.271), noose = 0.807, head = Vector3.new(0.010, -0.094, -0.494), headRadius = 0.681, land = 0.7 } },
+		eyes = { left = Vector3.new(-0.267, 0.504, 0.224), right = Vector3.new(0.267, 0.504, 0.224), radius = 0.093, restLeft = Vector3.new(-0.267, 0.143, -0.532), restRight = Vector3.new(0.267, 0.143, -0.532) },
+		neck = { centre = Vector3.new(0, 0.081, -0.399), axis = Vector3.new(0, 0.118, 0.993), radius = 0.395, noose = 0.435, restCentre = Vector3.new(0, -0.406, -0.019), restAxis = Vector3.new(0, 0.963, -0.27) },
 		clipIds = {},
 	},
 	Chicken = {
@@ -2055,7 +2055,7 @@ local function buildClips(species: string, model: Model, clips: Instance, report
 end
 
 -- Species whose fur is strips of fine hair (assets/blender/rough_animal.py).
-Animals.HAIRY = { Rabbit = true, Sheep = true, Vulture = true, Buffalo = true } :: { [string]: boolean }
+Animals.HAIRY = { Rabbit = true, Sheep = true, Vulture = true, Buffalo = true, Llama = true } :: { [string]: boolean }
 
 -- Command bar (Edit mode) after importing (docs/ANIMALS.md):
 --   * moves the Horse_*/Cow_* variant models from Workspace into
