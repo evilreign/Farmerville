@@ -18,7 +18,7 @@ from mathutils import Vector  # noqa: E402
 from scipy.interpolate import PchipInterpolator  # noqa: E402
 from scipy.ndimage import map_coordinates  # noqa: E402
 
-from rough_kit import Rough, cells, hair_picture  # noqa: E402
+from rough_kit import Rough, cells, curve, hair_picture  # noqa: E402
 import sculpt as S  # noqa: E402
 
 sm = S.smooth
@@ -173,10 +173,11 @@ def koala():
 	with head_of(r):
 		def face(P):
 			eye = np.linalg.norm(P - (1.45, 8.0, 9.85), axis=1) > .44
-			nose = (P[:, 0] < .84) & (P[:, 1] > 8.5) & (P[:, 2] > 7.5) & (P[:, 2] < 10.1)
-			lips = (P[:, 1] > 7.8) & (np.abs(P[:, 2] - 7.72) < .16)
+			nose = (P[:, 1] > 8.4) & (P[:, 2] > 7.5) & (P[:, 0] < np.interp(P[:, 2], (7.5, 7.95, 8.4, 9.0, 9.55, 9.84, 9.86), (.42, .58, .6, .48, .3, .05, -1)))
+			lips = (P[:, 1] > 7.8) & (np.abs(P[:, 2] - 7.72) < .06)
 			return 1. * inbox(P) * eye * ~nose * ~lips
-		plume(r, face, lambda P, N: P - (0, 9.9, 8.7), lambda P: .55 + .6 * sm(-P[:, 1], -8.2, -6.6), .2, 420, .22, .02, hug=.4, rows=3)
+		near = lambda P: sm(np.hypot(P[:, 1] - 8.7, (P[:, 2] - 7.75) * 1.1), .25, 1.5)      # shorter and finer towards the mouth, until it is only down
+		plume(r, face, lambda P, N: P - (0, 9.9, 8.7), lambda P: (.24 + .31 * near(P)) + .6 * sm(-P[:, 1], -8.2, -6.6), lambda P: .09 + .11 * near(P), 900, lambda P: .1 + .11 * near(P), .02, hug=.4, rows=3)
 	mirrored(r, n0)
 	r.light = 2.5
 	r.most = dict(head=3600)
@@ -577,17 +578,18 @@ def meerkat():
 
 
 def giraffe():
-	r = Rough((-2.6, -5.5, -0.2), (2.6, 9, 21.5), 0.075)
+	r = Rough((-2.6, -7.2, -0.2), (2.6, 9, 24.6), 0.075)
 	# short body, shoulders much higher than the hips, back slopes straight down
-	r.loft([(0, -2.85, 8.85, 1.0, 1.15), (0, -1.9, 8.8, 1.35, 1.6), (0, -.3, 8.65, 1.5, 1.95), (0, 1.2, 8.95, 1.42, 2.2), (0, 2.3, 9.3, 1.1, 2.0)], .4, egg=.15)
-	r.lump((.72, 2.55, 8.5), (.6, .62, .95), k=.5, mirror=True)   # point of the shoulder
-	r.lump((1.0, 1.5, 9.6), (.5, .95, 1.6), (18, 0, 0), .6, True)   # shoulder blade, running down into the leg
-	r.lump((0, 1.3, 10.9), (.42, 1.1, .7), (20, 0, 0), .8)
-	# neck: wide where it leaves the chest, straight, slightly slimmer to the top
-	r.loft([(0, 1.7, 9.6, .85, 1.8), (0, 2.6, 11.4, .62, 1.25), (0, 3.45, 13.6, .5, .88), (0, 4.15, 15.8, .45, .7), (0, 4.45, 17.3, .44, .66)], .7)
-	p = lambda x, y: (5.95 + (x - 500) / 140, 17.85 - (y - 303) / 140)
+	at = lambda x, y: (1.85 + (x - 860) / 92, (2645 - y) / 100)      # points read off the photo from the side; neck and back leg are the lines Alex drew
+	nape = [(520, 1400), (590, 1375), (640, 1340), (690, 1280), (725, 1225), (780, 1180), (840, 1130), (885, 1060), (905, 990), (925, 900), (950, 800), (985, 690), (1020, 600), (1050, 545), (1085, 500)]
+	r.profile([at(*a) for a in [(255, 1650), (250, 1560), (262, 1500), (300, 1455), (345, 1425), (375, 1411), (450, 1408)] + nape + [(1135, 530), (1120, 600), (1098, 660), (1076, 740), (1060, 830), (1045, 930), (1035, 1020), (1028, 1100), (1018, 1180), (1000, 1260), (976, 1330), (957, 1410),
+		(953, 1460), (970, 1520), (993, 1580), (998, 1620), (985, 1680), (960, 1730), (930, 1790), (880, 1832), (800, 1855), (700, 1875), (620, 1885), (550, 1876), (500, 1860), (440, 1830), (380, 1795), (300, 1735)]],
+		[(*at(x, y), w) for x, y, w in ((290, 1560, 1.0), (400, 1500, 1.25), (420, 1650, 1.45), (600, 1550, 1.5), (600, 1750, 1.4), (760, 1550, 1.55), (760, 1750, 1.3), (900, 1600, 1.15), (700, 1400, 1.05), (850, 1350, .95), (800, 1250, .7), (900, 1200, .74), (960, 1100, .62), (970, 950, .54), (1000, 800, .48), (1040, 680, .45), (1080, 580, .44))], k=.3, round_=.9, most=1.5)
+	r.lump((.74, 2.5, 10.2), (.6, .6, .95), k=.5, mirror=True)   # point of the shoulder
+	r.lump((1.05, 1.5, 11.0), (.5, .95, 1.8), (14, 0, 0), .6, True)   # shoulder blade, running down into the leg
+	p = lambda x, y: (5.8 + (x - 500) / 140, 20.97 - (y - 303) / 140)
 	# head, measured on the photo from the side: deep behind the eye, one long slope to soft hanging lips
-	with r.fine((-1.95, 3.8, 15.5), (1.95, 8.5, 20.2), .028):
+	with r.fine((-1.95, 3.0, 18.7), (1.95, 8.4, 23.4), .028):
 		r.profile([p(*a) for a in ((300, 190), (380, 172), (440, 165), (468, 156), (505, 172), (530, 192), (545, 235), (575, 282), (605, 305), (640, 338), (680, 395), (715, 425), (745, 460), (764, 495), (765, 520), (752, 536), (725, 546),
 			(690, 553), (655, 547), (630, 525), (600, 515), (540, 512), (440, 505), (380, 485), (330, 465), (290, 440), (265, 390), (250, 320), (255, 240), (275, 200))],
 			[(*p(x, y), w) for x, y, w in ((400, 250, .6), (330, 330, .55), (500, 260, .55), (500, 303, .6), (450, 400, .5), (560, 330, .44), (540, 440, .41), (630, 400, .34), (620, 490, .32), (700, 450, .33), (720, 500, .38), (750, 510, .34), (680, 540, .3),
@@ -597,33 +599,108 @@ def giraffe():
 		for q, a in (((.15, *p(748, 462)), .045), ((.2, *p(738, 448)), .06), ((.24, *p(727, 432)), .04)):   # nostrils: long slits, closing upwards
 			r.ball(r.snap(q, 12)[0], a, .05, dig=True)
 		r.loft([(.24, *p(402, 200), .27, .32), (.3, *p(388, 140), .2, .25), (.35, *p(370, 90), .17, .21), (.38, *p(354, 55), .2, .23)], .16, True)     # the horns lean back
-		r.loft([(.45, 4.78, 18.0, .14, .16), (.9, 4.65, 18.18, .14, .34), (1.3, 4.58, 18.3, .1, .32), (1.72, 4.52, 18.4, .03, .06)], .1, True)
-		r.loft([(.75, 4.89, 18.12, .07, .14), (1.05, 4.8, 18.22, .08, .22), (1.4, 4.7, 18.32, .05, .13)], .05, True, dig=True)
+		r.loft([(.45, 4.63, 21.12, .14, .16), (.9, 4.5, 21.3, .14, .34), (1.3, 4.43, 21.42, .1, .32), (1.72, 4.37, 21.52, .03, .06)], .1, True)
+		r.loft([(.75, 4.74, 21.24, .07, .14), (1.05, 4.65, 21.34, .08, .22), (1.4, 4.55, 21.44, .05, .13)], .05, True, dig=True)
 		r.lids((.62, *p(500, 303)), .155, (.86, .5, -.06), tilt=-10, open=.66, heavy=1.3, bags=1)
 		r.mouth([p(655, 490), p(690, 507), p(725, 523), p(800, 540)], gape=18, up=.06, down=.06, inset=.07, teeth=[(.66, .2, .05, .03, True), (.64, .55, .05, .03, True)], tip=.56)
 	# legs, measured on the photos: broad where they leave the shoulder and the haunch, straight and sturdy below
-	r.loft([(1.0, 1.6, 9.2, .64, 1.35), (1.06, 1.72, 7.6, .62, 1.02), (1.0, 1.8, 6.4, .5, .64), (.92, 1.85, 5.3, .39, .46), (.86, 1.93, 4.45, .36, .4), (.84, 1.98, 4.0, .38, .42), (.82, 1.88, 3.5, .29, .32), (.8, 1.85, 2.2, .25, .28), (.8, 1.85, 1.1, .25, .28), (.8, 1.9, .75, .31, .33), (.8, 2.02, .42, .3, .34)], .35, True)
-	r.loft([(.92, -2.13, 8.7, .86, 1.67), (1.08, -2.31, 7.5, .8, 1.48), (1.02, -2.71, 6.45, .56, 1.07), (.93, -3.08, 5.5, .39, .684), (.88, -3.3, 4.7, .33, .45), (.86, -3.24, 4.15, .3, .36), (.84, -3.06, 3.2, .25, .28), (.84, -2.96, 1.9, .24, .27), (.84, -2.92, .95, .29, .31), (.84, -2.8, .42, .3, .34)], .4, True)
+	r.loft([(1.0, 1.6, 10.2, .64, 1.3), (1.06, 1.85, 8.6, .6, .8), (1.0, 1.85, 7.2, .48, .58), (.92, 1.8, 5.8, .38, .44), (.86, 1.78, 5.0, .35, .41), (.84, 1.8, 4.5, .36, .41), (.82, 1.8, 3.7, .27, .31), (.8, 1.83, 2.2, .24, .28), (.8, 1.85, 1.1, .25, .28), (.8, 1.9, .75, .31, .33), (.8, 2.02, .42, .3, .34)], .35, True)
+	r.loft([(.92, -2.75, 10.7, .84, 1.8), (1.1, -2.85, 9.2, .8, 1.6), (1.06, -3.1, 8.1, .66, 1.18), (.98, -3.68, 6.7, .44, .68), (.9, -4.1, 5.6, .32, .46), (.88, -4.22, 5.05, .31, .41), (.86, -4.25, 4.4, .25, .3), (.84, -4.27, 3.4, .21, .24), (.84, -4.22, 2.0, .2, .23), (.84, -4.17, 1.1, .24, .27), (.84, -4.1, .75, .29, .31), (.84, -3.98, .42, .3, .34)], .4, True)
 	hooves(r, .8, 2.1, .2, .48, .44, .18)
-	hooves(r, .84, -2.74, .2, .48, .44, .18)
-	r.loft([(0, -3.5, 9.5, .16, .18), (0, -3.95, 8.6, .11, .11), (0, -4.0, 7.0, .08, .08), (0, -3.95, 6.2, .07, .07)], .2)
+	hooves(r, .84, -3.92, .2, .48, .44, .18)
+	r.loft([(0, -4.6, 11.4, .17, .19), (0, -5.0, 10.3, .11, .11), (0, -5.05, 8.6, .08, .08), (0, -5.0, 7.7, .07, .07)], .2)
 	for i in range(12):
 		a = math.tau * i / 12
-		r.strand([(0, -3.95, 6.5), (.14 * math.cos(a), -3.97 + .14 * math.sin(a), 5.6), (.07 * math.cos(a), -3.95 + .07 * math.sin(a), 4.3 + .1 * (i % 4))], [.06, .09, .015], "hair", 4, .6, n=4)
-	# short brush of a mane
-	for i in range(110):
-		t = i / 109
-		y, z = np.interp(t, (0, .25, .5, .75, 1), (4.3, 3.5, 2.75, 1.75, .6)), np.interp(t, (0, .25, .5, .75, 1), (18.3, 16, 14, 12.5, 11.6))
-		c = np.array((0, y + .3, z))
-		for s in np.linspace(0, 2.2, 40):
-			p = c + np.array((0, -.93, .36)) * s
-			if r.value(p)[0] > 0:
-				break
-		L = .6 + .14 * r.rng.random()
-		x = .07 * (i % 3 - 1)
-		r.card([p + (x, .16, -.07), p + np.array((x * 1.5, -.75, .4)) * (1, L * .5, L * .5), p + np.array((x * 2, -.95, .5)) * (1, L, L)], .55, (1 if i % 2 else -1, -.2, .2))
+		r.strand([(0, -5.0, 8.0), (.15 * math.cos(a), -5.02 + .15 * math.sin(a), 7.0), (.07 * math.cos(a), -5.0 + .07 * math.sin(a), 5.6 + .1 * (i % 4))], [.06, .09, .015], "hair", 4, .6, n=4)
+	# short brush of a mane, all the way down the nape
+	M = np.array([at(*a) for a in nape[4:]])
+	M = curve(np.c_[0 * M[:, 0], M], 190)
+	D = np.gradient(M, axis=0)
+	D /= np.linalg.norm(D, axis=1, keepdims=True)
+	for i, (m, d) in enumerate(zip(M, D)):
+		o = np.array((0, -d[2], d[1]))      # straight out of the nape
+		L = (.42 + .1 * r.rng.random()) * min(1, .5 + i / 40)
+		x = .06 * (i % 3 - 1)
+		r.card([m - o * .15 + (x, 0, 0), m + o * L * .5 + (x * 1.5, 0, 0), m + o * L - d * .08 + (x * 2, 0, 0)], .36, (1 if i % 2 else -1, -.1, .5))
+	# the tufts on the horns
+	top, low = np.array((.38, *p(354, 55))), np.array((.35, *p(370, 90)))
+	u = (top - low) / np.linalg.norm(top - low)
+	a_ = np.cross(u, (1, 0, 0))
+	a_ /= np.linalg.norm(a_)
+	b_ = np.cross(u, a_)
+	for ring, (rad, lo, hi, n) in enumerate(((.2, -.16, .3, 13), (.16, .02, .42, 11), (.06, .12, .5, 7))):
+		for i in range(n):
+			t = math.tau * (i + .5 * ring) / n
+			o = a_ * math.cos(t) + b_ * math.sin(t)
+			r.card([top + o * rad + u * lo, top + o * (rad + .05) + u * (lo + hi) / 2, top + o * rad * .8 + u * hi], .17, o + u * .3, mirror=True)
 	r.most = dict(head=6000)
-	return r, 19.7, 15.5, 7500, (0, 5.95, 17.6), 4.7
+	return r, 22.7, 15.5, 7500, (0, 5.8, 20.72), 4.7
+
+
+NOSE = [(0, 0), (.2, .05), (.45, .09), (.47, -.04), (.6, .0), (.7, -.02), (.7, -.16), (.58, -.26), (.36, -.29), (.2, -.33), (.12, -.47), (0, -.54)]      # a cat's nose, drawn by Alex on the front photo of the lion
+
+
+def nose_pad(r, z0, sx, sz, y0, slit=1.0, line=NOSE):
+	"""A nose set into the face: the outline seen from the front lies flush on the skin, with a comma shaped slit curling out of each
+	nostril. z0: height of the middle of its top edge. Gives back what part of the skin it covers, to keep the fur off."""
+	from scipy.spatial import cKDTree
+	from skimage.measure import points_in_poly
+	L = np.array(line, float) * (sx, sz) + (0, z0)
+	D = curve(np.c_[L, 0 * L[:, 0]], 400)[:, :2]
+	tree, full = cKDTree(D), np.vstack([D, D[::-1] * (-1, 1)])
+	def flat(P):
+		q = np.stack([np.abs(P[:, 0]), P[:, 2]], 1)
+		return tree.query(q)[0] * np.where(points_in_poly(q, full), -1, 1)
+	w = .8 * sx
+	path = curve(np.array([(.22 * sx, z0 - .19 * sz, 0), (.31 * sx, z0 - .125 * sz, 0), (.42 * sx, z0 - .09 * sz, 0), (.56 * sx, z0 - .1 * sz, 0), (.66 * sx, z0 - .08 * sz, 0)]), 24)
+	hit = [r.ray((a, 20, b), (0, -1, 0), 20) for a, b, _ in path]
+	hit = np.array([h for h in hit if h is not None])
+	mid = np.array([h for h in (r.ray((0, 20, b), (0, -1, 0), 20) for b in np.linspace(z0 - .22 * sz, z0 - .54 * sz, 8)) if h is not None]) + (0, .04, 0)
+	rad = slit * np.interp(np.linspace(0, 1, len(hit)), (0, .25, .5, .75, 1), (.05, .1, .095, .075, .04)) * sz
+	with r.on("nose", ((-w - .1, y0, z0 - .8 * sz), (w + .1, y0 + 2.4, z0 + .35), .03)) as main:
+		c = r.c
+		ax = [c.lo[i] + c.step * np.arange(c.n[i]) for i in range(3)]
+		P = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+		skin = map_coordinates(main.d, ((P - main.lo) / main.step).T, order=1, mode="nearest")
+		f = flat(P)
+		lift = .06 * np.clip(-f / .12, 0, 1) ** .6      # rounded down to the skin at its edge
+		c.d = np.maximum(np.maximum(skin - lift - .012, f), -(skin + .28)).reshape(c.d.shape).astype(np.float32)
+		for q in (1, -1):
+			c.tube(hit * (q, 1, 1), rad, .025, dig=True, n=60)
+		c.tube(mid, np.full(len(mid), .022), .02, dig=True, n=30)
+	for q in (1, -1):
+		r.c.tube(hit * (q, 1, 1), rad + .015, .03, dig=True, n=60)
+	return lambda P: flat(P) < .03
+
+
+def face_lines(r, ez, y0, steps=(), brow=None):
+	"""The planes of a face as seen from the front, raised along lines drawn on the front photo. ez: height of the eyes; only what lies
+	ahead of y0. steps: (heights under the eye from top to bottom, half widths there, how far it stands out), one terrace on the other.
+	brow: inner edge, outer edge, bottom, top, how soft the top is, how far it stands out: the plate over each eye."""
+	def out(P):
+		x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2] - ez
+		d = 0 * x
+		for zs, ws, h in steps:
+			w = np.interp(z, zs[::-1], ws[::-1])
+			a = np.sqrt((x - w) ** 2 + 1e-9)
+			d += h * (1 - sm(x - w, -.05, .07)) * (1 - sm(z, zs[0] - .1, zs[0] + .15)) * sm(z, zs[-1] - .06, zs[-1] + .04)
+			d -= .35 * h * np.exp(-((x - w - .1) / .07) ** 2) * (1 - sm(z, zs[0] - .1, zs[0] + .1)) * sm(z, zs[-1] - .06, zs[-1] + .1)      # the crease along its foot
+		if brow:
+			i, o, b, t, s, h = brow
+			d += h * sm(x, i - .12, i + .06) * (1 - sm(x, o - .05, o + .09)) * sm(z, b - .08, b + .08) * (1 - sm(z, t - s, t))
+		return d * sm(y, y0, y0 + .25) * (.2 + .8 * sm(x, .05, .4))      # the line of the face from the side stays
+	r.dent(out)
+
+
+def eye_ridge(r, at, out, wide, high, ends, rad, k):
+	"""The ridge of bone and skin that wraps an eye: an arc laid on the skin round `at`, from the inner corner over the top and round the
+	outer edge. wide, high: how far from the middle; ends: degrees, 180 is towards the nose, 90 up; rad: thickness at the ends and in the middle."""
+	e, f = np.array(at, float), np.array((out[1], -out[0], 0)) / math.hypot(*out)
+	P = np.array([e + f * wide * math.cos(a) + np.array((0, 0, high * math.sin(a))) for a in np.radians(np.linspace(*ends, 17))])
+	P = r.snap(P, 12)
+	R = np.array([rad[0] + (rad[1] - rad[0]) * math.sin(math.pi * t) for t in np.linspace(.04, .96, 17)])
+	for sx in (1, -1):
+		r.c.tube(P * (sx, 1, 1), R, k)
 
 
 def lion():
@@ -648,33 +725,32 @@ def lion():
 			d = np.minimum(d, e(np.array(c), np.array(q)))
 		return d
 	r.field(bulk, .6)
-	cheek = lambda P: np.interp(P[:, 2], (8.4, 9.3, 10.15, 11.17, 11.9, 12.3, 12.6), (9.25, 9.0, 8.55, 7.95, 7.85, 8.1, 9.1))      # where the face ends and the mane begins
+	cheek = lambda P: np.interp(P[:, 2], (8.4, 9.3, 10.15, 11.17, 11.9, 12.3, 12.6), (8.55, 9.0, 8.55, 7.95, 7.85, 8.1, 9.1))      # where the face ends and the mane begins
 	with r.fine((-3.0, 5.6, 6.9), (3.0, 10.9, 14.5), .046):
 		r.field(bulk, .6)
 		r.profile([p(*a) for a in ((118, 590), (140, 556), (165, 530), (200, 488), (232, 442), (270, 400), (310, 356), (360, 315), (430, 280), (520, 268), (600, 300), (640, 400), (640, 560), (600, 720), (500, 770), (400, 775), (320, 785),
 			(265, 782), (215, 772), (178, 752), (160, 722), (166, 704), (152, 688), (144, 655), (132, 630), (117, 612))],
 			[(6.3, 11.5, 1.72), (6.3, 10.2, 1.66), (6.3, 12.6, 1.35), (7.2, 11.2, 1.68), (7.2, 12.2, 1.36), (7.3, 10, 1.55), (7.3, 9, 1.0), (7.9, 11.6, 1.22), (7.9, 10.7, 1.4), (7.9, 9.8, 1.27), (7.9, 8.8, .8),
-			(8.4, 11.3, .84), (8.5, 10.6, .98), (8.5, 9.6, 1.14), (8.5, 8.8, .76), (9.2, 10.6, .7), (9.2, 9.6, 1.0), (9.2, 8.75, .55), (9.8, 10.1, .58), (9.8, 9.5, .74), (9.7, 8.9, .4)], k=.15, round_=.7, most=.9)
-		r.lump((.5, 9.5, 9.55), (.58, .62, .52), (18, 0, -8), .25, True)      # whisker pads
+			(8.4, 11.3, .84), (8.5, 10.6, .98), (8.5, 9.6, 1.14), (8.5, 8.8, .76), (9.2, 10.6, .7), (9.2, 9.6, 1.08), (9.2, 8.75, .55), (9.8, 10.1, .58), (9.8, 9.5, .92), (9.7, 8.9, .4)], k=.15, round_=.7, most=.9)
+		r.lump((.55, 9.45, 9.6), (.6, .62, .56), (18, 0, -8), .25, True)      # whisker pads
 		r.lump((.72, 8.25, 11.95), (.4, .3, .22), (-40, 0, -10), .35, True)   # the swellings over the eyes
-		r.lump((0, 9.35, 8.72), (.4, .36, .28), (15, 0, 0), .2)      # chin
+		r.loft([(0, 9.0, 9.0, .72, .42), (0, 9.15, 8.7, .64, .36), (0, 9.15, 8.45, .5, .26)], .14, sq=3)      # chin
 		leaf(r, (1.5, 7.05, 12.0), (2.75, 7.05, 13.05), (.6, .68, .74, .74, .66, .48, .08), .16, 30, .5, bend=.1, k=.2)
 		r.lids((.86, 8.22, 11.42), .27, (.45, .88, .06), tilt=6, open=.6, heavy=1.25, bags=2, socket=.7, back=.55)
+		eye_ridge(r, (.86, 8.22, 11.42), (.45, .88), .42, .33, (165, -45), (.05, .12), .08)
+		face_lines(r, 11.42, 8.3, [((-.1, -.3, -.5, -.72, -.9, -1.25, -1.65, -2.12), (.66, .53, .5, .64, .85, 1.05, 1.07, 1.02), .11)], (.2, .9, .14, .8, .25, .1))      # the blue lines Alex drew
 		cut = lambda pts, w=.035, k=.09, out=.9, **q: r.groove(pts, w, k=k * 1.5, out=out, **q)   # shallow, soft folds
 		cut([(0, 9.74), (0, 9.2)], .045, .05, 0)
-		cut([(0, 9.24), (.36, 9.0), (.72, 9.06), (1.0, 9.32)], .05, .05, 0, mirror=True)      # mouth
+		cut([(0, 9.26), (.36, 9.03), (.62, 8.9), (.86, 8.93)], .05, .05, 0, mirror=True)      # mouth
 		cut([(.7, 11.14), (.62, 10.85), (.66, 10.5), (.8, 10.2)], .04, .05, mirror=True)   # the tear line beside the nose
-		r.mouth([(8.5, 9.1), (8.85, 9.02), (9.35, 9.09), (10.1, 9.16)], gape=30, up=.22, down=.24, inset=.14, bow=((0, .07), (.36, -.13), (.72, -.06), (1.0, .15)), teeth=[(.48, .7, .42, .09, False), (.54, .56, .34, .08, True)], tip=.6)
-	with r.on("nose", ((-1, 9.4, 9.1), (1, 11.0, 11.0), .035)):   # broad at the top, a point at the lip
-		r.loft([(0, *p(130, 588), .46, .09), (0, *p(121, 604), .5, .15), (0, *p(131, 630), .33, .15), (0, *p(148, 655), .1, .1)], .05, sq=2.4)
-		for q in ((.17, 10.3, 9.97, .065), (.27, 10.28, 9.98, .08), (.37, 10.2, 10.04, .07), (.45, 10.05, 10.14, .05)):
-			r.lump(q[:3], (q[3], .12, q[3]), k=.03, mirror=True, dig=True)
+		r.mouth([(8.5, 9.1), (8.85, 9.02), (9.35, 9.09), (10.1, 9.16)], gape=30, up=.22, down=.24, inset=.14, bow=((0, .09), (.36, -.12), (.66, -.23), (1.0, -.2)), teeth=[(.48, .7, .42, .09, False), (.54, .56, .34, .08, True)], tip=.6)
+		nose = nose_pad(r, 10.24, 1.0, 1.0, 8.9)
 	# the hair: short at the edge of the face, standing up off the brow, falling out and down beside the jaw to the chest, lying back over the shoulders
 	into = lambda P: cheek(P) - P[:, 1]
 	top = lambda P: sm(P[:, 2] + .6 * np.clip(1.3 - np.abs(P[:, 0]), 0, 1), 12.0, 12.7)
 	low = lambda P: sm(-P[:, 2], -10.2, -8.2)
 	inbox = lambda P: (P[:, 1] > 5.75) & (P[:, 2] > 7.05) & (P[:, 2] < 14.35)
-	ear = lambda P: np.hypot(np.abs(P[:, 0]) - 2.0, P[:, 2] - 12.7) > np.where(P[:, 1] > 6.6, .7, .2)
+	ear = lambda P: np.hypot(np.abs(P[:, 0]) - 2.0, P[:, 2] - 12.7) > np.where(P[:, 1] > 6.95, .7, .1)
 	grow = lambda P: (into(P) > 0) * (ear(P) | (P[:, 1] < 5.9))
 	near = lambda P: 1 - sm(into(P), .6, 2.6)      # 1 by the face, 0 back on the shoulders
 	def flow(P, N=None):
@@ -697,15 +773,13 @@ def lion():
 	plume(r, lambda P: grow(P) * ~inbox(P) * (P[:, 1] > 2.3 - 3.2 * sm(P[:, 2], 9.6, 10.6)) * (P[:, 2] > 4.9), flow, 1.9, .27, 420, .36, .1, rows=3, hug=.7, stand=lambda P: .3 * near(P))
 	e0 = np.array((.86, 8.22, 11.42))
 	def bare(P):
-		tip = (P[:, 1] > 9.75) & (np.abs(P[:, 2] - 10.0) < .33) & (P[:, 0] < .55)
-		return (np.linalg.norm(P - e0, axis=1) < .42) | tip | ((P[:, 1] > 8.5) & (np.abs(P[:, 2] - 9.09) < .1)) | ~ear(P) | ((P[:, 1] > 8.3) & (P[:, 2] < 8.9))
-	with head_of(r):      # the tuft on the chin, long and running back into the mane under the jaw
-		plume(r, lambda P: 1. * (P[:, 1] > 8.3) * (P[:, 2] < 9.05) * (P[:, 2] > 7.8), lambda P, N: np.stack([.25 * P[:, 0], .05 + .1 * (P[:, 1] - 9), -1 + 0 * P[:, 0]], 1), lambda P: .5 + .4 * sm(-P[:, 1], -9.4, -8.6), .17, 130, .1, .03, rows=3, hug=.5, stand=.75)
+		tip = (P[:, 1] > 9) & nose(P)
+		return (np.linalg.norm(P - e0, axis=1) < .42) | tip | ((P[:, 1] > 8.5) & (np.abs(P[:, 2] - 9.09) < .1)) | ~ear(P)
 	shoulder = lambda P: P[:, 1] > 2.3 - 3.2 * sm(P[:, 2], 9.6, 10.6)
-	pelt(r, lambda P: inbox(P) & (into(P) < .15), bare, np.array((0, 11.6, 9.2)), lambda P: ~(shoulder(P) & (P[:, 2] > 4.9)) & ~inbox(P) & (P[:, 1] > -10.8), count=420, gap=.36, hind=-10.8, lip=np.array((0, 9.75, 9.1)), lift=.025)
+	pelt(r, lambda P: inbox(P) & (into(P) < .15 + .6 * (P[:, 2] < 9.5)), bare, np.array((0, 11.6, 9.2)), lambda P: ~(shoulder(P) & (P[:, 2] > 4.9)) & ~inbox(P) & (P[:, 1] > -10.8), count=420, gap=.36, hind=-10.8, lip=np.array((0, 9.75, 9.1)), lift=.025, clear=.3, pads=(9.2, 10.0), brow=(.86, 8.22, 11.42))
 	mirrored(r, n0)
 	r.light = 3
-	r.most = dict(head=6000, nose=500)
+	r.most = dict(head=6000, nose=1600)
 	return r, 10.2, 4.3, 4600, (0, 7.9, 10.9), 7.5
 
 
@@ -830,7 +904,7 @@ def mirrored(r, start):
 		r.cards.append((b * m, a * m, n * m, p))
 
 
-def pelt(r, head, skip, nose, body, count=640, gap=.34, fine=.14, knee=3.4, hind=-20.0, lip=None, face=1150, lift=.04):
+def pelt(r, head, skip, nose, body, count=640, gap=.34, fine=.14, knee=3.4, hind=-20.0, lip=None, face=1150, lift=.04, clear=.56, pads=None, brow=None):
 	"""A short coat all over: fine and close on the face, lying back from the nose, longer on the body, short again down the legs.
 	head(P): which part grows from the finely modelled head; skip(P): bare places on it (eyes, nose, lips, the inside of the ears); body(P): where the rest grows."""
 	back = lambda P, N: np.stack([.1 * P[:, 0], -1 + 0 * P[:, 0], -.45 + 0 * P[:, 0]], 1)
@@ -841,7 +915,17 @@ def pelt(r, head, skip, nose, body, count=640, gap=.34, fine=.14, knee=3.4, hind
 	with head_of(r):
 		far = lambda P: sm(np.linalg.norm(P - nose, axis=1), 2.2, 5.5)      # finest round the nose
 		small = lambda P: .5 + .5 * sm(np.linalg.norm(P - lip, axis=1), .45, 1.5) if lip is not None else 1.      # like velvet round the lips, so that they stay clear
-		plume(r, lambda P: 1. * head(P) * ~skip(P) * (small(P) > .56 if lip is not None else 1), lambda P, N: P - nose, lambda P: fine * (3.4 + 2.2 * far(P)) * small(P), lambda P: fine * (.75 + .5 * far(P)) * small(P) ** .7, face, lambda P: fine * (1 + .6 * far(P)) * small(P) ** .7, lift, hug=.55, rows=3)
+		def lie(P, N):      # back from the nose; on the whisker pads and the chin down and out, so that it parts nowhere
+			f = P - nose
+			if pads is None:
+				return f
+			w = (sm(P[:, 1], pads[0], pads[0] + .5) * (1 - sm(P[:, 2], pads[1] - .25, pads[1])))[:, None]
+			f = f / np.linalg.norm(f, axis=1, keepdims=True)
+			return f * (1 - w) + w * np.stack([np.clip(P[:, 0] * 1.3, 0, .9), -.5 + 0 * P[:, 0], -.65 + 0 * P[:, 0]], 1)
+		if brow is not None:      # the plates over the eyes, which the long coat would leave bare
+			b = np.array(brow)
+			plume(r, lambda P: 1. * (P[:, 0] > .3) * (P[:, 0] < b[0] + .75) * (P[:, 1] > b[1] - .9) * (P[:, 2] > b[2] + .3) * (P[:, 2] < b[2] + 1.0), lambda P, N: np.stack([.5 + 0 * P[:, 0], -.3 + 0 * P[:, 0], 1 + 0 * P[:, 0]], 1), .4, .1, 150, .11, .14, hug=.9, rows=3)
+		plume(r, lambda P: 1. * head(P) * ~skip(P) * (small(P) > clear if lip is not None else 1), lie, lambda P: fine * (3.4 + 2.2 * far(P)) * small(P), lambda P: fine * (.75 + .5 * far(P)) * small(P) ** .7, face, lambda P: fine * (1 + .6 * far(P)) * small(P) ** .7, lift, hug=.55, rows=3)
 
 
 def chicken():
@@ -851,26 +935,26 @@ def chicken():
 	r.loft([(0, -1.6, 4.9, .9, 1.0), (0, -2.7, 5.6, .62, .95), (0, -3.5, 6.2, .3, .7)], .7)
 	# neck: broad where it leaves the breast, slim under the head
 	r.loft([(0, 1.9, 5.3, 1.35, 1.5), (0, 2.75, 6.5, .92, 1.0), (0, 3.2, 7.6, .62, .68), (0, 3.42, 8.45, .5, .55)], .6)
+	p = lambda x, y: (3.95 + (575 - x) / 214, 9.13 - (y - 340) / 214)      # points read off the side photo of the head
 	with r.fine((-1.15, 2.55, 7.45), (1.15, 5.35, 10.3), .02):
-		r.loft([(0, 3.25, 8.9, .5, .56), (0, 3.7, 9.04, .55, .56), (0, 4.15, 8.98, .44, .45), (0, 4.5, 8.9, .29, .3), (0, 4.7, 8.88, .2, .2)], .12)
-		r.loft([(0, 3.6, 8.6, .44, .3), (0, 4.2, 8.62, .3, .18), (0, 4.55, 8.68, .18, .1)], .15)
+		r.loft([(0, 3.25, 8.9, .5, .56), (0, 3.7, 9.04, .55, .56), (0, 4.12, 8.98, .42, .44), (0, 4.42, 8.93, .22, .2), (0, 4.58, 8.91, .1, .08)], .12)
+		r.loft([(0, 3.6, 8.6, .44, .3), (0, 4.15, 8.6, .3, .17), (0, 4.42, 8.66, .14, .07)], .15)
 		r.lump((.4, 3.85, 8.72), (.2, .36, .22), (0, 0, 0), .12, True)            # bare cheek
 		r.loft([(.2, 4.4, 9.16, .04, .04), (.36, 4.17, 9.33, .06, .05), (.43, 3.9, 9.37, .07, .05), (.42, 3.55, 9.28, .04, .04)], .12, True)   # the brow over the eye
 		r.lids((.5, 3.95, 9.13), .135, (.94, .32, .05), tilt=2, open=.82, heavy=.8, socket=.75, bags=1, back=.5)
 		r.lump((.5, 3.5, 8.72), (.07, .1, .1), k=.06, mirror=True, dig=True)       # the ear
 		r.dent(lambda P: -.016 * (1 - np.abs(np.sin(P[:, 2] * 17 + 2 * np.sin(P[:, 1] * 7)))) ** 3 * sm(P[:, 1], 3.55, 3.8) * sm(P[:, 2], 8.3, 8.5))
-		r.mouth([(4.1, 8.75), (4.35, 8.8), (4.7, 8.82), (5.4, 8.76)], gape=20, up=.07, down=.06, inset=.06, deep=.38, back=.3, tongue=0)
+		r.mouth([p(545, 430), p(470, 409), p(400, 421), p(300, 462)], gape=20, up=.07, down=.06, inset=.06, deep=.38, back=.3, tongue=0)
 	with r.on("beak", ((-.5, 4.0, 8.3), (.5, 5.4, 9.5), .014)):
-		r.loft([(0, 4.02, 8.83, .455, .05), (0, 4.22, 8.88, .42, .12), (0, 4.45, 8.95, .33, .19), (0, 4.72, 8.97, .19, .17), (0, 4.98, 8.86, .11, .11), (0, 5.12, 8.73, .03, .04)], .03)
-		r.lump((.13, 4.62, 9.1), (.07, .13, .05), (-18, 0, -12), .04, True)
-		r.lump((.17, 4.66, 9.06), (.04, .07, .025), (-14, 0, -12), .015, True, dig=True)
-		r.loft([(.3, 4.1, 8.8, .016, .016), (.22, 4.6, 8.83, .016, .016), (.1, 5.05, 8.76, .016, .016)], .02, True, dig=True)
+		wide = [(*p(x, y), w) for x, y, w in ((530, 424, .44), (500, 410, .41), (465, 400, .36), (465, 438, .32), (430, 400, .3), (430, 438, .25), (400, 370, .2), (400, 420, .25), (400, 440, .17), (360, 380, .14), (360, 430, .17), (360, 448, .1), (330, 420, .08), (328, 450, .05))]
+		r.profile([p(*a) for a in ((327, 459), (322, 440), (327, 415), (340, 392), (360, 373), (385, 360), (408, 358), (428, 376), (460, 391), (495, 399), (520, 411), (534, 426), (515, 423), (490, 412), (460, 407), (430, 410), (395, 420), (365, 433), (345, 447))], wide, k=.01, round_=.8, most=.16)
+		r.lump((.13, *p(402, 379)), (.07, .12, .045), (-14, 0, -12), .04, True)
+		r.lump((.185, *p(402, 384)), (.05, .06, .02), (-14, 0, -12), .015, True, dig=True)
 	with r.on("beak_j", ((-.5, 4.0, 8.3), (.5, 5.4, 9.5), .014)):
-		r.loft([(0, 4.05, 8.73, .42, .04), (0, 4.35, 8.7, .32, .08), (0, 4.7, 8.72, .15, .08), (0, 5.0, 8.72, .05, .04)], .02)
-		r.lump((0, 4.7, 8.84), (.1, .3, .05), k=.02, dig=True)
+		r.profile([p(*a) for a in ((343, 447), (365, 432), (395, 419), (430, 409), (460, 406), (490, 412), (515, 426), (532, 430), (510, 437), (485, 444), (455, 446), (425, 445), (395, 446), (365, 453), (350, 456))], [(y, z, w * .95) for y, z, w in wide], k=.01, round_=.8, most=.12)
 	r.strand([(0, 4.2, 8.76), (0, 4.55, 8.79), (0, 4.85, 8.78)], [.08, .08, .02], "tongue_j", 8, .4, up=(0, 0, 1), n=5)
 	with r.on("comb", ((-.5, 3.0, 8.9), (.5, 5.2, 10.5), .02)):   # one upright blade with five points, bigger to the back
-		r.loft([(0, 4.68, 9.08, .07, .1), (0, 4.45, 9.34, .085, .2), (0, 4.1, 9.58, .1, .24), (0, 3.7, 9.64, .09, .2), (0, 3.42, 9.6, .06, .12)], .08)
+		r.loft([(0, 4.72, 9.02, .07, .13), (0, 4.45, 9.34, .085, .2), (0, 4.1, 9.58, .1, .24), (0, 3.7, 9.64, .09, .2), (0, 3.42, 9.6, .06, .12)], .08)
 		for y, z, ty, tz, w in ((4.56, 9.38, 4.66, 9.62, .1), (4.3, 9.6, 4.36, 9.93, .13), (4.02, 9.7, 3.94, 10.14, .14), (3.7, 9.7, 3.5, 10.12, .15), (3.45, 9.62, 3.12, 9.86, .12)):
 			r.loft([(0, y, z, .08, w * 1.25), (0, (y + ty) / 2, (z + tz) / 2, .065, w), (0, ty, tz, .045, w * .5)], .07)
 	with r.on("comb_j", ((-1, 3.0, 7.2), (1, 5.2, 9.1), .024)):   # wattles under the beak
@@ -1156,16 +1240,20 @@ def hippo():
 	# a barrel: as wide as it is deep, the back bowed up, the belly low on short pillars
 	r.loft([(0, -4.1, 6.2, 2.5, 2.85), (0, -3.0, 6.25, 3.05, 3.4), (0, -1.4, 6.3, 3.4, 3.65), (0, .6, 6.35, 3.5, 3.7), (0, 3.2, 6.6, 3.15, 3.3), (0, 5.0, 6.8, 2.5, 2.8)], .4)
 	r.loft([(0, 4.2, 7.0, 2.3, 2.6), (0, 6.2, 6.95, 1.95, 2.3), (0, 7.5, 6.6, 1.75, 2.05)], .9)
+	def p(x, y):      # the side photo of the head
+		a, b = (257 - x) / 128, (512 - y) / 128
+		return 9.46 + .988 * a - .151 * b, 6.5 + .151 * a + .988 * b
 	with r.fine((-3.1, 5.5, 1.5), (3.1, 11.5, 9.3), .055):
 		# the head hangs: a flat forehead between raised eyes, a waist, then the huge square muzzle that drapes over the lower jaw
-		r.loft([(0, 7.5, 6.75, 1.6, 1.75), (0, 8.5, 6.25, 1.35, 1.5), (0, 9.05, 5.35, 1.08, 1.1), (0, 9.5, 4.5, 1.25, 1.0), (0, 9.8, 3.6, 1.48, .95), (0, 9.85, 3.15, 1.44, .75)], .35, sq=2.6)
-		r.loft([(0, 7.0, 5.3, 1.5, 1.2), (0, 7.9, 4.3, 1.3, .95), (0, 8.7, 3.35, 1.2, .7), (0, 9.15, 2.85, 1.05, .42)], .35, sq=2.4)
-		r.lump((1.2, 7.65, 5.3), (.95, 1.2, 1.45), (-20, 0, 0), .45, True)          # the great jaw muscle
-		r.lump((.82, 9.95, 3.6), (.7, .62, .85), (-20, 0, 0), .4, True)           # upper lip, swollen over the tusks
-		r.lump((.5, 10.35, 4.2), (.38, .42, .36), (-25, 0, 0), .2, True)           # the nostrils stand up from the nose
-		r.loft([(.55, 9.05, 6.75, .22, .22), (.82, 9.2, 6.7, .38, .4), (1.02, 9.15, 6.48, .4, .44)], .22, True)   # the eyes stand up like knobs
-		r.lump((0, 9.1, 6.65), (.35, .8, .22), (-45, 0, 0), .3, dig=True)            # dip between the eyes
-		r.lump((.52, 10.66, 4.42), (.1, .26, .2), (-35, 0, 12), .07, True, dig=True)
+		r.profile([p(*a) for a in ((480, 215), (400, 275), (345, 320), (315, 390), (298, 455), (272, 520), (256, 575), (225, 640), (195, 700), (175, 760), (150, 810), (122, 835), (115, 858), (120, 890), (145, 945), (175, 980), (215, 1003), (280, 1008),
+			(340, 1000), (400, 985), (460, 950), (510, 915), (545, 860), (570, 805), (620, 780), (680, 760), (710, 600), (690, 400), (600, 250))],
+			[(*p(x, y), w) for x, y, w in ((330, 450, 1.5), (400, 350, 1.4), (500, 450, 1.8), (270, 600, 1.05), (230, 700, 1.1), (200, 800, 1.4), (170, 900, 1.5), (220, 950, 1.5), (260, 850, 1.5), (330, 900, 1.2), (400, 850, 1.35), (500, 800, 1.5), (450, 650, 1.9),
+			(350, 650, 1.4), (600, 600, 1.85), (620, 400, 1.75), (310, 960, 1.15), (560, 760, 1.45), (130, 850, 1.1), (298, 720, 1.1), (300, 560, 1.34), (285, 500, 1.3))], k=.3, round_=.9, most=.95)
+		r.lump((0, *p(655, 765)), (1.2, .55, .5), k=.3)      # the fold of the throat
+		r.lump((.85, *p(215, 890)), (.72, .6, .85), (-8, 0, 0), .4, True)           # upper lip, swollen over the tusks
+		r.lump((.52, *p(142, 822)), (.4, .36, .34), (-25, 0, 0), .2, True)           # the nostrils stand up from the nose
+		r.loft([(.62, 8.95, 6.72, .3, .3), (.84, 9.1, 6.66, .38, .4), (1.0, 9.12, 6.5, .38, .42)], .4, True)   # the eyes stand up like knobs
+		r.lump((.55, *p(118, 815)), (.1, .24, .2), (-35, 0, 12), .07, True, dig=True)
 		r.lids((1.32, 9.46, 6.5), .2, (.82, .56, .08), tilt=-8, open=.7, heavy=1.3, bags=3, socket=.45, back=.42)
 		# small round ears, set high and back
 		r.loft([(1.1, 8.25, 7.5, .26, .26), (1.3, 8.2, 7.95, .2, .2)], .2, True)
@@ -1173,9 +1261,9 @@ def hippo():
 		r.lump((1.47, 8.36, 8.27), (.23, .14, .29), (0, 18, -25), .06, True, dig=True)
 		for q in (.36,):   # the fold behind the jaw and under the throat
 			r.groove([(7.0 - q, 7.6 - q), (6.75 - q, 6.3), (6.75 - q, 5.0), (7.05 - q, 4.0)], .1, side=True, k=.3, near=9, out=.5)
-		r.groove([(9.2, 5.6), (9.0, 5.1), (8.95, 4.6), (9.05, 4.2)], .05, side=True, k=.14)
+		r.groove([p(282, 585), p(286, 650), p(287, 720), p(300, 785)], .08, side=True, k=.16)      # the crease from the eye down to the corner of the mouth
 		r.dent(lambda P: -.028 * (1 - np.abs(np.sin(P[:, 1] * 5.5 - P[:, 2] * 2 + .8 * np.sin(P[:, 2] * 3)))) ** 4 * sm(-P[:, 1], -9.3, -8.7) * sm(P[:, 1], 7.9, 8.3) * (1 - sm(P[:, 2], 4.0, 4.6)) * sm(np.abs(P[:, 0]), .6, 1.0))
-		r.mouth([(8.85, 4.35), (9.12, 3.75), (9.4, 3.1), (9.62, 2.55), (9.8, 2.0)], gape=26, up=.24, down=.24, inset=.2, back=.4, bow=((0, 0), (.8, .05), (1.4, -.08)),
+		r.mouth([p(301, 790), p(301, 845), p(291, 905), p(279, 960), p(262, 1045)], gape=26, up=.24, down=.24, inset=.2, back=.4, bow=((0, 0), (.8, .05), (1.4, -.08)),
 			teeth=[(.66, .62, .62, .15, True), (.7, .2, .4, .09, True), (.62, .6, .3, .12, False), (.66, .2, .22, .07, False)], tip=.6)
 	# legs like posts, four toes spread flat
 	r.loft([(1.75, 3.5, 5.0, 1.15, 1.5), (1.85, 3.6, 3.5, .95, 1.1), (1.8, 3.65, 2.3, .74, .8), (1.78, 3.7, 1.2, .68, .72), (1.78, 3.85, .55, .78, .88)], .5, True)
@@ -1276,27 +1364,25 @@ def jaguar():
 		r.loft([(.36, *p(210, 462), .08, .08), (.72, *p(236, 456), .12, .1), (1.02, *p(272, 466), .1, .09), (1.24, *p(315, 490), .05, .05)], .4, True)   # brow
 		r.groove([p(*a) for a in ((440, 385), (396, 452), (346, 506), (300, 562), (293, 613), (304, 658), (338, 728), (385, 785))], .1, side=True, k=.22, out=.5)     # where the cheek rises
 		r.lids((.71, *p(243, 522)), .25, (.48, .87, .06), tilt=12, open=.62, heavy=1.2, bags=1, socket=.65, back=.52)
+		eye_ridge(r, (.71, *p(243, 522)), (.48, .87), .4, .32, (165, -50), (.05, .115), .08)
+		face_lines(r, p(0, 522)[1], 9.2, [((-.12, -.35, -.7, -1.1, -1.35, -1.9, -2.1), (.5, .5, .66, .9, .95, .88, .6), .07)], (.36, 1.1, .2, .85, .4, .08))
 		r.lump((0, *p(225, 855)), (.5, .4, .26), (25, 0, 0), .18)                         # chin
 		r.groove([(0, p(0, 776)[1]), (0, p(0, 822)[1])], .03, k=.05, near=1)
 		r.groove([(0, p(0, 824)[1]), (.32, p(0, 838)[1]), (.66, p(0, 834)[1]), (.92, p(0, 815)[1])], .04, k=.05, mirror=True, near=1.6)
 		leaf(r, (1.3, *p(312, 385)), (2.3, *p(284, 296)), (.42, .53, .6, .62, .58, .45, .13), .16, 34, .5, bend=.1, k=.2)      # short and round, set wide
 		r.mouth([p(345, 800), p(285, 828), p(220, 832), p(70, 815)], gape=30, up=.2, down=.2, inset=.13, bow=((0, .04), (.33, -.12), (.66, -.05), (.92, .12)),
 			teeth=[(.42, .7, .3, .08, False), (.48, .56, .22, .07, True)], tip=.55)
-	with r.on("nose", ((-1, 10.5, 5.3), (1, 12.0, 7.0), .03)):
-		r.loft([(0, *p(98, 702), .35, .09), (0, *p(86, 718), .385, .14), (0, *p(106, 746), .26, .13), (0, *p(130, 772), .09, .09)], .04, sq=2.3)
-		x0, z0 = p(72, 728)
-		for q in ((.14, 0, 0, .05), (.22, -.02, .01, .058), (.3, -.08, .07, .05), (.36, -.19, .17, .035)):      # nostrils curl out and up
-			r.lump((q[0], x0 + q[1], z0 + q[2]), (q[3], .12, q[3]), k=.02, mirror=True, dig=True)
+		nose = nose_pad(r, p(0, 697)[1], .68, .85, 10.2)
 	n0 = len(r.cards)
 	e0, t0, l0, a0 = np.array((.71, *p(243, 522))), p(95, 725), p(0, 832)[1], p(300, 345)
 	def bare(P):
 		eye = np.linalg.norm(P - e0, axis=1) < .33
-		tip = (P[:, 1] > t0[0] - .3) & (np.abs(P[:, 2] - t0[1]) < .32) & (P[:, 0] < .45)
-		return eye | tip | ((P[:, 1] > 10) & (np.abs(P[:, 2] - l0) < .09)) | ((P[:, 0] > 1.15) & (np.hypot(P[:, 1] - a0[0], P[:, 2] - a0[1] - .1) < .85))
-	pelt(r, lambda P: (P[:, 1] > 7.1) & (P[:, 2] > 4.65), bare, np.array((0, 12.5, l0)), lambda P: P[:, 1] > -13.6, lip=np.array((0, p(178, 0)[0], l0)), count=960, face=1700)
+		tip = (P[:, 1] > t0[0] - 1) & nose(P)
+		return eye | tip | ((P[:, 1] > 10) & (np.abs(P[:, 2] - l0) < .09)) | ((P[:, 0] > 1.15) & (np.hypot(P[:, 1] - a0[0], P[:, 2] - a0[1] - .1) < .8) & (P[:, 1] > a0[0] - .22))
+	pelt(r, lambda P: (P[:, 1] > 7.1) & (P[:, 2] > 4.65), bare, np.array((0, 12.5, l0)), lambda P: P[:, 1] > -13.6, lip=np.array((0, p(178, 0)[0], l0)), count=960, face=1700, clear=.3, pads=(10.2, p(0, 730)[1]), brow=(.71, *p(243, 522)))
 	mirrored(r, n0)
 	r.light = 3.2
-	r.most = dict(head=6500, nose=500)
+	r.most = dict(head=6500, nose=1600)
 	return r, 10, 3.7, 5000, (0, 9.6, 7.5), 6.8
 
 
@@ -1368,45 +1454,51 @@ def zebra():
 
 
 def gazelle():
-	r = Rough((-2.4, -6.3, -0.3), (2.4, 9.0, 16.4), 0.075)
+	r = Rough((-2.4, -7.0, -0.3), (2.4, 10.8, 17.2), 0.075)
 	# light and fine: a short deep body tucked up at the flank, long thin legs, a slim upright neck
-	r.loft([(0, -3.0, 8.5, .75, 1.1), (0, -2.0, 8.45, 1.15, 1.6), (0, -.4, 8.15, 1.3, 1.75), (0, 1.6, 7.9, 1.32, 1.95), (0, 3.4, 7.95, 1.15, 1.95), (0, 4.5, 8.1, .85, 1.5)], .35)
-	r.lump((.62, -1.9, 8.7), (.65, 1.1, 1.0), k=.5, mirror=True)
-	r.lump((.62, 3.5, 7.8), (.62, .9, 1.5), (14, 0, 0), .5, True)
-	r.loft([(0, 3.5, 8.3, .8, 1.5), (0, 4.6, 9.1, .56, 1.0), (0, 5.2, 10.1, .48, .74), (0, 5.55, 11.1, .48, .66)], .55)
-	p = lambda x, y: (6.6 + (x - 838) / 61, 11.35 - (y - 187) / 61)
-	with r.fine((-1.9, 4.8, 9.0), (1.9, 8.9, 13.5), .025):
+	q = lambda x, y: (3.6 + (x - 585) / 44, (722 - y) / 44)      # points read off the photo of the whole animal from the side; the throat and the nape are the lines Alex drew
+	r.profile([q(*a) for a in ((222, 275), (240, 262), (275, 247), (310, 235), (345, 230), (400, 236), (450, 248), (500, 261), (550, 268), (590, 270), (630, 276), (652, 276), (670, 262), (682, 240), (690, 217), (698, 196), (710, 178), (728, 166), (750, 180), (755, 215), (752, 250),
+		(753, 266), (745, 300), (738, 325), (732, 350), (720, 373), (700, 394), (675, 411), (645, 424), (610, 433), (570, 440), (530, 436), (480, 425), (430, 412), (385, 398), (350, 387), (300, 380), (260, 368), (235, 345), (222, 310))],
+		[(*q(x, y), w) for x, y, w in ((240, 300, .8), (300, 290, 1.12), (400, 310, 1.28), (500, 340, 1.35), (580, 350, 1.25), (640, 350, 1.05), (685, 350, .84), (670, 290, .66), (700, 280, .6), (712, 220, .5), (738, 260, .44), (725, 340, .62), (600, 420, .8), (400, 395, .75), (540, 275, .7), (350, 245, .7))], k=.3, round_=.9, most=1.3)
+	r.lump((.62, -2.5, 9.6), (.62, 1.1, 1.0), k=.5, mirror=True)
+	r.lump((.66, 3.2, 8.4), (.58, .95, 1.5), (14, 0, 0), .5, True)
+	p = lambda x, y: (8.3 + (x - 838) / 61, 12.0 - (y - 187) / 61)
+	with r.fine((-1.9, 6.2, 9.65), (1.9, 10.7, 14.3), .025):
 		# a small wedge: flat forehead, big eyes set wide, a straight nose down to a fine muzzle
 		r.profile([p(*a) for a in ((760, 138), (790, 128), (822, 132), (845, 148), (865, 172), (885, 192), (905, 205), (925, 218), (940, 234), (950, 243), (953, 252), (949, 265), (940, 275), (930, 289), (915, 297), (900, 298),
 			(888, 293), (860, 291), (825, 292), (795, 285), (770, 265), (750, 230), (742, 190), (745, 155))],
-			[(*p(x, y), w) for x, y, w in ((838, 187, .68), (790, 190, .64), (862, 165, .42), (820, 145, .46), (780, 145, .44), (840, 240, .5), (780, 240, .52), (880, 220, .41), (915, 235, .31), (900, 265, .29), (940, 255, .27), (925, 285, .22), (860, 280, .34), (760, 190, .5))], k=.15, round_=.85, most=.5)
-		r.loft([(.32, *p(868, 180), .05, .05), (.53, *p(853, 171), .08, .07), (.64, *p(832, 169), .09, .07), (.6, *p(810, 178), .05, .05)], .14, True)   # brow
+			[(*p(x, y), w) for x, y, w in ((838, 187, .68), (790, 190, .64), (862, 165, .42), (820, 145, .46), (780, 145, .44), (840, 240, .5), (780, 240, .52), (880, 220, .41), (915, 235, .31), (900, 265, .29), (940, 255, .27), (925, 285, .22), (860, 280, .34), (760, 190, .5))], k=.28, round_=.85, most=.5)
 		r.lump((.15, *p(943, 250)), (.13, .14, .14), k=.1, mirror=True)
 		r.lump((.19, *p(949, 252)), (.045, .11, .06), (-10, 30, -30), .03, True, dig=True)
 		r.groove([(0, p(0, 260)[1]), (0, p(0, 273)[1])], .02, k=.03, near=.7)
 		r.lids((.7, *p(838, 187)), .2, (.92, .38, .03), tilt=-14, open=.76, heavy=1.1, bags=1, socket=.9)
-		r.groove([p(857, 203), p(868, 218), p(880, 232)], .025, side=True, k=.16, out=.5)
+		# one ridge arches over the eye and runs on down in front of it, as in Alex's drawing; the gland lies under it
+		rim = curve(np.array([(8.3 + a, 12.0 + b, 0) for a, b in ((-.42, .24), (-.24, .36), (0, .42), (.25, .36), (.45, .17), (.66, -.08), (.86, -.34), (1.0, -.62))]), 26)
+		rim = np.array([h for h in (r.ray((3, a, b), (-1, 0, 0), 3) for a, b, _ in rim) if h is not None])
+		for m in (1, -1):
+			r.c.tube(rim * (m, 1, 1), np.interp(np.linspace(0, 1, len(rim)), (0, .2, .5, .8, 1), (.03, .1, .11, .085, .02)), .09, n=70)
+		r.groove([p(858, 205), p(868, 219), p(880, 233)], .02, side=True, k=.12, out=.5)
 		# ears: long pointed leaves, out and up behind the horns
-		r.loft([(.48, 5.5, 11.8, .2, .2), (.8, 5.42, 12.3, .36, .24), (1.08, 5.45, 12.85, .36, .22), (1.34, 5.52, 13.5, .07, .06)], .1, True)
-		r.loft([(.76, 5.62, 12.25, .19, .1), (1.04, 5.64, 12.77, .2, .08)], .05, True, dig=True)
+		r.loft([(.48, 7.2, 12.45, .2, .2), (.8, 7.12, 12.95, .36, .24), (1.08, 7.15, 13.5, .36, .22), (1.34, 7.22, 14.15, .07, .06)], .1, True)
+		r.loft([(.76, 7.32, 12.9, .19, .1), (1.04, 7.34, 13.42, .2, .08)], .05, True, dig=True)
 		r.mouth([p(895, 271), p(912, 275), p(928, 278), p(970, 283)], gape=18, up=.065, down=.06, inset=.06, teeth=[(.44, .5, .04, .028, True)], tip=.35)
 	# horns: close together, ringed, sweeping up and back, the smooth tips turned forward
-	with r.on("dark", ((-1.2, 3.9, 11.7), (1.2, 7.0, 16.4), .03)):
-		r.loft([(.24, 6.3, 12.0, .21, .23), (.3, 6.12, 12.75, .2, .22), (.42, 5.75, 13.7, .17, .18), (.56, 5.25, 14.7, .13, .14), (.64, 5.0, 15.4, .085, .09), (.66, 5.02, 16.1, .03, .03)], .02, True)
-		r.dent(lambda P: .05 * (np.abs(np.sin((P[:, 2] * .94 - P[:, 1] * .34) * 9.5)) ** .6 - .6) * (1 - sm(P[:, 2], 14.6, 15.1)))
+	with r.on("dark", ((-1.2, 5.6, 12.35), (1.2, 8.7, 17.1), .03)):
+		r.loft([(.24, 8, 12.65, .21, .23), (.3, 7.82, 13.4, .2, .22), (.42, 7.45, 14.35, .17, .18), (.56, 6.95, 15.35, .13, .14), (.64, 6.7, 16.05, .085, .09), (.66, 6.72, 16.75, .03, .03)], .02, True)
+		r.dent(lambda P: .05 * (np.abs(np.sin((P[:, 2] * .94 - P[:, 1] * .34) * 9.5)) ** .6 - .6) * (1 - sm(P[:, 2], 15.25, 15.75)))
 	# legs, thin as sticks, with clear knees and hocks
-	r.loft([(.72, 3.5, 7.4, .5, 1.0), (.74, 3.6, 6.3, .4, .58), (.7, 3.68, 5.3, .28, .34), (.68, 3.74, 4.5, .22, .26), (.67, 3.72, 4.15, .22, .25), (.66, 3.62, 3.4, .15, .18), (.66, 3.58, 1.5, .14, .17), (.66, 3.6, 1.0, .18, .2), (.66, 3.74, .55, .16, .19)], .25, True)
-	r.loft([(.7, -2.3, 7.9, .7, 1.3), (.8, -2.4, 6.7, .58, .95), (.74, -2.85, 5.6, .32, .5), (.7, -3.55, 4.7, .2, .33), (.69, -3.65, 4.3, .2, .28), (.68, -3.4, 3.3, .145, .18), (.67, -3.25, 1.5, .14, .17), (.67, -3.22, 1.0, .18, .2), (.67, -3.06, .55, .16, .19)], .25, True)
+	r.loft([(.72, 3.4, 7.8, .5, .95), (.74, 3.5, 6.5, .38, .5), (.7, 3.6, 5.3, .27, .32), (.68, 3.7, 4.5, .22, .26), (.67, 3.7, 4.15, .22, .25), (.66, 3.62, 3.4, .15, .18), (.66, 3.58, 1.5, .14, .17), (.66, 3.6, 1.0, .18, .2), (.66, 3.74, .55, .16, .19)], .25, True)
+	r.loft([(.72, -2.7, 8.6, .68, 1.2), (.8, -2.9, 7.0, .58, .86), (.74, -3.5, 5.7, .32, .48), (.7, -4.1, 4.75, .2, .32), (.69, -4.2, 4.3, .2, .27), (.68, -4.05, 3.3, .145, .18), (.67, -3.9, 1.5, .14, .17), (.67, -3.87, 1.0, .18, .2), (.67, -3.71, .55, .16, .19)], .25, True)
 	hooves(r, .66, 3.84, .105, .3, .45, .1)
-	hooves(r, .67, -2.96, .105, .3, .45, .1)
+	hooves(r, .67, -3.61, .105, .3, .45, .1)
 	# tail, always flicking: a short dark brush
-	r.loft([(0, -3.75, 9.0, .15, .15), (0, -4.25, 8.6, .1, .1), (0, -4.75, 8.0, .07, .07)], .2)
+	r.loft([(0, -4.3, 10.2, .16, .16), (0, -4.85, 9.8, .1, .1), (0, -5.35, 9.2, .07, .07)], .2)
 	for i in range(16):
 		a = math.tau * i / 16
 		q = np.array((math.cos(a), .5 * math.sin(a), .8 * math.sin(a)))
-		r.card([np.array((0, -4.15, 8.72)) + q * .06, np.array((0, -4.75, 8.05)) + q * .14, np.array((0, -5.15, 7.3)) + q * .05], .24, q + (0, 0, .01))
+		r.card([np.array((0, -4.75, 9.92)) + q * .06, np.array((0, -5.35, 9.25)) + q * .14, np.array((0, -5.75, 8.5)) + q * .05], .24, q + (0, 0, .01))
 	r.most = dict(head=7000, hoof=500, dark=2600)
-	return r, 10.2, 3.75, 6000, (0, 6.7, 11.1), 5.4
+	return r, 10.9, 3.75, 6000, (0, 8.4, 11.75), 5.4
 
 
 def hyena():
@@ -1414,7 +1506,7 @@ def hyena():
 	# high strong shoulders and a long thick neck, the back falling away to low hindquarters
 	r.loft([(0, -4.6, 5.9, 1.1, 1.4), (0, -3.4, 6.2, 1.55, 1.9), (0, -1.6, 6.5, 1.65, 2.1), (0, .4, 6.95, 1.7, 2.4), (0, 2.0, 7.3, 1.55, 2.45), (0, 2.9, 7.6, 1.25, 1.95)], .4)
 	r.lump((.6, 1.5, 8.9), (.7, 1.2, 1.0), k=.7, mirror=True)
-	r.loft([(0, 1.7, 8.1, 1.3, 1.9), (0, 3.5, 8.65, 1.12, 1.5), (0, 4.9, 9.3, 1.05, 1.45), (0, 5.7, 9.6, 1.05, 1.4)], .7)
+	r.loft([(0, 1.7, 8.1, 1.3, 1.9), (0, 3.5, 8.65, 1.12, 1.5), (0, 4.9, 9.18, 1.05, 1.36), (0, 5.7, 9.4, 1.0, 1.28)], .7)
 	# the head, measured on the photo from the side: the nose bridge climbs at a slant to the eyes, steps up at the brow and slants
 	# on to the crown; short chin, and cheeks that run in a straight line from the ears in to the muzzle
 	d, h = 1.0, .3
@@ -1423,18 +1515,22 @@ def hyena():
 	a1 = lambda x, y, z: (x, y + d, z + h)
 	p = lambda x, y: (8.95 - (x - 130) / 165, 8.5 - (y - 640) / 165)      # points read off the side photo of the head
 	with r.fine((-2.1, 4.6, 6.7), (2.1, 9.8, 12.4), .034):
-		r.profile([p(*a) for a in ((720, 200), (620, 193), (560, 200), (500, 226), (440, 272), (400, 312), (340, 377), (300, 428), (277, 462), (263, 498), (236, 540), (192, 580), (155, 612), (143, 640), (160, 680), (185, 708),
-			(215, 733), (260, 744), (310, 739), (370, 721), (430, 707), (500, 684), (560, 664), (630, 662), (720, 680), (790, 640), (810, 430), (790, 240))],
-			[(*p(x, y), w) for x, y, w in ((600, 300, 1.22), (600, 430, 1.36), (600, 560, 1.22), (600, 640, .95), (480, 280, 1.02), (480, 400, 1.27), (480, 520, 1.24), (480, 640, .84), (380, 380, .96), (380, 470, 1.02), (380, 560, .96),
+		r.profile([p(*a) for a in ((632, 263), (572, 266), (512, 273), (462, 290), (422, 313), (382, 346), (342, 383), (307, 428), (280, 468), (262, 503), (247, 528), (217, 558), (182, 588), (147, 618), (134, 636), (142, 660), (160, 683), (182, 706), (212, 725), (262, 735), (312, 730), (382, 714), (452, 693), (512, 671), (562, 653), (632, 650), (732, 668), (802, 640), (822, 458), (802, 303), (732, 268))],
+			[(*p(x, y), w) for x, y, w in ((600, 300, 1.08), (600, 430, 1.36), (600, 560, 1.22), (600, 640, .95), (480, 310, .9), (480, 400, 1.27), (480, 520, 1.24), (480, 640, .84), (380, 380, .96), (380, 470, 1.02), (380, 560, .96),
 			(380, 680, .66), (300, 450, .74), (300, 510, .68), (300, 580, .6), (300, 680, .56), (240, 570, .42), (220, 640, .48), (220, 700, .44), (160, 640, .34), (165, 605, .3), (720, 400, 1.22), (720, 600, 1.1))], k=.15)
 		r.lump((.24, *p(225, 672)), (.3, .42, .28), (-5, 0, -6), .2, True)
-		r.loft([(.2, *p(285, 462), .08, .07), (.42, *p(308, 455), .13, .1), (.68, *p(350, 455), .11, .09), (.86, *p(400, 470), .06, .06)], .28, True)   # brow
-		r.lids((.64, *p(338, 503)), .195, (.52, .85, .06), tilt=10, open=.74, heavy=1.1, bags=1, socket=.75, back=.55)
+		r.loft([(.2, *p(285, 480), .07, .07), (.4, *p(304, 462), .12, .1), (.64, *p(340, 458), .11, .1), (.85, *p(392, 478), .06, .06)], .26, True)   # brow
+		r.lids((.59, *p(334, 506)), .175, (.52, .85, .06), tilt=10, open=.62, heavy=1.35, bags=2, socket=.75, back=.55)
+		# the ridge that wraps the eye: from the inner corner over the top and round the outer edge to below it
+		e, f = np.array((.59, *p(334, 506))), np.array((.85, -.52, 0))
+		R = r.snap(np.array([e + f * .32 * math.cos(a) + np.array((0, 0, .26 * math.sin(a))) for a in np.radians(np.linspace(168, -62, 15))]), 12)
+		for sx in (1, -1):
+			r.c.tube(R * (sx, 1, 1), np.array([.05 + .045 * math.sin(math.pi * t) for t in np.linspace(.08, .92, 15)]), .05)
 		for x in (.13, .3):
 			r.groove(up([(x, 10.3), (x * .7, 10.0), (x * 1.1, 9.7)]), .03, k=.06, mirror=True, near=2)   # the worried creases of the forehead
 		r.groove(up([(0, 8.05), (0, 7.85)]), .024, k=.04, near=.8)
 		# ears: big and round
-		cup(r, (.98, *p(575, 350)), (1.6, *p(530, 185)), .62, .15)
+		cup(r, (.96, *p(562, 385)), (1.58, *p(508, 208)), .6, .15)
 		r.mouth([p(365, 655), p(330, 682), p(280, 702), p(120, 700)], tip=.56)
 	with r.on("nose", ((-.7, 8.1, 7.9), (.7, 9.5, 9.3), .022)):   # round and blunt, as wide as the muzzle, the nostrils open to the front
 		r.loft([(0, *p(172, 606), .3, .1), (0, *p(150, 628), .35, .16), (0, *p(150, 660), .27, .14), (0, *p(166, 684), .12, .09)], .05, sq=2.5)
@@ -1462,16 +1558,16 @@ def hyena():
 	plume(r, lambda P: 1. * (P[:, 2] > .55) * (P[:, 2] <= 2.4) * (P[:, 1] > -5.6), down, .45, .1, 260, .13, .01, hug=.5, rows=2)
 	with head_of(r):
 		def face(P):
-			eye = np.linalg.norm(P - (.7, *p(330, 503)), axis=1) > .36
+			eye = np.linalg.norm(P - (.62, *p(334, 503)), axis=1) > .38
 			tip = np.linalg.norm(P - (0, *p(150, 640)), axis=1) > .46
-			ear = (P[:, 0] > .8) & (P[:, 2] > 9.9) & (P[:, 1] < 6.72) & (P[:, 1] > 6.08)
+			ear = (P[:, 0] > .8) & (P[:, 2] > 9.9) & (P[:, 1] < 6.8) & (P[:, 1] > 6.36)
 			lips = (P[:, 1] > 7.7) & (np.abs(P[:, 2] - 8.14) < .1)
 			return 1. * (P[:, 1] > 4.7) * eye * tip * ~ear * ~lips
 		plume(r, face, lambda P, N: P - (0, 10.2, 8.5), lambda P: .42 + .7 * sm(-P[:, 1], -7.2, -5.2), lambda P: .085 + .1 * sm(-P[:, 1], -7.2, -5.2), 720, lambda P: .115 + .12 * sm(-P[:, 1], -7.2, -5.2), .0, hug=.3, rows=3)
 	mirrored(r, n0)
 	for i in range(135):
 		t = r.rng.random()
-		y = 6.2 - 9.5 * t
+		y = 5.8 - 9.1 * t
 		x = .32 * (r.rng.random() * 2 - 1)
 		with head_of(r) if y > 5.0 else nullcontext():
 			p = r.ray((x, y, 12.2), (0, 0, -1), 6)
@@ -1927,20 +2023,22 @@ def horse():
 	r.lump((.75, 4.4, 7.0), (.75, .9, 1.05), k=.6, mirror=True)
 	r.lump((1.25, 3.0, 7.7), (.6, 1.2, 1.7), (20, 0, 0), .6, True)          # shoulder
 	r.loft([(0, 3.4, 8.7, 1.15, 2.0), (0, 4.9, 9.7, .85, 1.7), (0, 6.3, 10.85, .66, 1.3), (0, 7.3, 11.7, .57, .92)], .7)
+	def p(x, y):      # the side photo of the head, turned down to where it is carried
+		a, b = (585 - x) / 137, (260 - y) / 137
+		return 8.68 + .982 * a + .191 * b, 11.62 - .191 * a + .982 * b
 	with r.fine((-2.0, 6.7, 7.9), (2.0, 11.5, 14.5), .033):
 		# a long lean face: flat forehead, straight nose, a deep round jaw, wide soft nostrils
-		r.loft([(0, 7.8, 12.05, .62, .68), (0, 8.35, 11.6, .78, .9), (0, 8.9, 10.95, .7, .92), (0, 9.45, 10.2, .5, .68), (0, 9.95, 9.52, .44, .53), (0, 10.25, 9.12, .48, .46)], .25, sq=2.45)
-		r.loft([(0, 8.5, 10.35, .42, .5), (0, 9.1, 9.75, .38, .42), (0, 9.6, 9.18, .36, .36), (0, 9.95, 8.82, .34, .26)], .2)     # the bars of the lower jaw
-		r.lump((.42, 7.95, 10.85), (.32, .9, .95), (-15, 0, 0), .3, True)
+		r.profile([p(*a) for a in ((700, 130), (640, 143), (600, 168), (560, 195), (510, 225), (450, 268), (400, 310), (345, 352), (300, 385), (260, 420), (225, 460), (205, 500), (195, 550), (187, 590), (190, 615), (205, 637), (225, 647),
+			(250, 653), (280, 660), (310, 657), (332, 645), (345, 615), (390, 600), (450, 582), (510, 563), (570, 555), (640, 557), (690, 550), (730, 530), (755, 500), (765, 450), (760, 380), (760, 300), (750, 200), (735, 150))],
+			[(*p(x, y), w) for x, y, w in ((585, 260, .8), (650, 260, .8), (700, 450, .76), (620, 480, .7), (540, 480, .5), (500, 400, .54), (480, 500, .46), (400, 400, .48), (400, 540, .42), (300, 500, .46), (240, 520, .5), (230, 600, .44), (300, 620, .42),
+			(560, 215, .6), (660, 170, .6), (450, 300, .46), (730, 250, .72), (450, 350, .52), (300, 420, .42))], k=.2, round_=.85, most=.6)
 		r.loft([(.5, 8.95, 11.95, .08, .07), (.74, 8.72, 12.02, .1, .09), (.79, 8.4, 12.02, .1, .08), (.7, 8.05, 11.95, .05, .05)], .2, True)       # brow
-		r.loft([(.72, 8.95, 11.35, .07, .07), (.57, 9.3, 10.8, .08, .08), (.4, 9.75, 10.1, .03, .03)], .3, True)       # the long edge of the cheekbone
-		r.lump((.27, 10.42, 9.15), (.26, .29, .33), (-20, 0, 0), .15, True)
-		r.lump((0, 10.42, 8.74), (.38, .27, .22), k=.14)
-		r.lump((0, 10.02, 8.66), (.35, .33, .2), (-20, 0, 0), .14)
-		r.lump((.45, 10.78, 9.28), (.17, .27, .25), (-25, 0, -32), .05, True, dig=True)
+		r.loft([(.7, *p(530, 300), .06, .06), (.58, *p(480, 355), .08, .07), (.48, *p(415, 420), .03, .03)], .22, True)       # the long edge of the cheekbone
+		r.lump((.4, 10.74, 9.3), (.2, .3, .34), (-25, 0, -20), .14, True)      # wide soft nostrils
+		r.lump((.47, 10.92, 9.3), (.13, .24, .22), (-25, 0, -35), .05, True, dig=True)
 		r.lids((.84, 8.68, 11.62), .195, (.92, .38, 0), tilt=-20, open=.7, heavy=1.25, bags=1, socket=.9)
-		leaf(r, (.4, 7.75, 12.35), (.84, 7.95, 14.2), (.24, .31, .34, .3, .18, .03), .085, 32, .6)
-		r.mouth([(9.52, 9.28), (9.85, 9.0), (10.18, 8.8), (10.85, 8.62)], gape=18, up=.1, down=.09, inset=.09, back=.35, teeth=[(.68, .2, .07, .05, True), (.66, .52, .07, .05, True), (.72, .2, .07, .05, False), (.7, .5, .07, .05, False)], tip=.58)
+		leaf(r, (.4, 7.75, 12.5), (.84, 7.95, 14.3), (.24, .31, .34, .3, .18, .03), .085, 32, .6)
+		r.mouth([p(352, 568), p(300, 600), p(250, 637), p(175, 690)], gape=18, up=.1, down=.09, inset=.09, back=.35, teeth=[(.44, .2, .07, .05, True), (.44, .52, .07, .05, True), (.44, .2, .07, .05, False), (.44, .5, .07, .05, False)], tip=.4)
 	r.loft([(1.05, 3.5, 7.0, .8, 1.35), (1.15, 3.55, 5.8, .64, .88), (1.1, 3.62, 4.7, .45, .54), (1.05, 3.7, 3.8, .34, .4), (1.04, 3.68, 3.4, .33, .36), (1.03, 3.55, 2.4, .22, .28), (1.03, 3.53, 1.4, .23, .28), (1.03, 3.58, 1.0, .3, .33), (1.03, 3.76, .62, .27, .32)], .4, True)
 	r.loft([(1, -4.41, 7.5, 1, 1.94), (1.2, -4.65, 6.2, .85, 1.67), (1.12, -5.17, 5.1, .52, 1.11), (1.06, -5.71, 4.2, .33, .54), (1.05, -5.81, 3.75, .32, .44), (1.04, -5.51, 2.6, .23, .3), (1.03, -5.36, 1.45, .24, .29), (1.03, -5.31, 1, .31, .34), (1.03, -5.11, .62, .28, .33)], .4, True)
 	hoof(r, 1.03, 3.9, .37, .46, .54)
@@ -2089,23 +2187,21 @@ def tiger():
 		r.profile([p(*a) for a in ((845, 208), (780, 176), (720, 166), (660, 168), (620, 181), (580, 200), (545, 222), (518, 250), (499, 280), (478, 311), (455, 344), (430, 374), (408, 401), (397, 425), (402, 455),
 			(425, 486), (431, 505), (446, 530), (463, 554), (485, 575), (515, 583), (550, 576), (590, 558), (640, 547), (690, 556), (740, 582), (790, 625), (850, 690), (905, 640), (915, 420), (895, 280))],
 			[(*p(x, y), w) for x, y, w in ((740, 200, 1.5), (740, 300, 1.72), (740, 450, 1.66), (740, 540, 1.3), (650, 200, 1.4), (650, 300, 1.55), (650, 400, 1.58), (650, 490, 1.38), (580, 235, 1.2), (580, 310, 1.15),
-			(580, 400, 1.3), (580, 480, 1.2), (580, 540, .85), (520, 285, .78), (520, 350, .68), (520, 420, .8), (520, 490, .98), (520, 560, .6), (460, 375, .54), (460, 430, .64), (460, 490, .84), (470, 545, .56), (415, 430, .44), (425, 480, .5),
+			(580, 400, 1.3), (580, 480, 1.2), (580, 540, .85), (520, 285, .78), (520, 350, .68), (520, 420, .8), (520, 490, 1.08), (520, 560, .6), (460, 375, .54), (460, 430, .64), (460, 490, .98), (470, 545, .56), (415, 430, .44), (425, 480, .5),
 			(900, 400, 1.7), (850, 600, 1.35), (850, 220, 1.45))], k=.15, round_=.7, most=.95)
-		r.lump((.44, *p(468, 500)), (.5, .54, .4), (20, 0, -8), .2, True)       # whisker pads, leaning back under the nose
-		r.loft([(.34, *p(530, 268), .1, .1), (.66, *p(548, 258), .17, .13), (1.0, *p(582, 262), .15, .13), (1.24, *p(630, 285), .07, .07)], .35, True)   # brow
+		r.lump((.5, *p(468, 502)), (.55, .54, .44), (20, 0, -8), .2, True)       # whisker pads, leaning back under the nose
+		r.loft([(.32, *p(528, 272), .12, .12), (.64, *p(540, 268), .22, .2), (1.0, *p(574, 270), .21, .19), (1.28, *p(625, 292), .09, .09)], .3, True)   # brow
 		r.loft([(.75, *p(535, 385), .1, .08), (1.1, *p(580, 385), .12, .1), (1.4, *p(640, 365), .1, .1)], .5, True)
-		r.lids((.61, *p(552, 322)), .28, (.42, .9, .06), tilt=8, open=.52, heavy=1.3, bags=1, socket=.55, back=.52)
+		r.lids((.61, *p(552, 322)), .28, (.42, .9, .06), tilt=8, open=.54, heavy=1.4, bags=1, socket=.55, back=.52)
+		eye_ridge(r, (.61, *p(552, 322)), (.42, .9), .46, .34, (172, -50), (.05, .14), .08)
+		face_lines(r, p(0, 322)[1], 9.6, [((-.12, -.3, -.64, -1.15, -1.4, -2.0, -2.2), (.52, .6, .79, 1.05, 1.03, .9, .6), .09), ((-.0, -.2, -.55, -1.0), (.5, .42, .51, .6), .06)], (.4, 1.2, .24, 1.0, .45, .09))      # the blue lines Alex drew
 		r.lump((0, *p(500, 562)), (.46, .34, .22), (15, 0, 0), .15)      # the chin stands out under the lips
 		r.groove([(0, p(0, 486)[1]), (0, p(0, 528)[1])], .025, k=.05, near=1)
 		r.groove([(0, p(0, 530)[1]), (.28, p(0, 543)[1]), (.57, p(0, 538)[1]), (.8, p(0, 522)[1])], .035, k=.05, mirror=True, near=1.6)
 		leaf(r, (1.2, *p(715, 285)), (2.28, *p(700, 185)), (.46, .55, .61, .62, .58, .48, .1), .15, 36, .5, k=.22)
 		r.mouth([p(600, 520), p(560, 538), p(500, 541), p(370, 520)], gape=30, up=.2, down=.18, inset=.13, bow=((0, .03), (.28, -.1), (.57, -.05), (.8, .1)),
 			teeth=[(.5, .7, .3, .08, False), (.48, .62, .24, .07, True)], tip=.52)
-	with r.on("nose", ((-1, 10.8, 7.5), (1, 12.5, 9.7), .03)):
-		r.loft([(0, *p(411, 423), .4, .08), (0, *p(399, 437), .44, .13), (0, *p(403, 458), .28, .13), (0, *p(422, 482), .09, .09)], .04, sq=2.3)
-		x0, z0 = p(385, 448)
-		for q in ((.16, 0, 0, .055), (.25, -.02, .01, .065), (.34, -.08, .07, .055), (.41, -.19, .17, .04)):      # nostrils curl out and up
-			r.lump((q[0], x0 + q[1], z0 + q[2]), (q[3], .12, q[3]), k=.02, mirror=True, dig=True)
+		nose = nose_pad(r, p(0, 418)[1], .78, .95, 10.6)
 	r.loft([(0, -8.3, 8.0, .46, .48), (0, -9.5, 6.8, .33, .33), (0, -10.7, 5.2, .29, .29), (0, -12.2, 4.3, .27, .27), (0, -13.8, 4.4, .25, .25), (0, -14.8, 5.1, .17, .17)], .45)
 	n0 = len(r.cards)
 	with head_of(r):
@@ -2114,20 +2210,20 @@ def tiger():
 		front = lambda P: 10.35 - .4 * sm(-(P[:, 2] - 1.35), -7.6, -6.6)
 		deep = lambda P: sm(front(P) - P[:, 1], 0, .8) * (1 - .9 * sm(-P[:, 1], -7.1, -6.2))
 		ear = lambda P: np.hypot(P[:, 1] - p(705, 0)[0], P[:, 2] - p(0, 222)[1]) > .6
-		ruff = lambda P: sm(front(P) - P[:, 1], 0, .7) * (P[:, 1] > 6.6) * ((P[:, 2] - 1.35) < 9.9 - .9 * sm(-P[:, 1], -8.2, -7.4)) * (P[:, 0] > .05) * ear(P)
+		ruff = lambda P: sm(front(P) - P[:, 1], 0, .7) * (P[:, 1] > 6.6) * ~((P[:, 1] > 6.7) & (P[:, 2] < 7.5) & (P[:, 0] < 1.1)) * ((P[:, 2] - 1.35) < 9.9 - .9 * sm(-P[:, 1], -8.2, -7.4)) * (P[:, 0] > .05) * ear(P)
 		flow = lambda P, N: np.stack([.1 + 1.2 * deep(P) * sm(P[:, 0], .5, 1.2), -.9 + .4 * deep(P), -.35 - .5 * sm(-(P[:, 2] - 1.35), -8.6, -6.9)], 1)
 		side = lambda P: sm(P[:, 0], .6, 1.3)
 		long_ = lambda P: np.interp((P[:, 2] - 1.35), (4.6, 5.3, 6.0, 6.8, 7.5, 8.2, 9.0), (1.45, 2.0, 2.2, 2.15, 1.95, 1.5, .8)) * side(P) + 1.15 * (1 - side(P))
-		plume(r, ruff, flow, lambda P: (.9 + (long_(P) - .9) * deep(P)) * (1 - .7 * sm(P[:, 1], 7.2, 8.0) * sm(-(P[:, 2] - 1.35), -6.7, -5.9) * (1 - sm(P[:, 0], .9, 1.5))) * side(P) + 1.15 * (1 - side(P)), lambda P: (.09 + .13 * deep(P)), 1080, lambda P: np.interp(front(P) - P[:, 1], (0, .5, 1.0), (.16, .15, .165)), .03, rows=4, hug=.5, stand=lambda P: .75 * deep(P) * side(P))
+		plume(r, ruff, flow, lambda P: (.9 + (long_(P) - .9) * deep(P)) * (1 - .7 * sm(P[:, 1], 6.8, 7.5) * sm(-(P[:, 2] - 1.35), -6.7, -5.9) * (1 - sm(P[:, 0], .9, 1.5))) * side(P) + 1.15 * (1 - side(P)) * (1 - .75 * sm(P[:, 1], 6.8, 7.5)), lambda P: (.09 + .13 * deep(P)), 1080, lambda P: np.interp(front(P) - P[:, 1], (0, .5, 1.0), (.16, .15, .165)), .03, rows=4, hug=.5, stand=lambda P: .75 * deep(P) * side(P))
 	e0, t0, l0, a0 = np.array((.61, *p(552, 322))), p(395, 445), p(0, 536)[1], p(705, 222)
 	def bare(P):
-		eye = np.linalg.norm(P - e0, axis=1) < .46
-		tip = (P[:, 1] > t0[0] - .3) & (np.abs(P[:, 2] - t0[1]) < .33) & (P[:, 0] < .5)
-		return eye | tip | ((P[:, 1] > 9.9) & (np.abs(P[:, 2] - l0) < .09)) | ((P[:, 0] > 1.15) & (np.hypot(P[:, 1] - a0[0], P[:, 2] - a0[1] - .15) < .68))
-	pelt(r, lambda P: (P[:, 1] > 6.5) & (P[:, 2] > 5.85), bare, np.array((0, 13.0, p(0, 530)[1])), lambda P: P[:, 1] > -14.5, lip=np.array((0, p(435, 0)[0], l0)), face=1350)
+		eye = (np.linalg.norm(P - e0, axis=1) < .44) & (P[:, 2] < e0[2] + .27)
+		tip = (P[:, 1] > t0[0] - 1) & nose(P)
+		return eye | tip | ((P[:, 1] > 9.9) & (np.abs(P[:, 2] - l0) < .09)) | ((P[:, 0] > 1.15) & (np.hypot(P[:, 1] - a0[0], P[:, 2] - a0[1] - .15) < .62) & (P[:, 1] > a0[0] - .02))
+	pelt(r, lambda P: (P[:, 1] > 6.5) & (P[:, 2] > 5.85), bare, np.array((0, 13.0, p(0, 530)[1])), lambda P: P[:, 1] > -14.5, lip=np.array((0, p(435, 0)[0], l0)), face=1500, clear=.3, pads=(10.7, p(0, 440)[1]), brow=(.8, *p(552, 322)))
 	mirrored(r, n0)
 	r.light = 3.2
-	r.most = dict(head=6500, nose=500)
+	r.most = dict(head=6500, nose=1600)
 	return r, 10.4, 4.3, 5000, (0, 9.6, 9.4), 7.0
 
 
@@ -2136,25 +2232,26 @@ def iguana():
 	# propped on its front legs: a slab-sided body, higher than wide, running without a break into a very long tail
 	r.loft([(0, -3.4, 1.35, .75, .85), (0, -2.0, 1.75, 1.05, 1.15), (0, -.2, 2.1, 1.22, 1.35), (0, 1.6, 2.55, 1.15, 1.4), (0, 3.0, 3.1, .95, 1.25), (0, 4.1, 3.75, .8, 1.05)], .4)
 	r.loft([(0, -3.0, 1.35, .74, .85), (0, -5.0, .95, .52, .62), (0, -8.0, .6, .36, .44), (0, -11.5, .36, .24, .3), (0, -15.0, .2, .13, .16), (0, -17.4, .1, .05, .06)], .3, n=60)
+	p = lambda x, y: (6.08 + (500 - x) / 195, 4.76 - (y - 290) / 195)      # points read off the side photo of the head
 	with r.fine((-1.7, 3.5, 2.0), (1.7, 8.3, 6.3), .027):
 		# a tall blunt wedge: shelf over the eye, heavy jowls, straight lipped mouth
-		r.loft([(0, 4.5, 4.35, .8, .95), (0, 5.3, 4.5, .86, .92), (0, 6.0, 4.52, .78, .8), (0, 6.7, 4.42, .6, .62), (0, 7.2, 4.32, .45, .46), (0, 7.42, 4.28, .36, .36)], .2, sq=2.5)
-		r.loft([(0, 4.5, 3.5, .74, .7), (0, 5.4, 3.55, .74, .62), (0, 6.3, 3.72, .56, .4), (0, 7.05, 3.86, .36, .2)], .2)
-		r.lump((.62, 5.05, 3.7), (.36, .8, .72), k=.3, mirror=True)              # jowl
-		r.loft([(.42, 6.85, 4.92, .08, .07), (.66, 6.4, 5.1, .1, .09), (.74, 5.95, 5.14, .11, .09), (.7, 5.45, 5.04, .07, .07)], .15, True)
+		r.profile([p(*a) for a in ((560, 198), (500, 206), (440, 212), (380, 205), (340, 207), (300, 230), (270, 265), (245, 310), (215, 345), (180, 370), (165, 400), (163, 440), (175, 480), (186, 505), (192, 532), (215, 560), (260, 596), (330, 620),
+			(420, 628), (500, 638), (600, 660), (700, 675), (780, 665), (860, 640), (940, 600), (970, 500), (940, 380), (860, 290), (760, 230), (680, 205), (620, 194))],
+			[(*p(x, y), w) for x, y, w in ((500, 290, .78), (650, 300, .86), (750, 450, .84), (420, 300, .64), (330, 250, .44), (350, 400, .6), (250, 400, .44), (190, 420, .36), (300, 540, .48), (500, 480, .78), (500, 580, .62), (650, 560, .86), (750, 600, .9), (900, 450, .84), (900, 580, .8), (250, 560, .36))], k=.15, round_=.7, most=.6)
+		r.loft([(.42, 6.85, 4.8, .1, .1), (.6, 6.4, 4.97, .15, .14), (.66, 5.95, 5.01, .17, .15), (.64, 5.45, 4.94, .1, .1)], .28, True)
 		r.lids((.78, 6.08, 4.76), .225, (.93, .33, .12), tilt=0, open=.72, heavy=1.2, bags=2, socket=.9, back=.5)
-		r.lump((.34, 7.36, 4.56), (.12, .15, .11), k=.08, mirror=True)           # swollen nostrils
-		r.lump((.42, 7.45, 4.58), (.06, .09, .055), k=.03, mirror=True, dig=True)
+		r.lump((.32, *p(238, 402)), (.12, .15, .11), k=.08, mirror=True)           # swollen nostrils
+		r.lump((.41, *p(234, 402)), (.06, .09, .055), k=.03, mirror=True, dig=True)
 		# the smooth plate under the ear, and the eardrum above it
 		r.lump((.97, 4.78, 3.42), (.14, .42, .42), (0, 0, 0), .05, True)
 		def rings(P):
 			a = np.hypot(P[:, 1] - 4.78, P[:, 2] - 3.42)
-			b = np.hypot(P[:, 1] - 4.72, P[:, 2] - 4.4)
+			b = np.hypot(P[:, 1] - 5.05, P[:, 2] - 4.48)
 			return (np.abs(P[:, 0]) > .5) * (-.045 * np.exp(-((a - .47) / .05) ** 2) - .05 * (1 - sm(b, .18, .26)))
 		r.dent(rings)
-		clear = lambda P: sm(np.hypot(P[:, 1] - 4.78, P[:, 2] - 3.42), .48, .56) * sm(np.hypot(P[:, 1] - 4.72, P[:, 2] - 4.4), .26, .34) * sm(np.sqrt((np.abs(P[:, 0]) - .74) ** 2 + (P[:, 1] - 6.08) ** 2 + (P[:, 2] - 4.76) ** 2), .32, .44)
+		clear = lambda P: sm(np.hypot(P[:, 1] - 4.78, P[:, 2] - 3.42), .48, .56) * sm(np.hypot(P[:, 1] - 5.05, P[:, 2] - 4.48), .26, .34) * sm(np.sqrt((np.abs(P[:, 0]) - .74) ** 2 + (P[:, 1] - 6.08) ** 2 + (P[:, 2] - 4.76) ** 2), .32, .44)
 		r.plates(lambda P: sm(P[:, 1], 4.0, 4.5) * clear(P) * (P[:, 2] > 3.0), lambda P: np.interp(P[:, 1], (4.4, 5.6, 7.0), (.24, .3, .26)), .034, .07)
-		r.mouth([(5.45, 4.0), (6.0, 3.97), (6.7, 4.03), (7.2, 4.06), (7.9, 4.04)], gape=20, up=.14, down=.12, inset=.11, deep=.35, back=.3, tip=.7)
+		r.mouth([p(535, 437), p(440, 474), p(350, 489), p(230, 496), p(120, 500)], gape=20, up=.14, down=.12, inset=.11, deep=.35, back=.3, tip=.7)
 	with r.on("flap", ((-.5, 3.4, .9), (.5, 7.0, 4.2), .035)):     # the dewlap: a thin hanging sail
 		r.loft([(0, 6.3, 3.5, .1, .2), (0, 5.9, 3.0, .09, .62), (0, 5.3, 2.6, .09, .95), (0, 4.6, 2.7, .1, 1.0), (0, 4.0, 3.0, .12, .8)], .05)
 	for i, (y, z) in enumerate(((6.35, 3.3), (6.2, 2.95), (6.02, 2.6), (5.8, 2.25), (5.52, 1.95))):
@@ -2194,13 +2291,26 @@ def baboon():
 		# a long dog-like muzzle, ridged down both sides, under a hard straight brow; small eyes set close
 		r.profile([p(*a) for a in ((735, 325), (728, 300), (690, 280), (620, 268), (550, 275), (500, 310), (480, 380), (490, 460), (540, 530), (610, 565), (690, 572), (760, 568), (800, 566), (825, 560), (841, 545), (853, 522), (862, 508), (865, 490),
 			(873, 472), (868, 461), (850, 450), (800, 416), (760, 385), (745, 365), (734, 347))],
-			[(*p(x, y), w) for x, y, w in ((700, 300, .75), (707, 337, .6), (600, 320, 1.05), (540, 400, 1.1), (650, 400, .95), (720, 400, .48), (700, 480, .6), (620, 500, .95), (780, 440, .41), (780, 510, .47), (850, 480, .36), (840, 530, .34), (740, 550, .48), (660, 555, .62), (560, 500, .95), (735, 350, .3))], k=.15, round_=.85, most=.6)
-		r.loft([(.3, *p(752, 388), .08, .08), (.4, *p(792, 420), .12, .11), (.39, *p(832, 452), .11, .1), (.3, *p(858, 472), .05, .05)], .14, True)        # the ridges of the muzzle
+			[(*p(x, y), w) for x, y, w in ((700, 300, .75), (707, 337, .6), (600, 320, 1.05), (540, 400, 1.1), (650, 400, .95), (720, 400, .56), (700, 480, .6), (620, 500, .95), (780, 440, .53), (780, 510, .55), (850, 480, .46), (840, 530, .43), (740, 550, .54), (660, 555, .62), (560, 500, .95), (735, 350, .3))], k=.15, round_=.85, most=.6)
+		# the muzzle is one rounded block; behind it the cheek falls into a hollow. Its edge is the line Alex drew on the side photo
+		edge = curve(np.array([(*p(x, y), 0) for x, y in ((694, 366), (707, 374), (734, 391), (764, 402), (783, 421), (792, 443), (798, 473), (799, 500))]), 200)[:, :2]
+		def hollow(P):
+			q = P[:, 1:]
+			d2 = ((q[:, None] - edge[None, ::4]) ** 2).sum(2)
+			i = d2.argmin(1)
+			t = np.gradient(edge[::4], axis=0)[i]
+			v = q - edge[::4][i]
+			inside = t[:, 0] * v[:, 1] - t[:, 1] * v[:, 0] < 0      # under and behind the line
+			d = np.sqrt(d2.min(1))
+			lo = p(0, 500)[1]
+			return -.27 * inside * sm(d, -.02, .3) * (1 - sm(d, .5, 1.05)) * sm(P[:, 2], lo + .1, lo + .9) * sm(np.abs(P[:, 0]), .15, .3)
+		r.dent(hollow)
 		r.loft([(0, *p(737, 312), .2, .15), (.35, *p(732, 313), .2, .16), (.64, *p(708, 318), .17, .14), (.84, *p(675, 330), .1, .1)], .25, True)         # the brow, a level shelf
 		r.lids((.35, *p(722, 341)), .155, (.5, .85, .02), tilt=-3, open=.6, heavy=1.2, bags=2, socket=.95, back=.55)
-		r.loft([(.5, *p(722, 372), .07, .07), (.66, *p(695, 380), .08, .08), (.8, *p(655, 378), .08, .08)], .15, True)      # cheekbone
-		r.lump((0, *p(866, 466)), (.3, .14, .15), (-25, 0, 0), .1)            # the nose stands out past the lip
-		r.lump((.14, *p(876, 474)), (.08, .13, .07), (0, 25, 0), .035, True, dig=True)
+		r.loft([(.5, *p(716, 370), .06, .06), (.68, *p(690, 378), .07, .07), (.82, *p(655, 380), .07, .07)], .32, True)      # cheekbone
+		r.lump((0, *p(858, 468)), (.29, .15, .13), (-25, 0, 0), .14)            # the nose stands out past the lip
+		r.lump((.13, *p(874, 474)), (.075, .12, .06), (0, 30, 0), .03, True, dig=True)
+		r.lump((.22, *p(866, 482)), (.035, .09, .1), (0, -20, 0), .03, True, dig=True)      # the nostril runs on down the side
 		r.mouth([p(742, 528), p(785, 521), p(830, 519), p(905, 518)], gape=24, up=.13, down=.13, inset=.1, back=.35,
 			teeth=[(.42, .7, .3, .06, False), (.46, .56, .2, .05, True), (.52, .2, .07, .04, False), (.52, .2, .07, .04, True)], tip=.6)
 		r.lump((1.42, *p(524, 342)), (.2, .33, .52), (8, 0, 22), .06, True)             # ears, mostly lost in the hair
