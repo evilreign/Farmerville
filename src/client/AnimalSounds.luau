@@ -206,7 +206,8 @@ local function play(model: Model, file: string, kind: string, now: number): (num
 	sound:Play()
 	local seconds = (part[2] - part[1]) / pitch
 	if part[3] then
-		local fade = TweenService:Create(sound, TweenInfo.new(FADE, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, math.max(0, seconds - FADE)), { Volume = 0 })
+		local out = math.min(FADE, seconds * 0.3) -- a macaque's call is only 0.3 s long
+		local fade = TweenService:Create(sound, TweenInfo.new(out, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, seconds - out), { Volume = 0 })
 		fade:Play()
 		v.fade = fade
 	end
