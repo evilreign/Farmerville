@@ -346,6 +346,22 @@ local function drynessAt(x: number, z: number): number
 end
 
 -------------------------------------------------------------------------------
+-- Tilly's ticket booths stay clear: nothing that is strewn about and no blade of grass has its middle
+-- closer to the middle of one than this (studs; the booth itself reaches 6.7 from there).
+-------------------------------------------------------------------------------
+local BOOTH_CLEAR: { [string]: number } = { Plants = 17, Rocks = 17, Props = 17, Trees = 22 } -- by folder
+local BOOTH_BLADES = 16
+
+local function byBooth(x: number, z: number, reach: number): boolean
+	for _, seller in Layout.SELLERS do
+		if (x - seller.x) ^ 2 + (z - seller.z) ^ 2 < reach * reach then
+			return true
+		end
+	end
+	return false
+end
+
+-------------------------------------------------------------------------------
 -- Terrain (one voxel pass, like World/Terrain.luau)
 -------------------------------------------------------------------------------
 local function materialAt(x: number, z: number, d: number): Enum.Material
@@ -395,6 +411,9 @@ local function materialAt(x: number, z: number, d: number): Enum.Material
 	local templeZ = Layout.ZONES[TEMPLE.zone].top - TEMPLE.along
 	if x < -40 and math.abs(z - templeZ) < TEMPLE.room then
 		return M.LeafyGrass -- no blades through the temple's steps
+	end
+	if byBooth(x, z, BOOTH_BLADES) then
+		return M.LeafyGrass
 	end
 	if d < -3 and z < Layout.BARRIER_Z and math.noise(x / 38 + 2.2, z / 38, 1.3) > 0.02 then
 		return M.Grass -- the only material that grows blades
@@ -514,6 +533,10 @@ local bringToLife: (Model) -> ()
 
 local function put(template: Instance?, folder: string, x: number, z: number, yaw: number, scale: number?, sink: number?): Model?
 	if not template then
+		return nil
+	end
+	-- Left out here and not where the spots are picked: other picks would move everything that comes after.
+	if BOOTH_CLEAR[folder] and byBooth(x, z, BOOTH_CLEAR[folder]) then
 		return nil
 	end
 	local at = Layout.toWorld(x, groundY(x, z) - (sink or 0), z)
@@ -1426,6 +1449,7 @@ function World1.build(parent: Instance?): Folder
 	buildTerrain()
 	task.wait() -- let the terrain settle: things are stood on it with raycasts
 	buildTunnels(Random.new(SEED + 1))
+	ValleyKit.blackLining(folders.Tunnels)
 	for _, zone in Layout.ZONES do
 		buildGate(zone)
 	end
