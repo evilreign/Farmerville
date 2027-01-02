@@ -97,3 +97,9 @@ resized or recoloured there: that is for Studio.
 - `takeLiveEdits()`, in Edit mode, needs Game Settings > Security > Enable Studio Access to API Services.
 
 Checks: `lune run tests/live_map/check.luau` (the server), `lune run tests/live_map/screen.luau` (the controls)
+
+## Benches
+
+Players can sit on every bench in `Workspace.World`, also one that was moved, copied or added: `server/Services/BenchService.luau` finds them by
+their name (`Bench`, `Prop_Bench`) or their model (`Prop_Bench`) when the game runs, and reads from the bench itself where its back is. The seats
+are in a folder of their own, `Workspace.BenchSeats`, so a bench stays an ordinary piece of the map. Check: `lune run tests/benches/check.luau`
