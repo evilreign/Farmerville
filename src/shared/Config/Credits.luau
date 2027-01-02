@@ -37,6 +37,7 @@ Credits.LIST = {
 	{ use = "Koala", title = "Grunting koala", author = "Cobi Calyx", source = "iNaturalist observation 252689328", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Koala", author = "Scott Warner", source = "iNaturalist observation 196230531", license = "CC BY 4.0", changes = "Cut short, noise removed, tone and pitch adjusted." },
 	{ use = "Baboon", title = "Baboon", author = "Mings", source = "Freesound sound 160380", license = "CC BY 4.0", changes = "Cut short, noise removed." },
+	{ use = "Hippo", title = "Hippopotamus, hippos making sounds nearby in the river", author = "YleArkisto", source = "Freesound sound 253082", license = "CC BY 4.0", changes = "Cut short." },
 } :: { Credit }
 
 -- What the page says about one: its heading, and the lines under it.

@@ -99,6 +99,7 @@ All are Creative Commons 0. The Freesound ones are Freesound's preview files. `m
 | `koala1.mp3` | Koala by Scott Warner on iNaturalist: https://www.inaturalist.org/observations/196230531 (sound 873636, GBIF 4510473570). **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut into short takes, noise removed, tone and pitch adjusted | the koala |
 | `koala_zoo.mp3` | Movie S1, "A video recording of a bellowing male koala (Andy)", by Benjamin D. Charlton and others, from "Perception of Male Caller Identity in Koalas (Phascolarctos cinereus): Acoustic Analysis and Playback Experiments", PLoS ONE 2011: https://doi.org/10.1371/journal.pone.0020329. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: sound only, cut into short takes, noise removed | the koala |
 | `baboon_scream.mp3` | "Baboon" by Mings: https://freesound.org/people/Mings/sounds/160380/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut short, noise removed. | the baboon, chased |
+| `hippo_river.mp3` | "Virtahevot ääntelevät / Hippopotamus, hippos making sounds nearby in the river" by YleArkisto: https://freesound.org/people/YleArkisto/sounds/253082/. **CC BY 4.0, needs credit** (https://creativecommons.org/licenses/by/4.0/). Changed: cut short. | the hippo, standing around |
 
 # Recordings used in the chicken run's sounds (`race/`)
 
@@ -132,6 +133,11 @@ Downloaded by Alex with a paid ZapSplat plan, whose licence allows use in games 
 | `monster_grunt_pant.mp3` | `zapsplat_horror_monster_grunt_pant_115929`, a made-up monster, not a real gorilla | the gorilla, on the rope |
 | `monster_grunt_growl_003.mp3` | `zapsplat_horror_monster_grunt_growl_003_115913`, a made-up monster, not a real gorilla | the gorilla, chased |
 | `monster_grunt_growl_001.mp3` | `zapsplat_horror_monster_grunt_growl_001_115911`, a made-up monster, not a real gorilla | the gorilla, on the rope |
+| `alligator_hiss_002.mp3` | `animals_alligator_hiss_002`, a real alligator, already cut | the crocodile, standing around |
+| `alligator_hiss_003.mp3` | `animals_alligator_hiss_003`, a real alligator, already cut | the crocodile, chased |
+| `alligator_growl.mp3` | `animals_alligator_growl`, a real alligator, already cut | the crocodile, on the rope |
+| `hippopotamus_grunt_001.mp3` | `zapsplat_animals_hippopotamus_grunt_001_19164`, a real hippo, already cut | the hippo, standing around |
+| `hippopotamus_grunt_002.mp3` | `zapsplat_animals_hippopotamus_grunt_002_19165`, a real hippo, already cut | the hippo, chased |
 
 # Made with ElevenLabs (`animals/eleven/`)
 
@@ -211,3 +217,10 @@ Professional recordings by Pro Sound Effects that Roblox offers for free to ever
 | 9116957935 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, chased (real monkeys) |
 | 9116957842 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, on the rope (real monkeys) |
 | 9116956171 | "Monkeys, Two or Three Monkeys in Cages, Various Single Chirpy Squeals, Low Grunts, Cage Movement" | the macaque, on the rope (real monkeys) |
+| 9114808824 | "Hissing Alligator 1 (SFX)" | the crocodile, chased (a real alligator) |
+| 9114809008 | "Hissing Alligator 3 (SFX)" | the crocodile, chased (a real alligator) |
+| 9114808927 | "Hissing Alligator 2 (SFX)" | the crocodile, on the rope (a real alligator) |
+| 9114809031 | "Hissing Alligator 4 (SFX)" | the crocodile, on the rope (a real alligator) |
+| 9119302388 | "Snake Growl 5 (SFX)" | the Komodo dragon, chased (a snake) |
+| 9119302835 | "Snake Growl 6 (SFX)" | the Komodo dragon, on the rope (a snake) |
+| 9119302136 | "Snake Growl 2 (SFX)" | the Komodo dragon, on the rope (a snake) |

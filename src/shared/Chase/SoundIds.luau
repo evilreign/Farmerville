@@ -62,6 +62,9 @@ return {
 	Gorilla = 0, -- assets/audio/animal_gorilla.ogg: all of the gorilla's sounds in one file (Config/AnimalVoices.luau)
 	Anaconda = 0, -- assets/audio/animal_anaconda.ogg: all of the anaconda's eating and drinking sounds in one file (Config/AnimalVoices.luau)
 	Meerkat = 0, -- assets/audio/animal_meerkat.ogg: all of the meerkat's sounds in one file (Config/AnimalVoices.luau)
+	GiantTortoise = 0, -- assets/audio/animal_gianttortoise.ogg: all of the giant tortoise's sounds in one file (Config/AnimalVoices.luau)
+	Hippo = 0, -- assets/audio/animal_hippo.ogg: all of the hippo's sounds in one file (Config/AnimalVoices.luau)
+	Crocodile = 0, -- assets/audio/animal_crocodile.ogg: all of the crocodile's sounds in one file (Config/AnimalVoices.luau)
 	KomodoDragon = 0, -- assets/audio/animal_komododragon.ogg: all of the Komodo dragon's sounds in one file (Config/AnimalVoices.luau)
 	Jaguar = 0, -- assets/audio/animal_jaguar.ogg: all of the jaguar's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }
