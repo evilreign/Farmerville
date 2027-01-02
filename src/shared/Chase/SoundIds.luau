@@ -61,4 +61,5 @@ return {
 	Macaque = 0, -- assets/audio/animal_macaque.ogg: all of the macaque's sounds in one file (Config/AnimalVoices.luau)
 	Gorilla = 0, -- assets/audio/animal_gorilla.ogg: all of the gorilla's sounds in one file (Config/AnimalVoices.luau)
 	Anaconda = 0, -- assets/audio/animal_anaconda.ogg: all of the anaconda's eating and drinking sounds in one file (Config/AnimalVoices.luau)
+	Meerkat = 0, -- assets/audio/animal_meerkat.ogg: all of the meerkat's sounds in one file (Config/AnimalVoices.luau)
 } :: { [string]: number }

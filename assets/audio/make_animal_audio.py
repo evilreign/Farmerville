@@ -418,6 +418,14 @@ ANIMALS = {
         "eat": [raw(T("eleven/gorilla_eat_qh0hXI", 0.13, 2.02, low=100, clean=8, tail=0.15, air=2)), T("eleven/gorilla_eat_ZgeatA", 0.05, 0.95, low=100, clean=8, tail=0.15, air=2)],
         "drink": [raw(T("eleven/gorilla_drink_fojmP4", 0.06, 1.66, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/gorilla_drink_AyQ2mM", 0.59, 2.59, low=100, clean=8, tail=0.15, air=2))],
     },
+    "Meerkat": {
+        "idle": [raw(T("eleven/meerkat_idle_2zUzaN", 0.01, 2.37, low=250, clean=8, tail=0.15, air=2)), T("eleven/meerkat_idle_HuzE85", 0.55, 2.27, low=250, clean=8, tail=0.15, air=2), T("eleven/meerkat_idle_wLAFiB", 0.57, 1.71, low=250, clean=8, tail=0.15, air=2), raw(T("eleven/meerkat_idle_LDFKDg", 0.09, 0.69, low=250, clean=8, tail=0.15, air=2)), T("eleven/meerkat_idle_njW9xD", 0.01, 1.83, low=250, clean=8, tail=0.15, air=2)],
+        "run": [quiet(T("eleven/meerkat_run_A9H7Nq", 0.23, 1.54, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [T("eleven/meerkat_chase_AD6yHB", 0.57, 2.05, low=250, clean=8, tail=0.15, air=2), T("eleven/meerkat_chase_MHZNTq", 0.00, 2.33, low=250, clean=8, tail=0.15, air=2), raw(T("eleven/meerkat_chase_pY8bvo", 0.09, 2.09, low=250, clean=8, tail=0.15, air=2))],
+        "struggle": [raw(T("eleven/meerkat_rope_TagzCH", 0.47, 0.75, low=250, clean=8, tail=0.3, air=2)), T("eleven/meerkat_rope_mEPjKs", 0.49, 2.33, low=250, clean=8, tail=0.3, air=2), raw(T("eleven/meerkat_rope_ive0pG", 0.19, 2.69, low=250, clean=8, tail=0.3, air=2))],
+        "eat": [T("eleven/meerkat_eat_RmEmbM", 0.19, 2.49, low=100, clean=8, tail=0.15, air=2), T("eleven/meerkat_eat_kfMlpG", 0.11, 2.06, low=100, clean=8, tail=0.15, air=2)],
+        "drink": [T("eleven/meerkat_drink_UKirLe", 0.25, 2.31, low=100, clean=8, tail=0.15, air=2), T("eleven/meerkat_drink_WSwW5b", 0.00, 2.20, low=100, clean=8, tail=0.15, air=2)],
+    },
     "Anaconda": {  # no running sound: Alex doesn't want one for now
         "idle": [store(9119302978, 2.85, 5.95, 0.92), store(9119303369, 5.05, 6.9, 1.25), store(9119303232, 2.4, 4.75, 4.99), store(9119303378, 2.6, 5.0, 1.06), store(9119303167, 2.8, 5.2, 1.07), store(9119303478, 4.1, 6.3, 1.1), store(9119303156, 3.8, 5.9, 1.39)],
         "run": [],
