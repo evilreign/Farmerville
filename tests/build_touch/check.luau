@@ -147,9 +147,9 @@ F.covered = false
 ---------------------------------------------------------------------------
 -- Placing
 ---------------------------------------------------------------------------
-State.current.inventory.trough_wooden = 2
+State.current.inventory.deco_gnome = 2
 F.sent = {}
-ui.callbacks.onPickItem("trough_wooden")
+ui.callbacks.onPickItem("deco_gnome")
 frame()
 check("a new item starts in the middle of the screen", BuildMode.getSession().valid and inMiddle(), ghost())
 ui.callbacks.onConfirm()
@@ -460,6 +460,25 @@ F.sent, F.notices = {}, {}
 check("over the edge of the land it is red too", isRed() and held.refusal.sign == "Outside your land", held.lastCF.Position)
 ui.callbacks.onConfirm()
 check("and a press places nothing and says why", #F.sent == 0 and string.find(F.notices[1], "inside your unlocked land") ~= nil, F.notices[1])
+BuildMode.exit()
+
+-- No trough goes inside another one. A press puts one down, and what is held turns red there at once.
+State.current.inventory.trough_wooden = 5
+camera.CFrame = CFrame.new(LEFT - 20, 60, 0) * CFrame.Angles(math.rad(-90), 0, 0)
+BuildMode.enter("trough_wooden")
+mouse(screen(LEFT - 20, 0, 0) + INSET)
+held = BuildMode.getSession()
+check("a trough is fine on free ground", held.valid and not isRed(), held.refusal and held.refusal.sign)
+F.sent, F.notices = {}, {}
+ui.callbacks.onConfirm()
+frame()
+local first = held.lastCF.Position
+check("it is put down", #F.sent == 1 and F.sent[1].name == "Place")
+check("the next one is red there, without moving the mouse", isRed() and held.refusal.sign == "Another trough is in the way", held.refusal and held.refusal.sign)
+ui.callbacks.onConfirm()
+check("a press puts no trough in it, and says why", #F.sent == 1 and F.notices[#F.notices] == "Another trough is in the way.", F.notices[#F.notices])
+mouse(screen(first.X, 0, first.Z + 12) + INSET)
+check("it is fine again further on", held.valid and not isRed(), held.refusal and held.refusal.sign)
 BuildMode.exit()
 check("closed", actions.FV_BuildDrag == nil and F.hotbar() and GuiService.TouchControlsEnabled)
 check("no warnings", #F.problems == 0, table.concat(F.problems, "; "))

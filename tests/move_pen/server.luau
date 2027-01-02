@@ -521,6 +521,15 @@ farm(yard)
 animals = { cow(LEFT - 8, LOW + 8), cow(0, 40) }
 check("a pen at the barn: the one outside is in the way, the one in the barn isn't", storeAll(yard[1]).animals == 1, storeAll(yard[1]).animals)
 
+-- A trough that sticks out of the pen doesn't end up in one that stands outside.
+local sticks = rec("trough_wooden", -57, -72, { yaw = 0 })
+local other = rec("trough_wooden", -20, -72)
+farm(pen(-80, -80, 24, 16), { sticks, other })
+local edge = state.data.items[1]
+result = moveAll(edge, 29.5, 0)
+check("a pen's trough can't go into another trough", not result.ok and sticks.x == -57, result.error)
+check("the pen moves where they stay apart", moveAll(edge, 20, 0).ok and sticks.x == -37, sticks.x)
+
 if failed > 0 then
 	error(failed .. " failed")
 end
