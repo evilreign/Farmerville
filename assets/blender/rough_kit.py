@@ -375,6 +375,8 @@ class Rough:
 				b = ref - t * (ref @ t)
 				b /= np.linalg.norm(b) + 1e-9
 				a = np.cross(t, b)
+				if up is None:  # carried along the curve: a fixed direction flips where the tube turns towards it, which crumples a tusk
+					ref = b
 				for j in range(sides):
 					g = math.tau * j / sides
 					V.append(p + r * (a * math.cos(g) + b * math.sin(g) * flat))

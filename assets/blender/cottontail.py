@@ -28,7 +28,7 @@ import rough_animal as R  # noqa: E402  (loads bpy first)
 import lagoon_kit as L  # noqa: E402
 import lagoon_skin as K  # noqa: E402
 import numpy as np  # noqa: E402
-from rabbit import SIDES, Rabbit as Old, mix, rgb, seg_t, smoothstep  # noqa: E402
+from rabbit import SIDES, Rabbit as Old, Rx, V, mix, rgb, seg_t, smoothstep, spline  # noqa: E402
 
 BODY, HEAD, TONGUE, TOOTH, NOSE, THIGH, SHANK, FOOT = (R.KINDS.index(k) for k in ("body", "head", "tongue", "tooth", "nose", "thigh", "shank", "foot"))
 SHOULDER, ELBOW, WRIST, HAND = (1.1, 2.3, 4.3), (1.15, 1.6, 2.5), (1.02, 2.45, .85), (1.02, 3.7, .2)
@@ -157,10 +157,10 @@ class Cottontail(R.RoughQuad):
 		return self.strokes(P, 81) * .085 * self.SCALE * ~bare * (1 - .6 * smoothstep(9.8, 10.4, P[:, 2])) * (1 - T["inner"])
 
 	COLOURS = {  # back dark, back light, flank, under, eye ring, face, nape, ear's back, its inside, its rim, nose, feet, patches
-		"White": ((226, 218, 206), (250, 246, 240), (244, 238, 230), (252, 250, 247), (244, 222, 214), (248, 243, 236), (240, 232, 222), (244, 232, 224), (236, 178, 172), (248, 240, 234), (222, 142, 140), (250, 246, 240), None),
+		"White": ((226, 218, 206), (250, 246, 240), (244, 238, 230), (252, 250, 247), (244, 222, 214), (248, 243, 236), (240, 232, 222), (244, 232, 224), (246, 192, 186), (248, 240, 234), (222, 142, 140), (250, 246, 240), None),
 		"Brown": ((84, 62, 44), (166, 128, 88), (158, 130, 98), (234, 222, 204), (222, 202, 170), (136, 102, 70), (172, 108, 62), (124, 96, 72), (222, 156, 142), (66, 48, 36), (118, 78, 66), (176, 138, 98), None),
-		"Grey": ((84, 80, 76), (166, 160, 152), (160, 154, 146), (236, 232, 226), (222, 216, 206), (142, 136, 128), (152, 128, 104), (124, 116, 110), (212, 172, 162), (62, 58, 56), (120, 88, 82), (184, 176, 166), None),
-		"Spotted": ((226, 218, 206), (250, 246, 240), (244, 238, 230), (252, 250, 247), (150, 112, 78), (248, 243, 236), (240, 232, 222), (104, 74, 54), (220, 164, 150), (84, 58, 44), (196, 126, 118), (250, 246, 240), ((92, 62, 42), (140, 98, 66))),
+		"Grey": ((84, 80, 76), (166, 160, 152), (160, 154, 146), (236, 232, 226), (222, 216, 206), (142, 136, 128), (152, 128, 104), (124, 116, 110), (226, 178, 168), (62, 58, 56), (120, 88, 82), (184, 176, 166), None),
+		"Spotted": ((226, 218, 206), (250, 246, 240), (244, 238, 230), (252, 250, 247), (150, 112, 78), (248, 243, 236), (240, 232, 222), (104, 74, 54), (236, 176, 164), (84, 58, 44), (196, 126, 118), (250, 246, 240), ((92, 62, 42), (140, 98, 66))),
 	}
 
 	def paint(self, P, N, T, variant):
@@ -203,13 +203,14 @@ class Cottontail(R.RoughQuad):
 			col = mix(col, p, smoothstep(-.03, .05, s) * (1 - paws) * (1 - ears))
 		# ears: short hair behind, pink skin showing inside, a dark rim at the tip
 		front = smoothstep(.1, .5, (N @ np.array((.67, .74, 0))) * 1. if (x >= 0).all() else np.sign(x) * N[:, 0] * .67 + N[:, 1] * .74)
-		e = mix(ear_c * (.9 + .5 * hair)[:, None], mix(ear_in, ear_in * .86, np.clip(.5 + wob, 0, 1)), .9 * front)
+		e = mix(ear_c * (.97 + .2 * hair)[:, None], mix(ear_in, ear_in * .86, np.clip(.5 + wob, 0, 1)), .9 * front)
 		t = seg_t(Q, np.array(EAR[0]), np.array(EAR[2]))
 		e = mix(e, rim, .7 * smoothstep(.84, .98, t + .05 * wob) * (1 - .5 * front))
 		col = mix(col, e, ears)
 		scut = smoothstep(-6.7, -7.1, y) * (ax < 1.3) * (z > 3.2) * smoothstep(6.1, 5.5, z)
 		col = mix(col, rgb(252, 250, 246) * (.95 + .3 * hair)[:, None], scut)
-		col = self.shade(T, col, col * .5, .45)
+		pale = variant in ("White", "Spotted")
+		col = self.shade(T, col, col * (.72 if pale else .5), .3 if pale else .45)
 		if not T.get("hair"):
 			col = mix(col, dark * .3 if variant in ("Brown", "Grey") else ring * .55, .85 * smoothstep(.55, .47, eye))
 		tip = smoothstep(.42, .2, np.linalg.norm((Q - (.12, 8.8, 7.25)) / (1, .9, .8), axis=1))
@@ -221,7 +222,16 @@ class Cottontail(R.RoughQuad):
 
 	# -- motion: rabbit.py's --
 	def motion(self, clip, t):
-		return Old.body(self, None, clip, t)
+		b = Old.body(self, None, clip, t)
+		if clip == "Graze":  # this head hangs lower than the old one: bend the neck less, so the lips stop at the grass
+			n = self.CLIPS[clip]
+			down = 1 - spline(t * n, [(0, 0), (44, 0), (52, 1), (64, 1), (72, 0), (90, 0)], n)
+			R_, at = b["Neck"]
+			b["Neck"] = (R_ @ Rx(18 * down), at)
+		elif clip == "Startle":
+			R_, at = b["Hips"]
+			b["Hips"] = (R_, V(at.x, at.y, at.z * (1.15 if at.z > 0 else 1)))
+		return b
 
 	body_graze, body_hop, body_startle, body_struggle, body_exhausted = Old.body_graze, Old.body_hop, Old.body_startle, Old.body_struggle, Old.body_exhausted
 	twitch, air, planted_shift = staticmethod(Old.twitch), Old.air, Old.planted_shift
