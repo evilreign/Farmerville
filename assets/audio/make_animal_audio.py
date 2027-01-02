@@ -426,6 +426,22 @@ ANIMALS = {
         "eat": [T("eleven/meerkat_eat_RmEmbM", 0.19, 2.49, low=100, clean=8, tail=0.15, air=2), T("eleven/meerkat_eat_kfMlpG", 0.11, 2.06, low=100, clean=8, tail=0.15, air=2)],
         "drink": [T("eleven/meerkat_drink_UKirLe", 0.25, 2.31, low=100, clean=8, tail=0.15, air=2), T("eleven/meerkat_drink_WSwW5b", 0.00, 2.20, low=100, clean=8, tail=0.15, air=2)],
     },
+    "KomodoDragon": {
+        "idle": [raw(T("eleven/komododragon_idle_pAziBq", 0.03, 2.53, low=70, clean=8, tail=0.15, air=2)), raw(T("eleven/komododragon_idle_84woT4", 0.03, 2.89, low=70, clean=8, tail=0.15, air=2)), T("eleven/komododragon_idle_gaMZWL", 0.45, 1.01, low=70, clean=8, tail=0.15, air=2), T("eleven/komododragon_idle_RMifcf", 0.07, 2.59, low=70, clean=8, tail=0.15, air=2), raw(T("eleven/komododragon_idle_t1uAkh", 0.12, 2.85, low=70, clean=8, tail=0.1, air=2))],
+        "run": [quiet(T("eleven/komododragon_run_KnqGiQ", 0.05, 2.90, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [raw(T("eleven/komododragon_chase_eboQ4g", 0.11, 0.79, low=70, clean=8, tail=0.15, air=2)), T("eleven/komododragon_chase_ChNYBr", 0.15, 1.09, low=70, clean=8, tail=0.15, air=2), store(9119302388, 0.7, 1.65, 1.28)],
+        "struggle": [T("eleven/komododragon_rope_RquYuy", 0.11, 2.71, low=70, clean=8, tail=0.3, air=2), store(9119302835, 0.74, 2.45, 1.44), store(9119302136, 0.88, 2.5, 1.2)],
+        "eat": [raw(T("eleven/komododragon_eat_INzLGY", 0.09, 2.40, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/komododragon_eat_P4YbS0", 0.25, 2.04, low=100, clean=8, tail=0.15, air=2))],
+        "drink": [raw(T("eleven/komododragon_drink_pvwHcg", 0.17, 2.47, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/komododragon_drink_0YkpAA", 0.01, 2.45, low=100, clean=8, tail=0.15, air=2))],
+    },
+    "Jaguar": {
+        "idle": [raw(T("eleven/jaguar_idle_bMOkIX", 0.07, 2.30, low=45, clean=8, tail=0.25, air=2)), T("eleven/jaguar_idle_ptqZIc", 0.08, 2.00, low=45, clean=8, tail=0.3, air=2), raw(T("eleven/jaguar_idle_z8dCOH", 0.21, 1.79, low=45, clean=8, tail=0.15, air=2)), raw(T("eleven/jaguar_idle_v1S0Fy", 0.03, 1.95, low=45, clean=8, tail=0.15, air=2)), raw(T("eleven/jaguar_idle_YSPUqt", 0.22, 1.40, low=45, clean=8, tail=0.4, air=2))],
+        "run": [quiet(T("eleven/jaguar_run_vUbpKq", 0.00, 1.20, low=100, clean=8, tail=0.12, air=2), 4), quiet(T("eleven/jaguar_run_vUbpKq", 0.00, 1.20, 0.96, low=100, clean=8, tail=0.12, air=2), 4)],
+        "chase": [raw(T("eleven/jaguar_chase_LAc8J6", 0.00, 2.31, low=45, clean=8, tail=0.15, air=2)), T("eleven/jaguar_chase_FnEkm4", 0.07, 2.63, low=45, clean=8, tail=0.15, air=2), T("eleven/jaguar_chase_kNXQB2", 0.07, 2.73, low=45, clean=8, tail=0.15, air=2)],
+        "struggle": [T("eleven/jaguar_rope_MqpNT7", 0.11, 2.81, low=45, clean=8, tail=0.3, air=2), raw(T("eleven/jaguar_rope_NbLTaB", 0.01, 1.79, low=45, clean=8, tail=0.3, air=2)), raw(T("eleven/jaguar_rope_MyeaKP", 0.11, 1.67, low=45, clean=8, tail=0.3, air=2))],
+        "eat": [raw(T("eleven/jaguar_eat_FNd27c", 0.09, 1.53, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/jaguar_eat_qH2ieq", 0.19, 2.21, low=100, clean=8, tail=0.15, air=2))],
+        "drink": [T("eleven/jaguar_drink_aHgjQt", 0.05, 2.66, low=100, clean=8, tail=0.15, air=2)],
+    },
     "Anaconda": {  # no running sound: Alex doesn't want one for now
         "idle": [store(9119302978, 2.85, 5.95, 0.92), store(9119303369, 5.05, 6.9, 1.25), store(9119303232, 2.4, 4.75, 4.99), store(9119303378, 2.6, 5.0, 1.06), store(9119303167, 2.8, 5.2, 1.07), store(9119303478, 4.1, 6.3, 1.1), store(9119303156, 3.8, 5.9, 1.39)],
         "run": [],
