@@ -22,8 +22,7 @@
 --
 -- Layout (top view, +X east, +Z south, origin = market centre):
 --   * Everything lives inside WorldLayout.MARKET_INNER_RADIUS (58).
---   * Fountain at the centre (steps out to radius 12.4), flagstones round it,
---     benches at r 17.5.
+--   * Fountain at the centre (steps out to radius 12.4), benches at r 17.5.
 --   * Five stalls on a ring of radius 34, each facing the centre. Stall k sits
 --     at angle 36 - (k - 1) * 72 degrees, where angle = atan2(x, z) (0 = south,
 --     towards spawn).
@@ -45,7 +44,7 @@
 --     Decor      fountain, arch, benches, cafe sets, carts, crates, garlands,
 --                props... one Model each
 --     Lamps      imported lamp assets
---     Paving     loose flagstone Parts (a pale ring round the fountain)
+--     Paving     the brick floor
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -1526,21 +1525,6 @@ local function produceCart(base: CFrame)
 	beam((bed * CFrame.new(0, 3.75, 1.3)).Position, (bed * CFrame.new(0, 3.1, -1.6)).Position, { Width = 5.2, Thickness = 0.12, Material = M.Fabric, Color = rgb(246, 226, 180), decor = true })
 end
 
--- Rounded pale flagstones inlaid in the brick: a soft ring around the
--- fountain (loose parts).
-local function flagstones(folder: Instance)
-	local function stone(p: Vector3, d: number)
-		cyl({ Name = "Flagstone", Height = 0.3, Diameter = d, CFrame = CFrame.new(p.X, GY, p.Z), Material = M.Limestone, Color = vary(COL.stoneCream:Lerp(COL.rockLight, rng:NextNumber(0, 0.6)), 0.01, 0.03, 0.04), decor = true, Parent = folder })
-	end
-	for i = 0, 23 do
-		local a = i * 2 * PI / 24 + jit(3)
-		stone(polar(a, 13.3 + rng:NextNumber(-0.4, 0.4)), rng:NextNumber(2.2, 2.8))
-		if i % 2 == 0 then
-			stone(polar(a + 0.13, 15.4 + rng:NextNumber(-0.4, 0.4)), rng:NextNumber(1.6, 2.2))
-		end
-	end
-end
-
 -- Makes an imported asset's "Water" part(s) (the fountain's basin, the water
 -- stall's trough) read as clear water.
 function Market.styleFountainWater(fountain: Instance)
@@ -1802,8 +1786,6 @@ function Market.build(parent: Instance?): Folder
 		local p = (archFrame * CFrame.new(sx * 11, 0, 0)).Position
 		lamp("Garden", p, archFrame.LookVector)
 	end
-
-	flagstones(paving)
 
 	-- At each walkway mouth on the plaza edge: imported bunting poles and
 	-- planters either side (nothing when they are not imported).

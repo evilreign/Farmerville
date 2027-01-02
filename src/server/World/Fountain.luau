@@ -2,7 +2,8 @@
 -- The fountain in the middle of the market, made in Blender (assets/blender/fountain.py). Its water moves on the clients
 -- (src/client/Fountain.luau).
 --   Fountain.place(folder)   puts it up in the market's Decor folder, in the place of the one that stands there
---   Fountain.ensure()        server start: does that in a world that was baked with the old one, so no new bake is needed
+--   Fountain.ensure()        server start: does that in a world that was baked with the old one, so no new bake is needed,
+--                            and takes away the loose stones that older bakes laid round it
 -- Until Props/Market_Fountain_Grand is imported the old stone fountain stands here, with still water.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -103,6 +104,12 @@ end
 function Fountain.ensure()
 	local world = Workspace:FindFirstChild("World") or Workspace
 	local market = world:FindFirstChild("Market")
+	local paving = market and market:FindFirstChild("Paving")
+	for _, d in if paving then paving:GetChildren() else {} do
+		if d.Name == "Flagstone" then
+			d:Destroy()
+		end
+	end
 	local decor = market and market:FindFirstChild("Decor")
 	if decor and not (decor:FindFirstChild(NAME) :: any or decor):FindFirstChild("Mosaic", true) then
 		Fountain.place(decor)
