@@ -731,6 +731,13 @@ function WorldBuilder.ensureWorld1()
 			(require(module) :: any).build(world)
 		end)
 	end
+	-- Older bakes have tunnels with a grey frame round the black.
+	local valley = world and world:FindFirstChild("World1")
+	local tunnels = valley and valley:FindFirstChild("Tunnels")
+	local kit = modules and modules:FindFirstChild("ValleyKit")
+	if tunnels and kit then
+		(require(kit) :: any).blackLining(tunnels)
+	end
 	-- The hub's notice board stood in front of the Zone 1 ticket booth and was
 	-- removed (owner's request); older bakes still have it.
 	local hub = world and world:FindFirstChild("World1") and world.World1:FindFirstChild("Hub")
