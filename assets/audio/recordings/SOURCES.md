@@ -181,3 +181,16 @@ Professional recordings by Pro Sound Effects that Roblox offers for free to ever
 | 9113172407 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
 | 9113172410 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
 | 9113172728 | "Asian Elephant, Squeak, Grunt, Blow, Painful Shrill, Squawk Purring, Trumpet" | the elephant, on the rope |
+| 9120791804 | "Wolf, Sniffs, Snorts, Snarls" | the dire wolf, standing around (real wolves) |
+| 9120792224 | "Wolf, Sniffs, Snorts, Snarls" | the dire wolf, standing around (real wolves) |
+| 9120792954 | "Wolf, Sniffs, Snorts, Snarls" | the dire wolf, standing around (real wolves) |
+| 9120790529 | "Wolf Howl, Single CU, Two Versions, Classic" | the dire wolf, standing around (real wolves) |
+| 9120790553 | "Wolf Howl, Single CU, Two Versions, Classic" | the dire wolf, standing around (real wolves) |
+| 9120790555 | "Wolf Snarl, CU, Whiplash Snarls, Definitely Not in a Petting Mood" | the dire wolf, chased (real wolves) |
+| 9120790837 | "Wolf Snarl, CU, Snapping, Growling, Quite Angry" | the dire wolf, chased (real wolves) |
+| 9120790847 | "Wolf Snarl, CU, Whiplash Snarls, Definitely Not in a Petting Mood" | the dire wolf, chased (real wolves) |
+| 9120791326 | "Wolf Snarl, CU, Snapping, Growling, Quite Angry" | the dire wolf, chased (real wolves) |
+| 9120788137 | "Wolf Growl, CU, Angry Snarl, Not in a Petting Mood, Lots of Long Nasty Ones" | the dire wolf, on the rope (real wolves) |
+| 9120788992 | "Wolf Growls, CU, Angry Snarls, Nasty Breathing" | the dire wolf, on the rope (real wolves) |
+| 9120788662 | "Wolf Growl, CU, Angry Snarl, Not in a Petting Mood, Lots of Long Nasty Ones" | the dire wolf, on the rope (real wolves) |
+| 9120789029 | "Wolf Growls, CU, Angry Snarls, Nasty Breathing" | the dire wolf, on the rope (real wolves) |

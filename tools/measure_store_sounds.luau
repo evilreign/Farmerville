@@ -49,7 +49,7 @@ while os.clock() - from < 11 do
 			local at = math.floor(r.player.TimePosition / STEP) + 1
 			local step = r.steps[at]
 			if not step then
-				step = { n = 0, 0, 0, 0, 0, 0, 0 }
+				step = { n = 0, 0, 0, 0, 0, 0, 0, 0 }
 				r.steps[at] = step
 			end
 			step.n += 1
