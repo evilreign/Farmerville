@@ -5,8 +5,8 @@
 -- 2. little stands between them: rays from each farm to every other one, past the trees and
 --    houses. A tree is a trunk with a crown on it;
 --    (low scenes fill the land between, World/Village: Village.SCENES);
--- 3. no house is on a farm, on a path or in the way of the chicken race, and the arrow to it
---    can be seen from the spawn.
+-- 3. no house is on a farm, on a path or in the way of the chicken race, and the arrows to it
+--    and to the bulls can be seen from the spawn.
 -- Roblox's own random numbers differ from the ones here, so try a few seeds.
 -- With a file name it writes what stands where, to draw a map from. After a change of the layout
 -- write tests/long_race/farm.json with it, which the other checks go by.
@@ -218,8 +218,9 @@ do
 		check(put == 1 and #posts() == WL.PLOT_COUNT, string.format("farm %d's goes up again, %.0f studs from the lane's middle, at %.0f, %.0f", path.plot, (at * Vector3.new(1, 0, 1)).Magnitude, at.X, at.Z))
 	end
 end
-local spawn = WL.SPAWN_CFRAME.Position + Vector3.new(0, 6, 0)
-for _, sign in WL.CHICKEN_RUN_SIGNS do
+local up = Vector3.new(0, 6, 0)
+for what, view in { ["the chicken run"] = { WL.CHICKEN_RUN_SIGNS[1], WL.SPAWN_CFRAME.Position + up }, ["the bucking bulls"] = { WL.BULL_SIGNS[1], WL.SPAWN_CAMERA + up } } do
+	local sign, spawn = view[1], view[2]
 	local at, near = Vector3.new(sign.x, 6, sign.z), math.huge
 	for _, item in items do
 		if item.size.Y > 4 then
@@ -229,7 +230,7 @@ for _, sign in WL.CHICKEN_RUN_SIGNS do
 			end
 		end
 	end
-	check(near > 2, string.format("nothing tall within %.1f studs of the view from the spawn to the arrow to the chicken run", near))
+	check(near > 2, string.format("nothing tall within %.1f studs of the view from the spawn to the arrow to %s", near, what))
 end
 
 local out_ = process.args[2]

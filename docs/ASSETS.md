@@ -458,6 +458,15 @@ lane, west of the trading post, pointing at the start of the race track. Import 
 Where it stands is `CHICKEN_RUN_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, give the spot a new name too, and the old sign is taken down. The script is
 `assets/blender/chicken_run_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
 
+## The sign to the bucking bulls
+
+One file, `assets/Props/FarmPack_BuckingBullsSign.glb`, with one texture. It holds one model, `Prop_BuckingBullsSign`: the same
+wooden arrow, saying BUCKING BULLS, with a bucking bull and a rodeo flag on top. `PortalSign.luau` puts up one beside the market lane,
+in front of the world portal and to its left, pointing at the bulls' arch. Import it like the portal's sign (it prints "Put up 1 signs to the bucking bulls").
+
+Where it stands is `BULL_SIGNS` in `src/shared/Config/WorldLayout.luau`; to move it, give the spot a new name too, and the old sign is taken down. The script is
+`assets/blender/bucking_bulls_sign.py`; `lune run tests/village_props/check.luau` checks where it points.
+
 ## The arena round the chicken run
 
 One file, `assets/Props/FarmPack_ChickenArena.glb`, with two textures and eight models, `Prop_Arena...`: a gate like the farms' with a
