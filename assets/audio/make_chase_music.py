@@ -70,7 +70,7 @@ def jingle(name):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else HERE
-    picks = sys.argv[2:4] if len(sys.argv) > 3 else ["bluegrass", "banjo2"]
+    picks = sys.argv[2:4] if len(sys.argv) > 3 else ["bluegrass", "trumpet1"]
     for file, x in (("chase_music", tune(picks[0])), ("catch_jingle", jingle(picks[1]))):
         ffmpeg(x, "-c:a", "libvorbis", "-q:a", "5", os.path.join(out, file + ".ogg"))
         print(file, "%.3f s" % (len(x) / SR))
