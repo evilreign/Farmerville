@@ -87,7 +87,7 @@ return {
 	Turkey = 0.91,
 	Utahraptor = 0.87,
 	Velociraptor = 0.85,
-	Vulture = 0.90,
+	Vulture = 0.88,
 	Warthog = 0.84,
 	Wolverine = 0.82,
 	WoollyMammoth = 0.95,
