@@ -209,8 +209,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 13, strength = 18 },
-		eyes = { left = Vector3.new(-0.296, 0.433, 0.432), right = Vector3.new(0.296, 0.433, 0.432), radius = 0.056, restLeft = Vector3.new(-0.296, 0.203, -0.577), restRight = Vector3.new(0.296, 0.203, -0.577) },
-		neck = { centre = Vector3.new(0.001, 0.022, -0.057), axis = Vector3.new(0.0, 0.931, 0.365), radius = 0.654, noose = 0.644, restCentre = Vector3.new(0.001, -0.061, 0.004), restAxis = Vector3.new(0.0, -0.071, -0.997) },
+		eyes = { left = Vector3.new(-0.338, 0.472, 0.189), right = Vector3.new(0.338, 0.472, 0.189), radius = 0.059, restLeft = Vector3.new(-0.338, 0.179, -0.476), restRight = Vector3.new(0.338, 0.179, -0.476) },
+		neck = { centre = Vector3.new(0, 0.009, -0.032), axis = Vector3.new(0, 0.961, 0.275), radius = 0.758, noose = 0.834, restCentre = Vector3.new(0, -0.032, -0.008), restAxis = Vector3.new(0, 0.254, -0.967) },
 		clipIds = {},
 	},
 	Buffalo = {

@@ -864,6 +864,8 @@ class Animator:
 				F, th = self.stance(P, leg, dy, dx)
 				planted = True
 			self.solve_leg(basis, P, leg, F, th, planted, clip)
+		if hasattr(sp, "after_legs"):
+			sp.after_legs(self, clip, basis)
 		return basis
 
 	def clear_ground(self, leg, F, th):
