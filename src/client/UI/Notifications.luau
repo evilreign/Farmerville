@@ -4,6 +4,7 @@
 --   Notifications.show(message, kind)   kind = "info" | "success" | "error"
 --   Notifications.item(name, count, build)   you got something: its picture, "+1" and its name.
 --     build() returns its Model. More of the same while it is up add to its number.
+--   Notifications.person(userId, message)   about another player, with the picture of their avatar
 --   Notifications.setTop(top?)   starts them lower while something else is up there; nil: back
 --   Notifications.pin(message, kind) -> { setText, remove }   one that stays, above the others
 --   Notifications.place(frame)   puts a frame of your own there; its LayoutOrder says where
@@ -21,6 +22,7 @@ local counter = 0
 local recent: { [string]: number } = {}
 local MAX_TOASTS = 5
 local PICTURE = 60 -- pixels
+local FACE = 48
 local TOP = 14
 local top = TOP
 
@@ -30,6 +32,7 @@ local items: { [string]: ItemToast } = {}
 
 -- Seconds each kind stays up.
 local KINDS = { info = 3.5, success = 3.2, error = 4.5 }
+local PERSON = 6
 
 function Notifications.init()
 	if container then
@@ -69,6 +72,8 @@ local function dismiss(toast: Frame)
 				Theme.tween(d, 0.25, { Transparency = 1 })
 			elseif d:IsA("ViewportFrame") then
 				Theme.tween(d, 0.25, { ImageTransparency = 1 })
+			elseif d:IsA("ImageLabel") and d.Name == "Face" then
+				Theme.tween(d, 0.25, { ImageTransparency = 1, BackgroundTransparency = 1 })
 			end
 		end
 		Theme.tween(body, 0.25, { BackgroundTransparency = 1 })
@@ -130,6 +135,31 @@ function Notifications.show(message: string, kind: string?)
 
 	local toast = post({ text = message, kind = if KINDS[kind or ""] then kind else "info", icon = true })
 	task.delay(KINDS[kind or "info"] or KINDS.info, function()
+		if toast.Parent then
+			dismiss(toast)
+		end
+	end)
+end
+
+function Notifications.person(userId: number, message: string)
+	if LoadingScreen.isShown() then
+		LoadingScreen.whenClear(function()
+			Notifications.person(userId, message)
+		end)
+		return
+	end
+	local toast, bubble = post({ text = message, kind = "info" })
+	local face = C.make("ImageLabel", {
+		Name = "Face",
+		Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId),
+		BackgroundColor3 = Theme.Colors.paperInset,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(FACE, FACE),
+		LayoutOrder = 1, -- before the text
+		Parent = bubble.frame,
+	})
+	Theme.corner(face, 999)
+	task.delay(PERSON, function()
 		if toast.Parent then
 			dismiss(toast)
 		end
