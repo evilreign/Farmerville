@@ -24,6 +24,10 @@ for species, kinds in Voices do
 	for _, kind in { "idle", "run", "chase", "struggle", "eat", "drink" } do
 		fine = fine and (#kinds[kind] > 0) ~= ((SILENT :: any)[species] ~= nil and SILENT[species][kind] == true)
 		for _, part in kinds[kind] do
+			if part[3] then -- in Roblox's store, not in this file
+				fine = fine and kind ~= "run" and part[1] >= 0 and part[2] > part[1] and part[3] > 1e6
+				continue
+			end
 			fine = fine and part[1] > last + 0.1 and (kind ~= "run" or part[2] - part[1] > 0.4) and part[2] > part[1]
 			last = part[2]
 		end
@@ -31,7 +35,7 @@ for species, kinds in Voices do
 	check(species .. " has at most two sounds of running", #kinds.run <= 2)
 	check(species .. " has each kind it should, apart in the file", fine)
 end
-for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey", "Emu", "Cow", "Horse", "Ostrich", "Buffalo", "TreeFrog", "Toucan", "Sloth", "Lemur", "Koala" } do
+for _, species in { "Frog", "Duck", "Chicken", "Rabbit", "Turkey", "Sheep", "Goat", "Pig", "Llama", "Donkey", "Emu", "Cow", "Horse", "Ostrich", "Buffalo", "TreeFrog", "Toucan", "Sloth", "Lemur", "Koala", "Iguana", "Armadillo", "Warthog", "Baboon" } do
 	check(species .. " has its sounds", Voices[species] ~= nil)
 end
 
@@ -44,8 +48,11 @@ local animals: { any } = {}
 local camera = { CFrame = { Position = roblox.Vector3.zero } }
 local loop: (() -> ())? = nil
 
+local late: number? = nil -- the id of a sound that is still downloading
 local function instance(class: string): any
-	local it: any = { ClassName = class, gone = false, IsLoaded = true }
+	local it: any = setmetatable({ ClassName = class, gone = false }, { __index = function(t, k)
+		return if k == "IsLoaded" then late == nil or rawget(t, "SoundId") ~= "rbxassetid://" .. late else nil
+	end })
 	function it:Play()
 		it.on = true
 		table.insert(plays, { it = it, t = now, name = it.Name, region = it.PlaybackRegion, speed = it.PlaybackSpeed, volume = it.Volume, parent = it.Parent, ends = now + (it.PlaybackRegion.Max - it.PlaybackRegion.Min) / it.PlaybackSpeed })
@@ -200,6 +207,26 @@ for _, it in made do
 	kept += if it.gone then 0 else 1
 end
 check("A species that nobody hears leaves memory", kept == 0, kept)
+
+table.clear(animals)
+animal("Duck", 20, "Idle")
+local quacks = Voices.Duck.idle
+Voices.Duck.idle = { quacks[1], { 1, 2, 9113227674 } }
+late = 9113227674
+run(60)
+check("While a store sound downloads, the others are heard", #plays >= 4 and count("idle") == #plays and plays[1].it.SoundId == "rbxassetid://1")
+late = nil
+run(120)
+local fromStore, fromFile = 0, 0
+for _, p in plays do
+	if p.it.SoundId == "rbxassetid://9113227674" and p.region.Min == 1 and p.region.Max == 2 then
+		fromStore += 1
+	elseif p.it.SoundId == "rbxassetid://1" and math.abs(p.region.Min - quacks[1][1]) < 1e-3 then
+		fromFile += 1
+	end
+end
+check("Then both are, each from its own place", fromStore >= 2 and fromFile >= 2 and fromStore + fromFile == #plays, fromStore .. " and " .. fromFile)
+Voices.Duck.idle = quacks
 
 table.clear(animals)
 animal("Chicken", 5, "Idle")
