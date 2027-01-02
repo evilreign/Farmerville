@@ -35,17 +35,20 @@ from PIL import Image  # noqa: E402
 from rough_kit import hair_picture  # noqa: E402
 from scipy.cluster.vq import kmeans2  # noqa: E402
 from scipy.ndimage import map_coordinates  # noqa: E402
+from scipy.sparse import coo_matrix  # noqa: E402
+from scipy.sparse.csgraph import connected_components  # noqa: E402
 from scipy.spatial import cKDTree  # noqa: E402
 
 HAIRS = 16, 2  # strips of hair side by side and above each other
 HAIR_ROOM = .25  # share of the texture
-KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot"]
+KINDS = ["body", "head", "shell", "horn", "horn_j", "tongue", "tooth", "nose", "hoof", "beak", "beak_j", "flap", "ear", "hair", "feather", "tongue_j", "thigh", "shank", "foot", "dark"]
 
 
 class RoughQuad(L.Quad):
 	TEX = 2048
 	TRIS_RANGE = (8000, 20000)
 	MAX_KB = 9000
+	HAIR_SOFT = 0  # over how many neighbours the light on the strips of hair is evened out
 	SIDE_Y = 1.0  # the middle of the animal along its length, for pictures (studs)
 	LID_K = (1.055, 1.045)  # how far off the ball the lids slide, in radii: under the sculpted ones
 	OPEN = (44.0, 38.0)  # degrees from the gaze to the lids' edges at rest: just inside the sculpted ones
@@ -79,6 +82,10 @@ class RoughQuad(L.Quad):
 	def weights(self, P, kind, jaw):
 		raise NotImplementedError
 
+	def hair_weights(self, P, root, names, A):
+		"""The bones of the strips of hair: A is the skin's they grow from; a tail of loose hair may want its own."""
+		return A
+
 	def depth(self, what, P):
 		"""Distance to one part alone."""
 		c = self.rough.parts[what]
@@ -98,6 +105,10 @@ class RoughQuad(L.Quad):
 				if np.einsum("ij,ij->i", v[f[:, 0]] - v.mean(0), np.cross(v[f[:, 1]] - v.mean(0), v[f[:, 2]] - v.mean(0))).sum() < 0:
 					f = f[:, ::-1]
 				what = what.split("_")[0]
+			elif what in ("horn", "horn_j", "hoof", "dark"):      # many small closed pieces, each maybe inside out
+				piece = connected_components(coo_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].ravel(), f[:, [1, 2]].ravel())), (len(v), len(v))), directed=False)[1][f[:, 0]]
+				size = np.bincount(piece, np.einsum("ij,ij->i", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])))
+				f = np.where((size[piece] < 0)[:, None], f[:, ::-1], f)
 			v = self.warp(self.tuck(self.unwarp(v), what))
 			f = f[~self.drop(self.unwarp(v[f].mean(1)), what)]
 			_, one = np.unique(np.sort(f, 1), axis=0, return_index=True)  # no face twice, none without a surface
@@ -196,6 +207,13 @@ class RoughQuad(L.Quad):
 				q = i0 + 2 * j
 				F += [[q, q + 1, q + 3], [q, q + 3, q + 2]]
 				U += [[uv(.02, j), uv(.98, j), uv(.98, j + 1)], [uv(.02, j), uv(.98, j + 1), uv(.02, j + 1)]]
+		if self.HAIR_SOFT:      # each strip lit like the coat around it: on its own it would be a light or a dark fleck
+			own = np.array([c[2] for c in C], float)
+			at_ = np.array([(a[1] + b[1]) / 2 for a, b, *_ in C])
+			many = own[cKDTree(at_).query(at_, self.HAIR_SOFT)[1]].mean(1)
+			own = np.where(np.linalg.norm(many, axis=1, keepdims=True) > .6, many, own)      # not where two sides meet, as in a beard
+			own /= np.linalg.norm(own, axis=1, keepdims=True)
+			nn = np.repeat(own, [2 * len(c[0]) for c in C], axis=0)
 		self.hair_n, self.hair_root = np.array(nn), np.array(roots)
 		return self.warp(np.array(V)), F, U
 
@@ -309,8 +327,9 @@ class RoughQuad(L.Quad):
 			apart = np.zeros(len(H))      # how far the two disagree, for the whole lock
 			np.maximum.at(apart, self.hair_root, np.abs(A[near] - A[root]).sum(1))
 			near = np.where(apart[self.hair_root] > .5, root, near)
+			AH = self.hair_weights(H, H[self.hair_root], names, A[near])
 			for j, b in enumerate(names):
-				a, g = A[near, j], ob.vertex_groups[b]
+				a, g = AH[:, j], ob.vertex_groups[b]
 				for i in np.nonzero(a)[0]:
 					g.add([int(i) + self.hair], float(a[i]), "REPLACE")
 		L.weight_eyes(ob, by_bone)
@@ -338,6 +357,7 @@ class RoughQuad(L.Quad):
 		sc.collection.objects.link(cam)
 		sc.camera, cam.data.type, cam.data.clip_end = cam, "ORTHO", 2000
 		sc.render.engine, sc.cycles.samples, sc.cycles.use_denoising = "CYCLES", samples, True
+		sc.cycles.transparent_max_bounces = 48      # many strips of hair lie behind each other
 		sc.render.threads_mode, sc.render.threads = "FIXED", int(os.environ.get("THREADS", "4"))
 		sc.render.resolution_x = sc.render.resolution_y = res
 		sc.view_settings.view_transform = "Standard"

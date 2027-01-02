@@ -37,20 +37,21 @@ class Pig(Hoofed):
 	SIZE_RANGE = ((1.3, 1.8), (4.8, 5.5), (3.2, 3.7))
 	LEGS = {
 		"F": dict(top=(1.35, 2.55, 6.3), knee=(1.38, 3.0, 2.9), ankle=(1.35, 2.85, 1.0), toe=(1.35, 3.7, .1), top_z=(4.7, 7.0), wide=(1.5, 2.3)),
-		"B": dict(top=(1.25, -5.2, 7.2), knee=(1.38, -6.55, 3.15), ankle=(1.35, -6.2, 1.0), toe=(1.35, -5.35, .1), top_z=(5.0, 8.4), wide=(1.5, 2.9)),
+		"B": dict(top=(1.25, -5.0, 7.6), knee=(1.38, -6.55, 3.15), ankle=(1.35, -6.2, 1.0), toe=(1.35, -5.35, .1), top_z=(4.6, 9.8), wide=(1.9, 3.5)),
 	}
 	TRUNK = (0, -5.6, 8.0), (0, -2.6, 8.2), (0, .8, 8.1)
 	NECKS = (0, 3.6, 8.2), (0, 5.5, 8.7), (0, 10.2, 8.6)
 	NECK_SOFT, BACK_SOFT = (1.5, 1.2), 2.2
 	TAIL = (0, -7.3, 8.8), (0, -8.1, 9.2), (.1, -8.5, 9.75), (.3, -8.3, 10.4)
+	TAIL_WIDE = (.3, .9)
 	EAR = (1.35, 5.95, 10.3), (2.45, 6.8, 12.75), 1.5
 	CONTACT = {"F": (-.03, .26), "B": (-.03, .26)}
 	MAXANG = {"F": 45, "B": 50}
 	CLIPS = {"Idle": 72, "Walk": 24, "Run": 12, "Graze": 96, "Startle": 33, "Flee": 11, "Struggle": 24, "Exhausted": 72}
 	GAITS = {
 		"Walk": dict(v=1.31, phase=WALK, duty={"F": .65, "B": .65}, center={"F": .03, "B": .05}, lift={"F": .17, "B": .15}, flex={"F": 42, "B": 30}),
-		"Run": dict(v=6.25, phase={"BL": 0.0, "BR": .20, "FL": .26, "FR": .46}, duty={"F": .36, "B": .38}, center={"F": .08, "B": .12}, lift={"F": .34, "B": .32}, flex={"F": 75, "B": 55}, trail={"B": .1}),
-		"Flee": dict(v=9.3, phase={"BL": 0.0, "BR": .10, "FL": .38, "FR": .48}, duty={"F": .29, "B": .31}, center={"F": .12, "B": .16}, lift={"F": .42, "B": .4}, flex={"F": 90, "B": 65}, trail={"B": .15}),
+		"Run": dict(v=6.25, phase={"BL": 0.0, "BR": .20, "FL": .26, "FR": .46}, duty={"F": .36, "B": .38}, center={"F": .08, "B": .24}, lift={"F": .25, "B": .15}, flex={"F": 65, "B": 42}),
+		"Flee": dict(v=9.3, phase={"BL": 0.0, "BR": .10, "FL": .38, "FR": .48}, duty={"F": .29, "B": .31}, center={"F": .12, "B": .3}, lift={"F": .26, "B": .14}, flex={"F": 70, "B": 45}),
 	}
 	VIEW = dict(size=5.4, mid=1.5, gap=.95, eye_at=(0, 1.9, 2.5), eye_size=1.5, action=dict(Startle=(4, 8, 12, 17, 21), Struggle=(3, 7, 10, 15, 19), Exhausted=(0, 6, 18, 36, 54)))
 	NECK = dict(at=(0, 1.2, 2.3), axis=(0, .95, .3), reach=.8)
@@ -59,6 +60,11 @@ class Pig(Hoofed):
 	LID_LIP_K = False
 	SQUINT_COVER = (.45, .3, 12.0)
 	BONE_ORDER = Hoofed.bone_names()
+	STEADY = 1, 1, 1      # its own gaits are steady already
+
+	def __init__(self):
+		super().__init__()
+		self.rough.cards = []      # the few bristles on its crown are painted: in strips they looked like a zip
 
 	def uv_boost(self, c):
 		return 1.5 if c[1] > 5.5 else None
@@ -66,6 +72,9 @@ class Pig(Hoofed):
 	def motion(self, clip, t):
 		b = super().motion(clip, t)
 		move = lambda n, R_, d: (R_ @ b[n][0] if n in b else R_, (b[n][1] if n in b and b[n][1] is not None else V(0, 0, 0)) + d)
+		if clip in ("Run", "Flee"):      # a heavy body: it pitches and bobs little, so the thighs never swing far out behind it
+			R_, d = b["Hips"]
+			b["Hips"] = (type(R_.to_quaternion())().slerp(R_.to_quaternion(), .5).to_matrix(), d * .5)
 		if clip in ("Walk", "Run", "Flee"):      # low enough for the feet to stay flat as far as they step
 			b["Hips"] = move("Hips", Rx(0), V(0, 0, dict(Walk=-.06, Run=-.08, Flee=-.02)[clip]))
 		elif clip == "Graze":      # on straight front legs: the long neck of this one does the reaching
@@ -133,7 +142,7 @@ class Pig(Hoofed):
 			else:
 				at = y - 2.35 - .18 * (z - 7) * (z > 5) + .55 * wob + .12 * hair
 				belt = smoothstep(-1.35, -1.2, at) * smoothstep(1.35, 1.2, at)
-				belt = np.maximum(belt * (z > 3.5), (y > .2) * smoothstep(5.6, 5.0, z) * (y < 5.2) * (kind != HEAD) * smoothstep(-1.9, -1.6, y - 2.6))
+				belt = np.maximum(belt * (z > 3.5), (y > -1) * (y < 5.5) * smoothstep(.1, -.1, z - 5.6 + .9 * np.maximum(np.abs(at) - 1.2, 0) + .8 * wob))
 				dark = 1 - belt
 			col, pale = mix(pink, black, dark), 1 - dark
 		col = self.shade(T, col, col * .62, .45)

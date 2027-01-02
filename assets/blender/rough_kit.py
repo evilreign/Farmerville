@@ -46,11 +46,12 @@ class Jaw:
 	lips and an inside, then folded shut. `weight` says how much of each point goes with the jaw bone, which turns about `hinge`, the corner of the mouth.
 	line: the lips seen from the side, (y, z) from the corner to past the front. gape: degrees. up, down: how high and deep the hollow is; inset: how
 	thick the lips are; deep: how far under the lips the jaw ends, over a neck; bow: how much the lips rise or dip to the sides, (x, height); bare: a clay of what lies before the chin; chin: where the jaw ends, if a trunk or a hanging lip lies before it; back: how far behind the corner the throat gives, in lengths of the mouth."""
-	def __init__(self, clay, line, gape=20, up=.12, down=.12, inset=.12, back=.55, chin=None, start=.1, deep=9, bow=((0, 0), (1, 0)), bare=None):
+	def __init__(self, clay, line, gape=20, up=.12, down=.12, inset=.12, back=.55, chin=None, start=.1, deep=9, bow=((0, 0), (1, 0)), bare=None, flat=False, wide=None):
 		L = np.array(line, float)
 		self.c, self.gape, self.up, self.down, self.inset, self.chin = clay, gape, up, down, inset, chin
 		self.hinge = np.array((0, *L[0]))
-		self.bare = bare
+		self.wide = wide      # half the lips' width: past it the cheeks stretch instead of parting
+		self.bare, self.flat = bare, flat      # flat: the room inside does not follow the bow of the lips, for a muzzle whose upper lips hang far down
 		self.bow = np.array(bow, float)
 		t = math.atan2(L[-1, 1] - L[0, 1], L[-1, 0] - L[0, 0])
 		self.f, self.u = np.array((0, math.cos(t), math.sin(t))), np.array((0, -math.sin(t), math.cos(t)))
@@ -77,7 +78,11 @@ class Jaw:
 	def give(self, a, b):
 		return sm(-b, .04 * self.long, .22 * self.long) * sm(a, -self.back, 0) * (1 - sm(-b, self.deep, 1.5 * self.deep))
 
-	def room(self, P, depth, a, b):
+	def room(self, P, depth, a, b, low=False):
+		if self.flat:
+			b = b + np.interp(np.abs(P[:, 0]), self.bow[:, 0], self.bow[:, 1])
+			slope = sm(a, 0, .3 * self.long)      # the floor and the palate fall away from the corner: no wall across the throat
+			return np.maximum(np.maximum(self.dist(P) + self.inset, (-b if low else b - .45 * depth) - depth * slope * (1 if low else .55)), .03 * self.long - a)
 		return np.maximum(np.maximum(self.dist(P) + self.inset, np.abs(b) - depth), self.start - a)
 
 	def trunk(self, P):
@@ -104,7 +109,7 @@ class Jaw:
 		neck = np.maximum(d, self.nape(a, b))
 		C = self.swing(P, self.gape)
 		a, b = self.ab(C)
-		low = np.maximum(np.maximum(self.dist(C), b), -self.room(C, self.down, a, b))
+		low = np.maximum(np.maximum(self.dist(C), b), -self.room(C, self.down, a, b, True))
 		if self.chin is not None:
 			k, e = .12 * self.long, a - self.chin * self.long
 			low = np.maximum(low, e) + np.maximum(k - np.abs(low - e), 0) ** 2 / (4 * k)
@@ -118,16 +123,21 @@ class Jaw:
 	def near(self, P, a):
 		return (a > -self.back) & (np.linalg.norm(P[:, 1:] - self.hinge[1:], axis=1) < 1.9 * self.long)
 
+	def loose(self, P):
+		return np.ones(len(P)) if self.wide is None else 1 - sm(np.abs(P[:, 0]), self.wide, self.wide + .7)
+
 	def field(self, P):
 		a, b = self.ab(P)
 		near = self.near(P, a)
 		d = self.dist(P)
 		if near.any():
-			d[near] = self.dist(self.swing(P[near], self.give(a[near], b[near]) * self.gape))
+			d[near] = self.dist(self.swing(P[near], self.give(a[near], b[near]) * self.gape * self.loose(P[near])))
 			if self.deep < 9 * self.long:
 				k = near & (a <= 0) & (a > -.3 * self.long)
 				d[k] = np.minimum(d[k], np.maximum(self.dist(P[k]), self.nape(a[k], b[k])))
 			m = near & (a > 0)
+			if self.wide is not None:
+				m &= np.abs(P[:, 0]) < self.wide
 			up, low = self.halves(P[m])
 			d[m] = np.minimum(np.minimum(up, low), np.maximum(d[m], a[m]))
 		return d
@@ -142,6 +152,9 @@ class Jaw:
 			g, am = self.give(a[m], b[m]), a[m]
 			own = (low < up).astype(float)
 			t = sm(am, 0, .08 * self.long)
+			if self.wide is not None:
+				g = g * self.loose(P[m])
+				t = np.where(np.abs(P[m, 0]) < self.wide, t, 0)
 			w[m] = np.where(am > 0, own * t + (1 - t) * g, g) * (1 - sm(-b[m], self.deep, 1.5 * self.deep))
 		return w
 
@@ -357,6 +370,10 @@ class Rough:
 				w = max(j.width(t * j.long, -j.down * .5), .02) * tongue * (.8 if i == 0 else .6 if i == len(T) - 1 else 1)
 				c = j.at(t * j.long, -j.down * .4)
 				h = min(j.down * .5, w * .5)
+				if j.flat:      # a width of its own, thinning to a round tip
+					w = tongue * (.85, 1, 1, 1, .97, .9, .74, .42)[i]
+					h = j.down * .42 * (1, 1, 1, 1, .9, .75, .58, .35)[i]
+					c = j.at(t * j.long, -j.down * (.45 * sm(t, 0, .35) - .1 * (i == 7)))
 				V += [c + np.array((w * math.cos(q), 0, 0)) + j.u * h * math.sin(q) * (1 if math.sin(q) < 0 else 1 - .35 * math.exp(-(math.cos(q) / .25) ** 2)) for q in np.arange(n) * math.tau / n]
 			F = []
 			for i in range(len(T) - 1):
@@ -368,7 +385,7 @@ class Rough:
 			self.extra.append((np.array(V), np.array(F)[:, ::-1], "tongue", True))
 		for t, x, long, rad, low in teeth:
 			s = 1 if low else -1
-			w = j.width(t * j.long, 0) * x
+			w = x if j.flat else j.width(t * j.long, 0) * x
 			for sx in ((1, -1) if x > 0 else (1,)):
 				root, n = j.at(t * j.long, -s * (j.down if low else j.up) * .95 * (1 if x else 1), sx * w), 6
 				tip = root + j.u * s * long - j.f * long * .12
@@ -584,7 +601,7 @@ class Rough:
 				w = j.weight(q)
 				q = j.shut(q, w, 0)
 				a, b = j.ab(q)
-				inner = (j.dist(q) < -.45 * j.inset) & (a > 0) & (np.abs(b) < 1.3 * max(j.up, j.down)) & j.near(q, a)
+				inner = sm(-j.dist(q) / j.inset, .2, .8) * (a > 0) * j.near(q, a) if j.flat else (j.dist(q) < -.45 * j.inset) & (a > 0) & (np.abs(b) < 1.3 * max(j.up, j.down)) & j.near(q, a)
 				o.data.attributes.new("jaw", "FLOAT", "POINT").data.foreach_set("value", w)
 				o.data.attributes.new("inner", "FLOAT", "POINT").data.foreach_set("value", inner.astype(float))
 				o.data.vertices.foreach_set("co", (j.shut(q, w * .6 / j.gape, 0) * scale).astype(np.float32).ravel())
