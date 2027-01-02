@@ -93,7 +93,8 @@ Paths of one kind that touch are one path, at any angle:
   materials (`LOOSE`, `BAND`) lies over a seam. No EditableMesh, so no game setting and no memory budget.
 - The pictures come from `python assets/blender/path_sheets.py`, which looks at the models of `paths.py` from above. Upload
   `assets/textures/Path_*.png` and put the numbers in `Config/PathPictures.luau`. A picture has to repeat every `cell` studs and look the
-  same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`).
+  same after `turn` (`LOOKS` in `src/shared/PathLayers.luau`). The cobblestones have stones of their own in
+  `assets/blender/path_cobble.py`, in a pattern of 8 x 8 studs.
 - The brook, the cogs and the dragon scales have models of their own from `FarmPack_Paths.glb`, which move. `src/shared/PathMoves.luau`
   finds places for their parts in the shape. Cogs, koi and lily pads lie on the picture; the bodies of those models never show, because a
   model beside the picture leaves lines.
