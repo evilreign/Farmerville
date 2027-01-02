@@ -43,6 +43,8 @@ farm last also leaves the file where it belongs. Admin menu > Restart all restar
 - The server: a private server goes on as the same private server. Else home is the farm server they
   came from, and a world is the server where the others from their farm server went last
   (MemoryStore). If that one is full or gone, any other.
+- Their Roblox friends in the server they leave see where they went, with their picture
+  (`client/UI/FriendTravel.luau`).
 - If Roblox can't move them, they stay, hear why, and can go on playing.
 - Time in a world is not time away: the farm catches up at full speed for it (`tripSeconds`). The
   morning's 2x bonus isn't counted in.
