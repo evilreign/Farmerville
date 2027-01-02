@@ -1898,7 +1898,7 @@ do
 		loaded["src/client/UI/Hud"], loaded["src/client/NewItems"], loaded["src/client/NewFinds"] = nil, nil, nil
 		handlers["input/LastInputTypeChanged"] = nil -- the one before is gone
 		handlers.Heartbeat = nil
-		local Hud, NewItems = load("src/client/UI/Hud"), load("src/client/NewItems")
+		local Hud, NewItems, NewFinds = load("src/client/UI/Hud"), load("src/client/NewItems"), load("src/client/NewFinds")
 		Hud.init({ onNews = function()
 			opened += 1
 		end, onEmotes = function()
@@ -1913,7 +1913,7 @@ do
 		local found = find(find(playerGui.FV_Hud, "Index"), "NewCount")
 		check(name .. ": nothing found, no number", not found.Visible)
 		State.current.newIndex = { ["Normal/Frog_Tree"] = true, ["Gold/Llama_White"] = true }
-		send("State")
+		NewFinds.Changed:Fire()
 		check(name .. ": two new finds in the index", found.Visible and found.Text.Text == "2", found.Text.Text)
 		local bag = find(playerGui.FV_Hud, "Inventory")
 		local plain = bag.BackgroundColor3
@@ -1924,7 +1924,7 @@ do
 		check(name .. ": three new things in the inventory", new.Visible and new.Text.Text == "3", new.Text.Text)
 		State.current.newItems, State.current.newIndex = {}, {}
 		NewItems.Changed:Fire()
-		send("State")
+		NewFinds.Changed:Fire()
 		check(name .. ": and no finds", not found.Visible)
 		check(name .. ": and none once they were seen", not new.Visible)
 		fire(find(playerGui.FV_HudTop, "News"), "Activated")
