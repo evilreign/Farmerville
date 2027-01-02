@@ -91,10 +91,13 @@ class RoughQuad(L.Quad):
 		for o, what in self.rough.objects(self.tris, self.SCALE):
 			if what in ("eye", "fur"):
 				continue
-			what = what if what in KINDS else what.split("_")[0]
 			me = o.data
 			me.calc_loop_triangles()
 			v, f = S.co(o).astype(float), np.array([t.vertices[:] for t in me.loop_triangles])
+			if what not in KINDS:      # a strand of its own, a tail: its faces may be wound inside out
+				if np.einsum("ij,ij->i", v[f[:, 0]] - v.mean(0), np.cross(v[f[:, 1]] - v.mean(0), v[f[:, 2]] - v.mean(0))).sum() < 0:
+					f = f[:, ::-1]
+				what = what.split("_")[0]
 			v = self.warp(self.tuck(self.unwarp(v), what))
 			f = f[~self.drop(self.unwarp(v[f].mean(1)), what)]
 			_, one = np.unique(np.sort(f, 1), axis=0, return_index=True)  # no face twice, none without a surface
@@ -254,6 +257,9 @@ class RoughQuad(L.Quad):
 		shim = type("Shim", (), dict(unwarp=staticmethod(self.unwarp), relief=lambda _, parts, p, n: self.relief(p, n, T)))()
 		T["hide"] = K.bake(shim, None, full(P), full(N), M, self.solid, (.3, .9, 2.0))
 		p, out = self.unwarp(P), {}
+		off = self.solid(p) > .12 / max(self.SCALE, 1e-6) * .3      # a strand of its own (a tail): the baking knows nothing of it
+		for k, v in dict(groove=0., ridge=0., light=1., ao=.9).items():
+			T["hide"][k] = np.where(off, v, T["hide"][k])
 		for v in variants:
 			img = full(np.clip(self.paint(p, N, T, v), 0, 1))
 			img = L.overlay_eyes(kit.dilate(img, M), M, ob.data, self.eyes, by_kind, self.n0, self.LOOK[v], self.LID[v], lash=self.LASH, top=(self.LID_TOP or {}).get(v),

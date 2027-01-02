@@ -308,8 +308,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 5, strength = 4 },
-		eyes = { left = Vector3.new(-0.21, 0.197, 0.147), right = Vector3.new(0.21, 0.197, 0.147), radius = 0.06, restLeft = Vector3.new(-0.21, 0.135, -0.205), restRight = Vector3.new(0.21, 0.135, -0.205) },
-		neck = { centre = Vector3.new(0.0, -0.074, -0.049), axis = Vector3.new(0.0, 0.619, 0.785), radius = 0.311, noose = 0.315, wide = 0.80, restCentre = Vector3.new(0.0, -0.044, 0.077), restAxis = Vector3.new(0.0, 0.747, -0.664) },
+		eyes = { left = Vector3.new(-0.173, 0.281, 0.118), right = Vector3.new(0.173, 0.281, 0.118), radius = 0.068, restLeft = Vector3.new(-0.173, 0.104, -0.286), restRight = Vector3.new(0.173, 0.104, -0.286) },
+		neck = { centre = Vector3.new(0, -0.01, -0.16), axis = Vector3.new(0, 0.606, 0.795), radius = 0.283, noose = 0.311, restCentre = Vector3.new(0, -0.16, 0.017), restAxis = Vector3.new(0, 0.765, -0.644) },
 		clipIds = {},
 	},
 	Frog = {
@@ -408,8 +408,8 @@ Animals.SPECIES = {
 		scale = 1,
 		yawOffset = 0,
 		stats = { speed = 103, strength = 142 },
-		eyes = { left = Vector3.new(-0.302, 0.666, 0.152), right = Vector3.new(0.302, 0.666, 0.152), radius = 0.112, restLeft = Vector3.new(-0.302, 0.351, -0.587), restRight = Vector3.new(0.302, 0.351, -0.587) },
-		neck = { centre = Vector3.new(0, -0.517, -0.082), axis = Vector3.new(0, 0.985, 0.175), radius = 0.462, noose = 0.508, restCentre = Vector3.new(0, -0.238, 0.466), restAxis = Vector3.new(0, 0.471, -0.882) },
+		eyes = { left = Vector3.new(-0.21, 0.426, 0.188), right = Vector3.new(0.21, 0.426, 0.188), radius = 0.1, restLeft = Vector3.new(-0.21, 0.211, -0.415), restRight = Vector3.new(0.21, 0.211, -0.415) },
+		neck = { centre = Vector3.new(0, -0.286, -0.416), axis = Vector3.new(0, 0.597, 0.803), radius = 0.321, noose = 0.325, restCentre = Vector3.new(0, -0.431, 0.264), restAxis = Vector3.new(0, 0.834, -0.552) },
 		clipIds = {},
 	},
 	Crocodile = {

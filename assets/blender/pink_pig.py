@@ -63,6 +63,16 @@ class Pig(Hoofed):
 	def uv_boost(self, c):
 		return 1.5 if c[1] > 5.5 else None
 
+	def motion(self, clip, t):
+		b = super().motion(clip, t)
+		move = lambda n, R_, d: (R_ @ b[n][0] if n in b else R_, (b[n][1] if n in b and b[n][1] is not None else V(0, 0, 0)) + d)
+		if clip in ("Walk", "Run", "Flee"):      # low enough for the feet to stay flat as far as they step
+			b["Hips"] = move("Hips", Rx(0), V(0, 0, dict(Walk=-.06, Run=-.08, Flee=-.02)[clip]))
+		elif clip == "Graze":      # on straight front legs: the long neck of this one does the reaching
+			b["Chest"] = (b["Chest"][0], V(0, 0, -.1))
+			b["Neck"] = move("Neck", Rx(-8), V(0, 0, 0))
+		return b
+
 	# -- paint --
 	@staticmethod
 	def bristles(P, seed, k=1.0):
@@ -74,10 +84,10 @@ class Pig(Hoofed):
 		soft = np.isin(T["kind"], [BODY, HEAD]) * (1 - T["inner"])
 		disc = smoothstep(9.75, 9.9, P[:, 1])
 		wr = K.lines(P[:, 1] * .9 + .3 * P[:, 2] + .25 * K.noise(P, .8, 31), .3, .05) * smoothstep(9.75, 9.3, P[:, 1]) * smoothstep(8.3, 8.9, P[:, 1]) * smoothstep(8.6, 9.2, P[:, 2])
-		return self.SCALE * soft * (.045 * self.bristles(P, 81) * (1 - disc) - .03 * wr)
+		return self.SCALE * soft * (.012 * self.bristles(P, 85, 1.7) * (1 - disc) - .03 * wr)
 
 	COLOURS = {  # skin dark, skin light, hair, blush, snout, ear's inside, trotter
-		"Pink": ((226, 158, 142), (246, 200, 182), (252, 232, 216), (226, 132, 120), (222, 126, 122), (232, 142, 132), (150, 116, 100)),
+		"Pink": ((222, 150, 136), (240, 184, 168), (250, 222, 206), (226, 132, 120), (222, 126, 122), (232, 142, 132), (150, 116, 100)),
 		"Black": ((40, 36, 37), (72, 66, 66), (104, 96, 94), (66, 54, 54), (98, 78, 78), (92, 70, 70), (58, 50, 48)),
 	}
 
@@ -100,13 +110,13 @@ class Pig(Hoofed):
 
 		def coat(name):
 			dark, light, hr, blush, snout, ear_in, trot = (rgb(*c) for c in self.COLOURS[name])
-			c = mix(dark, light, np.clip(.62 + .5 * wob + .35 * big + .25 * nz, 0, 1))
+			c = mix(dark, light, np.clip(.68 + .12 * wob + .12 * big + .22 * nz, 0, 1))
 			# thin pale bristles over the skin: thickest on the back, none under the belly
-			c = mix(c, hr, np.clip((.42 + 1.5 * hair + .7 * fine) * smoothstep(-.6, .5, nz + .3) * (.75 if name == "Pink" else .5), 0, .8) * (1 - .6 * ear))
+			c = mix(c, hr, np.clip((.42 + .22 * hair + .3 * fine) * smoothstep(-.6, .5, nz + .3) * (.75 if name == "Pink" else .5), 0, .8) * (1 - .6 * ear))
 			# blood shows where the skin is thin
 			warm = np.maximum.reduce([.5 * smoothstep(-.35, -.9, nz) * (z > 3), .5 * smoothstep(3.6, 1.2, z), .55 * smoothstep(8.4, 9.6, y + .3 * wob),
 				.5 * smoothstep(.62, .32, eye), .35 * smoothstep(5.9, 5.2, z) * (ax < 1.2)])
-			c = mix(c, blush, np.clip(warm * (1 + .6 * wob), 0, .8))
+			c = mix(c, blush, np.clip(warm * (1 + .25 * wob), 0, .8))
 			c = mix(c, ear_in * (1 + .25 * wob)[:, None], .8 * inside)
 			disc = smoothstep(9.5, 9.85, y)
 			c = mix(c, snout * (1 + .25 * wob)[:, None], .8 * disc)

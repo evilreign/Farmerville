@@ -137,7 +137,7 @@ class Animal:
     def posed(self, world):  # one frame of clip()
         m, out = self.m, np.zeros_like(self.m['P'])
         P = np.c_[m['P'], np.ones(len(m['P']))]
-        skin = np.array([world[n] for n in m['jn']])
+        skin = np.array([world.get(n, self.joint[n]) for n in m['jn']])  # (a clip may be older than an eyelid)
         for k in range(m['J'].shape[1]):
             out += m['W'][:, k:k + 1] * np.einsum('nij,nj->ni', skin[m['J'][:, k]], P)[:, :3]
         return self.game(out)

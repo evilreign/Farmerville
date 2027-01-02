@@ -150,19 +150,19 @@ class Bullfrog(R.RoughQuad):
 		"""Leathery: low soft grains on the back and flanks, smooth on the face."""
 		skin = np.isin(T["kind"], [BODY, THIGH, SHANK]) * smoothstep(-.6, .2, N[:, 2])
 		face = (T["kind"] == HEAD) * .35
-		h = (skin + face) * (.05 * K.fbm(P, 3.0, 3, 52) + .022 * K.fbm(P, 9.0, 2, 51))
+		h = (skin + face) * .008 * K.fbm(P, 2.0, 2, 52)
 		return h * self.SCALE * (self.drum(P) > .6)
 
 	def spots(self, Q, N, kind):
 		"""Uneven leopard blotches well apart (no rings, no dots: clusters of those upset people) on the back and the legs: where they are and how big."""
 		if not hasattr(self, "_spots"):
 			rng = np.random.default_rng(9)
-			top = np.nonzero((N[:, 2] > -.1) & np.isin(kind, [BODY, THIGH, SHANK]) & (Q[:, 1] < 1.2) & ((Q[:, 0] > .35) | (Q[:, 0] < .03)))[0]
+			top = np.nonzero((N[:, 2] > -.1) & np.isin(kind, [BODY, THIGH, SHANK]) & (Q[:, 1] < .3) & ((Q[:, 0] > .35) | (Q[:, 0] < .03)))[0]
 			got = []
 			for i in rng.permutation(top)[:4000]:
-				if all(np.linalg.norm(Q[i] - g) > 1.3 for g in got):
+				if all(np.linalg.norm(Q[i] - g) > 1.75 for g in got):
 					got.append(Q[i])
-			self._spots = cKDTree(np.array(got)), rng.uniform(.3, .55, len(got))
+			self._spots = cKDTree(np.array(got)), rng.uniform(.4, .6, len(got))
 		return self._spots
 
 	COLOURS = {  # back dark, back light, back's warm patches, blotches, head, snout's top, lip, throat, belly, its mottling, legs, their bars, feet, eardrum, its ring
@@ -177,19 +177,17 @@ class Bullfrog(R.RoughQuad):
 		ax, nz, kind = np.abs(x), N[:, 2], T["kind"]
 		Q = np.stack([ax, y, z], 1)
 		dark, light, warm, blot, head_c, snout, lip_c, throat, belly, mott, leg_c, bar_c, feet, drum_c, ring_c = (rgb(*c) for c in self.COLOURS[variant])
-		wob, big, fine = K.fbm(P, .9, 3, 61), K.fbm(P, .4, 3, 62), K.fbm(P, 6, 3, 63)
-		grain = np.clip(.5 + 1.2 * K.fbm(P, 9.0, 2, 51), 0, 1)
-		# the back: dark olive to light, rusty patches, soft blotches
-		col = mix(dark, light, np.clip(.45 + .7 * wob + .3 * big + .35 * fine + .15 * smoothstep(0, .9, nz), 0, 1))
-		col = mix(col, warm, .6 * smoothstep(.0, .3, big + .3 * wob + .12 * smoothstep(1.0, -2.0, y)))
+		# smooth and even: the colours run softly into each other, without blotches or mottling
+		wob, big, fine = .22 * K.fbm(P, .5, 2, 61), .3 * K.fbm(P, .3, 2, 62), .04 * K.fbm(P, 6, 3, 63)
+		grain = np.clip(.5 + .1 * K.fbm(P, 9.0, 2, 51), 0, 1)
+		# the back: darkest along the top, lighter down the flanks
+		col = mix(dark, light, np.clip(.92 - .62 * smoothstep(2.2, 4.6, z + .5 * big) + wob + fine, 0, 1))
+		col = mix(col, warm, .3 * smoothstep(3.6, 1.8, z + big) * smoothstep(1.6, 0, y))
 		if variant == "Spotted":
 			c = self.spots(Q, N, kind)
-			d, i = c[0].query(Q + .3 * np.stack([K.noise(P, 1.1, q) for q in (1, 2, 3)], 1))
+			d, i = c[0].query(Q + .12 * np.stack([K.noise(P, 1.1, q) for q in (1, 2, 3)], 1))
 			s = (c[1][i] - d) * .8
-			col = mix(col, blot, .8 * smoothstep(-.05, .1, s + .12 * fine))
-		elif variant != "Tree":
-			s = K.fbm(P, 1.5, 3, 64)
-			col = mix(col, blot, .62 * smoothstep(.1, .26, s) * (kind == BODY))
+			col = mix(col, blot, .62 * smoothstep(-.04, .12, s))
 		# legs: brown with dark bars across
 		def along(a, b):
 			return seg_t(Q, np.array(a), np.array(b)) * np.linalg.norm(np.subtract(b, a))
@@ -198,8 +196,8 @@ class Bullfrog(R.RoughQuad):
 		limb = np.maximum.reduce([np.isin(kind, [THIGH, SHANK, FOOT]).astype(float), arm, hand])
 		s = np.select([kind == THIGH, kind == SHANK, kind == FOOT], [along(HIP, KNEE), along(KNEE, HEEL), along(HEEL, (3.75, .5, .1))], along(ELBOW, WRIST))
 		a = mix(leg_c * .82, np.minimum(leg_c * 1.18, 1), np.clip(.5 + .8 * wob + .4 * fine, 0, 1))
-		bars = smoothstep(.25, .6, np.sin(s * 5.6 + 1.6 * wob + 1.2 * big) + .9 * fine + .3 * wob) * smoothstep(-.35, .15, nz)
-		a = mix(a, bar_c, bars * dict(Tree=.25, Spotted=.55).get(variant, .8))
+		bars = smoothstep(.1, .9, np.sin(s * 5.0 + 1.2 * big)) * smoothstep(-.35, .15, nz)
+		a = mix(a, bar_c, bars * dict(Tree=0., Spotted=.14).get(variant, .2))
 		a = mix(a, belly * .96, .8 * smoothstep(-.35, -.8, nz))
 		col = mix(col, a, limb)
 		toes = np.maximum((kind == FOOT) * smoothstep(-2.6, -1.4, y), hand * smoothstep(1.2, 1.9, y))
@@ -209,13 +207,13 @@ class Bullfrog(R.RoughQuad):
 		under = np.maximum(smoothstep(.35, -.3, z - edge), smoothstep(-.35, -.7, nz)) * (1 - limb) * smoothstep(2.0, 1.4, y)
 		lipz = np.interp(y, *LIP.T)
 		chin = (1 - limb) * smoothstep(.0, -.3, z - lipz + .22 + .55 * smoothstep(2.4, .8, y) + .25 * wob) * smoothstep(.3, 1.3, y)
-		pale = mix(belly, mott, .55 * smoothstep(.08, .3, K.fbm(P, 2.2, 3, 65)))
+		pale = mix(belly, mott, .22 * smoothstep(.2, 1.4, z))
 		pale = mix(pale, throat, np.clip(smoothstep(.6, 2.4, y) * (.85 + .4 * wob), 0, 1))
 		# the face: green below the eye, browner on top, a light upper lip, a dark line behind the eye round the eardrum
 		f = mix(head_c * .85, np.minimum(head_c * 1.15, 1), np.clip(.5 + .8 * wob + .4 * fine, 0, 1))
-		f = mix(f, snout, .8 * smoothstep(3.9, 4.35, z + .25 * wob + .12 * (y - 3)))
+		f = mix(f, snout, .8 * smoothstep(3.3, 4.9, z + .12 * (y - 3)))
 		f = mix(f, lip_c, .8 * smoothstep(.75, .25, z - lipz + .2 * wob) * smoothstep(1.2, 2.2, y))
-		hd = smoothstep(1.3, 2.3, y + .5 * (4.0 - z) * (z < 4) + .3 * wob) * np.isin(kind, [HEAD, BODY]) * (1 - limb)
+		hd = smoothstep(.4, 2.6, y + .5 * (4.0 - z) * (z < 4) + .3 * wob) * np.isin(kind, [HEAD, BODY]) * (1 - limb)
 		col = mix(col, f, hd)
 		col = mix(col, pale, np.maximum(under, chin))
 		d = self.drum(P) + .03 * wob
