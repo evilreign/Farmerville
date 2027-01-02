@@ -126,6 +126,18 @@ function Levels.fresh(): Saved
 	return { speed = { level = 1, xp = 0 }, strength = { level = 1, xp = 0 }, scale = SCALE }
 end
 
+-- A copy with both stats at exactly these levels, or at the limit if that is lower. The XP towards
+-- the next level stays for a stat whose level doesn't change, and else starts at none.
+function Levels.set(saved: Saved, rebirths: number, wanted: { speed: number, strength: number }): Saved
+	local out = { scale = saved.scale }
+	for _, stat in Levels.STATS do
+		local entry: Entry = (saved :: any)[stat]
+		local level = math.clamp((wanted :: any)[stat], 1, Levels.limit(rebirths))
+		out[stat] = { level = level, xp = if level == entry.level then entry.xp else 0 }
+	end
+	return out :: any
+end
+
 -- Adds XP to one stat, going up as many levels as it pays for. At the limit
 -- XP stops at 0. Returns the new entry and the levels gained.
 function Levels.add(entry: Entry, xp: number, limit: number): (Entry, number)

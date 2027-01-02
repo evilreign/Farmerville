@@ -55,6 +55,7 @@
 --                              -- until FarmAnimalService has caught the farm up from then on
 --     tripSeconds = number     -- how much of the time since then they were in a world in another place
 --                              -- (Config/Places.luau): for the farm that is not being away
+--     levelEdit = { speed, strength }?   -- levels an admin chose while another server had them: see editLevels
 --   }
 --
 -- One server at a time: `session = { id, open }` in the save says which visit to a server
@@ -72,6 +73,10 @@
 -- in DataStore "FarmervilleSaves_v1": "u_<UserId>_s<slot>" is a whole save, and "u_<UserId>_saves" =
 -- { active, saves = { ["<slot>"] = Summary } } lists them. `active` only counts for a save without
 -- `slot`, which a server from before this feature wrote. useSave changes to another one: see there.
+--
+-- Levels of somebody who isn't on this server (AdminLevels): editLevels changes them in the save
+-- itself when nobody plays it. While a server has them, that server's next save would undo that, so it
+-- only leaves `levelEdit` there. Whoever writes or loads that save next takes it over and removes it.
 --
 -- Profiles are keyed by the player object, so the logic works with any
 -- table that has UserId and Name (used by the offline tests).
@@ -572,6 +577,23 @@ function PlayerData.sanitize(raw: any, listedAdmin: boolean?)
 	return data
 end
 
+-- The levels an admin left in a save for whoever has it, or nil.
+export type LevelEdit = { speed: number, strength: number }
+local function levelEditOf(raw: any): LevelEdit?
+	local edit = if type(raw) == "table" then raw.levelEdit else nil
+	if type(edit) ~= "table" or not finite(edit.speed) or not finite(edit.strength) then
+		return nil
+	end
+	return { speed = math.floor(edit.speed), strength = math.floor(edit.strength) }
+end
+
+local levelsEdited: (any) -> () = function() end
+
+-- fn(player) runs when levels that an admin chose on another server have come in.
+function PlayerData.onLevelsEdited(fn: (any) -> ())
+	levelsEdited = fn
+end
+
 -- `old` is what the store has now: did a server that doesn't know about visits write it since
 -- this one loaded, and is it newer? Right after loading it is the end of the visit before
 -- this one, and after they left it is from a visit after it.
@@ -644,6 +666,13 @@ function PlayerData.load(player: any, wanted: (() -> boolean)?)
 					held = held and os.clock() < patience
 					if held then
 						return nil -- changes nothing
+					end
+					local edit = levelEditOf(old)
+					if edit then
+						old = table.clone(old)
+						old.levelEdit = nil
+						local rebirths = Levels.cleanRebirths(old.rebirths)
+						old.levels = Levels.set(Levels.clean(old.levels, rebirths), rebirths, edit)
 					end
 					raw = old
 					local new: any
@@ -827,6 +856,7 @@ local function write(player: any, p: Profile, ds: any, final: boolean?): (boolea
 	local key = keyFor(player.UserId)
 	local ok, err, taken = false, nil, false
 	local waits = if final then FINAL_WAITS else SAVE_WAITS
+	local edit: LevelEdit? = nil -- kept for the next try: a write that seemed to fail may have removed it
 	for attempt = 1, #waits + 1 do
 		p.dirty = false -- what changes from here on is for the next save
 		local snapshot: any = if p.replacement then table.clone(p.replacement) else PlayerData.serialize(p.data)
@@ -836,7 +866,14 @@ local function write(player: any, p: Profile, ds: any, final: boolean?): (boolea
 			ds:UpdateAsync(key, function(old)
 				local session = if type(old) == "table" then old.session else nil
 				taken = type(session) == "table" and session.id ~= p.session or isOlderServers(p, old)
-				return if taken then nil else snapshot
+				if taken then
+					return nil
+				end
+				edit = if p.replacement then nil else levelEditOf(old) or edit
+				if edit then
+					snapshot.levels = Levels.set(snapshot.levels, snapshot.rebirths, edit)
+				end
+				return snapshot
 			end)
 		end)
 		if ok then
@@ -853,6 +890,13 @@ local function write(player: any, p: Profile, ds: any, final: boolean?): (boolea
 	end
 	if ok and not taken then
 		p.lastSave = os.clock()
+	end
+	if edit and not taken then
+		p.data.levels = Levels.set(p.data.levels, p.data.rebirths, edit)
+		p.dirty = true -- they may have got XP since the snapshot
+		if not p.releasing then
+			task.spawn(levelsEdited, player)
+		end
 	end
 	return ok and not taken, taken
 end
@@ -881,6 +925,81 @@ function PlayerData.save(player: any, final: boolean?): boolean
 		takenOver(player, p)
 	end
 	return ok
+end
+
+-------------------------------------------------------------------------------
+-- Somebody who isn't on this server
+-------------------------------------------------------------------------------
+-- open: a server has them now, or one that had them crashed. waiting: levels are still waiting
+-- for that server, and speed and strength are those.
+export type Away = { speed: number, strength: number, rebirths: number, open: boolean, waiting: boolean }
+
+local function awayFrom(raw: any): Away
+	local rebirths = Levels.cleanRebirths(raw.rebirths)
+	local edit = levelEditOf(raw)
+	local levels = Levels.clean(raw.levels, rebirths)
+	if edit then
+		levels = Levels.set(levels, rebirths, edit)
+	end
+	return {
+		speed = levels.speed.level,
+		strength = levels.strength.level,
+		rebirths = rebirths,
+		open = type(raw.session) == "table" and raw.session.open == true,
+		waiting = edit ~= nil,
+	}
+end
+
+-- Looks at their save, and with `wanted` changes the levels in it. Returns how it is afterwards, or nil
+-- and why not. Yields. The levels have to be within the limit of the rebirths in the save.
+function PlayerData.editLevels(userId: number, wanted: LevelEdit?): (Away?, string?)
+	local ds = getStore()
+	if not ds or storeUnavailable then
+		return nil, "Nothing is saved here, so only players in this server can be changed."
+	end
+	local found: Away?, why: string? = nil, nil
+	for attempt = 1, #SAVE_WAITS + 1 do
+		local ok, err = pcall(function()
+			ds:UpdateAsync(keyFor(userId), function(old)
+				found, why = nil, nil
+				-- A fresh one that nobody is playing has nothing in it yet.
+				if type(old) ~= "table" or (old.fresh and not (type(old.session) == "table" and old.session.open)) then
+					why = "They haven't played Farmerville yet."
+					return nil
+				end
+				local now = awayFrom(old)
+				if not wanted then
+					found = now
+					return nil -- changes nothing
+				end
+				local limit = Levels.limit(now.rebirths)
+				if wanted.speed > limit or wanted.strength > limit then
+					why = string.format("With %d rebirth%s their levels can't go over %d.", now.rebirths, if now.rebirths == 1 then "" else "s", limit)
+					return nil
+				end
+				local new = table.clone(old)
+				if now.open then
+					new.levelEdit = { speed = wanted.speed, strength = wanted.strength }
+				else
+					new.levels = Levels.set(Levels.clean(old.levels, now.rebirths), now.rebirths, wanted)
+					new.levelEdit = nil
+				end
+				found = awayFrom(new)
+				return new
+			end)
+		end)
+		if ok then
+			return found, why
+		end
+		warn(string.format("[PlayerData] levels of %s attempt %d failed: %s", keyFor(userId), attempt, tostring(err)))
+		if isAccessError(err) then
+			break
+		end
+		if SAVE_WAITS[attempt] then
+			task.wait(SAVE_WAITS[attempt])
+		end
+	end
+	return nil, "Their save couldn't be reached. Try again in a moment."
 end
 
 -------------------------------------------------------------------------------

@@ -188,4 +188,8 @@ To add player clips for another feature, put a module of the same format in
 
 ## Trying it
 
-Admins have **Level up both stats** in the Admin menu.
+Admins have the **Levels** page in the Admin menu. It sets Speed and Strength to any level up to the limit of the player's
+rebirths: your own, those of anybody in the server, and by username those of somebody in another server or offline
+(`src/server/Services/AdminLevels.luau`). **One level up for me** raises both of yours. In another server the change waits in the
+save until that server saves (`levelEdit`, PlayerData). Servers from before this feature would drop it, so restart them
+after the publish. Check: `lune run tests/admin_levels/check.luau`.
