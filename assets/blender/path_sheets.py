@@ -14,13 +14,14 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+import path_cobble
 import paths as P
 
 D = P.D
 P.OPEN = True
 OUT = os.path.join(D.SA.ROOT, "textures")
 PER_STUD = 128
-CELLS = {n: 8.0 if n in ("path_cogs", "path_dragon") else P.CELL for n in P.SIZES if n not in ("crate_path", "land_gravel_yard")}
+CELLS = {n: 8.0 if n in ("path_cogs", "path_dragon", "land_path_cobble") else P.CELL for n in P.SIZES if n not in ("crate_path", "land_gravel_yard")}
 STILL = {"path_brook": ("Body",)}                                  # the koi and the lily pads aren't in the picture
 
 
@@ -86,5 +87,7 @@ if __name__ == "__main__":
     for n in want:
         if n == "seam":
             seam()
+        elif n == "land_path_cobble":
+            path_cobble.render()                                   # rounder stones than the flat ones in paths.py
         else:
             sheet(n)

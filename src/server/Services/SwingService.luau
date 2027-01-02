@@ -5,6 +5,7 @@
 -- The seat is welded to the moving part, so whoever sits is moved by the same clip, on every screen, and nothing runs per
 -- frame. Its prompt stands still beside it. Anybody can use anybody's swing, one at a time. Jumping gets them off, as from
 -- every Roblox seat: the space bar, the jump button of a phone, A on a gamepad.
+-- BenchService uses the same rules and the same sign for the benches of the map.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -43,23 +44,18 @@ function SwingService.sit(player: Player, seat: Seat)
 	seat:Sit(humanoid)
 end
 
-local function add(inst: Instance)
-	-- The ones in the shop, in crates and in players' hands are only to look at.
-	if not inst:IsA("Seat") or not inst:IsDescendantOf(Workspace) or inst:FindFirstAncestorWhichIsA("Tool") then
-		return
-	end
-	local seat = inst :: Seat
-	local model = seat:FindFirstAncestorWhichIsA("Model")
-	local still = model and model:FindFirstChild("HumanoidRootPart")
-	if not still or not still:IsA("BasePart") or still:FindFirstChild("SwingPrompt") then
+-- The sign to sit down with, for one seat. `still` holds it: something that doesn't move. Only one for each name.
+function SwingService.offer(seat: Seat, still: BasePart, what: string)
+	local name = what .. "Prompt"
+	if still:FindFirstChild(name) then
 		return
 	end
 	local spot = Instance.new("Attachment")
-	spot.Name = "SwingPrompt"
+	spot.Name = name
 	spot.CFrame = still.CFrame:ToObjectSpace(seat.CFrame) + Vector3.new(0, 1.5, 0)
 	spot.Parent = still
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Swing"
+	prompt.ObjectText = what
 	prompt.ActionText = "Sit"
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.RequiresLineOfSight = false
@@ -80,6 +76,18 @@ local function add(inst: Instance)
 			last = nil
 		end
 	end)
+end
+
+local function add(inst: Instance)
+	-- The ones in the shop, in crates and in players' hands are only to look at.
+	if not inst:IsA("Seat") or not inst:IsDescendantOf(Workspace) or inst:FindFirstAncestorWhichIsA("Tool") then
+		return
+	end
+	local model = inst:FindFirstAncestorWhichIsA("Model")
+	local still = model and model:FindFirstChild("HumanoidRootPart")
+	if still and still:IsA("BasePart") then
+		SwingService.offer(inst, still, "Swing")
+	end
 end
 
 function SwingService.start()
