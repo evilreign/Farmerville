@@ -603,6 +603,22 @@ function C.countBadge(parent: Instance, opts: { [string]: any }): (number) -> ()
 	return set
 end
 
+-- "New" on the top edge of a card that wasn't looked at yet.
+function C.newTag(holder: GuiObject)
+	if not holder:FindFirstChild("NewTag") then
+		C.pill("New", Colors.coralDark, Theme.Colors.white, {
+			Name = "NewTag",
+			textSize = 15,
+			tight = true,
+			stroke = Theme.Colors.white,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0, 3),
+			ZIndex = 5,
+			Parent = holder,
+		})
+	end
+end
+
 -- Gives a pill whose words stay the same the measured width of its text, and passes that
 -- width on. Until then, or when measuring fails, it keeps its automatic width.
 function C.fitPill(pill: Frame, onWidth: ((number) -> ())?)

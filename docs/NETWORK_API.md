@@ -32,6 +32,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
   hotbar = { ["1"] = ref, ... },       -- what the player keeps in the numbered bar's slots (Config/Hotbar.luau)
   newItems = { [ref] = true },         -- in the inventory and not looked at yet; refs as in hotbar (Shared/NewItems.luau)
   index = { [variant] = { [section] = count } }, -- caught so far, by section: the sizes, "Gold" and "Diamond" (Shared/AnimalIndex.luau)
+  newIndex = { [ref] = true },         -- found for the index and not looked at yet; a ref is a section and a variant ("Gold/Horse_Bay")
   goods = { [key] = count },           -- what the animals gave; keys in Config/Goods.luau ("cow_milk", "cow_milk:Big", "cow_milk:Gold", "cow_milk:Big:Gold")
   goodsAt = { [key] = number },         -- os.time() when the last one of each was collected (missing = before this was kept)
   levels = { speed = L, strength = L }, -- L = { level, xp, needed, limit }; level is the Speed or Strength the chase uses
@@ -93,6 +94,7 @@ Every `Result` is a table with `ok: boolean` and, when `ok` is false, `error: st
 | `BuildLessonDone` | `{}` the lesson in build mode was finished or closed: it doesn't come up by itself again | – |
 | `ChangelogSeen` | `{}` the "What's new" menu is open: it doesn't pop up again until the next update | – |
 | `NewItemsSeen` | `{ refs = { ref, ... } }` the inventory shows these now: they are no longer new | – |
+| `IndexSeen` | `{ refs = { ref, ... } }` the index shows these now: they are no longer new | – |
 | `SaveSettings` | `{ settings }` everything in the settings menu as it is now (`Config/Settings.luau`) | – |
 | `AdminReplayTutorial` | `{}` admins only, the tutorial from its first step again | – |
 | `AdminBuryMine` | `{}` admins only, buries the abandoned mine for you again and unlinks World 2's portal | – |

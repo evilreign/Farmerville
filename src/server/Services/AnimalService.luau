@@ -73,9 +73,13 @@ function AnimalService.capture(player: any, variant: string, size: number, finis
 	}
 	table.insert(data.animals, rec)
 	if not was or was.by ~= player.UserId then -- your own back again is no new catch
-		AnimalIndex.record(data.index, variant, size, finish)
+		local first = AnimalIndex.record(data.index, variant, size, finish)
 		if data.indexAdmin then
-			AnimalIndex.record(data.indexAdmin, variant, size, finish)
+			local firstAdmin = AnimalIndex.record(data.indexAdmin, variant, size, finish)
+			first = if AdminList.isAdmin(player) then firstAdmin else first
+		end
+		for _, ref in first do
+			data.newIndex[ref] = true
 		end
 	end
 	PlayerData.markDirty(player)
@@ -157,10 +161,23 @@ end
 
 function AnimalService.start()
 	Net.register("RenameAnimal", rename)
+	Net.register("IndexSeen", function(player, payload)
+		if type(payload.refs) ~= "table" then
+			return Net.fail("Bad request.")
+		end
+		local data = PlayerData.get(player)
+		for _, ref in payload.refs do
+			if type(ref) == "string" then
+				data.newIndex[ref] = nil
+			end
+		end
+		return { ok = true }
+	end)
 	Net.addStateProvider(function(player, state)
 		local data = PlayerData.get(player)
 		state.animals = if data then data.animals else {}
 		state.index = if not data then {} elseif data.indexAdmin and AdminList.isAdmin(player) then data.indexAdmin else data.index
+		state.newIndex = if data then data.newIndex else {}
 	end)
 end
 

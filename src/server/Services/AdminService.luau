@@ -339,7 +339,9 @@ local function readyAnimals(player: any)
 end
 
 local function clearIndex(player: any)
-	PlayerData.get(player).indexAdmin = {}
+	local data = PlayerData.get(player)
+	data.indexAdmin = {}
+	data.newIndex = {}
 	return { ok = true }
 end
 
@@ -353,7 +355,9 @@ local function fillIndex(player: any)
 	end
 	local filled = {}
 	AnimalIndex.fill(filled, variants)
-	PlayerData.get(player).indexAdmin = filled
+	local data = PlayerData.get(player)
+	data.indexAdmin = filled
+	data.newIndex = {}
 	return { ok = true, count = #variants }
 end
 
