@@ -118,10 +118,12 @@ def quiet(make, db=-9):
     return made
 
 
-def store(sound, start, end):
+def store(sound, start, end, volume):
     """A recording from Roblox's own store, by its id there: free to use, but it can't be downloaded,
-    so it isn't in the animal's file. The game plays that part of it straight from the store."""
-    return (sound, start, end)
+    so it isn't in the animal's file. The game plays that part of it straight from the store, and
+    fades its end. volume makes it as loud as the others of its kind, by what
+    tools/measure_store_sounds.luau measured in Studio."""
+    return (sound, start, end, volume)
 
 
 def steps(x):
@@ -369,7 +371,7 @@ ANIMALS = {
         "drink": [raw(T("eleven/warthog_drink_Skl49r", 0.35, 2.65, low=100, clean=8, tail=0.15, air=2)), raw(T("eleven/warthog_drink_X6nYlf", 0.19, 2.27, low=100, clean=8, tail=0.15, air=2))],
     },
     "Baboon": {
-        "idle": [T("eleven/baboon_idle_16JmlB", 0.31, 1.83, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_tLxNW6", 0.13, 2.21, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_BNjXlL", 0.01, 2.73, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_LfoK11", 0.23, 1.25, low=70, clean=8, tail=0.15, air=2), store(9113227674, 0, 9.2)],
+        "idle": [T("eleven/baboon_idle_16JmlB", 0.31, 1.83, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_tLxNW6", 0.13, 2.21, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_BNjXlL", 0.01, 2.73, low=70, clean=8, tail=0.15, air=2), T("eleven/baboon_idle_LfoK11", 0.23, 1.25, low=70, clean=8, tail=0.15, air=2), store(9113227674, 0.3, 9.1, 0.94)],
         "run": [quiet(T("eleven/baboon_run_BknqE1", 0.29, 1.83, low=100, clean=8, tail=0.12, air=2), 4)],
         "chase": [T("baboon_scream", 0.50, 1.62, low=100, clean=6, tail=0.2), raw(T("eleven/baboon_chase_bclK4y", 0.03, 2.39, low=70, clean=8, tail=0.15, air=2)), raw(T("eleven/baboon_chase_hUhYxg", 0.00, 2.61, low=70, clean=8, tail=0.15, air=2))],
         "struggle": [T("eleven/baboon_rope_6BCf6b", 0.85, 2.71, low=70, clean=8, tail=0.3, air=2), T("eleven/baboon_rope_uohYof", 0.11, 2.65, low=70, clean=8, tail=0.3, air=2), quiet(T("eleven/baboon_rope_4AXRmE", 0.25, 1.27, low=70, clean=8, tail=0.3, air=2), -10)],
@@ -388,7 +390,7 @@ def main():
     lines = ["--!strict",
              "-- Made by assets/audio/make_animal_audio.py; change it there. Where each sound of an animal is",
              "-- in its file, in seconds: { from, to }. The files' ids are in Shared/Chase/SoundIds.luau, by species.",
-             "-- A third number is the id of a recording in Roblox's store that the sound is in instead.",
+             "-- With four it is in a recording in Roblox's store instead: { from, to, its id there, volume }.",
              "-- The ones for running go round and round: one place is a loop.",
              "return {"]
     for species, kinds in ANIMALS.items():
@@ -403,7 +405,7 @@ def main():
             places = []
             for make in kinds[kind]:
                 if isinstance(make, tuple):
-                    places.append("{ %.3f, %.3f, %d }" % (make[1], make[2], make[0]))
+                    places.append("{ %.3f, %.3f, %d, %.2f }" % (make[1], make[2], make[0], make[3]))
                     continue
                 untouched = getattr(make, "untouched", False)
                 x = make()
