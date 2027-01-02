@@ -1,7 +1,8 @@
 -- The Admin button in the top-right corner and the menu under it. Only shown
 -- to players the server lists as admins (src/server/Admins.luau); the server
 -- checks again on every action (src/server/Services/AdminService.luau).
---   AdminPanel.init(visit, bring)   visit(other): goes to that player; bring(other): brings them (App)
+--   AdminPanel.init(visit, bring, moveMap)   visit(other): goes to that player; bring(other): brings them;
+--       moveMap(): starts moving the map's pieces (App, Build/MapMode)
 -- Pages 1 and 2 are here, the Spawn page in AdminSpawn, the Items page in AdminItems, the Players
 -- page in AdminPlayers, the Saves page in AdminSaves and the Talk page in AdminTalk.
 local AdminItems = require(script.Parent.AdminItems)
@@ -40,7 +41,7 @@ local BELOW = C.PANEL_EDGE + 4
 local LIST_OF = { [5] = 3, [8] = 7 } -- a list to choose from -> the page it belongs to
 local started = false
 
-function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
+function AdminPanel.init(visit: (any) -> (), bring: (any) -> (), moveMap: () -> ())
 	if started then
 		return
 	end
@@ -345,6 +346,10 @@ function AdminPanel.init(visit: (any) -> (), bring: (any) -> ())
 	end)
 
 	-- Page 2
+	row(page2, 1, "Move map pieces", function()
+		menu.Visible = false
+		moveMap()
+	end)
 	action(page2, 2, "Max my farm size", "AdminMaxLand", function(result)
 		return string.format("Your farm is now %d x %d.", result.size, result.size)
 	end)

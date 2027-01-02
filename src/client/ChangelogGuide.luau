@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:FindFirstChild("Shared") or ReplicatedStorage:W
 local Changelog = require(Shared.Config.Changelog)
 local LoadingScreen = require(Shared.LoadingScreen)
 local BuildMode = require(script.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Build.MapMode)
 local AnimalPlacer = require(script.Parent.Build.AnimalPlacer)
 local Chase = require(script.Parent.Chase.Controller)
 local CrateShow = require(script.Parent.CrateShow)
@@ -30,6 +31,7 @@ local function busy(): boolean
 		or Training.isActive()
 		or Chase.isBusy()
 		or BuildMode.active
+		or MapMode.active
 		or AnimalPlacer.active
 		or CrateShow.watching()
 		or RocketShow.riding()

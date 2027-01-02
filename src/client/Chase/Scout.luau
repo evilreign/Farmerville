@@ -23,6 +23,7 @@ local Finishes = require(Shared:WaitForChild("Config"):WaitForChild("Finishes"))
 local Difficulty = require(Shared:WaitForChild("Chase"):WaitForChild("Difficulty"))
 local Wary = require(Shared:WaitForChild("Chase"):WaitForChild("Wary"))
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Parent.Build.MapMode)
 local C = require(script.Parent.Parent.UI.Components)
 local NamingScreen = require(script.Parent.Parent.UI.NamingScreen)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -203,7 +204,7 @@ local function mayShow(animal: Model): boolean
 end
 
 local function character(): BasePart?
-	if Controller.isBusy() or BuildMode.active or NamingScreen.isOpen() or Window.isOpen() or player:GetAttribute("InMinigame") then
+	if Controller.isBusy() or BuildMode.active or MapMode.active or NamingScreen.isOpen() or Window.isOpen() or player:GetAttribute("InMinigame") then
 		return nil
 	end
 	local char = player.Character

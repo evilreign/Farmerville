@@ -46,6 +46,7 @@ local Controls = require(script.Parent.Parent.Controls)
 local AnimalAnimator = require(script.Parent.Parent.AnimalAnimator)
 local Flight = require(script.Parent.Parent.Flight)
 local Building = require(script.Parent.Parent.Build.Building)
+local MapMode = require(script.Parent.Parent.Build.MapMode)
 local Types = require(script.Parent.Types)
 local Cinematic = require(script.Parent.Cinematic)
 local QteUI = require(script.Parent.QteUI)
@@ -1416,8 +1417,8 @@ local nextVisitHint = 0
 
 local function scan()
 	local char, _, root = canChase()
-	-- BattlesOff is the admin menu's "no battles" switch.
-	if not char or not root or player:GetAttribute("BattlesOff") == true then
+	-- BattlesOff is the admin menu's "no battles" switch. Nor while an admin moves the map.
+	if not char or not root or player:GetAttribute("BattlesOff") == true or MapMode.active then
 		askAbout(nil)
 		return
 	end

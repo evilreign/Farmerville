@@ -10,6 +10,7 @@ local HotbarShown = require(script.Parent.HotbarShown)
 local Notifications = require(script.Parent.Notifications)
 local AnimalPlacer = require(script.Parent.Parent.Build.AnimalPlacer)
 local BuildMode = require(script.Parent.Parent.Build.BuildMode)
+local MapMode = require(script.Parent.Parent.Build.MapMode)
 local Chase = require(script.Parent.Parent.Chase.Controller)
 local Net = require(script.Parent.Parent.Net)
 local State = require(script.Parent.Parent.State)
@@ -92,6 +93,7 @@ function AutoTickets.start(player: Player)
 				and Valleys.hasTickets(valley)
 				and not Chase.isBusy()
 				and not BuildMode.active
+				and not MapMode.active
 				and not AnimalPlacer.active
 			if shown then
 				button.Position = UDim2.new(0.5, 0, 1, -liftFor(player))

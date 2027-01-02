@@ -181,6 +181,7 @@ local stubs = {
 		table.insert(opened, { name = "Rebirth" })
 	end },
 	["src/client/Build/BuildMode"] = { active = false },
+	["src/client/Build/MapMode"] = { active = false },
 	["src/client/Chase/Controller"] = { isBusy = function()
 		return false
 	end },
