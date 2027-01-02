@@ -768,12 +768,73 @@ def savannahfalls(s):
     s.weight = 0.6
 
 
+ARM_R = [4.1, 3.9, 3.7, 3.5, 3.3, 3.1, 2.8, 2.5, 2.2, 2.0, 1.7, 1.3, 0.8]
+
+
+def lantern(s, n, c, top, r):
+    """A big calabash lantern in a wooden cage, its middle at c, hung from height `top`. Its light is the part Lamp<n>."""
+    k, (x, y, z) = s.k, c
+    h = r * 1.12                                             # from the middle to the rims
+    k.tube([(x, y, top), (x, y, z + h + 0.9)], 0.11, "rope", 6)
+    k.lathe([(0, h + 1.0), (0.2, h + 0.95), (0.26, h + 0.7), (0.5 * r, h + 0.5), (1.02 * r, h + 0.12), (1.06 * r, h - 0.06), (0.6 * r, h - 0.1)], 14, "calabash_dark", at=c)
+    k.lathe([(0.66 * r, -h + 0.08), (0.72 * r, -h - 0.06), (0.4 * r, -h - 0.32), (0, -h - 0.4)], 14, "calabash_dark", at=c)
+    belly = [(0.62, -1.0), (0.93, -0.62), (1.09, 0.0), (1.0, 0.55), (0.76, 1.0)]
+    for i in range(7):
+        a = TAU * (i + 0.5) / 7
+        k.tube([V(*c) + polar(a, r * q, h * t) for q, t in belly], 0.085, "acacia", 4)
+    k.lathe([(1.07 * r, -0.13), (1.19 * r, -0.13), (1.19 * r, 0.13), (1.07 * r, 0.13)], 16, "brass", at=c, closed=True, caps=False)
+    s.part("Lamp%d" % n).lathe([(0, -h + 0.02), (0.56 * r, -h + 0.02), (0.86 * r, -0.62 * h), (1.0 * r, 0), (0.92 * r, 0.55 * h), (0.68 * r, h - 0.08), (0, h - 0.08)], 16, "pod", at=c)
+    z -= h + 0.36                                            # beads under it
+    k.tube([(x, y, z + 0.1), (x, y, z - 1.15)], 0.05, "rope", 4)
+    for dz, q, key in ((0.1, 0.2, "ivory"), (0.48, 0.24, "redpaint"), (0.88, 0.18, "bluebead")):
+        k.lathe([(0, -q), (q * 0.8, -q * 0.6), (q, 0), (q * 0.8, q * 0.6), (0, q)], 8, key, at=(x, y, z - dz))
+
+
+def arch_lights(s, arms):
+    """Five lanterns under the baobab arch, and strings of little lights along both of its faces."""
+    k = s.k
+
+    def arm(x, face=0):
+        """The middle and the thickness of the branch over x. Where the two lie side by side: the one in front on that face."""
+        near = []
+        for q in arms.values():
+            n = len(q) - 1
+            for i in range(n):
+                if min(q[i].x, q[i + 1].x) <= x <= max(q[i].x, q[i + 1].x):
+                    u = (x - q[i].x) / (q[i + 1].x - q[i].x)
+                    j = (i + u) * (len(ARM_R) - 1) / n
+                    t = ARM_R[int(j)] + (ARM_R[min(int(j) + 1, len(ARM_R) - 1)] - ARM_R[int(j)]) * (j - int(j))
+                    c = q[i].lerp(q[i + 1], u)
+                    near.append((-face * c.y - t, c, t))
+        return min(near, key=lambda a: a[0])[1:]
+
+    for n, (x, drop, r) in enumerate(((-8.2, 1.7, 1.0), (-4.3, 2.6, 1.15), (0.0, 2.5, 1.35), (4.3, 2.6, 1.15), (8.2, 1.7, 1.0))):
+        c, t = arm(x)
+        lantern(s, n + 1, (x, c.y, c.z - t - drop), c.z - t * 0.5, r)
+    bulbs = s.part("Bulbs")
+    for face in (-1, 1):
+        hooks = []
+        for x in (-14.6, -11.4, -7.0, -2.4, 2.4, 7.0, 11.4, 14.6):
+            c, t = arm(x, face)
+            hooks.append(c + V(0, face * (t + 0.12), 0.1))
+        for p in hooks:
+            k.lathe([(0, -0.16), (0.16, 0), (0, 0.16)], 6, "brass", at=tuple(p))
+        for a, b in zip(hooks[:3] + hooks[4:7], hooks[1:4] + hooks[5:]):       # none over the middle, where the big lantern hangs
+            m = (a + b) / 2 + V(0, face * 0.35, -1.5)
+            line = [a * (1 - u) ** 2 + m * 2 * u * (1 - u) + b * u * u for u in (i / 8 for i in range(9))]
+            k.tube(line, 0.06, "rope", 3)
+            for i in (1, 3, 5, 7):
+                p = line[i]
+                bulbs.lathe([(0, -0.58), (0.2, -0.36), (0.09, 0.0)], 6, "pod", at=tuple(p))
+
+
 def baobabarch(s):
     """Two old baobabs grown together over the trail."""
-    k, rng = s.k, s.rng
+    k, rng, arms = s.k, s.rng, {}
     for e in (-1, 1):
         q = sm([V(e * 18.4, 0, -0.2), V(e * 17.8, 0.2, 6), V(e * 15.4, 0, 13), V(e * 9.6, e * 0.5, 19.4), V(-e * 3.6, e * 1.1, 22.0)])
-        k.tube(q, [4.1, 3.9, 3.7, 3.5, 3.3, 3.1, 2.8, 2.5, 2.2, 2.0, 1.7, 1.3, 0.8], "baobabwood", 14)
+        k.tube(q, ARM_R, "baobabwood", 14)
+        arms[e] = q
         for i in range(8):                                   # folds down into the ground
             a = i * TAU / 8 + 0.2
             c = V(e * 18.2, 0, 0)
@@ -789,12 +850,7 @@ def baobabarch(s):
         k.tube(sm([V(x * 0.7, 0, 21.0), V(x * 0.9, 0.3, 24), V(x, 0, z)]), [0.9 - 0.12 * i for i in range(7)], "baobabwood", 6)
         s.g.puff((x, 0, z + 0.6), (4.0, 3.6, 2.0), 4.0, 1.0)
     s.g.bake_puffs()
-    g = s.part("Glow")
-    for x, L in ((-6.0, 1.6), (0, 1.2), (6.0, 1.6)):              # calabash lanterns
-        z = 19.6 - 0.02 * x * x - L
-        k.tube([(x, 0, z + L + 0.6), (x, 0, z + 1.4)], 0.07, "rope", 4)
-        k.lathe([(0, 1.6), (0.7, 1.15), (0.6, 1.1)], 9, "calabash", at=(x, 0, z))
-        g.lathe([(0, 0), (0.55, 0.1), (0.68, 0.6), (0.6, 1.1), (0, 1.15)], 9, "pod", at=(x, 0, z), caps=False)
+    arch_lights(s, arms)
     s.weight = 0.8
 
 
